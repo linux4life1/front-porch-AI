@@ -33,14 +33,18 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_story_prose_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_story_prose_').path;
+        }
+        return null;
+      });
 }
 
+/// Answers by prompt SHAPE rather than call order, so the assertions stay
+/// readable when the number of drafter/editor/validator calls is the very
+/// thing under test.
 class _ShapedLlm extends LLMService {
   final String Function(String prompt) reply;
   final List<String> capturedPrompts = [];
@@ -94,8 +98,13 @@ Future<_Harness> _buildHarness({String Function(String)? reply}) async {
 StoryProject _sceneProject({required int beatCount}) {
   final project = StoryProject(title: 'Two Porches');
   project.acts.add(StoryAct(number: 1, title: 'Arrival'));
-  project.scenes[0] = [StoryScene(number: 1, title: 'The Dock', description: 'She waits.')];
-  project.beats['0-0'] = [for (int i = 0; i < beatCount; i++) StoryBeat(number: i + 1, description: 'Beat ${i + 1}')];
+  project.scenes[0] = [
+    StoryScene(number: 1, title: 'The Dock', description: 'She waits.'),
+  ];
+  project.beats['0-0'] = [
+    for (int i = 0; i < beatCount; i++)
+      StoryBeat(number: i + 1, description: 'Beat ${i + 1}'),
+  ];
   return project;
 }
 
@@ -108,33 +117,61 @@ void main() {
   });
 
   group('getChatPreviewMessages session scoping', () {
-    test('previews ONLY the chosen session when chatHistorySessionIds is set', () async {
-      final h = await _buildHarness();
-      await h.db.insertCharacter(CharactersCompanion(id: const Value('char-a'), name: const Value('Nora')));
-      for (final sid in ['sess-chosen', 'sess-other']) {
-        await h.db.insertSession(SessionsCompanion(id: Value(sid), characterId: const Value('char-a')));
-        await h.db.insertMessage(
-          MessagesCompanion(id: Value('msg-$sid'), sessionId: Value(sid), position: const Value(0), sender: const Value('Nora'), isUser: const Value(false), swipes: Value('["Hello from $sid"]')),
+    test(
+      'previews ONLY the chosen session when chatHistorySessionIds is set',
+      () async {
+        final h = await _buildHarness();
+        await h.db.insertCharacter(
+          CharactersCompanion(
+            id: const Value('char-a'),
+            name: const Value('Nora'),
+          ),
         );
-      }
+        for (final sid in ['sess-chosen', 'sess-other']) {
+          await h.db.insertSession(
+            SessionsCompanion(
+              id: Value(sid),
+              characterId: const Value('char-a'),
+            ),
+          );
+          await h.db.insertMessage(
+            MessagesCompanion(
+              id: Value('msg-$sid'),
+              sessionId: Value(sid),
+              position: const Value(0),
+              sender: const Value('Nora'),
+              isUser: const Value(false),
+              swipes: Value('["Hello from $sid"]'),
+            ),
+          );
+        }
 
-      final scoped = StoryProject(useChatHistory: true, chatHistoryCharacterIds: ['char-a'], chatHistorySessionIds: ['sess-chosen']);
-      final preview = await h.pipeline.getChatPreviewMessages(scoped);
-      expect(preview.any((m) => m.contains('Hello from sess-chosen')), isTrue);
-      expect(
-        preview.any((m) => m.contains('Hello from sess-other')),
-        isFalse,
-        reason:
-            'the distiller and the raw-history fallback both skip unlisted '
-            'sessions, so the preview must not advertise them',
-      );
+        final scoped = StoryProject(
+          useChatHistory: true,
+          chatHistoryCharacterIds: ['char-a'],
+          chatHistorySessionIds: ['sess-chosen'],
+        );
+        final preview = await h.pipeline.getChatPreviewMessages(scoped);
+        expect(preview.any((m) => m.contains('Hello from sess-chosen')), isTrue);
+        expect(
+          preview.any((m) => m.contains('Hello from sess-other')),
+          isFalse,
+          reason:
+              'the distiller and the raw-history fallback both skip unlisted '
+              'sessions, so the preview must not advertise them',
+        );
 
-      final unscoped = StoryProject(useChatHistory: true, chatHistoryCharacterIds: ['char-a']);
-      final all = await h.pipeline.getChatPreviewMessages(unscoped);
-      expect(all.any((m) => m.contains('Hello from sess-chosen')), isTrue);
-      expect(all.any((m) => m.contains('Hello from sess-other')), isTrue);
-      await h.dispose();
-    });
+        // Empty list keeps the historical all-sessions behavior.
+        final unscoped = StoryProject(
+          useChatHistory: true,
+          chatHistoryCharacterIds: ['char-a'],
+        );
+        final all = await h.pipeline.getChatPreviewMessages(unscoped);
+        expect(all.any((m) => m.contains('Hello from sess-chosen')), isTrue);
+        expect(all.any((m) => m.contains('Hello from sess-other')), isTrue);
+        await h.dispose();
+      },
+    );
   });
 
   group('runDraftAndEdit index safety', () {
@@ -176,6 +213,8 @@ void main() {
           if (prompt.contains('Next Beat Plan:')) {
             if (rectifiedOnce) return '{"valid": true, "reason": ""}';
             rectifiedOnce = true;
+            // Two beats replace the single remaining one: the stored list
+            // grows from 2 to 4 (kept beat 0 + 3 rectified).
             return '{"valid": false, "reason": "drifted", "rectified_beats": '
                 '[{"number": 2, "description": "Rectified A"},'
                 ' {"number": 3, "description": "Rectified B"},'
@@ -192,7 +231,11 @@ void main() {
 
       await h.pipeline.autoWriteScene(project, 0, 0);
 
-      expect(project.beats['0-0']!.length, 4, reason: 'the validator rectified the tail of the scene');
+      expect(
+        project.beats['0-0']!.length,
+        4,
+        reason: 'the validator rectified the tail of the scene',
+      );
       for (int i = 0; i < 4; i++) {
         expect(
           project.prose['0-0-$i']?.final_,
@@ -210,6 +253,8 @@ void main() {
       final h = await _buildHarness(
         reply: (prompt) {
           if (prompt.contains('Next Beat Plan:')) {
+            // valid:false with an empty rectified list — a very common model
+            // slip; the stored list collapses to just the written beats.
             return '{"valid": false, "reason": "cut", "rectified_beats": []}';
           }
           if (prompt.contains('Return ONLY the polished prose text')) {
@@ -225,12 +270,25 @@ void main() {
 
       expect(project.beats['0-0']!.length, 1);
       expect(project.prose['0-0-0']?.final_, 'Polished prose.');
-      expect(project.prose.containsKey('0-0-1'), isFalse, reason: 'beats the validator removed must not be written');
+      expect(
+        project.prose.containsKey('0-0-1'),
+        isFalse,
+        reason: 'beats the validator removed must not be written',
+      );
       expect(h.pipeline.isRunning, isFalse);
       await h.dispose();
     });
 
     test('a validator that never stops rectifying still terminates', () async {
+      // The runaway: every check says "still invalid, here are three more
+      // beats", so the stored list grows exactly as fast as the loop consumes
+      // it. Re-reading the length without a ceiling is an uncancellable
+      // infinite loop burning three LLM calls a turn.
+      //
+      // The fake relents after 40 checks ONLY so this guard fails fast and
+      // deterministically instead of hanging CI: past the ceiling of 26 the
+      // unbounded loop keeps writing, and the count assertion below catches
+      // it well before the fake stops feeding it.
       var checks = 0;
       final h = await _buildHarness(
         reply: (prompt) {

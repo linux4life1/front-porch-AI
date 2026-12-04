@@ -43,14 +43,21 @@ void main() {
   });
 
   test('swapping macros trades {{char}} and {{user}} in one pass', () {
-    expect(PersonaConversion.swapCharUserMacros('{{char}} is {{user}}\'s neighbour. {{Char}} waves at {{USER}}.'), '{{user}} is {{char}}\'s neighbour. {{user}} waves at {{char}}.');
+    expect(
+      PersonaConversion.swapCharUserMacros(
+        '{{char}} is {{user}}\'s neighbour. {{Char}} waves at {{USER}}.',
+      ),
+      '{{user}} is {{char}}\'s neighbour. {{user}} waves at {{char}}.',
+    );
     expect(PersonaConversion.hasCharUserMacros('No macros here.'), isFalse);
   });
 
   test('a character becomes a persona with its text, birthday and a copied '
       'portrait, and the card is left alone', () async {
     final portrait = p.join(root.path, 'card.png');
-    await File(portrait).writeAsBytes(img.encodePng(img.Image(width: 4, height: 3)));
+    await File(
+      portrait,
+    ).writeAsBytes(img.encodePng(img.Image(width: 4, height: 3)));
     final card = CharacterCard(
       name: 'Mabel',
       description: '{{char}} lives next door to {{user}}.',
@@ -62,12 +69,21 @@ void main() {
     final defaultBefore = personas.defaultPersona.id;
     final activeBefore = personas.persona.id;
 
-    final persona = await PersonaConversion.createPersonaFromCharacter(card, personas: personas, swapMacros: true, avatarDir: p.join(root.path, 'persona_avatars'));
+    final persona = await PersonaConversion.createPersonaFromCharacter(
+      card,
+      personas: personas,
+      swapMacros: true,
+      avatarDir: p.join(root.path, 'persona_avatars'),
+    );
 
     expect(persona.name, 'Mabel');
     expect(persona.title, 'Mabel (from character)');
-    expect(persona.persona, '{{user}} lives next door to {{char}}.\n\nPersonality: Nosy but kind.');
+    expect(
+      persona.persona,
+      '{{user}} lives next door to {{char}}.\n\nPersonality: Nosy but kind.',
+    );
     expect(persona.birthday, '1990-06-14');
+    // Only joins the list: who you are, now and in new chats, stays put.
     expect(personas.defaultPersona.id, defaultBefore);
     expect(personas.persona.id, activeBefore);
     expect(persona.id, isNot(defaultBefore));
@@ -79,7 +95,9 @@ void main() {
     expect([pixels.width, pixels.height], [4, 3]);
     expect(card.description, '{{char}} lives next door to {{user}}.');
 
-    final row = (await db.getAllPersonas()).firstWhere((r) => r.id == persona.id);
+    final row = (await db.getAllPersonas()).firstWhere(
+      (r) => r.id == persona.id,
+    );
     expect(row.persona, persona.persona);
     expect(row.avatarPath, copied);
     expect(row.isActive, isFalse);
@@ -87,8 +105,15 @@ void main() {
 
   test('a second persona of the same name is told apart by its title, and '
       'macros stay when not swapped', () async {
-    final card = CharacterCard(name: 'User', description: '{{char}} and {{user}}');
-    final persona = await PersonaConversion.createPersonaFromCharacter(card, personas: personas, swapMacros: false);
+    final card = CharacterCard(
+      name: 'User',
+      description: '{{char}} and {{user}}',
+    );
+    final persona = await PersonaConversion.createPersonaFromCharacter(
+      card,
+      personas: personas,
+      swapMacros: false,
+    );
     expect(persona.title, 'User (from character)');
     expect(persona.persona, '{{char}} and {{user}}');
     expect(persona.avatarPath, isNull);
@@ -97,7 +122,13 @@ void main() {
   test('a persona seeds a character with its name, swapped text, birthday '
       'and picture; AI Assist gets them as its brief', () {
     final seed = PersonaConversion.characterSeedFromPersona(
-      UserPersona(id: 'p1', name: 'Jo', persona: '{{user}} keeps bees for {{char}}.', avatarPath: '/pics/jo.png', birthday: '1988-03-02'),
+      UserPersona(
+        id: 'p1',
+        name: 'Jo',
+        persona: '{{user}} keeps bees for {{char}}.',
+        avatarPath: '/pics/jo.png',
+        birthday: '1988-03-02',
+      ),
       swapMacros: true,
     );
     expect(seed.name, 'Jo');

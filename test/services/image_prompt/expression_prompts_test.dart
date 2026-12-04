@@ -9,19 +9,31 @@ void main() {
   group('Expression pack prompt data', () {
     test('every curated-set member is a real EmotionLabels.all label', () {
       for (final e in kCuratedExpressionSet) {
-        expect(EmotionLabels.all, contains(e), reason: 'curated label "$e" is not in EmotionLabels.all');
+        expect(
+          EmotionLabels.all,
+          contains(e),
+          reason: 'curated label "$e" is not in EmotionLabels.all',
+        );
       }
     });
 
     test('every full-set member is a real EmotionLabels.all label', () {
       for (final e in kFullExpressionSet) {
-        expect(EmotionLabels.all, contains(e), reason: 'full-set label "$e" is not in EmotionLabels.all');
+        expect(
+          EmotionLabels.all,
+          contains(e),
+          reason: 'full-set label "$e" is not in EmotionLabels.all',
+        );
       }
     });
 
     test('curated set is a subset of the full set', () {
       for (final e in kCuratedExpressionSet) {
-        expect(kFullExpressionSet, contains(e), reason: 'curated label "$e" missing from the full set');
+        expect(
+          kFullExpressionSet,
+          contains(e),
+          reason: 'curated label "$e" missing from the full set',
+        );
       }
     });
 
@@ -36,12 +48,19 @@ void main() {
     });
 
     test('kExpressionModifiers keys match the full set exactly', () {
-      expect(kExpressionModifiers.keys.toSet(), equals(kFullExpressionSet.toSet()));
+      expect(
+        kExpressionModifiers.keys.toSet(),
+        equals(kFullExpressionSet.toSet()),
+      );
     });
 
     test('every modifier phrase is non-empty', () {
       kExpressionModifiers.forEach((emotion, phrase) {
-        expect(phrase.trim(), isNotEmpty, reason: 'modifier for "$emotion" is empty');
+        expect(
+          phrase.trim(),
+          isNotEmpty,
+          reason: 'modifier for "$emotion" is empty',
+        );
       });
     });
 
@@ -54,8 +73,7 @@ void main() {
     expect(
       kExpressionNegatives.keys.toSet(),
       kFullExpressionSet.toSet(),
-      reason:
-          'every pack emotion needs its counter-cues (even if a backend '
+      reason: 'every pack emotion needs its counter-cues (even if a backend '
           'ignores negatives)',
     );
     for (final entry in kExpressionNegatives.entries) {
@@ -68,8 +86,10 @@ void main() {
         'instruction, for every full-set emotion', () {
       for (final e in kFullExpressionSet) {
         final ins = expressionEditInstruction(e);
+        // Derived from the ONE modifier table (no drift between the two paths).
         expect(ins, contains(kExpressionModifiers[e]!), reason: e);
         expect(ins, contains('Change only the facial expression'), reason: e);
+        // Keeps identity/composition (the reference image supplies those).
         expect(ins.toLowerCase(), contains('keep the same person'), reason: e);
       }
     });

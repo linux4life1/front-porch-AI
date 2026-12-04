@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The reclaim sweep deletes ONLY what the retired Python engines used and
+// must never touch the sherpa replacements or the piper .onnx.json voice
+// registry — getting this wrong silently destroys the new engines' models.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -39,9 +42,7 @@ void main() {
   tearDown(() {
     try {
       root.deleteSync(recursive: true);
-    } catch (_) {
-      /* no-op */
-    }
+    } catch (_) {}
   });
 
   test('empty root scans to no groups (cleanup UI stays hidden)', () async {
@@ -50,15 +51,26 @@ void main() {
 
   test('scan finds legacy files, spares sherpa + configs; reclaim deletes '
       'exactly those', () async {
+    // Legacy leftovers.
     final ct2 = put('system/whisper_models/base.en-ct2/model.bin', 100);
     final kokoroOnnx = put('system/kokoro_models/kokoro-v1.0.onnx', 50);
     final kokoroVoices = put('system/kokoro_models/voices-v1.0.bin', 10);
     final piperOnnx = put('system/piper_voices/en_US-amy-medium.onnx', 30);
-    final sherpaWhisper = put('system/whisper_models/sherpa/tiny.en/tiny.en-encoder.int8.onnx', 40);
-    final sherpaKokoro = put('system/kokoro_models/sherpa-v1_0/model.onnx', 40);
+    // Survivors: the new engines' models + the voice registry + catalog.
+    final sherpaWhisper = put(
+      'system/whisper_models/sherpa/tiny.en/tiny.en-encoder.int8.onnx',
+      40,
+    );
+    final sherpaKokoro = put(
+      'system/kokoro_models/sherpa-v1_0/model.onnx',
+      40,
+    );
     final piperJson = put('system/piper_voices/en_US-amy-medium.onnx.json');
     final catalog = put('system/piper_voices/catalog.json');
-    final sherpaPiper = put('system/piper_models/sherpa/en_US-amy-medium/en_US-amy-medium.onnx', 40);
+    final sherpaPiper = put(
+      'system/piper_models/sherpa/en_US-amy-medium/en_US-amy-medium.onnx',
+      40,
+    );
 
     final groups = await LegacyModelCleanup.scan(root.path);
     expect(groups, hasLength(3));
@@ -71,10 +83,17 @@ void main() {
     for (final gone in [ct2, kokoroOnnx, kokoroVoices, piperOnnx]) {
       expect(gone.existsSync(), isFalse, reason: '${gone.path} must go');
     }
-    for (final kept in [sherpaWhisper, sherpaKokoro, piperJson, catalog, sherpaPiper]) {
+    for (final kept in [
+      sherpaWhisper,
+      sherpaKokoro,
+      piperJson,
+      catalog,
+      sherpaPiper,
+    ]) {
       expect(kept.existsSync(), isTrue, reason: '${kept.path} must stay');
     }
 
+    // After the sweep there is nothing left to offer.
     expect(await LegacyModelCleanup.scan(root.path), isEmpty);
   });
 }

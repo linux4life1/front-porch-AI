@@ -16,10 +16,41 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Regenerating a group turn must put back EVERYTHING that turn changed.
+//
+// Every realism value the engine tracks is a scalar, and scalars are snapshotted
+// into each message's `realism_state` and rewound when you regenerate. Two are
+// not scalars — they ride the per-member _groupRealism map:
+//
+//   * the hidden inter-character feelings ("how does Aerin feel about Bo")
+//   * the short-term bond-decay cadence ('turnsSinceDecayCheck')
+//
+// Neither was ever captured, so the regen revert could not put them back. The
+// hidden feelings are re-scored after EVERY generation from a keyword sweep over
+// the freshly written reply, so each press of Regenerate stacked another ±2/±4
+// on top of the last press — permanently, one-way, invisible, with no path back.
+// Twenty presses and a pair of characters had quietly moved from neutral to
+// "warm and friendly toward", which then rides into every generation prompt.
+//
+// The cadence had the matching hole: every press burned another turn of it, and
+// every tenth press spent a −1 bond that was never refunded.
+//
+// A decoy made this hard to see. ChatService carried `_moodDecayCounter`, which
+// WAS captured, WAS persisted to the sessions table and WAS restored on regen —
+// and which no decay logic ever read. The counter that actually gates decay is
+// the one covered here. The revert only looked like it rewound the cadence.
+//
+// These tests drive the REAL production pair (captureCadenceAndFeelings /
+// restoreFromMessageState) against live in-memory maps, so a field that capture
+// writes and restore forgets — or vice versa — reddens CI.
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
 
+/// A RelationshipService wired to live maps, exactly as ChatService wires it:
+/// the group scalars, the inter-character feelings map, and the generic
+/// per-speaker counter store all round-trip through real storage.
 class _Harness {
   _Harness({this.isGroup = true, this.trackInter = true});
 
@@ -31,6 +62,7 @@ class _Harness {
   final inter = <String, Map<String, int>>{};
   final counters = <String, Map<String, int>>{};
 
+  /// What the last generated reply "said" — the keyword sweep reads this.
   String recentExchange = '';
 
   late final RelationshipService svc = RelationshipService(
@@ -42,15 +74,15 @@ class _Harness {
     getShouldTrackInterCharacterRelationships: () => isGroup && trackInter,
     getCurrentSpeakerIdForRealism: () => isGroup ? speaker : '',
     getCurrentGroupMemberIds: () => const {'aerin', 'bo'},
-    getOtherGroupMemberIds: (self) => ['aerin', 'bo'].where((id) => id != self).toList(),
-    getOtherGroupMemberIdToLowerName: (self) => {
-      for (final id in ['aerin', 'bo'])
-        if (id != self) id: id,
-    },
+    getOtherGroupMemberIds: (self) =>
+        ['aerin', 'bo'].where((id) => id != self).toList(),
+    getOtherGroupMemberIdToLowerName: (self) =>
+        {for (final id in ['aerin', 'bo']) if (id != self) id: id},
     getRecentExchangeLowerText: () => recentExchange,
     getMessageCount: () => 8,
     getIsGroupRealismActive: () => isGroup,
-    getGroupAffectionScore: (id, {int defaultValue = 0}) => aff[id] ?? defaultValue,
+    getGroupAffectionScore: (id, {int defaultValue = 0}) =>
+        aff[id] ?? defaultValue,
     setGroupAffectionScore: (id, v) => aff[id] = v,
     getGroupLongTermScore: (id, {int defaultValue = 0}) => defaultValue,
     setGroupLongTermScore: (_, _) {},
@@ -67,9 +99,12 @@ class _Harness {
     getGroupSpatialStance: (id, {String defaultValue = ''}) => defaultValue,
     setGroupSpatialStance: (_, _) {},
     getGroupInterCharacterRelationships: (id) => inter[id] ?? const {},
-    setGroupInterCharacterRelationships: (id, rels) => inter[id] = Map<String, int>.from(rels),
-    getGroupCounter: (id, key, {int defaultValue = 0}) => counters[id]?[key] ?? defaultValue,
-    setGroupCounter: (id, key, v) => (counters[id] ??= <String, int>{})[key] = v,
+    setGroupInterCharacterRelationships: (id, rels) =>
+        inter[id] = Map<String, int>.from(rels),
+    getGroupCounter: (id, key, {int defaultValue = 0}) =>
+        counters[id]?[key] ?? defaultValue,
+    setGroupCounter: (id, key, v) =>
+        (counters[id] ??= <String, int>{})[key] = v,
   );
 
   int get cadence => counters[speaker]?['turnsSinceDecayCheck'] ?? 0;
@@ -81,31 +116,34 @@ void main() {
     test('the hidden feelings return to what they were before the turn', () {
       final h = _Harness()..inter['aerin'] = {'bo': 0};
 
+      // The turn is stamped. This is the snapshot regen will rewind to.
       final stamped = h.svc.captureCadenceAndFeelings();
 
+      // The reply lands and the post-generation keyword sweep scores it.
       h.recentExchange = 'bo is a wonderful friend and i adore them';
       h.svc.updateInterCharacterFeelingsFromRecentExchange('aerin');
       expect(
         h.feelings['bo'],
         4,
-        reason:
-            'precondition: the sweep must actually have moved something, '
+        reason: 'precondition: the sweep must actually have moved something, '
             'otherwise this test proves nothing about putting it back',
       );
 
+      // Regenerate: the revert replays the stamped state for THIS member.
       h.svc.restoreFromMessageState(stamped, groupSpeakerId: 'aerin');
 
       expect(
         h.feelings['bo'],
         0,
-        reason:
-            'the rejected turn\'s feeling change survived the regen. Press '
+        reason: 'the rejected turn\'s feeling change survived the regen. Press '
             'Regenerate twenty times and these two characters drift from '
             'strangers to friends with nothing the user did causing it',
       );
     });
 
     test('twenty regens leave no trace, instead of twenty steps of drift', () {
+      // The compounding property is the whole point: it is not one wrong value,
+      // it is a ratchet. Each press must start from the same baseline.
       final h = _Harness()..inter['aerin'] = {'bo': 0};
       final stamped = h.svc.captureCadenceAndFeelings();
 
@@ -118,40 +156,63 @@ void main() {
       expect(
         h.feelings['bo'],
         0,
-        reason:
-            'unrewound, twenty presses at +2 each would sit at +40 — past '
+        reason: 'unrewound, twenty presses at +2 each would sit at +40 — past '
             'the +25 band, so the generation prompt would have started '
             'calling them "warm and friendly toward" each other',
       );
     });
 
-    test('regen overlays rejected-turn feelings only — not cadence (P1.10)', () {
-      final h = _Harness()..inter['aerin'] = {'bo': 8};
+    test(
+      'regen overlays rejected-turn feelings only — not cadence (P1.10)',
+      () {
+        // Product path: restore previousMessageState (cadence + older feelings),
+        // then rejectedTurnRewindPatch (feelings only). Cadence must stay on the
+        // previous stamp so the later applyShortTermDecay re-runs this turn
+        // once — overlaying post-decay lastMsg cadence then re-decaying skips
+        // the every-10 fire (hostile self-review 2026-08-11).
+        final h = _Harness()..inter['aerin'] = {'bo': 8};
 
-      final previousStamp = {
-        'interCharacterRelationships': {'bo': 0},
-        'turnsSinceDecayCheck': 9, // start of rejected turn (pre its decay)
-      };
-      final rejectedStamp = {
-        'interCharacterRelationships': {'bo': 4}, // pre post-gen sweep
-        'turnsSinceDecayCheck': 0, // post-decay of rejected turn (fired)
-        'affectionScore': 50, // noise — must not ride the patch
-      };
+        final previousStamp = {
+          'interCharacterRelationships': {'bo': 0},
+          'turnsSinceDecayCheck': 9, // start of rejected turn (pre its decay)
+        };
+        final rejectedStamp = {
+          'interCharacterRelationships': {'bo': 4}, // pre post-gen sweep
+          'turnsSinceDecayCheck': 0, // post-decay of rejected turn (fired)
+          'affectionScore': 50, // noise — must not ride the patch
+        };
 
-      h.svc.restoreFromMessageState(previousStamp, groupSpeakerId: 'aerin');
-      expect(h.feelings['bo'], 0);
-      expect(h.cadence, 9);
+        h.svc.restoreFromMessageState(
+          previousStamp,
+          groupSpeakerId: 'aerin',
+        );
+        expect(h.feelings['bo'], 0);
+        expect(h.cadence, 9);
 
-      final patch = rejectedTurnRewindPatch(rejectedStamp);
-      expect(patch.keys.toSet(), {'interCharacterRelationships'}, reason: 'patch must be feelings-only; cadence is a re-decay input');
-      expect(patch.containsKey('turnsSinceDecayCheck'), isFalse);
-      h.svc.restoreFromMessageState(patch, groupSpeakerId: 'aerin');
-      expect(h.feelings['bo'], 4, reason: 'feelings from rejected stamp');
-      expect(h.cadence, 9, reason: 'cadence must still be previous stamp after feelings overlay');
+        final patch = rejectedTurnRewindPatch(rejectedStamp);
+        expect(
+          patch.keys.toSet(),
+          {'interCharacterRelationships'},
+          reason: 'patch must be feelings-only; cadence is a re-decay input',
+        );
+        expect(patch.containsKey('turnsSinceDecayCheck'), isFalse);
+        h.svc.restoreFromMessageState(patch, groupSpeakerId: 'aerin');
+        expect(h.feelings['bo'], 4, reason: 'feelings from rejected stamp');
+        expect(
+          h.cadence,
+          9,
+          reason: 'cadence must still be previous stamp after feelings overlay',
+        );
 
-      h.svc.applyShortTermDecay();
-      expect(h.cadence, 0, reason: '9→10 fires and resets — same as original turn N');
-    });
+        // Re-decay mirrors chat_service_reprocess after restore.
+        h.svc.applyShortTermDecay();
+        expect(
+          h.cadence,
+          0,
+          reason: '9→10 fires and resets — same as original turn N',
+        );
+      },
+    );
 
     test('the decay cadence is rewound too, so no regen burns a free turn', () {
       final h = _Harness()..aff['aerin'] = 50;
@@ -167,13 +228,14 @@ void main() {
       expect(
         h.cadence,
         7,
-        reason:
-            'each regen used to advance the cadence permanently, so every '
+        reason: 'each regen used to advance the cadence permanently, so every '
             'tenth press silently spent a -1 bond that was never refunded',
       );
     });
 
     test('rewinding one member does not touch another member', () {
+      // The wrong-member hazard: these maps are per-character, and writing the
+      // rewind to the wrong key corrupts a character nobody was regenerating.
       final h = _Harness()
         ..inter['aerin'] = {'bo': 0}
         ..inter['bo'] = {'aerin': 30};
@@ -189,6 +251,10 @@ void main() {
 
   group('the restore refuses rather than guesses', () {
     test('a group restore with no speaker id changes nothing', () {
+      // Only the regen revert knows which member is being undone. Every other
+      // caller of restoreFromMessageState passes no id — and in a group those
+      // must leave these two registers alone rather than write the 1:1 scalar
+      // (a silent no-op) or pick a member (silent corruption).
       final h = _Harness()..inter['aerin'] = {'bo': 12};
       (h.counters['aerin'] ??= {})['turnsSinceDecayCheck'] = 3;
 
@@ -202,10 +268,15 @@ void main() {
     });
 
     test('a message stamped before these keys existed restores nothing', () {
+      // Every message already in every user's database predates this snapshot.
+      // Reading one must be a no-op, not a crash and not a reset to zero.
       final h = _Harness()..inter['aerin'] = {'bo': 12};
       (h.counters['aerin'] ??= {})['turnsSinceDecayCheck'] = 3;
 
-      h.svc.restoreFromMessageState({'affectionScore': 40, 'trustLevel': 10}, groupSpeakerId: 'aerin');
+      h.svc.restoreFromMessageState({
+        'affectionScore': 40,
+        'trustLevel': 10,
+      }, groupSpeakerId: 'aerin');
 
       expect(h.feelings['bo'], 12);
       expect(h.cadence, 3);
@@ -230,34 +301,56 @@ void main() {
       expect(
         h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'],
         4,
-        reason:
-            '1:1 regen never rewound this either — it restored '
+        reason: '1:1 regen never rewound this either — it restored '
             '_moodDecayCounter, which nothing read',
       );
     });
 
-    test('1:1 regen: previous stamp + re-decay, patch emits nothing without feelings', () {
-      final h = _Harness(isGroup: false);
-      h.svc.restoreFromMessageState({'turnsSinceDecayCheck': 9});
-      expect(h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'], 9);
+    test(
+      '1:1 regen: previous stamp + re-decay, patch emits nothing without feelings',
+      () {
+        // 1:1 has no inter-char map; rejectedTurnRewindPatch is empty.
+        // Cadence = previousMessageState + applyShortTermDecay (same as group).
+        final h = _Harness(isGroup: false);
+        h.svc.restoreFromMessageState({'turnsSinceDecayCheck': 9});
+        expect(h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'], 9);
 
-      final patch = rejectedTurnRewindPatch({
-        'turnsSinceDecayCheck': 0, // would be wrong if applied
-      });
-      expect(patch, isEmpty, reason: '1:1 stamps have no feelings key');
+        final patch = rejectedTurnRewindPatch({
+          'turnsSinceDecayCheck': 0, // would be wrong if applied
+        });
+        expect(patch, isEmpty, reason: '1:1 stamps have no feelings key');
 
-      h.svc.applyShortTermDecay();
-      expect(h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'], 0, reason: '9→10 fire+reset; must not start from rejected post-decay 0');
-    });
+        h.svc.applyShortTermDecay();
+        expect(
+          h.svc.captureCadenceAndFeelings()['turnsSinceDecayCheck'],
+          0,
+          reason: '9→10 fire+reset; must not start from rejected post-decay 0',
+        );
+      },
+    );
 
     test('a 1:1 snapshot carries no inter-character key at all', () {
+      // 1:1 has no other characters, so the key must be absent rather than an
+      // empty map: realism_state is written to every message of every chat.
       final h = _Harness(isGroup: false);
-      expect(h.svc.captureCadenceAndFeelings().containsKey('interCharacterRelationships'), isFalse);
+      expect(
+        h.svc.captureCadenceAndFeelings().containsKey(
+          'interCharacterRelationships',
+        ),
+        isFalse,
+      );
     });
 
     test('a group larger than the tracking cap carries no key either', () {
+      // Inter-character tracking is capped at 4 members; above it the map is
+      // never populated, so the snapshot must not invent one.
       final h = _Harness(trackInter: false)..inter['aerin'] = {'bo': 5};
-      expect(h.svc.captureCadenceAndFeelings().containsKey('interCharacterRelationships'), isFalse);
+      expect(
+        h.svc.captureCadenceAndFeelings().containsKey(
+          'interCharacterRelationships',
+        ),
+        isFalse,
+      );
     });
   });
 }

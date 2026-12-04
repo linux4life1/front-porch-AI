@@ -16,6 +16,19 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The visual-source cleaner, and the fact that all three visual surfaces use
+// it.
+//
+// The prompt builder, the chat scene dialogs and the Image Studio source pills
+// each carried their own byte-identical copy of this. One copy getting a fix
+// and the other two not is how "<think>" fragments and "Auto-imported from
+// character card: …" reached a picture in the first place.
+//
+// It is deliberately NOT utils/think_tags.dart's stripThinkTags — the cases
+// below pin the two differences (cut from the LAST open tag, and remove stray
+// tags of any shape), so a later de-duplication pass cannot quietly swap in
+// the shared helper and change what gets drawn.
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +38,12 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 void main() {
   group('stripThinkForVisual', () {
     test('a closed block goes, the prose stays', () {
-      expect(stripThinkForVisual('She waits.<think>What should I say?</think> Rain.'), 'She waits. Rain.');
+      expect(
+        stripThinkForVisual(
+          'She waits.<think>What should I say?</think> Rain.',
+        ),
+        'She waits. Rain.',
+      );
     });
 
     test('an unclosed tail goes, and the cut is from the LAST open tag', () {
@@ -65,16 +83,33 @@ void main() {
     });
 
     test('leaves ordinary prose alone', () {
-      expect(cleanVisualSourceText('A porch at dusk, one lamp lit.'), 'A porch at dusk, one lamp lit.');
+      expect(
+        cleanVisualSourceText('A porch at dusk, one lamp lit.'),
+        'A porch at dusk, one lamp lit.',
+      );
     });
   });
 
   test('every visual surface calls the shared cleaner', () {
-    const callers = {'lib/services/image_prompt/image_prompt_builder.dart': 'stripThinkForVisual', 'lib/ui/pages/chat_page.scene_dialogs.dart': 'cleanVisualSourceText'};
+    // A local copy is the failure mode this whole change removes, so the
+    // call sites are part of the contract, not just the helper.
+    const callers = {
+      'lib/services/image_prompt/image_prompt_builder.dart':
+          'stripThinkForVisual',
+      'lib/ui/pages/chat_page.scene_dialogs.dart': 'cleanVisualSourceText',
+    };
     callers.forEach((path, fn) {
       final source = File(path).readAsStringSync();
-      expect(source.contains(fn), isTrue, reason: '$path must clean visual source text through $fn');
-      expect(source.contains("lastIndexOf('<think>')"), isFalse, reason: '$path grew its own think-strip again');
+      expect(
+        source.contains(fn),
+        isTrue,
+        reason: '$path must clean visual source text through $fn',
+      );
+      expect(
+        source.contains("lastIndexOf('<think>')"),
+        isFalse,
+        reason: '$path grew its own think-strip again',
+      );
     });
   });
 }

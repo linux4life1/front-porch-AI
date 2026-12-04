@@ -33,12 +33,14 @@ import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory' || call.method == 'getTemporaryDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_byaf_repl_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory' ||
+            call.method == 'getTemporaryDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_byaf_repl_').path;
+        }
+        return null;
+      });
 }
 
 Uint8List _png(int r, int g, int b) {
@@ -62,7 +64,16 @@ List<int> _byafBytes({required String name, required List<Uint8List> images}) {
         }),
       ),
     )
-    ..addFile(ArchiveFile.string('characters/char1/character.json', jsonEncode({'displayName': name, 'persona': '{character} keeps the porch light on.', 'images': listed})))
+    ..addFile(
+      ArchiveFile.string(
+        'characters/char1/character.json',
+        jsonEncode({
+          'displayName': name,
+          'persona': '{character} keeps the porch light on.',
+          'images': listed,
+        }),
+      ),
+    )
     ..addFile(
       ArchiveFile.string(
         'scenarios/scenario1.json',
@@ -76,13 +87,21 @@ List<int> _byafBytes({required String name, required List<Uint8List> images}) {
       ),
     );
   for (var i = 0; i < images.length; i++) {
-    archive.addFile(ArchiveFile('characters/char1/img_$i.png', images[i].length, images[i]));
+    archive.addFile(
+      ArchiveFile('characters/char1/img_$i.png', images[i].length, images[i]),
+    );
   }
   return ZipEncoder().encode(archive);
 }
 
-List<int> _lookFileBytes(StorageService storage, CharacterCard card, AvatarImage look) {
-  final safe = card.name.replaceAll(RegExp(r'[^\w\s\-]'), '').replaceAll(' ', '_');
+List<int> _lookFileBytes(
+  StorageService storage,
+  CharacterCard card,
+  AvatarImage look,
+) {
+  final safe = card.name
+      .replaceAll(RegExp(r'[^\w\s\-]'), '')
+      .replaceAll(' ', '_');
   return look.resolveFile(p.join(storage.charactersDir.path, safe)).readAsBytesSync();
 }
 
@@ -114,9 +133,7 @@ void main() {
           'label TEXT, display_order INTEGER NOT NULL DEFAULT 0, '
           'created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id))',
         );
-      } catch (_) {
-        /* no-op */
-      }
+      } catch (_) {}
       storage = StorageService();
       await storage.initialized;
       repo = CharacterRepository(db, storage);
@@ -132,13 +149,22 @@ void main() {
       final lookA2 = _png(40, 50, 60);
       final lookB1 = _png(70, 80, 90);
 
-      final first = await facade.importBytes(_byafBytes(name: 'Swap', images: [_png(1, 2, 3), lookA1, lookA2]), 'a.byaf');
+      final first = await facade.importBytes(
+        _byafBytes(
+          name: 'Swap',
+          images: [_png(1, 2, 3), lookA1, lookA2],
+        ),
+        'a.byaf',
+      );
       expect(first, isNotNull);
       expect(first!['looksImported'], 2);
       final id = first['id'] as String;
 
       final second = await facade.importBytes(
-        _byafBytes(name: 'Swap', images: [_png(4, 5, 6), lookB1]),
+        _byafBytes(
+          name: 'Swap',
+          images: [_png(4, 5, 6), lookB1],
+        ),
         'b.byaf',
         collision: 'replace',
         replaceId: id,
@@ -157,7 +183,10 @@ void main() {
     test('Keep both leaves the first character gallery untouched', () async {
       final lookA = _png(11, 22, 33);
       final lookB = _png(44, 55, 66);
-      final first = await facade.importBytes(_byafBytes(name: 'Twin', images: [_png(1, 1, 1), lookA]), 'a.byaf');
+      final first = await facade.importBytes(
+        _byafBytes(name: 'Twin', images: [_png(1, 1, 1), lookA]),
+        'a.byaf',
+      );
       final second = await facade.importBytes(
         _byafBytes(name: 'Twin', images: [_png(2, 2, 2), lookB]),
         'b.byaf',
@@ -168,21 +197,37 @@ void main() {
       expect(second!['replaced'], isNull);
       expect(repo.characters.where((c) => c.name == 'Twin'), hasLength(2));
 
-      final firstLooks = (await repo.getAvatarImages(first!['id'] as String)).where((a) => a.isLook);
+      final firstLooks =
+          (await repo.getAvatarImages(first!['id'] as String)).where((a) => a.isLook);
       expect(firstLooks, hasLength(1));
       final firstCard = repo.characters.singleWhere((c) => c.dbId == first['id']);
       expect(_lookFileBytes(storage, firstCard, firstLooks.single), lookA);
     });
 
     test('Replace with gallery off leaves portrait only', () async {
-      final first = await facade.importBytes(_byafBytes(name: 'Bare', images: [_png(9, 9, 9), _png(8, 8, 8), _png(7, 7, 7)]), 'a.byaf');
+      final first = await facade.importBytes(
+        _byafBytes(
+          name: 'Bare',
+          images: [_png(9, 9, 9), _png(8, 8, 8), _png(7, 7, 7)],
+        ),
+        'a.byaf',
+      );
       expect(first!['looksImported'], 2);
       final id = first['id'] as String;
       final card = repo.characters.singleWhere((c) => c.dbId == id);
 
-      final cleared = await applyByafGalleryLooks(repo: repo, imported: card, galleryImagePaths: const [], importGalleryImages: false, replaceExistingLooks: true);
+      final cleared = await applyByafGalleryLooks(
+        repo: repo,
+        imported: card,
+        galleryImagePaths: const [],
+        importGalleryImages: false,
+        replaceExistingLooks: true,
+      );
       expect(cleared, 0);
-      expect((await repo.getAvatarImages(id)).where((a) => a.isLook), isEmpty);
+      expect(
+        (await repo.getAvatarImages(id)).where((a) => a.isLook),
+        isEmpty,
+      );
     });
   });
 }

@@ -13,12 +13,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-    if (methodCall.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+        if (methodCall.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.path;
+        }
+        return null;
+      });
 
   SharedPreferences.setMockInitialValues({});
 
@@ -58,7 +59,10 @@ void main() {
       await db.insertSession(SessionsCompanion.insert(id: sessionId));
 
       await db.setThemeOverrides(sessionId, '{"themeId":"ocean"}');
-      await db.setThemeOverrides(sessionId, '{"themeId":"forest","userBubbleColor":"#1a1a2e"}');
+      await db.setThemeOverrides(
+        sessionId,
+        '{"themeId":"forest","userBubbleColor":"#1a1a2e"}',
+      );
 
       final result = await db.getThemeOverrides(sessionId);
       final parsed = jsonDecode(result!) as Map<String, dynamic>;
@@ -82,20 +86,35 @@ void main() {
       final charId = 'char-for-last-theme';
 
       final oldSessionId = '$base-old';
-      await db.insertSession(SessionsCompanion.insert(id: oldSessionId, characterId: Value<String?>(charId)));
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: oldSessionId,
+          characterId: Value<String?>(charId),
+        ),
+      );
       await db.setThemeOverrides(oldSessionId, '{"themeId":"ocean"}');
 
       final newSessionId = '$base-new';
-      await db.insertSession(SessionsCompanion.insert(id: newSessionId, characterId: Value<String?>(charId)));
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: newSessionId,
+          characterId: Value<String?>(charId),
+        ),
+      );
 
-      final inherited = await db.getLastSessionThemeOverrides(characterId: charId);
+      final inherited =
+          await db.getLastSessionThemeOverrides(characterId: charId);
       expect(inherited, '{"themeId":"ocean"}');
     });
   });
 
   group('ChatThemeOverrides — dialogue/action fields', () {
     test('toJson/fromJson round-trips dialogueColor and actionColor', () {
-      final overrides = ChatThemeOverrides(themeId: 'fantasy', dialogueColor: 'FFD54F', actionColor: 'A5D6A7');
+      final overrides = ChatThemeOverrides(
+        themeId: 'fantasy',
+        dialogueColor: 'FFD54F',
+        actionColor: 'A5D6A7',
+      );
       final json = overrides.toJson();
       final restored = ChatThemeOverrides.fromJson(json);
 
@@ -111,7 +130,10 @@ void main() {
     });
 
     test('isCustomized returns true when only dialogueColor is set', () {
-      final overrides = ChatThemeOverrides(themeId: 'fantasy', dialogueColor: 'FFD54F');
+      final overrides = ChatThemeOverrides(
+        themeId: 'fantasy',
+        dialogueColor: 'FFD54F',
+      );
       expect(overrides.isCustomized, isTrue);
     });
 
@@ -128,12 +150,21 @@ void main() {
     });
 
     test('resolvedDialogueColor uses override when set', () {
-      final overrides = ChatThemeOverrides(themeId: 'fantasy', dialogueColor: 'FF0000');
+      final overrides = ChatThemeOverrides(
+        themeId: 'fantasy',
+        dialogueColor: 'FF0000',
+      );
       final preset = ChatThemePreset.byId('fantasy')!;
-      expect(overrides.resolvedDialogueColor(preset).toARGB32(), 0xFFFF0000);
+      expect(
+        overrides.resolvedDialogueColor(preset).toARGB32(),
+        0xFFFF0000,
+      );
     });
 
     test('malformed color string falls back to preset default (no throw)', () {
+      // A corrupt/foreign override string (old export, hand-edited JSON, bad web
+      // payload) must not crash message-bubble build — resolve to the preset
+      // default instead. Covers every color channel that parses a stored hex.
       final preset = ChatThemePreset.byId('fantasy')!;
       final bad = ChatThemeOverrides(
         themeId: 'fantasy',
@@ -155,14 +186,22 @@ void main() {
     });
 
     test('copy() preserves dialogue/action fields', () {
-      final overrides = ChatThemeOverrides(themeId: 'galactic', dialogueColor: '80DEEA', actionColor: '7C4DFF');
+      final overrides = ChatThemeOverrides(
+        themeId: 'galactic',
+        dialogueColor: '80DEEA',
+        actionColor: '7C4DFF',
+      );
       final copy = overrides.copy();
       expect(copy.dialogueColor, '80DEEA');
       expect(copy.actionColor, '7C4DFF');
     });
 
     test('fromJsonString round-trips with dialogue/action', () {
-      final overrides = ChatThemeOverrides(themeId: 'cyberpunk', dialogueColor: '00FF41', actionColor: 'FF00FF');
+      final overrides = ChatThemeOverrides(
+        themeId: 'cyberpunk',
+        dialogueColor: '00FF41',
+        actionColor: 'FF00FF',
+      );
       final str = overrides.toJsonString();
       final restored = ChatThemeOverrides.fromJsonString(str);
       expect(restored.dialogueColor, '00FF41');

@@ -12,9 +12,11 @@ import 'marker_chargen_llm.dart';
 class FailingChargenLlm extends MarkerChargenLlm {
   FailingChargenLlm({required this.failOn, this.error = 'connection refused'});
 
+  /// Prompts containing this throw once the flag [failing] is on.
   final String failOn;
   final String error;
 
+  /// Off while a test builds its paused run; on for the step under test.
   bool failing = false;
   int failures = 0;
 

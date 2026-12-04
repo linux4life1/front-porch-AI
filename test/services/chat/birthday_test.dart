@@ -24,7 +24,10 @@ void main() {
 
   group('BirthdayMath.read', () {
     test('age and days-until against the story clock', () {
-      final before = BirthdayMath.read('1998-03-15', DateTime.utc(2026, 3, 10))!;
+      final before = BirthdayMath.read(
+        '1998-03-15',
+        DateTime.utc(2026, 3, 10),
+      )!;
       expect(before.age, 27);
       expect(before.daysUntil, 5);
       expect(before.phase, BirthdayPhase.upcoming);
@@ -60,31 +63,47 @@ void main() {
 
   group('diary line', () {
     test('upcoming says I will be N+1; the day says I turn N', () {
-      final upcoming = BirthdayMath.read('1998-03-15', DateTime.utc(2026, 3, 10))!;
-      expect(BirthdayMath.diaryLine(reading: upcoming, self: true, userName: 'Sam'), "My birthday is March 15. I'll be 28.");
+      final upcoming = BirthdayMath.read(
+        '1998-03-15',
+        DateTime.utc(2026, 3, 10),
+      )!;
+      expect(
+        BirthdayMath.diaryLine(reading: upcoming, self: true, userName: 'Sam'),
+        "My birthday is March 15. I'll be 28.",
+      );
       final day = BirthdayMath.read('1998-03-15', DateTime.utc(2026, 3, 15))!;
-      expect(BirthdayMath.diaryLine(reading: day, self: true, userName: 'Sam'), 'Today I turn 28.');
-      final nextYear = BirthdayMath.read('1998-03-15', DateTime.utc(2027, 3, 10))!;
-      expect(BirthdayMath.diaryLine(reading: nextYear, self: true, userName: 'Sam'), "My birthday is March 15. I'll be 29.");
+      expect(
+        BirthdayMath.diaryLine(reading: day, self: true, userName: 'Sam'),
+        'Today I turn 28.',
+      );
+      final nextYear = BirthdayMath.read(
+        '1998-03-15',
+        DateTime.utc(2027, 3, 10),
+      )!;
+      expect(
+        BirthdayMath.diaryLine(reading: nextYear, self: true, userName: 'Sam'),
+        "My birthday is March 15. I'll be 29.",
+      );
     });
   });
 
   group('physics', () {
-    JournalMemoryData card({String? kind, double heat = 0.9}) => JournalMemoryData(
-      id: 'x',
-      sessionId: 's1',
-      characterId: 'mara',
-      content: 'c',
-      category: 'moment',
-      heat: heat,
-      accessCount: 0,
-      pinned: false,
-      dimensions: 0,
-      metadata: kind == null ? null : '{"kind":"$kind"}',
-      createdAt: DateTime(2026),
-      lastAccessedAt: DateTime(2026),
-      updatedAt: DateTime(2026),
-    );
+    JournalMemoryData card({String? kind, double heat = 0.9}) =>
+        JournalMemoryData(
+          id: 'x',
+          sessionId: 's1',
+          characterId: 'mara',
+          content: 'c',
+          category: 'moment',
+          heat: heat,
+          accessCount: 0,
+          pinned: false,
+          dimensions: 0,
+          metadata: kind == null ? null : '{"kind":"$kind"}',
+          createdAt: DateTime(2026),
+          lastAccessedAt: DateTime(2026),
+          updatedAt: DateTime(2026),
+        );
 
     test('birthday cards do not cool and stay hot when heat is up', () {
       final b = card(kind: 'birthday', heat: 0.9);
@@ -106,8 +125,24 @@ void main() {
     tearDown(() async => db.close());
 
     test('upsert rewrites the same row when they turn 29', () async {
-      await store.upsertBirthdayCard(sessionId: 's1', characterId: 'mara', ownerKey: 'self', iso: '1998-03-15', content: "My birthday is March 15. I'll be 28.", heat: 0.7, maxCards: 40);
-      await store.upsertBirthdayCard(sessionId: 's1', characterId: 'mara', ownerKey: 'self', iso: '1998-03-15', content: "My birthday is March 15. I'll be 29.", heat: 0.8, maxCards: 40);
+      await store.upsertBirthdayCard(
+        sessionId: 's1',
+        characterId: 'mara',
+        ownerKey: 'self',
+        iso: '1998-03-15',
+        content: "My birthday is March 15. I'll be 28.",
+        heat: 0.7,
+        maxCards: 40,
+      );
+      await store.upsertBirthdayCard(
+        sessionId: 's1',
+        characterId: 'mara',
+        ownerKey: 'self',
+        iso: '1998-03-15',
+        content: "My birthday is March 15. I'll be 29.",
+        heat: 0.8,
+        maxCards: 40,
+      );
       final cards = await store.cardsFor('s1', 'mara');
       final bdays = cards.where(JournalPhysics.isBirthdayCard).toList();
       expect(bdays, hasLength(1));
@@ -115,8 +150,24 @@ void main() {
     });
 
     test('self and user are two cards, not a duplicate of one owner', () async {
-      await store.upsertBirthdayCard(sessionId: 's1', characterId: 'mara', ownerKey: 'self', iso: '1998-03-15', content: 'I am 27. Birthday March 15.', heat: 0.12, maxCards: 40);
-      await store.upsertBirthdayCard(sessionId: 's1', characterId: 'mara', ownerKey: 'user', iso: '1995-06-02', content: 'Sam is 31. Birthday June 2.', heat: 0.12, maxCards: 40);
+      await store.upsertBirthdayCard(
+        sessionId: 's1',
+        characterId: 'mara',
+        ownerKey: 'self',
+        iso: '1998-03-15',
+        content: 'I am 27. Birthday March 15.',
+        heat: 0.12,
+        maxCards: 40,
+      );
+      await store.upsertBirthdayCard(
+        sessionId: 's1',
+        characterId: 'mara',
+        ownerKey: 'user',
+        iso: '1995-06-02',
+        content: 'Sam is 31. Birthday June 2.',
+        heat: 0.12,
+        maxCards: 40,
+      );
       final cards = await store.cardsFor('s1', 'mara');
       expect(cards.where(JournalPhysics.isBirthdayCard), hasLength(2));
     });
@@ -125,9 +176,15 @@ void main() {
   test('outing tasks come from likes, not a wishlist prompt', () {
     final card = CharacterCard(
       name: 'Mara',
-      frontPorchExtensions: FrontPorchExtensions(likes: const ['horses', 'rainy movies']),
+      frontPorchExtensions: FrontPorchExtensions(
+        likes: const ['horses', 'rainy movies'],
+      ),
     );
-    final tasks = BirthdayMath.outingTasks(card: card, self: true, userName: 'Sam');
+    final tasks = BirthdayMath.outingTasks(
+      card: card,
+      self: true,
+      userName: 'Sam',
+    );
     expect(tasks, hasLength(2));
     expect(tasks.first, contains('horses'));
     expect(tasks.join(' '), isNot(contains('pony')));
@@ -150,7 +207,10 @@ void main() {
       lastAccessedAt: DateTime(2026),
       updatedAt: DateTime(2026),
     );
-    expect(JournalPhysics.birthdayCardMentioned(card, {'age', 'present'}), isFalse);
+    expect(
+      JournalPhysics.birthdayCardMentioned(card, {'age', 'present'}),
+      isFalse,
+    );
     expect(JournalPhysics.birthdayCardMentioned(card, {'birthday'}), isTrue);
   });
 
@@ -172,8 +232,14 @@ void main() {
         updatedAt: DateTime(2026),
       ),
     ];
-    expect(speechImpulse(injected: injected, lastWords: 'hey', seed: 1), isNull);
-    expect(speechImpulse(injected: injected, lastWords: 'hey', seed: 0), contains('Today I turn 28'));
+    expect(
+      speechImpulse(injected: injected, lastWords: 'hey', seed: 1),
+      isNull,
+    );
+    expect(
+      speechImpulse(injected: injected, lastWords: 'hey', seed: 0),
+      contains('Today I turn 28'),
+    );
   });
 
   group('needsRefresh', () {
@@ -181,29 +247,101 @@ void main() {
     const key = 'k';
 
     test('same story day skips even inside the heat window', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 3, 10, 9), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 3, 10, 18), isos: const [iso]), isFalse);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 3, 10, 9),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 3, 10, 18),
+          isos: const [iso],
+        ),
+        isFalse,
+      );
     });
 
     test('far from every birthday skips across quiet days', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 8, 1), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 8, 4), isos: const [iso]), isFalse);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 8, 1),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 8, 4),
+          isos: const [iso],
+        ),
+        isFalse,
+      );
     });
 
     test('entering the two-week window rewrites', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 2, 28), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 3, 1), isos: const [iso]), isTrue);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 2, 28),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 3, 1),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
     });
 
     test('daily rewrite while heating, on the day, or afterglow', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 3, 10), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 3, 11), isos: const [iso]), isTrue);
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 3, 15), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 3, 16), isos: const [iso]), isTrue);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 3, 10),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 3, 11),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 3, 15),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 3, 16),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
     });
 
     test('identity change rewrites even on the same day', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 8, 1), lastIdentityKey: key, identityKey: 'k2', now: DateTime.utc(2026, 8, 1), isos: const [iso]), isTrue);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 8, 1),
+          lastIdentityKey: key,
+          identityKey: 'k2',
+          now: DateTime.utc(2026, 8, 1),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
     });
 
     test('first sync and a far year-skip that changes age rewrite', () {
-      expect(BirthdayMath.needsRefresh(lastSyncDay: null, lastIdentityKey: key, identityKey: key, now: DateTime.utc(2026, 8, 1), isos: const [iso]), isTrue);
-      expect(BirthdayMath.needsRefresh(lastSyncDay: DateTime.utc(2026, 8, 1), lastIdentityKey: key, identityKey: key, now: DateTime.utc(2027, 8, 1), isos: const [iso]), isTrue);
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: null,
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2026, 8, 1),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
+      expect(
+        BirthdayMath.needsRefresh(
+          lastSyncDay: DateTime.utc(2026, 8, 1),
+          lastIdentityKey: key,
+          identityKey: key,
+          now: DateTime.utc(2027, 8, 1),
+          isos: const [iso],
+        ),
+        isTrue,
+      );
     });
   });
 
@@ -213,20 +351,60 @@ void main() {
     const other = 'Find the missing keys';
 
     test('far retires last year so the cap of 4 is free', () {
-      expect(BirthdayMath.outingShouldRetire(lastYear, phase: BirthdayPhase.far, occurrenceYear: 2027, monthDay: 'March 15'), isTrue);
+      expect(
+        BirthdayMath.outingShouldRetire(
+          lastYear,
+          phase: BirthdayPhase.far,
+          occurrenceYear: 2027,
+          monthDay: 'March 15',
+        ),
+        isTrue,
+      );
     });
 
     test('afterglow keeps this year', () {
-      expect(BirthdayMath.outingShouldRetire(lastYear, phase: BirthdayPhase.justPast, occurrenceYear: 2026, monthDay: 'March 15'), isFalse);
+      expect(
+        BirthdayMath.outingShouldRetire(
+          lastYear,
+          phase: BirthdayPhase.justPast,
+          occurrenceYear: 2026,
+          monthDay: 'March 15',
+        ),
+        isFalse,
+      );
     });
 
     test('upcoming retires other years, not this year', () {
-      expect(BirthdayMath.outingShouldRetire(lastYear, phase: BirthdayPhase.upcoming, occurrenceYear: 2027, monthDay: 'March 15'), isTrue);
-      expect(BirthdayMath.outingShouldRetire(thisYear, phase: BirthdayPhase.upcoming, occurrenceYear: 2027, monthDay: 'March 15'), isFalse);
+      expect(
+        BirthdayMath.outingShouldRetire(
+          lastYear,
+          phase: BirthdayPhase.upcoming,
+          occurrenceYear: 2027,
+          monthDay: 'March 15',
+        ),
+        isTrue,
+      );
+      expect(
+        BirthdayMath.outingShouldRetire(
+          thisYear,
+          phase: BirthdayPhase.upcoming,
+          occurrenceYear: 2027,
+          monthDay: 'March 15',
+        ),
+        isFalse,
+      );
     });
 
     test('does not retire a non-birthday secondary', () {
-      expect(BirthdayMath.outingShouldRetire(other, phase: BirthdayPhase.far, occurrenceYear: 2027, monthDay: 'March 15'), isFalse);
+      expect(
+        BirthdayMath.outingShouldRetire(
+          other,
+          phase: BirthdayPhase.far,
+          occurrenceYear: 2027,
+          monthDay: 'March 15',
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -234,11 +412,31 @@ void main() {
     const march15 = 'Birthday (March 15, 2027): have a good birthday with Sam';
     const march1 = 'Birthday (March 1, 2027): have a good birthday with Sam';
     const march20 = 'Birthday (March 20, 2027): have a good birthday with Sam';
-    expect(BirthdayMath.isBirthdayObjective(march15, monthDay: 'March 1'), isFalse);
-    expect(BirthdayMath.isBirthdayObjective(march15, monthDay: 'March 15'), isTrue);
-    expect(BirthdayMath.isBirthdayObjective(march1, monthDay: 'March 1'), isTrue);
-    expect(BirthdayMath.isBirthdayObjective(march20, monthDay: 'March 2'), isFalse);
-    expect(BirthdayMath.outingShouldRetire(march15, phase: BirthdayPhase.far, occurrenceYear: 2027, monthDay: 'March 1'), isFalse);
+    expect(
+      BirthdayMath.isBirthdayObjective(march15, monthDay: 'March 1'),
+      isFalse,
+    );
+    expect(
+      BirthdayMath.isBirthdayObjective(march15, monthDay: 'March 15'),
+      isTrue,
+    );
+    expect(
+      BirthdayMath.isBirthdayObjective(march1, monthDay: 'March 1'),
+      isTrue,
+    );
+    expect(
+      BirthdayMath.isBirthdayObjective(march20, monthDay: 'March 2'),
+      isFalse,
+    );
+    expect(
+      BirthdayMath.outingShouldRetire(
+        march15,
+        phase: BirthdayPhase.far,
+        occurrenceYear: 2027,
+        monthDay: 'March 1',
+      ),
+      isFalse,
+    );
   });
 
   test('ageAsOfStory prefers the authored ISO date', () {

@@ -17,7 +17,13 @@ Map<String, dynamic> stats({
   'avg_prefill_tps': avgPrefillTps,
   'active_models': {
     'models': [
-      {'id': 'gemma-4-31b-it-6bit-abliterated-mlx', 'active_requests': generating.length + prefilling.length, 'prefilling': prefilling, 'generating': generating, 'waiting': waiting},
+      {
+        'id': 'gemma-4-31b-it-6bit-abliterated-mlx',
+        'active_requests': generating.length + prefilling.length,
+        'prefilling': prefilling,
+        'generating': generating,
+        'waiting': waiting,
+      },
     ],
   },
 };
@@ -28,7 +34,12 @@ void main() {
     applyOmlxStats(
       stats(
         prefilling: [
-          {'request_id': 'x', 'processed': 1024, 'total': 4456, 'phase': 'prefill'},
+          {
+            'request_id': 'x',
+            'processed': 1024,
+            'total': 4456,
+            'phase': 'prefill',
+          },
         ],
       ),
       p,
@@ -44,7 +55,13 @@ void main() {
     applyOmlxStats(
       stats(
         generating: [
-          {'request_id': 'x', 'generated_tokens': 921, 'tokens_per_second': 6.7, 'prompt_tokens': 5079, 'max_tokens': 4000},
+          {
+            'request_id': 'x',
+            'generated_tokens': 921,
+            'tokens_per_second': 6.7,
+            'prompt_tokens': 5079,
+            'max_tokens': 4000,
+          },
         ],
       ),
       p,
@@ -59,11 +76,7 @@ void main() {
   test('waiting queue count is reported neutrally and clears', () {
     final p = LiveGenProgress();
     applyOmlxStats(
-      stats(
-        waiting: [
-          {'request_id': 'q'},
-        ],
-      ),
+      stats(waiting: [{'request_id': 'q'}]),
       p,
     );
     expect(p.waitingCount, 1);
@@ -75,22 +88,24 @@ void main() {
     final p = LiveGenProgress();
     applyOmlxStats(null, p);
     applyOmlxStats({'active_models': 'nope'}, p);
-    applyOmlxStats({
-      'active_models': {'models': 42},
-    }, p);
+    applyOmlxStats({'active_models': {'models': 42}}, p);
     expect(p.promptTotal, 0);
   });
 
   test('request pinning: entry order flipping between polls cannot ping-pong '
       'the display', () {
     final p = LiveGenProgress();
-    Map<String, dynamic> req(String id, int processed, int total) => {'request_id': id, 'processed': processed, 'total': total};
+    Map<String, dynamic> req(String id, int processed, int total) =>
+        {'request_id': id, 'processed': processed, 'total': total};
 
+    // Poll 1: our reply (a) leads the list — pin latches onto it.
     applyOmlxStats(stats(prefilling: [req('a', 2048, 9000), req('b', 100, 1500)]), p);
     expect(p.sourceRequestId, 'a');
     expect(p.promptCurrent, 2048);
     expect(p.promptTotal, 9000);
 
+    // Poll 2: the server reorders the list — the pre-pin code would have
+    // jumped to b's 100/1500; the pin keeps following a.
     applyOmlxStats(stats(prefilling: [req('b', 400, 1500), req('a', 4096, 9000)]), p);
     expect(p.sourceRequestId, 'a');
     expect(p.promptCurrent, 4096);
@@ -101,20 +116,16 @@ void main() {
       'the request vanishes', () {
     final p = LiveGenProgress();
     applyOmlxStats(
-      stats(
-        prefilling: [
-          {'request_id': 'a', 'processed': 8000, 'total': 9000},
-        ],
-      ),
+      stats(prefilling: [{'request_id': 'a', 'processed': 8000, 'total': 9000}]),
       p,
     );
     expect(p.sourceRequestId, 'a');
 
+    // Same request moves to generating: prompt completes, decode tracked —
+    // even with another request's prefill now in the list.
     applyOmlxStats(
       stats(
-        prefilling: [
-          {'request_id': 'b', 'processed': 10, 'total': 1500},
-        ],
+        prefilling: [{'request_id': 'b', 'processed': 10, 'total': 1500}],
         generating: [
           {'request_id': 'a', 'generated_tokens': 42, 'prompt_tokens': 9000, 'max_tokens': 800},
         ],
@@ -125,12 +136,10 @@ void main() {
     expect(p.promptFraction(), 1.0);
     expect(p.genCurrent, 42);
 
+    // a finishes: pin releases and latches the next live request (one honest
+    // restart, not per-poll alternation).
     applyOmlxStats(
-      stats(
-        prefilling: [
-          {'request_id': 'b', 'processed': 700, 'total': 1500},
-        ],
-      ),
+      stats(prefilling: [{'request_id': 'b', 'processed': 700, 'total': 1500}]),
       p,
     );
     expect(p.sourceRequestId, 'b');
@@ -141,6 +150,7 @@ void main() {
   test('pin REBIND declares a new pass even when the successor opens with '
       'near-identical counts (cache-hit seam)', () {
     final p = LiveGenProgress();
+    // Request a finishes prefill and decodes a while.
     applyOmlxStats(
       stats(
         generating: [
@@ -152,12 +162,11 @@ void main() {
     expect(p.genCurrent, 421);
     final epochBefore = p.passEpoch;
 
+    // a vanishes; cache-hit successor b opens ALREADY at 9000/9000 — count
+    // heuristics see "same pass", only the rebind knows better. a's decode
+    // counts must not leak into b's display.
     applyOmlxStats(
-      stats(
-        prefilling: [
-          {'request_id': 'b', 'processed': 9000, 'total': 9000},
-        ],
-      ),
+      stats(prefilling: [{'request_id': 'b', 'processed': 9000, 'total': 9000}]),
       p,
     );
     expect(p.sourceRequestId, 'b');
@@ -179,6 +188,7 @@ void main() {
     );
     expect(p.hintTokensPerSecond, closeTo(187.5, 0.1));
 
+    // No per-entry speed → the average remains the fallback.
     final q = LiveGenProgress();
     applyOmlxStats(
       stats(

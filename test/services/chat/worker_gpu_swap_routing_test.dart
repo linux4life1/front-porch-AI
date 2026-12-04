@@ -16,12 +16,13 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_swap_docs_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_swap_docs_').path;
+        }
+        return null;
+      });
 }
 
 void main() {
@@ -36,104 +37,156 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': false,
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     mouth = _RecordingLlm('mouth');
     worker = _RecordingLlm('worker');
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = mouth
-      ..testWorkerLlmServiceOverride = worker;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = mouth
+          ..testWorkerLlmServiceOverride = worker;
     await storage.initialized;
     await storage.generationSettings.setMaxLength(256);
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test('swap-available dual-local routes evals to the worker service', () async {
-    chat.testLlmServiceOverride = null;
-    chat.testWorkerLlmServiceOverride = null;
-    await storage.backendSettings.setBackendType('kobold');
-    await storage.setWorkerBackendType('omlx');
-    await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
-    await storage.setWorkerRemoteModelName('mlx-qwen');
-    final mouthKobold = _RecordingMouthKobold(storage);
-    final llm = LLMProvider(mouthKobold, OpenRouterService(), storage, _QuietBackend(storage));
-    addTearDown(llm.dispose);
-    llm.debugGpuSwap = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
-    chat.setLLMProvider(llm);
+  test(
+    'swap-available dual-local routes evals to the worker service',
+    () async {
+      chat.testLlmServiceOverride = null;
+      chat.testWorkerLlmServiceOverride = null;
+      await storage.backendSettings.setBackendType('kobold');
+      await storage.setWorkerBackendType('omlx');
+      await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
+      await storage.setWorkerRemoteModelName('mlx-qwen');
+      final mouthKobold = _RecordingMouthKobold(storage);
+      final llm = LLMProvider(
+        mouthKobold,
+        OpenRouterService(),
+        storage,
+        _QuietBackend(storage),
+      );
+      addTearDown(llm.dispose);
+      llm.debugGpuSwap = GpuSwapOccupancy(
+        mouth: _RecHost('mouth'),
+        worker: _RecHost('worker'),
+      );
+      chat.setLLMProvider(llm);
 
-    expect(llm.workerRefusedDualLocal, isFalse);
-    expect(llm.workerService, isNotNull);
-    expect(identical(chat.debugSideLaneLlm, llm.workerService), isTrue);
-    expect(identical(chat.debugMouthLlm, mouthKobold), isTrue);
-    expect(chat.debugEvalBackendIdentity, startsWith('worker|'));
-  });
+      expect(llm.workerRefusedDualLocal, isFalse);
+      expect(llm.workerService, isNotNull);
+      expect(identical(chat.debugSideLaneLlm, llm.workerService), isTrue);
+      expect(identical(chat.debugMouthLlm, mouthKobold), isTrue);
+      expect(chat.debugEvalBackendIdentity, startsWith('worker|'));
+    },
+  );
 
-  test('cancel during a live swapped eval restores mouth and aborts both', () async {
-    chat.testLlmServiceOverride = null;
-    chat.testWorkerLlmServiceOverride = null;
-    await storage.backendSettings.setBackendType('kobold');
-    await storage.setWorkerBackendType('omlx');
-    await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
-    await storage.setWorkerRemoteModelName('mlx-qwen');
-    final mouthKobold = _RecordingMouthKobold(storage);
-    final hangWorker = _HangUntilAbort('worker');
-    final llm = LLMProvider(mouthKobold, OpenRouterService(), storage, _QuietBackend(storage));
-    addTearDown(llm.dispose);
-    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
-    llm.debugGpuSwap = occ;
-    llm.debugWorkerService = hangWorker;
-    chat.setLLMProvider(llm);
+  test(
+    'cancel during a live swapped eval restores mouth and aborts both',
+    () async {
+      chat.testLlmServiceOverride = null;
+      chat.testWorkerLlmServiceOverride = null;
+      await storage.backendSettings.setBackendType('kobold');
+      await storage.setWorkerBackendType('omlx');
+      await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
+      await storage.setWorkerRemoteModelName('mlx-qwen');
+      final mouthKobold = _RecordingMouthKobold(storage);
+      final hangWorker = _HangUntilAbort('worker');
+      final llm = LLMProvider(
+        mouthKobold,
+        OpenRouterService(),
+        storage,
+        _QuietBackend(storage),
+      );
+      addTearDown(llm.dispose);
+      final occ = GpuSwapOccupancy(
+        mouth: _RecHost('mouth'),
+        worker: _RecHost('worker'),
+      );
+      llm.debugGpuSwap = occ;
+      llm.debugWorkerService = hangWorker;
+      chat.setLLMProvider(llm);
 
-    final eval = chat.debugFireSideLaneEval('{"ping":true}');
-    for (var i = 0; i < 200 && !occ.isHeld; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    expect(occ.isHeld, isTrue);
-    await chat.cancelRealismEval();
-    await eval;
-    expect(hangWorker.abortCalls, greaterThan(0));
-    expect(mouthKobold.abortCalls, greaterThan(0));
-    expect(occ.isHeld, isFalse);
-    expect(occ.mouthDown, isTrue);
-    await llm.waitForWorkerLaneIdle();
-    expect(occ.steps.last, 'restore-mouth:mouth');
-  });
+      final eval = chat.debugFireSideLaneEval('{"ping":true}');
+      for (var i = 0; i < 200 && !occ.isHeld; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(occ.isHeld, isTrue);
+      await chat.cancelRealismEval();
+      await eval;
+      expect(hangWorker.abortCalls, greaterThan(0));
+      expect(mouthKobold.abortCalls, greaterThan(0));
+      expect(occ.isHeld, isFalse);
+      expect(occ.mouthDown, isTrue);
+      await llm.waitForWorkerLaneIdle();
+      expect(occ.steps.last, 'restore-mouth:mouth');
+    },
+  );
 
-  test('stop during a live swapped hold restores mouth and aborts both', () async {
-    chat.testLlmServiceOverride = null;
-    chat.testWorkerLlmServiceOverride = null;
-    await storage.backendSettings.setBackendType('kobold');
-    await storage.setWorkerBackendType('omlx');
-    await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
-    await storage.setWorkerRemoteModelName('mlx-qwen');
-    await storage.webSearchSettings.setWebSearchDefault(true);
-    final hangMouth = _RecordingMouthKobold(storage);
-    final hangWorker = _HangUntilAbort('worker');
-    final llm = LLMProvider(hangMouth, OpenRouterService(), storage, _QuietBackend(storage));
-    addTearDown(llm.dispose);
-    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
-    llm.debugGpuSwap = occ;
-    llm.debugWorkerService = hangWorker;
-    chat.setLLMProvider(llm);
-    await chat.setActiveCharacter(
-      CharacterCard(name: 'Mara', description: 'Swap stop.', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
-        ..dbId = 'char-swap-stop',
-    );
-    final send = chat.sendMessage('Hello there.');
-    for (var i = 0; i < 400 && !occ.isHeld; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    expect(occ.isHeld, isTrue);
-    chat.stopGeneration();
-    await send;
-    expect(hangMouth.abortCalls, greaterThan(0));
-    expect(hangWorker.abortCalls, greaterThan(0));
-    expect(occ.steps, contains('restore-mouth:mouth'));
-  });
+  test(
+    'stop during a live swapped hold restores mouth and aborts both',
+    () async {
+      chat.testLlmServiceOverride = null;
+      chat.testWorkerLlmServiceOverride = null;
+      await storage.backendSettings.setBackendType('kobold');
+      await storage.setWorkerBackendType('omlx');
+      await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
+      await storage.setWorkerRemoteModelName('mlx-qwen');
+      await storage.webSearchSettings.setWebSearchDefault(true);
+      final hangMouth = _RecordingMouthKobold(storage);
+      final hangWorker = _HangUntilAbort('worker');
+      final llm = LLMProvider(
+        hangMouth,
+        OpenRouterService(),
+        storage,
+        _QuietBackend(storage),
+      );
+      addTearDown(llm.dispose);
+      final occ = GpuSwapOccupancy(
+        mouth: _RecHost('mouth'),
+        worker: _RecHost('worker'),
+      );
+      llm.debugGpuSwap = occ;
+      llm.debugWorkerService = hangWorker;
+      chat.setLLMProvider(llm);
+      await chat.setActiveCharacter(
+        CharacterCard(
+          name: 'Mara',
+          description: 'Swap stop.',
+          firstMessage: 'Hi.',
+          frontPorchExtensions: FrontPorchExtensions(
+            realismEnabled: false,
+            needsSimEnabled: false,
+            chaosModeEnabled: false,
+          ),
+        )..dbId = 'char-swap-stop',
+      );
+      final send = chat.sendMessage('Hello there.');
+      for (var i = 0; i < 400 && !occ.isHeld; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(occ.isHeld, isTrue);
+      chat.stopGeneration();
+      await send;
+      expect(hangMouth.abortCalls, greaterThan(0));
+      expect(hangWorker.abortCalls, greaterThan(0));
+      expect(occ.steps, contains('restore-mouth:mouth'));
+    },
+  );
 
   test('mouth generate waits until a held occupancy restores', () async {
     chat.testLlmServiceOverride = null;
@@ -143,14 +196,30 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
     await storage.setWorkerRemoteModelName('mlx-qwen');
     final mouthKobold = _RecordingMouthKobold(storage);
-    final llm = LLMProvider(mouthKobold, OpenRouterService(), storage, _QuietBackend(storage));
+    final llm = LLMProvider(
+      mouthKobold,
+      OpenRouterService(),
+      storage,
+      _QuietBackend(storage),
+    );
     addTearDown(llm.dispose);
-    final occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
+    final occ = GpuSwapOccupancy(
+      mouth: _RecHost('mouth'),
+      worker: _RecHost('worker'),
+    );
     llm.debugGpuSwap = occ;
     chat.setLLMProvider(llm);
     await chat.setActiveCharacter(
-      CharacterCard(name: 'Mara', description: 'Swap wait.', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
-        ..dbId = 'char-swap-wait',
+      CharacterCard(
+        name: 'Mara',
+        description: 'Swap wait.',
+        firstMessage: 'Hi.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'char-swap-wait',
     );
     await llm.openWorkerLane();
     expect(occ.isHeld, isTrue);
@@ -245,7 +314,10 @@ class _HangUntilAbort extends _RecordingLlm {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
     await _released.future;
     return const LlmToolResponse(calls: [], text: '');
   }

@@ -16,6 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Ambitions steer objectives (maintainer ruling 2026-08-07): Ambition (the
+// mountain) -> Objectives (the switchbacks) -> Tasks (the steps). The
+// proposal eval is shown the character's ambitions and asked for the next
+// believable step up one of them, and it reports WHICH one it served so the
+// answer can be stored on the objective.
+//
+// The failure mode that makes this worth guarding is quiet and total: the
+// prompt numbers a roster, the parse turns a number back into an ambition,
+// and if those two ever disagree about which ambitions are in the list — or
+// what order they are in — then "2" means one goal on the way out and a
+// different goal on the way back. Nothing throws. The user just sees a chip
+// claiming their quest serves a goal it has nothing to do with.
+//
+// So most of this file pins that the numbering and its inverse read the same
+// list, including at the edges (achieved ambitions dropped, out-of-range,
+// junk).
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
@@ -27,21 +44,31 @@ void main() {
   const sister = 'reconcile with her sister';
   const done = 'learn to drive';
 
-  List<({String text, int progress})> roster() => const [(text: bakery, progress: 30), (text: sister, progress: 0)];
+  List<({String text, int progress})> roster() => const [
+    (text: bakery, progress: 30),
+    (text: sister, progress: 0),
+  ];
 
   String narrative(List<({String text, int progress})> ambitions) =>
-      RealismPromptBuilder.narrativeEvalPrompt(charName: 'Jennifer', userName: 'Sam', dossier: '', recent: 'Sam: hello\nJennifer: hi', ambitions: ambitions);
+      RealismPromptBuilder.narrativeEvalPrompt(
+        charName: 'Jennifer',
+        userName: 'Sam',
+        dossier: '',
+        recent: 'Sam: hello\nJennifer: hi',
+        ambitions: ambitions,
+      );
 
-  String oneShot(List<({String text, int progress})> ambitions) => RealismPromptBuilder.oneShotEvalPrompt(
-    charName: 'Jennifer',
-    userName: 'Sam',
-    dossier: '',
-    standing: '',
-    recent: 'Sam: hello\nJennifer: hi',
-    arousalEnabled: false,
-    arousalLevel: 0,
-    ambitions: ambitions,
-  );
+  String oneShot(List<({String text, int progress})> ambitions) =>
+      RealismPromptBuilder.oneShotEvalPrompt(
+        charName: 'Jennifer',
+        userName: 'Sam',
+        dossier: '',
+        standing: '',
+        recent: 'Sam: hello\nJennifer: hi',
+        arousalEnabled: false,
+        arousalLevel: 0,
+        ambitions: ambitions,
+      );
 
   group('the roster the model is shown', () {
     test('numbers the ambitions with their stage words', () {
@@ -49,11 +76,18 @@ void main() {
 
       expect(p, contains('1. $bakery (gaining ground)'));
       expect(p, contains('2. $sister (just beginning)'));
-      expect(p, contains('serves_ambition'), reason: 'the field has to be asked for, or nothing ever tags a quest');
+      expect(
+        p,
+        contains('serves_ambition'),
+        reason: 'the field has to be asked for, or nothing ever tags a quest',
+      );
     });
 
     test('drops an ambition that is already achieved', () {
-      final p = narrative(const [(text: done, progress: 100), (text: bakery, progress: 30)]);
+      final p = narrative(const [
+        (text: done, progress: 100),
+        (text: bakery, progress: 30),
+      ]);
 
       expect(
         p,
@@ -86,7 +120,10 @@ void main() {
     });
 
     test('so is one whose every ambition is achieved', () {
-      expect(narrative(const [(text: done, progress: 100)]), isNot(contains('serves_ambition')));
+      expect(
+        narrative(const [(text: done, progress: 100)]),
+        isNot(contains('serves_ambition')),
+      );
     });
   });
 
@@ -97,7 +134,10 @@ void main() {
     });
 
     test('it reads the SAME filtered list, so achieved ones shift indices', () {
-      const withDone = [(text: done, progress: 100), (text: bakery, progress: 30)];
+      const withDone = [
+        (text: done, progress: 100),
+        (text: bakery, progress: 30),
+      ];
 
       expect(
         RealismPromptBuilder.resolveServedAmbition('1', withDone),
@@ -111,7 +151,11 @@ void main() {
 
     test('"none" and its variants mean no ambition', () {
       for (final raw in const ['none', 'NONE', ' None ', 'none of them']) {
-        expect(RealismPromptBuilder.resolveServedAmbition(raw, roster()), isNull, reason: 'a situational quest is legal and must store NULL');
+        expect(
+          RealismPromptBuilder.resolveServedAmbition(raw, roster()),
+          isNull,
+          reason: 'a situational quest is legal and must store NULL',
+        );
       }
     });
 
@@ -128,16 +172,37 @@ void main() {
     });
 
     test('junk, absence and out-of-range all fall back to no ambition', () {
-      expect(RealismPromptBuilder.resolveServedAmbition(null, roster()), isNull);
+      expect(
+        RealismPromptBuilder.resolveServedAmbition(null, roster()),
+        isNull,
+      );
       expect(RealismPromptBuilder.resolveServedAmbition('', roster()), isNull);
-      expect(RealismPromptBuilder.resolveServedAmbition('banana', roster()), isNull);
-      expect(RealismPromptBuilder.resolveServedAmbition('7', roster()), isNull, reason: 'an index past the end must not throw and must not wrap');
-      expect(RealismPromptBuilder.resolveServedAmbition('0', roster()), isNull, reason: 'the roster is 1-based; 0 is a model mistake, not item one');
-      expect(RealismPromptBuilder.resolveServedAmbition('1', const []), isNull, reason: 'no ambitions means nothing to resolve against');
+      expect(
+        RealismPromptBuilder.resolveServedAmbition('banana', roster()),
+        isNull,
+      );
+      expect(
+        RealismPromptBuilder.resolveServedAmbition('7', roster()),
+        isNull,
+        reason: 'an index past the end must not throw and must not wrap',
+      );
+      expect(
+        RealismPromptBuilder.resolveServedAmbition('0', roster()),
+        isNull,
+        reason: 'the roster is 1-based; 0 is a model mistake, not item one',
+      );
+      expect(
+        RealismPromptBuilder.resolveServedAmbition('1', const []),
+        isNull,
+        reason: 'no ambitions means nothing to resolve against',
+      );
     });
   });
 
   group('one-shot and multi-call are told the same thing', () {
+    // Strict parity: the one-shot path exists to save tokens, never to change
+    // what the engine decides. If only one of the two prompts carried the
+    // roster, a user switching modes would get differently-steered quests.
     test('both carry the roster and ask for serves_ambition', () {
       for (final p in [narrative(roster()), oneShot(roster())]) {
         expect(p, contains('1. $bakery (gaining ground)'));
@@ -155,8 +220,10 @@ void main() {
     });
 
     test('the steering text itself is byte-identical between them', () {
+      // Not merely "both mention it" — the rubric has to be the same rubric.
       const marker = 'PREFER a concrete next step';
-      String steer(String p) => p.substring(p.indexOf(marker), p.indexOf(marker) + 260);
+      String steer(String p) =>
+          p.substring(p.indexOf(marker), p.indexOf(marker) + 260);
 
       expect(steer(narrative(roster())), steer(oneShot(roster())));
     });

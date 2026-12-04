@@ -11,17 +11,19 @@ import 'package:front_porch_ai/services/chat/lorebook_matcher.dart';
 import 'package:front_porch_ai/services/chat/lorebook_scanner.dart';
 import 'package:front_porch_ai/services/chat/lorebook_timed_effects.dart';
 
-({LorebookScanner scanner, LorebookTimedEffects timers, List<String> chat}) timedScannerFor(List<LorebookEntry> entries) {
+/// Scanner factory with a live timed-effects store and a mutable message
+/// list standing in for the chat.
+({LorebookScanner scanner, LorebookTimedEffects timers, List<String> chat})
+    timedScannerFor(List<LorebookEntry> entries) {
   final timers = LorebookTimedEffects();
   final chat = <String>[];
-  final ch = CharacterCard(
-    name: 'T',
-    lorebook: Lorebook(entries: entries),
-  );
+  final ch = CharacterCard(name: 'T', lorebook: Lorebook(entries: entries));
   final scanner = LorebookScanner(
     onNotify: () {},
-    getEntryRefs: () => collectLoreEntryRefs(characters: [ch], resolveWorld: (_) => null),
-    getRecentMessages: (count) => chat.length > count ? chat.sublist(chat.length - count) : chat,
+    getEntryRefs: () =>
+        collectLoreEntryRefs(characters: [ch], resolveWorld: (_) => null),
+    getRecentMessages: (count) =>
+        chat.length > count ? chat.sublist(chat.length - count) : chat,
     timedEffects: timers,
     getChatLength: () => chat.length,
   );
@@ -32,7 +34,12 @@ void main() {
   group('LorebookTimedEffects store', () {
     test('sticky lifecycle: activate → force-active → expire → protected '
         'cooldown → eligible again', () {
-      final e = LorebookEntry(keys: const ['omen'], content: 'x', sticky: 3, cooldown: 2);
+      final e = LorebookEntry(
+        keys: const ['omen'],
+        content: 'x',
+        sticky: 3,
+        cooldown: 2,
+      );
       final t = LorebookTimedEffects();
 
       t.recordActivation(e, 5); // activates at chat length 5
@@ -81,6 +88,7 @@ void main() {
       t.recordActivation(sticky, 4);
       t.recordActivation(cooling, 6);
 
+      // Ride an arbitrary state blob the way _doSaveChat does.
       final blob = jsonEncode({
         'sceneGuests': ['g1'],
         'lorebookTimers': t.toJsonFragment(),
@@ -112,7 +120,9 @@ void main() {
 
     test('chat lorebook persists in the blob and clears on reset', () {
       final t = LorebookTimedEffects();
-      t.chatLorebook.entries.add(LorebookEntry(keys: const ['vale'], content: 'Chat-only lore.'));
+      t.chatLorebook.entries.add(
+        LorebookEntry(keys: const ['vale'], content: 'Chat-only lore.'),
+      );
       final blob = jsonEncode({'chatLorebook': t.chatLorebookFragment()});
 
       final restored = LorebookTimedEffects()..hydrate(blob);
@@ -126,21 +136,27 @@ void main() {
 
     test('chat book enumerates FIRST and its entries can trigger', () {
       final t = LorebookTimedEffects();
-      final chatEntry = LorebookEntry(keys: const ['pier'], content: 'chat lore');
+      final chatEntry =
+          LorebookEntry(keys: const ['pier'], content: 'chat lore');
       t.chatLorebook.entries.add(chatEntry);
       final ch = CharacterCard(
         name: 'T',
         lorebook: Lorebook(
-          entries: [
-            LorebookEntry(keys: const ['pier'], content: 'char lore'),
-          ],
+          entries: [LorebookEntry(keys: const ['pier'], content: 'char lore')],
         ),
       );
-      final refs = collectLoreEntryRefs(characters: [ch], chatLorebook: t.chatLorebook, resolveWorld: (_) => null);
+      final refs = collectLoreEntryRefs(
+        characters: [ch],
+        chatLorebook: t.chatLorebook,
+        resolveWorld: (_) => null,
+      );
       expect(refs.first.sourceLabel, 'chat');
       expect(identical(refs.first.entry, chatEntry), isTrue);
 
-      final scanner = LorebookScanner(onNotify: () {}, getEntryRefs: () => refs);
+      final scanner = LorebookScanner(
+        onNotify: () {},
+        getEntryRefs: () => refs,
+      );
       scanner.scanLorebook('User: down by the pier');
       expect(chatEntry.isTriggered, isTrue);
     });
@@ -173,18 +189,26 @@ void main() {
 
     test('sticky force-refreshes without key matches; cooldown then blocks '
         're-activation until it lapses', () {
-      final e = LorebookEntry(keys: const ['omen'], content: 'x', sticky: 2, cooldown: 2);
+      final e = LorebookEntry(
+        keys: const ['omen'],
+        content: 'x',
+        sticky: 2,
+        cooldown: 2,
+      );
       final s = timedScannerFor([e]);
 
       s.chat.add('User: an omen appears');
       s.scanner.scanLatest(); // activates; sticky ends at length 3
       expect(e.isTriggered, isTrue);
 
+      // Next turns mention nothing — sticky keeps it active and refreshed.
       s.chat.add('T: quiet');
       s.scanner.scanLatest();
       expect(s.timers.isStickyActive(e, s.chat.length), isTrue);
       expect(e.remainingDepth, e.stickyDepth);
 
+      // Sticky expires; protected cooldown begins. Even a fresh key match
+      // cannot re-activate during cooldown.
       s.chat.add('User: nothing');
       s.scanner.scanLatest(); // length 3 → sticky over, cooldown 3..5
       e.isTriggered = false; // legacy depth ran out too
@@ -198,12 +222,18 @@ void main() {
     });
 
     test('sticky-active entries skip the probability roll', () {
-      final e = LorebookEntry(keys: const ['omen'], content: 'x', sticky: 3, probability: 100);
+      final e = LorebookEntry(
+        keys: const ['omen'],
+        content: 'x',
+        sticky: 3,
+        probability: 100,
+      );
       final s = timedScannerFor([e]);
       s.chat.add('User: an omen appears');
       s.scanner.scanLatest();
       expect(e.isTriggered, isTrue);
 
+      // Make any future roll impossible — the sticky refresh must not roll.
       e.probability = 0;
       e.isTriggered = false; // simulate legacy depth expiry
       s.chat.add('T: unrelated');
@@ -212,7 +242,12 @@ void main() {
     });
 
     test('remaining counters feed the sidebar pills', () {
-      final e = LorebookEntry(keys: const ['omen'], content: 'x', sticky: 3, cooldown: 2);
+      final e = LorebookEntry(
+        keys: const ['omen'],
+        content: 'x',
+        sticky: 3,
+        cooldown: 2,
+      );
       final t = LorebookTimedEffects();
       t.recordActivation(e, 5);
       expect(t.stickyRemaining(e, 6), 2);
@@ -223,7 +258,11 @@ void main() {
     });
 
     test('previewTriggers is a pure dry-run (no state writes)', () {
-      final e = LorebookEntry(keys: const ['omen'], secondaryKeys: const ['dark'], content: 'x');
+      final e = LorebookEntry(
+        keys: const ['omen'],
+        secondaryKeys: const ['dark'],
+        content: 'x',
+      );
       final gated = LorebookEntry(
         keys: const ['omen'],
         probability: 0, // preview ignores probability entirely

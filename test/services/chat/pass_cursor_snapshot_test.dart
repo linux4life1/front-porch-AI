@@ -16,16 +16,37 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A BACKGROUND PASS MAY ONLY CLAIM THE WINDOW IT ACTUALLY READ.
+//
+// Both periodic passes (Journal + Growth) are fired and forgotten from the
+// post-generation phase, and `getMessages()` hands them ChatService's LIVE
+// `_messages` list — the same object `sendMessage` appends to. Sending is
+// gated on `_isGenerating` only, so a user CAN take a whole new turn while a
+// pass is queued behind the main generation on a single-slot local backend.
+//
+// The window is snapshotted (`messages.sublist(start)`), but both passes used
+// to set the cursor from `messages.length` AFTER their awaits — parking it
+// past turns they never read. Nothing rewinds a pass cursor, so those
+// exchanges were silently un-journaled / never grown, forever.
+//
+// Red-proved: restoring `messages.length` at either cursor site sends that
+// pass's test to "expected 2, actual 4".
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-ChatMessage _msg(String sender, String text, {bool isUser = false}) => ChatMessage(text: text, sender: sender, isUser: isUser);
+ChatMessage _msg(String sender, String text, {bool isUser = false}) =>
+    ChatMessage(text: text, sender: sender, isUser: isUser);
 
 void main() {
-  final host = CharacterCard(name: 'Mira', description: 'The one keeping the diary.', personality: 'Wry, guarded, loyal.');
+  final host = CharacterCard(
+    name: 'Mira',
+    description: 'The one keeping the diary.',
+    personality: 'Wry, guarded, loyal.',
+  );
 
   group('Journal pass cursor', () {
     late AppDatabase db;
@@ -42,15 +63,28 @@ void main() {
     });
 
     test('stops at the snapshot end when a turn lands during the pass', () async {
-      final messages = <ChatMessage>[_msg('Sam', 'evening', isUser: true), _msg('Mira', 'evening yourself')];
+      // Two messages when the pass starts...
+      final messages = <ChatMessage>[
+        _msg('Sam', 'evening', isUser: true),
+        _msg('Mira', 'evening yourself'),
+      ];
       final cursors = <int>[];
       var running = false;
 
       final pass = JournalMaintenance(
         store: store,
         probe: ToolTransportProbe()..markXmlOnly('fake'),
-        review: JournalReview(store: store, getSessionId: () => 's1', setRecap: (_) {}, setCursor: cursors.add, onSaveChat: () async {}, onNotify: () {}, getMaxCards: () => 200),
+        review: JournalReview(
+          store: store,
+          getSessionId: () => 's1',
+          setRecap: (_) {},
+          setCursor: cursors.add,
+          onSaveChat: () async {},
+          onNotify: () {},
+          getMaxCards: () => 200,
+        ),
         fireLLMEval: (p) async {
+          // ...and the user takes another turn while the eval is in flight.
           messages
             ..add(_msg('Sam', 'one more thing', isUser: true))
             ..add(_msg('Mira', 'go on'));
@@ -110,12 +144,21 @@ void main() {
     });
 
     test('stops at the snapshot end when a turn lands during the pass', () async {
-      final messages = <ChatMessage>[_msg('Sam', 'you seem steadier lately', isUser: true), _msg('Mira', 'I have been trying')];
+      final messages = <ChatMessage>[
+        _msg('Sam', 'you seem steadier lately', isUser: true),
+        _msg('Mira', 'I have been trying'),
+      ];
       var running = false;
 
       final growth = GrowthService(
         store: store,
-        review: GrowthReview(store: store, getSessionId: () => 's1', getIsGroup: () => false, onApplied: () async {}, onNotify: () {}),
+        review: GrowthReview(
+          store: store,
+          getSessionId: () => 's1',
+          getIsGroup: () => false,
+          onApplied: () async {},
+          onNotify: () {},
+        ),
         probe: ToolTransportProbe()..markXmlOnly('fake'),
         fireLLMEval: (p) async {
           messages

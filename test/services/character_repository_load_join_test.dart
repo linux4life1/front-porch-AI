@@ -16,6 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The constructor starts loadCharacters() and does not await it. A caller
+// that then awaits loadCharacters() — backup restore, stable-to-beta import,
+// startup reunification — used to hit the in-flight guard and return while
+// the list was still empty. The portrait sweep after that await could delete
+// live PNGs. debugPauseLoad holds the constructor load open so this fails
+// the same way every run.
+
 import 'dart:async';
 import 'dart:io';
 
@@ -30,15 +37,19 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_load_join_docs_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp
+              .createTempSync('fpai_load_join_docs_')
+              .path;
+        }
+        return null;
+      });
 }
 
-Future<({AppDatabase db, StorageService storage, Directory work})> _openV14Library() async {
+Future<({AppDatabase db, StorageService storage, Directory work})>
+_openV14Library() async {
   SharedPreferences.setMockInitialValues({'update_auto_check': false});
   _setupPathProviderMock();
   final work = Directory.systemTemp.createTempSync('fpai_load_join_db_');
@@ -62,32 +73,37 @@ void main() {
     CharacterRepository.debugPauseLoad = null;
   });
 
-  test('awaiting loadCharacters joins the constructor load of a v1.4 library', () async {
-    final gate = Completer<void>();
-    _holdConstructorLoad(gate);
-    addTearDown(() {
+  test(
+    'awaiting loadCharacters joins the constructor load of a v1.4 library',
+    () async {
+      final gate = Completer<void>();
+      _holdConstructorLoad(gate);
+      addTearDown(() {
+        if (!gate.isCompleted) gate.complete();
+      });
+
+      final opened = await _openV14Library();
+      addTearDown(() async {
+        await opened.db.close();
+        if (opened.work.existsSync()) opened.work.deleteSync(recursive: true);
+      });
+
+      final repo = CharacterRepository(opened.db, opened.storage);
+      var joined = false;
+      final pending = repo.loadCharacters().whenComplete(() => joined = true);
+      await Future<void>.delayed(Duration.zero);
+
+      // An early return finishes on the next microtask, while the constructor
+      // load is still parked on the gate and the list is still empty.
+      if (joined) {
+        expect(repo.characters, hasLength(3));
+      }
       if (!gate.isCompleted) gate.complete();
-    });
-
-    final opened = await _openV14Library();
-    addTearDown(() async {
-      await opened.db.close();
-      if (opened.work.existsSync()) opened.work.deleteSync(recursive: true);
-    });
-
-    final repo = CharacterRepository(opened.db, opened.storage);
-    var joined = false;
-    final pending = repo.loadCharacters().whenComplete(() => joined = true);
-    await Future<void>.delayed(Duration.zero);
-
-    if (joined) {
+      await pending;
       expect(repo.characters, hasLength(3));
-    }
-    if (!gate.isCompleted) gate.complete();
-    await pending;
-    expect(repo.characters, hasLength(3));
-    expect(repo.isLoading, isFalse);
-  });
+      expect(repo.isLoading, isFalse);
+    },
+  );
 
   test('cleanOrphanedPngs deletes nothing while a load is in flight', () async {
     final gate = Completer<void>();
@@ -103,9 +119,16 @@ void main() {
     });
 
     final portraits = ['HostOn.png', 'HostOff.png', 'Clocked.png'];
-    final png = img.encodePng(img.fill(img.Image(width: 8, height: 8), color: img.ColorRgb8(20, 40, 60)));
+    final png = img.encodePng(
+      img.fill(
+        img.Image(width: 8, height: 8),
+        color: img.ColorRgb8(20, 40, 60),
+      ),
+    );
     for (final name in portraits) {
-      await File(p.join(opened.storage.charactersDir.path, name)).writeAsBytes(png);
+      await File(
+        p.join(opened.storage.charactersDir.path, name),
+      ).writeAsBytes(png);
     }
 
     final repo = CharacterRepository(opened.db, opened.storage);
@@ -115,7 +138,11 @@ void main() {
 
     expect(deleted, 0);
     for (final name in portraits) {
-      expect(File(p.join(opened.storage.charactersDir.path, name)).existsSync(), isTrue, reason: name);
+      expect(
+        File(p.join(opened.storage.charactersDir.path, name)).existsSync(),
+        isTrue,
+        reason: name,
+      );
     }
 
     if (!gate.isCompleted) gate.complete();

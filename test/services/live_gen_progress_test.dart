@@ -46,6 +46,7 @@ void main() {
     final p = LiveGenProgress();
     p.ingest('Processing Prompt [BATCH] (900 / 900 tokens)');
     p.ingest('Generating (40 / 40 tokens)');
+    // Next request starts from 0 with a different total.
     p.ingest('Processing Prompt [BATCH] (0 / 5000 tokens)');
     expect(p.genCurrent, 0);
     expect(p.genTotal, 0);
@@ -58,6 +59,8 @@ void main() {
     final p = LiveGenProgress();
     p.ingest('Processing Prompt [BATCH] (2000 / 2000 tokens)');
     p.ingest('Generating (40 / 40 tokens)');
+    // Request B: identical size, prefill fully cache-hit — first line is
+    // already complete. The old decreasing-cur heuristic kept A's counts.
     p.ingest('Processing Prompt [BATCH] (2000 / 2000 tokens)');
     expect(p.genCurrent, 0);
     expect(p.genTotal, 0);
@@ -71,6 +74,8 @@ void main() {
     p.ingest('23 tokens)');
     expect(p.promptCurrent, 512);
     expect(p.promptTotal, 2123);
+    // Decode starts; later chunks without any prompt line must not let the
+    // carried (already-consumed) prompt text reset the decode counts.
     p.ingest('Generating (5 / 40 tokens)');
     p.ingest('some unrelated log line');
     expect(p.genCurrent, 5);
@@ -82,13 +87,29 @@ void main() {
     final p = LiveGenProgress();
     final t0 = DateTime.now();
     p.ingest('Processing Prompt [BATCH] (0 / 10000 tokens)', now: t0);
+    // No speed anchor → raw fraction, no guessing.
     expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t0), 0.0);
-    final est = p.estimatedPromptFraction(tokensPerSecond: 400, now: t0.add(const Duration(seconds: 5)));
+    // 5s later at 400 t/s the estimate is ~2000 tokens = 20%.
+    final est = p.estimatedPromptFraction(
+      tokensPerSecond: 400,
+      now: t0.add(const Duration(seconds: 5)),
+    );
     expect(est, closeTo(0.2, 0.01));
-    final capped = p.estimatedPromptFraction(tokensPerSecond: 400, now: t0.add(const Duration(minutes: 1)));
+    // A wild overestimate is capped below 100% — completion only comes from
+    // a real console line.
+    final capped = p.estimatedPromptFraction(
+      tokensPerSecond: 400,
+      now: t0.add(const Duration(minutes: 1)),
+    );
     expect(capped, lessThanOrEqualTo(0.99));
+    // "(10000 / 10000)" is printed as the LAST batch starts, not when it
+    // ends (gpttype_adapter.cpp prints, then decodes): still below 100%.
     p.ingest('Processing Prompt [BATCH] (10000 / 10000 tokens)', now: t0);
-    expect(p.estimatedPromptFraction(tokensPerSecond: 400, now: t0), lessThan(1.0));
+    expect(
+      p.estimatedPromptFraction(tokensPerSecond: 400, now: t0),
+      lessThan(1.0),
+    );
+    // Decode starting is the real completion and reports exactly 1.0.
     p.ingest('Generating (1 / 40 tokens)', now: t0);
     expect(p.estimatedPromptFraction(tokensPerSecond: 400, now: t0), 1.0);
   });
@@ -98,26 +119,49 @@ void main() {
     final p = LiveGenProgress();
     final t0 = DateTime.now();
     p.setPromptProgress(2000, 10000, now: t0);
-    final ahead = p.estimatedPromptFraction(tokensPerSecond: 500, now: t0.add(const Duration(seconds: 5)))!;
+    // Interpolation runs ahead: shown ≈ 45% while the truth is 20%.
+    final ahead = p.estimatedPromptFraction(
+      tokensPerSecond: 500,
+      now: t0.add(const Duration(seconds: 5)),
+    )!;
     expect(ahead, closeTo(0.45, 0.01));
+    // Next poll's REAL count (3000/10000 = 30%) is below what was shown —
+    // the display must hold at 45%, not snap back.
     final t1 = t0.add(const Duration(seconds: 6));
     p.setPromptProgress(3000, 10000, now: t1);
     expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t1), ahead);
+    // Reality catches up and passes the ratchet → display climbs again.
     final t2 = t0.add(const Duration(seconds: 12));
     p.setPromptProgress(6000, 10000, now: t2);
-    expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t2), closeTo(0.6, 0.001));
+    expect(
+      p.estimatedPromptFraction(tokensPerSecond: null, now: t2),
+      closeTo(0.6, 0.001),
+    );
   });
 
-  test('a new prompt pass resets the ratchet so the bar restarts honestly', () {
+  test('a new prompt pass resets the ratchet so the bar restarts honestly',
+      () {
     final p = LiveGenProgress();
     final t0 = DateTime.now();
     p.setPromptProgress(9000, 10000, now: t0);
-    expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t0), closeTo(0.9, 0.001));
+    expect(
+      p.estimatedPromptFraction(tokensPerSecond: null, now: t0),
+      closeTo(0.9, 0.001),
+    );
+    // A different request begins (regressed count, new total): the ratchet
+    // must NOT pin the new bar at the old request's 90%.
     p.setPromptProgress(100, 4000, now: t0.add(const Duration(seconds: 1)));
-    expect(p.estimatedPromptFraction(tokensPerSecond: null, now: t0.add(const Duration(seconds: 1))), closeTo(0.025, 0.001));
+    expect(
+      p.estimatedPromptFraction(
+        tokensPerSecond: null,
+        now: t0.add(const Duration(seconds: 1)),
+      ),
+      closeTo(0.025, 0.001),
+    );
   });
 
-  test('passEpoch bumps on new pass and on reset — the tween re-key signal', () {
+  test('passEpoch bumps on new pass and on reset — the tween re-key signal',
+      () {
     final p = LiveGenProgress();
     final e0 = p.passEpoch;
     p.setPromptProgress(100, 4000);
@@ -141,13 +185,21 @@ void main() {
       'n_tokens = 512, batch.n_tokens = 512, progress = 0.168754',
       now: t0,
     ); // total ≈ 3034
-    final shown = p.estimatedPromptFraction(tokensPerSecond: 300, now: t0.add(const Duration(seconds: 3)))!;
+    final shown = p.estimatedPromptFraction(
+      tokensPerSecond: 300,
+      now: t0.add(const Duration(seconds: 3)),
+    )!;
+    // Second line reconstructs a slightly different total (≈ 3037) — within
+    // tolerance, same pass: the display never moves backwards.
     p.ingestLmStudioRuntimeLine(
       'slot update_slots: id 2 | task 46 | prompt processing progress, '
       'n_tokens = 1024, batch.n_tokens = 512, progress = 0.337175',
       now: t0.add(const Duration(seconds: 4)),
     );
-    final next = p.estimatedPromptFraction(tokensPerSecond: null, now: t0.add(const Duration(seconds: 4)))!;
+    final next = p.estimatedPromptFraction(
+      tokensPerSecond: null,
+      now: t0.add(const Duration(seconds: 4)),
+    )!;
     expect(next, greaterThanOrEqualTo(shown));
   });
 
@@ -173,12 +225,19 @@ void main() {
   test('staleness: old data stops reporting a fraction, but the window is '
       'wide enough for big-batch gaps between progress lines', () {
     final p = LiveGenProgress();
-    p.ingest('Processing Prompt (10 / 100 tokens)', now: DateTime.now().subtract(const Duration(seconds: 60)));
+    p.ingest(
+      'Processing Prompt (10 / 100 tokens)',
+      now: DateTime.now().subtract(const Duration(seconds: 60)),
+    );
+    // 60s since the last line (a realistic 8192-batch gap) is still fresh.
     expect(p.promptFraction(), isNotNull);
     expect(p.isFresh, isTrue);
 
     final stale = LiveGenProgress();
-    stale.ingest('Processing Prompt (10 / 100 tokens)', now: DateTime.now().subtract(const Duration(minutes: 31)));
+    stale.ingest(
+      'Processing Prompt (10 / 100 tokens)',
+      now: DateTime.now().subtract(const Duration(minutes: 31)),
+    );
     expect(stale.promptFraction(), isNull);
     expect(stale.isFresh, isFalse);
   });
@@ -195,10 +254,16 @@ void main() {
     expect(p.promptCurrent, 8192);
     expect(p.promptConfirmed, 0);
     expect(p.inFlightEnd, 8192);
-    p.ingest('Processing Prompt [BATCH] (16384 / 22124 tokens)', now: t0.add(const Duration(seconds: 270)));
+    p.ingest(
+      'Processing Prompt [BATCH] (16384 / 22124 tokens)',
+      now: t0.add(const Duration(seconds: 270)),
+    );
     expect(p.promptConfirmed, 8192);
     expect(p.inFlightEnd, 16384);
-    expect(p.confirmedFraction(now: t0.add(const Duration(seconds: 270))), closeTo(8192 / 22124, 0.0001));
+    expect(
+      p.confirmedFraction(now: t0.add(const Duration(seconds: 270))),
+      closeTo(8192 / 22124, 0.0001),
+    );
     p.ingest('Generating (1 / 512 tokens)');
     expect(p.promptConfirmed, 22124);
     expect(p.confirmedFraction(), 1.0);
@@ -211,11 +276,24 @@ void main() {
     p.ingest('Processing Prompt [BATCH] (8192 / 22124 tokens)', now: t0);
     final t1 = t0.add(const Duration(seconds: 270));
     p.ingest('Processing Prompt [BATCH] (16384 / 22124 tokens)', now: t1);
-    final minuteIn = p.estimatedPromptFraction(tokensPerSecond: 400, now: t1.add(const Duration(seconds: 60)))!;
+    // Batch one took 270s (~30 t/s). A previous request's 400 t/s must not
+    // win: a minute in, the guess is ~8,192 + 30 × 60.
+    final minuteIn = p.estimatedPromptFraction(
+      tokensPerSecond: 400,
+      now: t1.add(const Duration(seconds: 60)),
+    )!;
     expect(minuteIn, closeTo((8192 + 8192 / 270 * 60) / 22124, 0.001));
-    final atScreenshot = p.estimatedPromptFraction(tokensPerSecond: 400, now: t1.add(const Duration(seconds: 267)))!;
+    // At 537s (the screenshot) the guess stops short of 16,384, the end of
+    // the batch still running, instead of claiming 21,303 (96%).
+    final atScreenshot = p.estimatedPromptFraction(
+      tokensPerSecond: 400,
+      now: t1.add(const Duration(seconds: 267)),
+    )!;
     expect(atScreenshot, closeTo((8192 + 0.9 * 8192) / 22124, 0.001));
-    final left = p.estimatedPromptSecondsLeft(tokensPerSecond: 400, now: t1.add(const Duration(seconds: 267)))!;
+    final left = p.estimatedPromptSecondsLeft(
+      tokensPerSecond: 400,
+      now: t1.add(const Duration(seconds: 267)),
+    )!;
     expect(left, closeTo(22124 * (1 - atScreenshot) / (8192 / 270), 1));
   });
 
@@ -224,7 +302,13 @@ void main() {
     final p = LiveGenProgress();
     final t0 = DateTime(2026, 10, 19, 12);
     p.setPromptProgress(4000, 20000, now: t0);
-    final est = p.estimatedPromptFraction(tokensPerSecond: 1000, requestElapsed: const Duration(seconds: 110), now: t0.add(const Duration(seconds: 10)));
+    // Sent 100s before those 4,000 tokens were counted (110s before now):
+    // 40 t/s.
+    final est = p.estimatedPromptFraction(
+      tokensPerSecond: 1000,
+      requestElapsed: const Duration(seconds: 110),
+      now: t0.add(const Duration(seconds: 10)),
+    );
     expect(est, closeTo(4400 / 20000, 0.001));
   });
 
@@ -239,6 +323,7 @@ void main() {
     a.add(16384, t0.add(const Duration(seconds: 250)));
     const latest = 8192 / 150;
     expect(a.rate, closeTo(latest * (latest / 81.92), 0.01));
+    // A count that did not grow is not a sample.
     a.add(16384, t0.add(const Duration(seconds: 300)));
     expect(a.lastAt, t0.add(const Duration(seconds: 250)));
   });
@@ -248,6 +333,8 @@ void main() {
     final t0 = DateTime(2026, 10, 19, 12);
     final kobold = LiveGenProgress();
     kobold.ingest('Processing Prompt [BATCH] (8192 / 22124 tokens)', now: t0);
+    // Kobold prints a batch before running it: 5 minutes of silence is one
+    // slow 8192 batch, not a dead request.
     final fiveMin = t0.add(const Duration(minutes: 5));
     expect(kobold.freshAt(fiveMin), isTrue);
     expect(kobold.confirmedFraction(now: fiveMin), 0.0);

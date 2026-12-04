@@ -25,6 +25,7 @@ import 'package:front_porch_ai/services/world_repository.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 class _SuggestLlm extends LLMService {
+  /// When set, the suggestion reply waits on it (in-flight chat switch).
   Completer<void>? gate;
 
   @override
@@ -49,12 +50,13 @@ class _SuggestLlm extends LLMService {
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_suggest_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_suggest_').path;
+        }
+        return null;
+      });
 }
 
 Future<void> _drain([int n = 30]) async {
@@ -87,10 +89,32 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<CharacterCard> seedChat(String id, String name) async {
-    await db.insertCharacter(CharactersCompanion.insert(id: id, name: name, imagePath: Value('/tmp/${name}_1.png')));
-    await db.insertSession(SessionsCompanion.insert(id: 'sess-$id', characterId: Value(id), name: Value('$name chat')));
-    await db.insertMessage(MessagesCompanion.insert(id: 'm-$id', sessionId: 'sess-$id', position: 0, sender: name, isUser: false, swipes: const Value('["Evening."]')));
-    return CharacterCard(name: name, imagePath: '/tmp/${name}_1.png')..dbId = id;
+    await db.insertCharacter(
+      CharactersCompanion.insert(
+        id: id,
+        name: name,
+        imagePath: Value('/tmp/${name}_1.png'),
+      ),
+    );
+    await db.insertSession(
+      SessionsCompanion.insert(
+        id: 'sess-$id',
+        characterId: Value(id),
+        name: Value('$name chat'),
+      ),
+    );
+    await db.insertMessage(
+      MessagesCompanion.insert(
+        id: 'm-$id',
+        sessionId: 'sess-$id',
+        position: 0,
+        sender: name,
+        isUser: false,
+        swipes: const Value('["Evening."]'),
+      ),
+    );
+    return CharacterCard(name: name, imagePath: '/tmp/${name}_1.png')
+      ..dbId = id;
   }
 
   Future<void> open(CharacterCard card) async {
@@ -110,7 +134,11 @@ void main() {
 
     await open(nina);
     expect(chat.messages, isNotEmpty);
-    expect(chat.suggestedActions, isEmpty, reason: "Misty's pills must not sit under Nina's last message");
+    expect(
+      chat.suggestedActions,
+      isEmpty,
+      reason: "Misty's pills must not sit under Nina's last message",
+    );
     expect(chat.isGeneratingActions, isFalse);
   });
 
@@ -125,8 +153,13 @@ void main() {
     expect(chat.isGeneratingActions, isTrue);
 
     await open(nina);
-    expect(chat.isGeneratingActions, isFalse, reason: "Nina's bubble must not show Misty's Thinking… spinner");
+    expect(
+      chat.isGeneratingActions,
+      isFalse,
+      reason: "Nina's bubble must not show Misty's Thinking… spinner",
+    );
 
+    // Nina's chat is settled; the stale run landing must not touch it.
     await _drain();
     var pokes = 0;
     chat.addListener(() => pokes++);
@@ -135,8 +168,13 @@ void main() {
     await _drain();
     expect(chat.suggestedActions, isEmpty);
     expect(chat.isGeneratingActions, isFalse);
-    expect(pokes, 0, reason: "Misty's late result must not rebuild Nina's chat");
+    expect(
+      pokes,
+      0,
+      reason: "Misty's late result must not rebuild Nina's chat",
+    );
 
+    // The new chat can still ask for its own; the stale run did not wedge it.
     llm.gate = null;
     await chat.generateActions();
     expect(chat.suggestedActions, hasLength(4));

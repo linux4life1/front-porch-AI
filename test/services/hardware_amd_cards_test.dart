@@ -1,6 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The AMD driver lists each graphics card twice under /sys/class/drm: as
+// `cardN` and as its `renderDN` node, both with the card's memory files
+// (seen on a real RX 6900 XT: card0 and renderD128, the same PCI device,
+// 16,368 MB each). A card counts once. The tree here has that layout.
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -23,10 +28,14 @@ void main() {
     final device = Directory(p.join(root.path, name, 'device'));
     await device.create(recursive: true);
     if (totalMb != null) {
-      await File(p.join(device.path, 'mem_info_vram_total')).writeAsString('${totalMb * mib}\n');
+      await File(
+        p.join(device.path, 'mem_info_vram_total'),
+      ).writeAsString('${totalMb * mib}\n');
     }
     if (usedMb != null) {
-      await File(p.join(device.path, 'mem_info_vram_used')).writeAsString('${usedMb * mib}\n');
+      await File(
+        p.join(device.path, 'mem_info_vram_used'),
+      ).writeAsString('${usedMb * mib}\n');
     }
   }
 

@@ -19,17 +19,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show JournalPhysics, persistTipCite;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show JournalPhysics, persistTipCite;
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_itemswipe_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_itemswipe_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -60,7 +62,9 @@ void main() {
   _setupPathProviderMock();
 
   test('persistTipCite uses the full-transcript index, not 0..23', () {
-    expect(persistTipCite(base: 9976, length: 24), [9999], reason: 'last of a 24-row tail on a 10000-line chat is 9999');
+    expect(persistTipCite(base: 9976, length: 24), [
+      9999,
+    ], reason: 'last of a 24-row tail on a 10000-line chat is 9999');
     expect(persistTipCite(base: 0, length: 5), [4]);
     expect(persistTipCite(base: 10, length: 0), isEmpty);
   });
@@ -72,14 +76,25 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': true,
+      'journal_enabled': true,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
@@ -124,7 +139,11 @@ void main() {
       if ((await itemContents()).isNotEmpty) break;
       await Future<void>.delayed(Duration.zero);
     }
-    expect(await itemContents(), isNotEmpty, reason: 'setdown must plant an item card');
+    expect(
+      await itemContents(),
+      isNotEmpty,
+      reason: 'setdown must plant an item card',
+    );
 
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.regenerateLastMessage();
@@ -138,6 +157,10 @@ void main() {
       }
       await Future<void>.delayed(Duration.zero);
     }
-    expect(await itemContents(), anyElement(contains('hallway table')), reason: 'swipe-back to the setdown must restore the diary with the kit');
+    expect(
+      await itemContents(),
+      anyElement(contains('hallway table')),
+      reason: 'swipe-back to the setdown must restore the diary with the kit',
+    );
   });
 }

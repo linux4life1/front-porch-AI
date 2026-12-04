@@ -26,19 +26,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show Pockets, PocketItem;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show Pockets, PocketItem;
 import '../../helpers/chat_db_teardown.dart';
 
-Future<void> revealKit(ChatService chat, String id) => chat.setMemberPocketsEnabled(id, true);
+/// Reveal the stored kit the way the product does NOW
+/// (docs/design/pockets-wardrobe-chat-toggle.md): the per-chat switch, not
+/// the card flag. The flag stopped being runtime law in v64 — it seeds.
+Future<void> revealKit(ChatService chat, String id) =>
+    chat.setMemberPocketsEnabled(id, true);
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_pw_off_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_pw_off_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -76,14 +82,25 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': true,
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.realismSettings.setPocketsEnabled(true);
     await storage.realismSettings.setPocketTransfersEnabled(true);
@@ -97,7 +114,13 @@ void main() {
     }
   }
 
-  Future<void> insertMember({required String groupId, required String id, required String name, required bool pocketsOn, List<String> carrying = const ['house keys']}) {
+  Future<void> insertMember({
+    required String groupId,
+    required String id,
+    required String name,
+    required bool pocketsOn,
+    List<String> carrying = const ['house keys'],
+  }) {
     return db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: id,
@@ -107,7 +130,10 @@ void main() {
           jsonEncode(
             FrontPorchExtensions(
               pocketsEnabled: pocketsOn,
-              inventory: Pockets.cardJsonFrom(worn: const [], carrying: carrying),
+              inventory: Pockets.cardJsonFrom(
+                worn: const [],
+                carrying: carrying,
+              ),
             ).toJson(),
           ),
         ),
@@ -122,11 +148,15 @@ void main() {
     );
   }
 
-  CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard member(String name) =>
+      chat.groupCharacters.firstWhere((c) => c.name == name);
 
   String idOf(String name) => chat.characterIdFor(member(name));
 
-  Future<void> reveal(CharacterCard c) => revealKit(chat, chat.characterIdFor(c));
+  /// Reveal a member's hidden kit through the runtime switch (v64: the
+  /// card flag only seeds; the bag switch is law).
+  Future<void> reveal(CharacterCard c) =>
+      revealKit(chat, chat.characterIdFor(c));
 
   Future<Pockets?> revealedKit(String name) async {
     await reveal(member(name));
@@ -135,80 +165,169 @@ void main() {
 
   void plantHidden(String name, String item) {
     chat.setPocketsFor(idOf(name), Pockets(carrying: [PocketItem(item)]));
-    expect(chat.pocketsFor(idOf(name)), isNull, reason: 'planted kit must stay hidden while authored off');
+    expect(
+      chat.pocketsFor(idOf(name)),
+      isNull,
+      reason: 'planted kit must stay hidden while authored off',
+    );
   }
 
-  test('transfer to a per-char-off member does not write their hidden kit', () async {
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-xfer', name: 'The Porch'));
-    await insertMember(groupId: 'grp-xfer', id: 'mem-ana', name: 'Ana', pocketsOn: true);
-    await insertMember(groupId: 'grp-xfer', id: 'mem-bea', name: 'Bea', pocketsOn: false, carrying: const ['linen handkerchief']);
-    await openGroup('grp-xfer');
+  test(
+    'transfer to a per-char-off member does not write their hidden kit',
+    () async {
+      await db.insertGroup(
+        GroupsCompanion.insert(id: 'grp-xfer', name: 'The Porch'),
+      );
+      await insertMember(
+        groupId: 'grp-xfer',
+        id: 'mem-ana',
+        name: 'Ana',
+        pocketsOn: true,
+      );
+      await insertMember(
+        groupId: 'grp-xfer',
+        id: 'mem-bea',
+        name: 'Bea',
+        pocketsOn: false,
+        carrying: const ['linen handkerchief'],
+      );
+      await openGroup('grp-xfer');
 
-    expect(chat.pocketsEnabledFor(idOf('Ana')), isTrue);
-    expect(chat.pocketsEnabledFor(idOf('Bea')), isFalse);
-    plantHidden('Bea', 'lucky coin');
+      expect(chat.pocketsEnabledFor(idOf('Ana')), isTrue);
+      expect(chat.pocketsEnabledFor(idOf('Bea')), isFalse);
+      plantHidden('Bea', 'lucky coin');
 
-    llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Bea"}]}';
-    await chat.sendMessage('Hand Bea the keys.');
-    await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn && (chat.pocketsFor(idOf('Ana'))?.carrying.any((i) => i.name == 'house keys') ?? true) == false);
+      llm.inventoryJson =
+          '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Bea"}]}';
+      await chat.sendMessage('Hand Bea the keys.');
+      await drainUntil(
+        () =>
+            !chat.isGenerating &&
+            !chat.isSettlingTurn &&
+            (chat
+                        .pocketsFor(idOf('Ana'))
+                        ?.carrying
+                        .any((i) => i.name == 'house keys') ??
+                    true) ==
+                false,
+      );
 
-    expect(chat.pocketsFor(idOf('Bea')), isNull, reason: 'still hidden after the hand-off');
-    final bea = await revealedKit('Bea');
-    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'HIDES≠erase — planted kit must survive the refused transfer');
-    expect(bea?.carrying.map((i) => i.name) ?? const [], isNot(contains('house keys')), reason: 'THE BUG: fallback seed + setPocketsFor planted Ana\'s keys');
-  });
+      expect(
+        chat.pocketsFor(idOf('Bea')),
+        isNull,
+        reason: 'still hidden after the hand-off',
+      );
+      final bea = await revealedKit('Bea');
+      expect(
+        bea?.carrying.map((i) => i.name),
+        contains('lucky coin'),
+        reason: 'HIDES≠erase — planted kit must survive the refused transfer',
+      );
+      expect(
+        bea?.carrying.map((i) => i.name) ?? const [],
+        isNot(contains('house keys')),
+        reason: 'THE BUG: fallback seed + setPocketsFor planted Ana\'s keys',
+      );
+    },
+  );
 
-  test('stamp-less 1:1 fork does not erase a per-char-off session kit', () async {
-    final c = CharacterCard(
-      name: 'Bea',
-      firstMessage: 'Hi.',
-      frontPorchExtensions: FrontPorchExtensions(
-        pocketsEnabled: false,
-        inventory: Pockets.cardJsonFrom(worn: const [], carrying: const ['house keys']),
-      ),
-    )..dbId = 'char-fork-off';
-    await chat.setActiveCharacter(c);
-    final id = chat.characterIdFor(c);
-    expect(chat.pocketsEnabledFor(id), isFalse);
+  test(
+    'stamp-less 1:1 fork does not erase a per-char-off session kit',
+    () async {
+      final c = CharacterCard(
+        name: 'Bea',
+        firstMessage: 'Hi.',
+        frontPorchExtensions: FrontPorchExtensions(
+          pocketsEnabled: false,
+          inventory: Pockets.cardJsonFrom(
+            worn: const [],
+            carrying: const ['house keys'],
+          ),
+        ),
+      )..dbId = 'char-fork-off';
+      await chat.setActiveCharacter(c);
+      final id = chat.characterIdFor(c);
+      expect(chat.pocketsEnabledFor(id), isFalse);
 
-    chat.setPocketsFor(id, Pockets(carrying: [const PocketItem('lucky coin')]));
-    expect(chat.pocketsFor(id), isNull);
-    expect(chat.messages, isNotEmpty);
+      chat.setPocketsFor(
+        id,
+        Pockets(carrying: [const PocketItem('lucky coin')]),
+      );
+      expect(chat.pocketsFor(id), isNull);
+      expect(chat.messages, isNotEmpty);
 
-    for (final m in chat.messages) {
-      m.metadata?.remove('realism_state');
-      for (final swipe in m.swipeMetadata) {
-        swipe?.remove('realism_state');
+      for (final m in chat.messages) {
+        m.metadata?.remove('realism_state');
+        for (final swipe in m.swipeMetadata) {
+          swipe?.remove('realism_state');
+        }
       }
-    }
 
-    await chat.forkFromMessage(chat.messages.length - 1);
-    await chat.setPocketsEnabled(true);
-    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: `_pockets = null` then seed-skip erased the hidden kit');
-  });
+      await chat.forkFromMessage(chat.messages.length - 1);
+      await chat.setPocketsEnabled(true);
+      expect(
+        chat.pocketsFor(id)?.carrying.map((i) => i.name),
+        contains('lucky coin'),
+        reason:
+            'THE BUG: `_pockets = null` then seed-skip erased the hidden kit',
+      );
+    },
+  );
 
-  test('group fork walk-back keeps a per-char-off member\'s hidden kit', () async {
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-fork', name: 'The Porch'));
-    await insertMember(groupId: 'grp-fork', id: 'mem-ana-f', name: 'Ana', pocketsOn: true);
-    await insertMember(groupId: 'grp-fork', id: 'mem-bea-f', name: 'Bea', pocketsOn: false);
-    await openGroup('grp-fork');
-    plantHidden('Bea', 'lucky coin');
+  test(
+    'group fork walk-back keeps a per-char-off member\'s hidden kit',
+    () async {
+      await db.insertGroup(
+        GroupsCompanion.insert(id: 'grp-fork', name: 'The Porch'),
+      );
+      await insertMember(
+        groupId: 'grp-fork',
+        id: 'mem-ana-f',
+        name: 'Ana',
+        pocketsOn: true,
+      );
+      await insertMember(
+        groupId: 'grp-fork',
+        id: 'mem-bea-f',
+        name: 'Bea',
+        pocketsOn: false,
+      );
+      await openGroup('grp-fork');
+      plantHidden('Bea', 'lucky coin');
 
-    llm.inventoryJson = '{"inventory_ops": []}';
-    await chat.sendMessage('Just sitting.');
-    await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
-    expect(chat.messages, isNotEmpty);
+      llm.inventoryJson = '{"inventory_ops": []}';
+      await chat.sendMessage('Just sitting.');
+      await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
+      expect(chat.messages, isNotEmpty);
 
-    await chat.forkFromMessage(chat.messages.length - 1);
+      await chat.forkFromMessage(chat.messages.length - 1);
 
-    final bea = await revealedKit('Bea');
-    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: global-on walk-back dropped keptPockets then seed-skipped');
-  });
+      final bea = await revealedKit('Bea');
+      expect(
+        bea?.carrying.map((i) => i.name),
+        contains('lucky coin'),
+        reason:
+            'THE BUG: global-on walk-back dropped keptPockets then seed-skipped',
+      );
+    },
+  );
 
   test('middle-delete invert does not invent/wipe a per-char-off kit', () async {
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-del', name: 'The Porch'));
-    await insertMember(groupId: 'grp-del', id: 'mem-ana-d', name: 'Ana', pocketsOn: true);
-    await insertMember(groupId: 'grp-del', id: 'mem-bea-d', name: 'Bea', pocketsOn: false);
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-del', name: 'The Porch'),
+    );
+    await insertMember(
+      groupId: 'grp-del',
+      id: 'mem-ana-d',
+      name: 'Ana',
+      pocketsOn: true,
+    );
+    await insertMember(
+      groupId: 'grp-del',
+      id: 'mem-bea-d',
+      name: 'Bea',
+      pocketsOn: false,
+    );
     await openGroup('grp-del');
     plantHidden('Bea', 'lucky coin');
 
@@ -216,9 +335,13 @@ void main() {
         '{"inventory_ops": [{"op": "setdown", "item": "keys", '
         '"where": "on the hallway table"}]}';
     await chat.sendMessage('Ana, set the keys down.');
-    await drainUntil(() => chat.pocketsFor(idOf('Ana'))?.setAside.isNotEmpty ?? false);
+    await drainUntil(
+      () => chat.pocketsFor(idOf('Ana'))?.setAside.isNotEmpty ?? false,
+    );
 
-    final parkedIndex = chat.messages.lastIndexWhere((m) => !m.isUser && m.sender != 'System');
+    final parkedIndex = chat.messages.lastIndexWhere(
+      (m) => !m.isUser && m.sender != 'System',
+    );
     expect(parkedIndex, greaterThanOrEqualTo(0));
 
     llm.inventoryJson = '{"inventory_ops": []}';
@@ -230,7 +353,12 @@ void main() {
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
     final bea = await revealedKit('Bea');
-    expect(bea?.carrying.map((i) => i.name), contains('lucky coin'), reason: 'THE BUG: pocketsFor-null ?? Pockets() then setPocketsFor wiped Bea');
+    expect(
+      bea?.carrying.map((i) => i.name),
+      contains('lucky coin'),
+      reason:
+          'THE BUG: pocketsFor-null ?? Pockets() then setPocketsFor wiped Bea',
+    );
   });
 
   test('.fpchat 1:1 import keeps a per-char-off captured kit', () async {
@@ -239,7 +367,10 @@ void main() {
       firstMessage: 'Hi.',
       frontPorchExtensions: FrontPorchExtensions(
         pocketsEnabled: false,
-        inventory: Pockets.cardJsonFrom(worn: const [], carrying: const ['house keys']),
+        inventory: Pockets.cardJsonFrom(
+          worn: const [],
+          carrying: const ['house keys'],
+        ),
       ),
     )..dbId = 'char-fpchat-off';
     await chat.setActiveCharacter(c);
@@ -247,7 +378,10 @@ void main() {
     expect(chat.pocketsEnabledFor(id), isFalse);
     expect(chat.messages, isNotEmpty);
 
-    chat.setPocketsFor(id, Pockets(carrying: [const PocketItem('suitcase keys')]));
+    chat.setPocketsFor(
+      id,
+      Pockets(carrying: [const PocketItem('suitcase keys')]),
+    );
     expect(chat.pocketsFor(id), isNull);
 
     final bytes = await chat.exportToFpchat();
@@ -259,7 +393,15 @@ void main() {
     expect(outcome.fullRestore, isTrue);
 
     await chat.setPocketsEnabled(true);
-    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name), contains('suitcase keys'), reason: 'THE BUG: Phase-0 null + gated restore dropped the suitcase kit');
-    expect(chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [], isNot(contains('bleed coin')), reason: 'prior-chat hidden kit must not bleed into the import');
+    expect(
+      chat.pocketsFor(id)?.carrying.map((i) => i.name),
+      contains('suitcase keys'),
+      reason: 'THE BUG: Phase-0 null + gated restore dropped the suitcase kit',
+    );
+    expect(
+      chat.pocketsFor(id)?.carrying.map((i) => i.name) ?? const [],
+      isNot(contains('bleed coin')),
+      reason: 'prior-chat hidden kit must not bleed into the import',
+    );
   });
 }

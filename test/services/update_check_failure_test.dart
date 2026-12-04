@@ -22,6 +22,13 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/update_service.dart';
 
+// Regression coverage for the in-app updater claiming "You are up to date"
+// during a GitHub outage. A failed check used to return false exactly like a
+// successful "nothing newer" check, so the UI could not tell them apart. The
+// KoboldCpp and OpenCode updaters already say "check failed" here; this one
+// must expose the failure through [UpdateService.checkError].
+//
+// Every case talks real HTTP to a real listening server the test controls.
 void main() {
   late HttpServer server;
   late int status;
@@ -29,6 +36,7 @@ void main() {
 
   setUp(() async {
     // flutter_test answers every request with a canned 400; this suite needs
+    // the real HTTP stack against the real server below.
     HttpOverrides.global = null;
     status = 200;
     body = '[]';
@@ -40,7 +48,8 @@ void main() {
         ..close();
     });
     UpdateService.debugIsSupportedOverride = true;
-    UpdateService.debugApiBaseOverride = 'http://${server.address.host}:${server.port}';
+    UpdateService.debugApiBaseOverride =
+        'http://${server.address.host}:${server.port}';
   });
 
   tearDown(() async {

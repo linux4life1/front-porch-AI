@@ -17,11 +17,24 @@ void main() {
   setUp(() => db = AppDatabase.forTesting(sameIsolate: true));
   tearDown(() async => db.close());
 
-  Future<void> chat(String id, String charId, {DateTime? at}) => db.insertSession(
-    SessionsCompanion.insert(id: id, characterId: Value(charId), createdAt: at == null ? const Value.absent() : Value(at), updatedAt: at == null ? const Value.absent() : Value(at)),
-  );
+  Future<void> chat(String id, String charId, {DateTime? at}) =>
+      db.insertSession(
+        SessionsCompanion.insert(
+          id: id,
+          characterId: Value(charId),
+          createdAt: at == null ? const Value.absent() : Value(at),
+          updatedAt: at == null ? const Value.absent() : Value(at),
+        ),
+      );
 
-  Future<void> say(String sessionId, bool isUser, List<String> swipes, {int swipeIndex = 0, String? characterId, bool deleted = false}) => db
+  Future<void> say(
+    String sessionId,
+    bool isUser,
+    List<String> swipes, {
+    int swipeIndex = 0,
+    String? characterId,
+    bool deleted = false,
+  }) => db
       .into(db.messages)
       .insert(
         MessagesCompanion.insert(
@@ -46,7 +59,10 @@ void main() {
 
     await say('a', false, ['Hello there friend']);
     await say('a', true, ['Hi']);
-    await say('a', false, ['one two', '<think>plan the reply</think>three four five'], swipeIndex: 1);
+    await say('a', false, [
+      'one two',
+      '<think>plan the reply</think>three four five',
+    ], swipeIndex: 1);
     await say('a', false, ['*Director note*'], characterId: '__director__');
     await say('a', true, ['gone now'], deleted: true);
     await say('a', false, ['']);
@@ -66,7 +82,13 @@ void main() {
   });
 
   test('a deleted chat does not count', () async {
-    await db.insertSession(SessionsCompanion.insert(id: 'old', characterId: const Value('mira'), deletedAt: Value(DateTime(2026))));
+    await db.insertSession(
+      SessionsCompanion.insert(
+        id: 'old',
+        characterId: const Value('mira'),
+        deletedAt: Value(DateTime(2026)),
+      ),
+    );
     await say('old', true, ['Hello']);
 
     final stats = await loadCharacterStats(db, 'mira');

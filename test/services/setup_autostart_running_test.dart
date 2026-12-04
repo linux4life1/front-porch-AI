@@ -1,6 +1,15 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// App-start autostart waits a few seconds before it starts KoboldCpp. An
+// engine the user started in that time is left alone: a launch would stop
+// it and start it again, throwing away a load in progress. The real
+// SetupService.runAutoSetup (its wait included) drives the real
+// KoboldService.launch; the engine is marked running with the service's
+// own test hook, and only the stop is replaced (counted, nothing killed).
+// The engine file does not exist, so a start that gets past the stop ends
+// in a refusal, never a process.
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +21,8 @@ import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/setup_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-import 'kobold_service_test.dart' show createStorageService, setupPathProviderMock;
+import 'kobold_service_test.dart'
+    show createStorageService, setupPathProviderMock;
 import 'setup_service_test.dart' show FakeBackendManager;
 
 class _Engine extends KoboldService {
@@ -74,7 +84,11 @@ void main() {
     await b.setAutostartBackend(true);
     await b.setLastUsedModelPath(model);
     kobold = _Engine(storage);
-    setup = SetupService(storage, FakeBackendManager(installedPath: p.join(dir.path, 'no-koboldcpp')), kobold);
+    setup = SetupService(
+      storage,
+      FakeBackendManager(installedPath: p.join(dir.path, 'no-koboldcpp')),
+      kobold,
+    );
     expect(resolveKoboldLaunch(storage).canLaunch, isTrue);
   });
 
@@ -89,7 +103,11 @@ void main() {
     final run = setup.runAutoSetup();
     kobold.debugMarkProcessRunning();
     await run;
-    expect(kobold.calls, isEmpty, reason: 'autostart stopped the running engine to start it again');
+    expect(
+      kobold.calls,
+      isEmpty,
+      reason: 'autostart stopped the running engine to start it again',
+    );
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   test('with nothing running, autostart still starts', () async {

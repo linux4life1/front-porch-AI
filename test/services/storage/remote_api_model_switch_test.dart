@@ -17,12 +17,13 @@ const _nanoGpt = kNanoGptApiV1;
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_test_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_test_').path;
+        }
+        return null;
+      });
 }
 
 Future<StorageService> _storage([Map<String, Object> seed = const {}]) async {
@@ -42,14 +43,25 @@ void main() {
     await storage.backendSettings.setRemoteApiUrl(_openRouter);
     await storage.backendSettings.setRemoteModelName('x-ai/grok-4.6');
     await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
-    await storage.backendSettings.setRemoteModelName('moonshotai/kimi-k2.6:thinking');
+    await storage.backendSettings.setRemoteModelName(
+      'moonshotai/kimi-k2.6:thinking',
+    );
 
     await storage.backendSettings.setRemoteApiUrl(_openRouter);
     expect(storage.backendSettings.remoteModelName, 'x-ai/grok-4.6');
-    expect(storage.backendSettings.remoteApiModelFor(_openRouter), 'x-ai/grok-4.6');
+    expect(
+      storage.backendSettings.remoteApiModelFor(_openRouter),
+      'x-ai/grok-4.6',
+    );
     await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
-    expect(storage.backendSettings.remoteModelName, 'moonshotai/kimi-k2.6:thinking');
-    expect(storage.backendSettings.remoteApiModelFor(_nanoGpt), 'moonshotai/kimi-k2.6:thinking');
+    expect(
+      storage.backendSettings.remoteModelName,
+      'moonshotai/kimi-k2.6:thinking',
+    );
+    expect(
+      storage.backendSettings.remoteApiModelFor(_nanoGpt),
+      'moonshotai/kimi-k2.6:thinking',
+    );
   });
 
   test('oMLX keeps its own model without overwriting the URL slot', () async {

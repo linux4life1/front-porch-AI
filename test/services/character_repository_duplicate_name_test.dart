@@ -1,6 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// duplicateCharacter's newNameOverride (added for AI Enhance's
+// "<Name> (Enhanced)" copies): the override names both the card and its PNG,
+// and the DEFAULT path still says "(duplicate)" byte-for-byte — the pin that
+// keeps the home-screen Duplicate action untouched.
+
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -14,13 +19,14 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-    if (methodCall.method == 'getApplicationDocumentsDirectory') {
-      final tmp = Directory.systemTemp.createTempSync('fpai_test_');
-      return tmp.path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+        if (methodCall.method == 'getApplicationDocumentsDirectory') {
+          final tmp = Directory.systemTemp.createTempSync('fpai_test_');
+          return tmp.path;
+        }
+        return null;
+      });
 }
 
 void main() {
@@ -55,14 +61,18 @@ void main() {
 
   test('newNameOverride names the card AND its PNG file', () async {
     final card = await seed('Nina');
-    final copy = await repo.duplicateCharacter(card, newNameOverride: 'Nina (Enhanced)');
+    final copy = await repo.duplicateCharacter(
+      card,
+      newNameOverride: 'Nina (Enhanced)',
+    );
     expect(copy, isNotNull);
     expect(copy!.name, 'Nina (Enhanced)');
     expect(p.basename(copy.imagePath!), startsWith('Nina_Enhanced_'));
     expect(File(copy.imagePath!).existsSync(), isTrue);
   });
 
-  test('default (no override) still says "(duplicate)" byte-for-byte', () async {
+  test('default (no override) still says "(duplicate)" byte-for-byte',
+      () async {
     final card = await seed('Nina');
     final copy = await repo.duplicateCharacter(card);
     expect(copy!.name, 'Nina (duplicate)');

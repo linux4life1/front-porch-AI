@@ -26,8 +26,19 @@ import 'package:front_porch_ai/services/chat/journal_review.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 
-ChatMessage _msg(String sender, String text, {bool isUser = false, String? characterId, Map<String, dynamic>? metadata}) =>
-    ChatMessage(text: text, sender: sender, isUser: isUser, characterId: characterId, metadata: metadata);
+ChatMessage _msg(
+  String sender,
+  String text, {
+  bool isUser = false,
+  String? characterId,
+  Map<String, dynamic>? metadata,
+}) => ChatMessage(
+  text: text,
+  sender: sender,
+  isUser: isUser,
+  characterId: characterId,
+  metadata: metadata,
+);
 
 void main() {
   late AppDatabase db;
@@ -42,8 +53,18 @@ void main() {
     await db.close();
   });
 
-  final mara = CharacterCard(name: 'Mara', description: 'd', personality: 'p', scenario: 's');
-  final liv = CharacterCard(name: 'Liv', description: 'd', personality: 'p', scenario: 's');
+  final mara = CharacterCard(
+    name: 'Mara',
+    description: 'd',
+    personality: 'p',
+    scenario: 's',
+  );
+  final liv = CharacterCard(
+    name: 'Liv',
+    description: 'd',
+    personality: 'p',
+    scenario: 's',
+  );
 
   JournalMaintenance build({
     required List<String?> responses,
@@ -98,7 +119,11 @@ void main() {
     );
   }
 
-  List<ChatMessage> groupWindow() => [_msg('Sam', 'evening, you two', isUser: true), _msg('Mara', 'evening!', characterId: 'mara'), _msg('Liv', 'hm.', characterId: 'liv')];
+  List<ChatMessage> groupWindow() => [
+    _msg('Sam', 'evening, you two', isUser: true),
+    _msg('Mara', 'evening!', characterId: 'mara'),
+    _msg('Liv', 'hm.', characterId: 'liv'),
+  ];
 
   test('group: the recap survives the FIRST owner failing', () async {
     final recaps = <String>[];
@@ -119,7 +144,11 @@ void main() {
 
     await m.runMaintenancePass();
 
+    // The window the cursor is about to skip past MUST have produced its
+    // recap — the second owner is asked for it once the first came back empty.
     expect(recaps, ['A quiet evening that went sideways.']);
+    // …and the cursor still advances (one owner succeeded), so the window is
+    // not re-read on the next pass.
     expect(cursors, [messages.length]);
     expect(await store.cardsFor('s1', 'mara'), isEmpty);
     expect(await store.cardsFor('s1', 'liv'), hasLength(1));
@@ -145,7 +174,8 @@ void main() {
     expect(recaps, ['A warm evening together.']);
   });
 
-  test('1:1 twin: a lone owner failing leaves the cursor for a retry', () async {
+  test('1:1 twin: a lone owner failing leaves the cursor for a retry',
+      () async {
     final recaps = <String>[];
     final cursors = <int>[];
     final m = build(

@@ -1,6 +1,14 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// The graphics card read from the Linux driver's own files, laid out here the
+// way the maintainer's RX 6900 XT machine has them (values copied from it):
+// /sys/class/drm/card0 and renderD128 (one card, two names), the card's
+// vendor, device and revision ids and memory, libdrm's amdgpu.ids, /dev/kfd
+// and the KFD topology (node 0 the processor, node 1 the card). It must find
+// the card by name with its memory with or without lspci installed, and
+// Automatic must give it the graphics card, not the processor.
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -56,7 +64,11 @@ void main() {
       'cpu_cores_count 0\nsimd_count 160\ngfx_target_version 100300\n'
           'vendor_id 4098\ndevice_id 29615\ndrm_render_minor 128\n',
     );
-    paths = LinuxGpuPaths(drm: p.join(root.path, 'drm'), kfdDevice: p.join(root.path, 'dev', 'kfd'), amdgpuIds: p.join(root.path, 'amdgpu.ids'));
+    paths = LinuxGpuPaths(
+      drm: p.join(root.path, 'drm'),
+      kfdDevice: p.join(root.path, 'dev', 'kfd'),
+      amdgpuIds: p.join(root.path, 'amdgpu.ids'),
+    );
   });
 
   tearDown(() => root.delete(recursive: true));
@@ -72,21 +84,41 @@ void main() {
 
   test('with lspci: the same card', () async {
     final gpu = await readLinuxGpu(lspci: _lspci, paths: paths);
-    expect((gpu.vendor, gpu.name, gpu.vramMb), ('AMD', 'AMD Radeon RX 6900 XT', 16368));
-  });
-
-  test('without lspci or libdrm\'s names: still an AMD card with its memory', () async {
-    await File(paths.amdgpuIds).delete();
-    final gpu = await readLinuxGpu(paths: paths);
-    expect((gpu.vendor, gpu.name, gpu.vramMb), ('AMD', 'AMD graphics card', 16368));
-  });
-
-  test('the compute device is a character device, and counts as there', () async {
-    final gpu = await readLinuxGpu(
-      paths: LinuxGpuPaths(drm: paths.drm, kfdDevice: '/dev/null', amdgpuIds: paths.amdgpuIds),
+    expect(
+      (gpu.vendor, gpu.name, gpu.vramMb),
+      ('AMD', 'AMD Radeon RX 6900 XT', 16368),
     );
-    expect(gpu.hasKfd, isTrue);
-  }, skip: Platform.isWindows ? 'no character devices' : false);
+  });
+
+  test(
+    'without lspci or libdrm\'s names: still an AMD card with its memory',
+    () async {
+      await File(paths.amdgpuIds).delete();
+      final gpu = await readLinuxGpu(paths: paths);
+      expect(
+        (gpu.vendor, gpu.name, gpu.vramMb),
+        ('AMD', 'AMD graphics card', 16368),
+      );
+    },
+  );
+
+  test(
+    'the compute device is a character device, and counts as there',
+    () async {
+      // /dev/kfd is a character device. Dart's FileSystemEntity.type calls
+      // one "notFound" (seen on the real machine); /dev/null is one on
+      // every POSIX runner.
+      final gpu = await readLinuxGpu(
+        paths: LinuxGpuPaths(
+          drm: paths.drm,
+          kfdDevice: '/dev/null',
+          amdgpuIds: paths.amdgpuIds,
+        ),
+      );
+      expect(gpu.hasKfd, isTrue);
+    },
+    skip: Platform.isWindows ? 'no character devices' : false,
+  );
 
   test('no compute device: no ROCm', () async {
     await File(paths.kfdDevice).delete();
@@ -95,25 +127,56 @@ void main() {
 
   test('Automatic on this card is Vulkan, not CPU only', () async {
     final gpu = await readLinuxGpu(lspci: _lspci, paths: paths);
-    expect(GpuBackendResolver.resolve(userCublas: null, userVulkan: null, userRocm: null, userMetal: null, hasCuda: false, vendor: gpu.vendor, onMac: false), GpuBackend.vulkan);
+    expect(
+      GpuBackendResolver.resolve(
+        userCublas: null,
+        userVulkan: null,
+        userRocm: null,
+        userMetal: null,
+        hasCuda: false,
+        vendor: gpu.vendor,
+        onMac: false,
+      ),
+      GpuBackend.vulkan,
+    );
   });
 
-  test('the ROCm arch comes from the topology when rocminfo is absent', () async {
-    final gfx = await GpuBackendResolver.gfxFromKfdTopology(p.join(root.path, 'kfd'));
-    expect(gfx, 'gfx1030');
-    expect(GpuBackendResolver.hsaOverrideForGfx(gfx!), isNull, reason: 'gfx1030 needs no override');
-    await write('kfd/1/properties', 'gfx_target_version 100301\nvendor_id 4098\n');
-    final rx6700 = await GpuBackendResolver.gfxFromKfdTopology(p.join(root.path, 'kfd'));
-    expect(rx6700, 'gfx1031');
-    expect(GpuBackendResolver.hsaOverrideForGfx(rx6700!), '10.3.0');
-  });
+  test(
+    'the ROCm arch comes from the topology when rocminfo is absent',
+    () async {
+      final gfx = await GpuBackendResolver.gfxFromKfdTopology(
+        p.join(root.path, 'kfd'),
+      );
+      expect(gfx, 'gfx1030');
+      expect(
+        GpuBackendResolver.hsaOverrideForGfx(gfx!),
+        isNull,
+        reason: 'gfx1030 needs no override',
+      );
+      await write(
+        'kfd/1/properties',
+        'gfx_target_version 100301\nvendor_id 4098\n',
+      );
+      final rx6700 = await GpuBackendResolver.gfxFromKfdTopology(
+        p.join(root.path, 'kfd'),
+      );
+      expect(rx6700, 'gfx1031');
+      expect(GpuBackendResolver.hsaOverrideForGfx(rx6700!), '10.3.0');
+    },
+  );
 
-  test('this account\'s access to the compute device is read', () async {
-    final kfd = paths.kfdDevice;
-    expect(await kfdAccessible(kfd), isTrue);
-    await Process.run('chmod', ['000', kfd]);
-    expect(await kfdAccessible(kfd), isFalse);
-  }, skip: Platform.isWindows || _isRoot() ? 'needs a non-root POSIX shell' : false);
+  test(
+    'this account\'s access to the compute device is read',
+    () async {
+      final kfd = paths.kfdDevice;
+      expect(await kfdAccessible(kfd), isTrue);
+      await Process.run('chmod', ['000', kfd]);
+      expect(await kfdAccessible(kfd), isFalse);
+    },
+    skip: Platform.isWindows || _isRoot()
+        ? 'needs a non-root POSIX shell'
+        : false,
+  );
 }
 
 bool _isRoot() => !Platform.isWindows && Platform.environment['USER'] == 'root';

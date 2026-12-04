@@ -61,7 +61,11 @@ thanks
 
     test('drops {{user}} belongings and caps the list', () {
       final id = parsePorchLifeIdentity({
-        'carrying': ["{{user}}'s wallet", 'car keys', for (var i = 0; i < 12; i++) 'thing $i'],
+        'carrying': [
+          "{{user}}'s wallet",
+          'car keys',
+          for (var i = 0; i < 12; i++) 'thing $i',
+        ],
       }, nsfw: false);
       expect(id.carrying, isNot(contains("{{user}}'s wallet")));
       expect(id.carrying.length, lessThanOrEqualTo(8));
@@ -97,7 +101,10 @@ thanks
     });
 
     test('ambitions-only proposal does not replace authored worn', () {
-      final out = applyPorchLifeProposal(authored, const PorchLifeIdentity(ambitions: ['stay fed']));
+      final out = applyPorchLifeProposal(
+        authored,
+        const PorchLifeIdentity(ambitions: ['stay fed']),
+      );
       final id = porchLifeIdentityOf(out);
       expect(id.ambitions, ['stay fed']);
       expect(id.worn, ['old coat']);
@@ -126,7 +133,14 @@ thanks
     test('tools transport wins and 18+ lists land only when asked', () async {
       final llm = _PorchLifeLlm(tools: true);
       final gen = CharacterGenService(llm);
-      final card = await gen.generateCharacter(name: 'Nina', concept: 'a tired pickpocket', generateLorebook: false, altGreetingCount: 0, generateDescription: true, nsfwEnabled: true);
+      final card = await gen.generateCharacter(
+        name: 'Nina',
+        concept: 'a tired pickpocket',
+        generateLorebook: false,
+        altGreetingCount: 0,
+        generateDescription: true,
+        nsfwEnabled: true,
+      );
 
       expect(card, isNotNull);
       expect(llm.textFallbackCalls, 0);
@@ -137,13 +151,23 @@ thanks
 
   group('opening scene read (identityDone)', () {
     test('mood and time are read and validated', () {
-      final ok = parsePorchLifeIdentity({'character_emotion': ' Wary ', 'emotion_intensity': 'Strong', 'time_of_day': 'late morning', 'story_start_time': '7:05'}, nsfw: false);
+      final ok = parsePorchLifeIdentity({
+        'character_emotion': ' Wary ',
+        'emotion_intensity': 'Strong',
+        'time_of_day': 'late morning',
+        'story_start_time': '7:05',
+      }, nsfw: false);
       expect(ok.characterEmotion, 'wary');
       expect(ok.emotionIntensity, 'strong');
       expect(ok.timeOfDay, 'late_morning');
       expect(ok.storyStartTime, '07:05');
 
-      final bad = parsePorchLifeIdentity({'character_emotion': '{{user}} is sad', 'emotion_intensity': 'extreme', 'time_of_day': 'noonish', 'story_start_time': '25:00'}, nsfw: false);
+      final bad = parsePorchLifeIdentity({
+        'character_emotion': '{{user}} is sad',
+        'emotion_intensity': 'extreme',
+        'time_of_day': 'noonish',
+        'story_start_time': '25:00',
+      }, nsfw: false);
       expect(bad.characterEmotion, '');
       expect(bad.emotionIntensity, '');
       expect(bad.timeOfDay, '');
@@ -161,14 +185,33 @@ thanks
       expect(id.storyStartTime, '19:30');
     });
 
-    Set<String> keys(List<Map<String, dynamic>> schema) => ((schema.single['function'] as Map)['parameters'] as Map)['properties'].keys.cast<String>().toSet();
+    Set<String> keys(List<Map<String, dynamic>> schema) =>
+        ((schema.single['function'] as Map)['parameters'] as Map)['properties']
+            .keys
+            .cast<String>()
+            .toSet();
 
     test('identityDone asks only what the greeting decides', () {
-      expect(keys(porchLifeToolSchema(nsfw: true, identityDone: true)), {'worn', 'carrying', 'character_emotion', 'emotion_intensity', 'time_of_day', 'story_start_time'});
+      expect(keys(porchLifeToolSchema(nsfw: true, identityDone: true)), {
+        'worn',
+        'carrying',
+        'character_emotion',
+        'emotion_intensity',
+        'time_of_day',
+        'story_start_time',
+      });
     });
 
     test('the default schema keeps its keys', () {
-      expect(keys(porchLifeToolSchema(nsfw: true)), {'ambitions', 'likes', 'dislikes', 'worn', 'carrying', 'intimate_into', 'intimate_not_into'});
+      expect(keys(porchLifeToolSchema(nsfw: true)), {
+        'ambitions',
+        'likes',
+        'dislikes',
+        'worn',
+        'carrying',
+        'intimate_into',
+        'intimate_not_into',
+      });
     });
 
     test('an empty read keeps the lists the facts pass wrote, and the '
@@ -196,7 +239,13 @@ thanks
           },
         ),
       );
-      await GenStages(GenRunState(llm)).porchLife.seedIdentity(card: card, name: 'Nina', interviewTranscript: '', nsfwEnabled: false, identityDone: true);
+      await GenStages(GenRunState(llm)).porchLife.seedIdentity(
+        card: card,
+        name: 'Nina',
+        interviewTranscript: '',
+        nsfwEnabled: false,
+        identityDone: true,
+      );
       final ext = card.frontPorchExtensions!;
       expect(ext.ambitions, ['stay fed']);
       expect(ext.likes, ['hot coffee']);
@@ -210,6 +259,8 @@ thanks
   });
 }
 
+/// Answers every chargen stage with a valid base card, and the Porch Life
+/// extract with either a tool call or a text JSON object.
 class _PorchLifeLlm extends LLMService {
   _PorchLifeLlm({required this.tools});
 
@@ -242,11 +293,16 @@ class _PorchLifeLlm extends LLMService {
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> toolSchemas) async {
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> toolSchemas,
+  ) async {
     askedForTools = true;
     if (!tools) return null;
     return LlmToolResponse(
-      calls: [LlmToolCall(name: kPorchLifeToolName, arguments: Map.from(_porch))],
+      calls: [
+        LlmToolCall(name: kPorchLifeToolName, arguments: Map.from(_porch)),
+      ],
       text: '',
     );
   }

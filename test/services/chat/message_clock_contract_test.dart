@@ -25,15 +25,24 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_msg_clock_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_msg_clock_').path;
+        }
+        return null;
+      });
 }
 
-const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
+const _needs = {
+  'hunger': 80,
+  'bladder': 80,
+  'energy': 80,
+  'social': 80,
+  'fun': 80,
+  'hygiene': 80,
+  'comfort': 80,
+};
 
 const _livedIso = '2026-06-29T16:37:00.000Z';
 const _startIso = '2026-06-28';
@@ -44,9 +53,23 @@ final _lived = DateTime.utc(2026, 6, 29, 16, 37);
 final _day1NineThirty = DateTime.utc(2026, 6, 28, 9, 30);
 final _day3 = DateTime.utc(2026, 6, 30, 16, 0);
 
-const _day1NineSnap = {'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso, 'characterEmotion': 'neutral', 'emotionIntensity': 'mild'};
+const _day1NineSnap = {
+  'timeOfDay': 'morning',
+  'dayCount': 1,
+  'storyClock': _day1NineIso,
+  'storyStartDate': _startIso,
+  'characterEmotion': 'neutral',
+  'emotionIntensity': 'mild',
+};
 
-const _day3Snap = {'timeOfDay': 'afternoon', 'dayCount': 3, 'storyClock': _day3Iso, 'storyStartDate': _startIso, 'characterEmotion': 'neutral', 'emotionIntensity': 'mild'};
+const _day3Snap = {
+  'timeOfDay': 'afternoon',
+  'dayCount': 3,
+  'storyClock': _day3Iso,
+  'storyStartDate': _startIso,
+  'characterEmotion': 'neutral',
+  'emotionIntensity': 'mild',
+};
 
 class _ScriptedLlm extends LLMService {
   int nextMinutes = 30;
@@ -119,7 +142,11 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drainTurn() async {
-    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -129,15 +156,26 @@ void main() {
 
   Future<void> boot({bool porchLife = true}) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': porchLife});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': true,
+      'passage_of_time_default': porchLife,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-      ..setDatabase(db!)
-      ..setCharacterRepository(repo!)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage!),
+            UserPersonaService(db!),
+            storage!,
+            WorldRepository(storage!, db!),
+          )
+          ..setDatabase(db!)
+          ..setCharacterRepository(repo!)
+          ..testLlmServiceOverride = llm;
     llm.cancel = () => chat!.cancelRealismEval();
     await storage!.initialized;
 
@@ -176,7 +214,10 @@ void main() {
     }
 
     final greetingMeta = jsonEncode({'realism_state': _day1NineSnap});
-    final lastMeta = jsonEncode({'realism_state': _day1NineSnap, 'time_passed': ?timePassed});
+    final lastMeta = jsonEncode({
+      'realism_state': _day1NineSnap,
+      'time_passed': ?timePassed,
+    });
 
     await db!.deleteMessagesForSession(sid);
     await db!.insertMessage(
@@ -191,7 +232,16 @@ void main() {
         swipeMetadata: Value(jsonEncode([jsonDecode(greetingMeta)])),
       ),
     );
-    await db!.insertMessage(MessagesCompanion.insert(id: 'clk-old-u', sessionId: sid, position: 1, sender: 'You', isUser: true, swipes: Value(jsonEncode(['Hey.']))));
+    await db!.insertMessage(
+      MessagesCompanion.insert(
+        id: 'clk-old-u',
+        sessionId: sid,
+        position: 1,
+        sender: 'You',
+        isUser: true,
+        swipes: Value(jsonEncode(['Hey.'])),
+      ),
+    );
     await db!.insertMessage(
       MessagesCompanion.insert(
         id: 'clk-old-b',
@@ -227,8 +277,18 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   TimeService _time({bool porch = true}) {
-    return TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}, getPorchLifePassageOfTime: () => porch)
-      ..seedFromV2OrExt(dayCount: 2, timeOfDay: 'afternoon', storyStartDate: _startIso, storyStartTime: '16:37');
+    return TimeService(
+      onNotify: () {},
+      onSaveChat: () async {},
+      onSetPendingRealismMetadata: (_, _) {},
+      onPatchLastMessageRealismState: (_, _, _) {},
+      getPorchLifePassageOfTime: () => porch,
+    )..seedFromV2OrExt(
+      dayCount: 2,
+      timeOfDay: 'afternoon',
+      storyStartDate: _startIso,
+      storyStartTime: '16:37',
+    );
   }
 
   group('chip minutes', () {
@@ -258,14 +318,26 @@ void main() {
 
     test('backfill fills after from pair, chip, snap, or live', () {
       final t = _time();
-      ChatMessage slot(Map<String, dynamic> meta) => ChatMessage(text: 'Hi.', sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(meta));
+      ChatMessage slot(Map<String, dynamic> meta) => ChatMessage(
+        text: 'Hi.',
+        sender: 'Nia',
+        isUser: false,
+        metadata: Map<String, dynamic>.from(meta),
+      );
 
-      final stamped = slot({'story_clock_after': _day1NineThirtyIso, 'story_clock_before': _day1NineIso, 'time_passed': '5 min'});
+      final stamped = slot({
+        'story_clock_after': _day1NineThirtyIso,
+        'story_clock_before': _day1NineIso,
+        'time_passed': '5 min',
+      });
       backfillSlotClocks([stamped], liveClock: t.clock);
       t.applySlotClock(resolved: slotClockAfter(stamped.metadata));
       expect(t.clock, _day1NineThirty);
 
-      final fromChip = slot({'story_clock_before': _day1NineIso, 'time_passed': '5 min'});
+      final fromChip = slot({
+        'story_clock_before': _day1NineIso,
+        'time_passed': '5 min',
+      });
       backfillSlotClocks([fromChip], liveClock: t.clock);
       t.applySlotClock(resolved: slotClockAfter(fromChip.metadata));
       expect(t.clock, DateTime.utc(2026, 6, 28, 9, 5));
@@ -278,7 +350,12 @@ void main() {
 
     test('backfill prefers after, else before plus minutes, else snap', () {
       final t = _time();
-      ChatMessage slot(Map<String, dynamic> meta) => ChatMessage(text: 'Hi.', sender: 'Nia', isUser: false, metadata: Map<String, dynamic>.from(meta));
+      ChatMessage slot(Map<String, dynamic> meta) => ChatMessage(
+        text: 'Hi.',
+        sender: 'Nia',
+        isUser: false,
+        metadata: Map<String, dynamic>.from(meta),
+      );
 
       final stamped = slot({
         'story_clock_after': _day1NineThirtyIso,
@@ -300,7 +377,10 @@ void main() {
       expect(t.clock, _day1NineThirty);
 
       final greeting = slot({
-        'realism_state': {'storyClock': _day1NineIso, 'storyStartDate': _startIso},
+        'realism_state': {
+          'storyClock': _day1NineIso,
+          'storyStartDate': _startIso,
+        },
       });
       final fromSnap = slot({
         'realism_state': {'storyClock': _day3Iso, 'storyStartDate': _startIso},
@@ -315,22 +395,35 @@ void main() {
       });
       backfillSlotClocks([greeting, beforeAndSnap], liveClock: t.clock);
       t.applySlotClock(resolved: slotClockAfter(beforeAndSnap.metadata));
-      expect(t.clock, _day3, reason: 'before without chip minutes uses the snap, not before+0');
+      expect(
+        t.clock,
+        _day3,
+        reason: 'before without chip minutes uses the snap, not before+0',
+      );
     });
 
-    test('rewind before Day 1 leaves the start date; tip.after restores it', () {
-      final t = _time();
-      t.applySlotClock(resolved: DateTime.utc(2026, 6, 28, 0, 10));
-      t.loadTimeScalars(timeOfDay: 'night', dayCount: 1, startDayOfWeek: DateTime.utc(2026, 6, 28).weekday, storyClock: '2026-06-28T00:10:00.000Z', storyStartDate: _startIso);
-      t.rewindToBeforeIso('2026-06-27T23:40:00.000Z');
-      expect(t.clock, DateTime.utc(2026, 6, 27, 23, 40));
-      expect(t.dayCount, 1);
-      expect(t.startDate, DateTime.utc(2026, 6, 28));
-      t.applySlotClock(resolved: DateTime.utc(2026, 6, 28, 0, 10));
-      expect(t.clock, DateTime.utc(2026, 6, 28, 0, 10));
-      expect(t.dayCount, 1);
-      expect(t.startDate, DateTime.utc(2026, 6, 28));
-    });
+    test(
+      'rewind before Day 1 leaves the start date; tip.after restores it',
+      () {
+        final t = _time();
+        t.applySlotClock(resolved: DateTime.utc(2026, 6, 28, 0, 10));
+        t.loadTimeScalars(
+          timeOfDay: 'night',
+          dayCount: 1,
+          startDayOfWeek: DateTime.utc(2026, 6, 28).weekday,
+          storyClock: '2026-06-28T00:10:00.000Z',
+          storyStartDate: _startIso,
+        );
+        t.rewindToBeforeIso('2026-06-27T23:40:00.000Z');
+        expect(t.clock, DateTime.utc(2026, 6, 27, 23, 40));
+        expect(t.dayCount, 1);
+        expect(t.startDate, DateTime.utc(2026, 6, 28));
+        t.applySlotClock(resolved: DateTime.utc(2026, 6, 28, 0, 10));
+        expect(t.clock, DateTime.utc(2026, 6, 28, 0, 10));
+        expect(t.dayCount, 1);
+        expect(t.startDate, DateTime.utc(2026, 6, 28));
+      },
+    );
 
     test('message before is shared across slots via putIfAbsent', () {
       final msg = ChatMessage(
@@ -364,37 +457,43 @@ void main() {
     });
   });
 
-  test('regen twice lands the same time and stamps before on the new slot', () async {
-    await boot();
-    await plantOldTranscript();
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    final first = chat!.timeService.clock;
-    expect(first, DateTime.utc(2026, 6, 29, 17, 7));
-    expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
+  test(
+    'regen twice lands the same time and stamps before on the new slot',
+    () async {
+      await boot();
+      await plantOldTranscript();
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      final first = chat!.timeService.clock;
+      expect(first, DateTime.utc(2026, 6, 29, 17, 7));
+      expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
 
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    expect(chat!.timeService.clock, first);
-    expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
-  });
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      expect(chat!.timeService.clock, first);
+      expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
+    },
+  );
 
-  test('regen three times on a lived-in chat stays on the same clock', () async {
-    await boot();
-    await plantOldTranscript();
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    final first = chat!.timeService.clock;
-    expect(first, DateTime.utc(2026, 6, 29, 17, 7));
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    expect(chat!.timeService.clock, first);
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    expect(chat!.timeService.clock, first);
-    expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
-    expect(lastBot().swipes.length, 4);
-  });
+  test(
+    'regen three times on a lived-in chat stays on the same clock',
+    () async {
+      await boot();
+      await plantOldTranscript();
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      final first = chat!.timeService.clock;
+      expect(first, DateTime.utc(2026, 6, 29, 17, 7));
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      expect(chat!.timeService.clock, first);
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      expect(chat!.timeService.clock, first);
+      expect(lastBot().activeMetadata?['story_clock_before'], _livedIso);
+      expect(lastBot().swipes.length, 4);
+    },
+  );
 
   test('old bot with no chip: regen, swipe back, regen has no creep', () async {
     await boot();
@@ -406,32 +505,47 @@ void main() {
     await chat!.selectSwipe(idx, 0);
     await chat!.regenerateLastMessage();
     await drainTurn();
-    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 17, 7), reason: 'shared before 16:37 + 30, never live+30 creep');
+    expect(
+      chat!.timeService.clock,
+      DateTime.utc(2026, 6, 29, 17, 7),
+      reason: 'shared before 16:37 + 30, never live+30 creep',
+    );
   });
 
-  test('old bot with a 2 hr chip: regen, swipe back, regen has no backwards', () async {
-    await boot();
-    await plantOldTranscript(timePassed: '2 hr');
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    final first = chat!.timeService.clock;
-    expect(first, DateTime.utc(2026, 6, 29, 15, 7));
-    final idx = lastBotIndex();
-    await chat!.selectSwipe(idx, 0);
-    await chat!.regenerateLastMessage();
-    await drainTurn();
-    expect(chat!.timeService.clock, first, reason: 'never subtract the 2 hr chip from a later swipe clock');
-  });
+  test(
+    'old bot with a 2 hr chip: regen, swipe back, regen has no backwards',
+    () async {
+      await boot();
+      await plantOldTranscript(timePassed: '2 hr');
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      final first = chat!.timeService.clock;
+      expect(first, DateTime.utc(2026, 6, 29, 15, 7));
+      final idx = lastBotIndex();
+      await chat!.selectSwipe(idx, 0);
+      await chat!.regenerateLastMessage();
+      await drainTurn();
+      expect(
+        chat!.timeService.clock,
+        first,
+        reason: 'never subtract the 2 hr chip from a later swipe clock',
+      );
+    },
+  );
 
   test('new swipes A=30 and B=5: swipe sets each slot clock', () async {
     await boot();
     llm.nextMinutes = 30;
     await chat!.sendMessage('Hey.');
     await drainTurn();
-    final beforeIso = lastBot().activeMetadata?['story_clock_before'] as String?;
+    final beforeIso =
+        lastBot().activeMetadata?['story_clock_before'] as String?;
     expect(beforeIso, isNotNull);
     final before = DateTime.parse(beforeIso!);
-    expect(lastBot().activeMetadata?['story_clock_after'], chat!.timeService.storyClockIso);
+    expect(
+      lastBot().activeMetadata?['story_clock_after'],
+      chat!.timeService.storyClockIso,
+    );
     expect(chat!.timeService.clock, before.add(const Duration(minutes: 30)));
 
     llm.nextMinutes = 5;
@@ -439,8 +553,14 @@ void main() {
     await drainTurn();
     expect(chat!.timeService.clock, before.add(const Duration(minutes: 5)));
     expect(lastBot().swipes.length, greaterThanOrEqualTo(2));
-    expect(lastBot().swipeMetadata[0]?['story_clock_after'], StoryClock.serializeClock(before.add(const Duration(minutes: 30))));
-    expect(lastBot().swipeMetadata[1]?['story_clock_after'], StoryClock.serializeClock(before.add(const Duration(minutes: 5))));
+    expect(
+      lastBot().swipeMetadata[0]?['story_clock_after'],
+      StoryClock.serializeClock(before.add(const Duration(minutes: 30))),
+    );
+    expect(
+      lastBot().swipeMetadata[1]?['story_clock_after'],
+      StoryClock.serializeClock(before.add(const Duration(minutes: 5))),
+    );
     for (final slot in lastBot().swipeMetadata) {
       expect(slot?['story_clock_before'], beforeIso);
     }
@@ -448,14 +568,22 @@ void main() {
 
     final idx = lastBotIndex();
     await chat!.selectSwipe(idx, 0);
-    expect(chat!.timeService.clock, before.add(const Duration(minutes: 30)), reason: 'swipe A applies that slot after, not the live B clock');
+    expect(
+      chat!.timeService.clock,
+      before.add(const Duration(minutes: 30)),
+      reason: 'swipe A applies that slot after, not the live B clock',
+    );
     await chat!.selectSwipe(idx, 1);
     expect(chat!.timeService.clock, before.add(const Duration(minutes: 5)));
 
     llm.nextMinutes = 30;
     await chat!.sendMessage('And then?');
     await drainTurn();
-    expect(chat!.timeService.clock, before.add(const Duration(minutes: 35)), reason: 'next send ticks from the selected B after');
+    expect(
+      chat!.timeService.clock,
+      before.add(const Duration(minutes: 35)),
+      reason: 'next send ticks from the selected B after',
+    );
   });
 
   test('failed regen leaves the clock unchanged', () async {
@@ -487,6 +615,9 @@ void main() {
     await boot();
     await plantOldTranscript();
     expect(chat!.timeService.clock, _lived);
+    // Greeting at index 0 carries a Day 1 09:00 snap. Deleting it must
+    // not restore that snap onto the live clock. Mid-chat delete is
+    // pinned in clock_hold_spec_test.
     chat!.deleteMessage(0);
     await drainTurn();
     expect(
@@ -511,9 +642,27 @@ void main() {
 
   test('group per-speaker cancel leaves the clock unchanged', () async {
     await boot();
-    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-clk', name: 'The Porch'));
-    await db!.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-nia', groupId: 'grp-clk', name: 'Nia', firstMessage: const Value('Evening.'), avatarFilename: const Value('mem-nia.png')));
-    await db!.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-bea', groupId: 'grp-clk', name: 'Bea', firstMessage: const Value('Hi.'), avatarFilename: const Value('mem-bea.png')));
+    await db!.insertGroup(
+      GroupsCompanion.insert(id: 'grp-clk', name: 'The Porch'),
+    );
+    await db!.insertGroupMember(
+      GroupMembersCompanion.insert(
+        id: 'mem-nia',
+        groupId: 'grp-clk',
+        name: 'Nia',
+        firstMessage: const Value('Evening.'),
+        avatarFilename: const Value('mem-nia.png'),
+      ),
+    );
+    await db!.insertGroupMember(
+      GroupMembersCompanion.insert(
+        id: 'mem-bea',
+        groupId: 'grp-clk',
+        name: 'Bea',
+        firstMessage: const Value('Hi.'),
+        avatarFilename: const Value('mem-bea.png'),
+      ),
+    );
     await chat!.setActiveGroup(
       GroupChat(id: 'grp-clk', name: 'The Porch'),
       groupRepo: GroupChatRepository(storage!, db!),
@@ -533,11 +682,31 @@ void main() {
     await boot();
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
-    final greetingMeta = jsonEncode({'realism_state': _day1NineSnap, 'story_clock_before': _day1NineIso, 'story_clock_after': _day1NineIso});
-    final day1Meta = jsonEncode({'realism_state': _day1NineSnap, 'story_clock_before': _day1NineIso, 'story_clock_after': _day1NineThirtyIso, 'time_passed': '30 min'});
-    final day3Meta = jsonEncode({'realism_state': _day3Snap, 'story_clock_before': _day3Iso, 'story_clock_after': _day3Iso});
+    final greetingMeta = jsonEncode({
+      'realism_state': _day1NineSnap,
+      'story_clock_before': _day1NineIso,
+      'story_clock_after': _day1NineIso,
+    });
+    final day1Meta = jsonEncode({
+      'realism_state': _day1NineSnap,
+      'story_clock_before': _day1NineIso,
+      'story_clock_after': _day1NineThirtyIso,
+      'time_passed': '30 min',
+    });
+    final day3Meta = jsonEncode({
+      'realism_state': _day3Snap,
+      'story_clock_before': _day3Iso,
+      'story_clock_after': _day3Iso,
+    });
     await db!.deleteMessagesForSession(sid);
-    Future<void> insert({required String id, required int position, required String sender, required bool isUser, required String text, String? meta}) {
+    Future<void> insert({
+      required String id,
+      required int position,
+      required String sender,
+      required bool isUser,
+      required String text,
+      String? meta,
+    }) {
       return db!.insertMessage(
         MessagesCompanion.insert(
           id: id,
@@ -547,16 +716,51 @@ void main() {
           isUser: isUser,
           swipes: Value(jsonEncode([text])),
           metadata: Value(meta),
-          swipeMetadata: Value(meta == null ? null : jsonEncode([jsonDecode(meta)])),
+          swipeMetadata: Value(
+            meta == null ? null : jsonEncode([jsonDecode(meta)]),
+          ),
         ),
       );
     }
 
-    await insert(id: 'fork-g', position: 0, sender: 'Nia', isUser: false, text: 'Morning.', meta: greetingMeta);
-    await insert(id: 'fork-u1', position: 1, sender: 'You', isUser: true, text: 'Hi.');
-    await insert(id: 'fork-b1', position: 2, sender: 'Nia', isUser: false, text: 'Coffee?', meta: day1Meta);
-    await insert(id: 'fork-u2', position: 3, sender: 'You', isUser: true, text: 'Later.');
-    await insert(id: 'fork-b2', position: 4, sender: 'Nia', isUser: false, text: 'Three days on.', meta: day3Meta);
+    await insert(
+      id: 'fork-g',
+      position: 0,
+      sender: 'Nia',
+      isUser: false,
+      text: 'Morning.',
+      meta: greetingMeta,
+    );
+    await insert(
+      id: 'fork-u1',
+      position: 1,
+      sender: 'You',
+      isUser: true,
+      text: 'Hi.',
+    );
+    await insert(
+      id: 'fork-b1',
+      position: 2,
+      sender: 'Nia',
+      isUser: false,
+      text: 'Coffee?',
+      meta: day1Meta,
+    );
+    await insert(
+      id: 'fork-u2',
+      position: 3,
+      sender: 'You',
+      isUser: true,
+      text: 'Later.',
+    );
+    await insert(
+      id: 'fork-b2',
+      position: 4,
+      sender: 'Nia',
+      isUser: false,
+      text: 'Three days on.',
+      meta: day3Meta,
+    );
     await db!.patchSession(
       SessionsCompanion(
         id: Value(sid),
@@ -574,7 +778,11 @@ void main() {
 
     await chat!.forkFromMessage(2);
     await drainTurn();
-    expect(chat!.timeService.clock, _day1NineThirty, reason: 'fork uses stamped after, not the Day-3 snap or live clock');
+    expect(
+      chat!.timeService.clock,
+      _day1NineThirty,
+      reason: 'fork uses stamped after, not the Day-3 snap or live clock',
+    );
   });
 
   test('Day-1 rewind pulls the start date so dayCount stays 1', () async {
@@ -583,7 +791,12 @@ void main() {
     final sid = chat!.currentSessionId!;
     final dawnIso = '2026-06-28T00:10:00.000Z';
     final lastMeta = jsonEncode({
-      'realism_state': {..._day1NineSnap, 'storyClock': dawnIso, 'dayCount': 1, 'timeOfDay': 'night'},
+      'realism_state': {
+        ..._day1NineSnap,
+        'storyClock': dawnIso,
+        'dayCount': 1,
+        'timeOfDay': 'night',
+      },
       'time_passed': '30 min',
     });
     await db!.deleteMessagesForSession(sid);
@@ -631,7 +844,12 @@ void main() {
     expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 0, 10));
     chat!.deleteMessage(lastBotIndex());
     await drainTurn();
-    expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 0, 10), reason: 'tail delete reads the remaining tip after, not the deleted before');
+    expect(
+      chat!.timeService.clock,
+      DateTime.utc(2026, 6, 28, 0, 10),
+      reason:
+          'tail delete reads the remaining tip after, not the deleted before',
+    );
     expect(chat!.timeService.dayCount, 1);
     expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
   });

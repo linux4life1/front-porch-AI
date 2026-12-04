@@ -8,14 +8,21 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   final olderRuntime = Platform.environment['FP_TEST_OLD_ORT'];
   final sherpaDirectory = Platform.environment['FP_TEST_SHERPA_DIR'];
-  final nativeSkip = !Platform.isWindows || olderRuntime == null || sherpaDirectory == null ? 'Set FP_TEST_OLD_ORT and FP_TEST_SHERPA_DIR to real Windows DLL fixtures.' : false;
+  final nativeSkip =
+      !Platform.isWindows || olderRuntime == null || sherpaDirectory == null
+      ? 'Set FP_TEST_OLD_ORT and FP_TEST_SHERPA_DIR to real Windows DLL fixtures.'
+      : false;
 
-  test('rejects an already loaded older runtime before Sherpa binding', () async {
-    final result = await _run(sherpaDirectory!, preload: olderRuntime);
-    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
-    expect(result.stdout, contains('REJECTED:'));
-    expect(result.stdout, contains('API 28'));
-  }, skip: nativeSkip);
+  test(
+    'rejects an already loaded older runtime before Sherpa binding',
+    () async {
+      final result = await _run(sherpaDirectory!, preload: olderRuntime);
+      expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+      expect(result.stdout, contains('REJECTED:'));
+      expect(result.stdout, contains('API 28'));
+    },
+    skip: nativeSkip,
+  );
 
   test('preloads and accepts the bundled matching runtime', () async {
     final result = await _run(sherpaDirectory!, accept: true);
@@ -55,7 +62,12 @@ void main() {
   }, skip: nativeSkip);
 }
 
-Future<ProcessResult> _run(String directory, {String? preload, bool accept = false, bool coexist = false}) async {
+Future<ProcessResult> _run(
+  String directory, {
+  String? preload,
+  bool accept = false,
+  bool coexist = false,
+}) async {
   final temporary = await Directory.systemTemp.createTemp('fp-runtime-check-');
   try {
     final script = File('${temporary.path}/probe.dart');
@@ -87,10 +99,19 @@ void main(List<String> args) {
 }
 ''');
     final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-    final dart = Platform.environment['FP_TEST_DART'] ?? (flutterRoot == null ? 'dart' : '$flutterRoot/bin/cache/dart-sdk/bin/dart.exe');
+    final dart =
+        Platform.environment['FP_TEST_DART'] ??
+        (flutterRoot == null
+            ? 'dart'
+            : '$flutterRoot/bin/cache/dart-sdk/bin/dart.exe');
     return await Process.run(
       dart,
-      ['--packages=${File('.dart_tool/package_config.json').absolute.path}', script.path, accept ? 'accept' : 'reject', ?preload],
+      [
+        '--packages=${File('.dart_tool/package_config.json').absolute.path}',
+        script.path,
+        accept ? 'accept' : 'reject',
+        ?preload,
+      ],
       environment: {'FP_SHERPA_LIB': directory},
     );
   } finally {

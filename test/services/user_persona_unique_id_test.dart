@@ -19,6 +19,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
+/// How many milliseconds of the clock, from now, a library "ahead of the
+/// clock" has already used as ids: longer than any case here runs, so every
+/// id the clock could give during a case is taken.
 const _taken = 30000;
 
 void main() {
@@ -28,6 +31,7 @@ void main() {
   late Directory dir;
 
   setUp(() {
+    // In memory on this isolate: each insert takes well under a millisecond.
     db = AppDatabase.forTesting(sameIsolate: true);
     dir = Directory.systemTemp.createTempSync('persona_ids_');
   });
@@ -37,6 +41,8 @@ void main() {
     dir.deleteSync(recursive: true);
   });
 
+  /// The service once its first load is in (on an empty library, that
+  /// includes the default persona it seeds).
   Future<UserPersonaService> loaded() async {
     final personas = UserPersonaService(db);
     addTearDown(personas.dispose);
@@ -50,12 +56,22 @@ void main() {
     return personas;
   }
 
+  /// Stores personas whose ids take every millisecond of the next [_taken]
+  /// ms, and returns the highest. [deleted] rows are not in the persona
+  /// list, so only the table's unique key sees them; a live "Kept" persona
+  /// is stored beside them so the library is not empty.
   Future<int> idsAheadOfTheClock({required bool deleted}) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.batch((batch) {
       batch.insertAll(db.personas, [
-        for (var i = 0; i < _taken; i++) PersonasCompanion.insert(id: '${now + i}', name: Value('Stored $i'), deletedAt: Value(deleted ? DateTime.now() : null)),
-        if (deleted) PersonasCompanion.insert(id: 'kept', name: const Value('Kept')),
+        for (var i = 0; i < _taken; i++)
+          PersonasCompanion.insert(
+            id: '${now + i}',
+            name: Value('Stored $i'),
+            deletedAt: Value(deleted ? DateTime.now() : null),
+          ),
+        if (deleted)
+          PersonasCompanion.insert(id: 'kept', name: const Value('Kept')),
       ]);
     });
     return now + _taken - 1;
@@ -67,12 +83,19 @@ void main() {
     return file.path;
   }
 
-  Future<List<String>> names() async => [for (final row in await db.getAllPersonas()) row.name];
+  Future<List<String>> names() async => [
+    for (final row in await db.getAllPersonas()) row.name,
+  ];
 
   test('personas begun in the same moment each get their own id', () async {
     final personas = await loaded();
 
-    await Future.wait([for (var i = 0; i < 10; i++) personas.createPersona('Title $i', 'Name $i', '', null)]);
+    // Each create takes its id before its first await, so all ten are
+    // given one within the same millisecond, as the seed and a create were.
+    await Future.wait([
+      for (var i = 0; i < 10; i++)
+        personas.createPersona('Title $i', 'Name $i', '', null),
+    ]);
 
     final rows = await db.getAllPersonas();
     expect({for (final row in rows) row.id}, hasLength(11));
@@ -82,14 +105,17 @@ void main() {
     }
   });
 
-  test('a library whose ids run ahead of the clock still gets new ids', () async {
-    final highest = await idsAheadOfTheClock(deleted: false);
-    final personas = await loaded();
+  test(
+    'a library whose ids run ahead of the clock still gets new ids',
+    () async {
+      final highest = await idsAheadOfTheClock(deleted: false);
+      final personas = await loaded();
 
-    await personas.createPersona('Fresh', 'Fresh', '', null);
+      await personas.createPersona('Fresh', 'Fresh', '', null);
 
-    expect(int.parse(personas.persona.id), greaterThan(highest));
-  });
+      expect(int.parse(personas.persona.id), greaterThan(highest));
+    },
+  );
 
   group('with every id near the clock already taken by deleted rows,', () {
     test('a two-persona SillyTavern import keeps both', () async {

@@ -23,16 +23,21 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_away_ret_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_away_ret_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
-  _ScriptedLlm({this.anaQuiet = false, this.beaQuiet = false, this.speak = '*She steps back onto the porch.*'});
+  _ScriptedLlm({
+    this.anaQuiet = false,
+    this.beaQuiet = false,
+    this.speak = '*She steps back onto the porch.*',
+  });
 
   bool anaQuiet;
   bool beaQuiet;
@@ -45,6 +50,8 @@ class _ScriptedLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
     final p = params.prompt;
+    // Director Mode's scene question. Someone who just spoke in the scene,
+    // or is only glanced at in it, is still there.
     if (p.contains('IN SCENE')) {
       inSceneFires++;
       yield '{"with_user": true}';
@@ -116,7 +123,11 @@ void main() {
   late GroupRealismBlobs blobs;
 
   Future<void> drainTurn() async {
-    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -124,31 +135,67 @@ void main() {
     }
   }
 
-  CharacterCard _ext({required String name, String occupation = '', String hours = ''}) => CharacterCard(
+  CharacterCard _ext({
+    required String name,
+    String occupation = '',
+    String hours = '',
+  }) => CharacterCard(
     name: name,
     description: 'Exists only inside the away-return integration test.',
     firstMessage: 'Evening.',
-    frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false, occupation: occupation, hours: hours),
+    frontPorchExtensions: FrontPorchExtensions(
+      realismEnabled: true,
+      needsSimEnabled: false,
+      chaosModeEnabled: false,
+      occupation: occupation,
+      hours: hours,
+    ),
   );
 
-  Future<void> boot({bool anaQuiet = true, bool beaQuiet = false, String speak = '*She steps back onto the porch.*'}) async {
+  Future<void> boot({
+    bool anaQuiet = true,
+    bool beaQuiet = false,
+    String speak = '*She steps back onto the porch.*',
+  }) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm(anaQuiet: anaQuiet, beaQuiet: beaQuiet, speak: speak);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
   }
 
   Future<void> seedGroup({required bool beaAtWork}) async {
     final anaSeed = defaultGroupMemberRealismSeed()..['withUser'] = false;
     final beaSeed = defaultGroupMemberRealismSeed()..['withUser'] = false;
-    blobs = buildGroupRealismBlobs(seeds: {'mem-ana': anaSeed, 'mem-bea': beaSeed}, needsEnabled: false, timeOfDay: beaAtWork ? 'afternoon' : 'evening', dayCount: 1);
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-away', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson)));
+    blobs = buildGroupRealismBlobs(
+      seeds: {'mem-ana': anaSeed, 'mem-bea': beaSeed},
+      needsEnabled: false,
+      timeOfDay: beaAtWork ? 'afternoon' : 'evening',
+      dayCount: 1,
+    );
+    await db.insertGroup(
+      GroupsCompanion.insert(
+        id: 'grp-away',
+        name: 'The Porch',
+        defaultMemberRealismState: Value(blobs.defaultMemberJson),
+        baselineRealismState: Value(blobs.baselineJson),
+      ),
+    );
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-ana',
@@ -156,7 +203,15 @@ void main() {
         name: 'Ana',
         firstMessage: const Value('Evening.'),
         avatarFilename: const Value('mem-ana.png'),
-        frontPorchExtensions: Value(jsonEncode(FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false).toJson())),
+        frontPorchExtensions: Value(
+          jsonEncode(
+            FrontPorchExtensions(
+              realismEnabled: true,
+              needsSimEnabled: false,
+              chaosModeEnabled: false,
+            ).toJson(),
+          ),
+        ),
       ),
     );
     await db.insertGroupMember(
@@ -167,7 +222,15 @@ void main() {
         firstMessage: const Value('The grill is already hot.'),
         avatarFilename: const Value('mem-bea.png'),
         frontPorchExtensions: Value(
-          jsonEncode(FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false, occupation: beaAtWork ? 'clerk' : '', hours: beaAtWork ? '9-5' : '').toJson()),
+          jsonEncode(
+            FrontPorchExtensions(
+              realismEnabled: true,
+              needsSimEnabled: false,
+              chaosModeEnabled: false,
+              occupation: beaAtWork ? 'clerk' : '',
+              hours: beaAtWork ? '9-5' : '',
+            ).toJson(),
+          ),
         ),
       ),
     );
@@ -176,10 +239,17 @@ void main() {
   Future<void> enterGroup({required bool beaAtWork}) async {
     await seedGroup(beaAtWork: beaAtWork);
     await chat.setActiveGroup(
-      GroupChat(id: 'grp-away', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
+      GroupChat(
+        id: 'grp-away',
+        name: 'The Porch',
+        defaultMemberRealismState: blobs.defaultMemberJson,
+        baselineRealismState: blobs.baselineJson,
+      ),
       groupRepo: GroupChatRepository(storage, db),
     );
-    await chat.timeService.setClockDirect(DateTime.utc(2026, 1, 6, beaAtWork ? 14 : 19, 30));
+    await chat.timeService.setClockDirect(
+      DateTime.utc(2026, 1, 6, beaAtWork ? 14 : 19, 30),
+    );
     for (final c in chat.groupCharacters) {
       chat.debugSetGroupWithUser(c.stableGroupId, false);
     }
@@ -187,21 +257,34 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test('quiet flip schedules a spoken return instead of a skip banner', () async {
-    await boot(anaQuiet: true);
-    await enterGroup(beaAtWork: true);
+  test(
+    'quiet flip schedules a spoken return instead of a skip banner',
+    () async {
+      await boot(anaQuiet: true);
+      await enterGroup(beaAtWork: true);
 
-    await chat.sendMessage('Evening, porch.');
-    await drainTurn();
+      await chat.sendMessage('Evening, porch.');
+      await drainTurn();
 
-    final last = chat.messages.last;
-    expect(last.sender, isNot('System'));
-    expect(last.sender, 'Ana');
-    expect(last.text, contains('porch'));
-    expect(llm.quietFires, greaterThan(0));
-    expect(llm.beaQuietFires, 0, reason: 'At work must not be entered into the Away pulse');
-    expect(chat.withUserForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Bea')), isFalse, reason: 'At work must not be entered into the Away pulse');
-  });
+      final last = chat.messages.last;
+      expect(last.sender, isNot('System'));
+      expect(last.sender, 'Ana');
+      expect(last.text, contains('porch'));
+      expect(llm.quietFires, greaterThan(0));
+      expect(
+        llm.beaQuietFires,
+        0,
+        reason: 'At work must not be entered into the Away pulse',
+      );
+      expect(
+        chat.withUserForGroupCharacter(
+          chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+        ),
+        isFalse,
+        reason: 'At work must not be entered into the Away pulse',
+      );
+    },
+  );
 
   test('vocative without @ does not force an Away member to speak', () async {
     await boot(anaQuiet: false);
@@ -210,7 +293,12 @@ void main() {
     await chat.sendMessage('Ana, you coming back?');
     await drainTurn();
 
-    expect(chat.messages.last.sender, isNot('Ana'), reason: 'soft address: vocative may raise quiet priority, never force speak');
+    expect(
+      chat.messages.last.sender,
+      isNot('Ana'),
+      reason:
+          'soft address: vocative may raise quiet priority, never force speak',
+    );
     expect(chat.messages.last.sender, 'System');
     expect(chat.messages.last.text.toLowerCase(), contains('away'));
   });
@@ -222,7 +310,11 @@ void main() {
     await chat.sendMessage('@Ana you coming back?');
     await drainTurn();
 
-    expect(chat.messages.last.sender, 'Ana', reason: 'hard address: @Name of Away still forces this turn\'s check-in');
+    expect(
+      chat.messages.last.sender,
+      'Ana',
+      reason: 'hard address: @Name of Away still forces this turn\'s check-in',
+    );
     expect(chat.messages.last.sender, isNot('System'));
   });
 
@@ -235,23 +327,36 @@ void main() {
 
     expect(chat.messages.last.sender, 'System');
     expect(chat.messages.last.text.toLowerCase(), contains('away'));
-    expect(chat.withUserForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Ana')), isFalse);
+    expect(
+      chat.withUserForGroupCharacter(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Ana'),
+      ),
+      isFalse,
+    );
   });
 
-  test('all-Away skip after a failed pulse is not a permanent dead-end', () async {
-    await boot(anaQuiet: false, beaQuiet: false);
-    await enterGroup(beaAtWork: false);
+  test(
+    'all-Away skip after a failed pulse is not a permanent dead-end',
+    () async {
+      await boot(anaQuiet: false, beaQuiet: false);
+      await enterGroup(beaAtWork: false);
 
-    await chat.sendMessage('Hello?');
-    await drainTurn();
-    expect(chat.messages.last.sender, 'System');
+      await chat.sendMessage('Hello?');
+      await drainTurn();
+      expect(chat.messages.last.sender, 'System');
 
-    llm.anaQuiet = true;
-    await chat.sendMessage('Anyone?');
-    await drainTurn();
+      llm.anaQuiet = true;
+      await chat.sendMessage('Anyone?');
+      await drainTurn();
 
-    expect(chat.messages.last.sender, 'Ana', reason: 'a later user send must pulse again — the skip banner is not forever');
-  });
+      expect(
+        chat.messages.last.sender,
+        'Ana',
+        reason:
+            'a later user send must pulse again — the skip banner is not forever',
+      );
+    },
+  );
 
   test('1:1 never skips when the glance bit is Away', () async {
     await boot();
@@ -273,7 +378,13 @@ void main() {
     await chat.sendMessage('Evening, porch.');
     await drainTurn();
 
-    expect(chat.withUserForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Ana')), isFalse, reason: 'quiet true must not persist if they never actually spoke');
+    expect(
+      chat.withUserForGroupCharacter(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Ana'),
+      ),
+      isFalse,
+      reason: 'quiet true must not persist if they never actually spoke',
+    );
   });
 
   test('@ of a present member wins over a quiet Away flip', () async {
@@ -287,33 +398,47 @@ void main() {
     await chat.sendMessage('@Bea hey — stay with me');
     await drainTurn();
 
-    expect(chat.messages.last.sender, 'Bea', reason: 'HOLD 1: quiet return must not steal @ of a member who is With you');
+    expect(
+      chat.messages.last.sender,
+      'Bea',
+      reason:
+          'HOLD 1: quiet return must not steal @ of a member who is With you',
+    );
     expect(chat.messages.last.sender, isNot('Ana'));
     expect(chat.messages.last.sender, isNot('System'));
   });
 
-  test('@ return does not stick skip-banner off for the next Away turn', () async {
-    await boot(anaQuiet: false, beaQuiet: false);
-    await enterGroup(beaAtWork: false);
+  test(
+    '@ return does not stick skip-banner off for the next Away turn',
+    () async {
+      await boot(anaQuiet: false, beaQuiet: false);
+      await enterGroup(beaAtWork: false);
 
-    await chat.sendMessage('@Ana you coming?');
-    await drainTurn();
-    expect(chat.messages.last.sender, 'Ana', reason: '@ of Away still forces the spoken check-in');
+      await chat.sendMessage('@Ana you coming?');
+      await drainTurn();
+      expect(
+        chat.messages.last.sender,
+        'Ana',
+        reason: '@ of Away still forces the spoken check-in',
+      );
 
-    await chat.triggerNextCharacter();
-    await drainTurn();
+      await chat.triggerNextCharacter();
+      await drainTurn();
 
-    expect(
-      chat.messages.last.sender,
-      'System',
-      reason:
-          'HOLD 2: after an @ return that leaves withUser false, '
-          'the next auto-play/skip path must still banner',
-    );
-    expect(chat.messages.last.text.toLowerCase(), contains('away'));
-  });
+      expect(
+        chat.messages.last.sender,
+        'System',
+        reason:
+            'HOLD 2: after an @ return that leaves withUser false, '
+            'the next auto-play/skip path must still banner',
+      );
+      expect(chat.messages.last.text.toLowerCase(), contains('away'));
+    },
+  );
 
   test('Director Mode: a member who just spoke stays With you', () async {
+    // The user directs from outside the scene. Asking "is she with the
+    // user" was false for every speaker, so the whole cast went Away.
     await boot(anaQuiet: false, beaQuiet: false);
     await enterGroup(beaAtWork: false);
     for (final c in chat.groupCharacters) {
@@ -326,25 +451,42 @@ void main() {
 
     final last = chat.messages.last;
     expect(last.sender, isNot('System'));
-    final speaker = chat.groupCharacters.firstWhere((c) => c.name == last.sender);
+    final speaker = chat.groupCharacters.firstWhere(
+      (c) => c.name == last.sender,
+    );
     expect(llm.inSceneFires, greaterThan(0));
-    expect(chat.withUserForGroupCharacter(speaker), isTrue, reason: 'the glance must ask about the scene, not the absent user');
+    expect(
+      chat.withUserForGroupCharacter(speaker),
+      isTrue,
+      reason: 'the glance must ask about the scene, not the absent user',
+    );
   });
 
   test('Next with the whole cast Away glances them back', () async {
+    // No user send: the pulse cadence only counts present speakers, so an
+    // all-Away cast used to banner forever on Next / auto-chat.
     await boot(anaQuiet: true, beaQuiet: false);
     await enterGroup(beaAtWork: false);
 
     await chat.triggerNextCharacter();
     await drainTurn();
 
-    expect(chat.messages.last.sender, 'Ana', reason: 'all-Away must pulse on Next, not write another banner');
+    expect(
+      chat.messages.last.sender,
+      'Ana',
+      reason: 'all-Away must pulse on Next, not write another banner',
+    );
   });
 
   test('the per-send return cap does not outlive its own send', () async {
+    // A user send spends the one spoken return. Later Nexts are not that
+    // send: an all-Away cast must still be glanced back, or Director Mode
+    // (where every note is a send) piles up banners after the first note.
     await boot(anaQuiet: true, beaQuiet: false);
     await enterGroup(beaAtWork: false);
-    final anaId = chat.characterIdFor(chat.groupCharacters.firstWhere((c) => c.name == 'Ana'));
+    final anaId = chat.characterIdFor(
+      chat.groupCharacters.firstWhere((c) => c.name == 'Ana'),
+    );
 
     await chat.sendMessage('Evening.');
     await drainTurn();
@@ -354,7 +496,11 @@ void main() {
     await chat.triggerNextCharacter();
     await drainTurn();
 
-    expect(chat.messages.last.sender, 'Ana', reason: 'a Next after the send must still bring one Away member back');
+    expect(
+      chat.messages.last.sender,
+      'Ana',
+      reason: 'a Next after the send must still bring one Away member back',
+    );
   });
 
   test('@ or /speak of a member set Away by hand is their Back', () async {
@@ -362,49 +508,78 @@ void main() {
     await enterGroup(beaAtWork: false);
     final ana = chat.groupCharacters.firstWhere((c) => c.name == 'Ana');
     final anaId = chat.characterIdFor(ana);
-    chat.debugSetGroupWithUser(chat.characterIdFor(chat.groupCharacters.firstWhere((c) => c.name == 'Bea')), true);
+    chat.debugSetGroupWithUser(
+      chat.characterIdFor(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+      ),
+      true,
+    );
 
     for (final line in ['@Ana you there?', '/speak Ana']) {
       expect(await chat.setGroupMemberAway(anaId, away: true), isTrue);
       await chat.sendMessage(line);
       await drainTurn();
       expect(chat.messages.last.sender, 'Ana', reason: line);
-      expect(chat.groupMemberPresence(anaId), PresenceWhere.withYou, reason: '$line must bring a hand-set Away back, not talk from Away');
+      expect(
+        chat.groupMemberPresence(anaId),
+        PresenceWhere.withYou,
+        reason: '$line must bring a hand-set Away back, not talk from Away',
+      );
     }
   });
 
-  test('manual Away beats the pulse and the glance; only Back returns', () async {
-    await boot(anaQuiet: true, beaQuiet: false);
-    await enterGroup(beaAtWork: false);
-    final ana = chat.groupCharacters.firstWhere((c) => c.name == 'Ana');
-    final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
-    final anaId = chat.characterIdFor(ana);
-    chat.debugSetGroupWithUser(anaId, true);
-    chat.debugSetGroupWithUser(chat.characterIdFor(bea), true);
+  test(
+    'manual Away beats the pulse and the glance; only Back returns',
+    () async {
+      await boot(anaQuiet: true, beaQuiet: false);
+      await enterGroup(beaAtWork: false);
+      final ana = chat.groupCharacters.firstWhere((c) => c.name == 'Ana');
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      final anaId = chat.characterIdFor(ana);
+      chat.debugSetGroupWithUser(anaId, true);
+      chat.debugSetGroupWithUser(chat.characterIdFor(bea), true);
 
-    expect(await chat.setGroupMemberAway(anaId, away: true), isTrue);
-    expect(chat.groupMemberPresence(anaId), PresenceWhere.away);
+      expect(await chat.setGroupMemberAway(anaId, away: true), isTrue);
+      expect(chat.groupMemberPresence(anaId), PresenceWhere.away);
 
-    await chat.sendMessage('Evening.');
-    await drainTurn();
+      await chat.sendMessage('Evening.');
+      await drainTurn();
 
-    expect(chat.messages.last.sender, 'Bea', reason: 'a hand-set Away is not pulsed back by the quiet glance');
-    expect(chat.withUserForGroupCharacter(ana), isFalse);
+      expect(
+        chat.messages.last.sender,
+        'Bea',
+        reason: 'a hand-set Away is not pulsed back by the quiet glance',
+      );
+      expect(chat.withUserForGroupCharacter(ana), isFalse);
 
-    expect(await chat.setGroupMemberAway(anaId, away: false), isTrue);
-    expect(chat.groupMemberPresence(anaId), PresenceWhere.withYou);
-    expect(await chat.setGroupMemberAway('not-in-scene', away: true), isFalse);
-  });
+      expect(await chat.setGroupMemberAway(anaId, away: false), isTrue);
+      expect(chat.groupMemberPresence(anaId), PresenceWhere.withYou);
+      expect(
+        await chat.setGroupMemberAway('not-in-scene', away: true),
+        isFalse,
+      );
+    },
+  );
 
+  // A Chance Time spin in random turn order picks the next speaker ahead, so
+  // the event can name them. That pick must not keep an Away member you call
+  // by name from coming back: it used to force the member who was here.
   test('after a spin, an @-named Away member still comes back', () async {
     await boot(anaQuiet: false);
     await seedGroup(beaAtWork: false);
     await chat.setActiveGroup(
-      GroupChat(id: 'grp-away', name: 'The Porch', turnOrder: TurnOrder.random, defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson),
+      GroupChat(
+        id: 'grp-away',
+        name: 'The Porch',
+        turnOrder: TurnOrder.random,
+        defaultMemberRealismState: blobs.defaultMemberJson,
+        baselineRealismState: blobs.baselineJson,
+      ),
       groupRepo: GroupChatRepository(storage, db),
     );
     await chat.timeService.setClockDirect(DateTime.utc(2026, 1, 6, 19, 30));
-    CharacterCard named(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+    CharacterCard named(String name) =>
+        chat.groupCharacters.firstWhere((c) => c.name == name);
     chat.debugSetGroupWithUser(named('Ana').stableGroupId, false);
     chat.debugSetGroupWithUser(named('Bea').stableGroupId, true);
 
@@ -424,7 +599,15 @@ void main() {
     await drainTurn();
 
     expect(chat.messages.last.sender, 'Ana', reason: 'the @ calls her');
-    expect(chat.messages.where((m) => m.isUser), isEmpty, reason: 'a bare @ leaves no bubble');
-    expect(llm.quietFires, greaterThan(0), reason: 'the Away pulse runs on a bare @ as it does for "@Ana hi"');
+    expect(
+      chat.messages.where((m) => m.isUser),
+      isEmpty,
+      reason: 'a bare @ leaves no bubble',
+    );
+    expect(
+      llm.quietFires,
+      greaterThan(0),
+      reason: 'the Away pulse runs on a bare @ as it does for "@Ana hi"',
+    );
   });
 }

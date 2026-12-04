@@ -26,38 +26,57 @@ import 'package:front_porch_ai/services/storage_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // path_provider has no platform channel under `flutter test`; StorageService
+  // needs a real writable documents dir to finish its init.
   setUpAll(() {
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-      if (call.method == 'getApplicationDocumentsDirectory') {
-        return Directory.systemTemp.createTempSync('fpai_kobold_gate_').path;
-      }
-      return null;
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          if (call.method == 'getApplicationDocumentsDirectory') {
+            return Directory.systemTemp
+                .createTempSync('fpai_kobold_gate_')
+                .path;
+          }
+          return null;
+        });
+    // The test binding stubs HttpClient — clear it so the loopback server is
+    // actually reachable.
     HttpOverrides.global = null;
   });
 
-  test('a live KoboldCpp is left alone when the selected backend is remote', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((req) async {
-      req.response.headers.contentType = ContentType.json;
-      req.response.write('{"result":"KoboldCpp","version":"1.90"}');
-      await req.response.close();
-    });
-    addTearDown(() => server.close(force: true));
+  test(
+    'a live KoboldCpp is left alone when the selected backend is remote',
+    () async {
+      // A stand-in KoboldCpp: answers /api/extra/version like the real thing.
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((req) async {
+        req.response.headers.contentType = ContentType.json;
+        req.response.write('{"result":"KoboldCpp","version":"1.90"}');
+        await req.response.close();
+      });
+      addTearDown(() => server.close(force: true));
 
-    SharedPreferences.setMockInitialValues({'backend_type': 'openRouter'});
-    final storage = StorageService();
-    await storage.initialized;
-    expect(storage.backendSettings.backendType, 'openRouter');
+      // Remote API selected — this app instance neither started nor wants the
+      // server on that port.
+      SharedPreferences.setMockInitialValues({'backend_type': 'openRouter'});
+      final storage = StorageService();
+      await storage.initialized;
+      expect(storage.backendSettings.backendType, 'openRouter');
 
-    final kobold = KoboldService(storage);
-    addTearDown(kobold.dispose);
-    kobold.setBaseUrl('http://127.0.0.1:${server.port}');
+      final kobold = KoboldService(storage);
+      addTearDown(kobold.dispose);
+      kobold.setBaseUrl('http://127.0.0.1:${server.port}');
 
-    await kobold.reconnectIfAlive();
+      await kobold.reconnectIfAlive();
 
-    expect(kobold.logs.any((l) => l.contains('Killed orphaned KoboldCPP')), isFalse, reason: 'a machine-wide pkill must not fire while on a remote backend');
-    expect(kobold.isProcessRunning, isFalse);
-  });
+      // killOrphanedKoboldProcesses logs this line whenever it runs.
+      expect(
+        kobold.logs.any((l) => l.contains('Killed orphaned KoboldCPP')),
+        isFalse,
+        reason: 'a machine-wide pkill must not fire while on a remote backend',
+      );
+      // And we must not pretend we own the server either.
+      expect(kobold.isProcessRunning, isFalse);
+    },
+  );
 }

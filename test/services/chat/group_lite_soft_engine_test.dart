@@ -22,12 +22,13 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_lite_eng_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_lite_eng_').path;
+        }
+        return null;
+      });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
@@ -43,7 +44,8 @@ class _ScriptedLlm extends LLMService {
       kinds.add('relationship');
     } else if (p.contains('needs_impact') || p.contains('report_needs')) {
       kinds.add('needs');
-    } else if (p.contains('report_realism') || p.contains('relationship_delta')) {
+    } else if (p.contains('report_realism') ||
+        p.contains('relationship_delta')) {
       kinds.add('realism');
     }
   }
@@ -85,10 +87,15 @@ void main() {
   final logs = <String>[];
   DebugPrintCallback? previousPrint;
 
-  CharacterCard named(String name) => chat!.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard named(String name) =>
+      chat!.groupCharacters.firstWhere((c) => c.name == name);
 
   Future<void> drainTurn() async {
-    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -98,18 +105,30 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': true,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-      ..setDatabase(db!)
-      ..setCharacterRepository(CharacterRepository(db!, storage!))
-      ..setGroupChatRepository(GroupChatRepository(storage!, db!))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage!),
+            UserPersonaService(db!),
+            storage!,
+            WorldRepository(storage!, db!),
+          )
+          ..setDatabase(db!)
+          ..setCharacterRepository(CharacterRepository(db!, storage!))
+          ..setGroupChatRepository(GroupChatRepository(storage!, db!))
+          ..testLlmServiceOverride = llm;
     await storage!.initialized;
 
-    await db!.insertGroup(GroupsCompanion.insert(id: 'grp-lite-eng', name: 'The Porch'));
+    await db!.insertGroup(
+      GroupsCompanion.insert(id: 'grp-lite-eng', name: 'The Porch'),
+    );
     await db!.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-flora',
@@ -136,7 +155,18 @@ void main() {
     );
     await chat!.setRealismEnabled(true);
     await chat!.setNeedsSimEnabled(true);
-    chat!.debugSeedGroupSpeakerState(named('Flora').stableGroupId, needs: {'hunger': 40, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80});
+    chat!.debugSeedGroupSpeakerState(
+      named('Flora').stableGroupId,
+      needs: {
+        'hunger': 40,
+        'bladder': 80,
+        'energy': 80,
+        'social': 80,
+        'fun': 80,
+        'hygiene': 80,
+        'comfort': 80,
+      },
+    );
     chat!.debugReloadFirstGroupSpeakerScalars();
   }
 
@@ -154,27 +184,49 @@ void main() {
   });
 
   test('lite-glance log is wired after the glance pass', () {
-    final src = File('lib/services/chat/doors/turn/post_gen_group.dart').readAsStringSync();
-    final pass = src.indexOf('await _realismJudges.runWithUserPass(scoredReply)');
+    final src = File(
+      'lib/services/chat/doors/turn/post_gen_group.dart',
+    ).readAsStringSync();
+    final pass = src.indexOf(
+      'await _realismJudges.runWithUserPass(scoredReply)',
+    );
     expect(pass, greaterThanOrEqualTo(0));
     final glance = src.indexOf("[Presence] lite-glance", pass);
-    expect(glance, greaterThan(pass), reason: 'live logs must name the soft glance after the verdict');
+    expect(
+      glance,
+      greaterThan(pass),
+      reason: 'live logs must name the soft glance after the verdict',
+    );
   });
 
-  test('GuestPoke soft turn skips Realism/Needs and has no needs_pre_turn_vector', () async {
-    await boot();
-    expect(named('GuestPoke').isLite, isTrue);
-    chat!.setNextCharacter(named('GuestPoke'));
-    await chat!.sendMessage('Say hello.');
-    await drainTurn();
+  test(
+    'GuestPoke soft turn skips Realism/Needs and has no needs_pre_turn_vector',
+    () async {
+      await boot();
+      expect(named('GuestPoke').isLite, isTrue);
+      chat!.setNextCharacter(named('GuestPoke'));
+      await chat!.sendMessage('Say hello.');
+      await drainTurn();
 
-    expect(logs.where((l) => l.contains('Pre-turn eval for upcoming speaker:')), isEmpty, reason: 'soft upcoming speaker must not enter Realism:Unified');
-    expect(logs.any((l) => l.contains('[Presence] lite-glance GuestPoke=')), isTrue);
-    expect(llm!.kinds, isNot(contains('needs')));
-    expect(llm!.kinds, isNot(contains('relationship')));
+      expect(
+        logs.where((l) => l.contains('Pre-turn eval for upcoming speaker:')),
+        isEmpty,
+        reason: 'soft upcoming speaker must not enter Realism:Unified',
+      );
+      expect(
+        logs.any((l) => l.contains('[Presence] lite-glance GuestPoke=')),
+        isTrue,
+      );
+      expect(llm!.kinds, isNot(contains('needs')));
+      expect(llm!.kinds, isNot(contains('relationship')));
 
-    final reply = chat!.messages.lastWhere((m) => !m.isUser);
-    expect(reply.sender, 'GuestPoke');
-    expect(reply.activeMetadata?.containsKey('needs_pre_turn_vector'), isNot(isTrue), reason: 'soft reply must not attach Needs pre-turn vectors');
-  });
+      final reply = chat!.messages.lastWhere((m) => !m.isUser);
+      expect(reply.sender, 'GuestPoke');
+      expect(
+        reply.activeMetadata?.containsKey('needs_pre_turn_vector'),
+        isNot(isTrue),
+        reason: 'soft reply must not attach Needs pre-turn vectors',
+      );
+    },
+  );
 }

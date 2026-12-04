@@ -27,6 +27,7 @@ void main() {
 
   setUp(() async => h = await KoboldChatHarness.start());
 
+  /// One reply in the open chat, and everything queued after it.
   Future<void> reply(String line) async {
     await h.chat.sendMessage(line);
     await h.settle();
@@ -34,6 +35,7 @@ void main() {
 
   int kept() => h.kobold.debugKeeper.kept;
 
+  /// The memory KoboldCpp holds in its save slots, in the stand-in's bytes.
   int held() => h.engine.slots.fold(0, (sum, s) => sum + s.bytes);
 
   Future<void> until(bool Function() done) async {
@@ -48,7 +50,10 @@ void main() {
     description: 'Keeps the porch.',
     firstMessage: 'Evening.',
     imagePath: '/tmp/$name-kobold-chat.png',
-    frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false),
+    frontPorchExtensions: FrontPorchExtensions(
+      realismEnabled: false,
+      needsSimEnabled: false,
+    ),
   );
 
   group('by default only the open chat is kept', () {
@@ -95,7 +100,9 @@ void main() {
 
     test('a group and back: each chat left goes', () async {
       await reply('Good evening, Ada.');
-      await h.db.insertGroup(GroupsCompanion.insert(id: 'grp', name: 'The Cast'));
+      await h.db.insertGroup(
+        GroupsCompanion.insert(id: 'grp', name: 'The Cast'),
+      );
       for (final (id, name) in [('m-ada', 'Ada'), ('m-bea', 'Bea')]) {
         await h.db.insertGroupMember(
           GroupMembersCompanion.insert(
@@ -104,7 +111,9 @@ void main() {
             name: name,
             personality: Value('$name keeps the porch.'),
             avatarFilename: Value('${name.toLowerCase()}.png'),
-            frontPorchExtensions: const Value('{"realism_engine":{"realism_enabled":false}}'),
+            frontPorchExtensions: const Value(
+              '{"realism_engine":{"realism_enabled":false}}',
+            ),
           ),
         );
       }
@@ -118,7 +127,9 @@ void main() {
       expect(kept(), 0, reason: 'the 1:1 chat is still kept');
       expect(held(), 0);
 
-      h.chat.setNextCharacter(h.chat.groupCharacters.firstWhere((c) => c.name == 'Bea'));
+      h.chat.setNextCharacter(
+        h.chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+      );
       await reply('I bring you both a cup of tea.');
       expect(kept(), 1, reason: "the group's chat is the open one");
 
@@ -128,16 +139,23 @@ void main() {
       expect(held(), 0);
     });
 
-    test("the phone's switch through the web facade lets the chat go", () async {
-      await reply('Good evening, Ada.');
-      final phone = ChatSessionFacade(h.chat, CharacterRepository(h.db, h.base.storage), () {});
+    test(
+      "the phone's switch through the web facade lets the chat go",
+      () async {
+        await reply('Good evening, Ada.');
+        final phone = ChatSessionFacade(
+          h.chat,
+          CharacterRepository(h.db, h.base.storage),
+          () {},
+        );
 
-      await phone.apply(action: 'new');
-      await h.kobold.waitForIdle();
+        await phone.apply(action: 'new');
+        await h.kobold.waitForIdle();
 
-      expect(kept(), 0);
-      expect(held(), 0);
-    });
+        expect(kept(), 0);
+        expect(held(), 0);
+      },
+    );
 
     test('back to the library lets the chat go; opening it again keeps it '
         'again', () async {
@@ -184,6 +202,7 @@ void main() {
   });
 
   group('Keep recent chats ready (Settings → Advanced)', () {
+    /// One reply in each of [lines], a new chat for each; their ids.
     Future<List<String>> chats(List<String> lines) async {
       final ids = <String>[];
       for (final line in lines) {
@@ -208,27 +227,36 @@ void main() {
       await h.kobold.waitForIdle();
       h.engine.forgetLog();
       await reply('Back to two.');
-      expect(h.engine.of('load').map((r) => r.slot), [slotOfTwo], reason: 'a recent chat kept ready is loaded back');
+      expect(h.engine.of('load').map((r) => r.slot), [
+        slotOfTwo,
+      ], reason: 'a recent chat kept ready is loaded back');
 
       await h.chat.loadSession(ids[0]);
       await h.kobold.waitForIdle();
       h.engine.forgetLog();
       await reply('Back to one.');
-      expect(h.engine.of('load'), isEmpty, reason: 'the oldest chat was let go');
+      expect(
+        h.engine.of('load'),
+        isEmpty,
+        reason: 'the oldest chat was let go',
+      );
     });
 
-    test('back to the library keeps them; only one past the count goes', () async {
-      await h.base.storage.backendSettings.setKeepRecentChats(1);
-      h.chat.chatScreenOpened();
-      await chats(['One.', 'Two.']);
-      expect(kept(), 2);
+    test(
+      'back to the library keeps them; only one past the count goes',
+      () async {
+        await h.base.storage.backendSettings.setKeepRecentChats(1);
+        h.chat.chatScreenOpened();
+        await chats(['One.', 'Two.']);
+        expect(kept(), 2);
 
-      h.chat.chatScreenClosed();
-      await h.kobold.waitForIdle();
+        h.chat.chatScreenClosed();
+        await h.kobold.waitForIdle();
 
-      expect(kept(), 1, reason: 'the open chat became the one recent chat');
-      expect(h.engine.kinds, isNot(contains('clear')));
-    });
+        expect(kept(), 1, reason: 'the open chat became the one recent chat');
+        expect(h.engine.kinds, isNot(contains('clear')));
+      },
+    );
 
     test('lowering it lets the extra chats go at the next switch, without a '
         'restart', () async {

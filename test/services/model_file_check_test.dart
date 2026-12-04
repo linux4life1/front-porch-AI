@@ -24,6 +24,7 @@ void main() {
     if (await tempDir.exists()) await tempDir.delete(recursive: true);
   });
 
+  /// Writes [bytes] to a file in the temp dir and returns its path.
   Future<String> writeFile(String name, List<int> bytes) async {
     final file = File(p.join(tempDir.path, name));
     await file.writeAsBytes(bytes);
@@ -32,7 +33,11 @@ void main() {
 
   group('ModelFileCheck.validate', () {
     test('accepts a real GGUF file', () async {
-      final path = await writeFile('good.gguf', [0x47, 0x47, 0x55, 0x46, ...List<int>.filled(64, 0)]);
+      // "GGUF" magic followed by arbitrary payload.
+      final path = await writeFile('good.gguf', [
+        0x47, 0x47, 0x55, 0x46,
+        ...List<int>.filled(64, 0),
+      ]);
 
       expect(await ModelFileCheck.validate(path), isNull);
     });
@@ -48,6 +53,8 @@ void main() {
     });
 
     test('rejects a file that is not a GGUF and blames the download', () async {
+      // A dehydrated placeholder that the sync client replaced with a stub,
+      // or simply a truncated download, both land here.
       final path = await writeFile('bogus.gguf', 'not a model'.codeUnits);
 
       final result = await ModelFileCheck.validate(path);
@@ -70,6 +77,8 @@ void main() {
     });
 
     test('treats an empty path as preset mode and stays out of the way', () async {
+      // Preset (.kcpps) launches pass an empty model path on purpose — the
+      // preset owns the model and KoboldCpp resolves it itself.
       expect(await ModelFileCheck.validate(''), isNull);
     });
 

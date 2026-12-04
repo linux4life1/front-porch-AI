@@ -28,7 +28,9 @@ void main() {
           fireCount++;
           return eval;
         },
-        stripThinkBlocks: (t) => t.replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '').trim(),
+        stripThinkBlocks: (t) => t
+            .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '')
+            .trim(),
         getHostName: () => host,
         getUserName: () => user,
         getSceneGuestNames: () => guestNames,
@@ -79,20 +81,23 @@ void main() {
     });
 
     test('tolerates code fences and surrounding prose', () async {
-      eval = 'Sure!\n```json\n{"name": "Mara", "descriptor": "the sister"}\n```\nDone.';
+      eval =
+          'Sure!\n```json\n{"name": "Mara", "descriptor": "the sister"}\n```\nDone.';
       final r = await build().detect();
       expect(r?.name, 'Mara');
       expect(r?.descriptor, 'the sister');
     });
 
     test('strips think blocks before parsing', () async {
-      eval = '<think>let me look</think>{"name": "Mara", "descriptor": "sister"}';
+      eval =
+          '<think>let me look</think>{"name": "Mara", "descriptor": "sister"}';
       expect((await build().detect())?.name, 'Mara');
     });
 
     test('rejects the host (collision either direction)', () async {
       eval = '{"name": "Aria", "descriptor": "the host"}';
       expect(await build().detect(), isNull);
+      // First-name collision with a fuller host name.
       eval = '{"name": "Aria Vance", "descriptor": "x"}';
       expect(await build(host: 'Aria').detect(), isNull);
     });
@@ -126,6 +131,7 @@ void main() {
       expect(r?.descriptor, '');
     });
 
+    // ── Balanced-JSON extraction (was a greedy \{.*\} that died on prose) ──────
     test('parses despite trailing prose containing braces', () async {
       eval =
           '{"name": "Mara", "descriptor": "the sister"} '
@@ -140,16 +146,21 @@ void main() {
       expect((await build().detect())?.name, 'Mara');
     });
 
-    test('does NOT suppress a guest sharing a substring with host/user', () async {
+    // ── Token-aware name collision (was raw substring, suppressing guests) ─────
+    test('does NOT suppress a guest sharing a substring with host/user',
+        () async {
+      // host "Ed" — "Fred"/"Ned" contain "ed" but are distinct people.
       eval = '{"name": "Fred", "descriptor": "the barkeep"}';
       expect((await build(host: 'Ed').detect())?.name, 'Fred');
+      // host "Sam" vs "Samuel"; host "Ann" vs "Joanne".
       eval = '{"name": "Samuel", "descriptor": "x"}';
       expect((await build(host: 'Sam').detect())?.name, 'Samuel');
       eval = '{"name": "Joanne", "descriptor": "x"}';
       expect((await build(host: 'Ann').detect())?.name, 'Joanne');
     });
 
-    test('still rejects a shared whole-name token (Mara vs Mara Vance)', () async {
+    test('still rejects a shared whole-name token (Mara vs Mara Vance)',
+        () async {
       eval = '{"name": "Mara Vance", "descriptor": "x"}';
       expect(await build(host: 'Mara').detect(), isNull);
       eval = '{"name": "Dr. Mara Vance", "descriptor": "x"}';

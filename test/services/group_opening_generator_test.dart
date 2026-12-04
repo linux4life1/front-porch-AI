@@ -17,7 +17,13 @@ import 'package:front_porch_ai/services/web/facade/group_draft_opening.dart';
 
 import '../golden/support/fakes.dart';
 
-World _w(String id, String name, {String? parent, String description = '', List<LorebookEntry> lore = const []}) => World(
+World _w(
+  String id,
+  String name, {
+  String? parent,
+  String description = '',
+  List<LorebookEntry> lore = const [],
+}) => World(
   id: id,
   name: name,
   description: description,
@@ -31,11 +37,24 @@ void main() {
     'Green Vale',
     description: 'Wet lowland forest under a low grey sky.',
     lore: [
-      LorebookEntry(keys: const [], content: 'The river floods every spring.', constant: true),
+      LorebookEntry(
+        keys: const [],
+        content: 'The river floods every spring.',
+        constant: true,
+      ),
       LorebookEntry(keys: const ['inn'], content: 'An inn sells cider.'),
     ],
   )..defaultPlaceId = 'mill';
-  final places = [vale, _w('mill', 'The Mill', parent: 'vale', description: 'A flour mill on stilts above the floodplain.'), _w('bridge', 'Old Bridge', parent: 'vale')];
+  final places = [
+    vale,
+    _w(
+      'mill',
+      'The Mill',
+      parent: 'vale',
+      description: 'A flour mill on stilts above the floodplain.',
+    ),
+    _w('bridge', 'Old Bridge', parent: 'vale'),
+  ];
   World? lookup(String id) => places.where((w) => w.id == id).firstOrNull;
   String? weather(String id) => 'Rainforest';
 
@@ -52,42 +71,81 @@ void main() {
       expect(brief, contains('Wet lowland forest'));
       expect(brief, contains('Weather: Rainforest.'));
       expect(brief, contains('The river floods every spring.'));
-      expect(brief, isNot(contains('cider')), reason: 'keyed lore waits for its keys; only always-on facts go in');
+      expect(
+        brief,
+        isNot(contains('cider')),
+        reason: 'keyed lore waits for its keys; only always-on facts go in',
+      );
     });
 
     test('a picked place starts there', () {
-      final brief = groupSettingBrief(const GroupWorldChoice(settingId: 'bridge'), lookup: lookup);
-      expect(brief, startsWith('The scene starts at Old Bridge, in Green Vale.'));
+      final brief = groupSettingBrief(
+        const GroupWorldChoice(settingId: 'bridge'),
+        lookup: lookup,
+      );
+      expect(
+        brief,
+        startsWith('The scene starts at Old Bridge, in Green Vale.'),
+      );
     });
 
     test('no world, no brief', () {
-      expect(groupSettingBrief(const GroupWorldChoice(), lookup: lookup), isEmpty);
+      expect(
+        groupSettingBrief(const GroupWorldChoice(), lookup: lookup),
+        isEmpty,
+      );
     });
   });
 
   group('the prompts carry the brief', () {
-    final cast = [CharacterCard(name: 'Juniper', personality: 'Dry wit.'), CharacterCard(name: 'Marlow', personality: 'Restless.')];
+    final cast = [
+      CharacterCard(name: 'Juniper', personality: 'Dry wit.'),
+      CharacterCard(name: 'Marlow', personality: 'Restless.'),
+    ];
     const brief = 'The scene starts at The Mill, in Green Vale.';
 
     test('scenario', () {
-      final withIt = GroupOpeningGenerator.scenarioPrompt(members: cast, settingBrief: brief);
+      final withIt = GroupOpeningGenerator.scenarioPrompt(
+        members: cast,
+        settingBrief: brief,
+      );
       expect(withIt, contains('WHERE THE SCENE TAKES PLACE'));
       expect(withIt, contains(brief));
-      expect(GroupOpeningGenerator.scenarioPrompt(members: cast), isNot(contains('WHERE THE SCENE TAKES PLACE')));
+      expect(
+        GroupOpeningGenerator.scenarioPrompt(members: cast),
+        isNot(contains('WHERE THE SCENE TAKES PLACE')),
+      );
     });
 
     for (final director in [false, true]) {
       test('first message${director ? ' (Director Mode)' : ''}', () {
-        final withIt = GroupOpeningGenerator.firstMessagePrompt(members: cast, scenario: '', isDirector: director, settingBrief: brief);
+        final withIt = GroupOpeningGenerator.firstMessagePrompt(
+          members: cast,
+          scenario: '',
+          isDirector: director,
+          settingBrief: brief,
+        );
         expect(withIt, contains(brief));
-        expect(GroupOpeningGenerator.firstMessagePrompt(members: cast, scenario: '', isDirector: director), isNot(contains('WHERE THE SCENE TAKES PLACE')));
+        expect(
+          GroupOpeningGenerator.firstMessagePrompt(
+            members: cast,
+            scenario: '',
+            isDirector: director,
+          ),
+          isNot(contains('WHERE THE SCENE TAKES PLACE')),
+        );
       });
     }
   });
 
+  // The web wizard's Generate (POST /api/groups/draft/*) goes through
+  // GroupDraftOpening. The recording service only captures what is sent;
+  // the returned text is never asserted.
   group('web draft opening', () {
-    final juniper = CharacterCard(name: 'Juniper', personality: 'Dry wit.')..dbId = 'j';
-    final marlow = CharacterCard(name: 'Marlow', personality: 'Restless.')..dbId = 'm';
+    final juniper = CharacterCard(name: 'Juniper', personality: 'Dry wit.')
+      ..dbId = 'j';
+    final marlow = CharacterCard(name: 'Marlow', personality: 'Restless.')
+      ..dbId = 'm';
     final body = {
       'memberIds': ['j', 'm'],
       'worlds': {'settingId': 'vale'},
@@ -100,7 +158,11 @@ void main() {
     late GroupDraftOpening opening;
     setUp(() {
       llm = _RecordingLlm();
-      opening = GroupDraftOpening(_RecordingLlmProvider(llm), FakeCharacterRepository([juniper, marlow]), FakeWorldRepository(places));
+      opening = GroupDraftOpening(
+        _RecordingLlmProvider(llm),
+        FakeCharacterRepository([juniper, marlow]),
+        FakeWorldRepository(places),
+      );
     });
 
     for (final first in [false, true]) {
@@ -110,7 +172,10 @@ void main() {
         expect(r.error, isNull);
         final prompt = llm.seen.single.prompt;
         expect(prompt, contains('WHERE THE SCENE TAKES PLACE'));
-        expect(prompt, contains('The scene starts at The Mill, in Green Vale.'));
+        expect(
+          prompt,
+          contains('The scene starts at The Mill, in Green Vale.'),
+        );
         expect(prompt, contains('Juniper feels'));
         expect(prompt, contains('toward Marlow'));
       });

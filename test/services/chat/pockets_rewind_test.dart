@@ -16,6 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// THE POCKETS REWIND (hostile review 2026-08-11, the last P0). Pockets ops
+// were the one non-scalar turn effect nothing ever put back: "she hands you
+// her keys" → regenerate → she keeps knitting — and the keys were gone
+// anyway. CLAUDE.md's own rule says non-scalar state feeding eval prompts
+// joins the rewind machinery; this suite drives the REAL ChatService
+// through all three seams:
+//
+//   * REGENERATE — the rejected turn's ops rewind to the pre-turn record
+//     before the new pass replays from the same base;
+//   * TAIL DELETE — deleting the last reply un-happens its turn (same
+//     tail-only semantics realism time-travel has always had);
+//   * SWIPE NAVIGATION — each variant carries its own post-turn record;
+//     a variant whose pass changed nothing restores the shared base.
+//
+// Guard proven to fail before passing: with the regen seam's restore call
+// removed, the regenerate test goes red (the keys stay parked).
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -32,12 +49,13 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_rewind_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_rewind_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -50,10 +68,13 @@ class _ScriptedLlm extends LLMService {
       return;
     }
     final p = params.prompt;
+    // Pockets bookkeeping (must win over other "inventory" wording).
     if (p.contains('You are keeping track of what')) {
       yield inventoryJson;
       return;
     }
+    // Realism evals — inert zeros so H3 can stamp realism_state without
+    // inventing bond/time drama. Order matches the multi-call path.
     if (p.contains('relationship_delta')) {
       yield '{"relationship_delta":0,"trust_delta":0,'
           '"bond_reason":"steady","trust_reason":"steady"}';
@@ -96,14 +117,27 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': true,
+      // Journal off on purpose: card invalidation has its own guards; this
+      // suite is about the RECORD, and one moving part per suite.
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
   });
 
@@ -123,7 +157,8 @@ void main() {
     ),
   )..dbId = dbId;
 
-  Pockets record() => chat.pocketsFor(chat.characterIdFor(chat.activeCharacter!))!;
+  Pockets record() =>
+      chat.pocketsFor(chat.characterIdFor(chat.activeCharacter!))!;
 
   Future<void> drainUntil(bool Function() done) async {
     for (var i = 0; i < 300 && !done(); i++) {
@@ -141,23 +176,28 @@ void main() {
     expect(record().setAside.single.item.name, 'car keys');
   }
 
-  test('REGENERATE rewinds the rejected turn\'s ops before replaying', () async {
-    await chat.setActiveCharacter(card('char-rewind-1'));
-    await parkTheKeys();
+  test(
+    'REGENERATE rewinds the rejected turn\'s ops before replaying',
+    () async {
+      await chat.setActiveCharacter(card('char-rewind-1'));
+      await parkTheKeys();
 
-    llm.inventoryJson = '{"inventory_ops": []}';
-    await chat.regenerateLastMessage();
-    await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
+      // The regenerated variant does nothing with the keys — so after the
+      // rewind + replay, the record must be back to the pre-turn base.
+      llm.inventoryJson = '{"inventory_ops": []}';
+      await chat.regenerateLastMessage();
+      await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
-    expect(
-      record().carrying.single.name,
-      'car keys',
-      reason:
-          'the rejected swipe parked them; the accepted variant never did — '
-          'keys back in hand, not stranded on a table nobody mentioned',
-    );
-    expect(record().setAside, isEmpty);
-  });
+      expect(
+        record().carrying.single.name,
+        'car keys',
+        reason:
+            'the rejected swipe parked them; the accepted variant never did — '
+            'keys back in hand, not stranded on a table nobody mentioned',
+      );
+      expect(record().setAside, isEmpty);
+    },
+  );
 
   test('TAIL DELETE un-happens the turn', () async {
     await chat.setActiveCharacter(card('char-rewind-2'));
@@ -174,18 +214,32 @@ void main() {
     await chat.setActiveCharacter(card('char-rewind-3'));
     await parkTheKeys();
 
+    // Regen to a variant that touches nothing: base restored, new swipe
+    // stamped with no ops.
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.regenerateLastMessage();
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
     expect(record().carrying.single.name, 'car keys');
 
     final last = chat.messages.length - 1;
+    // Back to the variant that parked them…
     await chat.swipeMessage(last, -1);
-    expect(record().setAside.single.item.name, 'car keys', reason: 'this variant\'s pass parked them — its record must say so');
+    expect(
+      record().setAside.single.item.name,
+      'car keys',
+      reason: 'this variant\'s pass parked them — its record must say so',
+    );
+    // …and forward again to the variant that did not.
     await chat.swipeMessage(last, 1);
-    expect(record().carrying.single.name, 'car keys', reason: 'no-op variant restores the shared pre-turn base');
+    expect(
+      record().carrying.single.name,
+      'car keys',
+      reason: 'no-op variant restores the shared pre-turn base',
+    );
   });
 
+  /// Engine ON so the turn stamps `realism_state` (H3 only bites when that
+  /// snapshot is restored). Card + session switch both need the flag.
   CharacterCard cardWithEngine(String dbId) => CharacterCard(
     name: 'Mara',
     description: 'Exists only inside the pockets-rewind test.',
@@ -200,26 +254,36 @@ void main() {
     ),
   )..dbId = dbId;
 
-  test('post-gen restamp: realism_state.pockets matches live kit after ops', () async {
-    await chat.setActiveCharacter(cardWithEngine('char-rewind-restamp'));
-    await chat.setRealismEnabled(true);
-    await parkTheKeys();
+  test(
+    'post-gen restamp: realism_state.pockets matches live kit after ops',
+    () async {
+      // H3 root: pre-gen capture left keys in hand inside realism_state while
+      // the live kit had them on the table. Delete/restore then time-traveled.
+      await chat.setActiveCharacter(cardWithEngine('char-rewind-restamp'));
+      await chat.setRealismEnabled(true);
+      await parkTheKeys();
 
-    final bot = chat.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
-    final rs = bot.activeMetadata?['realism_state'];
-    expect(rs, isA<Map>(), reason: 'bot turn must carry a realism snapshot');
-    final snap = Pockets.fromJson((rs as Map)['pockets']);
-    expect(
-      snap.setAside.map((e) => e.item.name),
-      contains('car keys'),
-      reason:
-          'snapshot must be restamped AFTER pockets ops — pre-gen capture '
-          'would still show keys in hand and break every delete restore',
-    );
-    expect(snap.carrying, isEmpty);
-  });
+      final bot = chat.messages.lastWhere(
+        (m) => !m.isUser && m.sender != 'System',
+      );
+      final rs = bot.activeMetadata?['realism_state'];
+      expect(rs, isA<Map>(), reason: 'bot turn must carry a realism snapshot');
+      final snap = Pockets.fromJson((rs as Map)['pockets']);
+      expect(
+        snap.setAside.map((e) => e.item.name),
+        contains('car keys'),
+        reason:
+            'snapshot must be restamped AFTER pockets ops — pre-gen capture '
+            'would still show keys in hand and break every delete restore',
+      );
+      expect(snap.carrying, isEmpty);
+    },
+  );
 
   test('USER-tail delete leaves bot post-pocket kit (H3)', () async {
+    // Bot parks the keys → another user line + no-op bot reply → peel the
+    // tail so the setdown message is the new last. Restoring from that
+    // message's realism_state must keep keys on the table (not pre-gen hand).
     await chat.setActiveCharacter(cardWithEngine('char-rewind-h3'));
     await chat.setRealismEnabled(true);
     await parkTheKeys();
@@ -228,8 +292,13 @@ void main() {
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.sendMessage('Just checking.');
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
-    expect(record().setAside.single.item.name, 'car keys', reason: 'no-op second turn must not move the parked keys');
+    expect(
+      record().setAside.single.item.name,
+      'car keys',
+      reason: 'no-op second turn must not move the parked keys',
+    );
 
+    // Peel bot tail, then the trailing user — setdown bot becomes last.
     chat.deleteMessage(chat.messages.length - 1);
     await drainUntil(() => chat.messages.isNotEmpty);
     expect(chat.messages.last.isUser, isTrue);
@@ -247,10 +316,13 @@ void main() {
   });
 
   test('GROUP give: regen rewinds BOTH giver and recipient', () async {
+    // PRE-FIX: only the giver was stamped — Sam kept the keys after reject.
     await storage.realismSettings.setPocketsEnabled(true);
     await storage.realismSettings.setPocketTransfersEnabled(true);
 
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-give', name: 'Porch Duo'));
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-give', name: 'Porch Duo'),
+    );
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-mara',
@@ -259,7 +331,10 @@ void main() {
         frontPorchExtensions: Value(
           jsonEncode({
             'realism_engine': {
-              'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const ['car keys']),
+              'inventory': Pockets.cardJsonFrom(
+                worn: const [],
+                carrying: const ['car keys'],
+              ),
             },
           }),
         ),
@@ -272,7 +347,12 @@ void main() {
         name: 'Sam',
         frontPorchExtensions: Value(
           jsonEncode({
-            'realism_engine': {'inventory': Pockets.cardJsonFrom(worn: const [], carrying: const [])},
+            'realism_engine': {
+              'inventory': Pockets.cardJsonFrom(
+                worn: const [],
+                carrying: const [],
+              ),
+            },
           }),
         ),
       ),
@@ -289,18 +369,32 @@ void main() {
 
     Pockets? kit(String name) => chat.pocketsFor(idOf(name));
 
+    // Seed must be live before the turn (wardrobe_message_zero contract).
     expect(kit('Mara')?.carrying.single.name, 'car keys');
 
-    llm.inventoryJson = '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
+    llm.inventoryJson =
+        '{"inventory_ops": [{"op": "give", "item": "keys", "to": "Sam"}]}';
     await chat.sendMessage('Say goodnight to Sam.');
-    await drainUntil(() => (kit('Mara')?.carrying.isEmpty ?? false) && (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false));
+    await drainUntil(
+      () =>
+          (kit('Mara')?.carrying.isEmpty ?? false) &&
+          (kit('Sam')?.carrying.any((i) => i.name == 'car keys') ?? false),
+    );
     expect(kit('Sam')!.carrying.single.name, 'car keys');
 
     llm.inventoryJson = '{"inventory_ops": []}';
     await chat.regenerateLastMessage();
     await drainUntil(() => !chat.isGenerating && !chat.isSettlingTurn);
 
-    expect(kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false, isTrue, reason: 'giver must get the keys back when the give is rejected');
-    expect(kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [], isEmpty, reason: 'recipient must not keep a gift from a discarded swipe');
+    expect(
+      kit('Mara')?.carrying.any((i) => i.name == 'car keys') ?? false,
+      isTrue,
+      reason: 'giver must get the keys back when the give is rejected',
+    );
+    expect(
+      kit('Sam')?.carrying.where((i) => i.name == 'car keys') ?? const [],
+      isEmpty,
+      reason: 'recipient must not keep a gift from a discarded swipe',
+    );
   });
 }

@@ -22,12 +22,13 @@ import '../../golden/support/fakes.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_host_clear_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_host_clear_').path;
+        }
+        return null;
+      });
 }
 
 Future<StorageService> _storage() async {
@@ -85,19 +86,29 @@ void main() {
     expect(storage.backendSettings.lastUsedModelPath, '/models/chat.gguf');
   });
 
-  test('leaving a host with an empty picker does not wipe the parked vault', () async {
-    final storage = await _storage();
-    addTearDown(storage.dispose);
-    await storage.backendSettings.setBackendType('openRouter');
-    await storage.backendSettings.setRemoteApiUrl(kOpenRouterApiV1);
-    await storage.backendSettings.setRemoteModelName('x-ai/grok-4.6');
-    await storage.backendSettings.setRemoteApiUrl(kNanoGptApiV1);
-    expect(storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1), 'x-ai/grok-4.6');
+  test(
+    'leaving a host with an empty picker does not wipe the parked vault',
+    () async {
+      final storage = await _storage();
+      addTearDown(storage.dispose);
+      await storage.backendSettings.setBackendType('openRouter');
+      await storage.backendSettings.setRemoteApiUrl(kOpenRouterApiV1);
+      await storage.backendSettings.setRemoteModelName('x-ai/grok-4.6');
+      await storage.backendSettings.setRemoteApiUrl(kNanoGptApiV1);
+      expect(
+        storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1),
+        'x-ai/grok-4.6',
+      );
 
-    await storage.backendSettings.setRemoteApiUrl(kOpenRouterApiV1);
-    expect(storage.backendSettings.remoteModelName, 'x-ai/grok-4.6');
-    expect(storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1), 'x-ai/grok-4.6', reason: 'stash must not put an empty live id over a parked vault entry');
-  });
+      await storage.backendSettings.setRemoteApiUrl(kOpenRouterApiV1);
+      expect(storage.backendSettings.remoteModelName, 'x-ai/grok-4.6');
+      expect(
+        storage.backendSettings.remoteApiModelFor(kOpenRouterApiV1),
+        'x-ai/grok-4.6',
+        reason: 'stash must not put an empty live id over a parked vault entry',
+      );
+    },
+  );
 
   test('equivalent URL rewrite does not clear the live model', () async {
     final storage = await _storage();
@@ -149,13 +160,23 @@ void main() {
     final model = TextEditingController(text: 'x-ai/grok-4.6');
     addTearDown(model.dispose);
 
-    await applyRemoteProvider(kind: RemoteProviderKind.nanoGpt, storage: storage, llm: llm, modelController: model);
+    await applyRemoteProvider(
+      kind: RemoteProviderKind.nanoGpt,
+      storage: storage,
+      llm: llm,
+      modelController: model,
+    );
     expect(storage.backendSettings.remoteModelName, isEmpty);
     expect(model.text, isEmpty);
 
     await storage.backendSettings.setRemoteModelName('moonshotai/kimi');
     model.text = 'moonshotai/kimi';
-    await applyRemoteProvider(kind: RemoteProviderKind.kobold, storage: storage, llm: llm, modelController: model);
+    await applyRemoteProvider(
+      kind: RemoteProviderKind.kobold,
+      storage: storage,
+      llm: llm,
+      modelController: model,
+    );
     expect(storage.backendSettings.remoteModelName, isEmpty);
     expect(model.text, isEmpty);
   });
@@ -170,7 +191,11 @@ void main() {
     final model = TextEditingController(text: 'moonshotai/kimi');
     addTearDown(model.dispose);
 
-    await applyWorkerProvider(kind: RemoteProviderKind.openRouter, storage: storage, modelController: model);
+    await applyWorkerProvider(
+      kind: RemoteProviderKind.openRouter,
+      storage: storage,
+      modelController: model,
+    );
     expect(storage.workerRemoteModelName, isEmpty);
     expect(model.text, isEmpty);
     expect(storage.backendSettings.remoteModelName, 'x-ai/grok-4.6');
@@ -186,11 +211,19 @@ void main() {
     await storage.backendSettings.setRemoteModelName('x-ai/grok-4.6');
     final facade = SettingsFacade(storage, llm);
 
-    await facade.update({'backend': 'openRouter', 'remoteApiUrl': kNanoGptApiV1, 'remoteModelName': 'x-ai/grok-4.6'});
+    await facade.update({
+      'backend': 'openRouter',
+      'remoteApiUrl': kNanoGptApiV1,
+      'remoteModelName': 'x-ai/grok-4.6',
+    });
     expect(storage.backendSettings.remoteModelName, isEmpty);
 
     await storage.backendSettings.setRemoteModelName('parked');
-    await facade.update({'backend': 'openRouter', 'remoteApiUrl': kOpenRouterApiV1, 'remoteModelName': 'openai/gpt-5'});
+    await facade.update({
+      'backend': 'openRouter',
+      'remoteApiUrl': kOpenRouterApiV1,
+      'remoteModelName': 'openai/gpt-5',
+    });
     expect(storage.backendSettings.remoteModelName, 'openai/gpt-5');
   });
 
@@ -201,7 +234,14 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kNanoGptApiV1);
     await storage.setWorkerRemoteModelName('moonshotai/kimi');
 
-    await updateWorkerSettings(storage: storage, body: {'workerBackend': 'openRouter', 'workerRemoteApiUrl': kOpenRouterApiV1, 'workerRemoteModelName': 'moonshotai/kimi'});
+    await updateWorkerSettings(
+      storage: storage,
+      body: {
+        'workerBackend': 'openRouter',
+        'workerRemoteApiUrl': kOpenRouterApiV1,
+        'workerRemoteModelName': 'moonshotai/kimi',
+      },
+    );
     expect(storage.workerRemoteModelName, isEmpty);
   });
 }

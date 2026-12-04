@@ -6,6 +6,10 @@ import 'package:front_porch_ai/services/chargen/chat_grounding.dart';
 
 void main() {
   group('groundedConceptFor', () {
+    // BYTE-PIN: this exact text was moved verbatim from
+    // SceneGuestFactory._buildGroundedConcept. Scene Guest minting and AI
+    // Enhance now share it — if this wording changes, both features' grounding
+    // prompts change, and that must be a deliberate decision, not drift.
     test('produces the exact Scene Guest grounding wording', () {
       final out = groundedConceptFor('Vanessa', 'a wry bartender', 'She winked.');
       expect(
@@ -45,7 +49,14 @@ void main() {
     });
 
     test('JSON round-trip preserves every flag', () {
-      const s = EnhanceSelection(description: false, personality: true, exampleDialogue: false, scenario: true, greetings: true, lorebook: true);
+      const s = EnhanceSelection(
+        description: false,
+        personality: true,
+        exampleDialogue: false,
+        scenario: true,
+        greetings: true,
+        lorebook: true,
+      );
       final back = EnhanceSelection.fromJson(s.toJson());
       expect(back.toJson(), s.toJson());
     });
@@ -56,17 +67,30 @@ void main() {
     });
 
     test('needsEnrichment false when only dialogue picked', () {
-      const s = EnhanceSelection(description: false, personality: false, exampleDialogue: true);
+      const s = EnhanceSelection(
+        description: false,
+        personality: false,
+        exampleDialogue: true,
+      );
       expect(s.needsEnrichment, isFalse);
       expect(s.anySelected, isTrue);
     });
   });
 
   group('buildChatExcerptBlock', () {
-    const turns = <ChatTurn>[(speaker: 'User', text: 'oldest line'), (speaker: 'Nina', text: 'middle line'), (speaker: 'User', text: 'newest line')];
+    const turns = <ChatTurn>[
+      (speaker: 'User', text: 'oldest line'),
+      (speaker: 'Nina', text: 'middle line'),
+      (speaker: 'User', text: 'newest line'),
+    ];
 
     test('recap first, then memories, then chronological turns', () {
-      final out = buildChatExcerptBlock(turns: turns, recap: 'They met at the bar.', memoryCards: ['He made me laugh.'], maxChars: 10000);
+      final out = buildChatExcerptBlock(
+        turns: turns,
+        recap: 'They met at the bar.',
+        memoryCards: ['He made me laugh.'],
+        maxChars: 10000,
+      );
       expect(
         out,
         'Where the story is:\nThey met at the bar.\n\n'
@@ -76,36 +100,62 @@ void main() {
     });
 
     test('budget keeps the NEWEST turns and drops the oldest', () {
-      final out = buildChatExcerptBlock(turns: turns, maxChars: 'Nina: middle line\nUser: newest line'.length + 2);
+      final out = buildChatExcerptBlock(
+        turns: turns,
+        maxChars: 'Nina: middle line\nUser: newest line'.length + 2,
+      );
       expect(out, contains('newest line'));
       expect(out, contains('middle line'));
       expect(out, isNot(contains('oldest line')));
+      // Kept turns stay in chronological order.
       expect(out.indexOf('middle'), lessThan(out.indexOf('newest')));
     });
 
     test('empty inputs produce an empty block', () {
-      expect(buildChatExcerptBlock(turns: const [], maxChars: 1000), isEmpty);
-      expect(buildChatExcerptBlock(turns: turns, maxChars: 0), isEmpty);
+      expect(
+        buildChatExcerptBlock(turns: const [], maxChars: 1000),
+        isEmpty,
+      );
+      expect(
+        buildChatExcerptBlock(turns: turns, maxChars: 0),
+        isEmpty,
+      );
     });
 
     test('blank turns and cards are skipped, not emitted', () {
-      final out = buildChatExcerptBlock(turns: const [(speaker: 'Nina', text: '   ')], memoryCards: const ['  '], maxChars: 1000);
+      final out = buildChatExcerptBlock(
+        turns: const [(speaker: 'Nina', text: '   ')],
+        memoryCards: const ['  '],
+        maxChars: 1000,
+      );
       expect(out, isEmpty);
     });
   });
 
   group('enhanceGroundingCharBudget', () {
     test('local Kobold small context: contextSize - 3000 tokens, x4 chars', () {
-      expect(enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 4096), (4096 - 3000) * 4);
+      expect(
+        enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 4096),
+        (4096 - 3000) * 4,
+      );
     });
 
     test('caps at 3000 tokens (12k chars) even with huge contexts', () {
-      expect(enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 32768), 12000);
-      expect(enhanceGroundingCharBudget(isLocalKobold: false, contextSize: 0), 12000);
+      expect(
+        enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 32768),
+        12000,
+      );
+      expect(
+        enhanceGroundingCharBudget(isLocalKobold: false, contextSize: 0),
+        12000,
+      );
     });
 
     test('never negative on tiny local contexts', () {
-      expect(enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 2048), 0);
+      expect(
+        enhanceGroundingCharBudget(isLocalKobold: true, contextSize: 2048),
+        0,
+      );
     });
   });
 }

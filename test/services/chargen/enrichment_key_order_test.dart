@@ -16,6 +16,21 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A MODEL THAT WRITES THE FIELDS IN A DIFFERENT ORDER MUST NOT BLEED THEM
+// INTO EACH OTHER.
+//
+// The enrichment stage parses its reply with the regex extractor on purpose
+// (models emit unescaped quotes — 5'9" — that break json.decode). That
+// extractor found a value's end by walking the CANONICAL key list forward and
+// stopping at the first key it could find, not the nearest one in the text.
+// So a reply ordering scenario before personality made the description run all
+// the way to "personality": the whole scenario field, quotes and commas
+// included, was swallowed into the description and shipped on the card. The
+// length guards are floors, so nothing downstream noticed.
+//
+// Proven to fail: restore the `for (int j = currentIdx + 1; ...) break;` scan
+// in character_gen_parsing.dart and the description assertions go red.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_gen_service.dart';
@@ -32,6 +47,9 @@ const _personality =
     'Sharp-tongued but secretly soft; she deflects sincerity with bar jokes '
     'and only drops the act around people who have earned it over months.';
 
+/// Answers the enrichment call with VALID JSON whose keys are in a different
+/// order than the prompt listed them — exactly what a local model does often
+/// enough to matter. Hand-written (not jsonEncode) so the key order is fixed.
 class _OutOfOrderLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -43,6 +61,7 @@ class _OutOfOrderLlm extends LLMService {
           '}';
       return;
     }
+    // Interview answer.
     yield 'I talk like the bar taught me: fast, warm, and armored.';
   }
 
@@ -64,7 +83,12 @@ void main() {
         scenario: 'Original scenario: a quiet bar after hours, {{user}} walks in.',
         firstMessage: 'Original first message.',
       ),
-      selection: const EnhanceSelection(description: true, personality: true, scenario: true, exampleDialogue: false),
+      selection: const EnhanceSelection(
+        description: true,
+        personality: true,
+        scenario: true,
+        exampleDialogue: false,
+      ),
       chatGrounding: 'User: hey Nina\nNina: well, look who wandered in',
     );
 
@@ -77,8 +101,10 @@ void main() {
           'the entire scenario field — raw JSON punctuation and all — with it',
     );
     expect(result.description, isNot(contains('locked the door')));
-    expect(result.description.replaceAll('{{char}}', 'Nina'), _description.replaceAll('{{char}}', 'Nina'));
-    expect(result.personality.replaceAll('{{char}}', 'Nina'), _personality.replaceAll('{{char}}', 'Nina'));
+    expect(result.description.replaceAll('{{char}}', 'Nina'),
+        _description.replaceAll('{{char}}', 'Nina'));
+    expect(result.personality.replaceAll('{{char}}', 'Nina'),
+        _personality.replaceAll('{{char}}', 'Nina'));
     expect(result.scenario, isNot(contains('"personality"')));
     expect(result.scenario, contains('locked the door'));
   });

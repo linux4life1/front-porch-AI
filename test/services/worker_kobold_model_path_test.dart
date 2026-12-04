@@ -6,18 +6,54 @@ import 'package:front_porch_ai/services/services.dart';
 
 void main() {
   test('empty worker GGUF inherits the Models-tab file', () {
-    expect(resolvedKoboldWorkerModelPath(workerPath: null, mouthPath: '/models/mouth.gguf'), '/models/mouth.gguf');
-    expect(resolvedKoboldWorkerModelPath(workerPath: '  ', mouthPath: '/m.gguf'), '/m.gguf');
-    expect(resolvedKoboldWorkerModelPath(workerPath: '/models/worker.gguf', mouthPath: '/models/mouth.gguf'), '/models/worker.gguf');
+    expect(
+      resolvedKoboldWorkerModelPath(
+        workerPath: null,
+        mouthPath: '/models/mouth.gguf',
+      ),
+      '/models/mouth.gguf',
+    );
+    expect(
+      resolvedKoboldWorkerModelPath(workerPath: '  ', mouthPath: '/m.gguf'),
+      '/m.gguf',
+    );
+    expect(
+      resolvedKoboldWorkerModelPath(
+        workerPath: '/models/worker.gguf',
+        mouthPath: '/models/mouth.gguf',
+      ),
+      '/models/worker.gguf',
+    );
   });
 
   test('worker .kcpps inherits mouth only when the GGUFs match', () {
-    expect(resolvedKoboldWorkerKcppsPath(workerKcpps: null, mouthKcpps: '/cfg/mouth.kcpps', workerModel: '/models/mouth.gguf', mouthModel: '/models/mouth.gguf'), '/cfg/mouth.kcpps');
     expect(
-      resolvedKoboldWorkerKcppsPath(workerKcpps: null, mouthKcpps: '/cfg/mouth.kcpps', workerModel: '/models/worker.gguf', mouthModel: '/models/mouth.gguf'),
+      resolvedKoboldWorkerKcppsPath(
+        workerKcpps: null,
+        mouthKcpps: '/cfg/mouth.kcpps',
+        workerModel: '/models/mouth.gguf',
+        mouthModel: '/models/mouth.gguf',
+      ),
+      '/cfg/mouth.kcpps',
+    );
+    expect(
+      resolvedKoboldWorkerKcppsPath(
+        workerKcpps: null,
+        mouthKcpps: '/cfg/mouth.kcpps',
+        workerModel: '/models/worker.gguf',
+        mouthModel: '/models/mouth.gguf',
+      ),
       '',
       reason: 'a second GGUF must not keep the mouth --config',
     );
-    expect(resolvedKoboldWorkerKcppsPath(workerKcpps: '/cfg/worker.kcpps', mouthKcpps: '/cfg/mouth.kcpps', workerModel: '/models/worker.gguf', mouthModel: '/models/mouth.gguf'), '/cfg/worker.kcpps');
+    expect(
+      resolvedKoboldWorkerKcppsPath(
+        workerKcpps: '/cfg/worker.kcpps',
+        mouthKcpps: '/cfg/mouth.kcpps',
+        workerModel: '/models/worker.gguf',
+        mouthModel: '/models/mouth.gguf',
+      ),
+      '/cfg/worker.kcpps',
+    );
   });
 }

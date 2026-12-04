@@ -25,19 +25,34 @@ void main() {
   });
 
   test('add persists canonical origins with no cap', () async {
-    expect(await settings.addSavedWikiUrl('https://bleach.fandom.com/wiki/Sōsuke_Aizen'), isTrue);
+    expect(
+      await settings.addSavedWikiUrl(
+        'https://bleach.fandom.com/wiki/Sōsuke_Aizen',
+      ),
+      isTrue,
+    );
     expect(settings.savedWikiUrls, ['https://bleach.fandom.com']);
     expect(settings.wikiBaseUrl, 'https://bleach.fandom.com');
 
-    expect(await settings.addSavedWikiUrl('https://onepunchman.fandom.com/'), isTrue);
-    expect(settings.savedWikiUrls, ['https://bleach.fandom.com', 'https://onepunchman.fandom.com']);
+    expect(
+      await settings.addSavedWikiUrl('https://onepunchman.fandom.com/'),
+      isTrue,
+    );
+    expect(settings.savedWikiUrls, [
+      'https://bleach.fandom.com',
+      'https://onepunchman.fandom.com',
+    ]);
+    // First saved stays the default.
     expect(settings.wikiBaseUrl, 'https://bleach.fandom.com');
 
     final prefs = await SharedPreferences.getInstance();
     final reloaded = WebSearchSettings();
     reloaded.initializeBase(prefs, () {});
     await reloaded.load();
-    expect(reloaded.savedWikiUrls, ['https://bleach.fandom.com', 'https://onepunchman.fandom.com']);
+    expect(reloaded.savedWikiUrls, [
+      'https://bleach.fandom.com',
+      'https://onepunchman.fandom.com',
+    ]);
   });
 
   test('remove drops the row and replaces the default', () async {
@@ -57,14 +72,25 @@ void main() {
   });
 
   test('character default is 1:1 only; groups seed nothing', () async {
-    await settings.setWikiUrlForCharacter('Sophia', 'https://bleach.fandom.com/wiki/Aizen');
+    await settings.setWikiUrlForCharacter(
+      'Sophia',
+      'https://bleach.fandom.com/wiki/Aizen',
+    );
     expect(settings.wikiUrlForCharacter('Sophia'), 'https://bleach.fandom.com');
-    expect(settings.wikiUrlToSeedForNewChat(isGroup: false, characterId: 'Sophia'), 'https://bleach.fandom.com');
-    expect(settings.wikiUrlToSeedForNewChat(isGroup: true, characterId: 'Sophia'), isNull);
+    expect(
+      settings.wikiUrlToSeedForNewChat(isGroup: false, characterId: 'Sophia'),
+      'https://bleach.fandom.com',
+    );
+    expect(
+      settings.wikiUrlToSeedForNewChat(isGroup: true, characterId: 'Sophia'),
+      isNull,
+    );
   });
 
   test('legacy wiki_base_url joins the saved list on load', () async {
-    SharedPreferences.setMockInitialValues({'wiki_base_url': 'https://bleach.fandom.com/wiki/Aizen'});
+    SharedPreferences.setMockInitialValues({
+      'wiki_base_url': 'https://bleach.fandom.com/wiki/Aizen',
+    });
     final prefs = await SharedPreferences.getInstance();
     final migrated = WebSearchSettings();
     migrated.initializeBase(prefs, () {});

@@ -17,7 +17,8 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart' show NeedsSimulation, kLongSkipMinutesMeta;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show NeedsSimulation, kLongSkipMinutesMeta;
 
 import '../../helpers/reprocess_needs_harness.dart';
 
@@ -26,8 +27,17 @@ const _quietNeeds =
     '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, '
     '"comfort_delta": 0, "reason": "a quiet hello"}';
 
-const _worn = {'hunger': 20, 'bladder': 30, 'energy': 15, 'social': 80, 'fun': 80, 'hygiene': 20, 'comfort': 80};
+const _worn = {
+  'hunger': 20,
+  'bladder': 30,
+  'energy': 15,
+  'social': 80,
+  'fun': 80,
+  'hygiene': 20,
+  'comfort': 80,
+};
 
+/// Records every character reply's prompt.
 class _ReplyLlm extends RecordingLlm {
   final List<String> replyPrompts = [];
 
@@ -37,13 +47,18 @@ class _ReplyLlm extends RecordingLlm {
     if (p.contains('The story now skips ahead')) {
       return Stream.value('The days slid by.');
     }
-    if (params.systemPrompt != null && !p.contains('hunger_delta') && !p.contains('relationship_delta') && !p.contains('emotion_intensity') && !p.contains('minutes_elapsed')) {
+    if (params.systemPrompt != null &&
+        !p.contains('hunger_delta') &&
+        !p.contains('relationship_delta') &&
+        !p.contains('emotion_intensity') &&
+        !p.contains('minutes_elapsed')) {
       replyPrompts.add('${params.systemPrompt}\n$p');
     }
     return super.generateStream(params);
   }
 }
 
+/// Every line the needs block could use for [need].
 List<String> _lines(String need) => NeedsSimulation.needSteppedText[need]!;
 
 void main() {
@@ -89,7 +104,11 @@ void main() {
     expect(bars['energy'], 80);
     expect(bars['hygiene'], 80, reason: 'two weeks of baths');
     final reply = h.chat.messages.last;
-    expect((reply.activeMetadata?['needs_pre_turn_vector'] as Map)['hunger'], 20, reason: 'the chip and regen still measure from before the skip');
+    expect(
+      (reply.activeMetadata?['needs_pre_turn_vector'] as Map)['hunger'],
+      20,
+      reason: 'the chip and regen still measure from before the skip',
+    );
   });
 
   test('a short skip still reaches the reply worn (the control)', () async {
@@ -98,7 +117,11 @@ void main() {
     await h.chat.sendMessage('The next morning I make coffee.');
     await h.settleTurn();
 
-    expect(_lines('hunger').any(llm.replyPrompts.single.contains), isTrue, reason: 'the needs block is in the reply prompt');
+    expect(
+      _lines('hunger').any(llm.replyPrompts.single.contains),
+      isTrue,
+      reason: 'the needs block is in the reply prompt',
+    );
   });
 
   test('regen of the skip reply builds its prompt from the same landed '
@@ -114,7 +137,11 @@ void main() {
 
     expectNoBodyDistress(llm.replyPrompts.single);
     expect(h.chat.needsSimulation.vector, landed);
-    expect((h.chat.messages.last.activeMetadata?['needs_pre_turn_vector'] as Map)['hunger'], 20);
+    expect(
+      (h.chat.messages.last.activeMetadata?['needs_pre_turn_vector']
+          as Map)['hunger'],
+      20,
+    );
   });
 
   test('deleting the skip reply gives the worn bodies back', () async {
@@ -133,7 +160,10 @@ void main() {
       'speaking or not, lived the skip', () async {
     final (a, b) = await h.groupWithTwoReplies(aOff: const []);
     llm.liveNeedsReply = _quietNeeds;
-    final ids = [h.chat.messages[a].characterId!, h.chat.messages[b].characterId!];
+    final ids = [
+      h.chat.messages[a].characterId!,
+      h.chat.messages[b].characterId!,
+    ];
     for (final id in ids) {
       h.chat.debugSeedGroupSpeakerState(id, needs: _worn);
     }
@@ -143,7 +173,11 @@ void main() {
     await h.settleTurn();
 
     expectNoBodyDistress(llm.replyPrompts.first);
-    final base = NeedsSimulation.baselinesFromExtensions(h.chat.groupCharacters.first.frontPorchExtensions);
+    // A member's everyday hunger is their own copy's baseline (PR 5: the
+    // copy is a 1:1 card, where start and everyday are one value).
+    final base = NeedsSimulation.baselinesFromExtensions(
+      h.chat.groupCharacters.first.frontPorchExtensions,
+    );
     final everyday = base['hunger'];
     for (final id in ids) {
       final bars = h.chat.debugGroupNeeds(id);
@@ -171,6 +205,7 @@ void main() {
     await h.settleTurn();
 
     expectNoBodyDistress(llm.replyPrompts.single);
+    // Landed at 80, then the reply's own half hour wears on top.
     final after = {...h.chat.needsSimulation.vector};
     expect(after['hunger'], greaterThan(70));
     final reply = h.chat.messages.last;

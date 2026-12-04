@@ -17,31 +17,53 @@ Uint8List _portrait(int color) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('a new pack follows the changed card portrait before old expressions', () async {
-    final directory = await Directory.systemTemp.createTemp('pack_current_portrait_');
-    final storage = StorageService.sandbox(directory.path);
-    final database = AppDatabase.forTesting();
-    final repository = CharacterRepository(database, storage);
-    await repository.loadCharacters();
-    try {
-      final source = File('${directory.path}/source.png');
-      final first = _portrait(80);
-      final second = _portrait(160);
-      final oldExpression = _portrait(230);
-      await source.writeAsBytes(first);
-      final card = CharacterCard(name: 'Portrait test', imagePath: source.path);
-      await repository.addCharacter(card);
-      await repository.addAvatar(card.dbId!, card.name, oldExpression, 'neutral');
-      expect(await packBaseImage(repository, storage, card.dbId!, card.name), first);
-      await source.writeAsBytes(second);
-      expect(await packBaseImage(repository, storage, card.dbId!, card.name), second);
-      await source.delete();
-      expect(await packBaseImage(repository, storage, card.dbId!, card.name), oldExpression);
-    } finally {
-      repository.dispose();
-      storage.dispose();
-      await database.close();
-      await directory.delete(recursive: true);
-    }
-  });
+  test(
+    'a new pack follows the changed card portrait before old expressions',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'pack_current_portrait_',
+      );
+      final storage = StorageService.sandbox(directory.path);
+      final database = AppDatabase.forTesting();
+      final repository = CharacterRepository(database, storage);
+      await repository.loadCharacters();
+      try {
+        final source = File('${directory.path}/source.png');
+        final first = _portrait(80);
+        final second = _portrait(160);
+        final oldExpression = _portrait(230);
+        await source.writeAsBytes(first);
+        final card = CharacterCard(
+          name: 'Portrait test',
+          imagePath: source.path,
+        );
+        await repository.addCharacter(card);
+        await repository.addAvatar(
+          card.dbId!,
+          card.name,
+          oldExpression,
+          'neutral',
+        );
+        expect(
+          await packBaseImage(repository, storage, card.dbId!, card.name),
+          first,
+        );
+        await source.writeAsBytes(second);
+        expect(
+          await packBaseImage(repository, storage, card.dbId!, card.name),
+          second,
+        );
+        await source.delete();
+        expect(
+          await packBaseImage(repository, storage, card.dbId!, card.name),
+          oldExpression,
+        );
+      } finally {
+        repository.dispose();
+        storage.dispose();
+        await database.close();
+        await directory.delete(recursive: true);
+      }
+    },
+  );
 }

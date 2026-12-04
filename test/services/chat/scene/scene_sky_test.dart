@@ -16,6 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The story-clock sky (docs/design/ambient-stage.md, `scene_sky.dart`):
+// the six period washes blend by the minute and wrap across midnight, the
+// sun and moon ride an arc and are null below the horizon, the stars come
+// out after sunset, a clock jump sweeps forward on an animated stage and
+// snaps on a still one, and the gate places the sky from the clock. The
+// shared vectors (test/fixtures/ambient/scene_sky_vectors.json) pin the
+// numbers the web port reproduces.
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,7 +36,13 @@ import 'package:front_porch_ai/services/chat/weather_engine.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 import 'package:front_porch_ai/ui/theme/scene_palette.dart';
 
-final Map<String, dynamic> _vectors = jsonDecode(File('test/fixtures/ambient/scene_sky_vectors.json').readAsStringSync()) as Map<String, dynamic>;
+final Map<String, dynamic> _vectors =
+    jsonDecode(
+          File(
+            'test/fixtures/ambient/scene_sky_vectors.json',
+          ).readAsStringSync(),
+        )
+        as Map<String, dynamic>;
 
 Matcher _near(num v) => closeTo(v, 1e-9);
 
@@ -45,6 +59,7 @@ void main() {
     });
 
     test('halfway between two stops sits halfway in alpha', () {
+      // dawn (0.14) to morning (0.08) over 360..540: smoothstep(0.5) = 0.5.
       expect(skyWashAt(450).alpha, _near(0.11));
     });
 
@@ -57,8 +72,13 @@ void main() {
     });
 
     test('a zero-alpha stop keeps its neighbour\'s hue', () {
+      // late_morning has no wash; the blend toward it keeps morning's hue
+      // and only the alpha goes to zero.
       final w = skyWashAt(600);
-      expect(w.color.toARGB32(), kSceneDaypartWash['morning']!.color.toARGB32());
+      expect(
+        w.color.toARGB32(),
+        kSceneDaypartWash['morning']!.color.toARGB32(),
+      );
       expect(w.alpha, lessThan(kSceneDaypartWash['morning']!.alpha));
     });
   });
@@ -99,8 +119,14 @@ void main() {
 
     test('the moon is new on the epoch and full a fortnight later', () {
       expect(moonPhaseFor(DateTime.utc(2000, 1, 6, 18, 14)), 0);
-      expect(moonPhaseFor(DateTime.utc(2000, 1, 21, 4, 40)), closeTo(0.5, 0.02));
-      expect(moonPhaseFor(DateTime.utc(1999, 12, 22, 17, 31)), closeTo(0.5, 0.02));
+      expect(
+        moonPhaseFor(DateTime.utc(2000, 1, 21, 4, 40)),
+        closeTo(0.5, 0.02),
+      );
+      expect(
+        moonPhaseFor(DateTime.utc(1999, 12, 22, 17, 31)),
+        closeTo(0.5, 0.02),
+      );
     });
 
     test('the star field is scattered the same way every time', () {
@@ -117,13 +143,25 @@ void main() {
   group('cover', () {
     test('thick weather veils the disc and the stars but never hides them', () {
       for (final c in WeatherCondition.values) {
-        final sky = SceneSky.resolve(minute: 0, moonPhase: 0, condition: c.name);
+        final sky = SceneSky.resolve(
+          minute: 0,
+          moonPhase: 0,
+          condition: c.name,
+        );
         expect(sky.disc, greaterThan(0), reason: c.name);
         expect(sky.disc, lessThanOrEqualTo(1), reason: c.name);
         expect(sky.stars, greaterThanOrEqualTo(0), reason: c.name);
       }
-      expect(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'clear').veil, 0);
-      expect(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'storm').veil, greaterThan(SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'cloudy').veil));
+      expect(
+        SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'clear').veil,
+        0,
+      );
+      expect(
+        SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'storm').veil,
+        greaterThan(
+          SceneSky.resolve(minute: 0, moonPhase: 0, condition: 'cloudy').veil,
+        ),
+      );
     });
   });
 
@@ -132,6 +170,7 @@ void main() {
       final m = SceneSkyMotion(870)..retarget(360, sweep: true);
       expect(m.sweeping, isTrue);
       m.advance(0.9);
+      // Forward: past midnight, never backwards through the afternoon.
       expect(m.shown, anyOf(greaterThan(870), lessThan(360)));
       m.advance(kSceneSweepSeconds);
       expect(m.sweeping, isFalse);
@@ -165,17 +204,40 @@ void main() {
   group('tokens and gate', () {
     test('SceneSim places the sky at the period\'s representative minute '
         'without a clock, and at the clock\'s minute with one', () {
-      final noClock = SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true);
+      final noClock = SceneSim.resolve(
+        daypart: 'evening',
+        condition: WeatherCondition.clear,
+        temp: TempBand.mild,
+        dark: true,
+      );
       expect(noClock.sky?.minute, 1110);
-      final clock = SceneSim.resolve(daypart: 'evening', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true, minute: 1234, moonPhase: 0.25);
+      final clock = SceneSim.resolve(
+        daypart: 'evening',
+        condition: WeatherCondition.clear,
+        temp: TempBand.mild,
+        dark: true,
+        minute: 1234,
+        moonPhase: 0.25,
+      );
       expect(clock.sky?.minute, 1234);
       expect(clock.sky?.moonPhase, 0.25);
       expect(clock, isNot(equals(noClock)));
     });
 
     test('the gate hands the clock through', () {
-      final day = DailyWeather(condition: WeatherCondition.cloudy, temp: TempBand.cool, season: 'autumn');
-      final tokens = SceneGate.resolve(level: AmbientScene.tint, day: day, daypart: 'night', dark: true, minute: 1400, moonPhase: 0.9)!;
+      final day = DailyWeather(
+        condition: WeatherCondition.cloudy,
+        temp: TempBand.cool,
+        season: 'autumn',
+      );
+      final tokens = SceneGate.resolve(
+        level: AmbientScene.tint,
+        day: day,
+        daypart: 'night',
+        dark: true,
+        minute: 1400,
+        moonPhase: 0.9,
+      )!;
       expect(tokens.sky, isNotNull);
       expect(tokens.sky!.minute, 1400);
       expect(tokens.sky!.moonPhase, 0.9);
@@ -183,28 +245,52 @@ void main() {
     });
 
     test('a scene with a sky moves at Tint and effects even when clear', () {
-      final clear = SceneSim.resolve(daypart: 'night', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true, level: SceneLevel.effects);
+      final clear = SceneSim.resolve(
+        daypart: 'night',
+        condition: WeatherCondition.clear,
+        temp: TempBand.mild,
+        dark: true,
+        level: SceneLevel.effects,
+      );
       expect(clear.hasEffects, isFalse);
       expect(clear.hasMotion, isTrue);
-      final tint = SceneSim.resolve(daypart: 'night', condition: WeatherCondition.clear, temp: TempBand.mild, dark: true);
+      final tint = SceneSim.resolve(
+        daypart: 'night',
+        condition: WeatherCondition.clear,
+        temp: TempBand.mild,
+        dark: true,
+      );
       expect(tint.hasMotion, isFalse);
     });
 
     test('the wire carries the sky and each mode\'s sky paints', () {
-      SceneTokens at(bool dark) => SceneSim.resolve(daypart: 'dawn', condition: WeatherCondition.rain, temp: TempBand.mild, dark: dark, minute: 380, moonPhase: 0.1);
+      SceneTokens at(bool dark) => SceneSim.resolve(
+        daypart: 'dawn',
+        condition: WeatherCondition.rain,
+        temp: TempBand.mild,
+        dark: dark,
+        minute: 380,
+        moonPhase: 0.1,
+      );
       final wire = SceneTokens.wireOf(dark: at(true), light: at(false));
       final sky = wire['sky'] as Map;
       expect(sky['minute'], 380);
       expect(sky['moonPhase'], 0.1);
       expect(sky['disc'], kSceneSkyCover['rain']!.disc);
       expect(sky['stars'], kSceneSkyCover['rain']!.stars);
+      // The mode maps keep the keys they shipped with; the sky's colours
+      // ride on the sky itself.
       expect((wire['dark'] as Map).containsKey('sky'), isFalse);
       final dark = sky['dark'] as Map;
       final light = sky['light'] as Map;
       expect(dark['scale'], 1.0);
       expect(light['scale'], kSceneLightModeScale);
       expect((dark['stops'] as List).length, 6);
-      expect((dark['stops'] as List).first, {'at': 360, 'colour': '#f2a07b', 'alpha': 0.14});
+      expect((dark['stops'] as List).first, {
+        'at': 360,
+        'colour': '#f2a07b',
+        'alpha': 0.14,
+      });
       expect(dark['star'], isNot(light['star']));
       expect(dark['sunHigh'], '#fff0c8');
     });
@@ -220,7 +306,10 @@ void main() {
         expect(wash.color.g * 255, closeTo(expected['g'] as num, 1e-6));
         expect(wash.color.b * 255, closeTo(expected['b'] as num, 1e-6));
         expect(wash.alpha, closeTo(expected['alpha'] as num, 1e-9));
-        for (final (name, rise, set) in [('sun', kSceneSunrise, kSceneSunset), ('moon', kSceneMoonrise, kSceneMoonset)]) {
+        for (final (name, rise, set) in [
+          ('sun', kSceneSunrise, kSceneSunset),
+          ('moon', kSceneMoonrise, kSceneMoonset),
+        ]) {
           final arc = skyArcAt(m, rise: rise, set: set);
           final want = cell[name] as Map?;
           if (want == null) {
@@ -234,7 +323,10 @@ void main() {
         }
         expect(starVisibilityAt(m), closeTo(cell['stars'] as num, 1e-9));
         final glow = horizonGlowAt(m);
-        expect(glow.strength, closeTo((cell['horizon'] as Map)['strength'] as num, 1e-9));
+        expect(
+          glow.strength,
+          closeTo((cell['horizon'] as Map)['strength'] as num, 1e-9),
+        );
         expect(glow.dawn, (cell['horizon'] as Map)['dawn']);
       }
     });
@@ -251,12 +343,19 @@ void main() {
         expect(stars[i].phase, closeTo(want['phase'] as num, 1e-12));
         expect(stars[i].speed, closeTo(want['speed'] as num, 1e-12));
       }
-      expect(starTwinkle(stars.first, 2.5), closeTo(_vectors['twinkle'] as num, 1e-12));
+      expect(
+        starTwinkle(stars.first, 2.5),
+        closeTo(_vectors['twinkle'] as num, 1e-12),
+      );
       for (final p in _vectors['moonPhase'] as List) {
-        expect(moonPhaseFor(DateTime.parse(p['iso'] as String)), closeTo(p['phase'] as num, 1e-12));
+        expect(
+          moonPhaseFor(DateTime.parse(p['iso'] as String)),
+          closeTo(p['phase'] as num, 1e-12),
+        );
       }
       final sweep = _vectors['sweep'] as Map;
-      final m = SceneSkyMotion(sweep['from'] as int)..retarget(sweep['to'] as int, sweep: true);
+      final m = SceneSkyMotion(sweep['from'] as int)
+        ..retarget(sweep['to'] as int, sweep: true);
       for (final step in sweep['steps'] as List) {
         m.advance((step['after'] as num).toDouble());
         expect(m.shown, closeTo(step['shown'] as num, 1e-9));

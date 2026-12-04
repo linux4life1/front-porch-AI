@@ -20,7 +20,8 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 class _RealHttpOverrides extends HttpOverrides {}
 
-Future<T> _withRealHttp<T>(Future<T> Function() body) => HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
+Future<T> _withRealHttp<T>(Future<T> Function() body) =>
+    HttpOverrides.runWithHttpOverrides(body, _RealHttpOverrides());
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -32,7 +33,10 @@ void main() {
       final storage = _Store('/does/not/matter');
       await storage.backendSettings.setRemoteApiUrl(kNanoGptApiV1);
       await storage.backendSettings.setRemoteApiKey('sk-nano-chat');
-      await storage.backendSettings.setRemoteApiKeyFor(fake.openRouterUrl, 'sk-or-studio');
+      await storage.backendSettings.setRemoteApiKeyFor(
+        fake.openRouterUrl,
+        'sk-or-studio',
+      );
       await storage.imageGenSettings.setImageRemoteApiUrl(fake.openRouterUrl);
 
       final models = await ImageGenService(storage).fetchImageModels();
@@ -51,10 +55,19 @@ void main() {
       final storage = _Store('/does/not/matter');
       await storage.backendSettings.setRemoteApiUrl(fake.openRouterUrl);
       await storage.backendSettings.setRemoteApiKey('sk-or-chat');
-      await storage.backendSettings.setRemoteApiKeyFor(kNanoGptApiV1, 'sk-nano');
-      await applyImageRemoteHost(image: storage.imageGenSettings, url: kNanoGptApiV1, chatRemoteApiUrl: storage.backendSettings.remoteApiUrl, editScoped: false);
+      await storage.backendSettings.setRemoteApiKeyFor(
+        kNanoGptApiV1,
+        'sk-nano',
+      );
+      await applyImageRemoteHost(
+        image: storage.imageGenSettings,
+        url: kNanoGptApiV1,
+        chatRemoteApiUrl: storage.backendSettings.remoteApiUrl,
+        editScoped: false,
+      );
 
       final models = await ImageGenService(storage).fetchImageModels();
+      // Live Nano or the bundled fallback. Chat's OpenRouter fake stays silent.
       expect(models, isNotEmpty);
       expect(fake.authHeaders, isEmpty);
       expect(storage.backendSettings.remoteApiUrl, fake.openRouterUrl);
@@ -63,24 +76,31 @@ void main() {
     }),
   );
 
-  test('generate refuses when the Studio host has no key even if chat does', () async {
-    final storage = _Store('/does/not/matter');
-    await storage.backendSettings.setRemoteApiUrl(kNanoGptApiV1);
-    await storage.backendSettings.setRemoteApiKey('sk-nano-chat');
-    await storage.imageGenSettings.setImageRemoteApiUrl(kOpenRouterApiV1);
-    await storage.imageGenSettings.setImageGenModel('flux');
+  test(
+    'generate refuses when the Studio host has no key even if chat does',
+    () async {
+      final storage = _Store('/does/not/matter');
+      await storage.backendSettings.setRemoteApiUrl(kNanoGptApiV1);
+      await storage.backendSettings.setRemoteApiKey('sk-nano-chat');
+      await storage.imageGenSettings.setImageRemoteApiUrl(kOpenRouterApiV1);
+      await storage.imageGenSettings.setImageGenModel('flux');
 
-    final svc = ImageGenService(storage);
-    expect(svc.isConfigured, isFalse);
-    final bytes = await svc.generateImage(prompt: 'a porch');
-    expect(bytes, isNull);
-    expect(svc.statusMessage, 'No API key configured.');
-    expect(storage.backendSettings.remoteApiUrl, kNanoGptApiV1);
-  });
+      final svc = ImageGenService(storage);
+      expect(svc.isConfigured, isFalse);
+      final bytes = await svc.generateImage(prompt: 'a porch');
+      expect(bytes, isNull);
+      expect(svc.statusMessage, 'No API key configured.');
+      expect(storage.backendSettings.remoteApiUrl, kNanoGptApiV1);
+    },
+  );
 }
 
 class _Store extends ChangeNotifier implements StorageService {
-  _Store(String rootPathValue) : rootPath = rootPathValue, charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
+  _Store(String rootPathValue)
+    : rootPath = rootPathValue,
+      charactersDir = Directory(
+        p.join(rootPathValue, 'KoboldManager', 'Characters'),
+      );
 
   @override
   final String? rootPath;
@@ -98,6 +118,7 @@ class _Store extends ChangeNotifier implements StorageService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Loopback OpenRouter-shaped `/models` so fetch can prove which URL/key fired.
 class _OrCatalogServer {
   _OrCatalogServer._(this._server);
 

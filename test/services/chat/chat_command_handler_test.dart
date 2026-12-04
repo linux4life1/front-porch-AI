@@ -83,7 +83,11 @@ void main() {
         },
         configureAfk: (enabled, maxMessages, intervalSeconds) {
           afkCalls.add((enabled, maxMessages, intervalSeconds));
-          return (enabled: enabled, maxMessages: maxMessages ?? 3, intervalSeconds: intervalSeconds ?? 60);
+          return (
+            enabled: enabled,
+            maxMessages: maxMessages ?? 3,
+            intervalSeconds: intervalSeconds ?? 60,
+          );
         },
         generateImage: (args) async => imageCalls.add(args),
       );
@@ -125,13 +129,16 @@ void main() {
       expect(await build().handle('/wobble foo'), false);
     });
 
-    test('/expression sets a manual label, /expression-clear clears it', () async {
-      final h = build();
-      expect(await h.handle('/expression happy'), true);
-      expect(await h.handle('/expression'), true); // empty args -> clear
-      expect(await h.handle('/expression-clear'), true);
-      expect(expressionCalls, ['happy', null, null]);
-    });
+    test(
+      '/expression sets a manual label, /expression-clear clears it',
+      () async {
+        final h = build();
+        expect(await h.handle('/expression happy'), true);
+        expect(await h.handle('/expression'), true); // empty args -> clear
+        expect(await h.handle('/expression-clear'), true);
+        expect(expressionCalls, ['happy', null, null]);
+      },
+    );
 
     test('/create with no chat open is rejected before creating', () async {
       final h = build(activeSet: false);
@@ -180,6 +187,7 @@ void main() {
       expect(exited.single.name, 'Bram'); // most-recent guest
       expect(pendingDeparture, 'Bram');
       expect(primaryTurns, 1);
+      // Undo is armed (after the departure turn) for the exited guest.
       expect(undoArmed.single.name, 'Bram');
     });
 
@@ -205,34 +213,44 @@ void main() {
       expect(pendingDeparture, 'Aria the Brave');
     });
 
-    test('/exit with an unknown name surfaces an error, no departure', () async {
-      guests = [_guest('Aria')];
-      final h = build();
-      expect(await h.handle('/exit zzz'), true);
-      expect(systemMessages.single, contains('zzz'));
-      expect(pendingDeparture, isNull);
-      expect(exited, isEmpty);
-      expect(primaryTurns, 0);
-    });
+    test(
+      '/exit with an unknown name surfaces an error, no departure',
+      () async {
+        guests = [_guest('Aria')];
+        final h = build();
+        expect(await h.handle('/exit zzz'), true);
+        expect(systemMessages.single, contains('zzz'));
+        expect(pendingDeparture, isNull);
+        expect(exited, isEmpty);
+        expect(primaryTurns, 0);
+      },
+    );
 
     test('/join with no chat open (no 1:1, no group) is rejected', () async {
       joinable = [_guest('Nora')];
-      final h = build(activeSet: false); // not a 1:1 and groupMembers stays empty
+      final h = build(
+        activeSet: false,
+      ); // not a 1:1 and groupMembers stays empty
       expect(await h.handle('/join Nora'), true);
       expect(systemMessages.single, contains('Open a chat'));
       expect(joined, isEmpty);
       expect(pickerRequests, isEmpty);
     });
 
-    test('/join <name> in a group stays LITE (soft member, no coercion)', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn')];
-      groupJoinable = [_guest('Nora')];
-      final h = build(activeSet: false); // group mode (activeCharacterIsSet false)
-      expect(await h.handle('/join Nora'), true);
-      expect(joined.single.name, 'Nora'); // lite, not coerced to full
-      expect(joinedFull, isEmpty);
-      expect(pickerRequests, isEmpty);
-    });
+    test(
+      '/join <name> in a group stays LITE (soft member, no coercion)',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn')];
+        groupJoinable = [_guest('Nora')];
+        final h = build(
+          activeSet: false,
+        ); // group mode (activeCharacterIsSet false)
+        expect(await h.handle('/join Nora'), true);
+        expect(joined.single.name, 'Nora'); // lite, not coerced to full
+        expect(joinedFull, isEmpty);
+        expect(pickerRequests, isEmpty);
+      },
+    );
 
     test('/join --lite <name> in a group stays lite', () async {
       groupMembers = [_guest('Aria'), _guest('Bryn')];
@@ -243,15 +261,18 @@ void main() {
       expect(joinedFull, isEmpty);
     });
 
-    test('/join --full <present soft guest> in a group promotes via joinFull', () async {
-      final mara = _guest('Mara');
-      groupMembers = [_guest('Aria'), mara];
-      groupJoinable = [_guest('Nora')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/join --full Mara'), true);
-      expect(joinedFull.single.name, 'Mara');
-      expect(joined, isEmpty);
-    });
+    test(
+      '/join --full <present soft guest> in a group promotes via joinFull',
+      () async {
+        final mara = _guest('Mara');
+        groupMembers = [_guest('Aria'), mara];
+        groupJoinable = [_guest('Nora')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/join --full Mara'), true);
+        expect(joinedFull.single.name, 'Mara');
+        expect(joined, isEmpty);
+      },
+    );
 
     test('/promote <name> in a group is the joinFull alias', () async {
       final mara = _guest('Mara');
@@ -311,20 +332,26 @@ void main() {
       expect(systemMessages.single, contains('No group member'));
     });
 
-    test('/speak <name> in a group forces that member to take a turn', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/speak Bryn'), true);
-      expect(spokeMembers.single.name, 'Bryn');
-      expect(spoke, isEmpty); // not the Lite-NPC path
-    });
+    test(
+      '/speak <name> in a group forces that member to take a turn',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/speak Bryn'), true);
+        expect(spokeMembers.single.name, 'Bryn');
+        expect(spoke, isEmpty); // not the Lite-NPC path
+      },
+    );
 
-    test('/speak <unique substring> in a group forces the single match', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/speak bry'), true);
-      expect(spokeMembers.single.name, 'Bryn');
-    });
+    test(
+      '/speak <unique substring> in a group forces the single match',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/speak bry'), true);
+        expect(spokeMembers.single.name, 'Bryn');
+      },
+    );
 
     test('/speak (no name) in a group asks which member', () async {
       groupMembers = [_guest('Aria'), _guest('Bryn')];
@@ -334,13 +361,16 @@ void main() {
       expect(systemMessages.single, contains('Who should speak'));
     });
 
-    test('/speak <unknown> in a group speaks nobody and surfaces a message', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/speak Zed'), true);
-      expect(spokeMembers, isEmpty);
-      expect(systemMessages.single, contains('No group member'));
-    });
+    test(
+      '/speak <unknown> in a group speaks nobody and surfaces a message',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/speak Zed'), true);
+        expect(spokeMembers, isEmpty);
+        expect(systemMessages.single, contains('No group member'));
+      },
+    );
 
     test('/speak <ambiguous substring> in a group speaks nobody', () async {
       groupMembers = [_guest('Aria'), _guest('Arien')];
@@ -366,24 +396,32 @@ void main() {
       expect(turnOrderCalls.single.$2, isNull);
     });
 
-    test('/turnorder <names> sets an explicit order (unnamed appended)', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn'), _guest('Cleo')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/turnorder Bryn, Aria'), true);
-      final call = turnOrderCalls.single;
-      expect(call.$1, false);
-      expect(call.$2!.map((c) => c.name).toList(), ['Bryn', 'Aria', 'Cleo']);
-    });
+    test(
+      '/turnorder <names> sets an explicit order (unnamed appended)',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn'), _guest('Cleo')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/turnorder Bryn, Aria'), true);
+        final call = turnOrderCalls.single;
+        expect(call.$1, false);
+        expect(call.$2!.map((c) => c.name).toList(), ['Bryn', 'Aria', 'Cleo']);
+      },
+    );
 
-    test('/turnorder accepts a "you"/{{user}} slot (skipped in AI rotation)', () async {
-      groupMembers = [_guest('Aria'), _guest('Bryn'), _guest('Cleo')];
-      final h = build(activeSet: false);
-      expect(await h.handle('/turnorder Bryn, {{user}}, Aria'), true);
-      final call = turnOrderCalls.single;
-      expect(call.$1, false);
-      expect(call.$2!.map((c) => c.name).toList(), ['Bryn', 'Aria', 'Cleo']);
-      expect(systemMessages.single, contains('you'));
-    });
+    test(
+      '/turnorder accepts a "you"/{{user}} slot (skipped in AI rotation)',
+      () async {
+        groupMembers = [_guest('Aria'), _guest('Bryn'), _guest('Cleo')];
+        final h = build(activeSet: false);
+        expect(await h.handle('/turnorder Bryn, {{user}}, Aria'), true);
+        final call = turnOrderCalls.single;
+        expect(call.$1, false);
+        // The user token is NOT a character — rotation is the named members
+        // (unnamed appended), and the confirmation mentions "you".
+        expect(call.$2!.map((c) => c.name).toList(), ['Bryn', 'Aria', 'Cleo']);
+        expect(systemMessages.single, contains('you'));
+      },
+    );
 
     test('/turnorder <unknown name> errors and sets nothing', () async {
       groupMembers = [_guest('Aria'), _guest('Bryn')];
@@ -489,15 +527,21 @@ void main() {
       expect(joinedFull, isEmpty);
     });
 
-    test('bare /join --full opens the FULL picker (no exact name needed)', () async {
-      joinable = [_guest('Nora'), _guest('Pax')];
-      final h = build();
-      await h.handle('/join --full');
-      expect(joinedFull, isEmpty); // not joined yet — the picker is shown first
-      expect(pickerRequests.single, ''); // browse the whole list
-      expect(pickerFull.single, true); // ...as a FULL-join picker
-      expect(systemMessages, isEmpty);
-    });
+    test(
+      'bare /join --full opens the FULL picker (no exact name needed)',
+      () async {
+        joinable = [_guest('Nora'), _guest('Pax')];
+        final h = build();
+        await h.handle('/join --full');
+        expect(
+          joinedFull,
+          isEmpty,
+        ); // not joined yet — the picker is shown first
+        expect(pickerRequests.single, ''); // browse the whole list
+        expect(pickerFull.single, true); // ...as a FULL-join picker
+        expect(systemMessages, isEmpty);
+      },
+    );
 
     test('/promote turns the scene into a full group', () async {
       guests = [_guest('Mara'), _guest('Pax')];
@@ -507,16 +551,24 @@ void main() {
       expect(joinedFull, isEmpty);
     });
 
-    test('/join --full <ambiguous> opens the FULL picker pre-filtered', () async {
-      joinable = [_guest('Nora'), _guest('Norbert')];
-      final h = build();
-      await h.handle('/join --full nor');
-      expect(joinedFull, isEmpty); // not joined — picker shown to disambiguate
-      expect(pickerRequests.single, 'nor'); // pre-filtered to the typed text
-      expect(pickerFull.single, true);
-    });
+    test(
+      '/join --full <ambiguous> opens the FULL picker pre-filtered',
+      () async {
+        joinable = [_guest('Nora'), _guest('Norbert')];
+        final h = build();
+        await h.handle('/join --full nor');
+        expect(
+          joinedFull,
+          isEmpty,
+        ); // not joined — picker shown to disambiguate
+        expect(pickerRequests.single, 'nor'); // pre-filtered to the typed text
+        expect(pickerFull.single, true);
+      },
+    );
 
     test('/join --full can target a PRESENT guest (promotion)', () async {
+      // The guest is present (not in the joinable list), yet --full resolves it
+      // because full's candidate pool includes present guests.
       guests = [_guest('Mara')];
       joinable = [_guest('Pax')];
       final h = build();
@@ -526,6 +578,8 @@ void main() {
     });
 
     test('/join (lite) cannot target a present guest', () async {
+      // Lite's pool excludes present guests, so the same name finds no match
+      // and falls back to the picker rather than re-adding a present guest.
       guests = [_guest('Mara')];
       joinable = [_guest('Pax')];
       final h = build();
@@ -555,6 +609,7 @@ void main() {
       final h = build();
       expect(await h.handle('/scan'), true);
       expect(castScans, 1);
+      // Only the "scanning…" status line; no "nothing found" follow-up.
       expect(systemMessages.length, 1);
       expect(systemMessages.single, contains('Scanning'));
     });
@@ -593,15 +648,18 @@ void main() {
       expect(spoke.single.name, 'Aria the Brave');
     });
 
-    test('/speak <wrong name> lists the valid guests and speaks nobody', () async {
-      guests = [_guest('Aria'), _guest('Bram')];
-      final h = build();
-      expect(await h.handle('/speak Zelda'), true);
-      expect(spoke, isEmpty);
-      expect(systemMessages.single, contains('Zelda'));
-      expect(systemMessages.single, contains('Aria'));
-      expect(systemMessages.single, contains('Bram'));
-    });
+    test(
+      '/speak <wrong name> lists the valid guests and speaks nobody',
+      () async {
+        guests = [_guest('Aria'), _guest('Bram')];
+        final h = build();
+        expect(await h.handle('/speak Zelda'), true);
+        expect(spoke, isEmpty);
+        expect(systemMessages.single, contains('Zelda'));
+        expect(systemMessages.single, contains('Aria'));
+        expect(systemMessages.single, contains('Bram'));
+      },
+    );
 
     test('/speak <ambiguous substring> lists guests, speaks nobody', () async {
       guests = [_guest('Mara'), _guest('Marcus')];
@@ -618,10 +676,16 @@ void main() {
       expect(spoke.single.name, 'Aria');
     });
 
+    // Drift guard: the "type /" helper panel advertises ChatCommandHandler
+    // .commands — every one must actually be a recognized command.
     test('every advertised command in the registry is recognized', () async {
       guests = [_guest('Aria')];
       for (final c in ChatCommandHandler.commands) {
-        expect(await build().handle('/${c.command}'), true, reason: '/${c.command} is advertised but not handled');
+        expect(
+          await build().handle('/${c.command}'),
+          true,
+          reason: '/${c.command} is advertised but not handled',
+        );
       }
     });
 

@@ -27,23 +27,30 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:front_porch_ai/services/services.dart' show GenerationParams, KoboldService, StorageService;
+import 'package:front_porch_ai/services/services.dart'
+    show GenerationParams, KoboldService, StorageService;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // The test binding installs an HttpOverrides that answers every request 400
+  // without touching the network — which is exactly the transport this guard
+  // has to exercise. Real sockets for these two tests only; restored after.
   final savedOverrides = HttpOverrides.current;
   setUp(() => HttpOverrides.global = null);
   tearDown(() => HttpOverrides.global = savedOverrides);
 
   final tmp = Directory.systemTemp.createTempSync('fpai_kobold_abort_');
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') return tmp.path;
+        return null;
+      });
 
   Future<StorageService> makeStorage() async {
+    // Remote backend selected: the constructor's reconnect probe must never
+    // pkill a KoboldCpp the developer happens to be running on :5001.
     SharedPreferences.setMockInitialValues({'backend_type': 'openRouter'});
     final storage = StorageService();
     await storage.initialized;
@@ -60,6 +67,8 @@ void main() {
       final body = await utf8.decoder.bind(req).join();
       final res = req.response;
       if (!req.uri.path.endsWith('/v1/chat/completions')) {
+        // Housekeeping calls (the server-side abort POST) — answered so a
+        // change there can never be mistaken for a generation.
         await res.close();
         return;
       }
@@ -70,6 +79,7 @@ void main() {
       if (body.contains('FIRST-REQUEST')) {
         firstOpen.complete(res);
       } else {
+        // Held open deliberately: this is the generation Stop must reach.
         secondOpen.complete();
       }
     });
@@ -84,7 +94,9 @@ void main() {
       if (!firstDone.isCompleted) firstDone.complete();
     }
 
-    kobold.generateStream(const GenerationParams(prompt: 'FIRST-REQUEST')).listen((_) {}, onDone: endFirst, onError: endFirst);
+    kobold
+        .generateStream(const GenerationParams(prompt: 'FIRST-REQUEST'))
+        .listen((_) {}, onDone: endFirst, onError: endFirst);
     final firstRes = await firstOpen.future;
 
     final secondDone = Completer<void>();
@@ -92,10 +104,17 @@ void main() {
       if (!secondDone.isCompleted) secondDone.complete();
     }
 
-    kobold.generateStream(const GenerationParams(prompt: 'SECOND-REQUEST')).listen((_) {}, onDone: endSecond, onError: endSecond);
+    kobold
+        .generateStream(const GenerationParams(prompt: 'SECOND-REQUEST'))
+        .listen((_) {}, onDone: endSecond, onError: endSecond);
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(secondOpen.isCompleted, isFalse, reason: 'the engine takes one request at a time: the second waits');
+    expect(
+      secondOpen.isCompleted,
+      isFalse,
+      reason: 'the engine takes one request at a time: the second waits',
+    );
 
+    // The first request finishes normally and the second takes its turn.
     firstRes.write('data: [DONE]\n');
     await firstRes.close();
     await firstDone.future.timeout(const Duration(seconds: 8));
@@ -111,13 +130,15 @@ void main() {
     final kobold = KoboldService(storage);
     addTearDown(kobold.dispose);
 
-    await kobold.startKobold(p.join(tmp.path, 'koboldcpp-does-not-exist'), p.join(tmp.path, 'missing-model.gguf'));
+    await kobold.startKobold(
+      p.join(tmp.path, 'koboldcpp-does-not-exist'),
+      p.join(tmp.path, 'missing-model.gguf'),
+    );
 
     expect(
       kobold.isStarting,
       isFalse,
-      reason:
-          'the pre-flight bail must release the slot it claimed, or no '
+      reason: 'the pre-flight bail must release the slot it claimed, or no '
           'launch is possible again this session',
     );
     expect(kobold.logs.any((l) => l.contains('Model file not found')), isTrue);

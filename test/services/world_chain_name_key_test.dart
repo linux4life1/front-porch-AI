@@ -21,8 +21,14 @@ void main() {
     });
 
     test('different names keep different keys', () {
-      expect(placeNameKey('Salt Garden') == placeNameKey('Salt Gardens'), isFalse);
-      expect(placeNameKey('Guest Chamber') == placeNameKey('Guest Room'), isFalse);
+      expect(
+        placeNameKey('Salt Garden') == placeNameKey('Salt Gardens'),
+        isFalse,
+      );
+      expect(
+        placeNameKey('Guest Chamber') == placeNameKey('Guest Room'),
+        isFalse,
+      );
     });
 
     test('a blank and a whitespace-only name share the empty key', () {

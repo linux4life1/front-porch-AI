@@ -23,10 +23,16 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/byaf_service.dart';
 
-Future<String> _writeByaf(Directory dir, {Map<String, dynamic> scenario = const {}}) async {
+/// Build a minimal in-memory .byaf ZIP archive and write it to [dir].
+/// [scenario] is merged over the spec-shaped defaults below.
+Future<String> _writeByaf(
+  Directory dir, {
+  Map<String, dynamic> scenario = const {},
+}) async {
   final scenarioJson = <String, dynamic>{
     'schemaVersion': 1,
-    'formattingInstructions': 'Text transcript of a chat between {user} and {character}.',
+    'formattingInstructions':
+        'Text transcript of a chat between {user} and {character}.',
     'narrative': '{character} greets {user} on the porch.',
     'firstMessages': [
       {'text': 'Hello {user}!'},
@@ -52,8 +58,18 @@ Future<String> _writeByaf(Directory dir, {Map<String, dynamic> scenario = const 
         }),
       ),
     )
-    ..addFile(ArchiveFile.string('characters/char1/character.json', jsonEncode({'displayName': 'Aria', 'persona': '{character} is a lighthouse keeper.'})))
-    ..addFile(ArchiveFile.string('scenarios/scenario1.json', jsonEncode(scenarioJson)));
+    ..addFile(
+      ArchiveFile.string(
+        'characters/char1/character.json',
+        jsonEncode({
+          'displayName': 'Aria',
+          'persona': '{character} is a lighthouse keeper.',
+        }),
+      ),
+    )
+    ..addFile(
+      ArchiveFile.string('scenarios/scenario1.json', jsonEncode(scenarioJson)),
+    );
   final path = '${dir.path}/test.byaf';
   await File(path).writeAsBytes(ZipEncoder().encode(archive));
   return path;
@@ -96,7 +112,10 @@ void main() {
   });
 
   test('minPEnabled=false zeroes the imported min-p', () async {
-    final path = await _writeByaf(tempDir, scenario: {'minP': 0.15, 'minPEnabled': false});
+    final path = await _writeByaf(
+      tempDir,
+      scenario: {'minP': 0.15, 'minPEnabled': false},
+    );
     final preview = await service.parseByaf(path);
     expect(preview.modelSettings['minP'], 0.0);
   });
@@ -119,9 +138,14 @@ void main() {
 
     final card = service.toCharacterCard(await service.parseByaf(path));
     expect(card.mesExample, startsWith('<START>\n'));
+    // Unattributed text gets the character speaker prefix.
     expect(card.mesExample, contains('{{char}}: Storms make honest sailors.'));
+    // Backyard `#` turn markers are stripped; placeholders converted.
     expect(card.mesExample, contains('{{user}}: Any ships tonight?'));
-    expect(card.mesExample, contains('{{char}}: *scans the horizon* None yet.'));
+    expect(
+      card.mesExample,
+      contains('{{char}}: *scans the horizon* None yet.'),
+    );
     expect(card.mesExample, isNot(contains('#')));
     expect(card.mesExample, isNot(contains('{character}')));
   });
@@ -134,7 +158,9 @@ void main() {
 
   test('toGenerationSettings maps Backyard values to overrides', () async {
     final path = await _writeByaf(tempDir);
-    final settings = service.toGenerationSettings(await service.parseByaf(path));
+    final settings = service.toGenerationSettings(
+      await service.parseByaf(path),
+    );
     expect(settings, isNotNull);
     expect(settings!.temperature, 1.2);
     expect(settings.minP, 0.1);
@@ -142,13 +168,27 @@ void main() {
     expect(settings.topK, 30);
     expect(settings.repeatPenalty, 1.05);
     expect(settings.repeatPenaltyTokens, 256);
+    // Unset knobs stay null so they inherit the app's global defaults.
     expect(settings.maxLength, isNull);
     expect(settings.dryMultiplier, isNull);
   });
 
   test('toGenerationSettings returns null when no settings present', () async {
-    final path = await _writeByaf(tempDir, scenario: {'temperature': 'invalid', 'minP': null, 'minPEnabled': true, 'topP': null, 'topK': null, 'repeatPenalty': null, 'repeatLastN': null});
-    final settings = service.toGenerationSettings(await service.parseByaf(path));
+    final path = await _writeByaf(
+      tempDir,
+      scenario: {
+        'temperature': 'invalid',
+        'minP': null,
+        'minPEnabled': true,
+        'topP': null,
+        'topK': null,
+        'repeatPenalty': null,
+        'repeatLastN': null,
+      },
+    );
+    final settings = service.toGenerationSettings(
+      await service.parseByaf(path),
+    );
     expect(settings, isNull);
   });
 }

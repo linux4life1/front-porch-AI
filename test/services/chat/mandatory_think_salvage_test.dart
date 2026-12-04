@@ -37,6 +37,9 @@ import 'package:front_porch_ai/services/reasoning_effort.dart';
 
 import 'llm_eval_engine_test.dart' show createTestLlmEvalEngine;
 
+/// Loopback provider that records each request's max_tokens and streams a
+/// Kimi-shaped reply: draft deltas inside the reasoning channel, the real
+/// answer in content.
 Future<HttpServer> _startProvider(List<int?> seenMaxTokens) async {
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((HttpRequest req) async {
@@ -46,25 +49,25 @@ Future<HttpServer> _startProvider(List<int?> seenMaxTokens) async {
     req.response
       ..statusCode = 200
       ..headers.contentType = ContentType('text', 'event-stream');
-    req.response.write(
-      'data: ${jsonEncode({
-        'choices': [
-          {
-            'delta': {'reasoning': 'Let me weigh this. Maybe '
-                '"relationship_delta": 99? No, too strong. '},
-          },
-        ],
-      })}\n\n',
-    );
-    req.response.write(
-      'data: ${jsonEncode({
-        'choices': [
-          {
-            'delta': {'content': '{"relationship_delta": 2}'},
-          },
-        ],
-      })}\n\n',
-    );
+    // Deliberation first — carries a DECOY draft value.
+    req.response.write('data: ${jsonEncode({
+          'choices': [
+            {
+              'delta': {
+                'reasoning': 'Let me weigh this. Maybe '
+                    '"relationship_delta": 99? No, too strong. ',
+              }
+            }
+          ]
+        })}\n\n');
+    // The final answer rides content.
+    req.response.write('data: ${jsonEncode({
+          'choices': [
+            {
+              'delta': {'content': '{"relationship_delta": 2}'}
+            }
+          ]
+        })}\n\n');
     req.response.write('data: [DONE]\n\n');
     await req.response.close();
   });
@@ -72,6 +75,8 @@ Future<HttpServer> _startProvider(List<int?> seenMaxTokens) async {
 }
 
 void main() {
+  // Real loopback sockets (same pattern as reasoning_stream_test.dart's
+  // SSE group): the test binding's fake HttpClient 400s everything.
   setUp(() => HttpOverrides.global = null);
 
   test('eval calls on a cannot-disable thinking model get think headroom '
@@ -80,36 +85,69 @@ void main() {
     final server = await _startProvider(seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2.6:thinking');
-
-    await svc.generateStream(GenerationParams(prompt: 'judge', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true)).drain<void>();
-    await svc.generateStream(GenerationParams(prompt: 'continue the reply', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0)).drain<void>();
-
-    expect(
-      seen.first,
-      128 + kMandatoryReasoningThinkHeadroomTokens,
-      reason:
-          'mandatory thinking counts against max_tokens; without '
-          'headroom the eval is cut mid-think and no deltas arrive',
+    final svc = OpenRouterService(
+      apiUrl: 'http://127.0.0.1:${server.port}',
+      apiKey: 'test-key',
+      modelName: 'moonshotai/kimi-k2.6:thinking',
     );
-    expect(seen.last, 128, reason: 'chat/Continue reply length stays the user setting');
+
+    // Eval shape: salvage on → headroom.
+    await svc
+        .generateStream(GenerationParams(
+          prompt: 'judge',
+          maxLength: 128,
+          reasoningEnabled: false,
+          reasoningMaxTokens: 0,
+          salvageReasoning: true,
+        ))
+        .drain<void>();
+    // Continue shape: salvage off → the user's cap, untouched.
+    await svc
+        .generateStream(GenerationParams(
+          prompt: 'continue the reply',
+          maxLength: 128,
+          reasoningEnabled: false,
+          reasoningMaxTokens: 0,
+        ))
+        .drain<void>();
+
+    expect(seen.first, 128 + kMandatoryReasoningThinkHeadroomTokens,
+        reason: 'mandatory thinking counts against max_tokens; without '
+            'headroom the eval is cut mid-think and no deltas arrive');
+    expect(seen.last, 128,
+        reason: 'chat/Continue reply length stays the user setting');
   });
 
-  test('the final content JSON beats draft deltas in the think channel', () async {
+  test('the final content JSON beats draft deltas in the think channel',
+      () async {
     final seen = <int?>[];
     final server = await _startProvider(seen);
     addTearDown(() => server.close(force: true));
 
-    final svc = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}', apiKey: 'test-key', modelName: 'moonshotai/kimi-k2.6:thinking');
+    final svc = OpenRouterService(
+      apiUrl: 'http://127.0.0.1:${server.port}',
+      apiKey: 'test-key',
+      modelName: 'moonshotai/kimi-k2.6:thinking',
+    );
 
     final out = StringBuffer();
-    await for (final chunk in svc.generateStream(GenerationParams(prompt: 'judge', maxLength: 128, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true))) {
+    await for (final chunk in svc.generateStream(GenerationParams(
+      prompt: 'judge',
+      maxLength: 128,
+      reasoningEnabled: false,
+      reasoningMaxTokens: 0,
+      salvageReasoning: true,
+    ))) {
       out.write(chunk);
     }
 
+    // The exact pipeline the realism evals run: strip the think framing,
+    // then regex-extract. Raw (untagged) salvage made the strip a no-op and
+    // firstMatch found the decoy 99 from mid-think.
     final engine = createTestLlmEvalEngine();
     final stripped = engine.stripThinkBlocks(out.toString());
-    expect(engine.extractJsonInt(stripped, 'relationship_delta'), 2, reason: 'the model\'s final answer, not its draft, must win');
+    expect(engine.extractJsonInt(stripped, 'relationship_delta'), 2,
+        reason: 'the model\'s final answer, not its draft, must win');
   });
 
   test('needs impact eval falls back to raw when the answer only exists '
@@ -122,14 +160,10 @@ void main() {
           ' "comfort_delta": 0, "reason": "long walk"}</think>',
     );
     final res = await engine.evaluateNeedsImpactCall('scene text');
-    expect(
-      res,
-      isNotNull,
-      reason:
-          'a think-only reply must reach the regex parse (the four '
-          'realism calls already fall back to raw); returning null '
-          'silently skipped the needs turn',
-    );
+    expect(res, isNotNull,
+        reason: 'a think-only reply must reach the regex parse (the four '
+            'realism calls already fall back to raw); returning null '
+            'silently skipped the needs turn');
     expect(res, contains('hunger_delta'));
   });
 }

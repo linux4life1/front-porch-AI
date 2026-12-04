@@ -27,7 +27,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart' show kTimeSkipBridgeMeta;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show kTimeSkipBridgeMeta;
 
 import '../../helpers/reprocess_needs_harness.dart';
 
@@ -36,6 +37,8 @@ const _quietNeeds =
     '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, '
     '"comfort_delta": 0, "reason": "a quiet beat"}';
 
+/// What the scene-time judge reads in each reply that skips, by a piece
+/// of the reply.
 const _judged = {
   'A week later, she finds': '"days_elapsed": 7',
   'Three days later, that evening': '"days_elapsed": 3, "lands_at": "evening"',
@@ -57,13 +60,19 @@ class _ReplySkipLlm extends RecordingLlm {
     if (p.contains('minutes_elapsed')) {
       for (final MapEntry(:key, :value) in _judged.entries) {
         if (p.contains(key)) {
-          return Stream.value('{"minutes_elapsed": 30, "new_day": false, $value}');
+          return Stream.value(
+            '{"minutes_elapsed": 30, "new_day": false, $value}',
+          );
         }
       }
       return Stream.value(timeVerdict);
     }
-    if (p.contains('emotion_intensity') && !p.contains('relationship_delta') && !p.contains('hunger_delta')) {
-      return Stream.value('{"emotion": "$emotion", "emotion_intensity": "strong"}');
+    if (p.contains('emotion_intensity') &&
+        !p.contains('relationship_delta') &&
+        !p.contains('hunger_delta')) {
+      return Stream.value(
+        '{"emotion": "$emotion", "emotion_intensity": "strong"}',
+      );
     }
     return super.generateStream(params);
   }
@@ -90,10 +99,19 @@ void main() {
     return DateTime.utc(d.year, d.month, d.day, hour, minute);
   }
 
+  /// 1:1, one reply in, then a hungry, tired body on the couch.
   Future<DateTime> hungryOnTheCouch() async {
     await h.oneToOneWithStampedReply(needsCard('Mae'));
     llm.liveNeedsReply = _quietNeeds;
-    h.chat.needsSimulation.initializeFreshWithDefaults({'hunger': 20, 'bladder': 30, 'energy': 15, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80});
+    h.chat.needsSimulation.initializeFreshWithDefaults({
+      'hunger': 20,
+      'bladder': 30,
+      'energy': 15,
+      'social': 80,
+      'fun': 80,
+      'hygiene': 80,
+      'comfort': 80,
+    });
     h.chat.relationshipService.setSpatialStance('curled up on the couch');
     return h.chat.timeService.clock;
   }
@@ -104,22 +122,33 @@ void main() {
     expect(bars['energy'], 80, reason: 'a week of nights slept');
   }
 
-  test('"A week later, she…" in the reply moves the clock a week to the '
-      'morning, settles the scene and lands the bodies, with no card', () async {
-    final before = await hungryOnTheCouch();
-    final sent = h.chat.messages.length;
-    llm.mouth = '*A week later, she finds the letter on the porch.*';
+  test(
+    '"A week later, she…" in the reply moves the clock a week to the '
+    'morning, settles the scene and lands the bodies, with no card',
+    () async {
+      final before = await hungryOnTheCouch();
+      final sent = h.chat.messages.length;
+      llm.mouth = '*A week later, she finds the letter on the porch.*';
 
-    await h.chat.sendMessage('I leave for the city.');
-    await h.settleTurn();
+      await h.chat.sendMessage('I leave for the city.');
+      await h.settleTurn();
 
-    expect(h.chat.timeService.clock, landed(before, 7));
-    expect(h.chat.characterEmotion, isNot('furious'));
-    expect(h.chat.relationshipService.spatialStance, isNot('curled up on the couch'));
-    expectEveryday();
-    expect(h.chat.messages, hasLength(sent + 2), reason: 'no bridge card');
-    expect(h.chat.messages.where((m) => m.activeMetadata?[kTimeSkipBridgeMeta] == true), isEmpty);
-  });
+      expect(h.chat.timeService.clock, landed(before, 7));
+      expect(h.chat.characterEmotion, isNot('furious'));
+      expect(
+        h.chat.relationshipService.spatialStance,
+        isNot('curled up on the couch'),
+      );
+      expectEveryday();
+      expect(h.chat.messages, hasLength(sent + 2), reason: 'no bridge card');
+      expect(
+        h.chat.messages.where(
+          (m) => m.activeMetadata?[kTimeSkipBridgeMeta] == true,
+        ),
+        isEmpty,
+      );
+    },
+  );
 
   test('the reply\'s time-of-day word sets the landing', () async {
     final before = await hungryOnTheCouch();
@@ -149,7 +178,8 @@ void main() {
 
   test('a skip a character says out loud is not a skip', () async {
     final before = await hungryOnTheCouch();
-    llm.mouth = '"See you in a week? A week later and you still owe me," she says.';
+    llm.mouth =
+        '"See you in a week? A week later and you still owe me," she says.';
 
     await h.chat.sendMessage('I head out.');
     await h.settleTurn();
@@ -157,19 +187,27 @@ void main() {
     expect(h.chat.timeService.clock, before.add(const Duration(minutes: 30)));
   });
 
-  test('the judge\'s days_elapsed moves a jump the regex cannot read', () async {
-    final before = await hungryOnTheCouch();
-    llm.mouth = '*The rain never stops; it is many long days before she writes.*';
-    llm.timeVerdict = '{"minutes_elapsed": 30, "new_day": false, "days_elapsed": 10}';
+  test(
+    'the judge\'s days_elapsed moves a jump the regex cannot read',
+    () async {
+      final before = await hungryOnTheCouch();
+      llm.mouth =
+          '*The rain never stops; it is many long days before she writes.*';
+      llm.timeVerdict =
+          '{"minutes_elapsed": 30, "new_day": false, "days_elapsed": 10}';
 
-    await h.chat.sendMessage('I wait for word.');
-    await h.settleTurn();
+      await h.chat.sendMessage('I wait for word.');
+      await h.settleTurn();
 
-    expect(h.chat.timeService.clock, landed(before, 10));
-    expect(h.chat.characterEmotion, isNot('furious'));
-    expect(h.chat.relationshipService.spatialStance, isNot('curled up on the couch'));
-    expectEveryday();
-  });
+      expect(h.chat.timeService.clock, landed(before, 10));
+      expect(h.chat.characterEmotion, isNot('furious'));
+      expect(
+        h.chat.relationshipService.spatialStance,
+        isNot('curled up on the couch'),
+      );
+      expectEveryday();
+    },
+  );
 
   test('a user skip whose reply names the hour does not freeze the next '
       'turn\'s clock', () async {
@@ -225,7 +263,14 @@ void main() {
       for (final c in cast) {
         expect(h.chat.getEmotionForGroupCharacter(c), isNot('furious'));
         final bars = h.chat.getNeedsForGroupCharacter(c);
-        expect(bars['hunger'], NeedsSimulation.baselinesFromExtensions(c.frontPorchExtensions)['hunger'], reason: '${c.name} ate in those days');
+        // Everyday hunger is the member copy's own baseline (PR 5).
+        expect(
+          bars['hunger'],
+          NeedsSimulation.baselinesFromExtensions(
+            c.frontPorchExtensions,
+          )['hunger'],
+          reason: '${c.name} ate in those days',
+        );
         expect(bars['energy'], 80, reason: '${c.name} slept in those days');
       }
     });
@@ -267,6 +312,9 @@ void main() {
     });
   });
 
+  // A night the judge calls from the reply ("new_day", scripted here), not
+  // a skip the player asked for: the bodies wake rested in 1:1 and in a
+  // group, and a regen lands the same bars.
   group('a night the judge calls (new_day)', () {
     const night = '*She falls asleep on the couch and sleeps till morning.*';
     const judgedNight = '{"minutes_elapsed": 30, "new_day": true}';
@@ -309,7 +357,11 @@ void main() {
       await h.settleTurn();
       expect(h.chat.timeService.clock.hour, 8);
       for (final c in cast) {
-        expect(h.chat.getNeedsForGroupCharacter(c)['energy'], greaterThanOrEqualTo(75), reason: c.name);
+        expect(
+          h.chat.getNeedsForGroupCharacter(c)['energy'],
+          greaterThanOrEqualTo(75),
+          reason: c.name,
+        );
       }
     });
   });

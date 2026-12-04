@@ -59,12 +59,13 @@ class _TokenFeed extends LLMService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_thinkclose_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_thinkclose_').path;
+        }
+        return null;
+      });
 
   late _TokenFeed llm;
   late AppDatabase db;
@@ -72,13 +73,22 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+    });
     llm = _TokenFeed();
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.backendSettings.setReasoningEnabled(true);
     await chat.setActiveCharacter(
@@ -86,7 +96,11 @@ void main() {
         name: 'Mara',
         description: 'Exists only inside the think-close test.',
         firstMessage: 'The porch light hums.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
       )..dbId = 'char-think-close',
     );
   });
@@ -100,8 +114,11 @@ void main() {
     expect(done(), isTrue, reason: 'timed out waiting for $what');
   }
 
-  Future<void> settled() => until(() => !chat.isGenerating && !chat.isSettlingTurn, 'turn to end');
+  Future<void> settled() =>
+      until(() => !chat.isGenerating && !chat.isSettlingTurn, 'turn to end');
 
+  /// A stored reply whose thought never closed (a cut-off from before the
+  /// salvage, or an import).
   Future<void> arrangeOpenThoughtReply() async {
     await chat.sendMessage('Evening.');
     await settled();
@@ -115,38 +132,61 @@ void main() {
   }
 
   test('Stop inside a thought stores the closer', () async {
-    slowFeed(['<think>\nWeighing it ', 'over ', for (var i = 0; i < 60; i++) 'slowly ']);
+    slowFeed([
+      '<think>\nWeighing it ',
+      'over ',
+      for (var i = 0; i < 60; i++) 'slowly ',
+    ]);
     final send = chat.sendMessage('Evening.');
-    await until(() => !chat.messages.last.isUser && chat.messages.last.text.contains('Weighing'), 'the thought to stream');
+    await until(
+      () =>
+          !chat.messages.last.isUser &&
+          chat.messages.last.text.contains('Weighing'),
+      'the thought to stream',
+    );
     chat.stopGeneration();
     await send;
     await settled();
 
     final text = chat.messages.last.text;
     expect(text, contains('Weighing'));
-    expect(text.trimRight(), endsWith('</think>'), reason: 'a cut-off thought is salvaged with its closer');
+    expect(
+      text.trimRight(),
+      endsWith('</think>'),
+      reason: 'a cut-off thought is salvaged with its closer',
+    );
     expect(splitMessageForEdit(text).body.trim(), isEmpty);
   });
 
-  test('Continue on an open thought puts the new words in the bubble', () async {
-    await arrangeOpenThoughtReply();
+  test(
+    'Continue on an open thought puts the new words in the bubble',
+    () async {
+      await arrangeOpenThoughtReply();
 
-    llm.pieces = [' She smiles and waves back.'];
-    await chat.continueGeneration();
-    await settled();
+      llm.pieces = [' She smiles and waves back.'];
+      await chat.continueGeneration();
+      await settled();
 
-    final parts = splitMessageForEdit(chat.messages.last.text);
-    expect(parts.thinking, contains('Should she wave again'));
-    expect(parts.body, contains('She smiles and waves back.'), reason: 'closing after the glue swallows the continuation');
-    expect(parts.thinking, isNot(contains('smiles')));
-  });
+      final parts = splitMessageForEdit(chat.messages.last.text);
+      expect(parts.thinking, contains('Should she wave again'));
+      expect(
+        parts.body,
+        contains('She smiles and waves back.'),
+        reason: 'closing after the glue swallows the continuation',
+      );
+      expect(parts.thinking, isNot(contains('smiles')));
+    },
+  );
 
   test('Stop mid-Continue keeps the new words out of the thought', () async {
     await arrangeOpenThoughtReply();
 
     slowFeed([' She smiles', ' and', for (var i = 0; i < 60; i++) ' waits']);
     final cont = chat.continueGeneration();
-    await until(() => chat.messages.last.text.contains('She smiles'), 'the continuation to stream');
+    await until(
+      () => chat.messages.last.text.contains('She smiles'),
+      'the continuation to stream',
+    );
     chat.stopGeneration();
     await cont;
     await settled();

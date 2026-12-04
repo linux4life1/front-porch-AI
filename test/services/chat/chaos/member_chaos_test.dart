@@ -16,6 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+/// PR 5b — Chaos Mode per character (docs/design/chaos-per-character.md).
+///
+/// The maintainer's acceptance: "Tea, Joey and Yugi are in a group chat.
+/// Joey has chaos mode on while Tea and Yugi have it off" — same toggle,
+/// same behaviour as 1:1. Here the cast is Ada / Bea / Cy and the one
+/// rolling is Bea. What this pins:
+///
+///  * a chaos-off member's turn ticks nobody and rolls no wheel;
+///  * a parked event waits for ITS member — it never rides another's turn;
+///  * a member whose chaos is off cannot spin;
+///  * an existing group seeds each member once from the group's switch.
 library;
 
 import 'dart:io';
@@ -37,7 +48,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ChaosModeService per-member math', () {
-    ChaosModeService svc() => ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {});
+    ChaosModeService svc() => ChaosModeService(
+      onNotify: () {},
+      onSaveChat: () async {},
+      onSetPendingRealismMetadata: (_, _) {},
+    );
 
     test('a member with no switch seeded is off: no tick, no growth', () {
       final s = svc();
@@ -51,6 +66,7 @@ void main() {
       final s = svc();
       final bag = GroupMemberRealism()..chaosSwitch = true;
       s.checkAndTickMember(bag);
+      // Growth lands before the roll either way; Normal grows 5.
       expect(bag.chaosPressure, 5);
       bag.chaosPressure = 50;
       bag.chaosCooldown = 2;
@@ -71,18 +87,31 @@ void main() {
       expect(bag.chaosPressure, 0);
       expect(bag.chaosCooldown, ChaosModeService.baseChance ~/ 5 * 2); // 2
       expect(s.memberHasPending(bag), isTrue);
-      expect(other.chaosPendingEvent, "Cy's own event", reason: 'one member\'s apply never touches another bag');
+      expect(
+        other.chaosPendingEvent,
+        "Cy's own event",
+        reason: 'one member\'s apply never touches another bag',
+      );
 
       s.markEventDeliveredMember(bag);
       expect(s.memberHasPending(bag), isFalse);
       s.clearDeliveredPendingMemberIfAny(bag);
       expect(bag.chaosPendingEvent, isNull);
-      expect(other.chaosPendingEvent, "Cy's own event", reason: 'the clear is per member too');
+      expect(
+        other.chaosPendingEvent,
+        "Cy's own event",
+        reason: 'the clear is per member too',
+      );
     });
 
     test('the 18+ gate reads the member\'s own spicy switch and the app '
         'themes switch', () {
-      final s = ChaosModeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, isAdultAllowed: () => true);
+      final s = ChaosModeService(
+        onNotify: () {},
+        onSaveChat: () async {},
+        onSetPendingRealismMetadata: (_, _) {},
+        isAdultAllowed: () => true,
+      );
       final bag = GroupMemberRealism()
         ..chaosSwitch = true
         ..chaosNsfw = true;
@@ -94,12 +123,14 @@ void main() {
 
   group('a group rolls per member', () {
     const castChannel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(castChannel, (call) async {
-      if (call.method == 'getApplicationDocumentsDirectory' || call.method == 'getApplicationServicesDirectory') {
-        return Directory.systemTemp.createTempSync('fpai_chaosmem_').path;
-      }
-      return null;
-    });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(castChannel, (call) async {
+          if (call.method == 'getApplicationDocumentsDirectory' ||
+              call.method == 'getApplicationServicesDirectory') {
+            return Directory.systemTemp.createTempSync('fpai_chaosmem_').path;
+          }
+          return null;
+        });
 
     late FakeBackendServer backend;
     late AppDatabase db;
@@ -108,18 +139,37 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'realism_default': false,
+      });
       backend = await FakeBackendServer.start(replyPieces: ['She nods.']);
       db = AppDatabase.forTesting();
       storage = StorageService();
-      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-        ..setDatabase(db)
-        ..setCharacterRepository(CharacterRepository(db, storage))
-        ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+      chat =
+          ChatService(
+              KoboldService(storage),
+              UserPersonaService(db),
+              storage,
+              WorldRepository(storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, storage))
+            ..testLlmServiceOverride = OpenRouterService(
+              apiUrl: '${backend.baseUrl}/v1',
+              modelName: 'smoke-model',
+            );
       await storage.initialized;
       await db.insertGroup(GroupsCompanion.insert(id: 'grp-pm', name: 'Trio'));
       for (final name in ['Ada', 'Bea', 'Cy']) {
-        await db.insertGroupMember(GroupMembersCompanion.insert(id: 'mem-${name.toLowerCase()}', groupId: 'grp-pm', name: name, avatarFilename: Value('${name.toLowerCase()}.png')));
+        await db.insertGroupMember(
+          GroupMembersCompanion.insert(
+            id: 'mem-${name.toLowerCase()}',
+            groupId: 'grp-pm',
+            name: name,
+            avatarFilename: Value('${name.toLowerCase()}.png'),
+          ),
+        );
       }
     });
 
@@ -129,7 +179,12 @@ void main() {
     });
 
     Future<void> enter({bool chaosOn = false}) => chat.setActiveGroup(
-      GroupChat(id: 'grp-pm', name: 'Trio', turnOrder: TurnOrder.roundRobin, chaosModeEnabled: chaosOn),
+      GroupChat(
+        id: 'grp-pm',
+        name: 'Trio',
+        turnOrder: TurnOrder.roundRobin,
+        chaosModeEnabled: chaosOn,
+      ),
       groupRepo: GroupChatRepository(storage, db),
     );
 
@@ -139,18 +194,28 @@ void main() {
       }
     }
 
-    CharacterCard cardNamed(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+    CharacterCard cardNamed(String name) =>
+        chat.groupCharacters.firstWhere((c) => c.name == name);
     String idOf(String name) => chat.characterIdFor(cardNamed(name));
 
     test('an existing group seeds every member from its switch, once', () async {
       await enter(chaosOn: true);
       await settle();
       for (final n in ['Ada', 'Bea', 'Cy']) {
-        expect(chat.chaosSwitchFor(idOf(n)), isTrue, reason: '$n enters exactly where the group switch had them');
+        expect(
+          chat.chaosSwitchFor(idOf(n)),
+          isTrue,
+          reason: '$n enters exactly where the group switch had them',
+        );
       }
+      // One member switches off; a later entry does not re-seed them.
       await chat.setMemberChaosEnabled(idOf('Ada'), false);
       expect(chat.chaosSwitchFor(idOf('Ada')), isFalse);
-      expect(chat.chaosSwitchFor(idOf('Bea')), isTrue, reason: 'one member off leaves the others as they were');
+      expect(
+        chat.chaosSwitchFor(idOf('Bea')),
+        isTrue,
+        reason: 'one member off leaves the others as they were',
+      );
     });
 
     test('a chaos-off group enters with every member off, and one member '
@@ -170,23 +235,33 @@ void main() {
       await settle();
       await chat.setMemberChaosEnabled(idOf('Bea'), true);
 
+      // Ada answers. Her chaos is off: no wheel, no event, no pressure —
+      // and Bea's gauge does not grow on Ada's turn either.
       await chat.sendMessage('Evening, all.');
       await settle();
       expect(chat.messages.last.sender, 'Ada');
       expect(backend.lastChatBody, isNot(contains('SCENE EVENT')));
       expect(chat.chaosPressureFor(idOf('Ada')), 0);
 
+      // A member whose chaos is off cannot spin; Bea can.
       expect(chat.requestManualChanceTime(memberId: idOf('Ada')), isFalse);
       expect(chat.requestManualChanceTime(memberId: idOf('Bea')), isTrue);
       final shown = chat.webChanceTimeDisplay;
       expect(shown, isNotNull);
 
+      // Give Ada another turn while Bea's event is parked: it must not
+      // ride Ada's reply (the group-tick-everyone trap, injection side).
       chat.setNextCharacter(cardNamed('Ada'));
       await chat.sendMessage('Nothing for you two.');
       await settle();
       expect(chat.messages.last.sender, 'Ada');
-      expect(backend.lastChatBody, isNot(contains('SCENE EVENT')), reason: "Bea's parked event never speaks through Ada");
+      expect(
+        backend.lastChatBody,
+        isNot(contains('SCENE EVENT')),
+        reason: "Bea's parked event never speaks through Ada",
+      );
 
+      // Accept for Bea; her turn then carries it, named to her.
       chat.acceptPendingChanceTime();
       expect(chat.chaosPendingFor(idOf('Bea')), shown);
       chat.setNextCharacter(cardNamed('Bea'));
@@ -194,7 +269,11 @@ void main() {
       await settle();
       expect(chat.messages.last.sender, 'Bea');
       expect(backend.lastChatBody, contains("Write Bea's immediate reaction"));
-      expect(backend.lastChatBody, isNot(contains("Write Ada's")), reason: 'the event resolves to its own member');
+      expect(
+        backend.lastChatBody,
+        isNot(contains("Write Ada's")),
+        reason: 'the event resolves to its own member',
+      );
     });
 
     test('the cast digest reports each member, and switching one off zeroes '
@@ -204,15 +283,26 @@ void main() {
       await chat.setMemberChaosEnabled(idOf('Bea'), true);
       var digest = chat.chaosCastDigest();
       expect(digest.map((m) => m.name), containsAll(['Ada', 'Bea', 'Cy']));
-      expect(digest.firstWhere((m) => m.name == 'Bea').enabled, isTrue, reason: 'the badge reads this digest');
-      expect(digest.firstWhere((m) => m.name == 'Ada').enabled, isFalse);
+      expect(
+        digest.firstWhere((m) => m.name == 'Bea').enabled,
+        isTrue,
+        reason: 'the badge reads this digest',
+      );
+      expect(
+        digest.firstWhere((m) => m.name == 'Ada').enabled,
+        isFalse,
+      );
 
       chat.requestManualChanceTime(memberId: idOf('Bea'));
       chat.acceptPendingChanceTime();
       expect(chat.chaosPendingFor(idOf('Bea')), isNotNull);
       await chat.setMemberChaosEnabled(idOf('Bea'), false);
       expect(chat.chaosSwitchFor(idOf('Bea')), isFalse);
-      expect(chat.chaosPendingFor(idOf('Bea')), isNotNull, reason: 'off hides and holds, never erases');
+      expect(
+        chat.chaosPendingFor(idOf('Bea')),
+        isNotNull,
+        reason: 'off hides and holds, never erases',
+      );
     });
   });
 }

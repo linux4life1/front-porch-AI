@@ -27,12 +27,13 @@ const _nanoKey = 'sk-nano-nanogpt';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_test_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_test_').path;
+        }
+        return null;
+      });
 }
 
 Future<StorageService> _storage([Map<String, Object> seed = const {}]) async {
@@ -48,7 +49,10 @@ void main() {
 
   group('RemoteApiKeyVault', () {
     test('normalizes trailing slash and host case to one slot', () {
-      expect(normalizeRemoteApiUrl('https://OpenRouter.ai/api/v1/'), normalizeRemoteApiUrl(_openRouter));
+      expect(
+        normalizeRemoteApiUrl('https://OpenRouter.ai/api/v1/'),
+        normalizeRemoteApiUrl(_openRouter),
+      );
       final vault = RemoteApiKeyVault();
       vault.put('https://openrouter.ai/api/v1/', _orKey);
       expect(vault.keyFor(_openRouter), _orKey);
@@ -67,29 +71,50 @@ void main() {
 
     test('legacy shared key is not attributed to a foreign active host', () {
       final poisoned = RemoteApiKeyVault();
-      expect(applyLegacySharedRemoteApiKey(vault: poisoned, activeUrl: _nanoGpt, sharedKey: _orKey), isEmpty);
+      expect(
+        applyLegacySharedRemoteApiKey(
+          vault: poisoned,
+          activeUrl: _nanoGpt,
+          sharedKey: _orKey,
+        ),
+        isEmpty,
+      );
       expect(poisoned.keyFor(_nanoGpt), isEmpty);
       expect(poisoned.keyFor(_openRouter), _orKey);
 
       final healthy = RemoteApiKeyVault();
-      expect(applyLegacySharedRemoteApiKey(vault: healthy, activeUrl: _openRouter, sharedKey: _orKey), _orKey);
+      expect(
+        applyLegacySharedRemoteApiKey(
+          vault: healthy,
+          activeUrl: _openRouter,
+          sharedKey: _orKey,
+        ),
+        _orKey,
+      );
       expect(healthy.keyFor(_openRouter), _orKey);
     });
   });
 
   group('per-URL key restore on OpenRouter ↔ Nano-GPT switch', () {
-    test('switching to a host with no saved key clears the active key', () async {
-      final storage = await _storage();
-      await storage.backendSettings.setRemoteApiUrl(_openRouter);
-      await storage.backendSettings.setRemoteApiKey(_orKey);
+    test(
+      'switching to a host with no saved key clears the active key',
+      () async {
+        final storage = await _storage();
+        await storage.backendSettings.setRemoteApiUrl(_openRouter);
+        await storage.backendSettings.setRemoteApiKey(_orKey);
 
-      await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
+        await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
 
-      expect(storage.backendSettings.remoteApiUrl, _nanoGpt);
-      expect(storage.backendSettings.remoteApiKey, isEmpty, reason: 'Nano-GPT must not inherit the OpenRouter key');
-      expect(storage.backendSettings.remoteApiKeyFor(_openRouter), _orKey);
-      expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty);
-    });
+        expect(storage.backendSettings.remoteApiUrl, _nanoGpt);
+        expect(
+          storage.backendSettings.remoteApiKey,
+          isEmpty,
+          reason: 'Nano-GPT must not inherit the OpenRouter key',
+        );
+        expect(storage.backendSettings.remoteApiKeyFor(_openRouter), _orKey);
+        expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty);
+      },
+    );
 
     test('switching back restores each host key', () async {
       final storage = await _storage();
@@ -106,7 +131,10 @@ void main() {
     });
 
     test('legacy single remote_api_key seeds the active URL slot', () async {
-      final storage = await _storage({'remote_api_url': _openRouter, 'remote_api_key': _orKey});
+      final storage = await _storage({
+        'remote_api_url': _openRouter,
+        'remote_api_key': _orKey,
+      });
       expect(storage.backendSettings.remoteApiKey, _orKey);
 
       await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
@@ -116,16 +144,42 @@ void main() {
       expect(storage.backendSettings.remoteApiKey, _orKey);
     });
 
-    test('Nano URL + leftover OpenRouter key does not poison Nano or wipe OR', () async {
-      final storage = await _storage({'remote_api_url': _nanoGpt, 'remote_api_key': _orKey});
-      expect(storage.backendSettings.remoteApiKey, isEmpty, reason: 'leftover sk-or- must not stay active on Nano-GPT');
-      expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty, reason: 'must not write the OpenRouter key into the Nano vault slot');
-      expect(storage.backendSettings.remoteApiKeyFor(_openRouter), _orKey, reason: 'the leftover key belongs to OpenRouter');
+    test(
+      'Nano URL + leftover OpenRouter key does not poison Nano or wipe OR',
+      () async {
+        final storage = await _storage({
+          'remote_api_url': _nanoGpt,
+          'remote_api_key': _orKey,
+        });
+        expect(
+          storage.backendSettings.remoteApiKey,
+          isEmpty,
+          reason: 'leftover sk-or- must not stay active on Nano-GPT',
+        );
+        expect(
+          storage.backendSettings.remoteApiKeyFor(_nanoGpt),
+          isEmpty,
+          reason: 'must not write the OpenRouter key into the Nano vault slot',
+        );
+        expect(
+          storage.backendSettings.remoteApiKeyFor(_openRouter),
+          _orKey,
+          reason: 'the leftover key belongs to OpenRouter',
+        );
 
-      await storage.backendSettings.setRemoteApiUrl(_openRouter);
-      expect(storage.backendSettings.remoteApiKey, _orKey, reason: 'switching back must restore OpenRouter, not empty');
-      expect(storage.backendSettings.remoteApiKeyFor(_nanoGpt), isEmpty, reason: 'the first switch must not stash the leftover under Nano');
-    });
+        await storage.backendSettings.setRemoteApiUrl(_openRouter);
+        expect(
+          storage.backendSettings.remoteApiKey,
+          _orKey,
+          reason: 'switching back must restore OpenRouter, not empty',
+        );
+        expect(
+          storage.backendSettings.remoteApiKeyFor(_nanoGpt),
+          isEmpty,
+          reason: 'the first switch must not stash the leftover under Nano',
+        );
+      },
+    );
   });
 
   group('Check Connection vs generate auth header after switch', () {
@@ -140,28 +194,46 @@ void main() {
       await storage.backendSettings.setRemoteApiKey(_orKey);
       await storage.backendSettings.setRemoteModelName('test/model');
       remote = OpenRouterService();
-      provider = LLMProvider(KoboldService(storage), remote, storage, BackendManager(storage));
+      provider = LLMProvider(
+        KoboldService(storage),
+        remote,
+        storage,
+        BackendManager(storage),
+      );
     });
 
     tearDown(() => provider.dispose());
 
-    test('live service key tracks the restored slot, not the previous host', () async {
-      expect(remote.apiKey, _orKey);
-      expect(remote.apiUrl, _openRouter);
+    test(
+      'live service key tracks the restored slot, not the previous host',
+      () async {
+        expect(remote.apiKey, _orKey);
+        expect(remote.apiUrl, _openRouter);
 
-      await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
+        await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
 
-      expect(remote.apiUrl, _nanoGpt);
-      expect(remote.apiKey, isEmpty);
-      expect(remote.chatRequestHeaders.containsKey('Authorization'), isFalse, reason: 'generate must not send Bearer <empty> after a keyless switch');
+        expect(remote.apiUrl, _nanoGpt);
+        expect(remote.apiKey, isEmpty);
+        expect(
+          remote.chatRequestHeaders.containsKey('Authorization'),
+          isFalse,
+          reason:
+              'generate must not send Bearer <empty> after a keyless switch',
+        );
 
-      final check = await remote.testConnection(apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey);
-      expect(check, contains('API key'));
-    });
+        final check = await remote.testConnection(
+          apiUrl: storage.backendSettings.remoteApiUrl,
+          apiKey: storage.backendSettings.remoteApiKey,
+        );
+        expect(check, contains('API key'));
+      },
+    );
 
     test('Check Connection and generate send the same restored key', () async {
       await storage.backendSettings.setRemoteApiUrl(_nanoGpt);
       await storage.backendSettings.setRemoteApiKey(_nanoKey);
+      // Generate still needs a model id to POST. Host switch blanks the
+      // live picker, so re-pick after landing on Nano.
       await storage.backendSettings.setRemoteModelName('nano/model');
 
       await storage.backendSettings.setRemoteApiUrl(_openRouter);
@@ -188,33 +260,59 @@ void main() {
         );
       });
 
-      final check = await remote.testConnection(apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey);
+      final check = await remote.testConnection(
+        apiUrl: storage.backendSettings.remoteApiUrl,
+        apiKey: storage.backendSettings.remoteApiKey,
+      );
       expect(check, contains('successful'));
       expect(pingReq, isNotNull);
       expect(pingReq!.headers['authorization'], 'Bearer $_nanoKey');
 
       expect(remote.chatRequestHeaders['Authorization'], 'Bearer $_nanoKey');
-      expect(remoteAuthHeaders(remote.apiKey)['Authorization'], pingReq!.headers['authorization']);
+      expect(
+        remoteAuthHeaders(remote.apiKey)['Authorization'],
+        pingReq!.headers['authorization'],
+      );
 
       try {
-        await remote.generateStream(const GenerationParams(prompt: 'hi')).join();
+        await remote
+            .generateStream(const GenerationParams(prompt: 'hi'))
+            .join();
       } catch (_) {
-        /* no-op */
+        // Header capture is the assertion; a mock SSE body may not parse.
       }
       expect(genReq, isNotNull);
-      expect(genReq!.headers['authorization'], pingReq!.headers['authorization'], reason: 'live generate must reuse Check Connection\'s auth header');
+      expect(
+        genReq!.headers['authorization'],
+        pingReq!.headers['authorization'],
+        reason: 'live generate must reuse Check Connection\'s auth header',
+      );
     });
   });
 
-  group('web Check Connection preview uses the URL\'s key, not the other host', () {
-    test('probing Nano-GPT does not send the stored OpenRouter key', () async {
-      final storage = await _storage();
-      await storage.backendSettings.setRemoteApiUrl(_openRouter);
-      await storage.backendSettings.setRemoteApiKey(_orKey);
+  group(
+    'web Check Connection preview uses the URL\'s key, not the other host',
+    () {
+      test(
+        'probing Nano-GPT does not send the stored OpenRouter key',
+        () async {
+          final storage = await _storage();
+          await storage.backendSettings.setRemoteApiUrl(_openRouter);
+          await storage.backendSettings.setRemoteApiKey(_orKey);
 
-      final facade = BackendFacade(FakeLLMProvider(), storage, FakeModelManager());
-      final msg = await facade.testRemoteConnection(apiUrl: _nanoGpt);
-      expect(msg, contains('API key'), reason: 'preview of Nano-GPT must not ride the OpenRouter key');
-    });
-  });
+          final facade = BackendFacade(
+            FakeLLMProvider(),
+            storage,
+            FakeModelManager(),
+          );
+          final msg = await facade.testRemoteConnection(apiUrl: _nanoGpt);
+          expect(
+            msg,
+            contains('API key'),
+            reason: 'preview of Nano-GPT must not ride the OpenRouter key',
+          );
+        },
+      );
+    },
+  );
 }

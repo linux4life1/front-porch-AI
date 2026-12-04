@@ -16,6 +16,24 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The item-memory feed, wired layer (2026-08-11 maintainer design), two
+// halves:
+//
+//  A. THE NO-RAG FLOOR IS REAL: a cold item card resurfaces through the
+//     real JournalStore + JournalInjection with NO embedder anywhere,
+//     purely because the turn named the item — and the retrieval re-warms
+//     it exactly like the cosine path would.
+//
+//  B. THE FEED IS WIRED: the REAL ChatService, driven by a scripted LLM
+//     reporting inventory ops, writes the diary card with the canonical
+//     name, the story stamp and the reply receipt — and a later placement
+//     of the same item RETIRES the old card, so "where are my keys" always
+//     has exactly one answer.
+//
+// Guards proven to fail before passing: disabling the lexical block in
+// journal_injection sends A red; the one-live-card dedup assert in B goes
+// red if the retire loop is removed.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -26,20 +44,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show JournalPhysics, JournalStore, PocketSection, kEvalClampMarker, kEvalMessageCharCap;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show
+        JournalPhysics,
+        JournalStore,
+        PocketSection,
+        kEvalClampMarker,
+        kEvalMessageCharCap;
 import 'package:front_porch_ai/services/chat/prompt_injection/journal_injection.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_itemmem_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_itemmem_').path;
+        }
+        return null;
+      });
 }
 
+/// Replies with a fixed inventory op whenever the pockets eval asks, and a
+/// plain scene line for the main generation. Reasoning: with Realism off and
+/// Afterglow idle only ONE bookkeeping feature is live, so fusion never
+/// fires and the standalone pockets eval is the single structured question
+/// in flight — no other prompt contains the wardrobe lead-in.
 class _ScriptedLlm extends LLMService {
   String inventoryJson = '{"inventory_ops": []}';
   String reply = '*She hums on the porch, unhurried.*';
@@ -81,7 +111,13 @@ void main() {
 
     tearDown(() => db.close());
 
-    JournalInjection injection() => JournalInjection(store: store, getSessionId: () => 's1', getCurrentEmotion: () => '', getCurrentStoryDay: () => 3, getStoryStartDate: () => DateTime(2026, 6, 1));
+    JournalInjection injection() => JournalInjection(
+      store: store,
+      getSessionId: () => 's1',
+      getCurrentEmotion: () => '',
+      getCurrentStoryDay: () => 3,
+      getStoryStartDate: () => DateTime(2026, 6, 1),
+    );
 
     Future<void> insertColdKeysCard() => db.insertJournalCard(
       JournalMemoriesCompanion(
@@ -96,8 +132,17 @@ void main() {
 
     test('naming the item resurfaces and re-warms its cold card', () async {
       await insertColdKeysCard();
-      final block = await injection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'You', queryText: 'You: where did I put my keys?');
-      expect(block.text, contains('hallway table'), reason: 'cold card, no embedder — only the keyword floor can do this');
+      final block = await injection().buildJournalBlock(
+        characterId: 'mara',
+        characterName: 'Mara',
+        userName: 'You',
+        queryText: 'You: where did I put my keys?',
+      );
+      expect(
+        block.text,
+        contains('hallway table'),
+        reason: 'cold card, no embedder — only the keyword floor can do this',
+      );
       expect(block.text, contains('belongings'));
       final card = (await db.getJournalCards('s1', 'mara')).single;
       expect(card.heat, JournalPhysics.kRewarmHeat);
@@ -106,7 +151,12 @@ void main() {
 
     test('an unrelated turn leaves the cold card cold', () async {
       await insertColdKeysCard();
-      final block = await injection().buildJournalBlock(characterId: 'mara', characterName: 'Mara', userName: 'You', queryText: 'You: lovely weather on the porch tonight');
+      final block = await injection().buildJournalBlock(
+        characterId: 'mara',
+        characterName: 'Mara',
+        userName: 'You',
+        queryText: 'You: lovely weather on the porch tonight',
+      );
       expect(block.text, isEmpty);
       expect((await db.getJournalCards('s1', 'mara')).single.heat, 0.1);
     });
@@ -120,14 +170,25 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': true, 'journal_enabled': true});
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'realism_default': false,
+        'pockets_enabled': true,
+        'journal_enabled': true,
+      });
       db = AppDatabase.forTesting();
       storage = StorageService();
       llm = _ScriptedLlm();
-      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-        ..setDatabase(db)
-        ..setCharacterRepository(CharacterRepository(db, storage))
-        ..testLlmServiceOverride = llm;
+      chat =
+          ChatService(
+              KoboldService(storage),
+              UserPersonaService(db),
+              storage,
+              WorldRepository(storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, storage))
+            ..testLlmServiceOverride = llm;
       await storage.initialized;
     });
 
@@ -172,11 +233,26 @@ void main() {
 
       var cards = await itemCards();
       expect(cards, hasLength(1));
-      expect(cards.single.content, 'I set my car keys down — on the hallway table.', reason: 'canonical record name ("car keys"), not the model\'s "the keys"');
+      expect(
+        cards.single.content,
+        'I set my car keys down — on the hallway table.',
+        reason:
+            'canonical record name ("car keys"), not the model\'s "the keys"',
+      );
       expect(JournalPhysics.itemOf(cards.single), 'car keys');
-      expect(JournalStore.stampOf(cards.single).$1, isNotNull, reason: 'item cards are story-stamped like every Living Time card');
-      expect(cards.single.sourceMessageIds, isNotNull, reason: 'the reply receipt enrolls the card in timeline invalidation');
+      expect(
+        JournalStore.stampOf(cards.single).$1,
+        isNotNull,
+        reason: 'item cards are story-stamped like every Living Time card',
+      );
+      expect(
+        cards.single.sourceMessageIds,
+        isNotNull,
+        reason: 'the reply receipt enrolls the card in timeline invalidation',
+      );
 
+      // She takes them back and puts them somewhere new — the old placement
+      // memory must be REPLACED, not accumulated.
       llm.inventoryJson =
           '{"inventory_ops": [{"op": "pickup", "item": "keys"}, '
           '{"op": "setdown", "item": "keys", "where": "by the porch rail"}]}';
@@ -187,11 +263,20 @@ void main() {
       });
 
       cards = await itemCards();
-      expect(cards, hasLength(1), reason: '"where are my keys" must have exactly one diary answer');
-      expect(cards.single.content, 'I set my car keys down — by the porch rail.');
+      expect(
+        cards,
+        hasLength(1),
+        reason: '"where are my keys" must have exactly one diary answer',
+      );
+      expect(
+        cards.single.content,
+        'I set my car keys down — by the porch rail.',
+      );
     });
 
     test('the eraser retires the live item-memory card for that name', () async {
+      // Diary lag residual: removePocketItem rewrote the kit but left the
+      // "I set my keys down…" card live, so "where are my keys?" still lied.
       final card = CharacterCard(
         name: 'Mara',
         description: 'Exists only inside the item-memory test.',
@@ -214,21 +299,37 @@ void main() {
       await drainUntil(() async => (await itemCards()).isNotEmpty);
       expect(await itemCards(), hasLength(1));
 
+      // Same id the desktop/web eraser passes (stableGroupId), not dbId.
       final ownerId = chat.characterIdFor(card);
       final pockets = chat.pocketsFor(ownerId);
       expect(pockets, isNotNull);
+      // After setdown the keys live in set-aside, not carrying.
       final setAside = pockets!.setAside;
       expect(setAside, isNotEmpty);
-      final idx = setAside.indexWhere((e) => e.item.name.toLowerCase().contains('key'));
+      final idx = setAside.indexWhere(
+        (e) => e.item.name.toLowerCase().contains('key'),
+      );
       expect(idx, greaterThanOrEqualTo(0));
 
-      await chat.removePocketItem(ownerId, section: PocketSection.setAside, index: idx);
+      await chat.removePocketItem(
+        ownerId,
+        section: PocketSection.setAside,
+        index: idx,
+      );
       await drainUntil(() async => (await itemCards()).isEmpty);
 
-      expect(await itemCards(), isEmpty, reason: 'eraser is the human override — diary must not keep the placement');
+      expect(
+        await itemCards(),
+        isEmpty,
+        reason:
+            'eraser is the human override — diary must not keep the placement',
+      );
     });
 
     test('a novella reply reaches the bookkeeping prompt clamped', () async {
+      // The eval diet clamped every judge window but missed the bookkeeping
+      // carriers — a 20k-char reply rode the pockets prompt RAW (hostile
+      // review, 2026-08-11).
       final card = CharacterCard(
         name: 'Mara',
         description: 'Exists only inside the item-memory test.',
@@ -261,7 +362,11 @@ void main() {
             'raw novella. (The first draft of this bound sat above the '
             'unclamped size and proved nothing — negative-checked.)',
       );
-      expect(prompt, contains('sets her keys on the sill'), reason: 'the tail survives the clamp — that is where changes land');
+      expect(
+        prompt,
+        contains('sets her keys on the sill'),
+        reason: 'the tail survives the clamp — that is where changes land',
+      );
     });
   });
 }

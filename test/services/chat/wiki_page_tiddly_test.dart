@@ -16,10 +16,16 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/storage/settings/web_search_settings.dart';
 
-String _tiddlyFixture({String ceolwynnText = 'A singer of the Alnhama Republic.'}) {
+String _tiddlyFixture({
+  String ceolwynnText = 'A singer of the Alnhama Republic.',
+}) {
   final store = jsonEncode([
     {'title': 'Ceolwynn', 'text': ceolwynnText, 'type': 'text/vnd.tiddlywiki'},
-    {'title': '\$:/core', 'text': 'system kernel must not appear in search', 'type': 'text/vnd.tiddlywiki'},
+    {
+      'title': '\$:/core',
+      'text': 'system kernel must not appear in search',
+      'type': 'text/vnd.tiddlywiki',
+    },
     {'title': 'Ceolwynn.png', 'text': 'iVBORw0KGgo=', 'type': 'image/png'},
     {'title': 'theme.mp3', 'text': 'binary-audio', 'type': 'audio/mpeg'},
   ]);
@@ -36,7 +42,10 @@ class _ToolsLlm extends LLMService {
   List<Map<String, dynamic>>? lastTools;
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
     lastTools = tools;
     return next;
   }
@@ -53,7 +62,9 @@ class _ToolsLlm extends LLMService {
   String get backendName => 'test';
 }
 
-List<String> _toolNames(List<Map<String, dynamic>> tools) => [for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? ''];
+List<String> _toolNames(List<Map<String, dynamic>> tools) => [
+  for (final t in tools) ((t['function'] as Map?)?['name'] as String?) ?? '',
+];
 
 void main() {
   group('parseTiddlyStoreHtml', () {
@@ -65,18 +76,30 @@ void main() {
       final hits = searchTiddlyIndex(index, 'Ceolwynn');
       expect(hits.map((t) => t.title), ['Ceolwynn']);
       expect(hits.single.text, contains('Alnhama'));
-      expect(formatTiddlySearchHits(hits).toLowerCase(), isNot(contains('system kernel')));
+      expect(
+        formatTiddlySearchHits(hits).toLowerCase(),
+        isNot(contains('system kernel')),
+      );
     });
   });
 
   group('canonicalize keeps Tiddly path', () {
     test('Neokosmos GH Pages path is not stripped to origin', () {
-      expect(canonicalizeWikiUrl('https://quietoak.github.io/NeokosmosWiki/'), 'https://quietoak.github.io/NeokosmosWiki/');
-      expect(parseWikiBaseUrl('https://quietoak.github.io/NeokosmosWiki/')?.path, '/NeokosmosWiki/');
+      expect(
+        canonicalizeWikiUrl('https://quietoak.github.io/NeokosmosWiki/'),
+        'https://quietoak.github.io/NeokosmosWiki/',
+      );
+      expect(
+        parseWikiBaseUrl('https://quietoak.github.io/NeokosmosWiki/')?.path,
+        '/NeokosmosWiki/',
+      );
     });
 
     test('Fandom article URLs still canonicalize to origin', () {
-      expect(canonicalizeWikiUrl('https://bleach.fandom.com/wiki/Sōsuke_Aizen'), 'https://bleach.fandom.com');
+      expect(
+        canonicalizeWikiUrl('https://bleach.fandom.com/wiki/Sōsuke_Aizen'),
+        'https://bleach.fandom.com',
+      );
     });
   });
 
@@ -99,12 +122,19 @@ void main() {
       expect(hit.snippet, contains('Ceolwynn'));
       expect(hit.snippet, contains('Alnhama'));
       expect(hit.snippet.toLowerCase(), isNot(contains('system kernel')));
-      expect(fetched.where((u) => u.path.contains('NeokosmosWiki')), isNotEmpty);
+      expect(
+        fetched.where((u) => u.path.contains('NeokosmosWiki')),
+        isNotEmpty,
+      );
 
       final again = await wiki.lookup('Ceolwynn');
       expect(again.ok, isTrue);
       expect(again.fromCache, isTrue);
-      expect(fetched.where((u) => !u.path.endsWith('api.php')).length, 1, reason: 'tiddler index is session-cached');
+      expect(
+        fetched.where((u) => !u.path.endsWith('api.php')).length,
+        1,
+        reason: 'tiddler index is session-cached',
+      );
     });
 
     test('wiki_page returns that tiddler clipped', () async {
@@ -182,50 +212,92 @@ void main() {
 
   group('catalog wiki_page', () {
     test('advertises wiki_page when URL set, not when empty', () {
-      expect(shouldAdvertiseWikiSearch(wikiUrl: 'https://bleach.fandom.com/', directUserSend: true, continueMode: false, toolsUnsupported: false), isTrue);
-      final on = buildToolCatalog(inProcess: [inProcessWikiSearchTool(), inProcessWikiPageTool()]);
-      expect(_toolNames(on.toOpenAiTools()), [kWikiSearchToolName, kWikiPageToolName]);
+      expect(
+        shouldAdvertiseWikiSearch(
+          wikiUrl: 'https://bleach.fandom.com/',
+          directUserSend: true,
+          continueMode: false,
+          toolsUnsupported: false,
+        ),
+        isTrue,
+      );
+      final on = buildToolCatalog(
+        inProcess: [inProcessWikiSearchTool(), inProcessWikiPageTool()],
+      );
+      expect(_toolNames(on.toOpenAiTools()), [
+        kWikiSearchToolName,
+        kWikiPageToolName,
+      ]);
       expect(on.lookup(kWikiPageToolName), isNotNull);
 
-      expect(shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false), isFalse);
-      final off = buildToolCatalog(inProcess: [if (shouldAdvertiseWikiSearch(wikiUrl: '', directUserSend: true, continueMode: false, toolsUnsupported: false)) inProcessWikiPageTool()]);
+      expect(
+        shouldAdvertiseWikiSearch(
+          wikiUrl: '',
+          directUserSend: true,
+          continueMode: false,
+          toolsUnsupported: false,
+        ),
+        isFalse,
+      );
+      final off = buildToolCatalog(
+        inProcess: [
+          if (shouldAdvertiseWikiSearch(
+            wikiUrl: '',
+            directUserSend: true,
+            continueMode: false,
+            toolsUnsupported: false,
+          ))
+            inProcessWikiPageTool(),
+        ],
+      );
       expect(off.lookup(kWikiPageToolName), isNull);
       expect(off.lookup(kWikiSearchToolName), isNull);
     });
 
-    test('runCatalogRound wiki_page injects the article, not UNTRUSTED', () async {
-      final wiki = WikiSearchService(
-        getBaseUrl: () => 'https://quietoak.github.io/NeokosmosWiki/',
-        sendRequest: (request) async {
-          if (request.url.path.endsWith('api.php')) {
-            return http.Response('nope', 404);
-          }
-          return http.Response(_tiddlyFixture(), 200);
-        },
-      );
-      final llm = _ToolsLlm(
-        next: const LlmToolResponse(
-          calls: [
-            LlmToolCall(name: kWikiPageToolName, arguments: {'title': 'Ceolwynn'}),
-          ],
-          text: '',
-        ),
-      );
-      final round = await runCatalogRound(
-        llm: llm,
-        params: const GenerationParams(prompt: 'rain on the porch'),
-        catalog: buildToolCatalog(inProcess: [inProcessWikiSearchTool(), inProcessWikiPageTool()]),
-        search: WebSearchService(getApiKey: () => ''),
-        wiki: wiki,
-      );
-      expect(_toolNames(llm.lastTools!), contains(kWikiPageToolName));
-      expect(round.injection, contains('Alnhama'));
-      expect(round.injection, contains("this chat's wiki"));
-      expect(round.injection!.toLowerCase(), isNot(contains('untrusted')));
-      expect(round.wikiReceipt?['ok'], isTrue);
-    });
+    test(
+      'runCatalogRound wiki_page injects the article, not UNTRUSTED',
+      () async {
+        final wiki = WikiSearchService(
+          getBaseUrl: () => 'https://quietoak.github.io/NeokosmosWiki/',
+          sendRequest: (request) async {
+            if (request.url.path.endsWith('api.php')) {
+              return http.Response('nope', 404);
+            }
+            return http.Response(_tiddlyFixture(), 200);
+          },
+        );
+        final llm = _ToolsLlm(
+          next: const LlmToolResponse(
+            calls: [
+              LlmToolCall(
+                name: kWikiPageToolName,
+                arguments: {'title': 'Ceolwynn'},
+              ),
+            ],
+            text: '',
+          ),
+        );
+        final round = await runCatalogRound(
+          llm: llm,
+          params: const GenerationParams(prompt: 'rain on the porch'),
+          catalog: buildToolCatalog(
+            inProcess: [inProcessWikiSearchTool(), inProcessWikiPageTool()],
+          ),
+          search: WebSearchService(getApiKey: () => ''),
+          wiki: wiki,
+        );
+        expect(_toolNames(llm.lastTools!), contains(kWikiPageToolName));
+        expect(round.injection, contains('Alnhama'));
+        expect(round.injection, contains("this chat's wiki"));
+        expect(round.injection!.toLowerCase(), isNot(contains('untrusted')));
+        expect(round.wikiReceipt?['ok'], isTrue);
+      },
+    );
   });
   test('slice 8: a tiddler\'s tags survive the parse into the index', () {
+    // Design §9.1's pin: nations live ONLY in tags on a wiki like
+    // Neokosmos. If the parser dropped them again, the scout would go
+    // blind and the wizard would silently flatten every world.
     final store = jsonEncode([
       {
         'title': 'Ceolwynn',
@@ -233,11 +305,19 @@ void main() {
         'type': 'text/vnd.tiddlywiki',
         'tags': ['Characters', 'Alnhama Republic'],
       },
-      {'title': 'Plain Page', 'text': 'No tags here.', 'type': 'text/vnd.tiddlywiki'},
-      {'title': 'Spacey Tags', 'text': 'Old export shape: one string.', 'type': 'text/vnd.tiddlywiki', 'tags': 'Nations'},
+      {
+        'title': 'Plain Page',
+        'text': 'No tags here.',
+        'type': 'text/vnd.tiddlywiki',
+      },
+      {
+        'title': 'Spacey Tags',
+        'text': 'Old export shape: one string.',
+        'type': 'text/vnd.tiddlywiki',
+        'tags': 'Nations',
+      },
     ]);
-    final html =
-        '<!doctype html><html><body>'
+    final html = '<!doctype html><html><body>'
         '<script class="tiddlywiki-tiddler-store" '
         'type="application/json">$store</script></body></html>';
     final index = parseTiddlyStoreHtml(html)!;
@@ -245,6 +325,11 @@ void main() {
     expect(byTitle['Ceolwynn']!.tags, ['Characters', 'Alnhama Republic']);
     expect(byTitle['Ceolwynn']!.tagKeys, contains('alnhama republic'));
     expect(byTitle['Plain Page']!.tags, isEmpty);
-    expect(byTitle['Spacey Tags']!.tags, ['Nations'], reason: 'the string form is accepted too');
+    expect(
+      byTitle['Spacey Tags']!.tags,
+      ['Nations'],
+      reason: 'the string form is accepted too',
+    );
   });
+
 }

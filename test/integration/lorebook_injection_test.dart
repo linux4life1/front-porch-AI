@@ -12,19 +12,40 @@ import 'package:front_porch_ai/models/world.dart';
 import 'package:front_porch_ai/services/chat/lorebook_collection.dart';
 import 'package:front_porch_ai/services/chat/lorebook_scanner.dart';
 
-LorebookScanner createTestLorebookScannerForIntegration({List<CharacterCard>? characters, Map<String, World>? worldsByName}) {
+// Historical simulator + conflicting substring logic deleted (obsolete post-extraction;
+// duplicated wrong .contains vs real word-boundary _matchKeyword; outdated _scanLorebook line refs to excised god code).
+// Now delegates to real public LorebookScanner API (correct boundary/wildcard semantics; see dedicated lorebook_scanner_test.dart).
+// Full lore injection exercised via thin delegations in key suites (god's getActiveGroupLoreEntries + _buildLorebookContext + pre-existing startNew/setActive/greeting/send/final paths).
+// No aug file edits for lore qualifiers (only in dedicated+service+god+MD).
+// Group/world/per-char via cb.
+
+/// Local test factory (live cb closures; modeled on dedicated).
+LorebookScanner createTestLorebookScannerForIntegration({
+  List<CharacterCard>? characters,
+  Map<String, World>? worldsByName,
+}) {
   final chars = characters ?? <CharacterCard>[];
   final worlds = worldsByName ?? <String, World>{};
   return LorebookScanner(
     onNotify: () {},
-    getEntryRefs: () => collectLoreEntryRefs(characters: chars, resolveWorld: (name) => worlds[name]),
+    getEntryRefs: () => collectLoreEntryRefs(
+      characters: chars,
+      resolveWorld: (name) => worlds[name],
+    ),
   );
 }
 
 void main() {
+  // ─── 4.3: Lorebook Injection ───────────────────────────────────────
+
   group('Lorebook Injection (now via real LorebookScanner)', () {
     test('constant entries always match', () {
-      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are ancient and powerful.', name: 'Dragon Lore', constant: true);
+      final entry = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons are ancient and powerful.',
+        name: 'Dragon Lore',
+        constant: true,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -35,29 +56,39 @@ void main() {
       expect(entry.remainingDepth, 1);
     });
 
-    test('keyword-triggered entries match on keywords + sticky + decr (adapted to real scanner)', () {
-      final entry = LorebookEntry(key: 'dragon, wyrm', content: 'Dragons breathe fire.', stickyDepth: 2);
-      final ch = CharacterCard(
-        name: 'C',
-        lorebook: Lorebook(entries: [entry]),
-      );
-      final svc = createTestLorebookScannerForIntegration(characters: [ch]);
-      svc.scanLorebook('I see a dragon');
-      expect(entry.isTriggered, isTrue);
-      expect(entry.remainingDepth, 2);
+    test(
+      'keyword-triggered entries match on keywords + sticky + decr (adapted to real scanner)',
+      () {
+        final entry = LorebookEntry(
+          key: 'dragon, wyrm',
+          content: 'Dragons breathe fire.',
+          stickyDepth: 2,
+        );
+        final ch = CharacterCard(
+          name: 'C',
+          lorebook: Lorebook(entries: [entry]),
+        );
+        final svc = createTestLorebookScannerForIntegration(characters: [ch]);
+        svc.scanLorebook('I see a dragon');
+        expect(entry.isTriggered, isTrue);
+        expect(entry.remainingDepth, 2);
 
-      final pre = {entry};
-      svc.decrementLoreDepthForEntries(pre);
-      expect(entry.remainingDepth, 1);
-      expect(entry.isTriggered, isTrue);
+        final pre = {entry};
+        svc.decrementLoreDepthForEntries(pre);
+        expect(entry.remainingDepth, 1);
+        expect(entry.isTriggered, isTrue);
 
-      svc.decrementLoreDepthForEntries(pre);
-      expect(entry.remainingDepth, 0);
-      expect(entry.isTriggered, isFalse);
-    });
+        svc.decrementLoreDepthForEntries(pre);
+        expect(entry.remainingDepth, 0);
+        expect(entry.isTriggered, isFalse);
+      },
+    );
 
     test('entries do not match on unrelated keywords', () {
-      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are fire-breathing reptiles.');
+      final entry = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons are fire-breathing reptiles.',
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -68,7 +99,10 @@ void main() {
     });
 
     test('multiple keywords in one entry — any match triggers', () {
-      final entry = LorebookEntry(key: 'elf, elven, highborn', content: 'Elves are long-lived beings.');
+      final entry = LorebookEntry(
+        key: 'elf, elven, highborn',
+        content: 'Elves are long-lived beings.',
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -77,7 +111,10 @@ void main() {
       svc.scanLorebook('The elven ranger approaches');
       expect(entry.isTriggered, isTrue);
 
-      final entry2 = LorebookEntry(key: 'elf, elven, highborn', content: 'Elves are long-lived beings.');
+      final entry2 = LorebookEntry(
+        key: 'elf, elven, highborn',
+        content: 'Elves are long-lived beings.',
+      );
       final ch2 = CharacterCard(
         name: 'C2',
         lorebook: Lorebook(entries: [entry2]),
@@ -86,7 +123,10 @@ void main() {
       svc2.scanLorebook('A highborn noble enters');
       expect(entry2.isTriggered, isTrue);
 
-      final entry3 = LorebookEntry(key: 'elf, elven, highborn', content: 'Elves are long-lived beings.');
+      final entry3 = LorebookEntry(
+        key: 'elf, elven, highborn',
+        content: 'Elves are long-lived beings.',
+      );
       final ch3 = CharacterCard(
         name: 'C3',
         lorebook: Lorebook(entries: [entry3]),
@@ -97,7 +137,11 @@ void main() {
     });
 
     test('disabled entries do not match', () {
-      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are dangerous.', enabled: false);
+      final entry = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons are dangerous.',
+        enabled: false,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -108,7 +152,10 @@ void main() {
     });
 
     test('case-insensitive keyword matching', () {
-      final entry = LorebookEntry(key: 'Dragon', content: 'Dragons breathe fire.');
+      final entry = LorebookEntry(
+        key: 'Dragon',
+        content: 'Dragons breathe fire.',
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -118,19 +165,30 @@ void main() {
       expect(entry.isTriggered, isTrue);
     });
 
-    test('keyword matching uses word boundaries (not arbitrary substring; fire does not match fireball) — conflicting substring test body deleted', () {
-      final entry = LorebookEntry(key: 'fire', content: 'Fire is dangerous.');
-      final ch = CharacterCard(
-        name: 'C',
-        lorebook: Lorebook(entries: [entry]),
-      );
-      final svc = createTestLorebookScannerForIntegration(characters: [ch]);
-      svc.scanLorebook('The dragon breathes fireballs');
-      expect(entry.isTriggered, isFalse, reason: 'boundary semantics from real scanner');
-    });
+    test(
+      'keyword matching uses word boundaries (not arbitrary substring; fire does not match fireball) — conflicting substring test body deleted',
+      () {
+        final entry = LorebookEntry(key: 'fire', content: 'Fire is dangerous.');
+        final ch = CharacterCard(
+          name: 'C',
+          lorebook: Lorebook(entries: [entry]),
+        );
+        final svc = createTestLorebookScannerForIntegration(characters: [ch]);
+        svc.scanLorebook('The dragon breathes fireballs');
+        expect(
+          entry.isTriggered,
+          isFalse,
+          reason: 'boundary semantics from real scanner',
+        );
+      },
+    );
 
     test('sticky depth extends on each match (adapted)', () {
-      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are ancient.', stickyDepth: 2);
+      final entry = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons are ancient.',
+        stickyDepth: 2,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -147,8 +205,16 @@ void main() {
     });
 
     test('multiple entries can be active simultaneously (adapted)', () {
-      final e1 = LorebookEntry(key: 'dragon', content: 'Dragons breathe fire.', stickyDepth: 3);
-      final e2 = LorebookEntry(key: 'elf', content: 'Elves are graceful.', stickyDepth: 2);
+      final e1 = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons breathe fire.',
+        stickyDepth: 3,
+      );
+      final e2 = LorebookEntry(
+        key: 'elf',
+        content: 'Elves are graceful.',
+        stickyDepth: 2,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [e1, e2]),
@@ -159,7 +225,11 @@ void main() {
     });
 
     test('constant entries stay active regardless of depth (adapted)', () {
-      final entry = LorebookEntry(key: 'magic', content: 'Magic is rare in this world.', constant: true);
+      final entry = LorebookEntry(
+        key: 'magic',
+        content: 'Magic is rare in this world.',
+        constant: true,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -172,11 +242,19 @@ void main() {
         svc.decrementLoreDepthForEntries({entry});
       }
 
-      expect(entry.isTriggered, isTrue, reason: 'constant entries never expire');
+      expect(
+        entry.isTriggered,
+        isTrue,
+        reason: 'constant entries never expire',
+      );
     });
 
     test('re-scanning after expiry re-triggers the entry (adapted)', () {
-      final entry = LorebookEntry(key: 'dragon', content: 'Dragons are fierce.', stickyDepth: 1);
+      final entry = LorebookEntry(
+        key: 'dragon',
+        content: 'Dragons are fierce.',
+        stickyDepth: 1,
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),
@@ -204,7 +282,10 @@ void main() {
     });
 
     test('whitespace in keys is trimmed', () {
-      final entry = LorebookEntry(key: ' dragon , wyrm ', content: 'Dragons are powerful.');
+      final entry = LorebookEntry(
+        key: ' dragon , wyrm ',
+        content: 'Dragons are powerful.',
+      );
       final ch = CharacterCard(
         name: 'C',
         lorebook: Lorebook(entries: [entry]),

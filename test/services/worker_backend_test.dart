@@ -30,44 +30,149 @@ void main() {
 
   test('API+API is allowed — same host or different hosts', () {
     expect(
-      workerPairAllowed(mouthType: 'openRouter', mouthUrl: kNanoGptApiV1, workerType: 'openRouter', workerUrl: kNanoGptApiV1),
+      workerPairAllowed(
+        mouthType: 'openRouter',
+        mouthUrl: kNanoGptApiV1,
+        workerType: 'openRouter',
+        workerUrl: kNanoGptApiV1,
+      ),
       isTrue,
       reason: 'Nano Kimi mouth + Nano GLM worker',
     );
     expect(
-      workerPairAllowed(mouthType: 'openRouter', mouthUrl: kOpenRouterApiV1, workerType: 'openRouter', workerUrl: kNanoGptApiV1),
+      workerPairAllowed(
+        mouthType: 'openRouter',
+        mouthUrl: kOpenRouterApiV1,
+        workerType: 'openRouter',
+        workerUrl: kNanoGptApiV1,
+      ),
       isTrue,
       reason: 'OpenRouter Grok mouth + Nano GLM worker',
     );
   });
 
   test('API+local and local+API are allowed', () {
-    expect(workerPairAllowed(mouthType: 'openRouter', mouthUrl: kNanoGptApiV1, workerType: 'omlx', workerUrl: kOmlxApiV1), isTrue);
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: kOpenRouterApiV1), isTrue);
+    expect(
+      workerPairAllowed(
+        mouthType: 'openRouter',
+        mouthUrl: kNanoGptApiV1,
+        workerType: 'omlx',
+        workerUrl: kOmlxApiV1,
+      ),
+      isTrue,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'openRouter',
+        workerUrl: kOpenRouterApiV1,
+      ),
+      isTrue,
+    );
   });
 
   test('Kobold starts for mouth or an allowed Kobold worker', () {
-    expect(shouldEnsureKoboldProcess(mouthType: 'openRouter', workerType: 'kobold', pairAllowed: true), isTrue);
-    expect(shouldEnsureKoboldProcess(mouthType: 'kobold', workerType: '', pairAllowed: true), isTrue);
-    expect(shouldEnsureKoboldProcess(mouthType: 'openRouter', workerType: 'openRouter', pairAllowed: true), isFalse);
-    expect(shouldEnsureKoboldProcess(mouthType: 'omlx', workerType: 'kobold', pairAllowed: false), isFalse);
+    expect(
+      shouldEnsureKoboldProcess(
+        mouthType: 'openRouter',
+        workerType: 'kobold',
+        pairAllowed: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldEnsureKoboldProcess(
+        mouthType: 'kobold',
+        workerType: '',
+        pairAllowed: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldEnsureKoboldProcess(
+        mouthType: 'openRouter',
+        workerType: 'openRouter',
+        pairAllowed: true,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldEnsureKoboldProcess(
+        mouthType: 'omlx',
+        workerType: 'kobold',
+        pairAllowed: false,
+      ),
+      isFalse,
+    );
   });
 
   test('oMLX poller runs for mouth or an allowed oMLX worker', () {
-    expect(shouldRunOmlxPoller(mouthType: 'openRouter', workerType: 'omlx', pairAllowed: true), isTrue);
-    expect(shouldRunOmlxPoller(mouthType: 'omlx', workerType: '', pairAllowed: true), isTrue);
-    expect(shouldRunOmlxPoller(mouthType: 'openRouter', workerType: '', pairAllowed: true), isFalse);
+    expect(
+      shouldRunOmlxPoller(
+        mouthType: 'openRouter',
+        workerType: 'omlx',
+        pairAllowed: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldRunOmlxPoller(mouthType: 'omlx', workerType: '', pairAllowed: true),
+      isTrue,
+    );
+    expect(
+      shouldRunOmlxPoller(
+        mouthType: 'openRouter',
+        workerType: '',
+        pairAllowed: true,
+      ),
+      isFalse,
+    );
   });
 
   test('local+local is refused; empty worker is allowed', () {
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'omlx', workerUrl: kOmlxApiV1), isFalse);
-    expect(workerPairAllowed(mouthType: 'omlx', mouthUrl: kOmlxApiV1, workerType: 'openRouter', workerUrl: kLmStudioApiV1), isFalse);
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: '', workerUrl: ''), isTrue);
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'omlx',
+        workerUrl: kOmlxApiV1,
+      ),
+      isFalse,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'omlx',
+        mouthUrl: kOmlxApiV1,
+        workerType: 'openRouter',
+        workerUrl: kLmStudioApiV1,
+      ),
+      isFalse,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: '',
+        workerUrl: '',
+      ),
+      isTrue,
+    );
   });
 
   test('worker identity is prefixed and distinct from mouth', () {
-    final mouth = evalBackendIdentityFor(backendName: 'Remote API', remoteApiUrl: kNanoGptApiV1, remoteModelName: 'moonshotai/kimi-k2.6:thinking', modelPath: null);
-    final worker = workerEvalIdentityFor(backendName: 'Remote API', remoteApiUrl: kNanoGptApiV1, remoteModelName: 'z-ai/glm-5.3', modelPath: null);
+    final mouth = evalBackendIdentityFor(
+      backendName: 'Remote API',
+      remoteApiUrl: kNanoGptApiV1,
+      remoteModelName: 'moonshotai/kimi-k2.6:thinking',
+      modelPath: null,
+    );
+    final worker = workerEvalIdentityFor(
+      backendName: 'Remote API',
+      remoteApiUrl: kNanoGptApiV1,
+      remoteModelName: 'z-ai/glm-5.3',
+      modelPath: null,
+    );
     expect(worker, startsWith('worker|'));
     expect(worker, isNot(mouth));
     expect(mouth, isNot(contains('worker|')));

@@ -14,28 +14,43 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show kNeedsUnaffectedMeta;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show kNeedsUnaffectedMeta;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_t1_off_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_t1_off_').path;
+        }
+        return null;
+      });
 }
 
-const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
+const _needs = {
+  'hunger': 80,
+  'bladder': 80,
+  'energy': 80,
+  'social': 80,
+  'fun': 80,
+  'hygiene': 80,
+  'comfort': 80,
+};
 
 class _CountingLlm extends LLMService {
   final calls = <String>[];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
-    final names = [for (final tool in tools) (tool['function'] as Map?)?['name'] as String?];
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
+    final names = [
+      for (final tool in tools) (tool['function'] as Map?)?['name'] as String?,
+    ];
     calls.add('tools:${names.join(',')}');
     return null;
   }
@@ -98,7 +113,11 @@ void main() {
   late _CountingLlm llm;
 
   Future<void> drain() async {
-    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -108,15 +127,26 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'needs_sim_default': true, 'passage_of_time_default': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'needs_sim_default': true,
+      'passage_of_time_default': true,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _CountingLlm();
-    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-      ..setDatabase(db!)
-      ..setCharacterRepository(repo!)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage!),
+            UserPersonaService(db!),
+            storage!,
+            WorldRepository(storage!, db!),
+          )
+          ..setDatabase(db!)
+          ..setCharacterRepository(repo!)
+          ..testLlmServiceOverride = llm;
     await storage!.initialized;
     final carmen = CharacterCard(
       name: 'Carmen',
@@ -146,34 +176,76 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test('T1 Realism OFF + PoT ON: one time call, no Realism evals, clock wear only', () async {
-    await boot();
-    expect(chat!.realismEnabled, isFalse);
-    expect(chat!.needsSimEnabled, isTrue);
-    expect(chat!.timeService.passageOfTimeEnabled, isTrue);
-    final beforeClock = chat!.timeService.clock;
-    final beforeNeeds = Map<String, int>.from(chat!.needsSimulation.vector);
-    llm.calls.clear();
+  test(
+    'T1 Realism OFF + PoT ON: one time call, no Realism evals, clock wear only',
+    () async {
+      await boot();
+      expect(chat!.realismEnabled, isFalse);
+      expect(chat!.needsSimEnabled, isTrue);
+      expect(chat!.timeService.passageOfTimeEnabled, isTrue);
+      final beforeClock = chat!.timeService.clock;
+      final beforeNeeds = Map<String, int>.from(chat!.needsSimulation.vector);
+      llm.calls.clear();
 
-    await chat!.sendMessage('Just talking, the porch clock still ticks.');
-    await drain();
+      await chat!.sendMessage('Just talking, the porch clock still ticks.');
+      await drain();
 
-    expect(llm.calls.where((c) => c == 'relationship' || c == 'emotion'), isEmpty, reason: 'ZERO Realism eval calls when the master switch is off');
-    expect(llm.calls.where((c) => c == 'needs'), isEmpty, reason: 'Needs impact is gated on Realism — no hunger_delta call');
-    expect(
-      llm.calls.where((c) => c != 'chat' && c != 'time' && c != 'tools:report_scene_time'),
-      isEmpty,
-      reason:
-          'no eval/relationship/needs/tool call at the LLM boundary — '
-          'every non-character, non-time call must be zero',
-    );
-    expect(llm.calls.where((c) => c == 'time'), hasLength(1), reason: 'exactly one time-only LLM call per turn');
-    expect(chat!.timeService.clock, beforeClock.add(const Duration(minutes: 30)), reason: 'the clock runs when PoT is on');
-    final last = chat!.messages.lastWhere((m) => !m.isUser);
-    expect(last.activeMetadata?['time_passed'], '30 min', reason: 'the time chip must stamp');
-    expect(chat!.needsSimulation.vector, beforeNeeds, reason: 'no engine, no wear');
-    expect(last.activeMetadata?.containsKey('needs_time_wear'), isFalse);
-    expect(last.activeMetadata?.containsKey('needs_pre_turn_vector'), isFalse);
-    expect(last.activeMetadata?[kNeedsUnaffectedMeta], isNull, reason: 'no needs receipt on a reply the engine never scored');
-  });
+      expect(
+        llm.calls.where((c) => c == 'relationship' || c == 'emotion'),
+        isEmpty,
+        reason: 'ZERO Realism eval calls when the master switch is off',
+      );
+      expect(
+        llm.calls.where((c) => c == 'needs'),
+        isEmpty,
+        reason: 'Needs impact is gated on Realism — no hunger_delta call',
+      );
+      expect(
+        llm.calls.where(
+          (c) => c != 'chat' && c != 'time' && c != 'tools:report_scene_time',
+        ),
+        isEmpty,
+        reason:
+            'no eval/relationship/needs/tool call at the LLM boundary — '
+            'every non-character, non-time call must be zero',
+      );
+      expect(
+        llm.calls.where((c) => c == 'time'),
+        hasLength(1),
+        reason: 'exactly one time-only LLM call per turn',
+      );
+      expect(
+        chat!.timeService.clock,
+        beforeClock.add(const Duration(minutes: 30)),
+        reason: 'the clock runs when PoT is on',
+      );
+      final last = chat!.messages.lastWhere((m) => !m.isUser);
+      expect(
+        last.activeMetadata?['time_passed'],
+        '30 min',
+        reason: 'the time chip must stamp',
+      );
+      // Needs require the Realism engine (the Porch Life tab's own words).
+      // Needs v2 (2026-10-06) had the clock wear the body here anyway, and
+      // a v1.5.0 user with Realism off saw "Bladder −1" under a reply;
+      // changed back 2026-10-08. With the engine off nothing of Needs is
+      // written on the reply either: no wear, no pre-turn stamp, and no
+      // "needs unaffected" receipt, since a chip is what the user saw.
+      expect(
+        chat!.needsSimulation.vector,
+        beforeNeeds,
+        reason: 'no engine, no wear',
+      );
+      expect(last.activeMetadata?.containsKey('needs_time_wear'), isFalse);
+      expect(
+        last.activeMetadata?.containsKey('needs_pre_turn_vector'),
+        isFalse,
+      );
+      expect(
+        last.activeMetadata?[kNeedsUnaffectedMeta],
+        isNull,
+        reason: 'no needs receipt on a reply the engine never scored',
+      );
+    },
+  );
 }

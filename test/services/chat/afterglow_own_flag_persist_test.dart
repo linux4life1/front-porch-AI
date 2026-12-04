@@ -16,6 +16,31 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A chat's own Afterglow flag survives its saves, a fork into a group, the
+// group's replies, the collapse back to a 1:1 and a branch from a message,
+// whatever Porch Life says. #614 made Porch Life Afterglow the live gate and
+// said the per-chat flag still rides the save wire. It did not: the 1:1 save,
+// the fork's host capture, the collapse fallback and the branch walk read the
+// gated getter, the fork put the host's flag only in the chat-level register
+// (per-speaker state in a group, so the first reply overwrote it), the group
+// branch reset every unstamped member's flag to the seed, and a collapse onto
+// a member with no flag of her own handed her the gate (or, read from the
+// register, another member's flag).
+//
+// Since each chat's own switch came back: off hides Lust and recovery and
+// keeps them, through a rewind, a receipt, a save and a reopen, and on shows
+// them where they were (zeroing them was a bug; off hides, never erases, as
+// Pockets does). The stored switch alone decides: a chat stored off opens off
+// whatever it holds. A chat package carries the switch, and a fork, a
+// collapse, a branch and a package carry the switch and the Lust with it.
+//
+// Red proofs, one site at a time: put `nsfwCooldownEnabled` back for
+// `storedNsfwCooldownEnabled` in the save (chat_service_session_state_save),
+// the fork's host capture (chat_service_group_membership) or the 1:1 branch
+// walk (chat_service_import_walk); drop the host-member write in
+// _carryHostStateIntoForkedGroup; or drop the kept flag in
+// _restoreGroupRealismWalkingBack. Each fails its own tests.
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -38,15 +63,20 @@ final Directory _root = Directory.systemTemp.createTempSync('fpai_ownflag_');
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return _root.path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return _root.path;
+        }
+        return null;
+      });
 }
 
-Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) => chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
+/// This chat's own Afterglow switch for [card]: the live per-chat switch.
+/// (`setMemberAfterglowEnabled` is the member copy's new-chat default and
+/// never changes a chat that is open.)
+Future<void> _liveAfterglow(ChatService chat, CharacterCard card, bool on) =>
+    chat.setMemberAfterglowSwitch(chat.characterIdFor(card), on);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -60,7 +90,11 @@ void main() {
   DebugPrintCallback? previousPrint;
 
   Future<void> settle() async {
-    for (var i = 0; i < 500 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 500 && (chat.isGenerating || chat.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     for (var i = 0; i < 20; i++) {
@@ -72,6 +106,8 @@ void main() {
     previousPrint = debugPrint;
     debugPrint = (String? message, {int? wrapWidth}) {};
     HttpOverrides.global = null;
+    // Porch Life Afterglow off: the gate says no, so any save that writes
+    // the gate instead of the chat's own flag writes false.
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
       'realism_default': false,
@@ -84,11 +120,17 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     groupRepo = GroupChatRepository(storage, db);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..setGroupChatRepository(groupRepo)
-      ..testLlmServiceOverride = RefractoryJudges();
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..setGroupChatRepository(groupRepo)
+          ..testLlmServiceOverride = RefractoryJudges();
     await storage.initialized;
   });
 
@@ -98,13 +140,24 @@ void main() {
   });
 
   Future<bool?> storedFlag(String sessionId) async {
-    final row = await db.customSelect('SELECT nsfw_cooldown_enabled AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingleOrNull();
+    final row = await db
+        .customSelect(
+          'SELECT nsfw_cooldown_enabled AS v FROM sessions WHERE id = ?',
+          variables: [Variable(sessionId)],
+        )
+        .getSingleOrNull();
     final v = row?.data['v'];
     return v == null ? null : v == 1 || v == true;
   }
 
+  /// A group member's own flag, as the session row stores it.
   Future<Object?> memberFlag(String sessionId, String memberName) async {
-    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT group_realism_state AS v FROM sessions WHERE id = ?',
+          variables: [Variable(sessionId)],
+        )
+        .getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>? ?? const {};
     final member = chat.groupCharacters.firstWhere((c) => c.name == memberName);
@@ -112,15 +165,31 @@ void main() {
     return entry is Map ? entry['nsfwCooldownEnabled'] : null;
   }
 
-  CharacterCard card(String name, String id, {bool afterglow = true, bool realism = false}) => CharacterCard(
+  /// The card's Afterglow switch seeds a new chat's own flag; Porch Life only
+  /// decides whether it runs.
+  CharacterCard card(
+    String name,
+    String id, {
+    bool afterglow = true,
+    bool realism = false,
+  }) => CharacterCard(
     name: name,
     description: 'Exists only inside the own-flag test.',
     firstMessage: 'The porch light hums.',
-    frontPorchExtensions: FrontPorchExtensions(afterglowEnabled: afterglow, realismEnabled: realism),
+    frontPorchExtensions: FrontPorchExtensions(
+      afterglowEnabled: afterglow,
+      realismEnabled: realism,
+    ),
   )..dbId = id;
 
-  Future<CharacterCard> libraryCard(String name, {bool afterglow = true, bool realism = false}) async {
-    final c = card(name, 'unused', afterglow: afterglow, realism: realism)..dbId = null;
+  /// [card] in the library, so a collapse can find her again.
+  Future<CharacterCard> libraryCard(
+    String name, {
+    bool afterglow = true,
+    bool realism = false,
+  }) async {
+    final c = card(name, 'unused', afterglow: afterglow, realism: realism)
+      ..dbId = null;
     final dir = Directory.systemTemp.createTempSync('ownflag_card_');
     addTearDown(() => dir.deleteSync(recursive: true));
     final png = p.join(dir.path, '${name}_1700000000.png');
@@ -133,33 +202,55 @@ void main() {
   test('a 1:1 save keeps the chat\'s own flag on while Porch Life is '
       'off', () async {
     await chat.setActiveCharacter(card('Mara', 'char-ownflag-mara'));
-    expect(chat.nsfwService.nsfwCooldownEnabled, isFalse, reason: 'the live gate follows Porch Life');
+    expect(
+      chat.nsfwService.nsfwCooldownEnabled,
+      isFalse,
+      reason: 'the live gate follows Porch Life',
+    );
     await chat.sendMessage('Evening.');
     await settle();
 
-    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'THE BUG: the save wrote the gate, so the chat lost its own on');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isTrue,
+      reason: 'THE BUG: the save wrote the gate, so the chat lost its own on',
+    );
   });
 
   test('a 1:1 save keeps the chat\'s own flag off while Porch Life is '
       'on', () async {
-    await chat.setActiveCharacter(card('Wren', 'char-ownflag-wren', afterglow: false));
+    await chat.setActiveCharacter(
+      card('Wren', 'char-ownflag-wren', afterglow: false),
+    );
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    expect(chat.nsfwService.nsfwCooldownEnabled, isFalse, reason: "Porch Life allows it; the chat's own switch is off");
+    expect(
+      chat.nsfwService.nsfwCooldownEnabled,
+      isFalse,
+      reason: "Porch Life allows it; the chat's own switch is off",
+    );
     await chat.sendMessage('Evening.');
     await settle();
 
-    expect(await storedFlag(chat.currentSessionId!), isFalse, reason: 'the save wrote the gate, so a chat left off came back on');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isFalse,
+      reason: 'the save wrote the gate, so a chat left off came back on',
+    );
   });
 
   for (final realism in [false, true]) {
     test('forking a 1:1 into a group puts the chat\'s own flag on the host '
         'member (realism ${realism ? 'on' : 'off'})', () async {
-      await chat.setActiveCharacter(card('Nia', 'char-ownflag-nia', realism: realism));
+      await chat.setActiveCharacter(
+        card('Nia', 'char-ownflag-nia', realism: realism),
+      );
       await chat.sendMessage('Evening.');
       await settle();
 
-      final group = await chat.forkToGroupChat([card('Marisol', 'char-ownflag-marisol')], groupRepo);
+      final group = await chat.forkToGroupChat([
+        card('Marisol', 'char-ownflag-marisol'),
+      ], groupRepo);
       expect(group, isNotNull, reason: 'the conversion itself must succeed');
 
       expect(
@@ -179,7 +270,9 @@ void main() {
     await chat.sendMessage('Evening.');
     await settle();
 
-    final group = await chat.forkToGroupChat([card('Rue', 'char-ownflag-rue')], groupRepo);
+    final group = await chat.forkToGroupChat([
+      card('Rue', 'char-ownflag-rue'),
+    ], groupRepo);
     expect(group, isNotNull);
     await chat.sendMessage('Evening, both of you.');
     await settle();
@@ -188,11 +281,18 @@ void main() {
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
     expect(chat.isGroupMode, isFalse, reason: 'the pair collapses to a 1:1');
 
-    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'Nia went into the group with Afterglow on and came out off');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isTrue,
+      reason: 'Nia went into the group with Afterglow on and came out off',
+    );
   });
 
   test("collapsing to a 1:1 keeps the group chat's own Afterglow switch, "
       "never a member's old flag", () async {
+    // The group chat took Nia's switch at the fork. Rue never spoke, so she
+    // holds no per-member flag, which the old collapse read as off, and her
+    // card starts new chats off, which the 1:1 must not take either.
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
     await chat.setActiveCharacter(card('Nia', 'char-ownflag-nia'));
@@ -208,7 +308,11 @@ void main() {
     expect(chat.isGroupMode, isFalse, reason: 'the pair collapses to a 1:1');
     expect(chat.activeCharacter?.name, 'Rue');
 
-    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'the 1:1 keeps the switch the group chat showed');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isTrue,
+      reason: 'the 1:1 keeps the switch the group chat showed',
+    );
   });
 
   test("a collapse keeps the survivor's Lust when the group chat's switch is "
@@ -224,12 +328,25 @@ void main() {
     expect(group, isNotNull);
     expect(chat.afterglowChatSwitch, isTrue);
     final sid = chat.currentSessionId!;
-    final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
+    final rueId = groupMemberStoreId(
+      chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+    );
+    // Leaving a chat saves it, so it is edited from another character's (a
+    // second group chat would stop the collapse): Rue is partway up, and the
+    // row's legacy flag (a member's, never the group chat's switch) says off.
     await chat.setActiveCharacter(card('Ivo', 'char-ownflag-ivo'));
-    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT group_realism_state AS v FROM sessions WHERE id = ?',
+          variables: [Variable(sid)],
+        )
+        .getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>;
-    perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 30};
+    perChar[rueId] = {
+      ...?(perChar[rueId] as Map<String, dynamic>?),
+      'arousal': 30,
+    };
     await db.customUpdate(
       'UPDATE sessions SET group_realism_state = ?, '
       'nsfw_cooldown_enabled = 0 WHERE id = ?',
@@ -257,12 +374,24 @@ void main() {
     final group = await chat.forkToGroupChat([rue], groupRepo);
     expect(group, isNotNull);
     final sid = chat.currentSessionId!;
-    final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
+    final rueId = groupMemberStoreId(
+      chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+    );
+    // Rue is partway up, edited from another character's chat as above.
     await chat.setActiveCharacter(card('Ivo', 'char-ownflag-ivo'));
-    final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT group_realism_state AS v FROM sessions WHERE id = ?',
+          variables: [Variable(sid)],
+        )
+        .getSingle();
     final state = jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     final perChar = state['perChar'] as Map<String, dynamic>;
-    perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 30};
+    perChar[rueId] = {
+      ...?(perChar[rueId] as Map<String, dynamic>?),
+      'arousal': 30,
+    };
+    // The row's own column is a stale 1:1 value the collapse must overwrite.
     await db.customUpdate(
       'UPDATE sessions SET group_realism_state = ?, arousal_level = 5 '
       'WHERE id = ?',
@@ -283,14 +412,18 @@ void main() {
       'whatever their card starts new chats with', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Nia', 'char-ownflag-nia', afterglow: false, realism: true));
+    await chat.setActiveCharacter(
+      card('Nia', 'char-ownflag-nia', afterglow: false, realism: true),
+    );
     expect(chat.afterglowChatSwitch, isFalse, reason: 'the card starts it off');
     await chat.setAfterglowEnabled(true);
     await chat.sendMessage('Evening.');
     await settle();
     chat.nsfwService.setArousalLevel(60);
 
-    final group = await chat.forkToGroupChat([card('Rue', 'char-ownflag-rue', realism: true)], groupRepo);
+    final group = await chat.forkToGroupChat([
+      card('Rue', 'char-ownflag-rue', realism: true),
+    ], groupRepo);
     expect(group, isNotNull);
     final nia = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
     expect(chat.afterglowRunsFor(nia), isTrue);
@@ -307,13 +440,21 @@ void main() {
     final rue = await libraryCard('Rue');
     final group = await chat.forkToGroupChat([rue], groupRepo);
     expect(group, isNotNull);
-    await _liveAfterglow(chat, chat.groupCharacters.firstWhere((c) => c.name == 'Rue'), false);
+    await _liveAfterglow(
+      chat,
+      chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+      false,
+    );
 
     final nia = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
     expect(await chat.removeCharacterFromGroup(nia, groupRepo), isTrue);
     expect(chat.isGroupMode, isFalse, reason: 'the pair collapses to a 1:1');
     expect(chat.activeCharacter?.name, 'Rue');
-    expect(await storedFlag(chat.currentSessionId!), isFalse, reason: 'Afterglow was not running for Rue in the group');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isFalse,
+      reason: 'Afterglow was not running for Rue in the group',
+    );
   });
 
   test('branching a 1:1 from a message keeps the chat\'s own flag', () async {
@@ -326,14 +467,20 @@ void main() {
     await settle();
     expect(chat.currentSessionId, isNot(parent));
 
-    expect(await storedFlag(chat.currentSessionId!), isTrue, reason: 'the branch walk kept the gate as the chat\'s toggle');
+    expect(
+      await storedFlag(chat.currentSessionId!),
+      isTrue,
+      reason: 'the branch walk kept the gate as the chat\'s toggle',
+    );
   });
 
   test('branching a chat switched off copies the Lust its message recorded, '
       'still off', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Ivy', 'char-ownflag-ivy', realism: true));
+    await chat.setActiveCharacter(
+      card('Ivy', 'char-ownflag-ivy', realism: true),
+    );
     chat.nsfwService.setArousalLevel(20);
     await chat.sendMessage('Evening.');
     await settle();
@@ -344,6 +491,8 @@ void main() {
     await chat.setAfterglowEnabled(false);
     final parent = chat.currentSessionId!;
 
+    // A branch is a copy of the chat at that reply, not a rewind of this
+    // one: it takes the reply's stamp even with the switch off.
     await chat.forkFromMessage(at);
     await settle();
     expect(chat.currentSessionId, isNot(parent));
@@ -356,18 +505,29 @@ void main() {
     await chat.setActiveCharacter(card('Juno', 'char-ownflag-juno'));
     await chat.sendMessage('Evening.');
     await settle();
-    final group = await chat.forkToGroupChat([card('Sol', 'char-ownflag-sol')], groupRepo);
+    final group = await chat.forkToGroupChat([
+      card('Sol', 'char-ownflag-sol'),
+    ], groupRepo);
     expect(group, isNotNull);
     final parent = chat.currentSessionId!;
     expect(await memberFlag(parent, 'Juno'), isTrue);
 
+    // Realism is off, so no reply carries a realism stamp: the walk resets
+    // every member to the group's seed.
     await chat.forkFromMessage(chat.messages.length - 1);
     await settle();
     expect(chat.currentSessionId, isNot(parent));
 
-    expect(await memberFlag(chat.currentSessionId!, 'Juno'), isTrue, reason: 'the group walk reset the member\'s flag along with her scalars');
+    expect(
+      await memberFlag(chat.currentSessionId!, 'Juno'),
+      isTrue,
+      reason: 'the group walk reset the member\'s flag along with her scalars',
+    );
   });
 
+  // The trap: the open used to read "stored off but holding Lust or a
+  // recovery" as the October overwrite and switch the chat back on. Off now
+  // keeps both, so that is exactly a chat the user switched off.
   test('a 1:1 chat stored off opens off whatever Lust, recovery or warmth '
       'tail it holds, and keeps them', () async {
     await chat.setActiveCharacter(card('Mara', 'char-ownflag-mara'));
@@ -382,6 +542,7 @@ void main() {
       ('a warmth tail', 'refractory_tail_minutes = 20'),
       ('nothing', 'arousal_level = 0'),
     ]) {
+      // Leaving a chat saves it, so it is edited from the next one.
       await chat.startNewChat();
       await db.customUpdate(
         'UPDATE sessions SET nsfw_cooldown_enabled = 0, arousal_level = 0, '
@@ -403,6 +564,7 @@ void main() {
     expect(chat.afterglowChatSwitch, isFalse);
     expect(chat.nsfwService.arousalLevel, 40, reason: 'off keeps it');
     expect(chat.nsfwService.refractory.minutes, 30, reason: 'and the recovery');
+    // Its next save keeps it off too.
     await chat.startNewChat();
     expect(await storedFlag(sid), isFalse);
   });
@@ -411,7 +573,9 @@ void main() {
       'a reopen', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Lena', 'char-ownflag-lena', realism: true));
+    await chat.setActiveCharacter(
+      card('Lena', 'char-ownflag-lena', realism: true),
+    );
     chat.nsfwService.setArousalLevel(40);
     await chat.sendMessage('Evening.');
     await settle();
@@ -421,7 +585,11 @@ void main() {
     expect(chat.nsfwService.arousalLevel, 40, reason: 'the stamps hold Lust');
 
     await chat.setAfterglowEnabled(false);
-    expect(chat.nsfwService.arousalLevel, 40, reason: 'off hides, never erases');
+    expect(
+      chat.nsfwService.arousalLevel,
+      40,
+      reason: 'off hides, never erases',
+    );
     await chat.regenerateLastMessage();
     await settle();
     expect(chat.nsfwService.arousalLevel, 40);
@@ -432,11 +600,15 @@ void main() {
     expect(chat.nsfwService.arousalLevel, 40);
   });
 
+  // Stamps record the real Lust while a chat is off, so a rewind after it is
+  // switched back on puts back what the chat kept, never a zero.
   test('a regenerate and a swipe of replies written while a chat was off put '
       'back the Lust it kept', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Ines', 'char-ownflag-ines', realism: true));
+    await chat.setActiveCharacter(
+      card('Ines', 'char-ownflag-ines', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     chat.nsfwService.setArousalLevel(40);
@@ -446,20 +618,30 @@ void main() {
     await chat.sendMessage('Stay a while.');
     await settle();
     final last = chat.messages.length - 1;
+    // A second swipe of the last reply, written while off.
     await chat.regenerateLastMessage();
     await settle();
     expect(chat.messages[last].swipes.length, 2);
 
     await chat.setAfterglowEnabled(true);
     expect(chat.nsfwService.arousalLevel, 40);
+    // The regenerate rewinds to the reply before, also written while off.
     await chat.regenerateLastMessage();
     await settle();
-    expect(chat.nsfwService.arousalLevel, 40, reason: 'the stamp of a reply written while off records the kept Lust');
+    expect(
+      chat.nsfwService.arousalLevel,
+      40,
+      reason: 'the stamp of a reply written while off records the kept Lust',
+    );
     chat.nsfwService.setArousalLevel(70);
     await chat.swipeMessage(last, -1);
     await settle();
     expect(chat.messages[last].swipeIndex, 1);
-    expect(chat.nsfwService.arousalLevel, 40, reason: 'the swipe written while off puts back the Lust it kept');
+    expect(
+      chat.nsfwService.arousalLevel,
+      40,
+      reason: 'the swipe written while off puts back the Lust it kept',
+    );
   });
 
   test('a regenerate in a chat switched off leaves its recovery where the '
@@ -468,7 +650,9 @@ void main() {
     await storage.realismSettings.setNsfwCooldownDefault(true);
     final judges = RefractoryJudges()..climax = true;
     chat.testLlmServiceOverride = judges;
-    await chat.setActiveCharacter(card('Odile', 'char-ownflag-odile', realism: true));
+    await chat.setActiveCharacter(
+      card('Odile', 'char-ownflag-odile', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     expect(chat.nsfwService.refractory.running, isTrue, reason: 'a climax');
@@ -482,15 +666,30 @@ void main() {
     expect(kept.running, isTrue, reason: 'off hides the recovery, keeps it');
     await chat.regenerateLastMessage();
     await settle();
-    expect(chat.nsfwService.refractory, kept, reason: "neither the receipt nor the clock moves a body that is off");
-    final stamp = Map<String, dynamic>.from(chat.messages.last.activeMetadata?['realism_state'] as Map);
+    expect(
+      chat.nsfwService.refractory,
+      kept,
+      reason: "neither the receipt nor the clock moves a body that is off",
+    );
+    final stamp = Map<String, dynamic>.from(
+      chat.messages.last.activeMetadata?['realism_state'] as Map,
+    );
     expect(Refractory.read(stamp)?.minutes, kept.minutes);
-    final row = await db.customSelect('SELECT refractory_minutes_remaining AS m FROM sessions WHERE id = ?', variables: [Variable(sid)]).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT refractory_minutes_remaining AS m FROM sessions WHERE id = ?',
+          variables: [Variable(sid)],
+        )
+        .getSingle();
     expect(row.data['m'], kept.minutes, reason: 'an off chat saves its own');
 
     await chat.startNewChat();
     await chat.loadSession(sid);
-    expect(chat.afterglowChatSwitch, isFalse, reason: 'switched off, stays off');
+    expect(
+      chat.afterglowChatSwitch,
+      isFalse,
+      reason: 'switched off, stays off',
+    );
     expect(chat.nsfwService.refractory.minutes, kept.minutes);
   });
 
@@ -498,7 +697,9 @@ void main() {
       'saved, and still there when the chat is opened again', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Rhea', 'char-ownflag-rhea', realism: true));
+    await chat.setActiveCharacter(
+      card('Rhea', 'char-ownflag-rhea', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     final sid = chat.currentSessionId!;
@@ -518,7 +719,11 @@ void main() {
     expect(row.data['a'], -12, reason: 'the save wrote 0 for an off chat');
     expect(row.data['m'], 75);
     await chat.loadSession(sid);
-    expect(chat.afterglowChatSwitch, isFalse, reason: 'switched off, stays off');
+    expect(
+      chat.afterglowChatSwitch,
+      isFalse,
+      reason: 'switched off, stays off',
+    );
     await chat.setAfterglowEnabled(true);
     expect(chat.nsfwService.arousalLevel, -12);
     expect(chat.nsfwService.refractory.minutes, 75);
@@ -530,7 +735,9 @@ void main() {
     await storage.realismSettings.setNsfwCooldownDefault(true);
     final judges = RefractoryJudges()..climax = true;
     chat.testLlmServiceOverride = judges;
-    await chat.setActiveCharacter(card('Vale', 'char-ownflag-vale', realism: true));
+    await chat.setActiveCharacter(
+      card('Vale', 'char-ownflag-vale', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     expect(chat.nsfwService.refractory.running, isTrue, reason: 'a climax');
@@ -540,6 +747,7 @@ void main() {
 
     await chat.setAfterglowEnabled(false);
     final kept = chat.nsfwService.refractory;
+    // A tail delete replays the reply's beat receipt.
     await chat.deleteMessage(chat.messages.length - 1);
     await settle();
     expect(chat.nsfwService.refractory, kept);
@@ -549,11 +757,16 @@ void main() {
       'it is switched back on brings no recovery', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Una', 'char-ownflag-una', realism: true));
+    await chat.setActiveCharacter(
+      card('Una', 'char-ownflag-una', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     await chat.setAfterglowEnabled(false);
-    chat.nsfwService.setRefractory(const Refractory(minutes: 75, total: 75, opened: true));
+    // What a receipt could put back while the chat is off.
+    chat.nsfwService.setRefractory(
+      const Refractory(minutes: 75, total: 75, opened: true),
+    );
     await chat.sendMessage('Still up?');
     await settle();
 
@@ -566,11 +779,17 @@ void main() {
   test("'Score again' while a chat is off leaves its Lust alone", () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Tove', 'char-ownflag-tove', realism: true));
+    await chat.setActiveCharacter(
+      card('Tove', 'char-ownflag-tove', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     final i = chat.messages.length - 1;
-    chat.messages[i].activeMetadata = {...?chat.messages[i].activeMetadata, 'arousal_delta': 12};
+    // The reply moved Lust by +12 when it was first scored.
+    chat.messages[i].activeMetadata = {
+      ...?chat.messages[i].activeMetadata,
+      'arousal_delta': 12,
+    };
     await chat.setAfterglowEnabled(false);
 
     expect(await chat.reprocessFeelings(i), isNot(FeelingsRescore.refused));
@@ -582,7 +801,9 @@ void main() {
       'were', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Pia', 'char-ownflag-pia', realism: true));
+    await chat.setActiveCharacter(
+      card('Pia', 'char-ownflag-pia', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     chat.nsfwService.setArousalLevel(25);
@@ -598,7 +819,9 @@ void main() {
       'phone can send its switch again', () async {
     await storage.realismSettings.setAdultThemesEnabled(true);
     await storage.realismSettings.setNsfwCooldownDefault(true);
-    await chat.setActiveCharacter(card('Quin', 'char-ownflag-quin', realism: true));
+    await chat.setActiveCharacter(
+      card('Quin', 'char-ownflag-quin', realism: true),
+    );
     await chat.sendMessage('Evening.');
     await settle();
     chat.nsfwService.setArousalLevel(25);
@@ -617,7 +840,9 @@ void main() {
       await chat.sendMessage('Evening.');
       await settle();
       if (group) {
-        final g = await chat.forkToGroupChat([await libraryCard('Uma', realism: true)], groupRepo);
+        final g = await chat.forkToGroupChat([
+          await libraryCard('Uma', realism: true),
+        ], groupRepo);
         expect(g, isNotNull);
       }
       await chat.setAfterglowEnabled(false);
@@ -628,7 +853,11 @@ void main() {
       expect(chat.afterglowChatSwitch, isTrue, reason: 'a new chat starts on');
       final result = await chat.importChatPackage(zip!);
       expect(result.fullRestore, isTrue);
-      expect(chat.afterglowChatSwitch, isFalse, reason: 'the package came from a chat switched off');
+      expect(
+        chat.afterglowChatSwitch,
+        isFalse,
+        reason: 'the package came from a chat switched off',
+      );
     });
   }
 
@@ -645,10 +874,16 @@ void main() {
       await chat.sendMessage('Still up?');
       await settle();
       if (group) {
-        final g = await chat.forkToGroupChat([await libraryCard('Uma', realism: true)], groupRepo);
+        final g = await chat.forkToGroupChat([
+          await libraryCard('Uma', realism: true),
+        ], groupRepo);
         expect(g, isNotNull);
       }
-      int lust() => group ? chat.getArousalForGroupCharacter(chat.groupCharacters.firstWhere((c) => c.name == 'Tess')) : chat.nsfwService.arousalLevel;
+      int lust() => group
+          ? chat.getArousalForGroupCharacter(
+              chat.groupCharacters.firstWhere((c) => c.name == 'Tess'),
+            )
+          : chat.nsfwService.arousalLevel;
       expect(lust(), 25);
       await chat.setAfterglowEnabled(false);
       final zip = await chat.exportToFpchat();
@@ -669,15 +904,25 @@ void main() {
     });
 
     Future<Map<String, dynamic>> groupState(String sessionId) async {
-      final row = await db.customSelect('SELECT group_realism_state AS v FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).getSingle();
+      final row = await db
+          .customSelect(
+            'SELECT group_realism_state AS v FROM sessions WHERE id = ?',
+            variables: [Variable(sessionId)],
+          )
+          .getSingle();
       return jsonDecode(row.data['v'] as String) as Map<String, dynamic>;
     }
 
+    /// Nia's 1:1, with her card's Afterglow switch, forked into a group.
     Future<void> intoGroup({bool afterglow = true}) async {
-      await chat.setActiveCharacter(card('Nia', 'char-gsw-nia', afterglow: afterglow, realism: true));
+      await chat.setActiveCharacter(
+        card('Nia', 'char-gsw-nia', afterglow: afterglow, realism: true),
+      );
       await chat.sendMessage('Evening.');
       await settle();
-      final group = await chat.forkToGroupChat([card('Rue', 'char-gsw-rue', realism: true)], groupRepo);
+      final group = await chat.forkToGroupChat([
+        card('Rue', 'char-gsw-rue', realism: true),
+      ], groupRepo);
       expect(group, isNotNull, reason: 'the conversion itself must succeed');
     }
 
@@ -687,27 +932,42 @@ void main() {
       expect(chat.nsfwService.nsfwCooldownEnabled, isTrue);
 
       await chat.setAfterglowEnabled(false);
-      expect(chat.nsfwService.nsfwCooldownEnabled, isFalse, reason: "the gate reads the group chat's own switch");
+      expect(
+        chat.nsfwService.nsfwCooldownEnabled,
+        isFalse,
+        reason: "the gate reads the group chat's own switch",
+      );
       expect((await groupState(sid))[kGroupAfterglowKey], isFalse);
 
       await chat.startNewChat();
       expect(chat.afterglowChatSwitch, isTrue, reason: 'a new chat starts on');
       await chat.loadSession(sid);
-      expect(chat.afterglowChatSwitch, isFalse, reason: 'the switch came back with its chat');
+      expect(
+        chat.afterglowChatSwitch,
+        isFalse,
+        reason: 'the switch came back with its chat',
+      );
       expect(chat.nsfwService.nsfwCooldownEnabled, isFalse);
     });
 
     test("new chats start it as the group says, read when each "
         "starts", () async {
+      // Nia's 1:1 had it off, so the group made from it starts chats off.
       await intoGroup(afterglow: false);
       expect(chat.afterglowChatSwitch, isFalse, reason: "Nia's switch came");
-      expect(groupAfterglowIn(chat.activeGroup!.defaultMemberRealismState), isFalse);
+      expect(
+        groupAfterglowIn(chat.activeGroup!.defaultMemberRealismState),
+        isFalse,
+      );
 
       await chat.startNewChat();
       expect(chat.afterglowChatSwitch, isFalse, reason: "the group's setting");
 
       final g = chat.activeGroup!;
-      g.defaultMemberRealismState = withGroupAfterglow(g.defaultMemberRealismState, true);
+      g.defaultMemberRealismState = withGroupAfterglow(
+        g.defaultMemberRealismState,
+        true,
+      );
       await groupRepo.save(g);
       await chat.startNewChat();
       expect(chat.afterglowChatSwitch, isTrue, reason: "the group's new one");
@@ -720,11 +980,17 @@ void main() {
       await settle();
       chat.nsfwService.setArousalLevel(25);
       await chat.setAfterglowEnabled(false);
-      final g = await chat.forkToGroupChat([card('Rue', 'char-gsw-rue', realism: true)], groupRepo);
+      final g = await chat.forkToGroupChat([
+        card('Rue', 'char-gsw-rue', realism: true),
+      ], groupRepo);
       expect(g, isNotNull);
       expect(chat.afterglowChatSwitch, isFalse);
-      final nia = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Nia'));
-      final perChar = (await groupState(chat.currentSessionId!))['perChar'] as Map<String, dynamic>;
+      final nia = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Nia'),
+      );
+      final perChar =
+          (await groupState(chat.currentSessionId!))['perChar']
+              as Map<String, dynamic>;
       expect((perChar[nia] as Map?)?['arousal'], 25);
     });
 
@@ -734,14 +1000,30 @@ void main() {
       await intoGroup();
       final sid = chat.currentSessionId!;
       final group = chat.activeGroup!;
-      final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
-      final niaId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Nia'));
+      final rueId = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+      );
+      final niaId = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Nia'),
+      );
+      // Rue is partway up in the saved chat, edited from another character's.
       await chat.setActiveCharacter(card('Ivo', 'char-gsw-ivo'));
       final state = await groupState(sid);
       final perChar = state['perChar'] as Map<String, dynamic>;
-      perChar[rueId] = {...?(perChar[rueId] as Map<String, dynamic>?), 'arousal': 40, 'refractoryMinutesRemaining': 45, 'refractoryMinutesTotal': 45};
-      perChar[niaId] = {...?(perChar[niaId] as Map<String, dynamic>?), 'arousal': 15};
-      await db.customUpdate('UPDATE sessions SET group_realism_state = ? WHERE id = ?', variables: [Variable(jsonEncode(state)), Variable(sid)]);
+      perChar[rueId] = {
+        ...?(perChar[rueId] as Map<String, dynamic>?),
+        'arousal': 40,
+        'refractoryMinutesRemaining': 45,
+        'refractoryMinutesTotal': 45,
+      };
+      perChar[niaId] = {
+        ...?(perChar[niaId] as Map<String, dynamic>?),
+        'arousal': 15,
+      };
+      await db.customUpdate(
+        'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
+        variables: [Variable(jsonEncode(state)), Variable(sid)],
+      );
       await chat.setActiveGroup(group, groupRepo: groupRepo);
       final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
       final nia = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
@@ -752,13 +1034,22 @@ void main() {
       expect(chat.afterglowRunsFor(rue), isFalse);
       expect(chat.afterglowRunsFor(nia), isTrue, reason: 'the rest keep it');
       expect(chat.getArousalForGroupCharacter(rue), 40, reason: 'kept');
-      expect(Refractory.read(chat.getRealismStateForGroupCharacter(rue)!)?.minutes, 45, reason: 'her recovery is kept');
-      expect(chat.getRefractoryForGroupCharacter(rue).minutes, 0, reason: 'and hidden');
+      expect(
+        Refractory.read(chat.getRealismStateForGroupCharacter(rue)!)?.minutes,
+        45,
+        reason: 'her recovery is kept',
+      );
+      expect(
+        chat.getRefractoryForGroupCharacter(rue).minutes,
+        0,
+        reason: 'and hidden',
+      );
       expect(chat.getArousalForGroupCharacter(nia), 15, reason: 'untouched');
       await _liveAfterglow(chat, rue, true);
       expect(chat.getArousalForGroupCharacter(rue), 40, reason: 'back as was');
       expect(chat.getRefractoryForGroupCharacter(rue).minutes, 45);
       expect(chat.getArousalForGroupCharacter(nia), 15);
+      // The default for new chats (the member copy's flag, kept on her row):
       await chat.setMemberAfterglowEnabled(rue, false);
       final row = await db
           .customSelect(
@@ -767,14 +1058,21 @@ void main() {
             variables: [Variable(rue.dbId!)],
           )
           .getSingle();
-      final ext = FrontPorchExtensions.fromJson(jsonDecode(row.data['e'] as String) as Map<String, dynamic>);
+      final ext = FrontPorchExtensions.fromJson(
+        jsonDecode(row.data['e'] as String) as Map<String, dynamic>,
+      );
       expect(ext.afterglowEnabled, isFalse, reason: "kept on Rue's own row");
     });
 
+    // A branch is a copy of the chat at that reply, not a rewind: with the
+    // group chat's switch off it still takes the reply's stamped Lust, as
+    // the 1:1 branch does.
     test('branching a group chat switched off from an earlier reply copies '
         "the Lust that reply's speaker had there", () async {
       await intoGroup();
-      final rueId = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
+      final rueId = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+      );
       chat.debugSeedGroupSpeakerState(rueId, arousal: 20);
       await chat.sendMessage('@Rue Evening.');
       await settle();
@@ -792,7 +1090,11 @@ void main() {
       expect(chat.currentSessionId, isNot(parent));
       expect(chat.isGroupMode, isTrue);
       final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
-      expect(chat.getArousalForGroupCharacter(rue), 20, reason: "the branch point's stamp, not the parent's live 35");
+      expect(
+        chat.getArousalForGroupCharacter(rue),
+        20,
+        reason: "the branch point's stamp, not the parent's live 35",
+      );
     });
 
     test('a member switched off takes no climax; the rest of the cast still '
@@ -818,14 +1120,29 @@ void main() {
         'live', () async {
       await intoGroup();
       final sid = chat.currentSessionId!;
-      final rue = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Rue'));
+      final rue = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Rue'),
+      );
+      // Leaving a chat saves it, so it is edited from the group's next one.
       await chat.startNewChat();
+      // Rue is partway up in the saved chat.
       final state = await groupState(sid);
       final perChar = state['perChar'] as Map<String, dynamic>;
-      final nia = groupMemberStoreId(chat.groupCharacters.firstWhere((c) => c.name == 'Nia'));
-      perChar[rue] = {...?(perChar[rue] as Map<String, dynamic>?), 'arousal': 60};
-      perChar[nia] = {...?(perChar[nia] as Map<String, dynamic>?), 'arousal': 20};
-      await db.customUpdate('UPDATE sessions SET group_realism_state = ? WHERE id = ?', variables: [Variable(jsonEncode(state)), Variable(sid)]);
+      final nia = groupMemberStoreId(
+        chat.groupCharacters.firstWhere((c) => c.name == 'Nia'),
+      );
+      perChar[rue] = {
+        ...?(perChar[rue] as Map<String, dynamic>?),
+        'arousal': 60,
+      };
+      perChar[nia] = {
+        ...?(perChar[nia] as Map<String, dynamic>?),
+        'arousal': 20,
+      };
+      await db.customUpdate(
+        'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
+        variables: [Variable(jsonEncode(state)), Variable(sid)],
+      );
       await chat.loadSession(sid);
 
       await chat.setAfterglowEnabled(false);
@@ -833,7 +1150,8 @@ void main() {
       expect((saved[rue] as Map)['arousal'], 60);
       expect((saved[nia] as Map)['arousal'], 20);
       await chat.setAfterglowEnabled(true);
-      CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+      CharacterCard member(String name) =>
+          chat.groupCharacters.firstWhere((c) => c.name == name);
       expect(chat.getArousalForGroupCharacter(member('Rue')), 60);
       expect(chat.getArousalForGroupCharacter(member('Nia')), 20);
     });

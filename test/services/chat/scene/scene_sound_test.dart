@@ -16,6 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The Ambient Stage's scene sound (docs/design/ambient-stage.md §5, PR 3):
+// the loop for every condition and part of day, nothing with the setting
+// off or without a scene, thunder after a storm's flash within the gap's
+// bounds and never without a storm, the duck under a voice and back, the
+// crossfade's ramp held to 0..1, and the hidden-window hold. The players
+// are a fake and the timers are cranked by hand, so nothing here touches
+// audioplayers or the clock.
+
 import 'dart:async';
 import 'dart:io';
 
@@ -26,10 +34,25 @@ import 'package:front_porch_ai/services/chat/scene/scene_sound_service.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_tokens.dart';
 import 'package:front_porch_ai/services/chat/weather_engine.dart';
 
-const _dayparts = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
+const _dayparts = [
+  'dawn',
+  'morning',
+  'late_morning',
+  'afternoon',
+  'evening',
+  'night',
+];
 
-SceneTokens _scene(WeatherCondition c, {String daypart = 'afternoon'}) => SceneSim.resolve(daypart: daypart, condition: c, temp: TempBand.mild, dark: true, seed: 7);
+SceneTokens _scene(WeatherCondition c, {String daypart = 'afternoon'}) =>
+    SceneSim.resolve(
+      daypart: daypart,
+      condition: c,
+      temp: TempBand.mild,
+      dark: true,
+      seed: 7,
+    );
 
+/// What the service asked the players to do, in order.
 class _FakeOutput implements SceneSoundOutput {
   final List<String> calls = [];
   final List<double> volumes = [];
@@ -63,6 +86,7 @@ class _FakeOutput implements SceneSoundOutput {
   Future<void> dispose() async => disposed = true;
 }
 
+/// Timers that run only when the test says so.
 class _Clock {
   final List<_Manual> pending = [];
 
@@ -78,6 +102,7 @@ class _Clock {
     return t;
   }
 
+  /// Runs every live timer's due work for [elapsed], one ramp step at a time.
   Future<void> advance(Duration elapsed) async {
     var left = elapsed;
     while (left > Duration.zero) {
@@ -136,7 +161,11 @@ class _Manual implements Timer {
 ({SceneSoundService sound, _FakeOutput out, _Clock clock}) _service() {
   final out = _FakeOutput();
   final clock = _Clock();
-  final sound = SceneSoundService(output: () => out, timer: clock.once, ticker: clock.every);
+  final sound = SceneSoundService(
+    output: () => out,
+    timer: clock.once,
+    ticker: clock.every,
+  );
   return (sound: sound, out: out, clock: clock);
 }
 
@@ -146,7 +175,9 @@ void main() {
   group('the loop for a scene', () {
     test('every condition at every part of the day', () {
       final expected = <String, SceneLoop? Function(String daypart)>{
-        'clear': (d) => const {'evening', 'night'}.contains(d) ? SceneLoop.crickets : SceneLoop.birds,
+        'clear': (d) => const {'evening', 'night'}.contains(d)
+            ? SceneLoop.crickets
+            : SceneLoop.birds,
         'cloudy': (_) => null,
         'overcast': (_) => null,
         'fog': (_) => SceneLoop.fog,
@@ -154,7 +185,11 @@ void main() {
         'storm': (_) => SceneLoop.stormRain,
         'snow': (_) => SceneLoop.wind,
       };
-      expect(expected.keys.toSet(), WeatherCondition.values.map((c) => c.name).toSet(), reason: 'a new condition needs a row here and in sceneLoopFor');
+      expect(
+        expected.keys.toSet(),
+        WeatherCondition.values.map((c) => c.name).toSet(),
+        reason: 'a new condition needs a row here and in sceneLoopFor',
+      );
       for (final c in WeatherCondition.values) {
         for (final d in _dayparts) {
           expect(
@@ -170,13 +205,19 @@ void main() {
 
     test('every loop and thunder has its file, small, with a licence', () {
       final dir = Directory('assets/audio/scene');
-      final names = [for (final l in SceneLoop.values) l.file, ...kSceneThunder];
+      final names = [
+        for (final l in SceneLoop.values) l.file,
+        ...kSceneThunder,
+      ];
       var total = 0;
       for (final n in names) {
         final f = File('${dir.path}/$n.$kSceneSoundExt');
         expect(f.existsSync(), isTrue, reason: f.path);
         total += f.lengthSync();
       }
+      // 45–60 s field recordings at 56 k mono plus three short thunder
+      // cuts; the cap leaves headroom for a re-cut without letting the
+      // bundle drift into tens of megabytes.
       expect(total, lessThan(4 * 1024 * 1024), reason: 'keep the set small');
       final licence = File('${dir.path}/LICENSE.md').readAsStringSync();
       expect(licence, contains('Pixabay Content License'));
@@ -185,21 +226,40 @@ void main() {
     });
 
     test('the web wire carries the setting, volume held to 0..1', () {
-      expect(sceneSoundWire(on: true, volume: 0.4), {'on': true, 'volume': 0.4});
+      expect(sceneSoundWire(on: true, volume: 0.4), {
+        'on': true,
+        'volume': 0.4,
+      });
       expect(sceneSoundWire(on: false, volume: 3)['volume'], 1.0);
       expect(sceneSoundWire(on: false, volume: double.nan)['volume'], 0.0);
-      expect(sceneSoundWire(on: true, volume: 0.4, base: 'forest', overlay: 'rain'), {'on': true, 'volume': 0.4, 'base': 'forest', 'overlay': 'rain'});
-      expect(sceneSoundWire(on: true, volume: 0.4, baseUrl: '/audio/user/room.mp3'), {'on': true, 'volume': 0.4, 'baseUrl': '/audio/user/room.mp3'});
+      // The layered resolver's loops ride additively; an older PWA ignores
+      // the new keys and plays today's sceneLoopFor choice.
+      expect(
+        sceneSoundWire(on: true, volume: 0.4, base: 'forest', overlay: 'rain'),
+        {'on': true, 'volume': 0.4, 'base': 'forest', 'overlay': 'rain'},
+      );
+      expect(
+        sceneSoundWire(on: true, volume: 0.4, baseUrl: '/audio/user/room.mp3'),
+        {'on': true, 'volume': 0.4, 'baseUrl': '/audio/user/room.mp3'},
+      );
     });
 
     test('the service plays the scene\'s loop and changes with it', () async {
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.clear, daypart: 'morning'), enabled: true, volume: 0.8);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.clear, daypart: 'morning'),
+        enabled: true,
+        volume: 0.8,
+      );
       await _settle(s.clock);
       expect(s.out.looping, 'audio/scene/birds.mp3');
       expect(s.sound.gain, closeTo(0.8, 1e-9));
 
-      s.sound.update(tokens: _scene(WeatherCondition.clear, daypart: 'night'), enabled: true, volume: 0.8);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.clear, daypart: 'night'),
+        enabled: true,
+        volume: 0.8,
+      );
       await _settle(s.clock);
       expect(s.out.looping, 'audio/scene/crickets.mp3');
       expect(s.sound.playing, SceneLoop.crickets);
@@ -207,7 +267,11 @@ void main() {
 
     test('off, no scene, or a quiet sky plays nothing', () async {
       final off = _service();
-      off.sound.update(tokens: _scene(WeatherCondition.rain), enabled: false, volume: 1);
+      off.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: false,
+        volume: 1,
+      );
       await _settle(off.clock);
       expect(off.out.calls, isEmpty, reason: 'no player is even made');
 
@@ -217,18 +281,35 @@ void main() {
       expect(none.out.calls, isEmpty);
 
       final cloudy = _service();
-      cloudy.sound.update(tokens: _scene(WeatherCondition.overcast), enabled: true, volume: 1);
+      cloudy.sound.update(
+        tokens: _scene(WeatherCondition.overcast),
+        enabled: true,
+        volume: 1,
+      );
       await _settle(cloudy.clock);
       expect(cloudy.out.calls, isEmpty);
 
+      // Turning it off, or the scene going, fades the loop out and stops it.
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 1);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: true,
+        volume: 1,
+      );
       await _settle(s.clock);
-      s.sound.update(tokens: _scene(WeatherCondition.rain), enabled: false, volume: 1);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: false,
+        volume: 1,
+      );
       await _settle(s.clock);
       expect(s.out.calls.last, 'loop -');
       expect(s.sound.playing, isNull);
-      s.sound.update(tokens: _scene(WeatherCondition.snow), enabled: true, volume: 1);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.snow),
+        enabled: true,
+        volume: 1,
+      );
       await _settle(s.clock);
       expect(s.out.looping, 'audio/scene/wind.mp3');
       s.sound.update(tokens: null, enabled: true, volume: 1);
@@ -251,23 +332,36 @@ void main() {
             elapsed: Duration(milliseconds: ms),
           );
           expect(v, inInclusiveRange(0.0, 1.0));
+          // Monotonic toward the end.
           expect(to >= from ? v >= last - 1e-12 : v <= last + 1e-12, isTrue);
           last = v;
         }
         expect(last, to);
       }
-      expect(sceneRampAt(from: 2, to: -1, elapsed: Duration.zero), inInclusiveRange(0.0, 1.0));
+      expect(
+        sceneRampAt(from: 2, to: -1, elapsed: Duration.zero),
+        inInclusiveRange(0.0, 1.0),
+      );
       expect(sceneRampAt(from: 0, to: 1, elapsed: -kSceneRampStep), 0);
     });
 
     test('a change of loop fades out, swaps at silence, fades in', () async {
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 0.6);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: true,
+        volume: 0.6,
+      );
       await _settle(s.clock);
       s.out.volumes.clear();
       s.out.calls.clear();
 
-      s.sound.update(tokens: _scene(WeatherCondition.storm), enabled: true, volume: 0.6);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.storm),
+        enabled: true,
+        volume: 0.6,
+      );
+      // Mid-fade: still the rain, quieter.
       await s.clock.advance(const Duration(milliseconds: 160));
       expect(s.out.looping, 'audio/scene/rain.mp3');
       expect(s.sound.gain, inExclusiveRange(0.0, 0.6));
@@ -305,7 +399,11 @@ void main() {
 
     test('a storm flash is answered after its gap at the volume', () async {
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.storm), enabled: true, volume: 0.5);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.storm),
+        enabled: true,
+        volume: 0.5,
+      );
       await _settle(s.clock);
       s.sound.onFlash(const SceneFlash(at: 3, rumbleDelay: 1.2));
       expect(s.clock.oneShots, hasLength(1));
@@ -315,6 +413,7 @@ void main() {
       await s.clock.advance(const Duration(milliseconds: 80));
       expect(s.out.shots, [('audio/scene/thunder_2.mp3', 0.5)]);
 
+      // Under a voice the thunder is ducked like the loop.
       s.sound.speaking = true;
       s.sound.onFlash(const SceneFlash(at: 9, rumbleDelay: 0.4));
       await _settle(s.clock);
@@ -323,26 +422,44 @@ void main() {
 
     test('no thunder without a storm, with sound off, or hidden', () async {
       final rain = _service();
-      rain.sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 1);
+      rain.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: true,
+        volume: 1,
+      );
       rain.sound.onFlash(const SceneFlash(at: 1, rumbleDelay: 0.5));
       await _settle(rain.clock);
       expect(rain.out.shots, isEmpty);
 
       final off = _service();
-      off.sound.update(tokens: _scene(WeatherCondition.storm), enabled: false, volume: 1);
+      off.sound.update(
+        tokens: _scene(WeatherCondition.storm),
+        enabled: false,
+        volume: 1,
+      );
       off.sound.onFlash(const SceneFlash(at: 1, rumbleDelay: 0.5));
       await _settle(off.clock);
       expect(off.out.shots, isEmpty);
 
+      // A rumble on its way is dropped when the window goes.
       final hidden = _service();
-      hidden.sound.update(tokens: _scene(WeatherCondition.storm), enabled: true, volume: 1);
+      hidden.sound.update(
+        tokens: _scene(WeatherCondition.storm),
+        enabled: true,
+        volume: 1,
+      );
       hidden.sound.onFlash(const SceneFlash(at: 1, rumbleDelay: 1.0));
       hidden.sound.visible = false;
       await _settle(hidden.clock);
       expect(hidden.out.shots, isEmpty);
 
+      // And on dispose.
       final gone = _service();
-      gone.sound.update(tokens: _scene(WeatherCondition.storm), enabled: true, volume: 1);
+      gone.sound.update(
+        tokens: _scene(WeatherCondition.storm),
+        enabled: true,
+        volume: 1,
+      );
       gone.sound.onFlash(const SceneFlash(at: 1, rumbleDelay: 1.0));
       await gone.sound.dispose();
       await _settle(gone.clock);
@@ -359,7 +476,11 @@ void main() {
       expect(sceneLoopGain(volume: 4, speaking: false), 1);
 
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.fog), enabled: true, volume: 0.8);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.fog),
+        enabled: true,
+        volume: 0.8,
+      );
       await _settle(s.clock);
       s.sound.speaking = true;
       await s.clock.advance(const Duration(milliseconds: 120));
@@ -375,12 +496,17 @@ void main() {
 
     test('a hidden window holds the loop; showing it fades back', () async {
       final s = _service();
-      s.sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 0.7);
+      s.sound.update(
+        tokens: _scene(WeatherCondition.rain),
+        enabled: true,
+        volume: 0.7,
+      );
       await _settle(s.clock);
       s.sound.visible = false;
       expect(s.sound.paused, isTrue);
       expect(s.sound.gain, 0);
       expect(s.out.calls.last, 'pause');
+      // Generating is not a reason to stop; only the window is.
       s.sound.visible = true;
       expect(s.out.calls.last, 'resume');
       await _settle(s.clock);
@@ -391,11 +517,19 @@ void main() {
 
   group('layered ambience', () {
     test('a place loop is the base and the weather overlay rides on top', () {
-      final wet = sceneAmbienceFor(condition: 'rain', daypart: 'night', placePreset: 'forest');
+      final wet = sceneAmbienceFor(
+        condition: 'rain',
+        daypart: 'night',
+        placePreset: 'forest',
+      );
       expect(wet.base, const SceneSoundSource.bundled('forest'));
       expect(wet.overlay, const SceneSoundSource.bundled('rain'));
 
-      final storm = sceneAmbienceFor(condition: 'storm', daypart: 'afternoon', placePreset: 'shore');
+      final storm = sceneAmbienceFor(
+        condition: 'storm',
+        daypart: 'afternoon',
+        placePreset: 'shore',
+      );
       expect(storm.base, const SceneSoundSource.bundled('shore'));
       expect(storm.overlay, const SceneSoundSource.bundled('storm_rain'));
     });
@@ -410,66 +544,117 @@ void main() {
       expect(clear.overlay, isNull);
     });
 
-    test('a place sound replaces the clear-sky birds/crickets at every time', () {
-      final day = sceneAmbienceFor(condition: 'clear', daypart: 'morning', placePreset: 'forest');
-      expect(day.base, const SceneSoundSource.bundled('forest'));
-      expect(day.overlay, isNull);
+    test(
+      'a place sound replaces the clear-sky birds/crickets at every time',
+      () {
+        final day = sceneAmbienceFor(
+          condition: 'clear',
+          daypart: 'morning',
+          placePreset: 'forest',
+        );
+        expect(day.base, const SceneSoundSource.bundled('forest'));
+        expect(day.overlay, isNull);
 
-      final night = sceneAmbienceFor(condition: 'clear', daypart: 'night', placePreset: 'village');
-      expect(night.base, const SceneSoundSource.bundled('village'));
-      expect(night.overlay, isNull);
-    });
+        final night = sceneAmbienceFor(
+          condition: 'clear',
+          daypart: 'night',
+          placePreset: 'village',
+        );
+        expect(night.base, const SceneSoundSource.bundled('village'));
+        expect(night.overlay, isNull);
+      },
+    );
 
     test('a quiet sky plays the place loop alone', () {
-      final cloudy = sceneAmbienceFor(condition: 'overcast', daypart: 'afternoon', placePreset: 'cave');
+      final cloudy = sceneAmbienceFor(
+        condition: 'overcast',
+        daypart: 'afternoon',
+        placePreset: 'cave',
+      );
       expect(cloudy.base, const SceneSoundSource.bundled('cave'));
       expect(cloudy.overlay, isNull);
     });
 
     test('a custom user file is the base loop with the weather overlay', () {
-      final custom = sceneAmbienceFor(condition: 'rain', daypart: 'night', customFile: 'my_room.mp3');
+      final custom = sceneAmbienceFor(
+        condition: 'rain',
+        daypart: 'night',
+        customFile: 'my_room.mp3',
+      );
       expect(custom.base, const SceneSoundSource.device('my_room.mp3'));
       expect(custom.overlay, const SceneSoundSource.bundled('rain'));
     });
 
     test('an unknown preset keeps the weather-only fallback', () {
-      final unknown = sceneAmbienceFor(condition: 'clear', daypart: 'morning', placePreset: 'not-a-place');
+      final unknown = sceneAmbienceFor(
+        condition: 'clear',
+        daypart: 'morning',
+        placePreset: 'not-a-place',
+      );
       expect(unknown.base, const SceneSoundSource.bundled('birds'));
       expect(unknown.overlay, isNull);
     });
   });
-  test('the service plays a place base and a weather overlay on two players', () async {
-    final base = _FakeOutput();
-    final overlay = _FakeOutput();
-    final clock = _Clock();
-    final sound = SceneSoundService(output: () => base, overlayOutput: () => overlay, timer: clock.once, ticker: clock.every);
-    final tokens = _scene(WeatherCondition.rain).withAmbience(const SceneSoundSource.bundled('forest'), const SceneSoundSource.bundled('rain'));
-    sound.update(tokens: tokens, enabled: true, volume: 0.6);
-    await _settle(clock);
-    expect(base.looping, 'audio/scene/forest.mp3');
-    expect(overlay.looping, 'audio/scene/rain.mp3');
-    expect(sound.playing, isNull, reason: 'a place loop is not a weather SceneLoop');
+  test(
+    'the service plays a place base and a weather overlay on two players',
+    () async {
+      final base = _FakeOutput();
+      final overlay = _FakeOutput();
+      final clock = _Clock();
+      final sound = SceneSoundService(
+        output: () => base,
+        overlayOutput: () => overlay,
+        timer: clock.once,
+        ticker: clock.every,
+      );
+      final tokens = _scene(WeatherCondition.rain).withAmbience(
+        const SceneSoundSource.bundled('forest'),
+        const SceneSoundSource.bundled('rain'),
+      );
+      sound.update(tokens: tokens, enabled: true, volume: 0.6);
+      await _settle(clock);
+      expect(base.looping, 'audio/scene/forest.mp3');
+      expect(overlay.looping, 'audio/scene/rain.mp3');
+      expect(
+        sound.playing,
+        isNull,
+        reason: 'a place loop is not a weather SceneLoop',
+      );
 
-    sound.speaking = true;
-    await _settle(clock);
-    expect(base.volumes.last, closeTo(0.6 * kSceneDuck, 1e-9));
-    expect(overlay.volumes.last, closeTo(0.6 * kSceneDuck, 1e-9));
+      sound.speaking = true;
+      await _settle(clock);
+      expect(base.volumes.last, closeTo(0.6 * kSceneDuck, 1e-9));
+      expect(overlay.volumes.last, closeTo(0.6 * kSceneDuck, 1e-9));
 
-    await sound.dispose();
-    expect(base.disposed, isTrue);
-    expect(overlay.disposed, isTrue);
-  });
+      await sound.dispose();
+      expect(base.disposed, isTrue);
+      expect(overlay.disposed, isTrue);
+    },
+  );
 
   test('a loop that will not start is not tried again', () async {
     final out = _ThrowingOutput();
     final clock = _Clock();
-    final sound = SceneSoundService(output: () => out, timer: clock.once, ticker: clock.every);
-    sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 0.5);
+    final sound = SceneSoundService(
+      output: () => out,
+      timer: clock.once,
+      ticker: clock.every,
+    );
+    sound.update(
+      tokens: _scene(WeatherCondition.rain),
+      enabled: true,
+      volume: 0.5,
+    );
     await _settle(clock);
     expect(out.loops, 1);
     expect(sound.failed, SceneLoop.rain);
     expect(sound.playing, isNull);
-    sound.update(tokens: _scene(WeatherCondition.rain), enabled: true, volume: 0.9);
+    // More updates, a voice, a ramp's worth of time: no second try.
+    sound.update(
+      tokens: _scene(WeatherCondition.rain),
+      enabled: true,
+      volume: 0.9,
+    );
     sound.speaking = true;
     await _settle(clock);
     expect(out.loops, 1);
@@ -478,6 +663,7 @@ void main() {
   });
 }
 
+/// A player whose loop never starts.
 class _ThrowingOutput extends _FakeOutput {
   int loops = 0;
 

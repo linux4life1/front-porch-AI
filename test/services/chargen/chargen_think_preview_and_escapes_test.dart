@@ -12,9 +12,14 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 const _secret = 'secret planning the user must never see';
 
+// A description that ends in a backslash: in JSON text the value closes with
+// `\\"`, which the old "previous char is not a backslash" scan read as an
+// escaped quote, so the string never closed.
 const _description = r'She keeps her notes under C:\';
 const _personality = 'Guarded at first.\nWarm once she trusts you.';
 
+/// Streams each reply in small chunks behind a capitalised `<Think>` block,
+/// the way a hot reasoning model does.
 class _ThinkingLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -26,6 +31,7 @@ class _ThinkingLlm extends LLMService {
 
   String _answer(String p) {
     if (p.contains('rewrite these three fields')) {
+      // Literal newline inside the personality string, as models emit it.
       return '{"description": ${jsonEncode(_description)},\n'
           '"personality": "$_personality",\n'
           '"scenario": "A quiet bar after hours where {{user}} walks in."}';
@@ -45,8 +51,18 @@ void main() {
       'ending in a backslash survives the newline repair', () async {
     final previews = <String>[];
     final result = await CharacterGenService(_ThinkingLlm()).enhanceCharacter(
-      source: CharacterCard(name: 'Nina', description: 'Original description.', personality: 'Original personality.', scenario: 'Original scenario.', firstMessage: 'Original first message.'),
-      selection: const EnhanceSelection(description: true, personality: true, exampleDialogue: false),
+      source: CharacterCard(
+        name: 'Nina',
+        description: 'Original description.',
+        personality: 'Original personality.',
+        scenario: 'Original scenario.',
+        firstMessage: 'Original first message.',
+      ),
+      selection: const EnhanceSelection(
+        description: true,
+        personality: true,
+        exampleDialogue: false,
+      ),
       chatGrounding: 'User: hello Nina\nNina: well well',
       onProgress: previews.add,
     );
@@ -64,7 +80,10 @@ void main() {
   group('JsonSanitizer string escapes', () {
     test('a value ending in an escaped backslash closes its string', () {
       const raw = '{"a": "C:\\\\",\n"b": "one\ntwo"}';
-      expect(json.decode(JsonSanitizer.escapeControlCharsInStrings(raw)), {'a': r'C:\', 'b': 'one\ntwo'});
+      expect(json.decode(JsonSanitizer.escapeControlCharsInStrings(raw)), {
+        'a': r'C:\',
+        'b': 'one\ntwo',
+      });
       expect(JsonSanitizer.tryParse(raw), {'a': r'C:\', 'b': 'one\ntwo'});
     });
 

@@ -31,76 +31,128 @@ void main() {
           },
         ),
       ),
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
+      selection: const EnhanceSelection(
+        description: false,
+        personality: false,
+        exampleDialogue: false,
+        porchLife: true,
+      ),
       chatGrounding: _grounding,
     );
 
     expect(result, isNotNull);
-    expect(llm.prompts.any((p) => p.contains('Seed Porch Life identity')), isTrue);
+    expect(
+      llm.prompts.any((p) => p.contains('Seed Porch Life identity')),
+      isTrue,
+    );
     expect(result!.frontPorchExtensions?.ambitions, ['stay fed']);
-    expect(porchLifeIdentityOf(result.frontPorchExtensions).worn, ['flour-dusted apron']);
+    expect(porchLifeIdentityOf(result.frontPorchExtensions).worn, [
+      'flour-dusted apron',
+    ]);
   });
 
-  test('porchLife off does not seed and leaves extensions off the result', () async {
+  test(
+    'porchLife off does not seed and leaves extensions off the result',
+    () async {
+      final llm = _EnhancePorchLlm();
+      final gen = CharacterGenService(llm);
+      final result = await gen.enhanceCharacter(
+        source: CharacterCard(
+          name: 'Nina',
+          description: 'A baker.',
+          personality: 'Hungry and kind.',
+          firstMessage: 'I wipe flour off the apron.',
+          frontPorchExtensions: FrontPorchExtensions(
+            ambitions: const ['old goal'],
+          ),
+        ),
+        selection: const EnhanceSelection(
+          description: false,
+          personality: false,
+          exampleDialogue: true,
+        ),
+        chatGrounding: _grounding,
+      );
+
+      expect(result, isNotNull);
+      expect(
+        llm.prompts.any((p) => p.contains('Seed Porch Life identity')),
+        isFalse,
+      );
+      expect(result!.frontPorchExtensions, isNull);
+    },
+  );
+
+  for (final mute in ['{}', 'thanks']) {
+    test(
+      'mute "$mute" empties the proposal identity, not the source card',
+      () async {
+        final source = CharacterCard(
+          name: 'Nina',
+          description: 'A baker.',
+          personality: 'Hungry and kind.',
+          firstMessage: 'I wipe flour off the apron.',
+          frontPorchExtensions: FrontPorchExtensions(
+            ambitions: const ['old goal'],
+            inventory: const {
+              'worn': ['old coat'],
+            },
+          ),
+        );
+        final llm = _EnhancePorchLlm(porchReply: mute);
+        final gen = CharacterGenService(llm);
+        final result = await gen.enhanceCharacter(
+          source: source,
+          selection: const EnhanceSelection(
+            description: false,
+            personality: false,
+            exampleDialogue: false,
+            porchLife: true,
+          ),
+          chatGrounding: _grounding,
+        );
+
+        expect(result, isNotNull);
+        expect(
+          llm.prompts.any((p) => p.contains('Seed Porch Life identity')),
+          isTrue,
+        );
+        expect(
+          porchLifeIdentityOf(result!.frontPorchExtensions).isEmpty,
+          isTrue,
+        );
+        expect(source.frontPorchExtensions?.ambitions, ['old goal']);
+        expect(porchLifeIdentityOf(source.frontPorchExtensions).worn, [
+          'old coat',
+        ]);
+      },
+    );
+  }
+
+  test('an empty facts call leaves the lists to Porch Life', () async {
+    // This scripted model answers the facts prompt with prose, so the facts
+    // pass reads nothing; the Porch Life read must then ask for the lists.
     final llm = _EnhancePorchLlm();
-    final gen = CharacterGenService(llm);
-    final result = await gen.enhanceCharacter(
+    final result = await CharacterGenService(llm).enhanceCharacter(
       source: CharacterCard(
         name: 'Nina',
         description: 'A baker.',
         personality: 'Hungry and kind.',
         firstMessage: 'I wipe flour off the apron.',
-        frontPorchExtensions: FrontPorchExtensions(ambitions: const ['old goal']),
       ),
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: true),
+      selection: const EnhanceSelection(
+        description: false,
+        personality: false,
+        exampleDialogue: false,
+        porchLife: true,
+      ),
       chatGrounding: _grounding,
     );
 
     expect(result, isNotNull);
-    expect(llm.prompts.any((p) => p.contains('Seed Porch Life identity')), isFalse);
-    expect(result!.frontPorchExtensions, isNull);
-  });
-
-  for (final mute in ['{}', 'thanks']) {
-    test('mute "$mute" empties the proposal identity, not the source card', () async {
-      final source = CharacterCard(
-        name: 'Nina',
-        description: 'A baker.',
-        personality: 'Hungry and kind.',
-        firstMessage: 'I wipe flour off the apron.',
-        frontPorchExtensions: FrontPorchExtensions(
-          ambitions: const ['old goal'],
-          inventory: const {
-            'worn': ['old coat'],
-          },
-        ),
-      );
-      final llm = _EnhancePorchLlm(porchReply: mute);
-      final gen = CharacterGenService(llm);
-      final result = await gen.enhanceCharacter(
-        source: source,
-        selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
-        chatGrounding: _grounding,
-      );
-
-      expect(result, isNotNull);
-      expect(llm.prompts.any((p) => p.contains('Seed Porch Life identity')), isTrue);
-      expect(porchLifeIdentityOf(result!.frontPorchExtensions).isEmpty, isTrue);
-      expect(source.frontPorchExtensions?.ambitions, ['old goal']);
-      expect(porchLifeIdentityOf(source.frontPorchExtensions).worn, ['old coat']);
-    });
-  }
-
-  test('an empty facts call leaves the lists to Porch Life', () async {
-    final llm = _EnhancePorchLlm();
-    final result = await CharacterGenService(llm).enhanceCharacter(
-      source: CharacterCard(name: 'Nina', description: 'A baker.', personality: 'Hungry and kind.', firstMessage: 'I wipe flour off the apron.'),
-      selection: const EnhanceSelection(description: false, personality: false, exampleDialogue: false, porchLife: true),
-      chatGrounding: _grounding,
+    final porch = llm.prompts.firstWhere(
+      (p) => p.contains('Seed Porch Life identity'),
     );
-
-    expect(result, isNotNull);
-    final porch = llm.prompts.firstWhere((p) => p.contains('Seed Porch Life identity'));
     expect(porch, contains('"ambitions"'));
     expect(porch, contains('"likes"'));
   });
@@ -109,6 +161,8 @@ void main() {
 class _EnhancePorchLlm extends LLMService {
   _EnhancePorchLlm({this.porchReply});
 
+  /// When set, the Porch Life seed yields this text instead of a valid JSON
+  /// proposal — mute (`{}`) and garbage (`thanks`) both parse to isEmpty.
   final String? porchReply;
   final prompts = <String>[];
 

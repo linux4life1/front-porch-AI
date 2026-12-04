@@ -16,15 +16,38 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Authored tastes own the SIGN of bond / emotion / arousal, not only the size.
+// Intimate prefs landed after the vanilla "Rejection: −15 to −25" band, so a
+// femdom card that warms to struggle still scored lust and bond DOWN on a
+// resist. These pins are the prompt contract; the model is the remaining
+// half, but without this language the numbered band always wins.
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-String block({List<String> likes = const [], List<String> into = const [], bool agency = false}) =>
-    RealismPromptBuilder.preferencesBlock(charName: 'Nemu', likes: likes, intimateInto: into, intimateAgency: agency);
+String block({
+  List<String> likes = const [],
+  List<String> into = const [],
+  bool agency = false,
+}) => RealismPromptBuilder.preferencesBlock(
+  charName: 'Nemu',
+  likes: likes,
+  intimateInto: into,
+  intimateAgency: agency,
+);
 
-({String relationship, String emotional, String oneShot}) judges(String prefs, {bool arousal = true}) {
-  const common = (charName: 'Nemu', userName: 'Linus', dossier: 'Who Nemu is …\n\n', standing: 'Where things stand …\n\n', recent: 'Linus: I run\nNemu: …');
+({String relationship, String emotional, String oneShot}) judges(
+  String prefs, {
+  bool arousal = true,
+}) {
+  const common = (
+    charName: 'Nemu',
+    userName: 'Linus',
+    dossier: 'Who Nemu is …\n\n',
+    standing: 'Where things stand …\n\n',
+    recent: 'Linus: I run\nNemu: …',
+  );
   return (
     relationship: RealismPromptBuilder.relationshipEvalPrompt(
       charName: common.charName,
@@ -67,18 +90,29 @@ void main() {
     test('relationship judge has no invert when prefs are empty', () {
       final p = judges('');
       expect(p.relationship, isNot(contains('owns the SIGN')));
-      expect(p.relationship, isNot(contains('Vanilla rejection physics apply only')));
+      expect(
+        p.relationship,
+        isNot(contains('Vanilla rejection physics apply only')),
+      );
     });
   });
 
   group('a listed taste owns the sign', () {
-    final prefs = block(likes: const ['the feeling of someone struggling under her strength'], into: const ['breast smothering — the struggle, the control']);
+    final prefs = block(
+      likes: const ['the feeling of someone struggling under her strength'],
+      into: const ['breast smothering — the struggle, the control'],
+    );
 
     test('the block says SIGN not only size, and names the chase class', () {
       expect(prefs, contains('owns the SIGN'));
       expect(prefs, contains('flight, struggle, chase, capture'));
       expect(prefs, contains('not generic hurt'));
-      expect(prefs, contains('Vanilla rejection physics apply only when no listed taste matches'));
+      expect(
+        prefs,
+        contains(
+          'Vanilla rejection physics apply only when no listed taste matches',
+        ),
+      );
     });
 
     test('trust is not inverted as a blob', () {
@@ -114,6 +148,8 @@ void main() {
     });
 
     test('relationship judge has no arousal band to outrank', () {
+      // Bond invert lives in the preferences block, not a second copy of the
+      // lust numbers. Empty prefs must not leak lust language into bond.
       final p = judges('');
       expect(p.relationship, isNot(contains('outrank the Rejection band')));
     });
@@ -127,12 +163,18 @@ void main() {
     });
 
     test('and then yields when the refusal IS the taste', () {
-      final txt = block(into: const ['the struggle, the control'], agency: true);
+      final txt = block(
+        into: const ['the struggle, the control'],
+        agency: true,
+      );
       expect(txt, contains('fuel, not a wound'));
     });
 
     test('the fuel clause is absent when the switch is off', () {
-      final txt = block(into: const ['the struggle, the control'], agency: false);
+      final txt = block(
+        into: const ['the struggle, the control'],
+        agency: false,
+      );
       expect(txt, contains('owns the SIGN'));
       expect(txt, isNot(contains('fuel, not a wound')));
       expect(txt, isNot(contains('was refused')));

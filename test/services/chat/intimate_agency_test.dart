@@ -16,6 +16,29 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// "Acts on desires" — a character ACTS on their intimate preferences instead of
+// merely holding them.
+//
+// THE BET THAT STARTED THIS, and it was correct: intimate preferences did not
+// guide the character into "I want this" or "I don't like that". The line they
+// were given read, in full, "In intimate moments: warms to X; not interested in
+// Y — only relevant when the scene is already there." That is a scope limiter.
+// It says WHEN the facts apply and never what to do with them.
+//
+// Meanwhile the SCORING side had always been directive — weigh the exchange
+// against these, name the one that moved a score — and it reaches the
+// relationship AND emotional-state evals. So bond, trust and emotion were
+// already moving on whether a scene hit their preferences while they never
+// voiced them: silently rewarding and penalising the user over things they
+// would not say out loud.
+//
+// The feature is a LOOP, and both ends are needed or neither works:
+//   they ask  ->  the user answers  ->  being refused moves their mood
+//             ->  that mood is what they carry into the next reply
+// The judge that scores the answer is the Realism Engine, which is why this is
+// a hard dependency rather than a chip, and why the gate resolves BOTH the
+// switch and the engine at each call site.
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -25,7 +48,10 @@ import 'package:front_porch_ai/services/chat/prompt_injection/preferences_inject
 void main() {
   CharacterCard spicy() => CharacterCard(
     name: 'Alice',
-    frontPorchExtensions: FrontPorchExtensions(intimateInto: ['being held down'], intimateNotInto: ['an audience']),
+    frontPorchExtensions: FrontPorchExtensions(
+      intimateInto: ['being held down'],
+      intimateNotInto: ['an audience'],
+    ),
   );
 
   String line({required bool agency, bool nsfw = true}) => PreferencesInjection(
@@ -55,6 +81,10 @@ void main() {
     });
 
     test('the register is their own, not one generic voice', () {
+      // "A dominant character would force the issue, a soft spoken character
+      // would softly suggest." Without this the desire is expressed in whatever
+      // default voice the model reaches for, and every character asks the same
+      // way.
       expect(txt, contains('in their own register'));
       expect(txt, contains('dominant character presses'));
       expect(txt, contains('soft-spoken one suggests'));
@@ -83,6 +113,8 @@ void main() {
     });
 
     test('it keeps a proportionality guard', () {
+      // They can initiate now, which is the point. A model told to pursue with
+      // no counterweight steers every scene into the same place.
       expect(txt, contains('not the only thing they want'));
     });
   });
@@ -97,6 +129,8 @@ void main() {
     });
 
     test('the preferences themselves still reach the model', () {
+      // Off means "they do not initiate", NOT "the card is ignored". They still
+      // have tastes inside a scene they are already in.
       final txt = line(agency: false);
 
       expect(txt, contains('being held down'));
@@ -105,6 +139,8 @@ void main() {
   });
 
   test('18+ off hides the line entirely, switch or no switch', () {
+    // The adult-themes master switch still wins. A card carrying intimate
+    // preferences stays silent about them in a non-18+ install.
     final txt = line(agency: true, nsfw: false);
 
     expect(txt, isNot(contains('In intimate moments')));
@@ -113,7 +149,12 @@ void main() {
 
   group('the scorer is told the answer matters', () {
     String block({required bool agency}) =>
-        RealismPromptBuilder.preferencesBlock(charName: 'Alice', intimateInto: const ['being held down'], intimateNotInto: const ['an audience'], intimateAgency: agency);
+        RealismPromptBuilder.preferencesBlock(
+          charName: 'Alice',
+          intimateInto: const ['being held down'],
+          intimateNotInto: const ['an audience'],
+          intimateAgency: agency,
+        );
 
     test('a refusal is scored as a real moment', () {
       final b = block(agency: true);
@@ -130,10 +171,16 @@ void main() {
     });
 
     test('with the switch off the clause is absent', () {
+      // A judge told to weigh "they asked and were refused" against a character
+      // who never asks is being asked to score something that did not happen.
       final b = block(agency: false);
 
       expect(b, isNot(contains('was refused')));
-      expect(b, contains('Weigh the exchange against those'), reason: 'the rest of the preferences block is untouched by this switch');
+      expect(
+        b,
+        contains('Weigh the exchange against those'),
+        reason: 'the rest of the preferences block is untouched by this switch',
+      );
     });
   });
 }

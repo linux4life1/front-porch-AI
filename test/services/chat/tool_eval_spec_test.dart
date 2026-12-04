@@ -108,11 +108,26 @@ void main() {
 
   group('resolveOneShotMode preferTextEvals', () {
     test('Auto + remote + supported + preferText is not fused', () {
-      expect(resolveOneShotMode(mode: OneShotMode.auto, isLocal: false, toolSupport: ToolCallSupport.supported, preferTextEvals: true), isFalse);
+      expect(
+        resolveOneShotMode(
+          mode: OneShotMode.auto,
+          isLocal: false,
+          toolSupport: ToolCallSupport.supported,
+          preferTextEvals: true,
+        ),
+        isFalse,
+      );
     });
 
     test('Auto + remote + supported without preferText still fuses', () {
-      expect(resolveOneShotMode(mode: OneShotMode.auto, isLocal: false, toolSupport: ToolCallSupport.supported), isTrue);
+      expect(
+        resolveOneShotMode(
+          mode: OneShotMode.auto,
+          isLocal: false,
+          toolSupport: ToolCallSupport.supported,
+        ),
+        isTrue,
+      );
     });
   });
 
@@ -155,7 +170,11 @@ void main() {
       p.beginUserSend();
       p.noteInconclusive('id');
       p.endUserSend('id');
-      expect(p.isPausedUntilPing('id'), isFalse, reason: 'recovered send reset consecutive; one later skip is not 2');
+      expect(
+        p.isPausedUntilPing('id'),
+        isFalse,
+        reason: 'recovered send reset consecutive; one later skip is not 2',
+      );
     });
   });
 }

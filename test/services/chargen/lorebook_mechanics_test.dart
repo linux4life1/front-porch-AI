@@ -11,8 +11,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/lorebook_entry.dart' show SelectiveLogic;
 import 'package:front_porch_ai/services/chargen/lorebook_mechanics.dart';
 
-GeneratedLoreEntry _g(String category, {String content = 'world lore here', String secondary = ''}) =>
-    GeneratedLoreEntry(name: '$category entry', key: 'alpha, beta', content: content, category: category, secondary: secondary);
+GeneratedLoreEntry _g(
+  String category, {
+  String content = 'world lore here',
+  String secondary = '',
+}) =>
+    GeneratedLoreEntry(
+      name: '$category entry',
+      key: 'alpha, beta',
+      content: content,
+      category: category,
+      secondary: secondary,
+    );
 
 void main() {
   group('normalizeLoreCategory', () {
@@ -42,8 +52,10 @@ void main() {
 
     test('synonyms match whole words only (no substring collisions)', () {
       expect(normalizeLoreCategory('world overview'), 'premise');
-      expect(normalizeLoreCategory('underworld'), '', reason: 'must NOT become premise via the substring "world"');
-      expect(normalizeLoreCategory('folklore'), '', reason: 'must NOT become history via the substring "lore"');
+      expect(normalizeLoreCategory('underworld'), '',
+          reason: 'must NOT become premise via the substring "world"');
+      expect(normalizeLoreCategory('folklore'), '',
+          reason: 'must NOT become history via the substring "lore"');
     });
   });
 
@@ -56,12 +68,19 @@ void main() {
       expect(loreOrderForCategory('history'), 120);
       expect(loreOrderForCategory('item'), 120);
       expect(loreOrderForCategory('custom'), 60);
-      expect(loreOrderForCategory('premise'), greaterThan(loreOrderForCategory('faction')));
-      expect(loreOrderForCategory('faction'), greaterThan(loreOrderForCategory('location')));
-      expect(loreOrderForCategory('location'), greaterThan(loreOrderForCategory('custom')));
+      // Strict tier ordering (the whole point: core lore is never dropped first).
+      expect(loreOrderForCategory('premise'),
+          greaterThan(loreOrderForCategory('faction')));
+      expect(loreOrderForCategory('faction'),
+          greaterThan(loreOrderForCategory('location')));
+      expect(loreOrderForCategory('location'),
+          greaterThan(loreOrderForCategory('custom')));
     });
 
     test('unclassified (unknown/blank) → neutral default 100', () {
+      // Unrecognized categories are treated as normal keyword entries (the tier
+      // a flat, category-less entry always had) — not demoted below ambient
+      // flavor, not promoted.
       expect(loreOrderForCategory('nonsense'), 100);
       expect(loreOrderForCategory(''), 100);
     });
@@ -78,7 +97,11 @@ void main() {
     });
 
     test('non-premise entries are keyword-gated (not constant), tiered', () {
-      final out = assignLoreMechanics([_g('faction'), _g('location'), _g('custom')]);
+      final out = assignLoreMechanics([
+        _g('faction'),
+        _g('location'),
+        _g('custom'),
+      ]);
       expect(out.every((e) => !e.constant), isTrue);
       expect(out[0].order, 200);
       expect(out[1].order, 120);
@@ -99,21 +122,37 @@ void main() {
     });
 
     test('at most ONE always-on anchor even if the model emits 2+ premises', () {
-      final out = assignLoreMechanics([_g('premise'), _g('premise'), _g('faction')]);
-      expect(out.where((e) => e.constant), hasLength(1), reason: 'only the first premise is the always-on anchor');
+      final out = assignLoreMechanics([
+        _g('premise'),
+        _g('premise'),
+        _g('faction'),
+      ]);
+      expect(out.where((e) => e.constant), hasLength(1),
+          reason: 'only the first premise is the always-on anchor');
+      // The extra premise stays high-priority but keyword-gated (not always-on).
       expect(out[1].constant, isFalse);
       expect(out[1].order, 300);
     });
 
     test('empty-content entries from a sloppy model are dropped', () {
-      final out = assignLoreMechanics([_g('faction', content: '   '), _g('location', content: 'real content')]);
+      final out = assignLoreMechanics([
+        _g('faction', content: '   '),
+        _g('location', content: 'real content'),
+      ]);
       expect(out, hasLength(1));
       expect(out.single.order, 120);
     });
 
     test('a realistic mixed set: exactly one always-on anchor, rest gated', () {
-      final out = assignLoreMechanics([_g('premise'), _g('faction'), _g('faction'), _g('location'), _g('custom')]);
+      final out = assignLoreMechanics([
+        _g('premise'),
+        _g('faction'),
+        _g('faction'),
+        _g('location'),
+        _g('custom'),
+      ]);
       expect(out.where((e) => e.constant), hasLength(1));
+      // Highest-priority survivor is the premise anchor.
       final maxOrder = out.map((e) => e.order).reduce((a, b) => a > b ? a : b);
       expect(maxOrder, 300);
       expect(out.firstWhere((e) => e.order == 300).constant, isTrue);
@@ -121,8 +160,10 @@ void main() {
 
     test('anchor prevents recursion; other entries recurse (Stage 3)', () {
       final out = assignLoreMechanics([_g('premise'), _g('faction')]);
-      expect(out[0].preventRecursion, isTrue, reason: 'the always-on backdrop must not auto-drag in what it names');
-      expect(out[1].preventRecursion, isFalse, reason: 'other entries recurse normally to form interconnections');
+      expect(out[0].preventRecursion, isTrue,
+          reason: 'the always-on backdrop must not auto-drag in what it names');
+      expect(out[1].preventRecursion, isFalse,
+          reason: 'other entries recurse normally to form interconnections');
     });
   });
 
@@ -138,13 +179,19 @@ void main() {
     });
 
     test('ambient (custom) shares one group + fires probabilistically', () {
-      final out = assignLoreMechanics([_g('custom'), _g('custom'), _g('custom')]);
-      expect(out.every((e) => e.group == kAmbientLoreGroup), isTrue, reason: 'all ambient flavor rotates in one inclusion group');
+      final out =
+          assignLoreMechanics([_g('custom'), _g('custom'), _g('custom')]);
+      expect(out.every((e) => e.group == kAmbientLoreGroup), isTrue,
+          reason: 'all ambient flavor rotates in one inclusion group');
       expect(out.every((e) => e.probability == kAmbientLoreProbability), isTrue);
     });
 
     test('core lore is certain (100%) and ungrouped', () {
-      final out = assignLoreMechanics([_g('premise'), _g('faction'), _g('location')]);
+      final out = assignLoreMechanics([
+        _g('premise'),
+        _g('faction'),
+        _g('location'),
+      ]);
       expect(out.every((e) => e.group.isEmpty), isTrue);
       expect(out.every((e) => e.probability == 100), isTrue);
     });

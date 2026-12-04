@@ -16,6 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/needs_impact.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
+/// Test factory to reduce 13+ callback boilerplate across tests (and future extractions).
+/// Supplies realistic defaults; use overrides for targeted state (e.g. speaker, group flag, time).
+/// For values mutated by the test after construction (timeOfDay, speaker etc.),
+/// pass live getters via *Fn params so sim callbacks see updates (e.g. timeOfDayFn: () => timeOfDay).
 NeedsSimulation createTestSim({
   List<String>? notifies,
   List<String>? saves,
@@ -59,7 +63,11 @@ void main() {
       notifies = [];
       saves = [];
       groupNeeds = {};
-      sim = createTestSim(notifies: notifies, saves: saves, groupNeeds: groupNeeds);
+      sim = createTestSim(
+        notifies: notifies,
+        saves: saves,
+        groupNeeds: groupNeeds,
+      );
     });
 
     test('initializeFresh seeds defaults', () {
@@ -69,7 +77,15 @@ void main() {
     });
 
     test('initializeFreshWithDefaults seeds custom values', () {
-      sim.initializeFreshWithDefaults({'hunger': 50, 'bladder': 90, 'energy': 30, 'social': 70, 'fun': 60, 'hygiene': 40, 'comfort': 85});
+      sim.initializeFreshWithDefaults({
+        'hunger': 50,
+        'bladder': 90,
+        'energy': 30,
+        'social': 70,
+        'fun': 60,
+        'hygiene': 40,
+        'comfort': 85,
+      });
       expect(sim.vector['hunger'], 50);
       expect(sim.vector['bladder'], 90);
       expect(sim.vector['energy'], 30);
@@ -95,12 +111,23 @@ void main() {
 
     test('needs vector round-trips losslessly through the per-char store '
         '(host-collapse safety net — completes the A2 lossless proof)', () {
-      final vec = {'hunger': 12, 'bladder': 88, 'energy': 34, 'social': 71, 'fun': 5, 'hygiene': 49, 'comfort': 96};
+      // A full, distinctive vector covering every official need.
+      final vec = {
+        'hunger': 12,
+        'bladder': 88,
+        'energy': 34,
+        'social': 71,
+        'fun': 5,
+        'hygiene': 49,
+        'comfort': 96,
+      };
       sim.restoreFromSnapshot({'vector': vec});
       for (final k in NeedsSimulation.needKeys) {
         expect(sim.vector[k], vec[k], reason: 'direct restore: $k');
       }
 
+      // Mirror the load/save "dance": persist into the per-char group map,
+      // wipe the working register, then restore from the map.
       groupNeeds['host'] = Map<String, int>.from(sim.vector);
       sim.initializeFresh(); // wipe to defaults
       sim.restoreFromSnapshot({'vector': groupNeeds['host']!});
@@ -126,14 +153,20 @@ void main() {
     });
 
     test('computeNeedsDeltasWithReasons: no baseline fabricates no deltas', () {
+      // A missing pre-turn vector used to read every need as before=0,
+      // producing "delta = full current value" chips (67 hunger → delta 67).
       sim.initializeFresh();
       expect(sim.computeNeedsDeltasWithReasons(const {}), isEmpty);
-      final partial = sim.computeNeedsDeltasWithReasons({'fun': sim.vector['fun']! - 3});
+      // A partial baseline only reports the needs it actually covers.
+      final partial = sim.computeNeedsDeltasWithReasons({
+        'fun': sim.vector['fun']! - 3,
+      });
       expect(partial.keys, ['fun']);
       expect(partial['fun']['delta'], 3);
     });
 
     test('needCriticalThreshold exposed', () {
+      // Needs v2 (2026-10-06): red follows the strong band's top, 25.
       expect(NeedsSimulation.needCriticalThreshold, 25);
     });
 
@@ -142,6 +175,7 @@ void main() {
       expect(NeedsSimulation.needDefaults['energy'], 80);
     });
 
+    // Additional bodies for coverage of restore/apply/compute in group/1:1 (post del of buffer tests)
     test('apply + compute + restore roundtrip', () {
       final s = createTestSim();
       s.initializeFresh();
@@ -162,6 +196,7 @@ void main() {
     test('consume catas + step helpers', () {
       sim.initializeFresh();
       sim.consumePendingCatastrophe();
+      // Needs v2 bands [0,10,25,40,55]: 10 is the crisis band's top, step 1.
       expect(sim.getNeedStep('hunger', 10), 1);
       expect(sim.getNeedStep('hunger', 11), 2);
       expect(sim.getNeedStep('hunger', 55), 4);
@@ -184,7 +219,10 @@ void main() {
       sim.applyCatastropheIfNeeded();
       expect(sim.pendingCatastrophe, isNotNull);
       expect(sim.pendingCatastrophe, contains('control gives out')); // bladder
-      expect(sim.vector['bladder'], NeedsSimulation.needPostCatastropheFloor['bladder']); // lifted
+      expect(
+        sim.vector['bladder'],
+        NeedsSimulation.needPostCatastropheFloor['bladder'],
+      ); // lifted
     });
 
     test('social/fun at 0 do NOT fire a catastrophe (moods, not events)', () {
@@ -200,14 +238,25 @@ void main() {
       expect(sim.pendingCatastrophe, isNull);
     });
 
-    test('hygiene catastrophe is suppressed for enjoys-low-hygiene characters', () {
-      final sim2 = createTestSim(enjoysFn: () => true);
-      sim2.initializeFresh();
-      sim2.restoreFromSnapshot({
-        'vector': {'hunger': 60, 'bladder': 60, 'energy': 60, 'social': 60, 'fun': 60, 'hygiene': 0, 'comfort': 60},
-      });
-      sim2.applyCatastropheIfNeeded();
-      expect(sim2.pendingCatastrophe, isNull); // 0 hygiene = comfort for them
-    });
+    test(
+      'hygiene catastrophe is suppressed for enjoys-low-hygiene characters',
+      () {
+        final sim2 = createTestSim(enjoysFn: () => true);
+        sim2.initializeFresh();
+        sim2.restoreFromSnapshot({
+          'vector': {
+            'hunger': 60,
+            'bladder': 60,
+            'energy': 60,
+            'social': 60,
+            'fun': 60,
+            'hygiene': 0,
+            'comfort': 60,
+          },
+        });
+        sim2.applyCatastropheIfNeeded();
+        expect(sim2.pendingCatastrophe, isNull); // 0 hygiene = comfort for them
+      },
+    );
   });
 }

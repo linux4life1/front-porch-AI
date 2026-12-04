@@ -16,6 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A bond/trust judge that answers with no readable score must not look like
+// a real "no change". Live report: `[Realism:OneShot] Failed — no JSON`, and
+// the reply still read "Bond unchanged · Trust unchanged". The reply now
+// carries kFeelingsUnscoredMeta and no bond/trust keys, the phone payload
+// says feelingsUnscored, and a regen that scores clears it on its own swipe.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -25,7 +31,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show kFeelingsUnscoredMeta;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show kFeelingsUnscoredMeta;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 
@@ -33,12 +40,13 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_docs_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_docs_').path;
+        }
+        return null;
+      });
 }
 
 Future<void> _drain() async {
@@ -62,15 +70,29 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+    });
     db = AppDatabase.forTesting();
-    backend = await FakeBackendServer.start(replyPieces: ['She leans on the porch rail ', 'and smiles.']);
+    backend = await FakeBackendServer.start(
+      replyPieces: ['She leans on the porch rail ', 'and smiles.'],
+    );
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..testLlmServiceOverride = OpenRouterService(
+            apiUrl: '${backend.baseUrl}/v1',
+            modelName: 'smoke-model',
+          );
     await storage.initialized;
   });
 
@@ -86,24 +108,34 @@ void main() {
         name: 'Unscored Tester',
         description: 'Exists only inside the feelings-unscored test.',
         firstMessage: 'Welcome to the porch.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
       )..dbId = 'char-unscored',
     );
     await _drain();
   }
 
-  Map<String, dynamic> lastMeta() => chat.messages.last.activeMetadata ?? const <String, dynamic>{};
+  Map<String, dynamic> lastMeta() =>
+      chat.messages.last.activeMetadata ?? const <String, dynamic>{};
 
   Map<String, dynamic> phoneChips() {
     final facade = ChatFacade(chat, repo, null, null, null);
-    final msgs = (facade.state()['messages'] as List).cast<Map<String, dynamic>>();
+    final msgs = (facade.state()['messages'] as List)
+        .cast<Map<String, dynamic>>();
     return Map<String, dynamic>.from((msgs.last['chips'] as Map?) ?? const {});
   }
 
   void expectUnscored(String why) {
     final meta = lastMeta();
     expect(meta[kFeelingsUnscoredMeta], isTrue, reason: why);
-    expect(meta.containsKey('bond_delta'), isFalse, reason: 'a failed judge must not leave a bond score ($why)');
+    expect(
+      meta.containsKey('bond_delta'),
+      isFalse,
+      reason: 'a failed judge must not leave a bond score ($why)',
+    );
     expect(meta.containsKey('trust_delta'), isFalse, reason: why);
   }
 
@@ -114,6 +146,8 @@ void main() {
     expect(meta['trust_delta'], 1, reason: why);
   }
 
+  // '' is the live report's case: an empty answer, logged by one-shot as
+  // "Failed — no JSON". Prose is a model that ignored the format.
   const answers = {'empty': '', 'prose': _prose};
   for (final mode in [OneShotMode.on, OneShotMode.off]) {
     for (final answer in answers.entries) {
@@ -143,6 +177,7 @@ void main() {
         expect(phoneChips()['feelingsUnscored'], isNull);
         expect(phoneChips()['bondDelta'], 13);
 
+        // Swiping back shows the first swipe as it was: still not scored.
         await chat.swipeMessage(chat.messages.length - 1, -1);
         await _drain();
         expectUnscored('swipe 1 was never scored');
@@ -175,7 +210,9 @@ void main() {
 
   test('group: a failed judge on a speaker reads "not scored"', () async {
     await storage.realismSettings.setOneShotMode(OneShotMode.off);
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-unscored', name: 'The Cast'));
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-unscored', name: 'The Cast'),
+    );
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(

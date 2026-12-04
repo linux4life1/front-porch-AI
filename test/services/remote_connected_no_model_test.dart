@@ -24,6 +24,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import '../golden/support/fakes.dart';
 import '../golden/support/fakes_services.dart';
 
+/// The provider the phone's relay reads: its live remote client is real.
 class _Llm extends FakeLLMProvider {
   _Llm(this.openRouterService) : super(activeBackend: BackendType.openRouter);
 
@@ -33,6 +34,7 @@ class _Llm extends FakeLLMProvider {
 
 const _model = 'koboldcpp/Qwen3-30B-A3B-Q4_K_M';
 
+/// KoboldCpp's `/v1/models` body: one model, OpenAI list shape.
 const _modelsReply =
     '{"object":"list","data":[{"id":"$_model","object":"model",'
     '"created":1,"owned_by":"koboldcpp","permission":[],'
@@ -54,13 +56,17 @@ Future<HttpServer> _startServer() async {
   return server;
 }
 
-String _label(OpenRouterService s) => remoteBackendStatusLabel(configured: s.isConfigured, reachability: s.reachability);
+String _label(OpenRouterService s) => remoteBackendStatusLabel(
+  configured: s.isConfigured,
+  reachability: s.reachability,
+);
 
 void main() {
   late HttpServer server;
   late String apiUrl;
 
   setUp(() async {
+    // `flutter test` answers every HTTP call itself unless this is cleared.
     HttpOverrides.global = null;
     server = await _startServer();
     addTearDown(() => server.close(force: true));
@@ -76,6 +82,7 @@ void main() {
     expect(msg, contains('successful'));
     expect(svc.reachability, RemoteReachability.reachable);
     expect(_label(svc), 'Connected — pick a model');
+    // Not chat-ready until a model is picked.
     expect(svc.isReady, isFalse);
     expect(svc.isReachable, isFalse);
 
@@ -100,10 +107,11 @@ void main() {
 
   test('the phone\'s Check Connection marks the saved server connected '
       'too', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => Directory.systemTemp.createTempSync('fpai_').path,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => Directory.systemTemp.createTempSync('fpai_').path,
+        );
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     await storage.initialized;
@@ -121,9 +129,11 @@ void main() {
     await svc.testConnection();
     expect(_label(svc), 'Connected — pick a model');
 
+    // What the app's own refresh runs (LLMProvider._maybePingRemote).
     await svc.refreshReachability();
     expect(_label(svc), 'Connected — pick a model');
 
+    // Ping alone finds it too, and a dead host is not "connected".
     final fresh = OpenRouterService(apiUrl: apiUrl, apiKey: '', modelName: '');
     await fresh.refreshReachability();
     expect(_label(fresh), 'Connected — pick a model');
@@ -133,22 +143,26 @@ void main() {
     expect(_label(fresh), 'Not configured');
   });
 
-  test('the phone\'s Refresh Models marks the saved server connected', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => Directory.systemTemp.createTempSync('fpai_').path,
-    );
-    SharedPreferences.setMockInitialValues({});
-    final storage = StorageService();
-    await storage.initialized;
-    await storage.backendSettings.setRemoteApiUrl(apiUrl);
+  test(
+    'the phone\'s Refresh Models marks the saved server connected',
+    () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => Directory.systemTemp.createTempSync('fpai_').path,
+          );
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      await storage.initialized;
+      await storage.backendSettings.setRemoteApiUrl(apiUrl);
 
-    final live = OpenRouterService(apiUrl: apiUrl, apiKey: '', modelName: '');
-    final facade = BackendFacade(_Llm(live), storage, FakeModelManager());
-    final models = await facade.remoteModels();
-    expect(models.map((m) => m['id']), [_model]);
-    expect(_label(live), 'Connected — pick a model');
-  });
+      final live = OpenRouterService(apiUrl: apiUrl, apiKey: '', modelName: '');
+      final facade = BackendFacade(_Llm(live), storage, FakeModelManager());
+      final models = await facade.remoteModels();
+      expect(models.map((m) => m['id']), [_model]);
+      expect(_label(live), 'Connected — pick a model');
+    },
+  );
 
   testWidgets('the dot is not red once the server answered', (tester) async {
     final svc = OpenRouterService(apiUrl: apiUrl, apiKey: '', modelName: '');
@@ -170,7 +184,12 @@ void main() {
     await tester.pump();
 
     expect(find.text('Connected — pick a model'), findsOneWidget);
-    final dot = tester.widget<Container>(find.descendant(of: find.byType(RemoteReadyBadge), matching: find.byType(Container)));
+    final dot = tester.widget<Container>(
+      find.descendant(
+        of: find.byType(RemoteReadyBadge),
+        matching: find.byType(Container),
+      ),
+    );
     final colour = (dot.decoration! as BoxDecoration).color;
     expect(colour, isNot(AppColors.negativeAccentOf(ctx)));
     expect(colour, AppColors.porchAmberOf(ctx));

@@ -15,21 +15,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show StoryClock, backfillSlotClocks, slotClockAfter, slotClockBefore;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show StoryClock, backfillSlotClocks, slotClockAfter, slotClockBefore;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_hostile_carmen_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp
+              .createTempSync('fpai_hostile_carmen_')
+              .path;
+        }
+        return null;
+      });
 }
 
-const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
+const _needs = {
+  'hunger': 80,
+  'bladder': 80,
+  'energy': 80,
+  'social': 80,
+  'fun': 80,
+  'hygiene': 80,
+  'comfort': 80,
+};
 
 const _startIso = '2026-06-28';
 const _day1Nine = '2026-06-28T09:00:00.000Z';
@@ -43,7 +55,12 @@ final _day4 = DateTime.utc(2026, 7, 1, 0, 10);
 final _day3Floor = DateTime.utc(2026, 6, 30, 23, 40);
 final _day1Start = DateTime.utc(2026, 6, 28, 9, 0);
 
-const _frozenSnap = {'storyClock': _day1Nine, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1};
+const _frozenSnap = {
+  'storyClock': _day1Nine,
+  'storyStartDate': _startIso,
+  'timeOfDay': 'morning',
+  'dayCount': 1,
+};
 
 class _ScriptedLlm extends LLMService {
   int nextMinutes = 30;
@@ -75,7 +92,14 @@ class _ScriptedLlm extends LLMService {
 }
 
 ChatMessage _bot(String text, Map<String, dynamic> meta) {
-  return ChatMessage(text: text, sender: 'Carmen', isUser: false, metadata: Map<String, dynamic>.from(meta), swipeIndex: 0, swipes: [text]);
+  return ChatMessage(
+    text: text,
+    sender: 'Carmen',
+    isUser: false,
+    metadata: Map<String, dynamic>.from(meta),
+    swipeIndex: 0,
+    swipes: [text],
+  );
 }
 
 void main() {
@@ -89,7 +113,11 @@ void main() {
   late _ScriptedLlm llm;
 
   Future<void> drain() async {
-    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -99,15 +127,26 @@ void main() {
 
   Future<void> boot({bool passage = true}) async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': passage});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': true,
+      'passage_of_time_default': passage,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-      ..setDatabase(db!)
-      ..setCharacterRepository(repo!)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage!),
+            UserPersonaService(db!),
+            storage!,
+            WorldRepository(storage!, db!),
+          )
+          ..setDatabase(db!)
+          ..setCharacterRepository(repo!)
+          ..testLlmServiceOverride = llm;
     await storage!.initialized;
     final carmen = CharacterCard(
       name: 'Carmen',
@@ -132,7 +171,14 @@ void main() {
     await drain();
   }
 
-  Future<void> plant({required List<Map<String, Object?>> rows, String? clock, String start = _startIso, int day = 3, String tod = 'afternoon', bool passage = true}) async {
+  Future<void> plant({
+    required List<Map<String, Object?>> rows,
+    String? clock,
+    String start = _startIso,
+    int day = 3,
+    String tod = 'afternoon',
+    bool passage = true,
+  }) async {
     await chat!.flushPendingSaves();
     final sid = chat!.currentSessionId!;
     await db!.deleteMessagesForSession(sid);
@@ -178,7 +224,8 @@ void main() {
     },
   ];
 
-  ChatMessage tipBot() => chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
+  ChatMessage tipBot() =>
+      chat!.messages.lastWhere((m) => !m.isUser && m.sender != 'System');
 
   Future<void> expectNothingPersistedAs0900(String sid) async {
     final row = await db!.getSessionById(sid);
@@ -188,9 +235,17 @@ void main() {
       if (r.metadata != null && r.metadata!.isNotEmpty) {
         final decoded = jsonDecode(r.metadata!);
         if (decoded is Map) {
-          expect(decoded['story_clock_after'], isNot(_day1Nine), reason: 'open must not persist a frozen 09:00 as the slot after');
+          expect(
+            decoded['story_clock_after'],
+            isNot(_day1Nine),
+            reason: 'open must not persist a frozen 09:00 as the slot after',
+          );
           if (decoded['story_clock_after'] != null) {
-            expect(decoded['story_clock_before'], isNot(_day1Nine), reason: 'lived-in open must not persist 09:00 as the slot before');
+            expect(
+              decoded['story_clock_before'],
+              isNot(_day1Nine),
+              reason: 'lived-in open must not persist 09:00 as the slot before',
+            );
           }
         }
       }
@@ -224,9 +279,17 @@ void main() {
     final tip = tipBot();
     final before = slotClockBefore(tip.activeMetadata);
     expect(before, _day3, reason: 'regen rewinds to the tip before');
-    final elapsed = StoryClock.resolvedElapsedMinutes(minutes: llm.nextMinutes, newDay: false, continuousInstant: false);
+    final elapsed = StoryClock.resolvedElapsedMinutes(
+      minutes: llm.nextMinutes,
+      newDay: false,
+      continuousInstant: false,
+    );
     final after = before!.add(Duration(minutes: elapsed));
-    expect(slotClockAfter(tip.activeMetadata), after, reason: 'after is before + resolvedElapsedMinutes, not a hardcoded 2');
+    expect(
+      slotClockAfter(tip.activeMetadata),
+      after,
+      reason: 'after is before + resolvedElapsedMinutes, not a hardcoded 2',
+    );
     expect(chat!.timeService.clock, after);
     expect(chat!.timeService.clock.hour, isNot(9));
     expect(before, isNot(_day1Start));
@@ -252,14 +315,20 @@ void main() {
     expect(chat!.timeService.clock, isNot(_day1Start));
   });
 
-  test('v1.4 fork at pos 2 is Day 3 16:00 (tip-live; no stored after)', () async {
-    await boot();
-    await plant(rows: v14Rows(), clock: _day3Iso, day: 3);
-    await chat!.forkFromMessage(2);
-    await drain();
-    expect(chat!.timeService.clock, _day3);
-    expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
-  });
+  test(
+    'v1.4 fork at pos 2 is Day 3 16:00 (tip-live; no stored after)',
+    () async {
+      await boot();
+      await plant(rows: v14Rows(), clock: _day3Iso, day: 3);
+      // Pos 2 has a frozen Day-1 snap and no stored after/chip. Ladder:
+      // skip frozen snap, then tip-live = the session clock (Day 3 16:00).
+      // Neighbour AFTER would be 09:30 only if a later pair donated it.
+      await chat!.forkFromMessage(2);
+      await drain();
+      expect(chat!.timeService.clock, _day3);
+      expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
+    },
+  );
 
   test('HIGH-1 first regen ticks the eval once, never twice', () async {
     await boot();
@@ -269,6 +338,8 @@ void main() {
     llm.nextMinutes = 30;
     await chat!.regenerateLastMessage();
     await drain();
+    // Regen rewinds to the tip before, then post-gen applies minutes
+    // once. A double tick would be +60.
     expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 30));
     expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 30, 17, 0)));
     expect(chat!.timeService.clock, isNot(_day1Start));
@@ -316,16 +387,38 @@ void main() {
   });
 
   test('later neighbour donates BEFORE; earlier donates AFTER', () {
-    final later = _bot('later.', {'story_clock_before': _day1Nine, 'story_clock_after': _day1NineThirty});
+    final later = _bot('later.', {
+      'story_clock_before': _day1Nine,
+      'story_clock_after': _day1NineThirty,
+    });
     final earlierEmpty = _bot('greeting.', {});
-    backfillSlotClocks([earlierEmpty, later], liveClock: _day3, startDate: DateTime.utc(2026, 6, 28));
-    expect(slotClockAfter(earlierEmpty.activeMetadata), _day1Start, reason: 'later neighbour contributes its BEFORE (09:00), not AFTER 09:30');
+    backfillSlotClocks(
+      [earlierEmpty, later],
+      liveClock: _day3,
+      startDate: DateTime.utc(2026, 6, 28),
+    );
+    expect(
+      slotClockAfter(earlierEmpty.activeMetadata),
+      _day1Start,
+      reason: 'later neighbour contributes its BEFORE (09:00), not AFTER 09:30',
+    );
 
-    final earlier = _bot('earlier.', {'story_clock_before': _day1Nine, 'story_clock_after': _day1NineThirty});
+    final earlier = _bot('earlier.', {
+      'story_clock_before': _day1Nine,
+      'story_clock_after': _day1NineThirty,
+    });
     final history = _bot('history.', {});
     final tip = _bot('tip.', {});
-    backfillSlotClocks([earlier, history, tip], liveClock: _day3, startDate: DateTime.utc(2026, 6, 28));
-    expect(slotClockAfter(history.activeMetadata), DateTime.utc(2026, 6, 28, 9, 30), reason: 'earlier neighbour contributes its AFTER');
+    backfillSlotClocks(
+      [earlier, history, tip],
+      liveClock: _day3,
+      startDate: DateTime.utc(2026, 6, 28),
+    );
+    expect(
+      slotClockAfter(history.activeMetadata),
+      DateTime.utc(2026, 6, 28, 9, 30),
+      reason: 'earlier neighbour contributes its AFTER',
+    );
   });
 
   test('v1.4 fork at pos 0 and pos 1 is Day 1 09:00, not 09:30', () async {
@@ -345,6 +438,10 @@ void main() {
     expect(chat!.timeService.clock, isNot(DateTime.utc(2026, 6, 28, 9, 30)));
   });
 
+  // Fork-at-greeting (not greeting-as-tip). The planted chat is
+  // greeting-only so the greeting is the tip at open; forkFromMessage(0)
+  // is the Day-1-of-start writer (message_clock :287/:345), which must
+  // use the chat's stored startDate, never today.
   test('fork at greeting is Day 1 of the stored start, never today', () async {
     await boot();
     await plant(
@@ -361,8 +458,16 @@ void main() {
           'open live is the session stored clock (Day 3 16:00), '
           'not today and not Day 1',
     );
-    expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28), reason: 'open startDate is the session stored start, not today');
-    expect(StoryClock.dateOnly(chat!.timeService.clock), isNot(StoryClock.todayAnchor()), reason: 'session scalars must load; live must not default to today');
+    expect(
+      chat!.timeService.startDate,
+      DateTime.utc(2026, 6, 28),
+      reason: 'open startDate is the session stored start, not today',
+    );
+    expect(
+      StoryClock.dateOnly(chat!.timeService.clock),
+      isNot(StoryClock.todayAnchor()),
+      reason: 'session scalars must load; live must not default to today',
+    );
 
     await chat!.forkFromMessage(0);
     await drain();
@@ -373,7 +478,11 @@ void main() {
           'fork-at-greeting Day 1 is 2026-06-28 09:00 from the '
           'stored start, never today',
     );
-    expect(chat!.timeService.clock, isNot(StoryClock.representativeTime(StoryClock.todayAnchor(), 'morning')), reason: '_day1OfStoryStart must not use todayAnchor');
+    expect(
+      chat!.timeService.clock,
+      isNot(StoryClock.representativeTime(StoryClock.todayAnchor(), 'morning')),
+      reason: '_day1OfStoryStart must not use todayAnchor',
+    );
   });
 
   test('PoT OFF open/swipe/fork/delete do not move the live clock', () async {

@@ -25,18 +25,23 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_cast_rt_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_cast_rt_').path;
+        }
+        return null;
+      });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
 const _lite = '{"version":"2.5","realism_engine":{"tier":"lite"}}';
 
-CharacterCard _lib(String name) => CharacterCard(name: name, firstMessage: 'Hello from $name.', personality: '$name personality');
+CharacterCard _lib(String name) => CharacterCard(
+  name: name,
+  firstMessage: 'Hello from $name.',
+  personality: '$name personality',
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,21 +59,41 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     personas = UserPersonaService(db);
-    chat = ChatService(KoboldService(storage), personas, storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..setGroupChatRepository(GroupChatRepository(storage, db));
+    chat =
+        ChatService(
+            KoboldService(storage),
+            personas,
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..setGroupChatRepository(GroupChatRepository(storage, db));
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  Future<void> insertMember({required String id, required String name, String ext = _off}) async {
-    await db.insertGroupMember(GroupMembersCompanion.insert(id: id, groupId: 'grp-cast', name: name, avatarFilename: Value('$id.png'), frontPorchExtensions: Value(ext)));
+  Future<void> insertMember({
+    required String id,
+    required String name,
+    String ext = _off,
+  }) async {
+    await db.insertGroupMember(
+      GroupMembersCompanion.insert(
+        id: id,
+        groupId: 'grp-cast',
+        name: name,
+        avatarFilename: Value('$id.png'),
+        frontPorchExtensions: Value(ext),
+      ),
+    );
   }
 
   Future<void> bootGroup() async {
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-cast', name: 'Cast Porch'));
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-cast', name: 'Cast Porch'),
+    );
     await insertMember(id: 'mem-full-0', name: 'Full0');
     await insertMember(id: 'mem-soft-0', name: 'Soft0', ext: _lite);
     await chat.setActiveGroup(
@@ -77,7 +102,8 @@ void main() {
     );
   }
 
-  CharacterCard named(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard named(String name) =>
+      chat.groupCharacters.firstWhere((c) => c.name == name);
 
   List<FpchatCastMember> castOf(Uint8List zip) {
     final root = decodeFpchatBytes(zip).chatJson;
@@ -90,13 +116,24 @@ void main() {
     await bootGroup();
     expect(named('Soft0').isLite, isTrue);
     final softId = named('Soft0').stableGroupId;
-    chat.debugSeedTranscriptForFpchat([ChatMessage(text: 'hey', sender: 'User', isUser: true), ChatMessage(text: 'soft wave', sender: 'Soft0', isUser: false, characterId: softId)]);
+    chat.debugSeedTranscriptForFpchat([
+      ChatMessage(text: 'hey', sender: 'User', isUser: true),
+      ChatMessage(
+        text: 'soft wave',
+        sender: 'Soft0',
+        isUser: false,
+        characterId: softId,
+      ),
+    ]);
 
     final zip = await chat.exportToFpchat();
     expect(zip, isNotNull);
     final exported = castOf(zip!);
     expect(exported.where((e) => e.lite).map((e) => e.name), contains('Soft0'));
-    expect(exported.where((e) => !e.lite).map((e) => e.name), contains('Full0'));
+    expect(
+      exported.where((e) => !e.lite).map((e) => e.name),
+      contains('Full0'),
+    );
 
     await chat.promoteGuestToFull(named('Soft0'));
     expect(named('Soft0').isLite, isFalse);
@@ -113,7 +150,10 @@ void main() {
     final guest = _lib('Mara');
     await repo.addCharacter(host);
     await repo.addCharacter(guest);
-    await chat.startFreshChatWith(character: host, personaId: personas.persona.id);
+    await chat.startFreshChatWith(
+      character: host,
+      personaId: personas.persona.id,
+    );
     await chat.debugEnterSceneGuestSilent(guest);
     expect(chat.sceneGuestCards.map((c) => c.name), contains('Mara'));
 
@@ -132,7 +172,10 @@ void main() {
   test('legacy package without cast still imports', () async {
     final host = _lib('Zinna');
     await repo.addCharacter(host);
-    await chat.startFreshChatWith(character: host, personaId: personas.persona.id);
+    await chat.startFreshChatWith(
+      character: host,
+      personaId: personas.persona.id,
+    );
     final zip = encodeFpchatZip(
       chatJson: {
         'format': kFpchatFormatId,
@@ -157,21 +200,39 @@ void main() {
     expect(chat.messages, hasLength(2));
   });
 
+  // Smoke on #646: a library character brought into a 1:1 with `/join` read
+  // as a full "member", so the Promote chip and "Promote to group" never
+  // showed on the web (and the desktop roster had no Promote either) until a
+  // bare `/promote` turned the chat into a group. The guest's own card is
+  // full-tier; being a guest is its role in the 1:1, which the engine already
+  // honours on every guest turn. Proven to fail: drop `isSceneGuest: true`
+  // from the 1:1 cast in chat_service_accessors_living.dart.
   test('a /join\'ed library guest is a guest on both rosters', () async {
     final host = _lib('Zinna');
     final guest = _lib('Mara');
     await repo.addCharacter(host);
     await repo.addCharacter(guest);
-    await chat.startFreshChatWith(character: host, personaId: personas.persona.id);
+    await chat.startFreshChatWith(
+      character: host,
+      personaId: personas.persona.id,
+    );
     await chat.debugEnterSceneGuestSilent(guest);
     expect(guest.isLite, isFalse, reason: 'a full-tier library card');
 
+    // Desktop roster: the chip offers Promote off this flag.
     final mara = chat.cast.singleWhere((p) => p.name == 'Mara');
     expect(mara.isLite, isTrue);
     expect(mara.realismEnabled, isFalse, reason: 'guest turns carry none');
     expect(chat.cast.first.isLite, isFalse, reason: 'the host stays full');
 
-    final facade = ChatFacade(chat, repo, personas, StreamHub(const Stream<String>.empty(), () => false), null);
+    // Web roster: CastBar reads the same flag off the relay.
+    final facade = ChatFacade(
+      chat,
+      repo,
+      personas,
+      StreamHub(const Stream<String>.empty(), () => false),
+      null,
+    );
     final cast = (facade.state()['cast'] as List).cast<Map<String, dynamic>>();
     final web = cast.singleWhere((c) => c['name'] == 'Mara');
     expect(web['isLite'], isTrue);

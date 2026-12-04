@@ -1,6 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Group generation prompt is Swap, not Join: only the speaker wears a
+// costume, after the transcript. Proven red: restore the
+// `_groupCharacters.map` Join in `_assembleGenerationBlocks` and the
+// Senjumaru-turn assertions fail.
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,19 +27,24 @@ import '../../golden/support/fakes.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_swap_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_swap_').path;
+        }
+        return null;
+      });
 }
 
 const _off = '{"realism_engine":{"realism_enabled":false}}';
 
 ({String system, String user}) _wire(FakeBackendServer backend) {
-  final messages = (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
-  return (system: messages.first['content'] as String, user: messages.last['content'] as String);
+  final messages =
+      (jsonDecode(backend.lastChatBody) as Map)['messages'] as List;
+  return (
+    system: messages.first['content'] as String,
+    user: messages.last['content'] as String,
+  );
 }
 
 void main() {
@@ -48,14 +58,28 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
-    backend = await FakeBackendServer.start(replyPieces: const ['She looks toward the porch rail.']);
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+    });
+    backend = await FakeBackendServer.start(
+      replyPieces: const ['She looks toward the porch rail.'],
+    );
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = OpenRouterService(
+            apiUrl: '${backend.baseUrl}/v1',
+            modelName: 'smoke-model',
+          );
     await storage.initialized;
   });
 
@@ -66,7 +90,9 @@ void main() {
   });
 
   Future<void> bootGroup() async {
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-swap', name: 'The Cast'));
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-swap', name: 'The Cast'),
+    );
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: 'mem-zinna',
@@ -85,8 +111,12 @@ void main() {
         groupId: 'grp-swap',
         name: 'Senjumaru',
         personality: const Value('SENJUMARU_PERSONA_MARKER thousand arms'),
-        mesExample: const Value('SENJUMARU_EXAMPLE_MARKER: the loom clicks once.'),
-        scenario: const Value('SENJUMARU_SCENARIO_MARKER riverside of the World of the Living'),
+        mesExample: const Value(
+          'SENJUMARU_EXAMPLE_MARKER: the loom clicks once.',
+        ),
+        scenario: const Value(
+          'SENJUMARU_SCENARIO_MARKER riverside of the World of the Living',
+        ),
         avatarFilename: const Value('senju.png'),
         frontPorchExtensions: const Value(_off),
       ),
@@ -97,7 +127,8 @@ void main() {
     );
   }
 
-  CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard member(String name) =>
+      chat.groupCharacters.firstWhere((c) => c.name == name);
 
   test("Senjumaru's turn does not wear Zinna's costume", () async {
     await bootGroup();
@@ -123,7 +154,10 @@ void main() {
     expect(w.system, isNot(contains('SENJUMARU_EXAMPLE_MARKER')));
     expect(w.user, contains('SENJUMARU_PERSONA_MARKER'));
     expect(w.user, contains('You are Senjumaru'));
-    expect(w.user.indexOf('<START>'), lessThan(w.user.indexOf('SENJUMARU_PERSONA_MARKER')));
+    expect(
+      w.user.indexOf('<START>'),
+      lessThan(w.user.indexOf('SENJUMARU_PERSONA_MARKER')),
+    );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('riverside is not the Scenario block', () async {
@@ -156,7 +190,11 @@ void main() {
         name: 'Malumbra',
         personality: 'SOLO_PERSONA_MARKER a quiet host',
         firstMessage: 'The hall is cold.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
       )..dbId = 'char-solo-swap',
     );
     await chat.sendMessage('Hello.');
@@ -200,14 +238,18 @@ void main() {
 
   group('turn card (layout B)', () {
     Future<void> bootPorch({String groupPrompt = ''}) async {
-      await db.insertGroup(GroupsCompanion.insert(id: 'grp-porch', name: 'Porch'));
+      await db.insertGroup(
+        GroupsCompanion.insert(id: 'grp-porch', name: 'Porch'),
+      );
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
           id: 'mem-ayla',
           groupId: 'grp-porch',
           name: 'Ayla',
           personality: const Value('Ayla is warm.'),
-          mesExample: const Value('<START>\n{{user}}: Hi.\n{{char}}: AYLA_EXAMPLE_MARKER'),
+          mesExample: const Value(
+            '<START>\n{{user}}: Hi.\n{{char}}: AYLA_EXAMPLE_MARKER',
+          ),
           systemPrompt: const Value('AYLA_CARD_PROMPT_MARKER'),
           postHistoryInstructions: const Value('AYLA_POST_HISTORY_MARKER'),
           avatarFilename: const Value('ayla.png'),
@@ -221,11 +263,18 @@ void main() {
           name: 'Misty',
           personality: const Value('Misty loves stray cats.'),
           avatarFilename: const Value('misty.png'),
-          frontPorchExtensions: const Value('{"version":"2.5","realism_engine":{"tier":"lite"}}'),
+          frontPorchExtensions: const Value(
+            '{"version":"2.5","realism_engine":{"tier":"lite"}}',
+          ),
         ),
       );
       await chat.setActiveGroup(
-        GroupChat(id: 'grp-porch', name: 'Porch', scenario: 'PORCH_SCENE_MARKER a summer evening', systemPrompt: groupPrompt),
+        GroupChat(
+          id: 'grp-porch',
+          name: 'Porch',
+          scenario: 'PORCH_SCENE_MARKER a summer evening',
+          systemPrompt: groupPrompt,
+        ),
         groupRepo: GroupChatRepository(storage, db),
       );
     }
@@ -244,15 +293,19 @@ void main() {
       expect(w.system, isNot(contains('AYLA_CARD_PROMPT_MARKER')));
     }, timeout: const Timeout(Duration(minutes: 2)));
 
-    test('a visitor keeps the shared scene and is marked in the cast', () async {
-      await bootPorch();
-      chat.setNextCharacter(member('Misty'));
-      await chat.sendMessage('Misty, is that your cat?');
-      final w = _wire(backend);
-      expect(w.user, contains('PORCH_SCENE_MARKER'));
-      expect(w.user, contains('SCENE GUEST TURN. You are Misty'));
-      expect(w.system, contains('Misty (visitor)'));
-    }, timeout: const Timeout(Duration(minutes: 2)));
+    test(
+      'a visitor keeps the shared scene and is marked in the cast',
+      () async {
+        await bootPorch();
+        chat.setNextCharacter(member('Misty'));
+        await chat.sendMessage('Misty, is that your cat?');
+        final w = _wire(backend);
+        expect(w.user, contains('PORCH_SCENE_MARKER'));
+        expect(w.user, contains('SCENE GUEST TURN. You are Misty'));
+        expect(w.system, contains('Misty (visitor)'));
+      },
+      timeout: const Timeout(Duration(minutes: 2)),
+    );
 
     test('a custom group prompt replaces only the style', () async {
       await bootPorch(groupPrompt: 'CUSTOM_STYLE_MARKER');
@@ -277,6 +330,11 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 2)));
   });
 
+  // A group has no active character between turns. The post-reply pass put
+  // the pointer back only when there had been one, so whoever answered first
+  // stayed active for the rest of the visit: the chat page dressed your
+  // bubbles in their colours and font, and the phone's panels with nobody
+  // focused read whoever that was, or nobody.
   group('once a member has answered, none stays active', () {
     Future<void> drain() async {
       for (var i = 0; i < 20; i++) {
@@ -305,15 +363,22 @@ void main() {
             ChangeNotifierProvider<StorageService>.value(value: storage),
             ChangeNotifierProvider<TtsService>.value(value: FakeTtsService()),
             ChangeNotifierProvider<ChatService>.value(value: chat),
-            ChangeNotifierProvider<UserPersonaService>.value(value: FakeUserPersonaService()),
+            ChangeNotifierProvider<UserPersonaService>.value(
+              value: FakeUserPersonaService(),
+            ),
           ],
           child: MaterialApp(
             home: Scaffold(
-              body: MessageBubble(message: yours, index: chat.messages.indexOf(yours), chatService: chat),
+              body: MessageBubble(
+                message: yours,
+                index: chat.messages.indexOf(yours),
+                chatService: chat,
+              ),
             ),
           ),
         ),
       );
+      // The style your words are drawn in, as the bubble's spans resolve it.
       TextStyle? drawn;
       void walk(InlineSpan span, TextStyle? outer) {
         final style = outer?.merge(span.style) ?? span.style;
@@ -324,7 +389,14 @@ void main() {
         }
       }
 
-      walk(tester.widget<RichText>(find.textContaining('Evening, both of you.', findRichText: true)).text, null);
+      walk(
+        tester
+            .widget<RichText>(
+              find.textContaining('Evening, both of you.', findRichText: true),
+            )
+            .text,
+        null,
+      );
       expect(drawn?.color, storage.uiSettings.getUserTextColor(null));
       expect(drawn?.color, isNot(zinnaInk));
       expect(drawn?.fontFamily, isNot('Zinna Hand'));
@@ -333,8 +405,16 @@ void main() {
     test("a goal set on the phone with nobody focused is the first member's, "
         'as its header shows', () async {
       await bootGroup();
+      // A third member, so the first member, the one who answers and the
+      // next speaker are three different people.
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(id: 'mem-third', groupId: 'grp-swap', name: 'Tamsin', avatarFilename: const Value('tamsin.png'), frontPorchExtensions: const Value(_off)),
+        GroupMembersCompanion.insert(
+          id: 'mem-third',
+          groupId: 'grp-swap',
+          name: 'Tamsin',
+          avatarFilename: const Value('tamsin.png'),
+          frontPorchExtensions: const Value(_off),
+        ),
       );
       await chat.setActiveGroup(
         GroupChat(id: 'grp-swap', name: 'The Cast'),
@@ -346,8 +426,15 @@ void main() {
       expect(chat.messages.last.sender, 'Senjumaru');
       expect(chat.nextCharacter?.name, 'Tamsin');
 
-      await ChatToolsFacade(chat, storage, null).setObjective('Mend the porch rail');
-      Future<List<String>> goalsOf(String name) async => [for (final o in await chat.getActiveObjectivesFor(member(name))) o.objective];
+      await ChatToolsFacade(
+        chat,
+        storage,
+        null,
+      ).setObjective('Mend the porch rail');
+      Future<List<String>> goalsOf(String name) async => [
+        for (final o in await chat.getActiveObjectivesFor(member(name)))
+          o.objective,
+      ];
       expect(await goalsOf('Zinna'), ['Mend the porch rail']);
       expect(await goalsOf('Senjumaru'), isEmpty);
       expect(await goalsOf('Tamsin'), isEmpty);
@@ -361,7 +448,11 @@ void main() {
       expect(tools.state()['pockets'], isNotNull, reason: "Zinna's kit shows");
 
       await tools.addPocketItem(section: 'carrying', name: 'a brass key');
-      List<String>? carried() => chat.pocketsFor(chat.characterIdFor(member('Zinna')))?.carrying.map((i) => i.name).toList();
+      List<String>? carried() => chat
+          .pocketsFor(chat.characterIdFor(member('Zinna')))
+          ?.carrying
+          .map((i) => i.name)
+          .toList();
       expect(carried(), ['a brass key']);
 
       await tools.removePocketItem(section: 'carrying', index: 0);

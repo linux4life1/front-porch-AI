@@ -21,9 +21,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/mood_effects.dart';
 import 'package:front_porch_ai/services/chat/mood_physics.dart';
 
-MoodState _furious({int held = 0, String intensity = 'strong'}) => MoodState(label: 'furious', intensity: intensity, cause: 'he lied about the money', held: held);
+MoodState _furious({int held = 0, String intensity = 'strong'}) => MoodState(
+  label: 'furious',
+  intensity: intensity,
+  cause: 'he lied about the money',
+  held: held,
+);
 
-MoodJudgeResult _judge(String label, String intensity, {String? cause, MoodChange? change}) => MoodJudgeResult(label: label, intensity: intensity, cause: cause, change: change);
+MoodJudgeResult _judge(
+  String label,
+  String intensity, {
+  String? cause,
+  MoodChange? change,
+}) => MoodJudgeResult(
+  label: label,
+  intensity: intensity,
+  cause: cause,
+  change: change,
+);
 
 void main() {
   group('words and parsing', () {
@@ -51,7 +66,10 @@ void main() {
     });
 
     test('cause is one clean line, capped at twelve words, none is empty', () {
-      expect(cleanMoodCause('"He lied about the money."'), 'He lied about the money');
+      expect(
+        cleanMoodCause('"He lied about the money."'),
+        'He lied about the money',
+      );
       expect(cleanMoodCause('  none '), '');
       expect(cleanMoodCause('N/A'), '');
       expect(cleanMoodCause(null), '');
@@ -68,18 +86,21 @@ void main() {
       expect(moodHoldWord(5), 'for a while now');
     });
 
-    test('tone family follows the canonical label; unknown and neutral are null', () {
-      expect(moodToneOf('anger'), MoodTone.sour);
-      expect(moodToneOf('prickly'), MoodTone.sour);
-      expect(moodToneOf('wistful'), MoodTone.low);
-      expect(moodToneOf('Affection'), MoodTone.warm);
-      expect(moodToneOf('desire'), MoodTone.charged);
-      expect(moodToneOf('nervous'), MoodTone.anxious);
-      expect(moodToneOf('relief'), MoodTone.lifted);
-      expect(moodToneOf('neutral'), isNull);
-      expect(moodToneOf('undone'), isNull);
-      expect(moodToneOf(''), isNull);
-    });
+    test(
+      'tone family follows the canonical label; unknown and neutral are null',
+      () {
+        expect(moodToneOf('anger'), MoodTone.sour);
+        expect(moodToneOf('prickly'), MoodTone.sour);
+        expect(moodToneOf('wistful'), MoodTone.low);
+        expect(moodToneOf('Affection'), MoodTone.warm);
+        expect(moodToneOf('desire'), MoodTone.charged);
+        expect(moodToneOf('nervous'), MoodTone.anxious);
+        expect(moodToneOf('relief'), MoodTone.lifted);
+        expect(moodToneOf('neutral'), isNull);
+        expect(moodToneOf('undone'), isNull);
+        expect(moodToneOf(''), isNull);
+      },
+    );
   });
 
   group('the schedule', () {
@@ -93,21 +114,32 @@ void main() {
       expect(easedMoodRank(1, 9), 1);
     });
 
-    test('a feeling the judge keeps eases strong, moderate, mild over passes', () {
-      var mood = _furious();
-      final seen = <String>[];
-      for (var i = 0; i < 7; i++) {
-        mood = applyMoodJudge(
-          stored: mood,
-          judged: _judge('furious', 'strong', change: MoodChange.held),
-        );
-        seen.add(mood.intensity);
-      }
-      expect(seen, ['strong', 'strong', 'moderate', 'moderate', 'moderate', 'mild', 'mild']);
-      expect(mood.held, 7);
-      expect(mood.cause, 'he lied about the money');
-      expect(mood.label, 'furious');
-    });
+    test(
+      'a feeling the judge keeps eases strong, moderate, mild over passes',
+      () {
+        var mood = _furious();
+        final seen = <String>[];
+        for (var i = 0; i < 7; i++) {
+          mood = applyMoodJudge(
+            stored: mood,
+            judged: _judge('furious', 'strong', change: MoodChange.held),
+          );
+          seen.add(mood.intensity);
+        }
+        expect(seen, [
+          'strong',
+          'strong',
+          'moderate',
+          'moderate',
+          'moderate',
+          'mild',
+          'mild',
+        ]);
+        expect(mood.held, 7);
+        expect(mood.cause, 'he lied about the money');
+        expect(mood.label, 'furious');
+      },
+    );
 
     test('a judge that eases faster than the schedule is honoured', () {
       final mood = applyMoodJudge(
@@ -121,7 +153,12 @@ void main() {
     test('stoked restarts the clock and takes the fresh cause', () {
       final mood = applyMoodJudge(
         stored: _furious(held: 4, intensity: 'moderate'),
-        judged: _judge('furious', 'strong', cause: 'and now he denies it', change: MoodChange.stoked),
+        judged: _judge(
+          'furious',
+          'strong',
+          cause: 'and now he denies it',
+          change: MoodChange.stoked,
+        ),
       );
       expect(mood.intensity, 'strong');
       expect(mood.held, 0);
@@ -132,23 +169,41 @@ void main() {
     test('moved takes label, intensity and cause and resets the hold', () {
       final mood = applyMoodJudge(
         stored: _furious(held: 3),
-        judged: _judge('Relieved', 'moderate', cause: '"she apologised."', change: MoodChange.moved),
+        judged: _judge(
+          'Relieved',
+          'moderate',
+          cause: '"she apologised."',
+          change: MoodChange.moved,
+        ),
       );
-      expect(mood, const MoodState(label: 'relieved', intensity: 'moderate', cause: 'she apologised'));
+      expect(
+        mood,
+        const MoodState(
+          label: 'relieved',
+          intensity: 'moderate',
+          cause: 'she apologised',
+        ),
+      );
     });
 
-    test('a missing change answer compares families: same holds, other moves', () {
-      final held = applyMoodJudge(stored: _furious(), judged: _judge('prickly', 'strong'));
-      expect(held.held, 1);
-      expect(held.label, 'furious');
-      final moved = applyMoodJudge(
-        stored: _furious(),
-        judged: _judge('wistful', 'mild', cause: 'the letter'),
-      );
-      expect(moved.held, 0);
-      expect(moved.label, 'wistful');
-      expect(moved.cause, 'the letter');
-    });
+    test(
+      'a missing change answer compares families: same holds, other moves',
+      () {
+        final held = applyMoodJudge(
+          stored: _furious(),
+          judged: _judge('prickly', 'strong'),
+        );
+        expect(held.held, 1);
+        expect(held.label, 'furious');
+        final moved = applyMoodJudge(
+          stored: _furious(),
+          judged: _judge('wistful', 'mild', cause: 'the letter'),
+        );
+        expect(moved.held, 0);
+        expect(moved.label, 'wistful');
+        expect(moved.cause, 'the letter');
+      },
+    );
 
     test('held with a different family is a move in disguise', () {
       final mood = applyMoodJudge(
@@ -209,7 +264,10 @@ void main() {
     });
 
     test('a stamp without a mood keeps the fallback', () {
-      expect(MoodState.fromStamp({'trust': 50}, _furious(held: 4)), _furious(held: 4));
+      expect(
+        MoodState.fromStamp({'trust': 50}, _furious(held: 4)),
+        _furious(held: 4),
+      );
       expect(MoodState.fromStamp(null, _furious()), _furious());
     });
   });
@@ -231,20 +289,29 @@ void main() {
         'Mood: Furious, strong, because he lied about the money, still — it '
         'leads this reply: they act on it before anything else.',
       );
-      expect(moodPromptLine(const MoodState(label: 'flustered', intensity: 'mild')), 'Mood: Flustered, mild — it colours tone and word choice.');
+      expect(
+        moodPromptLine(const MoodState(label: 'flustered', intensity: 'mild')),
+        'Mood: Flustered, mild — it colours tone and word choice.',
+      );
       expect(moodPromptLine(MoodState.neutral), '');
       expect(moodPromptLine(const MoodState(label: 'neutral')), '');
     });
 
     test('the effects line speaks at moderate and strong, in their own way', () {
       expect(moodEffectsLine(_furious(intensity: 'mild')), '');
-      expect(moodEffectsLine(_furious(intensity: 'moderate')), startsWith('In their own way: less patience'));
+      expect(
+        moodEffectsLine(_furious(intensity: 'moderate')),
+        startsWith('In their own way: less patience'),
+      );
       expect(
         moodEffectsLine(_furious()),
         'In their own way: the grievance comes first: they may refuse, argue, '
         'withdraw or leave before anything else.',
       );
-      expect(moodEffectsLine(const MoodState(label: 'undone', intensity: 'strong')), '');
+      expect(
+        moodEffectsLine(const MoodState(label: 'undone', intensity: 'strong')),
+        '',
+      );
       for (final tone in MoodTone.values) {
         final (moderate, strong) = kMoodEffectsCopy[tone]!;
         expect(moderate, isNotEmpty);
@@ -253,8 +320,14 @@ void main() {
     });
 
     test('the display line reads label, intensity, cause and hold', () {
-      expect(moodDisplayLine(_furious(held: 5)), 'Furious (strong) · because he lied about the money · for a while now');
-      expect(moodDisplayLine(const MoodState(label: 'joy', intensity: 'mild')), 'Joy (mild)');
+      expect(
+        moodDisplayLine(_furious(held: 5)),
+        'Furious (strong) · because he lied about the money · for a while now',
+      );
+      expect(
+        moodDisplayLine(const MoodState(label: 'joy', intensity: 'mild')),
+        'Joy (mild)',
+      );
       expect(moodDisplayLine(MoodState.neutral), 'Neutral');
     });
   });

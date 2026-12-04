@@ -9,17 +9,31 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show formatWorkHoursRange, parseWorkHoursRange;
+import 'package:front_porch_ai/services/chat/chat.dart'
+    show formatWorkHoursRange, parseWorkHoursRange;
 
 final _today = DateTime(2026, 10, 13);
 
-IdentityFacts _parse(Map<String, dynamic> raw, {String age = '29', String relationship = 'old friend', bool nsfw = false}) =>
-    parseIdentityFacts(raw, nsfw: nsfw, age: age, relationship: relationship, name: 'Mira Holt', today: _today);
+IdentityFacts _parse(
+  Map<String, dynamic> raw, {
+  String age = '29',
+  String relationship = 'old friend',
+  bool nsfw = false,
+}) => parseIdentityFacts(
+  raw,
+  nsfw: nsfw,
+  age: age,
+  relationship: relationship,
+  name: 'Mira Holt',
+  today: _today,
+);
 
+/// Whole years between [birthday] and [_today], computed the long way.
 int _ageOn(String birthday) {
   final b = DateTime.parse(birthday);
   var years = _today.year - b.year;
-  if (_today.month < b.month || (_today.month == b.month && _today.day < b.day)) {
+  if (_today.month < b.month ||
+      (_today.month == b.month && _today.day < b.day)) {
     years--;
   }
   return years;
@@ -45,25 +59,57 @@ void main() {
     });
 
     test('Feb 29 becomes Feb 28; an impossible date is blank', () {
-      expect(_parse({'birthday_month': 2, 'birthday_day': 29}).birthday, '1997-02-28');
+      expect(
+        _parse({'birthday_month': 2, 'birthday_day': 29}).birthday,
+        '1997-02-28',
+      );
       expect(_parse({'birthday_month': 4, 'birthday_day': 31}).birthday, '');
       expect(_parse({'birthday_month': 13, 'birthday_day': 1}).birthday, '');
     });
 
     test('words and strings are read; Age text keeps its number', () {
-      final f = _parse({'birthday_month': 'March', 'birthday_day': '14'}, age: '29 years old');
+      final f = _parse({
+        'birthday_month': 'March',
+        'birthday_day': '14',
+      }, age: '29 years old');
       expect(f.birthday, '1997-03-14');
     });
 
     test('birth_year only when Age is blank', () {
-      expect(_parse({'birthday_month': 5, 'birthday_day': 1, 'birth_year': 1990}, age: '').birthday, '1990-05-01');
-      expect(_parse({'birthday_month': 5, 'birthday_day': 1, 'birth_year': 1990}).birthday, '1997-05-01');
-      expect(_parse({'birthday_month': 5, 'birthday_day': 1, 'birth_year': 1990}, age: 'ageless').birthday, '');
+      expect(
+        _parse({
+          'birthday_month': 5,
+          'birthday_day': 1,
+          'birth_year': 1990,
+        }, age: '').birthday,
+        '1990-05-01',
+      );
+      expect(
+        _parse({
+          'birthday_month': 5,
+          'birthday_day': 1,
+          'birth_year': 1990,
+        }).birthday,
+        '1997-05-01',
+      );
+      expect(
+        _parse({
+          'birthday_month': 5,
+          'birthday_day': 1,
+          'birth_year': 1990,
+        }, age: 'ageless').birthday,
+        '',
+      );
     });
   });
 
   group('bond and trust', () {
-    const bands = {'strangers': (0, 0), 'warm': (15, 15), 'guarded': (0, 0), 'cold': (-15, -10)};
+    const bands = {
+      'strangers': (0, 0),
+      'warm': (15, 15),
+      'guarded': (0, 0),
+      'cold': (-15, -10),
+    };
     for (final e in bands.entries) {
       test('${e.key} maps to ${e.value}', () {
         final f = _parse({'relationship_warmth': e.key});
@@ -86,7 +132,9 @@ void main() {
   });
 
   test('creator notes turn the name into {{char}}', () {
-    final f = _parse({'creator_notes': 'Mira Holt maps a coast that moves. Holt never rests.'});
+    final f = _parse({
+      'creator_notes': 'Mira Holt maps a coast that moves. Holt never rests.',
+    });
     expect(
       f.creatorNotes,
       '{{char}} maps a coast that moves. {{char}} never '
@@ -133,7 +181,13 @@ void main() {
         'Here:\n{"occupation": "the "best" ferry pilot", "birthday_month": 3, '
         '"birthday_day": 14, "likes": ["salt wind"], "relationship_warmth": '
         '"warm"';
-    final f = parseIdentityFacts(raw, nsfw: false, age: '29', relationship: 'old friend', today: _today);
+    final f = parseIdentityFacts(
+      raw,
+      nsfw: false,
+      age: '29',
+      relationship: 'old friend',
+      today: _today,
+    );
     expect(f.occupation, 'the "best" ferry pilot');
     expect(f.birthday, '1997-03-14');
     expect(f.likes, ['salt wind']);
@@ -163,7 +217,10 @@ void main() {
       name: 'Mira',
       creatorNotes: 'mine',
       systemPrompt: 'sys',
-      frontPorchExtensions: FrontPorchExtensions(chaosModeEnabled: true, likes: const ['old like']),
+      frontPorchExtensions: FrontPorchExtensions(
+        chaosModeEnabled: true,
+        likes: const ['old like'],
+      ),
     );
     applyIdentityFacts(
       card,
@@ -188,7 +245,10 @@ void main() {
   test('a read with 18+ off clears intimate lists the card still had', () {
     final card = CharacterCard(
       name: 'Mira',
-      frontPorchExtensions: FrontPorchExtensions(intimateInto: const ['slow mornings'], intimateNotInto: const ['an audience']),
+      frontPorchExtensions: FrontPorchExtensions(
+        intimateInto: const ['slow mornings'],
+        intimateNotInto: const ['an audience'],
+      ),
     );
     applyIdentityFacts(
       card,
@@ -204,6 +264,9 @@ void main() {
     expect(ext.ambitions, ['a boat']);
   });
 
+  // The live run saved "…keep the wat" and "…no one to fai" as ambitions:
+  // a sentence-long item was cut at a fixed count, mid-word, and the cut
+  // text went into the card.
   group('long list items', () {
     test('a sentence under the cap is kept whole', () {
       const item =
@@ -232,14 +295,18 @@ void main() {
             'warden of the outer light and keeper of the harbour '
             'charts office',
       });
-      expect(f.occupation, 'warden of the outer light and keeper of the harbour charts');
+      expect(
+        f.occupation,
+        'warden of the outer light and keeper of the harbour charts',
+      );
     });
   });
 
   group('boons and bogies', () {
     test('the facts tool asks for both lists', () {
       final schema = identityFactsToolSchema(nsfw: false).single;
-      final params = (schema['function'] as Map)['parameters'] as Map<String, dynamic>;
+      final params =
+          (schema['function'] as Map)['parameters'] as Map<String, dynamic>;
       expect(params['required'], containsAll(['boons', 'bogies']));
     });
 
@@ -253,19 +320,30 @@ void main() {
           {'text': 'a short fuse', 'tier': 'Skilled'},
         ],
       });
-      expect(f.traitKit.map((e) => e.tier), ['developing', 'emerging', 'developing']);
+      expect(f.traitKit.map((e) => e.tier), [
+        'developing',
+        'emerging',
+        'developing',
+      ]);
       expect(f.traitKit.last.pinned, isTrue);
     });
 
-    test('a phrase with no tier is Novice, and Master is stored as Skilled', () {
-      final f = _parse({
-        'boons': ['steady hands', 'Skilled: a lifetime at the bench'],
-        'bogies': [
-          {'text': 'already a master of hiding it', 'tier': 'Master'},
-        ],
-      });
-      expect(f.traitKit.map((e) => (e.text, e.tier)), [('steady hands', 'emerging'), ('a lifetime at the bench', 'developing'), ('already a master of hiding it', 'developing')]);
-    });
+    test(
+      'a phrase with no tier is Novice, and Master is stored as Skilled',
+      () {
+        final f = _parse({
+          'boons': ['steady hands', 'Skilled: a lifetime at the bench'],
+          'bogies': [
+            {'text': 'already a master of hiding it', 'tier': 'Master'},
+          ],
+        });
+        expect(f.traitKit.map((e) => (e.text, e.tier)), [
+          ('steady hands', 'emerging'),
+          ('a lifetime at the bench', 'developing'),
+          ('already a master of hiding it', 'developing'),
+        ]);
+      },
+    );
 
     test('a fourth bogey is dropped and a macro phrase is dropped', () {
       final f = _parse({
@@ -299,7 +377,10 @@ void main() {
       applyIdentityFacts(card, _parse(const {}));
       expect(card.frontPorchExtensions!.traitKit.single.text, 'already there');
       applyIdentityFacts(card, f);
-      expect(card.frontPorchExtensions!.traitKit.map((e) => e.text), ['steady hands', 'a short fuse']);
+      expect(card.frontPorchExtensions!.traitKit.map((e) => e.text), [
+        'steady hands',
+        'a short fuse',
+      ]);
     });
   });
 }

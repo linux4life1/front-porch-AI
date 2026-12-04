@@ -48,6 +48,8 @@ import 'package:front_porch_ai/services/chat/relationship_service.dart';
 
 void main() {
   group('Realism/Needs 1:1↔group parity (store + dance)', () {
+    // One shared per-participant store, exactly like `_groupRealism`
+    // (Map<charId, Map<key, dynamic>>).
     late Map<String, Map<String, dynamic>> store;
     late RelationshipService rel;
     late NsfwService nsfw;
@@ -55,7 +57,8 @@ void main() {
     late String currentSpeaker;
 
     Map<String, dynamic> e(String id) => store.putIfAbsent(id, () => {});
-    int gi(String id, String key, int dv) => (e(id)[key] as num?)?.toInt() ?? dv;
+    int gi(String id, String key, int dv) =>
+        (e(id)[key] as num?)?.toInt() ?? dv;
 
     setUp(() {
       store = {};
@@ -70,32 +73,47 @@ void main() {
         getShouldTrackInterCharacterRelationships: () => false,
         getCurrentSpeakerIdForRealism: () => currentSpeaker,
         getCurrentGroupMemberIds: () => store.keys.toSet(),
-        getOtherGroupMemberIds: (self) => store.keys.where((id) => id != self).toList(),
+        getOtherGroupMemberIds: (self) =>
+            store.keys.where((id) => id != self).toList(),
         getOtherGroupMemberIdToLowerName: (self) => const {},
         getRecentExchangeLowerText: () => '',
         getMessageCount: () => 0,
         getIsGroupRealismActive: () => true,
-        getGroupAffectionScore: (id, {int defaultValue = 0}) => gi(id, 'affection', defaultValue),
+        getGroupAffectionScore: (id, {int defaultValue = 0}) =>
+            gi(id, 'affection', defaultValue),
         setGroupAffectionScore: (id, v) => e(id)['affection'] = v,
-        getGroupLongTermScore: (id, {int defaultValue = 0}) => gi(id, 'longTermScore', defaultValue),
+        getGroupLongTermScore: (id, {int defaultValue = 0}) =>
+            gi(id, 'longTermScore', defaultValue),
         setGroupLongTermScore: (id, v) => e(id)['longTermScore'] = v,
-        getGroupTrustLevel: (id, {int defaultValue = 0}) => gi(id, 'trust', defaultValue),
+        getGroupTrustLevel: (id, {int defaultValue = 0}) =>
+            gi(id, 'trust', defaultValue),
         setGroupTrustLevel: (id, v) => e(id)['trust'] = v,
-        getGroupFixation: (id, {String defaultValue = ''}) => (e(id)['fixation'] as String?) ?? defaultValue,
+        getGroupFixation: (id, {String defaultValue = ''}) =>
+            (e(id)['fixation'] as String?) ?? defaultValue,
         setGroupFixation: (id, v) => e(id)['fixation'] = v,
-        getGroupFixationLifespan: (id, {int defaultValue = 0}) => gi(id, 'fixationLifespan', defaultValue),
+        getGroupFixationLifespan: (id, {int defaultValue = 0}) =>
+            gi(id, 'fixationLifespan', defaultValue),
         setGroupFixationLifespan: (id, v) => e(id)['fixationLifespan'] = v,
-        getGroupRelationshipTier: (id, {int defaultValue = 0}) => gi(id, 'relationshipTier', defaultValue),
+        getGroupRelationshipTier: (id, {int defaultValue = 0}) =>
+            gi(id, 'relationshipTier', defaultValue),
         setGroupRelationshipTier: (id, v) => e(id)['relationshipTier'] = v,
-        getGroupLongTermTier: (id, {int defaultValue = 0}) => gi(id, 'longTermTier', defaultValue),
+        getGroupLongTermTier: (id, {int defaultValue = 0}) =>
+            gi(id, 'longTermTier', defaultValue),
         setGroupLongTermTier: (id, v) => e(id)['longTermTier'] = v,
-        getGroupSpatialStance: (id, {String defaultValue = ''}) => (e(id)['spatialStance'] as String?) ?? defaultValue,
+        getGroupSpatialStance: (id, {String defaultValue = ''}) =>
+            (e(id)['spatialStance'] as String?) ?? defaultValue,
         setGroupSpatialStance: (id, v) => e(id)['spatialStance'] = v,
-        getGroupInterCharacterRelationships: (id) => (e(id)['relationships'] as Map?)?.cast<String, int>() ?? const {},
-        setGroupInterCharacterRelationships: (id, rels) => e(id)['relationships'] = Map<String, int>.from(rels),
+        getGroupInterCharacterRelationships: (id) =>
+            (e(id)['relationships'] as Map?)?.cast<String, int>() ?? const {},
+        setGroupInterCharacterRelationships: (id, rels) =>
+            e(id)['relationships'] = Map<String, int>.from(rels),
       );
 
-      nsfw = NsfwService(getGroupInt: (id, key) => gi(id, key, 0), getGroupValue: (id, key) => e(id)[key], setGroupValue: (id, key, v) => e(id)[key] = v);
+      nsfw = NsfwService(
+        getGroupInt: (id, key) => gi(id, key, 0),
+        getGroupValue: (id, key) => e(id)[key],
+        setGroupValue: (id, key, v) => e(id)[key] = v,
+      );
 
       needs = NeedsSimulation(
         onNotify: () {},
@@ -105,13 +123,15 @@ void main() {
         getObserverMode: () => false,
         getCurrentSpeakerIdForRealism: () => currentSpeaker,
         getIsGroupNonObserverMode: () => true,
-        getGroupNeeds: (id) => (e(id)['needs'] as Map?)?.cast<String, int>() ?? const {},
+        getGroupNeeds: (id) =>
+            (e(id)['needs'] as Map?)?.cast<String, int>() ?? const {},
         setGroupNeeds: (id, nn) => e(id)['needs'] = Map<String, int>.from(nn),
         getEnjoysLowHygiene: () => false,
         getNeedsSimEnabled: () => true,
       );
     });
 
+    // The dance: swap a participant's state in/out of the working registers.
     void load(String id) {
       currentSpeaker = id;
       rel.loadRelationshipScalarsForSpeaker(id);
@@ -130,26 +150,46 @@ void main() {
       e(id)['needs'] = Map<String, int>.from(needs.vector);
     }
 
+    // Seed a participant's starting state and persist it.
     void seed(String id) {
       currentSpeaker = id;
-      rel.loadScalars(affectionScore: 40, longTermScore: 20, trustLevel: 10, activeFixation: 'her steady gaze', fixationLifespan: 3, spatialStance: 'beside you');
+      rel.loadScalars(
+        affectionScore: 40,
+        longTermScore: 20,
+        trustLevel: 10,
+        activeFixation: 'her steady gaze',
+        fixationLifespan: 3,
+        spatialStance: 'beside you',
+      );
       nsfw.loadNsfwScalars(arousalLevel: 20, nsfwCooldownEnabled: false);
       needs.restoreFromSnapshot({
-        'vector': {'hunger': 60, 'bladder': 70, 'energy': 55, 'social': 50, 'fun': 45, 'hygiene': 65, 'comfort': 75},
+        'vector': {
+          'hunger': 60,
+          'bladder': 70,
+          'energy': 55,
+          'social': 50,
+          'fun': 45,
+          'hygiene': 65,
+          'comfort': 75,
+        },
       });
       save(id);
     }
 
+    // One realism turn for [id]: the SAME set of deltas every time.
     void applyTurn(String id) {
       load(id);
       rel.applyScoreDelta(8); // bond +8
       rel.applyTrustDelta(-4); // trust -4
       rel.setSpatialStance('leaning in');
       nsfw.setArousalLevel(nsfw.arousalLevel + 15);
-      needs.applySceneImpact(NeedsImpact(deltas: {'social': 12, 'fun': 8}, reason: 'good chat'));
+      needs.applySceneImpact(
+        NeedsImpact(deltas: {'social': 12, 'fun': 8}, reason: 'good chat'),
+      );
       save(id);
     }
 
+    // Read the persisted snapshot for a participant from the shared store.
     Map<String, dynamic> snap(String id) => {
       'affection': gi(id, 'affection', 0),
       'longTermScore': gi(id, 'longTermScore', 0),
@@ -160,44 +200,57 @@ void main() {
       'fixationLifespan': gi(id, 'fixationLifespan', 0),
       'spatialStance': e(id)['spatialStance'],
       'arousal': gi(id, 'arousal', 0),
+      // 2026-10-06: the save writes the refractory in story minutes now; the
+      // old turn key would read its default 0 and pin nothing.
       'refractoryMinutesRemaining': gi(id, 'refractoryMinutesRemaining', 0),
       'needs': (e(id)['needs'] as Map?)?.cast<String, int>(),
     };
 
-    test('a participant evolves IDENTICALLY solo (1:1) vs alongside others (group)', () {
-      seed('alice');
-      applyTurn('alice');
-      final solo = snap('alice');
+    test(
+      'a participant evolves IDENTICALLY solo (1:1) vs alongside others (group)',
+      () {
+        // Scenario 1:1 — alice is the only participant.
+        seed('alice');
+        applyTurn('alice');
+        final solo = snap('alice');
 
-      store = {};
-      seed('alice');
-      seed('bob');
-      applyTurn('alice'); // identical alice turn
-      load('bob');
-      rel.applyScoreDelta(120);
-      rel.applyTrustDelta(60);
-      nsfw.setArousalLevel(95);
-      needs.applySceneImpact(NeedsImpact(deltas: {'social': -30, 'fun': -25}, reason: 'argument'));
-      save('bob');
+        // Scenario group — alice + bob; alice takes the SAME turn, then bob
+        // takes a (different) turn. Bob's presence/turn must not change alice.
+        store = {};
+        seed('alice');
+        seed('bob');
+        applyTurn('alice'); // identical alice turn
+        // Bob's turn: very different deltas, exercised through the same dance.
+        load('bob');
+        rel.applyScoreDelta(120);
+        rel.applyTrustDelta(60);
+        nsfw.setArousalLevel(95);
+        needs.applySceneImpact(
+          NeedsImpact(deltas: {'social': -30, 'fun': -25}, reason: 'argument'),
+        );
+        save('bob');
 
-      final grouped = snap('alice');
+        final grouped = snap('alice');
 
-      expect(
-        grouped,
-        equals(solo),
-        reason:
-            'alice must end identical whether solo or in a group — this is '
-            'the 1:1↔group parity guarantee the unified path must preserve',
-      );
-    });
+        expect(
+          grouped,
+          equals(solo),
+          reason:
+              'alice must end identical whether solo or in a group — this is '
+              'the 1:1↔group parity guarantee the unified path must preserve',
+        );
+      },
+    );
 
     test('order independence: alice-then-bob == bob-then-alice (no bleed)', () {
+      // alice first
       seed('alice');
       seed('bob');
       applyTurn('alice');
       applyTurn('bob');
       final aliceFirst = snap('alice');
 
+      // bob first
       store = {};
       seed('alice');
       seed('bob');

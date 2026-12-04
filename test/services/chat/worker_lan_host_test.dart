@@ -29,12 +29,13 @@ const _otherPc = <String>[
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_lan_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_lan_').path;
+        }
+        return null;
+      });
 }
 
 class _Mouth extends KoboldService {
@@ -84,7 +85,12 @@ void main() {
     for (final url in _otherPc) {
       expect(backendLaneIsLocal('openRouter', url), isFalse, reason: url);
       expect(
-        workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: url),
+        workerPairAllowed(
+          mouthType: 'kobold',
+          mouthUrl: '',
+          workerType: 'openRouter',
+          workerUrl: url,
+        ),
         isTrue,
         reason: url,
       );
@@ -99,10 +105,19 @@ void main() {
   });
 
   test('the whole 127.0.0.0/8 is this machine', () {
-    for (final url in ['http://127.0.0.1:5001/v1', 'http://127.0.0.2:5001/v1', 'http://127.255.255.255:5001/v1']) {
+    for (final url in [
+      'http://127.0.0.1:5001/v1',
+      'http://127.0.0.2:5001/v1',
+      'http://127.255.255.255:5001/v1',
+    ]) {
       expect(backendLaneIsLocal('openRouter', url), isTrue, reason: url);
       expect(
-        workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: url),
+        workerPairAllowed(
+          mouthType: 'kobold',
+          mouthUrl: '',
+          workerType: 'openRouter',
+          workerUrl: url,
+        ),
         isFalse,
         reason: url,
       );
@@ -110,21 +125,73 @@ void main() {
   });
 
   test('loopback names stay on this machine beside managed Kobold', () {
-    for (final url in ['http://localhost:5001/v1', 'http://[::1]:5001/v1', 'http://0.0.0.0:5001/v1', kLmStudioApiV1, kOmlxApiV1]) {
+    for (final url in [
+      'http://localhost:5001/v1',
+      'http://[::1]:5001/v1',
+      'http://0.0.0.0:5001/v1',
+      kLmStudioApiV1,
+      kOmlxApiV1,
+    ]) {
       expect(
-        workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: url),
+        workerPairAllowed(
+          mouthType: 'kobold',
+          mouthUrl: '',
+          workerType: 'openRouter',
+          workerUrl: url,
+        ),
         isFalse,
         reason: url,
       );
     }
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'omlx', workerUrl: kOmlxApiV1), isFalse);
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'kobold', workerUrl: ''), isFalse);
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: kLmStudioApiV1, gpuSwapAvailable: true), isTrue);
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'omlx',
+        workerUrl: kOmlxApiV1,
+      ),
+      isFalse,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'kobold',
+        workerUrl: '',
+      ),
+      isFalse,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'openRouter',
+        workerUrl: kLmStudioApiV1,
+        gpuSwapAvailable: true,
+      ),
+      isTrue,
+    );
   });
 
   test('a hosts-file name and a cloud mouth stay allowed', () {
-    expect(workerPairAllowed(mouthType: 'kobold', mouthUrl: '', workerType: 'openRouter', workerUrl: 'http://evalbox:5001/v1'), isTrue);
-    expect(workerPairAllowed(mouthType: 'openRouter', mouthUrl: kOpenRouterApiV1, workerType: 'openRouter', workerUrl: 'http://192.168.1.50:5001/v1'), isTrue);
+    expect(
+      workerPairAllowed(
+        mouthType: 'kobold',
+        mouthUrl: '',
+        workerType: 'openRouter',
+        workerUrl: 'http://evalbox:5001/v1',
+      ),
+      isTrue,
+    );
+    expect(
+      workerPairAllowed(
+        mouthType: 'openRouter',
+        mouthUrl: kOpenRouterApiV1,
+        workerType: 'openRouter',
+        workerUrl: 'http://192.168.1.50:5001/v1',
+      ),
+      isTrue,
+    );
     expect(isLocalRemoteUrl('http://192.168.1.10:1234/v1'), isTrue);
     expect(isLocalRemoteUrl('http://host.local:1234/v1'), isTrue);
     expect(isLocalRemoteUrl('https://openrouter.ai/api/v1'), isFalse);
@@ -149,28 +216,40 @@ void main() {
         await storage.setWorkerRemoteModelName('qwen');
         await storage.setRemoteApiKeyFor(url, 'second-pc');
 
-        final llm = LLMProvider(mouth, OpenRouterService(), storage, _QuietBackend(storage));
+        final llm = LLMProvider(
+          mouth,
+          OpenRouterService(),
+          storage,
+          _QuietBackend(storage),
+        );
         final posts = <Uri>[];
-        llm.workerRemoteService.httpClientFactory = () => MockClient((request) async {
-          posts.add(request.url);
-          expect(request.method, 'POST');
-          return http.Response(
-            'data: ${jsonEncode({
-              'choices': [
-                {
-                  'delta': {'content': '{"ok":true}'},
-                },
-              ],
-            })}\n\n'
-            'data: [DONE]\n',
-            200,
-          );
-        });
+        llm.workerRemoteService.httpClientFactory = () =>
+            MockClient((request) async {
+              posts.add(request.url);
+              expect(request.method, 'POST');
+              return http.Response(
+                'data: ${jsonEncode({
+                  'choices': [
+                    {
+                      'delta': {'content': '{"ok":true}'},
+                    },
+                  ],
+                })}\n\n'
+                'data: [DONE]\n',
+                200,
+              );
+            });
 
-        chat = ChatService(mouth, UserPersonaService(db), storage, WorldRepository(storage, db))
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..setLLMProvider(llm);
+        chat =
+            ChatService(
+                mouth,
+                UserPersonaService(db),
+                storage,
+                WorldRepository(storage, db),
+              )
+              ..setDatabase(db)
+              ..setCharacterRepository(CharacterRepository(db, storage))
+              ..setLLMProvider(llm);
 
         expect(llm.workerRefusedDualLocal, isFalse, reason: url);
         expect(identical(llm.sideLaneService, llm.workerRemoteService), isTrue);
@@ -180,7 +259,11 @@ void main() {
         expect(mouth.streamCalls, 0, reason: url);
         expect(raw, contains('ok'), reason: url);
         expect(posts, isNotEmpty, reason: url);
-        expect(posts.every((u) => u.toString() == '$url/chat/completions'), isTrue, reason: posts.map((u) => u.toString()).join(', '));
+        expect(
+          posts.every((u) => u.toString() == '$url/chat/completions'),
+          isTrue,
+          reason: posts.map((u) => u.toString()).join(', '),
+        );
         llm.dispose();
       } finally {
         await disposeChatThenCloseDb(chat, db);

@@ -16,7 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A character's Title beside its name, end to end: a Backyard archive's
+// `name` is what chats call the character and its `displayName` (Backyard's
+// title) is kept as the title; the title lives in the card PNG and survives a
 // library reload; the web editor, list and search see it. The V2 credits that
+// share the PNG-only storage (creator, notes, version) survive an edit after a
+// reload too. Everything goes through the importer, repository and web facade
+// the app uses, on a real in-memory database and real PNG files.
 
 import 'dart:convert';
 import 'dart:io';
@@ -57,6 +63,8 @@ void main() {
       return repo.characters.singleWhere((c) => c.dbId == id);
     }
 
+    /// A v1-spec-shaped Backyard archive (invented content). [name] and
+    /// [displayName] are left out when null, as an archive may.
     List<int> byaf({String? name, String? displayName}) {
       final archive = Archive()
         ..addFile(
@@ -100,6 +108,7 @@ void main() {
       return ZipEncoder().encode(archive);
     }
 
+    /// Imports [card] the way a dropped .png is imported; returns its id.
     Future<String> importPng(CharacterCard card) async {
       final png = '${root.path}/incoming_${card.name}.png';
       await V2CardService().saveCardAsPng(card, png, null);
@@ -109,7 +118,11 @@ void main() {
 
     setUp(() async {
       root = Directory.systemTemp.createTempSync('fpai_card_title_');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('plugins.flutter.io/path_provider'), (call) async => root.path);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => root.path,
+          );
       SharedPreferences.setMockInitialValues({});
       db = AppDatabase.forTesting();
       storage = StorageService();
@@ -127,14 +140,21 @@ void main() {
 
     test('a Backyard name is the chat name, its displayName the title, and '
         'both survive a library reload', () async {
-      final result = await facade.importBytes(byaf(name: 'Juniper', displayName: 'Juniper Fixture'), 'juniper.byaf');
+      final result = await facade.importBytes(
+        byaf(name: 'Juniper', displayName: 'Juniper Fixture'),
+        'juniper.byaf',
+      );
       expect(result?['name'], 'Juniper');
       final id = result!['id'] as String;
 
       final card = await reloaded(id);
       expect(card.name, 'Juniper');
       expect(card.title, 'Juniper Fixture');
-      expect(card.replacePlaceholders(card.firstMessage, userName: 'Rowan'), '*Juniper looks up.* Hi, Rowan.');
+      // {character} became {{char}}, which a chat fills with the name.
+      expect(
+        card.replacePlaceholders(card.firstMessage, userName: 'Rowan'),
+        '*Juniper looks up.* Hi, Rowan.',
+      );
 
       final detail = await facade.detail(id);
       expect(detail?['name'], 'Juniper');
@@ -142,13 +162,20 @@ void main() {
 
       final row = (await facade.list()).singleWhere((r) => r['id'] == id);
       expect(row['title'], 'Juniper Fixture');
-      final found = await facade.list(search: 'fixture', scope: 'allCharacters');
+      // Only the title says "fixture": a title search finds the card.
+      final found = await facade.list(
+        search: 'fixture',
+        scope: 'allCharacters',
+      );
       expect([for (final r in found) r['id']], [id]);
     });
 
     test('an archive with only a displayName keeps it as the name and no '
         'title', () async {
-      final result = await facade.importBytes(byaf(displayName: 'Juniper Fixture'), 'juniper.byaf');
+      final result = await facade.importBytes(
+        byaf(displayName: 'Juniper Fixture'),
+        'juniper.byaf',
+      );
       final card = await reloaded(result!['id'] as String);
       expect(card.name, 'Juniper Fixture');
       expect(card.title, '');
@@ -158,19 +185,40 @@ void main() {
         'clears it', () async {
       final id = await importPng(CharacterCard(name: 'Misty'));
 
-      expect(await facade.update(id, {'title': '  Misty Meadows, Misguided Meteorologist  '}), isTrue);
-      expect((await reloaded(id)).title, 'Misty Meadows, Misguided Meteorologist');
+      expect(
+        await facade.update(id, {
+          'title': '  Misty Meadows, Misguided Meteorologist  ',
+        }),
+        isTrue,
+      );
+      expect(
+        (await reloaded(id)).title,
+        'Misty Meadows, Misguided Meteorologist',
+      );
       expect((await facade.detail(id))?['title'], isNotEmpty);
 
+      // An edit that does not send a title leaves it alone.
       await facade.update(id, {'description': 'Forecasts badly.'});
-      expect((await reloaded(id)).title, 'Misty Meadows, Misguided Meteorologist');
+      expect(
+        (await reloaded(id)).title,
+        'Misty Meadows, Misguided Meteorologist',
+      );
 
       await facade.update(id, {'title': ''});
       expect((await reloaded(id)).title, '');
     });
 
     test('an edit after a reload keeps the card\'s V2 credits', () async {
-      final id = await importPng(CharacterCard(name: 'Credited', creator: 'Fixture Author', creatorNotes: 'Made for the harbour scenes.', characterVersion: '1.2'));
+      final id = await importPng(
+        CharacterCard(
+          name: 'Credited',
+          creator: 'Fixture Author',
+          creatorNotes: 'Made for the harbour scenes.',
+          characterVersion: '1.2',
+        ),
+      );
+      // The reload rebuilds the card from its row and PNG; the edit then
+      // rewrites the PNG from that card.
       await reloaded(id);
       await facade.update(id, {'description': 'Edited after a restart.'});
 
@@ -182,7 +230,13 @@ void main() {
     });
 
     test('a duplicate keeps the title and the credits', () async {
-      final id = await importPng(CharacterCard(name: 'Alice', title: 'Alice Smith', creator: 'Fixture Author'));
+      final id = await importPng(
+        CharacterCard(
+          name: 'Alice',
+          title: 'Alice Smith',
+          creator: 'Fixture Author',
+        ),
+      );
       final copy = await repo.duplicateCharacter(await reloaded(id));
       final again = await reloaded(copy!.dbId!);
       expect(again.title, 'Alice Smith');
@@ -192,7 +246,8 @@ void main() {
 
   group('adoptTitle (a Backyard title or a Stoop listing name)', () {
     test('takes a name that says more than the card name', () {
-      final card = CharacterCard(name: 'Misty')..adoptTitle('  Misty Meadows, Misguided Meteorologist ');
+      final card = CharacterCard(name: 'Misty')
+        ..adoptTitle('  Misty Meadows, Misguided Meteorologist ');
       expect(card.title, 'Misty Meadows, Misguided Meteorologist');
     });
 
@@ -204,7 +259,8 @@ void main() {
     });
 
     test('never replaces a title the card already has', () {
-      final card = CharacterCard(name: 'Misty', title: 'Weather Girl')..adoptTitle('Misty Meadows');
+      final card = CharacterCard(name: 'Misty', title: 'Weather Girl')
+        ..adoptTitle('Misty Meadows');
       expect(card.title, 'Weather Girl');
     });
   });

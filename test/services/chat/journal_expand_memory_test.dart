@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Two-tier memory (living-time-features.md §8) — the wedding-vows scenario:
+// in a long chat, "remember our wedding vows?" makes the character recall
+// the VERBATIM vows (via the card's receipts) plus how it felt (the card).
+
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
@@ -33,14 +37,30 @@ void main() {
   const sid = 's1';
   const cid = 'mara';
 
+  // Deterministic keyword embedder: wedding-ish text → one axis, the rest →
+  // another, so cosine similarity is 1.0 or 0.0 exactly.
   Future<List<double>?> fakeEmbed(String text) async {
     final t = text.toLowerCase();
-    return (t.contains('vow') || t.contains('wedding')) ? [1.0, 0.0, 0.0] : [0.0, 1.0, 0.0];
+    return (t.contains('vow') || t.contains('wedding'))
+        ? [1.0, 0.0, 0.0]
+        : [0.0, 1.0, 0.0];
   }
 
-  final messages = [for (var i = 0; i < 60; i++) ChatMessage(text: 'filler line $i', sender: 'Sam', isUser: true)];
-  messages[10] = ChatMessage(text: 'I vow to choose you every morning, in storm and in calm.', sender: 'Sam', isUser: true);
-  messages[11] = ChatMessage(text: 'And I vow to be your harbor, whatever the sea brings us.', sender: 'Mara', isUser: false);
+  // A long chat whose vows live at positions 10–11, far behind the window.
+  final messages = [
+    for (var i = 0; i < 60; i++)
+      ChatMessage(text: 'filler line $i', sender: 'Sam', isUser: true),
+  ];
+  messages[10] = ChatMessage(
+    text: 'I vow to choose you every morning, in storm and in calm.',
+    sender: 'Sam',
+    isUser: true,
+  );
+  messages[11] = ChatMessage(
+    text: 'And I vow to be your harbor, whatever the sea brings us.',
+    sender: 'Mara',
+    isUser: false,
+  );
 
   JournalInjection injection() => JournalInjection(
     store: store,
@@ -85,7 +105,9 @@ void main() {
       lastWords: 'Sam: you remember when we had our wedding vows here?',
       messageCount: messages.length,
     );
+    // The feeling (the card) is present…
     expect(result.text, contains('never felt so sure'));
+    // …and so are the EXACT words, attributed.
     expect(result.text, contains('exact words'));
     expect(result.text, contains('choose you every morning'));
     expect(result.text, contains('be your harbor'));
@@ -96,7 +118,13 @@ void main() {
 
   test('an unrelated query injects the card but never the verbatim', () async {
     await plantWeddingCard();
-    final result = await injection().buildJournalBlock(characterId: cid, characterName: 'Mara', userName: 'Sam', queryText: 'Sam: what should we cook tonight?', messageCount: messages.length);
+    final result = await injection().buildJournalBlock(
+      characterId: cid,
+      characterName: 'Mara',
+      userName: 'Sam',
+      queryText: 'Sam: what should we cook tonight?',
+      messageCount: messages.length,
+    );
     expect(result.text, contains('never felt so sure'));
     expect(result.text, isNot(contains('choose you every morning')));
     expect(result.expandedPositions, isEmpty);
@@ -140,12 +168,39 @@ void main() {
 
   test('RAG dedupe drops spans the journal already expanded', () {
     const mems = [
-      RetrievedMemory(content: 'the vows passage', sessionId: sid, positionStart: 9, positionEnd: 12, score: 0.9),
-      RetrievedMemory(content: 'an unrelated passage', sessionId: sid, positionStart: 30, positionEnd: 33, score: 0.8),
-      RetrievedMemory(content: 'cross-session source (different position space)', sessionId: 'other-session', positionStart: 10, positionEnd: 11, score: 0.7),
+      RetrievedMemory(
+        content: 'the vows passage',
+        sessionId: sid,
+        positionStart: 9,
+        positionEnd: 12,
+        score: 0.9,
+      ),
+      RetrievedMemory(
+        content: 'an unrelated passage',
+        sessionId: sid,
+        positionStart: 30,
+        positionEnd: 33,
+        score: 0.8,
+      ),
+      RetrievedMemory(
+        content: 'cross-session source (different position space)',
+        sessionId: 'other-session',
+        positionStart: 10,
+        positionEnd: 11,
+        score: 0.7,
+      ),
     ];
-    final kept = RetrievedMemory.excludingPositions(mems, {10, 11}, currentSessionId: sid);
-    expect(kept.map((m) => m.content), ['an unrelated passage', 'cross-session source (different position space)']);
-    expect(RetrievedMemory.excludingPositions(mems, {}, currentSessionId: sid), hasLength(3));
+    final kept = RetrievedMemory.excludingPositions(mems, {
+      10,
+      11,
+    }, currentSessionId: sid);
+    expect(kept.map((m) => m.content), [
+      'an unrelated passage',
+      'cross-session source (different position space)',
+    ]);
+    expect(
+      RetrievedMemory.excludingPositions(mems, {}, currentSessionId: sid),
+      hasLength(3),
+    );
   });
 }

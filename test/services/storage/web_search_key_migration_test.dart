@@ -18,18 +18,21 @@ String get _key => isPreRelease ? 'beta_search_api_key' : 'search_api_key';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a prefs value is the durable copy and is not deleted on load', () async {
-    SharedPreferences.setMockInitialValues({_key: '  tavily-legacy  '});
-    FlutterSecureStorage.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final settings = WebSearchSettings()..initializeBase(prefs, () {});
+  test(
+    'a prefs value is the durable copy and is not deleted on load',
+    () async {
+      SharedPreferences.setMockInitialValues({_key: '  tavily-legacy  '});
+      FlutterSecureStorage.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final settings = WebSearchSettings()..initializeBase(prefs, () {});
 
-    await settings.load();
+      await settings.load();
 
-    expect(settings.searchApiKey, 'tavily-legacy');
-    expect(settings.hasApiKey, isTrue);
-    expect(prefs.getString(_key), 'tavily-legacy');
-  });
+      expect(settings.searchApiKey, 'tavily-legacy');
+      expect(settings.hasApiKey, isTrue);
+      expect(prefs.getString(_key), 'tavily-legacy');
+    },
+  );
 
   test('prefs wins when both stores have a value', () async {
     SharedPreferences.setMockInitialValues({_key: 'from-prefs'});

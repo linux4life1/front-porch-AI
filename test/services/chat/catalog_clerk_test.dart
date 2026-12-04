@@ -33,7 +33,10 @@ class _SeqLlm extends LLMService {
   final paramsSeen = <GenerationParams>[];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
     generateWithToolsCalls++;
     paramsSeen.add(params);
     if (generateWithToolsCalls > script.length) {
@@ -59,7 +62,10 @@ class _AlwaysWikiLlm extends LLMService {
   final queries = <String>[];
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
+  Future<LlmToolResponse?> generateWithTools(
+    GenerationParams params,
+    List<Map<String, dynamic>> tools,
+  ) async {
     generateWithToolsCalls++;
     final q = 'query-$generateWithToolsCalls';
     queries.add(q);
@@ -118,7 +124,8 @@ WikiSearchService _wiki(List<Uri> fetched) {
   );
 }
 
-CatalogBuildResult _wikiCatalog() => buildToolCatalog(inProcess: [inProcessWikiSearchTool()]);
+CatalogBuildResult _wikiCatalog() =>
+    buildToolCatalog(inProcess: [inProcessWikiSearchTool()]);
 
 WebSearchService _deadSearch() => WebSearchService(getApiKey: () => '');
 
@@ -170,7 +177,13 @@ void main() {
     final llm = _SeqLlm([const LlmToolResponse(calls: [], text: 'Hey there.')]);
     final round = await runCatalogRound(
       llm: llm,
-      params: const GenerationParams(prompt: 'Ash: hi\nHinamori:', maxLength: 32000, temperature: 1.2, reasoningEnabled: true, reasoningMaxTokens: 8000),
+      params: const GenerationParams(
+        prompt: 'Ash: hi\nHinamori:',
+        maxLength: 32000,
+        temperature: 1.2,
+        reasoningEnabled: true,
+        reasoningMaxTokens: 8000,
+      ),
       catalog: _wikiCatalog(),
       search: _deadSearch(),
       wiki: _wiki(fetched),
@@ -183,37 +196,49 @@ void main() {
     expect(llm.paramsSeen.single.chatMessages, isNotNull);
   });
 
-  test('one tool call dispatches, clerk checks, then mouth has no voice', () async {
-    final fetched = <Uri>[];
-    final llm = _SeqLlm([
-      const LlmToolResponse(
-        calls: [
-          LlmToolCall(name: kWikiSearchToolName, arguments: {'query': 'Aizen shikai'}),
-        ],
-        text: '',
-      ),
-      const LlmToolResponse(calls: [], text: 'Clerk must not be the bubble.'),
-    ]);
-    final round = await runCatalogRound(
-      llm: llm,
-      params: const GenerationParams(prompt: 'Ash: rain\nHinamori:'),
-      catalog: _wikiCatalog(),
-      search: _deadSearch(),
-      wiki: _wiki(fetched),
-    );
-    expect(round.dispatchRounds, 1);
-    expect(llm.generateWithToolsCalls, 2);
-    expect(round.injection, contains('Aizen shikai'));
-    _expectEvalLane(llm.paramsSeen[0]);
-    _expectEvalLane(llm.paramsSeen[1]);
-    expect(fetched.any((u) => u.queryParameters['action'] == 'parse'), isTrue, reason: 'search hit must auto-open wiki_page');
-    expect(round.injection!.toLowerCase(), isNot(contains('untrusted')));
-    expect(round.injection, contains("this chat's wiki"));
-    expect(llm.paramsSeen[1].chatMessages, isNotNull);
-    final roles = [for (final m in llm.paramsSeen[1].chatMessages!) m['role']];
-    expect(roles, containsAllInOrder(['user', 'assistant', 'tool']));
-    expect(llm.paramsSeen[1].reasoningEnabled, isFalse);
-  });
+  test(
+    'one tool call dispatches, clerk checks, then mouth has no voice',
+    () async {
+      final fetched = <Uri>[];
+      final llm = _SeqLlm([
+        const LlmToolResponse(
+          calls: [
+            LlmToolCall(
+              name: kWikiSearchToolName,
+              arguments: {'query': 'Aizen shikai'},
+            ),
+          ],
+          text: '',
+        ),
+        const LlmToolResponse(calls: [], text: 'Clerk must not be the bubble.'),
+      ]);
+      final round = await runCatalogRound(
+        llm: llm,
+        params: const GenerationParams(prompt: 'Ash: rain\nHinamori:'),
+        catalog: _wikiCatalog(),
+        search: _deadSearch(),
+        wiki: _wiki(fetched),
+      );
+      expect(round.dispatchRounds, 1);
+      expect(llm.generateWithToolsCalls, 2);
+      expect(round.injection, contains('Aizen shikai'));
+      _expectEvalLane(llm.paramsSeen[0]);
+      _expectEvalLane(llm.paramsSeen[1]);
+      expect(
+        fetched.any((u) => u.queryParameters['action'] == 'parse'),
+        isTrue,
+        reason: 'search hit must auto-open wiki_page',
+      );
+      expect(round.injection!.toLowerCase(), isNot(contains('untrusted')));
+      expect(round.injection, contains("this chat's wiki"));
+      expect(llm.paramsSeen[1].chatMessages, isNotNull);
+      final roles = [
+        for (final m in llm.paramsSeen[1].chatMessages!) m['role'],
+      ];
+      expect(roles, containsAllInOrder(['user', 'assistant', 'tool']));
+      expect(llm.paramsSeen[1].reasoningEnabled, isFalse);
+    },
+  );
 
   test('two wiki calls collate then stop when she is done', () async {
     final fetched = <Uri>[];
@@ -226,7 +251,10 @@ void main() {
       ),
       const LlmToolResponse(
         calls: [
-          LlmToolCall(name: kWikiSearchToolName, arguments: {'query': 'Hinamori'}),
+          LlmToolCall(
+            name: kWikiSearchToolName,
+            arguments: {'query': 'Hinamori'},
+          ),
         ],
         text: '',
       ),
@@ -279,7 +307,10 @@ void main() {
     );
     expect(round.dispatchRounds, 1);
     expect(llm.generateWithToolsCalls, 2);
-    expect(fetched.where((u) => u.queryParameters['list'] == 'search').length, 1);
+    expect(
+      fetched.where((u) => u.queryParameters['list'] == 'search').length,
+      1,
+    );
   });
 
   test('always-ringing model stops at three dispatches', () async {
@@ -299,7 +330,9 @@ void main() {
     expect(round.injection, contains('query-1'));
     expect(round.injection, contains('query-2'));
     expect(round.injection, contains('query-3'));
-    final searches = fetched.where((u) => u.queryParameters['list'] == 'search').length;
+    final searches = fetched
+        .where((u) => u.queryParameters['list'] == 'search')
+        .length;
     expect(searches, 3);
   });
 }

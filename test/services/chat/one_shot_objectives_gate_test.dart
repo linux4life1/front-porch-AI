@@ -26,8 +26,15 @@ import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
+/// A RealismEvals wired over real relationship/nsfw/time services, with the LLM
+/// answer canned and every created objective recorded.
 class _Rig {
-  _Rig({required this.reply, required bool objectivesOn, List<Objective> active = const [], int? sideQuestCap}) {
+  _Rig({
+    required this.reply,
+    required bool objectivesOn,
+    List<Objective> active = const [],
+    int? sideQuestCap,
+  }) {
     rel = RelationshipService(
       onNotify: () {},
       onSaveChat: () async {},
@@ -61,8 +68,17 @@ class _Rig {
       getGroupInterCharacterRelationships: (_) => const <String, int>{},
       setGroupInterCharacterRelationships: (_, _) {},
     );
-    nsfw = NsfwService(getGroupInt: (_, _) => 0, getGroupValue: (_, _) => null, setGroupValue: (_, _, _) {});
-    time = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (k, v) {}, onPatchLastMessageRealismState: (tod, dc, iso) {});
+    nsfw = NsfwService(
+      getGroupInt: (_, _) => 0,
+      getGroupValue: (_, _) => null,
+      setGroupValue: (_, _, _) {},
+    );
+    time = TimeService(
+      onNotify: () {},
+      onSaveChat: () async {},
+      onSetPendingRealismMetadata: (k, v) {},
+      onPatchLastMessageRealismState: (tod, dc, iso) {},
+    );
 
     evals = RealismEvals(
       fireLLMEval: (p, {onChunk}) async => reply,
@@ -96,14 +112,24 @@ class _Rig {
       nsfwService: nsfw,
       timeService: time,
       getExpressionEnabled: () => false,
-      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(name: card.name, personality: card.personality, description: card.description),
+      getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(
+        name: card.name,
+        personality: card.personality,
+        description: card.description,
+      ),
       getObjectivesEnabled: () => objectivesOn,
       getPrimaryObjective: () => active.where((o) => o.isPrimary).firstOrNull,
       getActiveObjectives: () => active,
       getSideQuestCap: sideQuestCap == null ? null : () => sideQuestCap,
-      setObjective: (t, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) async {
-        created.add(t);
-      },
+      setObjective:
+          (
+            t, {
+            isPrimary = false,
+            autoGenerateTasks = false,
+            servedAmbition,
+          }) async {
+            created.add(t);
+          },
     );
   }
 
@@ -114,16 +140,25 @@ class _Rig {
   late final TimeService time;
   late final RealismEvals evals;
 
+  /// Every objective the eval asked the god to create.
   final List<String> created = [];
   String emotion = '';
   String intensity = '';
   Map<String, dynamic> _pending = {};
 
   final _char = CharacterCard(name: 'Aerin', personality: 'warm');
-  final _messages = <ChatMessage>[ChatMessage(text: 'want to help me find the key?', isUser: true, sender: 'User'), ChatMessage(text: 'maybe.', isUser: false, sender: 'Aerin')];
+  final _messages = <ChatMessage>[
+    ChatMessage(
+      text: 'want to help me find the key?',
+      isUser: true,
+      sender: 'User',
+    ),
+    ChatMessage(text: 'maybe.', isUser: false, sender: 'Aerin'),
+  ];
 }
 
 void main() {
+  // The fused reply proposes a goal; everything else is inert.
   const reply =
       '{"relationship_delta":0,"trust_delta":0,"emotion":"calm",'
       '"emotion_intensity":"mild","arousal_delta":0,"fixation_topic":"",'
@@ -166,14 +201,32 @@ void main() {
     });
   });
 
+  // 2026-10-16, objectives that keep up: the character keeps proposing the
+  // goal it already has in new words, and each one used to land as another
+  // quest. Both transports share one decision, so both must refuse it.
   group('a proposed goal the character already has is not filed again', () {
-    Objective open(String text, {bool primary = true}) =>
-        Objective(id: text, characterId: 'aerin', objective: text, tasks: '[]', active: true, isPrimary: primary, checkFrequency: 3, injectionDepth: 4, createdAt: DateTime(2026));
+    Objective open(String text, {bool primary = true}) => Objective(
+      id: text,
+      characterId: 'aerin',
+      objective: text,
+      tasks: '[]',
+      active: true,
+      isPrimary: primary,
+      checkFrequency: 3,
+      injectionDepth: 4,
+      createdAt: DateTime(2026),
+    );
 
     test('a rewording of an open goal is refused on both paths', () async {
       for (final oneShot in [true, false]) {
-        final rig = _Rig(reply: reply, objectivesOn: true, active: [open('Find the key that went missing')]);
-        oneShot ? await rig.evals.evaluateOneShotCall() : await rig.evals.evaluateNarrativeCall();
+        final rig = _Rig(
+          reply: reply,
+          objectivesOn: true,
+          active: [open('Find the key that went missing')],
+        );
+        oneShot
+            ? await rig.evals.evaluateOneShotCall()
+            : await rig.evals.evaluateNarrativeCall();
         expect(
           rig.created,
           isEmpty,
@@ -186,14 +239,33 @@ void main() {
 
     test('at the side-quest cap nothing new is filed or evicted', () async {
       for (final oneShot in [true, false]) {
-        final rig = _Rig(reply: reply, objectivesOn: true, sideQuestCap: 1, active: [open('Win the harvest fair'), open('Mend the porch steps', primary: false)]);
-        oneShot ? await rig.evals.evaluateOneShotCall() : await rig.evals.evaluateNarrativeCall();
-        expect(rig.created, isEmpty, reason: oneShot ? 'one-shot' : 'four-call');
+        final rig = _Rig(
+          reply: reply,
+          objectivesOn: true,
+          sideQuestCap: 1,
+          active: [
+            open('Win the harvest fair'),
+            open('Mend the porch steps', primary: false),
+          ],
+        );
+        oneShot
+            ? await rig.evals.evaluateOneShotCall()
+            : await rig.evals.evaluateNarrativeCall();
+        expect(
+          rig.created,
+          isEmpty,
+          reason: oneShot ? 'one-shot' : 'four-call',
+        );
       }
     });
 
     test('a new want still lands in a side slot below the cap', () async {
-      final rig = _Rig(reply: reply, objectivesOn: true, sideQuestCap: 2, active: [open('Win the harvest fair')]);
+      final rig = _Rig(
+        reply: reply,
+        objectivesOn: true,
+        sideQuestCap: 2,
+        active: [open('Win the harvest fair')],
+      );
       await rig.evals.evaluateOneShotCall();
       expect(rig.created, ['find the missing key']);
     });

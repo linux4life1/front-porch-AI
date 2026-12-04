@@ -12,7 +12,12 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 
-LorebookEntry _entry(String name, {bool constant = false}) => LorebookEntry(name: name, keys: [name.toLowerCase()], content: 'About $name.', constant: constant);
+LorebookEntry _entry(String name, {bool constant = false}) => LorebookEntry(
+  name: name,
+  keys: [name.toLowerCase()],
+  content: 'About $name.',
+  constant: constant,
+);
 
 void main() {
   test('a stamped entry is the generator\'s until its text changes', () {
@@ -32,7 +37,9 @@ void main() {
     final book = Lorebook(entries: [_entry('Tavern'), _entry('Harbour')]);
     stampLoreFingerprints(book);
 
-    final fromDb = Lorebook.fromJson(jsonDecode(jsonEncode(book.toJson())) as Map<String, dynamic>);
+    final fromDb = Lorebook.fromJson(
+      jsonDecode(jsonEncode(book.toJson())) as Map<String, dynamic>,
+    );
     expect(fromDb.entries.any(isHandEdited), isFalse);
 
     final card = CharacterCard(name: 'Mira', lorebook: book);
@@ -42,15 +49,39 @@ void main() {
   });
 
   test('a merge keeps hand-edited entries in place and the book settings', () {
-    final current = Lorebook(entries: [_entry('Premise', constant: true), _entry('Tavern'), _entry('Harbour')], scanDepth: 7, tokenBudget: 900, recursiveScanning: false, extensions: {'note': 'kept'});
+    final current = Lorebook(
+      entries: [
+        _entry('Premise', constant: true),
+        _entry('Tavern'),
+        _entry('Harbour'),
+      ],
+      scanDepth: 7,
+      tokenBudget: 900,
+      recursiveScanning: false,
+      extensions: {'note': 'kept'},
+    );
     stampLoreFingerprints(current);
     current.entries[1].content = 'My tavern.';
 
-    final generated = Lorebook(entries: [_entry('New premise', constant: true), _entry('Lighthouse'), _entry('Market')]);
+    final generated = Lorebook(
+      entries: [
+        _entry('New premise', constant: true),
+        _entry('Lighthouse'),
+        _entry('Market'),
+      ],
+    );
     stampLoreFingerprints(generated);
 
-    final merged = mergeRewrittenLorebook(current: current, generated: generated);
-    expect(merged.entries.map((e) => e.name), ['New premise', 'Tavern', 'Lighthouse', 'Market']);
+    final merged = mergeRewrittenLorebook(
+      current: current,
+      generated: generated,
+    );
+    expect(merged.entries.map((e) => e.name), [
+      'New premise',
+      'Tavern',
+      'Lighthouse',
+      'Market',
+    ]);
     expect(merged.entries[1].content, 'My tavern.');
     expect(isHandEdited(merged.entries[1]), isTrue);
     expect(merged.entries.where(isHandEdited), hasLength(1));
@@ -62,13 +93,24 @@ void main() {
 
   test('a kept entry wins over a new one of its name, and over a second '
       'always-on premise', () {
-    final current = Lorebook(entries: [_entry('Premise', constant: true), _entry('Tavern')]);
+    final current = Lorebook(
+      entries: [_entry('Premise', constant: true), _entry('Tavern')],
+    );
     stampLoreFingerprints(current);
     current.entries[0].content = 'My world.';
     current.entries[1].content = 'My tavern.';
 
-    final generated = Lorebook(entries: [_entry('Another premise', constant: true), _entry('tavern'), _entry('Docks')]);
-    final merged = mergeRewrittenLorebook(current: current, generated: generated);
+    final generated = Lorebook(
+      entries: [
+        _entry('Another premise', constant: true),
+        _entry('tavern'),
+        _entry('Docks'),
+      ],
+    );
+    final merged = mergeRewrittenLorebook(
+      current: current,
+      generated: generated,
+    );
     expect(merged.entries.map((e) => e.name), ['Premise', 'Tavern', 'Docks']);
     expect(merged.entries.where((e) => e.constant), hasLength(1));
   });

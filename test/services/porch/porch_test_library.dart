@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Support for the .porch tests (not a test file): a whole library in its own
+// data folder, with a real database, repository and chat.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -30,6 +33,8 @@ import 'package:front_porch_ai/services/porch/porch.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
+/// Answers reply calls with one plain line and evals with nothing; the line
+/// only has to exist so a chat has a real turn to carry.
 class _ReplyLlm extends LLMService {
   @override
   Stream<String> generateStream(GenerationParams params) async* {
@@ -43,37 +48,60 @@ class _ReplyLlm extends LLMService {
   String get backendName => 'ReplyLlm';
 }
 
+/// Call once from `main()` before the tests.
 void setUpPorchTestPlatform() {
   TestWidgetsFlutterBinding.ensureInitialized();
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    return Directory.systemTemp.createTempSync('fpai_porch_pp_').path;
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        return Directory.systemTemp.createTempSync('fpai_porch_pp_').path;
+      });
+}
+
+/// Call from `setUp`.
+void resetPorchTestPrefs() {
+  HttpOverrides.global = null;
+  SharedPreferences.setMockInitialValues({
+    'update_auto_check': false,
+    'realism_default': false,
   });
 }
 
-void resetPorchTestPrefs() {
-  HttpOverrides.global = null;
-  SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
-}
-
+/// A small picture with real variation (a solid fill reads as a placeholder
+/// portrait to the gallery code).
 Uint8List porchTestPicture(int seed) {
   final image = img.Image(width: 48, height: 72);
   for (var y = 0; y < image.height; y++) {
     for (var x = 0; x < image.width; x++) {
-      image.setPixelRgb(x, y, (x * 5 + seed * 40) % 256, (y * 3) % 256, seed * 60);
+      image.setPixelRgb(
+        x,
+        y,
+        (x * 5 + seed * 40) % 256,
+        (y * 3) % 256,
+        seed * 60,
+      );
     }
   }
   return Uint8List.fromList(img.encodePng(image));
 }
 
+/// One library: its own data folder, database, repository and chat.
 class PorchTestLibrary {
-  PorchTestLibrary(this.root) : storage = StorageService.sandbox(root), db = AppDatabase.forTesting() {
+  PorchTestLibrary(this.root)
+    : storage = StorageService.sandbox(root),
+      db = AppDatabase.forTesting() {
     repo = CharacterRepository(db, storage);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..testLlmServiceOverride = _ReplyLlm();
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..testLlmServiceOverride = _ReplyLlm();
   }
 
   final String root;
@@ -82,11 +110,15 @@ class PorchTestLibrary {
   late final CharacterRepository repo;
   late final ChatService chat;
 
-  PorchExporter get exporter => PorchExporter(repo: repo, chat: chat, storage: storage);
+  PorchExporter get exporter =>
+      PorchExporter(repo: repo, chat: chat, storage: storage);
   PorchImporter get importer => PorchImporter(repo: repo, chat: chat);
 
-  CharacterCard named(String name) => repo.characters.firstWhere((c) => c.name == name);
+  CharacterCard named(String name) =>
+      repo.characters.firstWhere((c) => c.name == name);
 
+  /// A card with a real portrait and a one-entry lorebook, saved the way the
+  /// library keeps cards: a V2 PNG in the characters folder.
   Future<CharacterCard> seed(String name, int n) async {
     final portrait = File('$root/portrait_$n.png')
       ..createSync(recursive: true)

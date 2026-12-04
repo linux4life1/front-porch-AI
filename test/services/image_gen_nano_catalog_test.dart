@@ -19,7 +19,9 @@ import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 void main() {
   test('Nano image catalog snapshot matches Sep 2026 Nano listing', () async {
     final storage = _FakeStorage('/does/not/matter');
-    await storage.backendSettings.setRemoteApiUrl('https://nano-gpt.com/api/v1');
+    await storage.backendSettings.setRemoteApiUrl(
+      'https://nano-gpt.com/api/v1',
+    );
     await storage.backendSettings.setRemoteApiKey('key-123');
     final models = await ImageGenService(storage).fetchImageModels();
     final ids = models.map((m) => m.id).toList();
@@ -27,9 +29,19 @@ void main() {
     expect(ids, hasLength(237));
     expect(ids.toSet(), hasLength(237));
 
-    const subscription = {'step-image-edit-2', 'z-image-turbo', 'qwen-image', 'hidream', 'chroma'};
-    expect(models.where((m) => !m.isPaid).map((m) => m.id).toSet(), subscription);
+    const subscription = {
+      'step-image-edit-2',
+      'z-image-turbo',
+      'qwen-image',
+      'hidream',
+      'chroma',
+    };
+    expect(
+      models.where((m) => !m.isPaid).map((m) => m.id).toSet(),
+      subscription,
+    );
 
+    // Still on the Nano image page / image-models list.
     expect(ids, containsAll(subscription));
     expect(ids, contains('qwen-image-2.1/text-to-image'));
     expect(ids, contains('qwen-image-3'));
@@ -40,14 +52,27 @@ void main() {
     expect(ids, contains('ideogram/v4/fast'));
     expect(ids, contains('midjourney/text-to-image'));
 
-    for (final gone in ['flux-1-pro', 'flux-1-dev', 'flux-1-schnell', 'ideogram-v3-default', 'ideogram-v3-turbo', 'mjv6', 'esrgan-4x']) {
+    // Retired May-2026 ids — gone from Nano's image catalog.
+    for (final gone in [
+      'flux-1-pro',
+      'flux-1-dev',
+      'flux-1-schnell',
+      'ideogram-v3-default',
+      'ideogram-v3-turbo',
+      'mjv6',
+      'esrgan-4x',
+    ]) {
       expect(ids, isNot(contains(gone)), reason: gone);
     }
   });
 }
 
 class _FakeStorage extends ChangeNotifier implements StorageService {
-  _FakeStorage(String rootPathValue) : rootPath = rootPathValue, charactersDir = Directory(p.join(rootPathValue, 'KoboldManager', 'Characters'));
+  _FakeStorage(String rootPathValue)
+    : rootPath = rootPathValue,
+      charactersDir = Directory(
+        p.join(rootPathValue, 'KoboldManager', 'Characters'),
+      );
 
   @override
   final String? rootPath;

@@ -17,12 +17,13 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_contcancel_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_contcancel_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -85,14 +86,24 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = llm;
     llm.cancel = () => chat.cancelRealismEval();
     await storage.initialized;
   });
@@ -100,7 +111,11 @@ void main() {
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   Future<void> drainTurn() async {
-    for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat.isGenerating || chat.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 50; i++) {
@@ -108,35 +123,50 @@ void main() {
     }
   }
 
-  test('cancel regen then Continue does not stamp cancelled realism_state', () async {
-    final card = CharacterCard(
-      name: 'Nia',
-      description: 'Exists only inside the continue-after-cancel test.',
-      firstMessage: 'The screen door bangs shut behind you.',
-      frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false, chaosModeEnabled: false),
-    )..dbId = 'char-contcancel-1';
-    await chat.setActiveCharacter(card);
+  test(
+    'cancel regen then Continue does not stamp cancelled realism_state',
+    () async {
+      final card = CharacterCard(
+        name: 'Nia',
+        description: 'Exists only inside the continue-after-cancel test.',
+        firstMessage: 'The screen door bangs shut behind you.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'char-contcancel-1';
+      await chat.setActiveCharacter(card);
 
-    await chat.sendMessage('I missed you.');
-    await drainTurn();
+      await chat.sendMessage('I missed you.');
+      await drainTurn();
 
-    final accepted = Map<String, dynamic>.from(chat.messages.last.activeMetadata ?? const {});
-    final acceptedText = chat.messages.last.text;
-    final acceptedBond = chat.relationshipService.affectionScore;
+      final accepted = Map<String, dynamic>.from(
+        chat.messages.last.activeMetadata ?? const {},
+      );
+      final acceptedText = chat.messages.last.text;
+      final acceptedBond = chat.relationshipService.affectionScore;
 
-    llm.cancelNextEval = true;
-    await chat.regenerateLastMessage();
-    await drainTurn();
+      llm.cancelNextEval = true;
+      await chat.regenerateLastMessage();
+      await drainTurn();
 
-    expect(chat.messages.last.text, acceptedText);
-    expect(chat.relationshipService.affectionScore, acceptedBond);
+      expect(chat.messages.last.text, acceptedText);
+      expect(chat.relationshipService.affectionScore, acceptedBond);
 
-    await chat.continueGeneration();
-    await drainTurn();
+      await chat.continueGeneration();
+      await drainTurn();
 
-    final after = chat.messages.last.activeMetadata ?? const {};
-    expect(after['realism_state'], accepted['realism_state'], reason: 'Continue must not inherit a cancelled regen\'s pending snapshot');
-    expect(after['needs_deltas'], accepted['needs_deltas']);
-    expect(chat.relationshipService.affectionScore, acceptedBond);
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      final after = chat.messages.last.activeMetadata ?? const {};
+      expect(
+        after['realism_state'],
+        accepted['realism_state'],
+        reason:
+            'Continue must not inherit a cancelled regen\'s pending snapshot',
+      );
+      expect(after['needs_deltas'], accepted['needs_deltas']);
+      expect(chat.relationshipService.affectionScore, acceptedBond);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

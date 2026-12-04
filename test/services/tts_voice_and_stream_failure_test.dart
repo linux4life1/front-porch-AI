@@ -30,8 +30,15 @@ import 'package:front_porch_ai/services/services.dart';
 import '../golden/support/fakes_storage.dart';
 
 void _mockAudioChannels() {
-  for (final name in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(name), (MethodCall call) async => null);
+  for (final name in [
+    'xyz.luan/audioplayers',
+    'xyz.luan/audioplayers.global',
+  ]) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          MethodChannel(name),
+          (MethodCall call) async => null,
+        );
   }
 }
 
@@ -65,6 +72,7 @@ void main() {
     test('Piper with nothing installed lists no voices at all', () async {
       final tts = makeTts(_VoiceProbeStorage(engine: 'piper'));
 
+      // First read is the stale-cache branch (it also kicks off a refresh).
       expect(
         tts.activeVoices,
         isEmpty,
@@ -95,7 +103,13 @@ void main() {
 
       await http.runWithClient(
         () => tts
-            .speakStreaming(Stream.fromIterable(['The first spoken sentence arrives.', 'The second spoken sentence follows it.', 'The third spoken sentence closes the reply.']))
+            .speakStreaming(
+              Stream.fromIterable([
+                'The first spoken sentence arrives.',
+                'The second spoken sentence follows it.',
+                'The third spoken sentence closes the reply.',
+              ]),
+            )
             .timeout(
               const Duration(seconds: 10),
               onTimeout: () => fail(
@@ -106,7 +120,10 @@ void main() {
             ),
         () => MockClient((request) async {
           requests++;
-          return http.Response('{"detail": {"status": "too_many_requests"}}', 429);
+          return http.Response(
+            '{"detail": {"status": "too_many_requests"}}',
+            429,
+          );
         }),
       );
 

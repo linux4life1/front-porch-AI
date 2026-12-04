@@ -36,12 +36,16 @@ import 'package:front_porch_ai/services/embedding_service.dart';
 import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
+// ── Planted fact + live beat (deliberately disjoint vocab) ──────────────
+
 const kFact = 'the spare key lives under the third flowerpot';
 const kFactUser = 'You: $kFact';
-const kFactLine = 'Nia: I still think about the spare key under the third flowerpot';
+const kFactLine =
+    'Nia: I still think about the spare key under the third flowerpot';
 const kFactWindow = '$kFactUser\n$kFactLine';
 
-const kJournalGist = 'I still think about the spare key under the third flowerpot';
+const kJournalGist =
+    'I still think about the spare key under the third flowerpot';
 const kEmotion = 'wistful';
 const kFixation = 'the spare key';
 const kLastUser = 'Evening. Mind if I sit?';
@@ -57,20 +61,26 @@ const kPorchFeeling = 'I felt safe on the porch tonight';
 const kSession = 'sess-remember';
 const kChar = 'nia-remember';
 
+/// Visible-context boundary. Fact window ends at 1; regurgitate-of-last-3
+/// window ends at 8; a too-young last-3 near-dup ends at 28.
 const kInContextStart = 30;
 
 const kTranscriptLen = 50;
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_remember_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_remember_').path;
+        }
+        return null;
+      });
 }
 
+/// Tokens that actually carry meaning for this suite. Short words and
+/// speaker labels are dropped so "You:" / "Nia:" / "the" cannot glue an
+/// unrelated last-3 query onto the aged fact.
 const _stop = {
   'the',
   'and',
@@ -101,8 +111,16 @@ const _stop = {
   'if',
 };
 
-List<String> _tokens(String text) => text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').split(RegExp(r'\s+')).where((t) => t.length >= 3 && !_stop.contains(t)).toList();
+List<String> _tokens(String text) => text
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+    .split(RegExp(r'\s+'))
+    .where((t) => t.length >= 3 && !_stop.contains(t))
+    .toList();
 
+/// Closed-vocab bag-of-words. Each token in [corpus] is its own axis, so
+/// cosine similarity is lexical overlap — not a keyword switch, not a
+/// constant hit.
 class _ContentSpace {
   final List<String> vocab;
 
@@ -163,6 +181,9 @@ class _ContentEmbedder extends EmbeddingService {
   }
 }
 
+/// Real retrieve() path. isOperational is forced so the suite is not
+/// coupled to prefs-key prefixing / sidecar setup. retrieve itself is
+/// NOT stubbed — a stub that always returns the plant is fake-green.
 class _LiveMemory extends MemoryService {
   _LiveMemory(super.embedding, super.storage, super.db);
 
@@ -170,21 +191,45 @@ class _LiveMemory extends MemoryService {
   bool get isOperational => true;
 }
 
-ChatMessage _msg(String sender, String text, {bool isUser = false}) => ChatMessage(text: text, sender: sender, isUser: isUser);
+ChatMessage _msg(String sender, String text, {bool isUser = false}) =>
+    ChatMessage(text: text, sender: sender, isUser: isUser);
 
-RetrievedMemory _mem(String content, {required int pos, int? end, String sessionId = kSession, double score = 0.9}) =>
-    RetrievedMemory(content: content, characterId: kChar, sessionId: sessionId, positionStart: pos, positionEnd: end ?? pos, score: score);
+RetrievedMemory _mem(
+  String content, {
+  required int pos,
+  int? end,
+  String sessionId = kSession,
+  double score = 0.9,
+}) => RetrievedMemory(
+  content: content,
+  characterId: kChar,
+  sessionId: sessionId,
+  positionStart: pos,
+  positionEnd: end ?? pos,
+  score: score,
+);
 
 Uint8List _vecBytes(List<double> v) {
   final floats = Float32List.fromList(v);
   return Uint8List.view(floats.buffer);
 }
 
+/// 50-message transcript: fact at 0–1, filler, last-3 live lines that
+/// never name the fact. Visible budget starts at [kInContextStart].
 List<ChatMessage> plantedHistory() {
-  final msgs = <ChatMessage>[_msg('You', kFact, isUser: true), _msg('Nia', kJournalGist)];
+  final msgs = <ChatMessage>[
+    _msg('You', kFact, isUser: true),
+    _msg('Nia', kJournalGist),
+  ];
   for (var i = 2; i < kTranscriptLen - 3; i++) {
     final user = i.isOdd;
-    msgs.add(_msg(user ? 'You' : 'Nia', user ? 'Porch boards creak on beat $i' : 'Tea steeps on beat $i', isUser: user));
+    msgs.add(
+      _msg(
+        user ? 'You' : 'Nia',
+        user ? 'Porch boards creak on beat $i' : 'Tea steeps on beat $i',
+        isUser: user,
+      ),
+    );
   }
   msgs.add(_msg('Nia', kLiveNia));
   msgs.add(_msg('You', kLiveYou, isUser: true));
@@ -193,53 +238,84 @@ List<ChatMessage> plantedHistory() {
   return msgs;
 }
 
-String lastThreeDump(List<ChatMessage> msgs) => msgs.sublist(msgs.length - 3).map((m) => '${m.sender}: ${m.promptText}').join('\n');
+String lastThreeDump(List<ChatMessage> msgs) => msgs
+    .sublist(msgs.length - 3)
+    .map((m) => '${m.sender}: ${m.promptText}')
+    .join('\n');
 
-String cuedQuery() => composeRagQuery(emotion: kEmotion, fixation: kFixation, hotJournalLine: kJournalGist, lastWords: 'You: $kLastUser');
+String cuedQuery() => composeRagQuery(
+  emotion: kEmotion,
+  fixation: kFixation,
+  hotJournalLine: kJournalGist,
+  lastWords: 'You: $kLastUser',
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   _setupPathProviderMock();
 
-  group('history construction (fact off-screen, next line does not restate)', () {
-    final history = plantedHistory();
+  group(
+    'history construction (fact off-screen, next line does not restate)',
+    () {
+      final history = plantedHistory();
 
-    test('fact has left the visible budget AND the age gate', () {
-      const factEnd = 1;
-      expect(factEnd < kInContextStart, isTrue, reason: 'fact window must sit before the visible-context boundary');
-      expect(
-        MemoryService.isWindowEligible(candidateSessionId: kSession, currentSessionId: kSession, positionEnd: factEnd, inContextStart: kInContextStart),
-        isTrue,
-        reason:
-            'fact must also clear kRagMinAgeMessages '
-            '(${MemoryService.kRagMinAgeMessages}) — just-trimmed near-dups '
-            'are regurgitate, not memory',
-      );
-      expect(MemoryService.kRagMinAgeMessages, 20, reason: 'lock names the age floor; do not silently retune it here');
-    });
+      test('fact has left the visible budget AND the age gate', () {
+        const factEnd = 1;
+        expect(
+          factEnd < kInContextStart,
+          isTrue,
+          reason: 'fact window must sit before the visible-context boundary',
+        );
+        expect(
+          MemoryService.isWindowEligible(
+            candidateSessionId: kSession,
+            currentSessionId: kSession,
+            positionEnd: factEnd,
+            inContextStart: kInContextStart,
+          ),
+          isTrue,
+          reason:
+              'fact must also clear kRagMinAgeMessages '
+              '(${MemoryService.kRagMinAgeMessages}) — just-trimmed near-dups '
+              'are regurgitate, not memory',
+        );
+        expect(
+          MemoryService.kRagMinAgeMessages,
+          20,
+          reason: 'lock names the age floor; do not silently retune it here',
+        );
+      });
 
-    test('next user turn never restates the fact', () {
-      expect(history.last.text, kLastUser);
-      expect(history.last.isUser, isTrue);
-      expect(history.last.text.toLowerCase(), isNot(contains('flowerpot')));
-      expect(history.last.text.toLowerCase(), isNot(contains('spare key')));
-      expect(lastWordsFromMessages(history), isNot(contains('flowerpot')));
-      expect(lastWordsFromMessages(history), isNot(contains('spare key')));
-    });
-  });
+      test('next user turn never restates the fact', () {
+        expect(history.last.text, kLastUser);
+        expect(history.last.isUser, isTrue);
+        expect(history.last.text.toLowerCase(), isNot(contains('flowerpot')));
+        expect(history.last.text.toLowerCase(), isNot(contains('spare key')));
+        expect(lastWordsFromMessages(history), isNot(contains('flowerpot')));
+        expect(lastWordsFromMessages(history), isNot(contains('spare key')));
+      });
+    },
+  );
 
   group('cued query is not last-3 live lines', () {
     final history = plantedHistory();
 
-    test('composeRagQuery is emotion + fixation + hot journal + last words', () {
-      final q = cuedQuery();
-      expect(q, contains('feeling $kEmotion'));
-      expect(q, contains('on the mind: $kFixation'));
-      expect(q, contains('remembered: $kJournalGist'));
-      expect(q, contains(kLastUser));
-      expect(q, isNot(equals(lastThreeDump(history))), reason: 'last-3 transcript dump is the regurgitate query');
-      expect(q, isNot(equals('You: $kLastUser')));
-    });
+    test(
+      'composeRagQuery is emotion + fixation + hot journal + last words',
+      () {
+        final q = cuedQuery();
+        expect(q, contains('feeling $kEmotion'));
+        expect(q, contains('on the mind: $kFixation'));
+        expect(q, contains('remembered: $kJournalGist'));
+        expect(q, contains(kLastUser));
+        expect(
+          q,
+          isNot(equals(lastThreeDump(history))),
+          reason: 'last-3 transcript dump is the regurgitate query',
+        );
+        expect(q, isNot(equals('You: $kLastUser')));
+      },
+    );
 
     test('lastWordsFromMessages is the latest line, not a last-3 dump', () {
       final words = lastWordsFromMessages(history);
@@ -250,22 +326,34 @@ void main() {
     });
 
     test('topHotJournalLine supplies the hot journal cue, ignores cold', () {
-      JournalMemoryData card({required String content, required double heat}) => JournalMemoryData(
-        id: content,
-        sessionId: kSession,
-        characterId: kChar,
-        content: content,
-        category: 'moment',
-        heat: heat,
-        accessCount: 0,
-        pinned: false,
-        dimensions: 0,
-        createdAt: DateTime(2026),
-        lastAccessedAt: DateTime(2026),
-        updatedAt: DateTime(2026),
+      JournalMemoryData card({required String content, required double heat}) =>
+          JournalMemoryData(
+            id: content,
+            sessionId: kSession,
+            characterId: kChar,
+            content: content,
+            category: 'moment',
+            heat: heat,
+            accessCount: 0,
+            pinned: false,
+            dimensions: 0,
+            createdAt: DateTime(2026),
+            lastAccessedAt: DateTime(2026),
+            updatedAt: DateTime(2026),
+          );
+      expect(
+        JournalPhysics.topHotJournalLine([
+          card(content: kPorchFeeling, heat: 0.1),
+          card(content: kJournalGist, heat: 0.9),
+        ], kEmotion),
+        kJournalGist,
       );
-      expect(JournalPhysics.topHotJournalLine([card(content: kPorchFeeling, heat: 0.1), card(content: kJournalGist, heat: 0.9)], kEmotion), kJournalGist);
-      expect(JournalPhysics.topHotJournalLine([card(content: kJournalGist, heat: 0.1)], kEmotion), isNull);
+      expect(
+        JournalPhysics.topHotJournalLine([
+          card(content: kJournalGist, heat: 0.1),
+        ], kEmotion),
+        isNull,
+      );
     });
   });
 
@@ -275,7 +363,10 @@ void main() {
     late _LiveMemory memory;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'rag_enabled': true});
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'rag_enabled': true,
+      });
       db = AppDatabase.forTesting();
       storage = StorageService();
       await storage.initialized;
@@ -286,7 +377,11 @@ void main() {
       await db.close();
     });
 
-    Future<void> plantWindow({required int start, required int end, required String content}) {
+    Future<void> plantWindow({
+      required int start,
+      required int end,
+      required String content,
+    }) {
       final vec = _space.embed(content);
       return db.insertEmbedding(
         MessageEmbeddingsCompanion(
@@ -302,17 +397,31 @@ void main() {
     }
 
     Future<void> plantCorpus() async {
+      // Aged fact — the remember target.
       await plantWindow(start: 0, end: 1, content: kFactWindow);
+      // Aged near-duplicate of the last 3 live lines — the regurgitate trap.
       await plantWindow(start: 6, end: 8, content: kRegurgWindow);
+      // Too-young last-3 near-dup (still next to the visible boundary).
       await plantWindow(start: 24, end: 28, content: kRegurgWindow);
     }
 
-    Future<List<RetrievedMemory>> search(String query, {int inContextStart = kInContextStart}) =>
-        memory.retrieve(queryText: query, sourceCharacterIds: const [kChar], currentSessionId: kSession, inContextStart: inContextStart, limit: 8, sessionScopedCharacterIds: const {kChar});
+    Future<List<RetrievedMemory>> search(
+      String query, {
+      int inContextStart = kInContextStart,
+    }) => memory.retrieve(
+      queryText: query,
+      sourceCharacterIds: const [kChar],
+      currentSessionId: kSession,
+      inContextStart: inContextStart,
+      limit: 8,
+      sessionScopedCharacterIds: const {kChar},
+    );
 
-    bool namesFact(RetrievedMemory m) => m.content.contains('flowerpot') && m.content.contains('spare key');
+    bool namesFact(RetrievedMemory m) =>
+        m.content.contains('flowerpot') && m.content.contains('spare key');
 
-    bool namesLastThree(RetrievedMemory m) => m.content.contains('cicadas') && m.content.contains('tomatoes');
+    bool namesLastThree(RetrievedMemory m) =>
+        m.content.contains('cicadas') && m.content.contains('tomatoes');
 
     test('bag-of-words cosine is honest: last-3 misses, cued reaches', () {
       final fact = _space.embed(kFactWindow);
@@ -334,66 +443,102 @@ void main() {
       );
     });
 
-    test('RED: last-3-only query does not retrieve the fallen-off fact', () async {
-      await plantCorpus();
-      final hits = await search(lastThreeDump(plantedHistory()));
-      expect(
-        hits.where(namesFact),
-        isEmpty,
-        reason:
-            'last-3 live lines never named the flowerpot — retrieving '
-            'it from that query would be a fixture, not memory',
-      );
-      for (final h in hits) {
-        expect(namesFact(h), isFalse);
-        expect(namesLastThree(h) || h.score >= MemoryService.kRagMinScore, isTrue);
-      }
-      expect(hits.any((h) => h.positionEnd >= 24), isFalse, reason: 'the too-young last-3 near-dup must stay behind the age gate');
-    });
+    test(
+      'RED: last-3-only query does not retrieve the fallen-off fact',
+      () async {
+        await plantCorpus();
+        final hits = await search(lastThreeDump(plantedHistory()));
+        expect(
+          hits.where(namesFact),
+          isEmpty,
+          reason:
+              'last-3 live lines never named the flowerpot — retrieving '
+              'it from that query would be a fixture, not memory',
+        );
+        // A last-3 hit that scores well is regurgitate, not remember.
+        for (final h in hits) {
+          expect(namesFact(h), isFalse);
+          expect(
+            namesLastThree(h) || h.score >= MemoryService.kRagMinScore,
+            isTrue,
+          );
+        }
+        expect(
+          hits.any((h) => h.positionEnd >= 24),
+          isFalse,
+          reason: 'the too-young last-3 near-dup must stay behind the age gate',
+        );
+      },
+    );
 
-    test('GREEN: cued query retrieves the fallen-off fact; injection can use it', () async {
-      await plantCorpus();
-      final hits = await search(cuedQuery());
-      expect(
-        hits.any(namesFact),
-        isTrue,
-        reason:
-            'emotion + fixation + hot journal + last words must reach '
-            'the window that left history',
-      );
-      final factHit = hits.firstWhere(namesFact);
-      expect(factHit.positionStart, 0);
-      expect(factHit.positionEnd, 1);
-      expect(factHit.score, greaterThanOrEqualTo(MemoryService.kRagMinScore));
+    test(
+      'GREEN: cued query retrieves the fallen-off fact; injection can use it',
+      () async {
+        await plantCorpus();
+        final hits = await search(cuedQuery());
+        expect(
+          hits.any(namesFact),
+          isTrue,
+          reason:
+              'emotion + fixation + hot journal + last words must reach '
+              'the window that left history',
+        );
+        final factHit = hits.firstWhere(namesFact);
+        expect(factHit.positionStart, 0);
+        expect(factHit.positionEnd, 1);
+        expect(factHit.score, greaterThanOrEqualTo(MemoryService.kRagMinScore));
 
-      final block = buildRagMemoriesBlock(memories: [factHit], currentSessionId: kSession, days: {factHit: 2}, reachingForQuote: false);
-      expect(block.contains(kFact) || block.contains(kJournalGist), isTrue);
-      expect(block, contains(kRagRememberedHeader.trim()));
-      expect(block, isNot(contains('Exact earlier lines')));
-      final hasYou = block.contains(kFactUser);
-      final hasNia = block.contains(kFactLine);
-      expect(hasYou && hasNia, isFalse, reason: 'one attributed line, not the You:/Nia: window');
-      expect(hasYou || hasNia, isTrue, reason: 'plain RAG keeps the speaker nametag');
-    });
+        // Scripted reply path: the injection payload (no live LLM).
+        final block = buildRagMemoriesBlock(
+          memories: [factHit],
+          currentSessionId: kSession,
+          days: {factHit: 2},
+          reachingForQuote: false,
+        );
+        expect(block.contains(kFact) || block.contains(kJournalGist), isTrue);
+        expect(block, contains(kRagRememberedHeader.trim()));
+        expect(block, isNot(contains('Exact earlier lines')));
+        final hasYou = block.contains(kFactUser);
+        final hasNia = block.contains(kFactLine);
+        expect(
+          hasYou && hasNia,
+          isFalse,
+          reason: 'one attributed line, not the You:/Nia: window',
+        );
+        expect(
+          hasYou || hasNia,
+          isTrue,
+          reason: 'plain RAG keeps the speaker nametag',
+        );
+      },
+    );
 
-    test('RED: the fact does not retrieve while it is still on screen', () async {
-      await plantCorpus();
-      final hits = await search(cuedQuery(), inContextStart: 8);
-      expect(
-        hits.where(namesFact),
-        isEmpty,
-        reason:
-            'if injection only works while the fact is still in (or '
-            'next to) the visible transcript, that is regurgitate',
-      );
-    });
+    test(
+      'RED: the fact does not retrieve while it is still on screen',
+      () async {
+        await plantCorpus();
+        // inContextStart=8: fact window (end=1) is inside the 20-message
+        // age gate. retrieve() runs (start>=3) but must refuse the plant.
+        final hits = await search(cuedQuery(), inContextStart: 8);
+        expect(
+          hits.where(namesFact),
+          isEmpty,
+          reason:
+              'if injection only works while the fact is still in (or '
+              'next to) the visible transcript, that is regurgitate',
+        );
+      },
+    );
 
     test('score ≥ 0.45 on a last-3 near-dup is not remember', () async {
       await plantCorpus();
       final hits = await search(lastThreeDump(plantedHistory()));
       final dups = hits.where(namesLastThree).toList();
       if (dups.isEmpty) return; // last-3 retrieved nothing — also not remember
-      expect(dups.first.score, greaterThanOrEqualTo(MemoryService.kRagMinScore));
+      expect(
+        dups.first.score,
+        greaterThanOrEqualTo(MemoryService.kRagMinScore),
+      );
       expect(
         dups.first.content,
         isNot(contains('flowerpot')),
@@ -407,39 +552,73 @@ void main() {
   group('gist frame, cover-drop, one uncovered window, quote-reach', () {
     test('default RAG frame is gist, not Exact earlier lines', () {
       final m = _mem(kFactWindow, pos: 1);
-      final block = buildRagMemoriesBlock(memories: [m], currentSessionId: kSession, days: {m: 1}, reachingForQuote: false);
+      final block = buildRagMemoriesBlock(
+        memories: [m],
+        currentSessionId: kSession,
+        days: {m: 1},
+        reachingForQuote: false,
+      );
       expect(block, contains(kRagRememberedHeader.trim()));
       expect(block, contains(kFact));
       expect(block, isNot(contains('Exact earlier lines')));
-      expect(block, isNot(contains(kFactLine)), reason: 'HOLD leftover: plain turn must not inject the You:+Nia: tape');
+      expect(
+        block,
+        isNot(contains(kFactLine)),
+        reason: 'HOLD leftover: plain turn must not inject the You:+Nia: tape',
+      );
     });
 
-    test('quote-reach still uses the quote header (verbatim expand allowed)', () {
-      expect(isReachingForQuote('You: remember where the spare key lives?'), isTrue);
-      expect(isReachingForQuote('You: $kLastUser'), isFalse);
-      final m = _mem(kFactWindow, pos: 1);
-      final block = buildRagMemoriesBlock(memories: [m], currentSessionId: kSession, days: {m: 1}, reachingForQuote: true);
-      expect(block, contains(kRagQuoteHeader.trim()));
-      expect(block, contains(kFact));
-      expect(block, contains(kFactUser));
-      expect(block, contains(kFactLine));
-      expect(block, isNot(contains('Exact earlier lines')));
-    });
+    test(
+      'quote-reach still uses the quote header (verbatim expand allowed)',
+      () {
+        expect(
+          isReachingForQuote('You: remember where the spare key lives?'),
+          isTrue,
+        );
+        expect(isReachingForQuote('You: $kLastUser'), isFalse);
+        final m = _mem(kFactWindow, pos: 1);
+        final block = buildRagMemoriesBlock(
+          memories: [m],
+          currentSessionId: kSession,
+          days: {m: 1},
+          reachingForQuote: true,
+        );
+        expect(block, contains(kRagQuoteHeader.trim()));
+        expect(block, contains(kFact));
+        expect(block, contains(kFactUser));
+        expect(block, contains(kFactLine));
+        expect(block, isNot(contains('Exact earlier lines')));
+      },
+    );
 
-    test('HOLD leftover: today/night/morning/evening are filler like tonight', () {
-      for (final w in ['today', 'night', 'morning', 'evening']) {
-        expect(coverContentTokens('I felt safe on the porch $w').contains(w), isFalse, reason: '$w must be cover filler');
-        final swing = _mem('Nia: the porch swing creaked $w', pos: 2);
-        expect(dropCoveredRagWindows([swing], ['I felt safe on the porch $w']), [swing], reason: 'porch+$w is setting+time, not cover');
-      }
-    });
+    test(
+      'HOLD leftover: today/night/morning/evening are filler like tonight',
+      () {
+        for (final w in ['today', 'night', 'morning', 'evening']) {
+          expect(
+            coverContentTokens('I felt safe on the porch $w').contains(w),
+            isFalse,
+            reason: '$w must be cover filler',
+          );
+          final swing = _mem('Nia: the porch swing creaked $w', pos: 2);
+          expect(
+            dropCoveredRagWindows([swing], ['I felt safe on the porch $w']),
+            [swing],
+            reason: 'porch+$w is setting+time, not cover',
+          );
+        }
+      },
+    );
 
-    test('cover-drop: journal card covering the beat drops that RAG window', () {
-      final covered = _mem(kFactLine, pos: 1);
-      final leftover = _mem(kKiteWindow, pos: 9);
-      final kept = dropCoveredRagWindows([covered, leftover], [kJournalGist]);
-      expect(kept.map((m) => m.content).toList(), [kKiteWindow]);
-    });
+    test(
+      'cover-drop: journal card covering the beat drops that RAG window',
+      () {
+        final covered = _mem(kFactLine, pos: 1);
+        final leftover = _mem(kKiteWindow, pos: 9);
+        final kept = dropCoveredRagWindows([covered, leftover], [kJournalGist]);
+        expect(kept.map((m) => m.content).toList(), [kKiteWindow]);
+      },
+    );
 
     test('one uncovered window still retrieves a fallen-off fact', () {
       final leftHistory = _mem(kFactLine, pos: 1);
@@ -450,53 +629,96 @@ void main() {
 
     test('HOLD: lighthouse filler card does not eat the flowerpot fact', () {
       final fact = _mem(kFactLine, pos: 1);
-      final kept = dropCoveredRagWindows([fact], ['I still think about the lighthouse']);
+      final kept = dropCoveredRagWindows(
+        [fact],
+        ['I still think about the lighthouse'],
+      );
       expect(kept, [fact]);
     });
 
     test('HOLD hole: screened porch folds without a new adj list', () {
       final feeling = 'I felt safe on the screened porch tonight';
-      final swing = _mem('Nia: the screened porch swing creaked tonight', pos: 2);
+      final swing = _mem(
+        'Nia: the screened porch swing creaked tonight',
+        pos: 2,
+      );
       expect(coverContentTokens(feeling), contains('screenedporch'));
       expect(coverContentTokens(feeling), isNot(contains('screened')));
       expect(coverContentTokens('the porch'), isNot(contains('theporch')));
-      expect(dropCoveredRagWindows([swing], [feeling]), [swing], reason: 'feeling × screened-porch swing must not cover-drop');
+      expect(dropCoveredRagWindows([swing], [feeling]), [
+        swing,
+      ], reason: 'feeling × screened-porch swing must not cover-drop');
       final fact = _mem(kFactLine, pos: 1);
-      expect(dropCoveredRagWindows([fact], [kJournalGist]), isEmpty, reason: 'same-beat flowerpot gist still drops');
+      expect(
+        dropCoveredRagWindows([fact], [kJournalGist]),
+        isEmpty,
+        reason: 'same-beat flowerpot gist still drops',
+      );
     });
 
-    test('HOLD lock: leftover 2-token overlap is not cover — hallway keeps', () {
-      final hallway = _mem('Nia: the spare key lives in the hallway drawer', pos: 2);
-      expect(
-        coverContentTokens(hallway.content).intersection(coverContentTokens(kJournalGist)).length,
-        greaterThanOrEqualTo(2),
-        reason:
-            'hallway shares leftover tokens ≥ 2 with the flowerpot gist — '
-            'if that were the cover rule this window would drop',
-      );
-      expect(
-        dropCoveredRagWindows([hallway], [kJournalGist]),
-        [hallway],
-        reason:
-            'shared leftover tokens ≥ 2 is NOT cover. A source-scan for '
-            '2-token intersection as the cover rule MUST FAIL.',
-      );
-      final flower = _mem(kFactLine, pos: 1);
-      expect(
-        dropCoveredRagWindows([flower], [kJournalGist]),
-        isEmpty,
-        reason:
-            'same-beat flowerpot gist DROPS because the card names the '
-            'flowerpot in the window (near-substring), not 2-token overlap',
-      );
-    });
+    test(
+      'HOLD lock: leftover 2-token overlap is not cover — hallway keeps',
+      () {
+        final hallway = _mem(
+          'Nia: the spare key lives in the hallway drawer',
+          pos: 2,
+        );
+        expect(
+          coverContentTokens(
+            hallway.content,
+          ).intersection(coverContentTokens(kJournalGist)).length,
+          greaterThanOrEqualTo(2),
+          reason:
+              'hallway shares leftover tokens ≥ 2 with the flowerpot gist — '
+              'if that were the cover rule this window would drop',
+        );
+        expect(
+          dropCoveredRagWindows([hallway], [kJournalGist]),
+          [hallway],
+          reason:
+              'shared leftover tokens ≥ 2 is NOT cover. A source-scan for '
+              '2-token intersection as the cover rule MUST FAIL.',
+        );
+        final flower = _mem(kFactLine, pos: 1);
+        expect(
+          dropCoveredRagWindows([flower], [kJournalGist]),
+          isEmpty,
+          reason:
+              'same-beat flowerpot gist DROPS because the card names the '
+              'flowerpot in the window (near-substring), not 2-token overlap',
+        );
+      },
+    );
 
     test('HOLD hole: short leftover and mixed span', () {
-      expect(dropCoveredRagWindows([_mem('Nia: the spare key died', pos: 2)], ['the spare key']), isNot(isEmpty), reason: 'died is leftover even though length < 5');
-      expect(dropCoveredRagWindows([_mem('Nia: the third flowerpot fell', pos: 3)], ['third flowerpot']), isNot(isEmpty), reason: 'fell is leftover');
-      const gist = 'I still think about the spare key under the third flowerpot';
       expect(
-        dropCoveredRagWindows([_mem('Nia: I still think about the spare key under the third flowerpot that creaked', pos: 4)], [gist]),
+        dropCoveredRagWindows(
+          [_mem('Nia: the spare key died', pos: 2)],
+          ['the spare key'],
+        ),
+        isNot(isEmpty),
+        reason: 'died is leftover even though length < 5',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: the third flowerpot fell', pos: 3)],
+          ['third flowerpot'],
+        ),
+        isNot(isEmpty),
+        reason: 'fell is leftover',
+      );
+      const gist =
+          'I still think about the spare key under the third flowerpot';
+      expect(
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: I still think about the spare key under the third flowerpot that creaked',
+              pos: 4,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
         reason: 'suffix leftover is an extra fact — that creaked keeps',
       );
@@ -516,9 +738,29 @@ void main() {
     });
 
     test('HOLD hole: extra fact on the line and stripped span', () {
-      const gist = 'I still think about the spare key under the third flowerpot';
-      expect(dropCoveredRagWindows([_mem('Nia: the spare key under the third flowerpot and the swing creaked', pos: 2)], [gist]), isNot(isEmpty), reason: 'swing creaked is a second fact');
-      expect(dropCoveredRagWindows([_mem('Nia: the spare keyboard sits on the third flowerpot', pos: 3)], [gist]), isNot(isEmpty), reason: 'key is not keyboard');
+      const gist =
+          'I still think about the spare key under the third flowerpot';
+      expect(
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: the spare key under the third flowerpot and the swing creaked',
+              pos: 2,
+            ),
+          ],
+          [gist],
+        ),
+        isNot(isEmpty),
+        reason: 'swing creaked is a second fact',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: the spare keyboard sits on the third flowerpot', pos: 3)],
+          [gist],
+        ),
+        isNot(isEmpty),
+        reason: 'key is not keyboard',
+      );
       final kept = dropCoveredRagWindows(
         [
           _mem(
@@ -533,14 +775,40 @@ void main() {
       expect(kept, hasLength(1));
       expect(kept.first.positionStart, 3);
       expect(kept.first.positionEnd, 3);
-      expect(RetrievedMemory.excludingPositions(kept, {2}, currentSessionId: kSession), hasLength(1));
+      expect(
+        RetrievedMemory.excludingPositions(kept, {
+          2,
+        }, currentSessionId: kSession),
+        hasLength(1),
+      );
     });
 
     test('HOLD hole: leftover kind, remap gap, two-word paraphrase', () {
-      const gist = 'I still think about the spare key under the third flowerpot';
-      expect(dropCoveredRagWindows([_mem('Nia: I still think about the spare key under the third flowerpot burned', pos: 2)], [gist]), isNot(isEmpty), reason: 'burned is a one-word second fact');
+      const gist =
+          'I still think about the spare key under the third flowerpot';
       expect(
-        dropCoveredRagWindows([_mem('Nia: the spare key lives hidden under the third flowerpot', pos: 3)], [gist]),
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: I still think about the spare key under the third flowerpot burned',
+              pos: 2,
+            ),
+          ],
+          [gist],
+        ),
+        isNot(isEmpty),
+        reason: 'burned is a one-word second fact',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: the spare key lives hidden under the third flowerpot',
+              pos: 3,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
         reason: 'lives hidden has leftover — leftover-empty only, so KEEP',
       );
@@ -557,41 +825,108 @@ void main() {
         [gist],
       );
       expect(gapKept, hasLength(2));
-      expect(gapKept.any((m) => m.positionStart <= 11 && m.positionEnd >= 11), isFalse);
+      expect(
+        gapKept.any((m) => m.positionStart <= 11 && m.positionEnd >= 11),
+        isFalse,
+      );
     });
 
     test('HOLD hole: interior restatement, suffix extra fact, no verb list', () {
-      const gist = 'I still think about the spare key under the third flowerpot';
-      for (final verb in ['hidden', 'tucked', 'buried', 'stays', 'rests', 'lives']) {
+      const gist =
+          'I still think about the spare key under the third flowerpot';
+      for (final verb in [
+        'hidden',
+        'tucked',
+        'buried',
+        'stays',
+        'rests',
+        'lives',
+      ]) {
         expect(
-          dropCoveredRagWindows([_mem('Nia: the spare key $verb under the third flowerpot', pos: 8)], [gist]),
+          dropCoveredRagWindows(
+            [
+              _mem(
+                'Nia: the spare key $verb under the third flowerpot',
+                pos: 8,
+              ),
+            ],
+            [gist],
+          ),
           isNot(isEmpty),
           reason: '"$verb under" has leftover — leftover-empty only, so KEEP',
         );
       }
-      for (final verb in ['hidden', 'tucked', 'buried', 'stays', 'rests', 'lives']) {
+      for (final verb in [
+        'hidden',
+        'tucked',
+        'buried',
+        'stays',
+        'rests',
+        'lives',
+      ]) {
         expect(
-          dropCoveredRagWindows([_mem('Nia: the spare key under the third flowerpot $verb', pos: 13)], [gist]),
+          dropCoveredRagWindows(
+            [
+              _mem(
+                'Nia: the spare key under the third flowerpot $verb',
+                pos: 13,
+              ),
+            ],
+            [gist],
+          ),
           isNot(isEmpty),
           reason: '$verb as suffix has leftover — leftover-empty only, so KEEP',
         );
       }
       expect(
-        dropCoveredRagWindows([_mem('Nia: the spare key under the third flowerpot lives hidden', pos: 14)], [gist]),
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: the spare key under the third flowerpot lives hidden',
+              pos: 14,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
-        reason: 'suffix lives-hidden has leftover — leftover-empty only, so KEEP',
+        reason:
+            'suffix lives-hidden has leftover — leftover-empty only, so KEEP',
       );
-      for (final verb in ['hidden', 'tucked', 'buried', 'stays', 'rests', 'lives']) {
+      for (final verb in [
+        'hidden',
+        'tucked',
+        'buried',
+        'stays',
+        'rests',
+        'lives',
+      ]) {
         expect(
-          dropCoveredRagWindows([_mem('Nia: $verb the spare key under the third flowerpot', pos: 16)], [gist]),
+          dropCoveredRagWindows(
+            [
+              _mem(
+                'Nia: $verb the spare key under the third flowerpot',
+                pos: 16,
+              ),
+            ],
+            [gist],
+          ),
           isNot(isEmpty),
           reason: '$verb as prefix has leftover — leftover-empty only, so KEEP',
         );
       }
       expect(
-        dropCoveredRagWindows([_mem('Nia: lives hidden the spare key under the third flowerpot', pos: 17)], [gist]),
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: lives hidden the spare key under the third flowerpot',
+              pos: 17,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
-        reason: 'prefix lives-hidden has leftover — leftover-empty only, so KEEP',
+        reason:
+            'prefix lives-hidden has leftover — leftover-empty only, so KEEP',
       );
       final twoLine = dropCoveredRagWindows(
         [
@@ -605,16 +940,52 @@ void main() {
         [gist],
       );
       expect(twoLine, hasLength(1));
-      expect(twoLine.first.content, contains('lives'), reason: 'two-line lives-under: the lives line KEEPS');
-      expect(twoLine.first.content, isNot(contains('I still think about')), reason: 'two-line lives-under: the exact gist line still strips');
-      expect(dropCoveredRagWindows([_mem('Nia: the spare key under the third flowerpot creaked', pos: 9)], [gist]), isNot(isEmpty), reason: 'the pot creaked is a suffix extra fact');
       expect(
-        dropCoveredRagWindows([_mem('Nia: I still think about the spare key under the third flowerpot died', pos: 11)], [gist]),
+        twoLine.first.content,
+        contains('lives'),
+        reason: 'two-line lives-under: the lives line KEEPS',
+      );
+      expect(
+        twoLine.first.content,
+        isNot(contains('I still think about')),
+        reason: 'two-line lives-under: the exact gist line still strips',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: the spare key under the third flowerpot creaked',
+              pos: 9,
+            ),
+          ],
+          [gist],
+        ),
+        isNot(isEmpty),
+        reason: 'the pot creaked is a suffix extra fact',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: I still think about the spare key under the third flowerpot died',
+              pos: 11,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
         reason: 'short suffix leftover on a 3-D gist is an extra fact',
       );
       expect(
-        dropCoveredRagWindows([_mem('Nia: I still think about the spare key under the third flowerpot sat', pos: 12)], [gist]),
+        dropCoveredRagWindows(
+          [
+            _mem(
+              'Nia: I still think about the spare key under the third flowerpot sat',
+              pos: 12,
+            ),
+          ],
+          [gist],
+        ),
         isNot(isEmpty),
         reason: 'sat on the complete gist is a suffix extra fact',
       );
@@ -624,73 +995,200 @@ void main() {
       for (final phrase in ['front garden', 'back balcony', 'side driveway']) {
         final feeling = 'I felt safe on the $phrase tonight';
         final swing = _mem('Nia: the $phrase swing creaked tonight', pos: 2);
-        expect(dropCoveredRagWindows([swing], [feeling]), [swing], reason: 'feeling × $phrase swing must not cover-drop');
+        expect(dropCoveredRagWindows([swing], [feeling]), [
+          swing,
+        ], reason: 'feeling × $phrase swing must not cover-drop');
       }
-      expect(coverContentTokens('his porch swing'), isNot(contains('hisporch')));
-      expect(coverContentTokens('her porch swing'), isNot(contains('herporch')));
-      expect(coverContentTokens('that porch swing'), isNot(contains('thatporch')));
+      expect(
+        coverContentTokens('his porch swing'),
+        isNot(contains('hisporch')),
+      );
+      expect(
+        coverContentTokens('her porch swing'),
+        isNot(contains('herporch')),
+      );
+      expect(
+        coverContentTokens('that porch swing'),
+        isNot(contains('thatporch')),
+      );
       expect(coverContentTokens('off the porch'), isNot(contains('offporch')));
       expect(coverContentTokens('in the porch'), isNot(contains('inporch')));
       expect(coverContentTokens('at the porch'), isNot(contains('atporch')));
       final fact = _mem(kFactLine, pos: 1);
-      expect(dropCoveredRagWindows([fact], [kJournalGist]), isEmpty, reason: 'same-beat flowerpot gist still drops');
+      expect(
+        dropCoveredRagWindows([fact], [kJournalGist]),
+        isEmpty,
+        reason: 'same-beat flowerpot gist still drops',
+      );
     });
 
     test('HOLD hole: setting nouns are filler — front steps / this-porch', () {
-      for (final phrase in ['front steps', 'back patio', 'screened porch', 'front walk', 'back path']) {
+      for (final phrase in [
+        'front steps',
+        'back patio',
+        'screened porch',
+        'front walk',
+        'back path',
+      ]) {
         final feeling = 'I felt safe on the $phrase tonight';
         final swing = _mem('Nia: the $phrase swing creaked tonight', pos: 2);
-        expect(dropCoveredRagWindows([swing], [feeling]), [swing], reason: 'feeling × $phrase swing must not cover-drop');
+        expect(dropCoveredRagWindows([swing], [feeling]), [
+          swing,
+        ], reason: 'feeling × $phrase swing must not cover-drop');
       }
-      for (final noun in ['porch', 'yard', 'lawn', 'deck', 'stoop', 'steps', 'patio', 'walk', 'path']) {
-        expect(coverContentTokens('felt safe $noun'), isNot(contains(noun)), reason: '$noun is setting-noun filler');
+      for (final noun in [
+        'porch',
+        'yard',
+        'lawn',
+        'deck',
+        'stoop',
+        'steps',
+        'patio',
+        'walk',
+        'path',
+      ]) {
+        expect(
+          coverContentTokens('felt safe $noun'),
+          isNot(contains(noun)),
+          reason: '$noun is setting-noun filler',
+        );
       }
-      expect(coverContentTokens('this porch swing'), isNot(contains('thisporch')));
-      expect(coverContentTokens('my porch swing'), isNot(contains('myporch')));
-      expect(coverContentTokens('our porch swing'), isNot(contains('ourporch')));
-      expect(coverContentTokens('your porch swing'), isNot(contains('yourporch')));
-      expect(coverContentTokens('I sat on porch'), isNot(contains('onporch')));
-      expect(dropCoveredRagWindows([_mem('Nia: this porch swing creaked tonight', pos: 2)], ['Nia: the porch swing creaked tonight']), isEmpty, reason: 'same-beat this-porch swing still drops');
-      expect(dropCoveredRagWindows([_mem('Nia: my porch swing creaked tonight', pos: 3)], ['Nia: the porch swing creaked tonight']), isEmpty, reason: 'same-beat my-porch swing still drops');
-      expect(dropCoveredRagWindows([_mem('Nia: our porch swing creaked tonight', pos: 5)], ['Nia: the porch swing creaked tonight']), isEmpty, reason: 'same-beat our-porch swing still drops');
-      expect(dropCoveredRagWindows([_mem('Nia: your porch swing creaked tonight', pos: 6)], ['Nia: the porch swing creaked tonight']), isEmpty, reason: 'same-beat your-porch swing still drops');
       expect(
-        dropCoveredRagWindows([_mem('I sat on porch; the swing creaked tonight', pos: 4)], ['Nia: the porch swing creaked tonight']),
+        coverContentTokens('this porch swing'),
+        isNot(contains('thisporch')),
+      );
+      expect(coverContentTokens('my porch swing'), isNot(contains('myporch')));
+      expect(
+        coverContentTokens('our porch swing'),
+        isNot(contains('ourporch')),
+      );
+      expect(
+        coverContentTokens('your porch swing'),
+        isNot(contains('yourporch')),
+      );
+      expect(coverContentTokens('I sat on porch'), isNot(contains('onporch')));
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: this porch swing creaked tonight', pos: 2)],
+          ['Nia: the porch swing creaked tonight'],
+        ),
+        isEmpty,
+        reason: 'same-beat this-porch swing still drops',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: my porch swing creaked tonight', pos: 3)],
+          ['Nia: the porch swing creaked tonight'],
+        ),
+        isEmpty,
+        reason: 'same-beat my-porch swing still drops',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: our porch swing creaked tonight', pos: 5)],
+          ['Nia: the porch swing creaked tonight'],
+        ),
+        isEmpty,
+        reason: 'same-beat our-porch swing still drops',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('Nia: your porch swing creaked tonight', pos: 6)],
+          ['Nia: the porch swing creaked tonight'],
+        ),
+        isEmpty,
+        reason: 'same-beat your-porch swing still drops',
+      );
+      expect(
+        dropCoveredRagWindows(
+          [_mem('I sat on porch; the swing creaked tonight', pos: 4)],
+          ['Nia: the porch swing creaked tonight'],
+        ),
         isNot(isEmpty),
         reason: 'short leftover sat is an extra fact, not same-beat',
       );
       final fact = _mem(kFactLine, pos: 1);
-      expect(dropCoveredRagWindows([fact], [kJournalGist]), isEmpty, reason: 'same-beat flowerpot gist still drops');
+      expect(
+        dropCoveredRagWindows([fact], [kJournalGist]),
+        isEmpty,
+        reason: 'same-beat flowerpot gist still drops',
+      );
     });
 
     test('HOLD hole: covered/wraparound fold; the/a/an stay filler', () {
-      for (final phrase in ['covered porch', 'wraparound porch', 'wraparound deck']) {
+      for (final phrase in [
+        'covered porch',
+        'wraparound porch',
+        'wraparound deck',
+      ]) {
         final feeling = 'I felt safe on the $phrase tonight';
         final swing = _mem('Nia: the $phrase swing creaked tonight', pos: 2);
-        expect(coverContentTokens(feeling), contains(phrase.replaceAll(' ', '')));
-        expect(coverContentTokens(feeling), isNot(contains(phrase.split(' ').first)));
-        expect(dropCoveredRagWindows([swing], [feeling]), [swing], reason: 'feeling × $phrase swing must not cover-drop');
+        expect(
+          coverContentTokens(feeling),
+          contains(phrase.replaceAll(' ', '')),
+        );
+        expect(
+          coverContentTokens(feeling),
+          isNot(contains(phrase.split(' ').first)),
+        );
+        expect(dropCoveredRagWindows([swing], [feeling]), [
+          swing,
+        ], reason: 'feeling × $phrase swing must not cover-drop');
       }
       for (final article in ['the', 'a', 'an']) {
-        expect(coverContentTokens('$article porch'), isNot(contains('porch')), reason: '$article stays filler and porch is setting-noun filler');
-        expect(coverContentTokens('$article porch'), isNot(contains('${article}porch')), reason: 'do not fold "$article porch" into ${article}porch');
+        expect(
+          coverContentTokens('$article porch'),
+          isNot(contains('porch')),
+          reason: '$article stays filler and porch is setting-noun filler',
+        );
+        expect(
+          coverContentTokens('$article porch'),
+          isNot(contains('${article}porch')),
+          reason: 'do not fold "$article porch" into ${article}porch',
+        );
       }
       final fact = _mem(kFactLine, pos: 1);
-      expect(dropCoveredRagWindows([fact], [kJournalGist]), isEmpty, reason: 'same-beat flowerpot gist still drops');
+      expect(
+        dropCoveredRagWindows([fact], [kJournalGist]),
+        isEmpty,
+        reason: 'same-beat flowerpot gist still drops',
+      );
     });
 
     test('HOLD leftover: porch+tonight is setting+time, not cover', () {
       final swing = _mem('Nia: the porch swing creaked tonight', pos: 2);
       expect(coverContentTokens(kPorchFeeling).contains('tonight'), isFalse);
-      expect(dropCoveredRagWindows([swing], [kPorchFeeling]), [swing], reason: 'tonight is filler — porch+tonight must not eat the window');
+      expect(dropCoveredRagWindows([swing], [kPorchFeeling]), [
+        swing,
+      ], reason: 'tonight is filler — porch+tonight must not eat the window');
     });
 
-    test('HOLD r2: same-beat flowerpot gist still drops the covered window', () {
-      final fact = _mem(kFactLine, pos: 1);
-      expect(coverContentTokens(kFactLine).intersection(coverContentTokens('I still think about the spare room')).length, 1, reason: 'cover needs ≥2 content tokens — spare alone is not cover');
-      expect(coverContentTokens(kFactLine).intersection(coverContentTokens(kJournalGist)).length, greaterThanOrEqualTo(2));
-      expect(dropCoveredRagWindows([fact], [kJournalGist]), isEmpty, reason: 'same-beat flowerpot gist must still drop that window');
-    });
+    test(
+      'HOLD r2: same-beat flowerpot gist still drops the covered window',
+      () {
+        final fact = _mem(kFactLine, pos: 1);
+        expect(
+          coverContentTokens(kFactLine)
+              .intersection(
+                coverContentTokens('I still think about the spare room'),
+              )
+              .length,
+          1,
+          reason: 'cover needs ≥2 content tokens — spare alone is not cover',
+        );
+        expect(
+          coverContentTokens(
+            kFactLine,
+          ).intersection(coverContentTokens(kJournalGist)).length,
+          greaterThanOrEqualTo(2),
+        );
+        expect(
+          dropCoveredRagWindows([fact], [kJournalGist]),
+          isEmpty,
+          reason: 'same-beat flowerpot gist must still drop that window',
+        );
+      },
+    );
 
     test('HOLD: no injected gist does not cover-drop', () {
       final fact = _mem(kFactLine, pos: 1);
@@ -699,7 +1197,9 @@ void main() {
 
     test('HOLD: cover tokens are content, not still/think/about', () {
       final fact = coverContentTokens(kFactLine);
-      final lighthouse = coverContentTokens('I still think about the lighthouse');
+      final lighthouse = coverContentTokens(
+        'I still think about the lighthouse',
+      );
       expect(fact.contains('still'), isFalse);
       expect(fact.contains('think'), isFalse);
       expect(fact.contains('about'), isFalse);
@@ -716,34 +1216,71 @@ void main() {
       expect(fact, contains('flowerpot'));
       expect(lighthouse, contains('lighthouse'));
       expect(
-        coverContentTokens('Nia: I still think about the lighthouse on the cliff').intersection(lighthouse),
+        coverContentTokens(
+          'Nia: I still think about the lighthouse on the cliff',
+        ).intersection(lighthouse),
         isNot(isEmpty),
         reason: 'a matching lighthouse beat still covers on the content token',
       );
     });
 
-    test('HOLD: spoken I-told-you is not quote-reach and does not dump tape', () {
-      const spoken = 'You: I told you the tomatoes came in';
-      expect(isReachingForQuote(spoken), isFalse);
-      expect(isReachingForQuote('You: she said the cicadas started'), isFalse);
-      expect(isReachingForQuote('You: I promised I would bring the tomatoes'), isFalse, reason: 'spoken promised is not an ask for the words');
-      expect(isReachingForQuote('You: she promised the cicadas would start'), isFalse);
-      expect(isReachingForQuote('You: what did you promise?'), isTrue);
-      expect(isReachingForQuote('You: what you promised'), isTrue);
-      expect(isReachingForQuote('You: exact words'), isTrue);
-      expect(isReachingForQuote('You: Remember to lock the door?'), isFalse);
-      expect(isReachingForQuote('You: Remember the tomatoes came in early?'), isFalse);
-      expect(isReachingForQuote('You: can you quote that'), isTrue);
-      expect(isReachingForQuote('You: remember what you said'), isTrue);
-      expect(isReachingForQuote('You: what did I promise'), isTrue);
-      expect(isReachingForQuote('You: remember our wedding vows?'), isTrue);
-      expect(isReachingForQuote('You: vows?'), isTrue);
-      final a = _mem(kFactLine, pos: 1);
-      final b = _mem(kKiteWindow, pos: 9);
-      expect(capRagWindows([a, b], reachingForQuote: isReachingForQuote(spoken)), [a]);
-      expect(capRagWindows([a, b], reachingForQuote: isReachingForQuote('You: I promised I would bring the tomatoes')), [a], reason: 'spoken promised keeps the one-window cap');
-      expect(capRagWindows([a, b], reachingForQuote: isReachingForQuote('You: $kLastUser')), [a], reason: 'plain sit-down is not quote-reach — cap stays one window');
-    });
+    test(
+      'HOLD: spoken I-told-you is not quote-reach and does not dump tape',
+      () {
+        const spoken = 'You: I told you the tomatoes came in';
+        expect(isReachingForQuote(spoken), isFalse);
+        expect(
+          isReachingForQuote('You: she said the cicadas started'),
+          isFalse,
+        );
+        expect(
+          isReachingForQuote('You: I promised I would bring the tomatoes'),
+          isFalse,
+          reason: 'spoken promised is not an ask for the words',
+        );
+        expect(
+          isReachingForQuote('You: she promised the cicadas would start'),
+          isFalse,
+        );
+        expect(isReachingForQuote('You: what did you promise?'), isTrue);
+        expect(isReachingForQuote('You: what you promised'), isTrue);
+        expect(isReachingForQuote('You: exact words'), isTrue);
+        expect(isReachingForQuote('You: Remember to lock the door?'), isFalse);
+        expect(
+          isReachingForQuote('You: Remember the tomatoes came in early?'),
+          isFalse,
+        );
+        expect(isReachingForQuote('You: can you quote that'), isTrue);
+        expect(isReachingForQuote('You: remember what you said'), isTrue);
+        expect(isReachingForQuote('You: what did I promise'), isTrue);
+        expect(isReachingForQuote('You: remember our wedding vows?'), isTrue);
+        expect(isReachingForQuote('You: vows?'), isTrue);
+        final a = _mem(kFactLine, pos: 1);
+        final b = _mem(kKiteWindow, pos: 9);
+        expect(
+          capRagWindows([a, b], reachingForQuote: isReachingForQuote(spoken)),
+          [a],
+        );
+        expect(
+          capRagWindows(
+            [a, b],
+            reachingForQuote: isReachingForQuote(
+              'You: I promised I would bring the tomatoes',
+            ),
+          ),
+          [a],
+          reason: 'spoken promised keeps the one-window cap',
+        );
+        expect(
+          capRagWindows([
+            a,
+            b,
+          ], reachingForQuote: isReachingForQuote('You: $kLastUser')),
+          [a],
+          reason: 'plain sit-down is not quote-reach — cap stays one window',
+        );
+      },
+    );
 
     test('normal path keeps one uncovered window; quote-reach keeps all', () {
       final a = _mem(kFactLine, pos: 1);
@@ -757,11 +1294,20 @@ void main() {
     late AppDatabase db;
     late JournalStore store;
 
-    final messages = [_msg('You', kFact, isUser: true), _msg('Nia', kJournalGist), for (var i = 2; i < 60; i++) _msg(i.isOdd ? 'You' : 'Nia', 'filler line $i', isUser: i.isOdd)];
+    // Long enough that receipts at 0–1 clear kExpandMinAgeMessages (30).
+    final messages = [
+      _msg('You', kFact, isUser: true),
+      _msg('Nia', kJournalGist),
+      for (var i = 2; i < 60; i++)
+        _msg(i.isOdd ? 'You' : 'Nia', 'filler line $i', isUser: i.isOdd),
+    ];
 
     setUp(() {
       db = AppDatabase.forTesting();
-      store = JournalStore(getDb: () => db, embedText: (text) async => _space.embed(text));
+      store = JournalStore(
+        getDb: () => db,
+        embedText: (text) async => _space.embed(text),
+      );
     });
     tearDown(() async => db.close());
 
@@ -789,164 +1335,254 @@ void main() {
       await store.embedMissing(kSession, kChar);
     }
 
-    test('GREEN: gist journal card carries the fallen-off fact (no restatement)', () async {
-      await plantGistCard();
-      final result = await injection().buildJournalBlock(
-        characterId: kChar,
-        characterName: 'Nia',
-        userName: 'You',
-        queryText: cuedQuery(),
-        lastWords: 'You: $kLastUser',
-        messageCount: messages.length,
-      );
-      expect(result.text, contains('spare key'));
-      expect(result.text, contains('flowerpot'));
-      expect(cuedQuery(), contains(kLastUser));
-      expect(kLastUser.toLowerCase(), isNot(contains('flowerpot')));
-      expect(isReachingForQuote(cuedQuery()), isFalse, reason: 'HOLD 3: gist GREEN path is not a verbatim ask');
-      expect(
-        result.expandedPositions,
-        isEmpty,
-        reason:
-            'HOLD 3: a plain sit-down must stay gist — the cued query '
-            'contains the hot line so cosine alone would always expand',
-      );
-      expect(result.text, isNot(contains('exact words')));
-    });
+    test(
+      'GREEN: gist journal card carries the fallen-off fact (no restatement)',
+      () async {
+        await plantGistCard();
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: cuedQuery(),
+          lastWords: 'You: $kLastUser',
+          messageCount: messages.length,
+        );
+        expect(result.text, contains('spare key'));
+        expect(result.text, contains('flowerpot'));
+        // The live query's last words never restated the fact.
+        expect(cuedQuery(), contains(kLastUser));
+        expect(kLastUser.toLowerCase(), isNot(contains('flowerpot')));
+        expect(
+          isReachingForQuote(cuedQuery()),
+          isFalse,
+          reason: 'HOLD 3: gist GREEN path is not a verbatim ask',
+        );
+        expect(
+          result.expandedPositions,
+          isEmpty,
+          reason:
+              'HOLD 3: a plain sit-down must stay gist — the cued query '
+              'contains the hot line so cosine alone would always expand',
+        );
+        expect(result.text, isNot(contains('exact words')));
+      },
+    );
 
-    test('quote-reach expands verbatim when the card is reached and old enough', () async {
-      await plantGistCard();
-      final reaching = composeRagQuery(emotion: kEmotion, fixation: kFixation, hotJournalLine: kJournalGist, lastWords: 'You: remember where the spare key lives?');
-      expect(isReachingForQuote(reaching), isTrue);
-      final result = await injection().buildJournalBlock(
-        characterId: kChar,
-        characterName: 'Nia',
-        userName: 'You',
-        queryText: reaching,
-        lastWords: 'You: remember where the spare key lives?',
-        messageCount: messages.length,
-      );
-      expect(result.text, contains(kJournalGist));
-      expect(result.text, contains('exact words'));
-      expect(result.text, contains(kFact));
-      expect(result.expandedPositions, {0, 1});
-    });
+    test(
+      'quote-reach expands verbatim when the card is reached and old enough',
+      () async {
+        await plantGistCard();
+        final reaching = composeRagQuery(
+          emotion: kEmotion,
+          fixation: kFixation,
+          hotJournalLine: kJournalGist,
+          lastWords: 'You: remember where the spare key lives?',
+        );
+        expect(isReachingForQuote(reaching), isTrue);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: reaching,
+          lastWords: 'You: remember where the spare key lives?',
+          messageCount: messages.length,
+        );
+        expect(result.text, contains(kJournalGist));
+        expect(result.text, contains('exact words'));
+        expect(result.text, contains(kFact));
+        expect(result.expandedPositions, {0, 1});
+      },
+    );
 
-    test('HOLD: this-beat injected gist only — cold cabinet flowerpot does not cover-drop', () async {
-      await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: const Value(kSession),
-          characterId: const Value(kChar),
-          content: const Value(kPorchFeeling),
-          category: const Value('moment'),
-          emotionLabel: const Value('wistful'),
-          heat: const Value(0.9),
-        ),
-      );
-      await db.insertJournalCard(
-        JournalMemoriesCompanion(
-          sessionId: const Value(kSession),
-          characterId: const Value(kChar),
-          content: const Value(kJournalGist),
-          category: const Value('about_us'),
-          emotionLabel: const Value('wistful'),
-          heat: const Value(0.1),
-        ),
-      );
-      await store.embedMissing(kSession, kChar);
+    test(
+      'HOLD: this-beat injected gist only — cold cabinet flowerpot does not cover-drop',
+      () async {
+        await db.insertJournalCard(
+          JournalMemoriesCompanion(
+            sessionId: const Value(kSession),
+            characterId: const Value(kChar),
+            content: const Value(kPorchFeeling),
+            category: const Value('moment'),
+            emotionLabel: const Value('wistful'),
+            heat: const Value(0.9),
+          ),
+        );
+        await db.insertJournalCard(
+          JournalMemoriesCompanion(
+            sessionId: const Value(kSession),
+            characterId: const Value(kChar),
+            content: const Value(kJournalGist),
+            category: const Value('about_us'),
+            emotionLabel: const Value('wistful'),
+            heat: const Value(0.1),
+          ),
+        );
+        await store.embedMissing(kSession, kChar);
 
-      final sitDown = composeRagQuery(emotion: kEmotion, fixation: 'the porch', hotJournalLine: kPorchFeeling, lastWords: 'You: $kLastUser');
-      expect(isReachingForQuote(sitDown), isFalse);
-      expect(sitDown.toLowerCase(), isNot(contains('flowerpot')));
-      expect(sitDown.toLowerCase(), isNot(contains('spare key')));
+        final sitDown = composeRagQuery(
+          emotion: kEmotion,
+          fixation: 'the porch',
+          hotJournalLine: kPorchFeeling,
+          lastWords: 'You: $kLastUser',
+        );
+        expect(isReachingForQuote(sitDown), isFalse);
+        expect(sitDown.toLowerCase(), isNot(contains('flowerpot')));
+        expect(sitDown.toLowerCase(), isNot(contains('spare key')));
 
-      final result = await injection().buildJournalBlock(characterId: kChar, characterName: 'Nia', userName: 'You', queryText: sitDown, lastWords: 'You: $kLastUser', messageCount: messages.length);
-      expect(result.injectedContents, contains(kPorchFeeling));
-      expect(
-        result.injectedContents,
-        isNot(contains(kJournalGist)),
-        reason:
-            'cold cabinet flowerpot must not ride this-beat cover — '
-            'that is the whole-cabinet false drop',
-      );
-      expect(result.expandedPositions, isEmpty);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: sitDown,
+          lastWords: 'You: $kLastUser',
+          messageCount: messages.length,
+        );
+        expect(result.injectedContents, contains(kPorchFeeling));
+        expect(
+          result.injectedContents,
+          isNot(contains(kJournalGist)),
+          reason:
+              'cold cabinet flowerpot must not ride this-beat cover — '
+              'that is the whole-cabinet false drop',
+        );
+        expect(result.expandedPositions, isEmpty);
 
-      final fact = _mem(kFactLine, pos: 1);
-      expect(
-        dropCoveredRagWindows([fact], result.injectedContents),
-        [fact],
-        reason:
-            'this-beat porch gist must not cover-drop the uncovered '
-            'flowerpot window',
-      );
-      expect(
-        dropCoveredRagWindows([fact], [kPorchFeeling, kJournalGist]),
-        isEmpty,
-        reason:
-            'whole cabinet WOULD drop the window — that is why cover '
-            'must be this-beat injected gist only',
-      );
-    });
+        final fact = _mem(kFactLine, pos: 1);
+        expect(
+          dropCoveredRagWindows([fact], result.injectedContents),
+          [fact],
+          reason:
+              'this-beat porch gist must not cover-drop the uncovered '
+              'flowerpot window',
+        );
+        expect(
+          dropCoveredRagWindows([fact], [kPorchFeeling, kJournalGist]),
+          isEmpty,
+          reason:
+              'whole cabinet WOULD drop the window — that is why cover '
+              'must be this-beat injected gist only',
+        );
+      },
+    );
 
-    test('HOLD lock 3: caption lastWords would expand; lastSpoken sit does not', () async {
-      await plantGistCard();
-      final msgs = [
-        ChatMessage(text: 'look', sender: 'You', isUser: true, metadata: {'is_user_image': true, 'image_caption': 'remember our beach day'}),
-        ChatMessage(text: kLastUser, sender: 'You', isUser: true),
-      ];
-      expect(isReachingForQuote(lastWordsFromMessages(msgs)), isTrue);
-      expect(isReachingForQuote(lastSpokenLineFromMessages(msgs)), isFalse);
-      final result = await injection().buildJournalBlock(
-        characterId: kChar,
-        characterName: 'Nia',
-        userName: 'You',
-        queryText: cuedQuery(),
-        lastWords: lastSpokenLineFromMessages(msgs),
-        messageCount: messages.length,
-      );
-      expect(result.expandedPositions, isEmpty);
-      expect(result.text, isNot(contains('exact words')));
-    });
+    test(
+      'HOLD lock 3: caption lastWords would expand; lastSpoken sit does not',
+      () async {
+        await plantGistCard();
+        final msgs = [
+          ChatMessage(
+            text: 'look',
+            sender: 'You',
+            isUser: true,
+            metadata: {
+              'is_user_image': true,
+              'image_caption': 'remember our beach day',
+            },
+          ),
+          ChatMessage(text: kLastUser, sender: 'You', isUser: true),
+        ];
+        expect(isReachingForQuote(lastWordsFromMessages(msgs)), isTrue);
+        expect(isReachingForQuote(lastSpokenLineFromMessages(msgs)), isFalse);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: cuedQuery(),
+          lastWords: lastSpokenLineFromMessages(msgs),
+          messageCount: messages.length,
+        );
+        expect(result.expandedPositions, isEmpty);
+        expect(result.text, isNot(contains('exact words')));
+      },
+    );
 
-    test('HOLD r2: diary remember-when in remembered: does not expand sit-down', () async {
-      await plantGistCard();
-      final diaryCue = composeRagQuery(emotion: kEmotion, fixation: kFixation, hotJournalLine: 'I remember when we sat on the porch', lastWords: 'You: $kLastUser');
-      expect(diaryCue, contains('remembered: I remember when we sat on the porch'));
-      expect(isReachingForQuote('I remember when we sat on the porch'), isFalse, reason: 'diary remember-when is not quote-ask');
-      expect(isReachingForQuote('You: $kLastUser'), isFalse);
-      final result = await injection().buildJournalBlock(characterId: kChar, characterName: 'Nia', userName: 'You', queryText: diaryCue, lastWords: 'You: $kLastUser', messageCount: messages.length);
-      expect(
-        result.expandedPositions,
-        isEmpty,
-        reason:
-            'a diary remember-when sitting in remembered: must not '
-            'expand a sit-down turn',
-      );
-      expect(result.text, isNot(contains('exact words')));
-    });
+    test(
+      'HOLD r2: diary remember-when in remembered: does not expand sit-down',
+      () async {
+        await plantGistCard();
+        final diaryCue = composeRagQuery(
+          emotion: kEmotion,
+          fixation: kFixation,
+          hotJournalLine: 'I remember when we sat on the porch',
+          lastWords: 'You: $kLastUser',
+        );
+        expect(
+          diaryCue,
+          contains('remembered: I remember when we sat on the porch'),
+        );
+        expect(
+          isReachingForQuote('I remember when we sat on the porch'),
+          isFalse,
+          reason: 'diary remember-when is not quote-ask',
+        );
+        expect(isReachingForQuote('You: $kLastUser'), isFalse);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: diaryCue,
+          lastWords: 'You: $kLastUser',
+          messageCount: messages.length,
+        );
+        expect(
+          result.expandedPositions,
+          isEmpty,
+          reason:
+              'a diary remember-when sitting in remembered: must not '
+              'expand a sit-down turn',
+        );
+        expect(result.text, isNot(contains('exact words')));
+      },
+    );
 
-    test('HOLD r2: diary I-remember-where in the cued query does not expand', () async {
-      await plantGistCard();
-      final diaryCue = composeRagQuery(emotion: kEmotion, fixation: kFixation, hotJournalLine: 'I remember where we sat on the porch', lastWords: 'You: $kLastUser');
-      expect(isReachingForQuote(diaryCue), isTrue, reason: 'composed query contains remember where — that is the trap');
-      expect(isReachingForQuote('You: $kLastUser'), isFalse);
-      final result = await injection().buildJournalBlock(characterId: kChar, characterName: 'Nia', userName: 'You', queryText: diaryCue, lastWords: 'You: $kLastUser', messageCount: messages.length);
-      expect(result.expandedPositions, isEmpty, reason: 'expand must use lastWords, never the composed query');
-      expect(result.text, isNot(contains('exact words')));
-    });
+    test(
+      'HOLD r2: diary I-remember-where in the cued query does not expand',
+      () async {
+        await plantGistCard();
+        final diaryCue = composeRagQuery(
+          emotion: kEmotion,
+          fixation: kFixation,
+          hotJournalLine: 'I remember where we sat on the porch',
+          lastWords: 'You: $kLastUser',
+        );
+        expect(
+          isReachingForQuote(diaryCue),
+          isTrue,
+          reason: 'composed query contains remember where — that is the trap',
+        );
+        expect(isReachingForQuote('You: $kLastUser'), isFalse);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: diaryCue,
+          lastWords: 'You: $kLastUser',
+          messageCount: messages.length,
+        );
+        expect(
+          result.expandedPositions,
+          isEmpty,
+          reason: 'expand must use lastWords, never the composed query',
+        );
+        expect(result.text, isNot(contains('exact words')));
+      },
+    );
 
-    test('receipts still near the transcript do not expand (age gate)', () async {
-      await plantGistCard(positions: const [55]);
-      final result = await injection().buildJournalBlock(
-        characterId: kChar,
-        characterName: 'Nia',
-        userName: 'You',
-        queryText: 'You: remember where the spare key lives?',
-        lastWords: 'You: remember where the spare key lives?',
-        messageCount: messages.length,
-      );
-      expect(result.expandedPositions, isEmpty);
-      expect(result.text, isNot(contains('exact words')));
-    });
+    test(
+      'receipts still near the transcript do not expand (age gate)',
+      () async {
+        await plantGistCard(positions: const [55]);
+        final result = await injection().buildJournalBlock(
+          characterId: kChar,
+          characterName: 'Nia',
+          userName: 'You',
+          queryText: 'You: remember where the spare key lives?',
+          lastWords: 'You: remember where the spare key lives?',
+          messageCount: messages.length,
+        );
+        expect(result.expandedPositions, isEmpty);
+        expect(result.text, isNot(contains('exact words')));
+      },
+    );
   });
 }

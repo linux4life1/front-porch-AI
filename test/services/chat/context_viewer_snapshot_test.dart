@@ -33,7 +33,10 @@ void main() {
   test('round-trip last-send snapshot JSON', () {
     final snap = ContextViewerSnapshot(
       budget: const {'System Prompt': 40, 'Chat History': 120},
-      sections: const {'System Prompt': 'You are Misty.', 'Chat History': 'User: hi\nMisty: hello'},
+      sections: const {
+        'System Prompt': 'You are Misty.',
+        'Chat History': 'User: hi\nMisty: hello',
+      },
       source: ContextBudgetSource.lastSend,
       assembledAt: DateTime.utc(2026, 8, 6, 12, 0),
       contextLimit: 8192,
@@ -48,8 +51,18 @@ void main() {
 
   test('store sticky last-send survives estimate overlay', () {
     final store = ContextBudgetStore();
-    store.recordLastSend(budgetMap: const {'Chat History': 50}, sectionMap: const {'Chat History': 'a: b'}, contextLimit: 4096);
-    store.apply(ContextViewerSnapshot(budget: const {'Chat History': 80, 'Persona': 10}, sections: const {'Chat History': 'longer', 'Persona': 'me'}, source: ContextBudgetSource.estimate));
+    store.recordLastSend(
+      budgetMap: const {'Chat History': 50},
+      sectionMap: const {'Chat History': 'a: b'},
+      contextLimit: 4096,
+    );
+    store.apply(
+      ContextViewerSnapshot(
+        budget: const {'Chat History': 80, 'Persona': 10},
+        sections: const {'Chat History': 'longer', 'Persona': 'me'},
+        source: ContextBudgetSource.estimate,
+      ),
+    );
     expect(store.source, ContextBudgetSource.estimate);
     final json = store.persistJson(contextLimit: 4096);
     expect(json, isNotNull);
@@ -72,9 +85,19 @@ void main() {
     expect(snap.isEmpty, isFalse);
   });
 
+  // Issue #550: Refresh showed the whole chat (48,932 of 8,192 tokens),
+  // first message included, though every send trims it.
   test('estimate trims history to the context like a send', () {
     final lines = [for (var i = 0; i < 200; i++) 'User: line $i ${'x' * 200}'];
-    final snap = buildContextBudgetEstimate(ContextBudgetEstimateInput(systemPrompt: 'S' * 4000, historyLines: lines, contextLimit: 8192, reserveTokens: 562, trimChunk: 8));
+    final snap = buildContextBudgetEstimate(
+      ContextBudgetEstimateInput(
+        systemPrompt: 'S' * 4000,
+        historyLines: lines,
+        contextLimit: 8192,
+        reserveTokens: 562,
+        trimChunk: 8,
+      ),
+    );
     final total = snap.budget.values.fold<int>(0, (a, b) => a + b);
     expect(total, lessThanOrEqualTo(8192 - 562));
     expect(snap.droppedMessages, greaterThan(0));
@@ -87,7 +110,14 @@ void main() {
   });
 
   test('estimate keeps a chat that fits whole and unmarked', () {
-    final snap = buildContextBudgetEstimate(const ContextBudgetEstimateInput(historyLines: ['User: hi', '', 'Nia: hello'], contextLimit: 8192, reserveTokens: 562, trimChunk: 8));
+    final snap = buildContextBudgetEstimate(
+      const ContextBudgetEstimateInput(
+        historyLines: ['User: hi', '', 'Nia: hello'],
+        contextLimit: 8192,
+        reserveTokens: 562,
+        trimChunk: 8,
+      ),
+    );
     expect(snap.droppedMessages, 0);
     expect(snap.sections['Chat History'], 'User: hi\nNia: hello\n');
   });
@@ -121,31 +151,60 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => Directory.systemTemp.createTempSync('fpai_cb_').path,
-      );
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'context_size': 3072});
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async =>
+                Directory.systemTemp.createTempSync('fpai_cb_').path,
+          );
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'realism_default': false,
+        'context_size': 3072,
+      });
       db = AppDatabase.forTesting();
       storage = StorageService();
-      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-        ..setDatabase(db)
-        ..setCharacterRepository(CharacterRepository(db, storage))
-        ..testLlmServiceOverride = _ScriptedLlm();
+      chat =
+          ChatService(
+              KoboldService(storage),
+              UserPersonaService(db),
+              storage,
+              WorldRepository(storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, storage))
+            ..testLlmServiceOverride = _ScriptedLlm();
       await storage.initialized;
     });
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
     test('Refresh on an overflowing chat shows what a send carries', () async {
-      await chat.setActiveCharacter(CharacterCard(name: 'Nia', firstMessage: 'The porch light hums.')..dbId = 'char-cb-1');
+      await chat.setActiveCharacter(
+        CharacterCard(name: 'Nia', firstMessage: 'The porch light hums.')
+          ..dbId = 'char-cb-1',
+      );
       const filler =
           'The porch boards creak under the runners as the light moves '
           'through the screen door, unhurried and warm, while the cicadas '
           'start all at once as if someone threw a switch down the street. ';
-      await db.insertSession(SessionsCompanion.insert(id: 'sess-cb', characterId: const Value('char-cb-1')));
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: 'sess-cb',
+          characterId: const Value('char-cb-1'),
+        ),
+      );
       for (var i = 0; i < 30; i++) {
-        await db.insertMessage(MessagesCompanion.insert(id: 'cb-$i', sessionId: 'sess-cb', position: i, sender: i.isOdd ? 'You' : 'Nia', isUser: i.isOdd, swipes: Value('["${filler * 3}(turn $i)"]')));
+        await db.insertMessage(
+          MessagesCompanion.insert(
+            id: 'cb-$i',
+            sessionId: 'sess-cb',
+            position: i,
+            sender: i.isOdd ? 'You' : 'Nia',
+            isUser: i.isOdd,
+            swipes: Value('["${filler * 3}(turn $i)"]'),
+          ),
+        );
       }
       await chat.loadSession('sess-cb');
       chat.sessionGenSettings = ChatGenerationSettings()..maxLength = 400;
@@ -154,7 +213,10 @@ void main() {
       expect(chat.promptBudgetSource, ContextBudgetSource.lastSend);
       final sentDropped = chat.promptDroppedMessages;
       expect(sentDropped, greaterThan(0));
-      expect(chat.lastPromptBudget.containsKey(kLegacyDroppedMessagesKey), isFalse);
+      expect(
+        chat.lastPromptBudget.containsKey(kLegacyDroppedMessagesKey),
+        isFalse,
+      );
 
       await chat.estimateContextBudgetNow();
       expect(chat.promptBudgetSource, ContextBudgetSource.estimate);
@@ -175,29 +237,48 @@ void main() {
     expect(odd.values.every((v) => v >= 3), isTrue);
     expect(scaleBudgetRows({'A': 7}, 0), {'A': 7});
     expect(scaleBudgetRows(const {}, 50), isEmpty);
+    // A tiny row never rounds to nothing: the viewer drops zero rows.
     expect(scaleBudgetRows({'A': 1, 'B': 1000}, 100)['A'], 1);
   });
 
+  // Issue #550's reading: the rows were chars/4 while the send counted
+  // with KoboldCpp's tokenizer, so Total was not what went out. The
+  // stand-in engine counts words, which chars/4 never equals on prose.
   group('ChatService counts with the backend tokenizer', () {
     late KoboldChatHarness h;
 
     setUp(() async => h = await KoboldChatHarness.start());
 
-    int total(Map<String, int> rows) => rows.values.fold<int>(0, (a, b) => a + b);
-    int counted(Map<String, String> sections) => FakeKoboldEngine.words(sections.values.join()).length;
+    int total(Map<String, int> rows) =>
+        rows.values.fold<int>(0, (a, b) => a + b);
+    int counted(Map<String, String> sections) =>
+        FakeKoboldEngine.words(sections.values.join()).length;
 
-    test('the last send and Refresh both total the tokenizer\'s count', () async {
-      await h.chat.sendMessage('Tell me about the porch this evening.');
-      await h.settle();
-      expect(h.chat.promptBudgetSource, ContextBudgetSource.lastSend);
-      final sent = h.chat.lastPromptSections;
-      final chars4 = sent.values.fold<int>(0, (a, b) => a + ContextViewerSnapshot.estimateTokens(b));
-      expect(counted(sent), isNot(chars4), reason: 'the fixture must tell the tokenizer from chars/4');
-      expect(total(h.chat.lastPromptBudget), counted(sent));
+    test(
+      'the last send and Refresh both total the tokenizer\'s count',
+      () async {
+        await h.chat.sendMessage('Tell me about the porch this evening.');
+        await h.settle();
+        expect(h.chat.promptBudgetSource, ContextBudgetSource.lastSend);
+        final sent = h.chat.lastPromptSections;
+        final chars4 = sent.values.fold<int>(
+          0,
+          (a, b) => a + ContextViewerSnapshot.estimateTokens(b),
+        );
+        expect(
+          counted(sent),
+          isNot(chars4),
+          reason: 'the fixture must tell the tokenizer from chars/4',
+        );
+        expect(total(h.chat.lastPromptBudget), counted(sent));
 
-      await h.chat.estimateContextBudgetNow();
-      expect(h.chat.promptBudgetSource, ContextBudgetSource.estimate);
-      expect(total(h.chat.lastPromptBudget), counted(h.chat.lastPromptSections));
-    });
+        await h.chat.estimateContextBudgetNow();
+        expect(h.chat.promptBudgetSource, ContextBudgetSource.estimate);
+        expect(
+          total(h.chat.lastPromptBudget),
+          counted(h.chat.lastPromptSections),
+        );
+      },
+    );
   });
 }

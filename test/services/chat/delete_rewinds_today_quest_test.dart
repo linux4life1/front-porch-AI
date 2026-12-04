@@ -26,8 +26,10 @@ import 'package:front_porch_ai/services/services.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-const _oldLine = 'Carmen and the user are enjoying tea and peaches on the porch.';
-const _newLine = 'They are enjoying tea and peaches on the porch, savoring the evening.';
+const _oldLine =
+    'Carmen and the user are enjoying tea and peaches on the porch.';
+const _newLine =
+    'They are enjoying tea and peaches on the porch, savoring the evening.';
 
 class _PorchScene extends LLMService {
   bool questDone = false;
@@ -41,7 +43,9 @@ class _PorchScene extends LLMService {
       return;
     }
     if (p.contains('"minutes_elapsed"')) {
-      final today = nextTodayLine == null ? '' : ', "today_sentence": "$nextTodayLine"';
+      final today = nextTodayLine == null
+          ? ''
+          : ', "today_sentence": "$nextTodayLine"';
       yield '{"minutes_elapsed": 5, "continuous_instant": false, '
           '"new_day": false$today}';
       return;
@@ -94,12 +98,13 @@ Future<void> _untilAsync(Future<bool> Function() done) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_today_rewind_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(pathProvider, (call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_today_rewind_').path;
+        }
+        return null;
+      });
 
   late AppDatabase db;
   late StorageService storage;
@@ -109,16 +114,27 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'pockets_enabled': false, 'journal_enabled': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'pockets_enabled': false,
+      'journal_enabled': true,
+    });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = _PorchScene();
     provider = _SceneProvider(llm);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..setLLMProvider(provider)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..setLLMProvider(provider)
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.backendSettings.setAutostartOnChatOpen(false);
     await storage.realismSettings.setPlannerEnabled(true);
@@ -128,7 +144,10 @@ void main() {
         name: 'Carmen',
         description: 'Exists only inside the today-quest rewind test.',
         firstMessage: 'Carmen sets two glasses of tea on the porch rail.',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, characterEmotion: 'wistful'),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          characterEmotion: 'wistful',
+        ),
       )..dbId = 'char-carmen-rewind',
     );
   });
@@ -138,13 +157,18 @@ void main() {
     provider.dispose();
   });
 
-  Future<Objective?> row(String id) => (db.select(db.objectives)..where((o) => o.id.equals(id))).getSingleOrNull();
+  Future<Objective?> row(String id) => (db.select(
+    db.objectives,
+  )..where((o) => o.id.equals(id))).getSingleOrNull();
 
   Future<List<JournalMemoryData>> todayCards() async {
     final cards = await db.getJournalCardsForSession(chat.currentSessionId!);
     return cards.where((c) => c.content == _oldLine).toList();
   }
 
+  /// Hold the old line (outside any turn, as an earlier turn left it), take
+  /// one ordinary turn, then the turn that finishes the quest and holds a
+  /// new line. Returns the two quest ids and the mood before that turn.
   Future<(String, String, String)> playFinishingTurn() async {
     await chat.timeService.evaluateTimeProgressAndPostureIfNeeded(
       charName: 'Carmen',
@@ -175,7 +199,10 @@ void main() {
       ..nextTodayLine = _newLine;
     await chat.sendMessage('We sit with our tea and peaches on the porch.');
     await _until(() => !chat.isSettlingTurn, 'turn 2 to settle');
-    await _until(() => chat.todayObjectiveId != null && chat.todayObjectiveId != oldId, 'the new today quest');
+    await _until(
+      () => chat.todayObjectiveId != null && chat.todayObjectiveId != oldId,
+      'the new today quest',
+    );
     final newId = chat.todayObjectiveId!;
     expect((await row(oldId))!.active, isFalse, reason: 'baseline: finished');
     expect((await row(newId))!.objective, _newLine);
@@ -189,7 +216,12 @@ void main() {
   }
 
   Future<void> expectTurnUndone(String oldId, String newId) async {
-    await _untilAsync(() async => await row(newId) == null && (await todayCards()).isEmpty && chat.todayObjectiveId == oldId);
+    await _untilAsync(
+      () async =>
+          await row(newId) == null &&
+          (await todayCards()).isEmpty &&
+          chat.todayObjectiveId == oldId,
+    );
     expect((await row(oldId))?.active, isTrue, reason: 'finished quest open');
     expect(await row(newId), isNull, reason: 'quest created that turn gone');
     expect(await todayCards(), isEmpty, reason: 'completion card gone');
@@ -197,13 +229,16 @@ void main() {
     expect(chat.todaySentence, _oldLine);
   }
 
-  test('deleting the reply undoes its finished quest, new quest, card and mood', () async {
-    final (oldId, newId, moodBefore) = await playFinishingTurn();
+  test(
+    'deleting the reply undoes its finished quest, new quest, card and mood',
+    () async {
+      final (oldId, newId, moodBefore) = await playFinishingTurn();
 
-    chat.deleteMessage(chat.messages.length - 1);
-    await expectTurnUndone(oldId, newId);
-    expect(chat.characterEmotion, moodBefore, reason: 'mood rewinds');
-  });
+      chat.deleteMessage(chat.messages.length - 1);
+      await expectTurnUndone(oldId, newId);
+      expect(chat.characterEmotion, moodBefore, reason: 'mood rewinds');
+    },
+  );
 
   test('regenerating the reply undoes the same', () async {
     final (oldId, newId, _) = await playFinishingTurn();

@@ -23,22 +23,38 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_lived_clock_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_lived_clock_').path;
+        }
+        return null;
+      });
 }
 
-const _needs = {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
+const _needs = {
+  'hunger': 80,
+  'bladder': 80,
+  'energy': 80,
+  'social': 80,
+  'fun': 80,
+  'hygiene': 80,
+  'comfort': 80,
+};
 
 const _livedIso = '2026-06-29T16:37:00.000Z';
 const _startIso = '2026-06-28';
 const _day1NineIso = '2026-06-28T09:00:00.000Z';
 final _lived = DateTime.utc(2026, 6, 29, 16, 37);
 
-const _day1NineSnap = {'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso, 'characterEmotion': 'neutral', 'emotionIntensity': 'mild'};
+const _day1NineSnap = {
+  'timeOfDay': 'morning',
+  'dayCount': 1,
+  'storyClock': _day1NineIso,
+  'storyStartDate': _startIso,
+  'characterEmotion': 'neutral',
+  'emotionIntensity': 'mild',
+};
 
 class _ScriptedLlm extends LLMService {
   @override
@@ -91,7 +107,11 @@ void main() {
   ChatService? chat;
 
   Future<void> drainTurn() async {
-    for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(Duration.zero);
     }
     for (var i = 0; i < 20; i++) {
@@ -101,14 +121,25 @@ void main() {
 
   Future<void> boot() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+      'needs_sim_default': true,
+      'passage_of_time_default': true,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-      ..setDatabase(db!)
-      ..setCharacterRepository(repo!)
-      ..testLlmServiceOverride = _ScriptedLlm();
+    chat =
+        ChatService(
+            KoboldService(storage!),
+            UserPersonaService(db!),
+            storage!,
+            WorldRepository(storage!, db!),
+          )
+          ..setDatabase(db!)
+          ..setCharacterRepository(repo!)
+          ..testLlmServiceOverride = _ScriptedLlm();
     await storage!.initialized;
 
     final nia = CharacterCard(
@@ -146,7 +177,10 @@ void main() {
     }
 
     final greetingMeta = jsonEncode({'realism_state': _day1NineSnap});
-    final lastMeta = jsonEncode({'realism_state': _day1NineSnap, 'time_passed': ?timePassed});
+    final lastMeta = jsonEncode({
+      'realism_state': _day1NineSnap,
+      'time_passed': ?timePassed,
+    });
 
     await db!.deleteMessagesForSession(sid);
     await db!.insertMessage(
@@ -161,7 +195,16 @@ void main() {
         swipeMetadata: Value(jsonEncode([jsonDecode(greetingMeta)])),
       ),
     );
-    await db!.insertMessage(MessagesCompanion.insert(id: 'lived-old-u', sessionId: sid, position: 1, sender: 'You', isUser: true, swipes: Value(jsonEncode(['Hey.']))));
+    await db!.insertMessage(
+      MessagesCompanion.insert(
+        id: 'lived-old-u',
+        sessionId: sid,
+        position: 1,
+        sender: 'You',
+        isUser: true,
+        swipes: Value(jsonEncode(['Hey.'])),
+      ),
+    );
     await db!.insertMessage(
       MessagesCompanion.insert(
         id: 'lived-old-b',
@@ -208,63 +251,91 @@ void main() {
     expect(minutesRecordedForClockRewind({'minutes_elapsed': 8}), isNull);
   });
 
-  test('rewindToBeforeIso sets the clock, or keeps live when before is null', () {
-    var porch = true;
-    final t = TimeService(onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}, getPorchLifePassageOfTime: () => porch);
-    t.seedFromV2OrExt(dayCount: 2, timeOfDay: 'afternoon', storyStartDate: _startIso, storyStartTime: '16:37');
-    expect(t.clock, _lived);
+  test(
+    'rewindToBeforeIso sets the clock, or keeps live when before is null',
+    () {
+      var porch = true;
+      final t = TimeService(
+        onNotify: () {},
+        onSaveChat: () async {},
+        onSetPendingRealismMetadata: (_, _) {},
+        onPatchLastMessageRealismState: (_, _, _) {},
+        getPorchLifePassageOfTime: () => porch,
+      );
+      t.seedFromV2OrExt(
+        dayCount: 2,
+        timeOfDay: 'afternoon',
+        storyStartDate: _startIso,
+        storyStartTime: '16:37',
+      );
+      expect(t.clock, _lived);
 
-    t.rewindToBeforeIso(_day1NineIso);
-    expect(t.clock, DateTime.utc(2026, 6, 28, 9, 0));
+      t.rewindToBeforeIso(_day1NineIso);
+      expect(t.clock, DateTime.utc(2026, 6, 28, 9, 0));
 
-    t.applySlotClock(after: _livedIso);
-    t.rewindToBeforeIso(null);
-    expect(t.clock, _lived);
+      t.applySlotClock(after: _livedIso);
+      t.rewindToBeforeIso(null);
+      expect(t.clock, _lived);
 
-    t.markClockGateLeftover(false);
-    expect(t.clockGateSource, contains('leftover=false'));
-    expect(t.clockGateSource, contains('porchLife=true'));
-    porch = false;
-    expect(t.clockGateSource, contains('porchLife=false'));
-    expect(t.clockGateSource, isNot(contains('porchLife=true')));
-  });
+      t.markClockGateLeftover(false);
+      expect(t.clockGateSource, contains('leftover=false'));
+      expect(t.clockGateSource, contains('porchLife=true'));
+      porch = false;
+      expect(t.clockGateSource, contains('porchLife=false'));
+      expect(t.clockGateSource, isNot(contains('porchLife=true')));
+    },
+  );
 
-  test('regen of an old last bot keeps Day 2 16:37, never Day 1 09:00', () async {
-    await boot();
-    await plantOldTranscript();
-    expect(lastBot().activeMetadata?['story_clock_before'], isNotNull, reason: 'one-path backfill fills the pair from the live clock');
+  test(
+    'regen of an old last bot keeps Day 2 16:37, never Day 1 09:00',
+    () async {
+      await boot();
+      await plantOldTranscript();
+      expect(
+        lastBot().activeMetadata?['story_clock_before'],
+        isNotNull,
+        reason: 'one-path backfill fills the pair from the live clock',
+      );
 
-    await chat!.regenerateLastMessage();
-    await drainTurn();
+      await chat!.regenerateLastMessage();
+      await drainTurn();
 
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 29, 17, 7),
-      reason:
-          'no story_clock_before: keep the live session clock (16:37) '
-          'and add the new minutes. A Day 1 09:00 snap is not pre-reply.',
-    );
-    expect(lastBot().activeMetadata?['time_passed'], '30 min');
-  });
+      expect(
+        chat!.timeService.clock,
+        DateTime.utc(2026, 6, 29, 17, 7),
+        reason:
+            'no story_clock_before: keep the live session clock (16:37) '
+            'and add the new minutes. A Day 1 09:00 snap is not pre-reply.',
+      );
+      expect(lastBot().activeMetadata?['time_passed'], '30 min');
+    },
+  );
 
-  test('regen of an old last bot with time_passed=5 rewinds five then adds', () async {
-    await boot();
-    await plantOldTranscript(timePassed: '5 min');
-    expect(lastBot().activeMetadata?['story_clock_before'], isNotNull, reason: 'one-path backfill fills the pair from live minus chip minutes');
-    expect(lastBot().activeMetadata?['time_passed'], '5 min');
+  test(
+    'regen of an old last bot with time_passed=5 rewinds five then adds',
+    () async {
+      await boot();
+      await plantOldTranscript(timePassed: '5 min');
+      expect(
+        lastBot().activeMetadata?['story_clock_before'],
+        isNotNull,
+        reason: 'one-path backfill fills the pair from live minus chip minutes',
+      );
+      expect(lastBot().activeMetadata?['time_passed'], '5 min');
 
-    await chat!.regenerateLastMessage();
-    await drainTurn();
+      await chat!.regenerateLastMessage();
+      await drainTurn();
 
-    expect(
-      chat!.timeService.clock,
-      DateTime.utc(2026, 6, 29, 17, 2),
-      reason:
-          'no before, time_passed=5: rewind the live 16:37 by 5, then '
-          'add the new 30 (17:02). Never Day 1 09:00.',
-    );
-    expect(lastBot().activeMetadata?['time_passed'], '30 min');
-  });
+      expect(
+        chat!.timeService.clock,
+        DateTime.utc(2026, 6, 29, 17, 2),
+        reason:
+            'no before, time_passed=5: rewind the live 16:37 by 5, then '
+            'add the new 30 (17:02). Never Day 1 09:00.',
+      );
+      expect(lastBot().activeMetadata?['time_passed'], '30 min');
+    },
+  );
 
   test('[Clock] source follows a live Porch Life OFF', () async {
     await boot();
@@ -281,6 +352,9 @@ void main() {
           'source must read the live Porch Life value, not the leftover '
           'string baked at hydrate',
     );
-    expect(chat!.timeService.clockGateSource, isNot(contains('porchLife=true')));
+    expect(
+      chat!.timeService.clockGateSource,
+      isNot(contains('porchLife=true')),
+    );
   });
 }

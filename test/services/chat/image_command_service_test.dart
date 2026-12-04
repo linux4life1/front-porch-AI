@@ -43,8 +43,13 @@ void main() {
     });
 
     test('retired bg/background keyword falls through to free-text custom', () {
+      // The chat-background generation mode was removed; `bg` is no longer
+      // special and is treated as an ordinary custom description.
       expect(ImageCommandService.parse('bg').kind, ImageCommandKind.custom);
-      expect(ImageCommandService.parse('background').kind, ImageCommandKind.custom);
+      expect(
+        ImageCommandService.parse('background').kind,
+        ImageCommandKind.custom,
+      );
     });
 
     test('raw keeps the rest verbatim', () {
@@ -185,12 +190,16 @@ void main() {
     });
 
     test('a second call while one is in flight is rejected', () async {
+      // Make generate hang briefly so the second call overlaps the first.
       final slow = ImageCommandService(
         isConfigured: () => true,
         isBusy: () => false,
         onStatus: (m, {sticky = false}) => statuses.add(m),
         craftPrompt: (req) async => 'p',
-        generate: (prompt, req) => Future<Uint8List?>.delayed(const Duration(milliseconds: 50), () => Uint8List.fromList([9])),
+        generate: (prompt, req) => Future<Uint8List?>.delayed(
+          const Duration(milliseconds: 50),
+          () => Uint8List.fromList([9]),
+        ),
         saveImage: (bytes) async => '/tmp/x.png',
         attachToChat: (path, prompt, req, token) async {
           attached.add((path, prompt));
@@ -215,6 +224,7 @@ void main() {
       attachEnabled = false; // simulate "user switched chats" → attach skipped
       await build().handle('scene');
       expect(attached, isEmpty);
+      // The false success line must not appear over the drop's own status.
       expect(statuses.where((s) => s.contains('added to the chat')), isEmpty);
     });
   });

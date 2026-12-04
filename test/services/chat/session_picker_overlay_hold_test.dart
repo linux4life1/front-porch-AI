@@ -16,6 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Picker path: beginSessionLoad → setActiveCharacter (ownedLoad=false) →
+// loadSession / startNewChat → owner endSessionLoad. The tail open must
+// NOT drop the overlay, or a fast send persists the pre-hydrate realism
+// reset onto the last-active chat.
+//
+// CI flake guard (2026-09-07 @ 767b3bc6): sameIsolate + tearDown drain so
+// unawaited PorchMemoryImport cannot hit a closed Drift isolate channel.
+
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -28,12 +36,13 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_overlay_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_overlay_').path;
+        }
+        return null;
+      });
 }
 
 class _InertLlm extends LLMService {
@@ -49,6 +58,7 @@ class _InertLlm extends LLMService {
   String get backendName => 'InertLlm';
 }
 
+/// Settle fire-and-forget Drift requests inside this test's zone.
 Future<void> _drainPendingDrift() async {
   for (var i = 0; i < 50; i++) {
     await Future<void>.delayed(Duration.zero);
@@ -67,27 +77,48 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+    });
+    // sameIsolate: CI @ 767b3bc6 failed with Drift
+    // "Channel was closed before receiving a response" — tearDown closed the
+    // background isolate while unawaited PorchMemoryImport / journal SELECT
+    // was still in flight (picker-hold setActive path). No isolate channel,
+    // nothing to race. Matches greeting_opening_seed / session_load_regression.
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     personas = UserPersonaService(db);
-    chat = ChatService(KoboldService(storage), personas, storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..testLlmServiceOverride = _InertLlm();
+    chat =
+        ChatService(
+            KoboldService(storage),
+            personas,
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..testLlmServiceOverride = _InertLlm();
     await storage.initialized;
   });
 
   tearDown(() async {
     chat.dispose();
+    // Drain unawaited Drift work (porch import, persona load) on a live
+    // executor, close, then drain again so leftovers cannot land in the
+    // next test's zone.
     await _drainPendingDrift();
     await db.close();
     await _drainPendingDrift();
   });
 
   Future<CharacterCard> addCard(String name) async {
-    final card = CharacterCard(name: name, description: '$name overlay-hold card.', firstMessage: 'Hello from $name.');
+    final card = CharacterCard(
+      name: name,
+      description: '$name overlay-hold card.',
+      firstMessage: 'Hello from $name.',
+    );
     await repo.addCharacter(card);
     return card;
   }
@@ -100,50 +131,69 @@ void main() {
     expect(chat.messages, isNotEmpty);
   });
 
-  test('picker hold stays up across setActive + loadSession and startNewChat', () async {
-    final first = await addCard('First');
-    await chat.setActiveCharacter(first);
-    await chat.sendMessage('first chat');
-    final firstSession = chat.currentSessionId!;
-    await chat.startNewChat();
-    await chat.sendMessage('second chat');
-    expect(chat.isLoadingSession, isFalse);
+  test(
+    'picker hold stays up across setActive + loadSession and startNewChat',
+    () async {
+      final first = await addCard('First');
+      await chat.setActiveCharacter(first);
+      await chat.sendMessage('first chat');
+      final firstSession = chat.currentSessionId!;
+      await chat.startNewChat();
+      await chat.sendMessage('second chat');
+      expect(chat.isLoadingSession, isFalse);
 
-    chat.beginSessionLoad();
-    await chat.setActiveCharacter(first);
-    expect(chat.isLoadingSession, isTrue, reason: 'same-character re-tap must not drop a picker-owned hold');
+      // Same-character re-tap already keeps the hold (ownedLoad=false).
+      chat.beginSessionLoad();
+      await chat.setActiveCharacter(first);
+      expect(
+        chat.isLoadingSession,
+        isTrue,
+        reason: 'same-character re-tap must not drop a picker-owned hold',
+      );
 
-    await chat.loadSession(firstSession);
-    expect(chat.isLoadingSession, isTrue, reason: 'loadSession tail must not drop the overlay before owner end');
+      await chat.loadSession(firstSession);
+      expect(
+        chat.isLoadingSession,
+        isTrue,
+        reason: 'loadSession tail must not drop the overlay before owner end',
+      );
 
-    await chat.startNewChat();
-    expect(chat.isLoadingSession, isTrue, reason: 'startNewChat must leave a picker-owned hold up');
+      await chat.startNewChat();
+      expect(
+        chat.isLoadingSession,
+        isTrue,
+        reason: 'startNewChat must leave a picker-owned hold up',
+      );
 
-    chat.endSessionLoad();
-    expect(chat.isLoadingSession, isFalse);
-  });
+      chat.endSessionLoad();
+      expect(chat.isLoadingSession, isFalse);
+    },
+  );
 
-  test('picker hold stays up when setActive loads another card\'s tail', () async {
-    final a = await addCard('Ada');
-    final b = await addCard('Bea');
-    await chat.setActiveCharacter(a);
-    await chat.sendMessage('ada chat');
-    await chat.setActiveCharacter(b);
-    await chat.sendMessage('bea chat');
-    expect(chat.isLoadingSession, isFalse);
+  test(
+    'picker hold stays up when setActive loads another card\'s tail',
+    () async {
+      final a = await addCard('Ada');
+      final b = await addCard('Bea');
+      await chat.setActiveCharacter(a);
+      await chat.sendMessage('ada chat');
+      await chat.setActiveCharacter(b);
+      await chat.sendMessage('bea chat');
+      expect(chat.isLoadingSession, isFalse);
 
-    chat.beginSessionLoad();
-    await chat.setActiveCharacter(a);
-    expect(
-      chat.isLoadingSession,
-      isTrue,
-      reason:
-          '_openSessionMessages used to endSessionLoad after the last-24 '
-          'tail, uncovering the composer before hydrate',
-    );
-    chat.endSessionLoad();
-    expect(chat.isLoadingSession, isFalse);
-  });
+      chat.beginSessionLoad();
+      await chat.setActiveCharacter(a);
+      expect(
+        chat.isLoadingSession,
+        isTrue,
+        reason:
+            '_openSessionMessages used to endSessionLoad after the last-24 '
+            'tail, uncovering the composer before hydrate',
+      );
+      chat.endSessionLoad();
+      expect(chat.isLoadingSession, isFalse);
+    },
+  );
 
   test('sendMessage is a no-op while the session overlay is up', () async {
     final card = await addCard('Gate');

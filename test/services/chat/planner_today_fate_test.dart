@@ -19,16 +19,19 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 
-final Directory _root = Directory.systemTemp.createTempSync('fpai_planner_fate_');
+final Directory _root = Directory.systemTemp.createTempSync(
+  'fpai_planner_fate_',
+);
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return _root.path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return _root.path;
+        }
+        return null;
+      });
 }
 
 class _TodayHarness extends ChangeNotifier with ChatServiceTodaySentence {}
@@ -55,19 +58,34 @@ void main() {
   late StorageService storage;
   late ChatService chat;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': false,
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage));
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage));
     await storage.initialized;
     await storage.realismSettings.setPlannerEnabled(true);
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  CharacterCard card() => CharacterCard(name: 'Ada', description: 'Exists only inside the planner fate lock.', firstMessage: 'The screen door bangs shut behind you.')..dbId = 'char-planner-fate';
+  CharacterCard card() => CharacterCard(
+    name: 'Ada',
+    description: 'Exists only inside the planner fate lock.',
+    firstMessage: 'The screen door bangs shut behind you.',
+  )..dbId = 'char-planner-fate';
 
   Future<List<JournalMemoryData>> cardsFor(ChatService c, CharacterCard who) {
     return c.journalStore.cardsFor(c.currentSessionId!, c.characterIdFor(who));
@@ -103,7 +121,10 @@ void main() {
     expect(chat.emotionIntensity, 'moderate');
     expect(chat.emotionCause, 'let go of: Hold the porch light');
     expect(chat.emotionHeldTurns, 0);
-    expect(chat.moodLine, 'Annoyed (moderate) · because let go of: Hold the porch light');
+    expect(
+      chat.moodLine,
+      'Annoyed (moderate) · because let go of: Hold the porch light',
+    );
   });
 
   test('done and dayAte journal kind today category moment', () async {
@@ -127,7 +148,8 @@ void main() {
       getCharacterEmotion: () => '',
       getEmotionIntensity: () => '',
       oneShotMode: true,
-      oneShotText: '{"minutes_elapsed": 5, "new_day": false, "today_sentence": "Sweep the stoop before dusk."}',
+      oneShotText:
+          '{"minutes_elapsed": 5, "new_day": false, "today_sentence": "Sweep the stoop before dusk."}',
     );
     await _drain(40);
 
@@ -147,7 +169,9 @@ void main() {
     expect(chat.todaySentence, isNull);
     final afterDay = await cardsFor(chat, who);
     expect(afterDay, hasLength(2));
-    final dayAte = afterDay.firstWhere((c) => c.content == 'Hold the porch light.');
+    final dayAte = afterDay.firstWhere(
+      (c) => c.content == 'Hold the porch light.',
+    );
     expect(dayAte.category, 'moment');
     expect(_kindOf(dayAte), 'today');
   });

@@ -1,6 +1,17 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+// Which KoboldCpp build a Linux start runs. The engine check used to take
+// any build in the folder as "Ready", so picking ROCm with only the plain
+// build on disk never fetched the ROCm build: the app ran the plain build on
+// the processor while it said "ROCm" and "Ready". A spare build now counts
+// only when it carries the chosen acceleration (the table is what each
+// release file bundles), picking ROCm downloads its build at once, and a
+// start looks for the engine again instead of trusting the last look.
+//
+// The manager is the real one, told it is on Linux; the download is a real
+// one, from a server on loopback, written to a real folder.
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +22,8 @@ import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-import 'kobold_service_test.dart' show createStorageService, setupPathProviderMock;
+import 'kobold_service_test.dart'
+    show createStorageService, setupPathProviderMock;
 
 const _cuda = 'koboldcpp-linux-x64';
 const _rocm = 'koboldcpp-linux-x64-rocm';
@@ -19,7 +31,8 @@ const _plain = 'koboldcpp-linux-x64-nocuda';
 const _oldpc = 'koboldcpp-linux-x64-oldpc';
 
 class _LinuxManager extends BackendManager {
-  _LinuxManager(super.storage, this.url) : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
+  _LinuxManager(super.storage, this.url)
+    : super(onLinux: true, onMac: false, readArch: () async => 'x86_64');
   final String url;
   @override
   String get engineDownloadUrl => url;
@@ -29,7 +42,12 @@ class _LinuxManager extends BackendManager {
 
 void main() {
   group('which build may run which acceleration', () {
-    String? pick(String wanted, GpuBackend b, List<String> disk, {bool avx2 = true}) => linuxEngineFor(wanted: wanted, backend: b, onDisk: disk, avx2: avx2);
+    String? pick(
+      String wanted,
+      GpuBackend b,
+      List<String> disk, {
+      bool avx2 = true,
+    }) => linuxEngineFor(wanted: wanted, backend: b, onDisk: disk, avx2: avx2);
 
     test('ROCm never runs on a build without ROCm', () {
       expect(pick(_rocm, GpuBackend.rocm, [_plain]), isNull);
@@ -51,7 +69,10 @@ void main() {
     });
 
     test('a processor without AVX2 only runs the oldpc build', () {
-      expect(pick(_oldpc, GpuBackend.vulkan, [_plain, _rocm], avx2: false), isNull);
+      expect(
+        pick(_oldpc, GpuBackend.vulkan, [_plain, _rocm], avx2: false),
+        isNull,
+      );
     });
   });
 
@@ -74,6 +95,7 @@ void main() {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((r) async {
         requests++;
+        // Slow enough for the status line to be read while it runs.
         await Future<void>.delayed(const Duration(milliseconds: 300));
         r.response
           ..contentLength = body.length
@@ -86,7 +108,8 @@ void main() {
       if (bin.existsSync()) bin.deleteSync(recursive: true);
     });
 
-    Future<void> engine(String name) => File(p.join(bin.path, name)).writeAsBytes(List.filled(2048, 1));
+    Future<void> engine(String name) =>
+        File(p.join(bin.path, name)).writeAsBytes(List.filled(2048, 1));
 
     Future<_LinuxManager> open() async {
       final m = _LinuxManager(storage, 'http://127.0.0.1:${server.port}/e');
@@ -135,7 +158,9 @@ void main() {
       final said = <String>[];
       m.addListener(() => said.add(m.statusMessage));
       await chooseRocm();
-      await until(() => m.backendPath?.endsWith(_rocm) == true && !m.isDownloading);
+      await until(
+        () => m.backendPath?.endsWith(_rocm) == true && !m.isDownloading,
+      );
 
       expect(p.basename(m.backendPath!), _rocm);
       expect(File(p.join(bin.path, _rocm)).lengthSync(), body.length);
@@ -149,6 +174,7 @@ void main() {
       await engine(_plain);
       final m = await open();
       expect(p.basename(m.backendPath!), _plain);
+      // The engine files change behind the app's back.
       await File(p.join(bin.path, _plain)).delete();
       await engine(_rocm);
       expect(p.basename((await m.engineForStart())!), _rocm);

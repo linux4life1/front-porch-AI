@@ -50,6 +50,7 @@ import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
+/// Minimal fake LLMService for dedicated tests (real stream control, no god).
 class _FakeLlmService extends LLMService {
   final Stream<String> Function(GenerationParams) _streamFactory;
   bool _ready = true;
@@ -63,8 +64,10 @@ class _FakeLlmService extends LLMService {
   String get backendName => 'fake';
 
   @override
-  Stream<String> generateStream(GenerationParams params) => _streamFactory(params);
+  Stream<String> generateStream(GenerationParams params) =>
+      _streamFactory(params);
 
+  // ChangeNotifier noops for abstract
   @override
   void addListener(VoidCallback listener) {}
   @override
@@ -77,6 +80,11 @@ class _FakeLlmService extends LLMService {
   void dispose() {}
 }
 
+/// Test factory (modeled exactly on prompt_injection + lorebook + nsfw + time + expression + prior).
+/// Supplies live maps/closures for group vs 1:1 + flags + test llm override via getLlmService.
+/// onNotify unexercised by design (no onNotify wiring in this passive factory; exercised in prod + key suites).
+/// (onNotify of cbs unexercised via counter/assert in dedicated per passive/qualified design;
+/// exercised in prod via god notifyListeners + key suites).
 LlmEvalEngine createTestLlmEvalEngine({
   bool realismEnabled = true,
   CharacterCard? activeChar,
@@ -84,8 +92,10 @@ LlmEvalEngine createTestLlmEvalEngine({
   bool observer = false,
   String userName = 'User',
   List<ChatMessage> messages = const [],
-  String Function()? getLlmJson, // returns the raw JSON string the "LLM" will stream
-  Stream<String> Function(GenerationParams)? streamFactory, // full stream override (hang/timeout tests)
+  String Function()?
+  getLlmJson, // returns the raw JSON string the "LLM" will stream
+  Stream<String> Function(GenerationParams)?
+  streamFactory, // full stream override (hang/timeout tests)
   Duration? streamChunkTimeout,
   Duration? wallClockTimeout,
   int? thinkDumpCharCap,
@@ -108,7 +118,8 @@ LlmEvalEngine createTestLlmEvalEngine({
         getShouldTrackInterCharacterRelationships: () => true,
         getCurrentSpeakerIdForRealism: () => activeChar?.name ?? '',
         getCurrentGroupMemberIds: () => chars.map((c) => c.name).toSet(),
-        getOtherGroupMemberIds: (s) => chars.where((c) => c.name != s).map((c) => c.name).toList(),
+        getOtherGroupMemberIds: (s) =>
+            chars.where((c) => c.name != s).map((c) => c.name).toList(),
         getOtherGroupMemberIdToLowerName: (s) => {},
         getRecentExchangeLowerText: () => '',
         getMessageCount: () => messages.length,
@@ -135,7 +146,9 @@ LlmEvalEngine createTestLlmEvalEngine({
   final fakeLlm = _FakeLlmService(
     streamFactory ??
         (params) {
-          final j = getLlmJson?.call() ?? '{"relationship_delta":0,"trust_delta":0,"emotion":"neutral","emotion_intensity":"mild","proposed_objective":"none","fixation_topic":"none"}';
+          final j =
+              getLlmJson?.call() ??
+              '{"relationship_delta":0,"trust_delta":0,"emotion":"neutral","emotion_intensity":"mild","proposed_objective":"none","fixation_topic":"none"}';
           return Stream.value(j);
         },
   );
@@ -173,8 +186,15 @@ void main() {
   group('LlmEvalEngine stream hang guard (story-calendar follow-up)', () {
     test('a stream that never emits times out to null instead of hanging '
         '(the oMLX "spinner forever" report)', () async {
-      final e = createTestLlmEvalEngine(streamFactory: (_) => StreamController<String>().stream, streamChunkTimeout: const Duration(milliseconds: 120));
-      final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 10));
+      final e = createTestLlmEvalEngine(
+        // Never emits, never closes — the cold-reload/dead-queue hang.
+        streamFactory: (_) => StreamController<String>().stream,
+        streamChunkTimeout: const Duration(milliseconds: 120),
+      );
+      final res = await e
+          .fireLLMEval('p')
+          // Backstop so a regression fails fast instead of hanging the suite.
+          .timeout(const Duration(seconds: 10));
       expect(res, isNull); // both attempts timed out → silent give-up
     });
 
@@ -191,32 +211,42 @@ void main() {
       expect(res, isNull);
     });
 
-    test('complete JSON stops the stream without waiting for more think', () async {
-      var extra = 0;
-      final e = createTestLlmEvalEngine(
-        streamFactory: (_) async* {
-          yield '{"emotion":"calm","relationship_delta":0}';
-          extra++;
-          await Future<void>.delayed(const Duration(seconds: 30));
-          extra++;
-          yield '<think>novel';
-        },
-      );
-      final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 3));
-      expect(res, contains('"emotion":"calm"'));
-      expect(extra, 0, reason: 'must not wait for the think novel');
-    });
+    test(
+      'complete JSON stops the stream without waiting for more think',
+      () async {
+        var extra = 0;
+        final e = createTestLlmEvalEngine(
+          streamFactory: (_) async* {
+            yield '{"emotion":"calm","relationship_delta":0}';
+            extra++;
+            await Future<void>.delayed(const Duration(seconds: 30));
+            extra++;
+            yield '<think>novel';
+          },
+        );
+        final res = await e
+            .fireLLMEval('p')
+            .timeout(const Duration(seconds: 3));
+        expect(res, contains('"emotion":"calm"'));
+        expect(extra, 0, reason: 'must not wait for the think novel');
+      },
+    );
 
-    test('open think dump with no JSON returns null (fused recovers)', () async {
-      final e = createTestLlmEvalEngine(
-        thinkDumpCharCap: 80,
-        streamFactory: (_) async* {
-          yield '<think>${'x' * 120}';
-        },
-      );
-      final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 3));
-      expect(res, isNull);
-    });
+    test(
+      'open think dump with no JSON returns null (fused recovers)',
+      () async {
+        final e = createTestLlmEvalEngine(
+          thinkDumpCharCap: 80,
+          streamFactory: (_) async* {
+            yield '<think>${'x' * 120}';
+          },
+        );
+        final res = await e
+            .fireLLMEval('p')
+            .timeout(const Duration(seconds: 3));
+        expect(res, isNull);
+      },
+    );
 
     test('think-dump abort notifies onGuardAbort for fused recovery', () async {
       var aborted = 0;
@@ -226,20 +256,31 @@ void main() {
           yield '<think>${'x' * 120}';
         },
       );
-      final res = await e.fireLLMEval('p', onGuardAbort: () => aborted++).timeout(const Duration(seconds: 3));
+      final res = await e
+          .fireLLMEval('p', onGuardAbort: () => aborted++)
+          .timeout(const Duration(seconds: 3));
       expect(res, isNull);
       expect(aborted, 1);
     });
 
     test('wall-clock abort returns null so fused recovery can run', () async {
-      final e = createTestLlmEvalEngine(wallClockTimeout: const Duration(milliseconds: 80), streamFactory: (_) => Stream.periodic(const Duration(milliseconds: 30), (_) => '<think>drip '));
+      final e = createTestLlmEvalEngine(
+        wallClockTimeout: const Duration(milliseconds: 80),
+        streamFactory: (_) => Stream.periodic(
+          const Duration(milliseconds: 30),
+          (_) => '<think>drip ',
+        ),
+      );
       final res = await e.fireLLMEval('p').timeout(const Duration(seconds: 3));
       expect(res, isNull);
     });
 
     test('a slow-but-alive stream is untouched by the guard', () async {
       final e = createTestLlmEvalEngine(
-        streamFactory: (_) => Stream.periodic(const Duration(milliseconds: 40), (i) => i == 0 ? '{"emotion":' : '"calm"}').take(2),
+        streamFactory: (_) => Stream.periodic(
+          const Duration(milliseconds: 40),
+          (i) => i == 0 ? '{"emotion":' : '"calm"}',
+        ).take(2),
         streamChunkTimeout: const Duration(milliseconds: 120),
       );
       final res = await e.fireLLMEval('p');
@@ -264,10 +305,20 @@ void main() {
       expect(e.extractJsonBool('{}', 'b'), null);
     });
 
+    // Stale realism eval tests (relationship, narrative, oneShot) excised as part of step 10 extraction + "deletion part of the task".
+    // Coverage (including group/1:1/oneShot/parity/impersonation via live cbs) moved to dedicated realism_evals_test.dart (factory).
+    // These bodies called the moved evaluate*Call methods on LlmEvalEngine; engine now only owns fire/strip/extract + objective tasks + needs impact.
+
+    // (generateObjectiveTasks test body excised to dedicated step 11 test as part of task + deletion part of task.)
+
+    // (checkTaskCompletionInBackground test body excised to dedicated step 11 test as part of task + deletion part of task.)
+
     test('cancel guard in fire + !ready (qualified)', () async {
+      // cancel guard exercised via getIsCancelling cb in fire (live in prod); dedicated smoke
       final e = createTestLlmEvalEngine();
       final res = await e.fireLLMEval('p');
       expect(res, isNotNull); // with default cb false
+      // explicit guard test (cheap, no new body)
       final eCancel = LlmEvalEngine(
         getActiveCharacter: () => null,
         getActiveGroup: () => null,
@@ -327,82 +378,100 @@ void main() {
       expect(resCancel, isNull);
     });
 
-    test('evaluateNeedsImpactCall critique branch captures GenerationParams (thinking flags + prompt phrases)', () async {
-      List<GenerationParams> captured = [];
-      final e = LlmEvalEngine(
-        getActiveCharacter: () => CharacterCard(name: 'testchar', personality: 'friendly'),
-        getActiveGroup: () => null,
-        getIsObserverMode: () => false,
-        getUserName: () => 'User',
-        getRealismEnabled: () => true,
-        getMessages: () => const [],
-        getLlmService: () => _FakeLlmService((p) {
-          captured.add(p);
-          return Stream.value('{"hunger_delta": 3}');
-        }),
-        getIsLocal: () => false,
-        getKoboldService: () => null,
-        reconnectIfAlive: () async {},
-        ensureServerIdle: () async {},
-        getIsCancellingRealismEval: () => false,
-        getRealismEvalCancelled: () => false,
-        relationshipService: RelationshipService(
-          onNotify: () {},
-          onSaveChat: () async {},
-          getIsGroupActive: () => false,
-          getObserverMode: () => false,
-          getGroupCharacterCount: () => 0,
-          getShouldTrackInterCharacterRelationships: () => false,
-          getCurrentSpeakerIdForRealism: () => '',
-          getCurrentGroupMemberIds: () => {},
-          getOtherGroupMemberIds: (_) => [],
-          getOtherGroupMemberIdToLowerName: (_) => {},
-          getRecentExchangeLowerText: () => '',
-          getMessageCount: () => 0,
-          getIsGroupRealismActive: () => false,
-          getGroupAffectionScore: (_, {defaultValue = 0}) => 0,
-          setGroupAffectionScore: (_, __) {},
-          getGroupLongTermScore: (_, {defaultValue = 0}) => 0,
-          setGroupLongTermScore: (_, __) {},
-          getGroupTrustLevel: (_, {defaultValue = 0}) => 0,
-          setGroupTrustLevel: (_, __) {},
-          getGroupFixation: (_, {defaultValue = ''}) => '',
-          setGroupFixation: (_, __) {},
-          getGroupFixationLifespan: (_, {defaultValue = 0}) => 0,
-          setGroupFixationLifespan: (_, __) {},
-          getGroupRelationshipTier: (_, {defaultValue = 0}) => 0,
-          setGroupRelationshipTier: (_, __) {},
-          getGroupLongTermTier: (_, {defaultValue = 0}) => 0,
-          setGroupLongTermTier: (_, __) {},
-          getGroupSpatialStance: (_, {defaultValue = ''}) => '',
-          setGroupSpatialStance: (_, __) {},
-          getGroupInterCharacterRelationships: (_) => const {},
-          setGroupInterCharacterRelationships: (_, __) {},
-        ),
-        getPendingRealismMetadata: () => null,
-        setPendingRealismMetadata: (_) {},
-        captureRealismState: ({preTurn}) => {},
-        getCharacterEmotion: () => '',
-        setCharacterEmotion: (_) {},
-        getEmotionIntensity: () => '',
-        setEmotionIntensity: (_) {},
-      );
-      await e.evaluateNeedsImpactCall('scene');
-      await e.evaluateNeedsImpactCall('scene', userCritique: 'fix hunger', previousDeltas: {'hunger': 0});
-      expect(captured.isNotEmpty, true);
-      final last = captured.last;
-      expect(last.stopSequences, isEmpty);
-      expect(last.banEosToken, false);
-      expect(last.trimStop, true);
-      expect(last.prompt, contains('USER CRITIQUE'));
-      expect(last.prompt, contains('MUST output the complete flat JSON with all seven _delta keys'));
-    });
+    test(
+      'evaluateNeedsImpactCall critique branch captures GenerationParams (thinking flags + prompt phrases)',
+      () async {
+        List<GenerationParams> captured = [];
+        final e = LlmEvalEngine(
+          getActiveCharacter: () =>
+              CharacterCard(name: 'testchar', personality: 'friendly'),
+          getActiveGroup: () => null,
+          getIsObserverMode: () => false,
+          getUserName: () => 'User',
+          getRealismEnabled: () => true,
+          getMessages: () => const [],
+          getLlmService: () => _FakeLlmService((p) {
+            captured.add(p);
+            return Stream.value('{"hunger_delta": 3}');
+          }),
+          getIsLocal: () => false,
+          getKoboldService: () => null,
+          reconnectIfAlive: () async {},
+          ensureServerIdle: () async {},
+          getIsCancellingRealismEval: () => false,
+          getRealismEvalCancelled: () => false,
+          relationshipService: RelationshipService(
+            onNotify: () {},
+            onSaveChat: () async {},
+            getIsGroupActive: () => false,
+            getObserverMode: () => false,
+            getGroupCharacterCount: () => 0,
+            getShouldTrackInterCharacterRelationships: () => false,
+            getCurrentSpeakerIdForRealism: () => '',
+            getCurrentGroupMemberIds: () => {},
+            getOtherGroupMemberIds: (_) => [],
+            getOtherGroupMemberIdToLowerName: (_) => {},
+            getRecentExchangeLowerText: () => '',
+            getMessageCount: () => 0,
+            getIsGroupRealismActive: () => false,
+            getGroupAffectionScore: (_, {defaultValue = 0}) => 0,
+            setGroupAffectionScore: (_, __) {},
+            getGroupLongTermScore: (_, {defaultValue = 0}) => 0,
+            setGroupLongTermScore: (_, __) {},
+            getGroupTrustLevel: (_, {defaultValue = 0}) => 0,
+            setGroupTrustLevel: (_, __) {},
+            getGroupFixation: (_, {defaultValue = ''}) => '',
+            setGroupFixation: (_, __) {},
+            getGroupFixationLifespan: (_, {defaultValue = 0}) => 0,
+            setGroupFixationLifespan: (_, __) {},
+            getGroupRelationshipTier: (_, {defaultValue = 0}) => 0,
+            setGroupRelationshipTier: (_, __) {},
+            getGroupLongTermTier: (_, {defaultValue = 0}) => 0,
+            setGroupLongTermTier: (_, __) {},
+            getGroupSpatialStance: (_, {defaultValue = ''}) => '',
+            setGroupSpatialStance: (_, __) {},
+            getGroupInterCharacterRelationships: (_) => const {},
+            setGroupInterCharacterRelationships: (_, __) {},
+          ),
+          getPendingRealismMetadata: () => null,
+          setPendingRealismMetadata: (_) {},
+          captureRealismState: ({preTurn}) => {},
+          getCharacterEmotion: () => '',
+          setCharacterEmotion: (_) {},
+          getEmotionIntensity: () => '',
+          setEmotionIntensity: (_) {},
+        );
+        // normal
+        await e.evaluateNeedsImpactCall('scene');
+        // critique branch
+        await e.evaluateNeedsImpactCall(
+          'scene',
+          userCritique: 'fix hunger',
+          previousDeltas: {'hunger': 0},
+        );
+        expect(captured.isNotEmpty, true);
+        final last = captured.last;
+        expect(last.stopSequences, isEmpty);
+        // These ensure proper params for critique path (aligns with local/non-local
+        // settings and prevents empty responses on thinking models).
+        expect(last.banEosToken, false);
+        expect(last.trimStop, true);
+        expect(last.prompt, contains('USER CRITIQUE'));
+        expect(
+          last.prompt,
+          contains(
+            'MUST output the complete flat JSON with all seven _delta keys',
+          ),
+        );
+      },
+    );
 
     test('scoped reprocess asks only ticked needs and skips tools', () async {
       var toolCalls = 0;
       List<GenerationParams> captured = [];
       final e = LlmEvalEngine(
-        getActiveCharacter: () => CharacterCard(name: 'testchar', personality: 'friendly'),
+        getActiveCharacter: () =>
+            CharacterCard(name: 'testchar', personality: 'friendly'),
         getActiveGroup: () => null,
         getIsObserverMode: () => false,
         getUserName: () => 'User',
@@ -465,53 +534,83 @@ void main() {
         getEmotionIntensity: () => '',
         setEmotionIntensity: (_) {},
       );
-      await e.evaluateNeedsImpactCall('she napped on the sofa', userCritique: 'energy should have gone up', previousDeltas: {'energy': -4, 'hunger': -2}, onlyNeeds: const {'energy'});
-      expect(toolCalls, 0, reason: 'scoped reprocess must not fire the 7-field tool');
-      expect(captured, hasLength(1), reason: 'one text eval, not tools+text+retry');
+      await e.evaluateNeedsImpactCall(
+        'she napped on the sofa',
+        userCritique: 'energy should have gone up',
+        previousDeltas: {'energy': -4, 'hunger': -2},
+        onlyNeeds: const {'energy'},
+      );
+      expect(
+        toolCalls,
+        0,
+        reason: 'scoped reprocess must not fire the 7-field tool',
+      );
+      expect(
+        captured,
+        hasLength(1),
+        reason: 'one text eval, not tools+text+retry',
+      );
       final prompt = captured.single.prompt;
       expect(prompt, contains('Reconsider ONLY energy'));
       expect(prompt, contains('"energy_delta"'));
-      expect(prompt, isNot(contains('all seven _delta keys')), reason: 'must not ask the model to re-roll hunger/hygiene/etc.');
+      expect(
+        prompt,
+        isNot(contains('all seven _delta keys')),
+        reason: 'must not ask the model to re-roll hunger/hygiene/etc.',
+      );
       expect(prompt, isNot(contains('"hunger_delta": 8')));
     });
 
-    test('fireLLMEval no longer sets the EOS band-aid (chat template applied)', () async {
-      List<GenerationParams> captured = [];
-      final e = LlmEvalEngine(
-        getActiveCharacter: () => CharacterCard(name: 'c'),
-        getActiveGroup: () => null,
-        getIsObserverMode: () => false,
-        getUserName: () => 'User',
-        getRealismEnabled: () => true,
-        getMessages: () => const [],
-        getLlmService: () => _FakeLlmService((p) {
-          captured.add(p);
-          return Stream.value('{"hunger_delta":1}');
-        }),
-        getIsLocal: () => true,
-        getKoboldService: () => null,
-        reconnectIfAlive: () async {},
-        ensureServerIdle: () async {},
-        getIsCancellingRealismEval: () => false,
-        getRealismEvalCancelled: () => false,
-        getPendingRealismMetadata: () => null,
-        setPendingRealismMetadata: (_) {},
-        captureRealismState: ({preTurn}) => {},
-        getCharacterEmotion: () => '',
-        setCharacterEmotion: (_) {},
-        getEmotionIntensity: () => '',
-        setEmotionIntensity: (_) {},
-        relationshipService: createTestLlmEvalEngine().relationshipService,
-      );
-      await e.fireLLMEval('p');
-      expect(captured.single.banEosToken, false);
-      expect(captured.single.trimStop, true);
-    });
+    test(
+      'fireLLMEval no longer sets the EOS band-aid (chat template applied)',
+      () async {
+        List<GenerationParams> captured = [];
+        final e = LlmEvalEngine(
+          getActiveCharacter: () => CharacterCard(name: 'c'),
+          getActiveGroup: () => null,
+          getIsObserverMode: () => false,
+          getUserName: () => 'User',
+          getRealismEnabled: () => true,
+          getMessages: () => const [],
+          getLlmService: () => _FakeLlmService((p) {
+            captured.add(p);
+            return Stream.value('{"hunger_delta":1}');
+          }),
+          getIsLocal: () => true,
+          getKoboldService: () => null,
+          reconnectIfAlive: () async {},
+          ensureServerIdle: () async {},
+          getIsCancellingRealismEval: () => false,
+          getRealismEvalCancelled: () => false,
+          getPendingRealismMetadata: () => null,
+          setPendingRealismMetadata: (_) {},
+          captureRealismState: ({preTurn}) => {},
+          getCharacterEmotion: () => '',
+          setCharacterEmotion: (_) {},
+          getEmotionIntensity: () => '',
+          setEmotionIntensity: (_) {},
+          relationshipService: createTestLlmEvalEngine().relationshipService,
+        );
+        await e.fireLLMEval('p');
+        // The raw-endpoint EOS band-aid is gone — local Kobold now generates
+        // through the templated /v1/chat/completions door, so evals use the
+        // GenerationParams defaults regardless of local/thinking state.
+        expect(captured.single.banEosToken, false);
+        expect(captured.single.trimStop, true);
+      },
+    );
 
-    test('evaluateNeedsImpactCall returns null for think-only output', () async {
-      final e = createTestLlmEvalEngine(getLlmJson: () => '<think>reasoning only</think>');
-      final res = await e.evaluateNeedsImpactCall('scene');
-      expect(res, isNull);
-    });
+    test(
+      'evaluateNeedsImpactCall returns null for think-only output',
+      () async {
+        final e = createTestLlmEvalEngine(
+          getLlmJson: () => '<think>reasoning only</think>',
+        );
+        final res = await e.evaluateNeedsImpactCall('scene');
+        expect(res, isNull);
+      },
+    );
+
+    // (error paths test for objective excised to step 11 dedicated as part of task.)
   });
 }

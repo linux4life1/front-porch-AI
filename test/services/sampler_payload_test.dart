@@ -32,9 +32,16 @@ void main() {
     lastRequest = null;
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((req) async {
-      lastRequest = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>;
+      lastRequest =
+          jsonDecode(await utf8.decoder.bind(req).join())
+              as Map<String, dynamic>;
       req.response.statusCode = 200;
-      req.response.headers.contentType = ContentType('text', 'event-stream');
+      req.response.headers.contentType = ContentType(
+        'text',
+        'event-stream',
+      );
+      // A single terminating SSE frame satisfies the streaming parser; the
+      // tools path tolerates the non-JSON body by returning null.
       req.response.write('data: [DONE]\n');
       await req.response.close();
     });
@@ -45,7 +52,8 @@ void main() {
   });
 
   group('local payload (streamOpenAiChat → KoboldCpp)', () {
-    test('delivers the native sampler set; no fake frequency_penalty', () async {
+    test('delivers the native sampler set; no fake frequency_penalty',
+        () async {
       final params = GenerationParams(
         prompt: 'hello',
         maxLength: 512,
@@ -61,7 +69,10 @@ void main() {
         dryMultiplier: 0.8,
         bannedPhrases: const ['shivers down'],
       );
-      await streamOpenAiChat('http://127.0.0.1:${server.port}', params).drain<void>();
+      await streamOpenAiChat(
+        'http://127.0.0.1:${server.port}',
+        params,
+      ).drain<void>();
 
       final r = lastRequest!;
       expect(r['temperature'], 0.85);
@@ -76,12 +87,16 @@ void main() {
       expect(r['dry_multiplier'], 0.8);
       expect(r['dry_sequence_breakers'], isNotEmpty);
       expect(r['banned_tokens'], ['shivers down']);
+      // The lossy conversion is gone — rep_pen rides natively instead.
       expect(r.containsKey('frequency_penalty'), isFalse);
     });
 
     test('neutral knobs stay out of the payload (0 = off)', () async {
       final params = GenerationParams(prompt: 'hello');
-      await streamOpenAiChat('http://127.0.0.1:${server.port}', params).drain<void>();
+      await streamOpenAiChat(
+        'http://127.0.0.1:${server.port}',
+        params,
+      ).drain<void>();
 
       final r = lastRequest!;
       expect(r.containsKey('top_k'), isFalse); // 0 = disabled
@@ -93,7 +108,14 @@ void main() {
   });
 
   group('remote payload (OpenRouterService)', () {
-    final params = GenerationParams(prompt: 'hello', temperature: 0.8, topP: 0.92, minP: 0.05, topK: 40, repeatPenalty: 1.2);
+    final params = GenerationParams(
+      prompt: 'hello',
+      temperature: 0.8,
+      topP: 0.92,
+      minP: 0.05,
+      topK: 40,
+      repeatPenalty: 1.2,
+    );
     const tools = [
       {
         'type': 'function',
@@ -103,7 +125,13 @@ void main() {
 
     test('OpenRouter-compatible providers get native repetition_penalty, '
         'min_p, top_k', () async {
-      final service = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model');
+      final service = OpenRouterService(
+        apiUrl: 'http://127.0.0.1:${server.port}/v1',
+        modelName: 'test-model',
+      );
+      // generateWithTools shares _chatPayload with the streaming path —
+      // easiest non-streaming capture (its null return on the fake SSE body
+      // is irrelevant here; the request body is the test subject).
       await service.generateWithTools(params, tools);
 
       final r = lastRequest!;
@@ -114,8 +142,15 @@ void main() {
       expect(r.containsKey('frequency_penalty'), isFalse);
     });
 
-    test('strict api.openai.com URLs keep the conservative legacy payload', () async {
-      final service = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/openai.com/v1', apiKey: 'k', modelName: 'gpt-x');
+    test('strict api.openai.com URLs keep the conservative legacy payload',
+        () async {
+      // The guard is a URL substring check; pointing the path at the
+      // loopback server keeps the request capturable.
+      final service = OpenRouterService(
+        apiUrl: 'http://127.0.0.1:${server.port}/openai.com/v1',
+        apiKey: 'k',
+        modelName: 'gpt-x',
+      );
       await service.generateWithTools(params, tools);
 
       final r = lastRequest!;
@@ -127,24 +162,42 @@ void main() {
   });
 
   group('oMLX payload (Repeat Penalty Tokens + DRY Strength)', () {
-    final params = GenerationParams(prompt: 'hello', repeatPenalty: 1.1, repPenTokens: 1024, dryMultiplier: 0.8);
+    // oMLX's repetition penalty looks back 20 tokens unless told otherwise,
+    // and it has no DRY, so both sliders were dead there: a local model
+    // copied a whole earlier paragraph thirty times in one reply. The
+    // builder now sends oMLX's own fields — and only to oMLX.
+    final params = GenerationParams(
+      prompt: 'hello',
+      repeatPenalty: 1.1,
+      repPenTokens: 1024,
+      dryMultiplier: 0.8,
+    );
 
     test('the oMLX address gets the look-back and the repeat block', () {
-      final r = OpenRouterService(apiUrl: kOmlxApiUrl, modelName: 'mlx-model').chatRequestPayload(params);
+      final r = OpenRouterService(
+        apiUrl: kOmlxApiUrl,
+        modelName: 'mlx-model',
+      ).chatRequestPayload(params);
       expect(r['repetition_penalty'], 1.1);
       expect(r['repetition_context_size'], 1024);
       expect(r['no_repeat_ngram_size'], 20);
     });
 
     test('DRY off sends no repeat block; stronger DRY allows shorter runs', () {
-      final off = OpenRouterService(apiUrl: '$kOmlxApiUrl/', modelName: 'mlx-model').chatRequestPayload(GenerationParams(prompt: 'hello'));
+      final off = OpenRouterService(
+        apiUrl: '$kOmlxApiUrl/',
+        modelName: 'mlx-model',
+      ).chatRequestPayload(GenerationParams(prompt: 'hello'));
       expect(off.containsKey('no_repeat_ngram_size'), isFalse);
       expect(omlxNoRepeatNgramSize(2.0), kOmlxNoRepeatNgramMin);
       expect(omlxNoRepeatNgramSize(0.1), kOmlxNoRepeatNgramMax);
     });
 
     test('every other host keeps the payload it had', () {
-      final r = OpenRouterService(apiUrl: 'http://127.0.0.1:${server.port}/v1', modelName: 'test-model').chatRequestPayload(params);
+      final r = OpenRouterService(
+        apiUrl: 'http://127.0.0.1:${server.port}/v1',
+        modelName: 'test-model',
+      ).chatRequestPayload(params);
       expect(r.containsKey('repetition_context_size'), isFalse);
       expect(r.containsKey('no_repeat_ngram_size'), isFalse);
       expect(r['repetition_penalty'], 1.1);
@@ -152,6 +205,11 @@ void main() {
   });
 
   group('the sampler table matches the wire', () {
+    // Settings shows a generation setting only where samplerKnobsFor says the
+    // backend's requests carry it. Here every knob is turned on and each
+    // real payload builder is read: a knob the table lists that the wire
+    // drops is a dead slider, and one the wire sends that the table hides is
+    // a setting the user cannot reach.
     final everythingOn = GenerationParams(
       prompt: 'hello',
       minP: 0.05,
@@ -167,8 +225,15 @@ void main() {
     const wireKeys = {
       SamplerKnob.minP: ['min_p'],
       SamplerKnob.topK: ['top_k'],
-      SamplerKnob.repeatPenalty: ['rep_pen', 'repetition_penalty', 'frequency_penalty'],
-      SamplerKnob.repeatPenaltyTokens: ['rep_pen_range', 'repetition_context_size'],
+      SamplerKnob.repeatPenalty: [
+        'rep_pen',
+        'repetition_penalty',
+        'frequency_penalty',
+      ],
+      SamplerKnob.repeatPenaltyTokens: [
+        'rep_pen_range',
+        'repetition_context_size',
+      ],
       SamplerKnob.xtc: ['xtc_probability'],
       SamplerKnob.dry: ['dry_multiplier', 'no_repeat_ngram_size'],
       SamplerKnob.dynamicTemp: ['dynatemp_range'],
@@ -180,8 +245,14 @@ void main() {
     };
 
     test('KoboldCpp', () async {
-      await streamOpenAiChat('http://127.0.0.1:${server.port}', everythingOn).drain<void>();
-      expect(onTheWire(lastRequest!), samplerKnobsFor(BackendType.kobold, remoteApiUrl: ''));
+      await streamOpenAiChat(
+        'http://127.0.0.1:${server.port}',
+        everythingOn,
+      ).drain<void>();
+      expect(
+        onTheWire(lastRequest!),
+        samplerKnobsFor(BackendType.kobold, remoteApiUrl: ''),
+      );
     });
 
     for (final (host, backend, url) in [
@@ -191,8 +262,18 @@ void main() {
       ('xAI', BackendType.openRouter, 'https://api.x.ai/v1'),
     ]) {
       test(host, () {
-        final body = OpenRouterService(apiUrl: url, apiKey: 'k', modelName: 'm').chatRequestPayload(everythingOn);
-        expect(onTheWire(body), samplerKnobsFor(backend, remoteApiUrl: backend == BackendType.omlx ? '' : url));
+        final body = OpenRouterService(
+          apiUrl: url,
+          apiKey: 'k',
+          modelName: 'm',
+        ).chatRequestPayload(everythingOn);
+        expect(
+          onTheWire(body),
+          samplerKnobsFor(
+            backend,
+            remoteApiUrl: backend == BackendType.omlx ? '' : url,
+          ),
+        );
       });
     }
   });

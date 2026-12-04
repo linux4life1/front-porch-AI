@@ -16,6 +16,21 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// THE DIARY MUST FOLLOW ITS OWNER THROUGH A CAST COLLAPSE.
+//
+// A group member's journal cards are keyed by the MEMBER INSTANCE id (the
+// member UUID), while a 1:1 reads them under the library card's
+// stableGroupId. When a group drops to one member the chat is re-homed in
+// place to that member's library character, and the collapse re-keys
+// objectives, growth rings and embeddings — journal cards were missed, so the
+// survivor's whole diary (memories, item placements, promises) stayed in the
+// same session under an id no reader ever asks for while her quests and rings
+// came along.
+//
+// Red-proved: with the `_moveJournalCards` call removed from the collapse,
+// the first test's "readable under the library id" expectation returns [].
+// Likewise the second test's delete assertion, with its call removed.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -32,12 +47,13 @@ import '../../helpers/chat_db_teardown.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_collapse_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_collapse_').path;
+        }
+        return null;
+      });
 }
 
 class _InertLlm extends LLMService {
@@ -68,23 +84,38 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     groupRepo = GroupChatRepository(storage, db);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(repo)
-      ..setGroupChatRepository(groupRepo)
-      ..testLlmServiceOverride = _InertLlm();
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(repo)
+          ..setGroupChatRepository(groupRepo)
+          ..testLlmServiceOverride = _InertLlm();
     await storage.initialized;
   });
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
+  /// The survivor's library character. A distinct portrait basename is what
+  /// makes her library id differ from her member instance id.
   Future<CharacterCard> seedLibraryCard(String name) async {
-    final card = CharacterCard(name: name, description: 'Exists only inside the cast-collapse test.', firstMessage: 'The porch boards creak.');
+    final card = CharacterCard(
+      name: name,
+      description: 'Exists only inside the cast-collapse test.',
+      firstMessage: 'The porch boards creak.',
+    );
     final tmpDir = Directory.systemTemp.createTempSync('collapse_card_');
     final pngPath = '${tmpDir.path}/${name}_1700000000.png';
     await V2CardService().saveCardAsPng(card, pngPath, null);
@@ -93,25 +124,50 @@ void main() {
     return card;
   }
 
-  Future<void> seedMember(String memberId, String name, {String? originStableId}) async {
-    final avatarDir = Directory(p.join(storage.groupsDir.path, groupId, 'avatars'));
+  /// The roster reload only keeps members whose private avatar FILE exists, so
+  /// the portrait has to be on disk for the member to survive a removal.
+  Future<void> seedMember(
+    String memberId,
+    String name, {
+    String? originStableId,
+  }) async {
+    final avatarDir = Directory(
+      p.join(storage.groupsDir.path, groupId, 'avatars'),
+    );
     await avatarDir.create(recursive: true);
-    await V2CardService().saveCardAsPng(CharacterCard(name: name), p.join(avatarDir.path, '$memberId.png'), null);
+    await V2CardService().saveCardAsPng(
+      CharacterCard(name: name),
+      p.join(avatarDir.path, '$memberId.png'),
+      null,
+    );
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
         id: memberId,
         groupId: groupId,
         name: name,
         avatarFilename: Value('$memberId.png'),
-        memberState: originStableId == null ? const Value('{}') : Value('{"originStableId":"$originStableId"}'),
+        memberState: originStableId == null
+            ? const Value('{}')
+            : Value('{"originStableId":"$originStableId"}'),
       ),
     );
   }
 
   Future<void> enterGroupWithSession() async {
     await db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'The Cast'));
-    await db.insertSession(SessionsCompanion.insert(id: sid, groupId: const Value(groupId)));
-    await db.insertMessage(MessagesCompanion.insert(id: '$sid-m0', sessionId: sid, position: 0, sender: 'You', isUser: true, swipes: const Value('["Evening, both of you."]')));
+    await db.insertSession(
+      SessionsCompanion.insert(id: sid, groupId: const Value(groupId)),
+    );
+    await db.insertMessage(
+      MessagesCompanion.insert(
+        id: '$sid-m0',
+        sessionId: sid,
+        position: 0,
+        sender: 'You',
+        isUser: true,
+        swipes: const Value('["Evening, both of you."]'),
+      ),
+    );
   }
 
   test('collapsing a group back to a 1:1 carries the survivor\'s journal cards '
@@ -127,22 +183,39 @@ void main() {
     );
     expect(chat.currentSessionId, sid);
     final member = chat.groupCharacters.firstWhere((c) => c.name == 'Nia');
-    expect(member.stableGroupId, 'mem-nia', reason: 'a member card is keyed by its instance id, not the library id');
+    expect(
+      member.stableGroupId,
+      'mem-nia',
+      reason: 'a member card is keyed by its instance id, not the library id',
+    );
     expect(member.stableGroupId, isNot(nia.stableGroupId));
 
-    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-nia', content: 'She set her car keys down on the hallway table.', category: 'moment', maxCards: 40);
+    // Her group-era diary, written under the member instance id.
+    await chat.journalStore.addCard(
+      sessionId: sid,
+      characterId: 'mem-nia',
+      content: 'She set her car keys down on the hallway table.',
+      category: 'moment',
+      maxCards: 40,
+    );
 
     final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
 
+    // The chat is now a 1:1 with the library character…
     expect(chat.activeGroup, isNull);
     expect(chat.activeCharacter?.name, 'Nia');
     expect(chat.currentSessionId, sid);
 
+    // …and her diary came with her.
     final carried = await chat.journalStore.cardsFor(sid, nia.stableGroupId);
     expect(carried, hasLength(1));
     expect(carried.first.content, contains('hallway table'));
-    expect(await chat.journalStore.cardsFor(sid, 'mem-nia'), isEmpty, reason: 'a card left under the member id is unreachable forever');
+    expect(
+      await chat.journalStore.cardsFor(sid, 'mem-nia'),
+      isEmpty,
+      reason: 'a card left under the member id is unreachable forever',
+    );
   });
 
   test('hard-removing a member from a still-multi-member group deletes that '
@@ -156,14 +229,30 @@ void main() {
       GroupChat(id: groupId, name: 'The Cast'),
       groupRepo: groupRepo,
     );
-    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-rue', content: 'Rue hid the spare key under the mat.', category: 'moment', maxCards: 40);
-    await chat.journalStore.addCard(sessionId: sid, characterId: 'mem-nia', content: 'Nia keeps the porch light on.', category: 'moment', maxCards: 40);
+    await chat.journalStore.addCard(
+      sessionId: sid,
+      characterId: 'mem-rue',
+      content: 'Rue hid the spare key under the mat.',
+      category: 'moment',
+      maxCards: 40,
+    );
+    await chat.journalStore.addCard(
+      sessionId: sid,
+      characterId: 'mem-nia',
+      content: 'Nia keeps the porch light on.',
+      category: 'moment',
+      maxCards: 40,
+    );
 
     final rue = chat.groupCharacters.firstWhere((c) => c.name == 'Rue');
     expect(await chat.removeCharacterFromGroup(rue, groupRepo), isTrue);
     expect(chat.activeGroup, isNotNull, reason: 'two members remain');
 
     expect(await chat.journalStore.cardsFor(sid, 'mem-rue'), isEmpty);
-    expect(await chat.journalStore.cardsFor(sid, 'mem-nia'), hasLength(1), reason: 'only the removed member loses her diary');
+    expect(
+      await chat.journalStore.cardsFor(sid, 'mem-nia'),
+      hasLength(1),
+      reason: 'only the removed member loses her diary',
+    );
   });
 }

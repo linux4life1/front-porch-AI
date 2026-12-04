@@ -76,12 +76,13 @@ class _SpyProvider extends FakeLLMProvider {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_forkcursor_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_forkcursor_').path;
+        }
+        return null;
+      });
 
   late AppDatabase db;
   late StorageService storage;
@@ -92,20 +93,36 @@ void main() {
   setUp(() async {
     HttpOverrides.global = null;
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'journal_enabled': true});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'journal_enabled': true,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _JournalSpy();
     provider = _SpyProvider(llm);
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..setLLMProvider(provider)
-      ..testLlmServiceOverride = llm;
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..setLLMProvider(provider)
+          ..testLlmServiceOverride = llm;
     await storage.initialized;
     await storage.backendSettings.setAutostartOnChatOpen(false);
     await storage.memorySettings.setJournalInterval(3);
-    await chat.setActiveCharacter(CharacterCard(name: 'Nia', firstMessage: 'Evening.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false))..dbId = 'char-fork-cursor');
+    await chat.setActiveCharacter(
+      CharacterCard(
+        name: 'Nia',
+        firstMessage: 'Evening.',
+        frontPorchExtensions: FrontPorchExtensions(realismEnabled: false),
+      )..dbId = 'char-fork-cursor',
+    );
   });
 
   tearDown(() async {
@@ -113,22 +130,37 @@ void main() {
     provider.dispose();
   });
 
+  /// Parent transcript: four user lines and four replies, all marked.
   Future<void> plantParent() async {
     await chat.flushPendingSaves();
     final sid = chat.currentSessionId!;
     await db.deleteMessagesForSession(sid);
     for (var i = 0; i < 8; i++) {
       final user = i.isEven;
-      await db.insertMessage(MessagesCompanion.insert(id: 'p$i', sessionId: sid, position: i, sender: user ? 'User' : 'Nia', isUser: user, swipes: Value(jsonEncode(['PARENTLINE$i on the porch']))));
+      await db.insertMessage(
+        MessagesCompanion.insert(
+          id: 'p$i',
+          sessionId: sid,
+          position: i,
+          sender: user ? 'User' : 'Nia',
+          isUser: user,
+          swipes: Value(jsonEncode(['PARENTLINE$i on the porch'])),
+        ),
+      );
     }
     await chat.reloadCurrentSession();
   }
 
   Future<void> send(String text) async {
     await chat.sendMessage(text);
-    for (var i = 0; i < 600 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+    for (
+      var i = 0;
+      i < 600 && (chat.isGenerating || chat.isSettlingTurn);
+      i++
+    ) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
+    // The pass is fire-and-forget after the turn; give it room to start.
     for (var i = 0; i < 40 && !chat.isSummaryGenerating; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
@@ -144,7 +176,11 @@ void main() {
     expect(chat.messages, hasLength(8));
 
     await send('First line after the fork.');
-    expect(llm.journalPrompts, isEmpty, reason: 'one new user line is under the interval of three');
+    expect(
+      llm.journalPrompts,
+      isEmpty,
+      reason: 'one new user line is under the interval of three',
+    );
 
     await send('Second line after the fork.');
     await send('Third line after the fork.');

@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// A group regen redoes a turn; it does not take one. Ada speaks, Bea speaks
+// ("Next: Ada"), Bea's reply is regenerated: the next turn is still Ada's.
+// The regen used to leave Bea parked as a forced pick, so she answered twice.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -31,12 +35,13 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_docs_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_docs_').path;
+        }
+        return null;
+      });
 }
 
 Future<void> _drain() async {
@@ -62,19 +67,39 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false});
-    backend = await FakeBackendServer.start(replyPieces: const ['The porch boards creak.']);
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+    });
+    backend = await FakeBackendServer.start(
+      replyPieces: const ['The porch boards creak.'],
+    );
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = OpenRouterService(
+            apiUrl: '${backend.baseUrl}/v1',
+            modelName: 'smoke-model',
+          );
     await storage.initialized;
     await db.insertGroup(GroupsCompanion.insert(id: 'grp-rot', name: 'Duet'));
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
-        GroupMembersCompanion.insert(id: id, groupId: 'grp-rot', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('${name.toLowerCase()}.png')),
+        GroupMembersCompanion.insert(
+          id: id,
+          groupId: 'grp-rot',
+          name: name,
+          personality: Value('$name keeps the porch.'),
+          avatarFilename: Value('${name.toLowerCase()}.png'),
+        ),
       );
     }
   });
@@ -85,8 +110,10 @@ void main() {
     await db.close();
   });
 
-  CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard member(String name) =>
+      chat.groupCharacters.firstWhere((c) => c.name == name);
 
+  /// Ada answers the send, Bea follows; the rotation is back on Ada.
   Future<void> adaThenBea() async {
     await chat.sendMessage('Evening, you two.');
     await _drain();
@@ -120,7 +147,11 @@ void main() {
     await chat.regenerateLastMessage();
     await _drain();
     expect(backend.chatFailuresServed, 1, reason: 'the regen did fail');
-    expect(chat.messages.where((m) => m.sender == 'Bea').length, 1, reason: "Bea's reply is restored (the error banner follows it)");
+    expect(
+      chat.messages.where((m) => m.sender == 'Bea').length,
+      1,
+      reason: "Bea's reply is restored (the error banner follows it)",
+    );
     expect(chat.nextCharacter?.name, 'Ada');
 
     await chat.sendMessage('How was the day?');
@@ -149,6 +180,10 @@ void main() {
     await chat.regenerateLastMessage();
     await _drain();
     expect(chat.messages.last.sender, 'Bea', reason: 'Bea re-speaks');
-    expect(chat.nextCharacter, isNull, reason: 'random picks at send time; a forced Bea would answer again');
+    expect(
+      chat.nextCharacter,
+      isNull,
+      reason: 'random picks at send time; a forced Bea would answer again',
+    );
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

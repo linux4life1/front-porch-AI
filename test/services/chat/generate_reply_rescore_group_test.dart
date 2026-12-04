@@ -16,6 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// #339, group twin of generate_reply_rescore_test. User-last regen in a
+// group used to skip the dance outright (no score at all). It now rewinds
+// the speaker to the user line's per-speaker stamp and dances, so the
+// speaker lands on the same bond as the first scoring — not zero, not two.
+
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -32,12 +37,13 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_docs_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_docs_').path;
+        }
+        return null;
+      });
 }
 
 Future<void> _drain() async {
@@ -59,16 +65,32 @@ void main() {
 
   setUp(() async {
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
-    backend = await FakeBackendServer.start(replyPieces: const ['She leans on the porch rail.']);
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': true,
+    });
+    backend = await FakeBackendServer.start(
+      replyPieces: const ['She leans on the porch rail.'],
+    );
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+    chat =
+        ChatService(
+            KoboldService(storage),
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..testLlmServiceOverride = OpenRouterService(
+            apiUrl: '${backend.baseUrl}/v1',
+            modelName: 'smoke-model',
+          );
     await storage.initialized;
-    await db.insertGroup(GroupsCompanion.insert(id: 'grp-rescore', name: 'The Cast'));
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-rescore', name: 'The Cast'),
+    );
     for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
       await db.insertGroupMember(
         GroupMembersCompanion.insert(
@@ -94,10 +116,16 @@ void main() {
     await db.close();
   });
 
-  CharacterCard ada() => chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
-  int adaBond() => chat.relationshipService.getGroupAffectionScore(groupMemberStoreId(ada()));
-  CharacterCard bea() => chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
-  int beaBond() => chat.relationshipService.getGroupAffectionScore(groupMemberStoreId(bea()));
+  CharacterCard ada() =>
+      chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+  int adaBond() => chat.relationshipService.getGroupAffectionScore(
+    groupMemberStoreId(ada()),
+  );
+  CharacterCard bea() =>
+      chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+  int beaBond() => chat.relationshipService.getGroupAffectionScore(
+    groupMemberStoreId(bea()),
+  );
 
   test('delete reply → Generate reply re-scores the speaker once', () async {
     expect(chat.isGroupRealismActive, isTrue, reason: 'baseline: realism');
@@ -116,8 +144,16 @@ void main() {
     await _drain();
 
     expect(chat.messages.last.isUser, isFalse);
-    expect(chat.messages.last.activeMetadata?['realism_state'], isA<Map>(), reason: 'the regenerated group reply must be scored (#339)');
-    expect(adaBond(), scored, reason: 'same user line, same baseline → same bond, not stacked');
+    expect(
+      chat.messages.last.activeMetadata?['realism_state'],
+      isA<Map>(),
+      reason: 'the regenerated group reply must be scored (#339)',
+    );
+    expect(
+      adaBond(),
+      scored,
+      reason: 'same user line, same baseline → same bond, not stacked',
+    );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('a pre-stamp group line is not stacked on Generate reply', () async {
@@ -127,6 +163,7 @@ void main() {
 
     chat.deleteMessage(chat.messages.length - 1);
     await _drain();
+    // A line saved by an older build carries no per-speaker stamp.
     chat.messages.last.metadata?.remove('realism_pre_turn_by_speaker');
 
     chat.setNextCharacter(ada());
@@ -134,29 +171,41 @@ void main() {
     await _drain();
 
     expect(chat.messages.last.isUser, isFalse);
-    expect(adaBond(), scored, reason: 'no stamp to rewind to, so the retry must not re-score');
+    expect(
+      adaBond(),
+      scored,
+      reason: 'no stamp to rewind to, so the retry must not re-score',
+    );
   }, timeout: const Timeout(Duration(minutes: 2)));
 
-  test('a second responder is rewound too when both replies are deleted', () async {
-    chat.setNextCharacter(ada());
-    await chat.sendMessage('I bring you both a cup of tea.');
-    chat.setNextCharacter(bea());
-    await chat.triggerNextCharacter();
-    await _drain();
-    final beaScored = beaBond();
-    expect(chat.messages.last.sender, 'Bea');
+  test(
+    'a second responder is rewound too when both replies are deleted',
+    () async {
+      chat.setNextCharacter(ada());
+      await chat.sendMessage('I bring you both a cup of tea.');
+      chat.setNextCharacter(bea());
+      await chat.triggerNextCharacter();
+      await _drain();
+      final beaScored = beaBond();
+      expect(chat.messages.last.sender, 'Bea');
 
-    chat.deleteMessage(chat.messages.length - 1);
-    await _drain();
-    chat.deleteMessage(chat.messages.length - 1);
-    await _drain();
-    expect(chat.messages.last.isUser, isTrue);
+      chat.deleteMessage(chat.messages.length - 1);
+      await _drain();
+      chat.deleteMessage(chat.messages.length - 1);
+      await _drain();
+      expect(chat.messages.last.isUser, isTrue);
 
-    chat.setNextCharacter(bea());
-    await chat.regenerateLastMessage();
-    await _drain();
+      chat.setNextCharacter(bea());
+      await chat.regenerateLastMessage();
+      await _drain();
 
-    expect(chat.messages.last.sender, 'Bea');
-    expect(beaBond(), beaScored, reason: 'Bea scored this line once already; replay must not stack');
-  }, timeout: const Timeout(Duration(minutes: 2)));
+      expect(chat.messages.last.sender, 'Bea');
+      expect(
+        beaBond(),
+        beaScored,
+        reason: 'Bea scored this line once already; replay must not stack',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

@@ -12,18 +12,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/expression_classifier.dart';
 
+/// Mock the path_provider plugin so StorageService._init() can resolve
+/// getApplicationDocumentsDirectory() without a real platform channel.
 void setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall methodCall) async {
-    if (methodCall.method == 'getApplicationDocumentsDirectory') {
-      final tmp = Directory.systemTemp.createTempSync('fpai_expr_test_');
-      return tmp.path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+        if (methodCall.method == 'getApplicationDocumentsDirectory') {
+          final tmp = Directory.systemTemp.createTempSync('fpai_expr_test_');
+          return tmp.path;
+        }
+        return null;
+      });
 }
 
-Future<StorageService> createStorageService({Map<String, Object> initialValues = const {}}) async {
+/// Helper: create a StorageService backed by in-memory SharedPreferences.
+Future<StorageService> createStorageService({
+  Map<String, Object> initialValues = const {},
+}) async {
   SharedPreferences.setMockInitialValues(initialValues);
   final service = StorageService();
   await service.initialized;
@@ -36,22 +42,38 @@ void main() {
 
   group('OnnxDownloadProgress', () {
     test('fraction is correct for partial download', () {
-      final progress = OnnxDownloadProgress(file: 'model.onnx', downloaded: 3000000, total: 10000000);
+      final progress = OnnxDownloadProgress(
+        file: 'model.onnx',
+        downloaded: 3000000,
+        total: 10000000,
+      );
       expect(progress.fraction, closeTo(0.3, 0.001));
     });
 
     test('fraction is 0.0 when total is 0', () {
-      final progress = OnnxDownloadProgress(file: 'model.onnx', downloaded: 500, total: 0);
+      final progress = OnnxDownloadProgress(
+        file: 'model.onnx',
+        downloaded: 500,
+        total: 0,
+      );
       expect(progress.fraction, equals(0.0));
     });
 
     test('fraction is 1.0 when downloaded equals total', () {
-      final progress = OnnxDownloadProgress(file: 'model.onnx', downloaded: 10000000, total: 10000000);
+      final progress = OnnxDownloadProgress(
+        file: 'model.onnx',
+        downloaded: 10000000,
+        total: 10000000,
+      );
       expect(progress.fraction, equals(1.0));
     });
 
     test('file name is preserved', () {
-      final progress = OnnxDownloadProgress(file: 'model.onnx', downloaded: 100, total: 200);
+      final progress = OnnxDownloadProgress(
+        file: 'model.onnx',
+        downloaded: 100,
+        total: 200,
+      );
       expect(progress.file, equals('model.onnx'));
     });
   });
@@ -109,7 +131,10 @@ void main() {
 
   group('EmotionCandidate', () {
     test('constructor sets fields correctly', () {
-      final candidate = const EmotionCandidate(emotion: 'joy', confidence: 0.95);
+      final candidate = const EmotionCandidate(
+        emotion: 'joy',
+        confidence: 0.95,
+      );
       expect(candidate.emotion, equals('joy'));
       expect(candidate.confidence, equals(0.95));
     });
@@ -117,21 +142,30 @@ void main() {
 
   group('LLMExpressionClassifier', () {
     test('returns neutral when emotion is empty', () async {
-      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => '', reclassify: (e) async => 'neutral');
+      final classifier = LLMExpressionClassifier(
+        getCurrentEmotion: () => '',
+        reclassify: (e) async => 'neutral',
+      );
       final result = await classifier.classify('test');
       expect(result.emotion, equals('neutral'));
       expect(result.confidence, equals(1.0));
     });
 
     test('returns direct match for standard label', () async {
-      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      final classifier = LLMExpressionClassifier(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
       final result = await classifier.classify('test');
       expect(result.emotion, equals('joy'));
       expect(result.confidence, equals(1.0));
     });
 
     test('maps nuanced emotion to standard label', () async {
-      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => 'elated', reclassify: (e) async => 'joy');
+      final classifier = LLMExpressionClassifier(
+        getCurrentEmotion: () => 'elated',
+        reclassify: (e) async => 'joy',
+      );
       final result = await classifier.classify('test');
       expect(result.emotion, equals('joy'));
       expect(result.confidence, equals(0.9));
@@ -164,15 +198,24 @@ void main() {
       expect(result.confidence, equals(0.5));
     });
 
-    test('falls back to neutral when reclassify returns invalid label', () async {
-      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => 'blorp', reclassify: (e) async => 'not_a_valid_label');
-      final result = await classifier.classify('test');
-      expect(result.emotion, equals('neutral'));
-      expect(result.confidence, equals(0.8));
-    });
+    test(
+      'falls back to neutral when reclassify returns invalid label',
+      () async {
+        final classifier = LLMExpressionClassifier(
+          getCurrentEmotion: () => 'blorp',
+          reclassify: (e) async => 'not_a_valid_label',
+        );
+        final result = await classifier.classify('test');
+        expect(result.emotion, equals('neutral'));
+        expect(result.confidence, equals(0.8));
+      },
+    );
 
     test('isAvailable always returns true', () async {
-      final classifier = LLMExpressionClassifier(getCurrentEmotion: () => '', reclassify: (e) async => 'neutral');
+      final classifier = LLMExpressionClassifier(
+        getCurrentEmotion: () => '',
+        reclassify: (e) async => 'neutral',
+      );
       expect(await classifier.isAvailable(), isTrue);
     });
   });
@@ -182,27 +225,40 @@ void main() {
       final storage = await createStorageService();
       final service = ExpressionClassifierService(storage);
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
 
       expect(service.activeMode, equals('llm'));
     });
 
     test('ensureInitialized creates null classifier for manual mode', () async {
       final storage = await createStorageService();
-      await storage.expressionSettings.setExpressionClassificationMode('manual');
+      await storage.expressionSettings.setExpressionClassificationMode(
+        'manual',
+      );
       final service = ExpressionClassifierService(storage);
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
 
       expect(service.activeMode, equals('manual'));
     });
 
     test('classify returns null in manual mode', () async {
       final storage = await createStorageService();
-      await storage.expressionSettings.setExpressionClassificationMode('manual');
+      await storage.expressionSettings.setExpressionClassificationMode(
+        'manual',
+      );
       final service = ExpressionClassifierService(storage);
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
 
       final result = await service.classify('test text');
       expect(result, isNull);
@@ -212,7 +268,10 @@ void main() {
       final storage = await createStorageService();
       final service = ExpressionClassifierService(storage);
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
 
       final result = await service.classify('I feel great!');
       expect(result, isNotNull);
@@ -237,7 +296,10 @@ void main() {
         listenerCalled = true;
       });
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
 
       expect(listenerCalled, isTrue);
     });
@@ -247,7 +309,10 @@ void main() {
       final service = ExpressionClassifierService(storage);
 
       var classifyCount = 0;
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
       await service.classify('test1');
       await service.classify('test2');
       classifyCount = 2;
@@ -258,11 +323,19 @@ void main() {
       final storage = await createStorageService();
       final service = ExpressionClassifierService(storage);
 
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
       expect(service.activeMode, equals('llm'));
 
-      await storage.expressionSettings.setExpressionClassificationMode('manual');
-      await service.ensureInitialized(getCurrentEmotion: () => 'joy', reclassify: (e) async => 'joy');
+      await storage.expressionSettings.setExpressionClassificationMode(
+        'manual',
+      );
+      await service.ensureInitialized(
+        getCurrentEmotion: () => 'joy',
+        reclassify: (e) async => 'joy',
+      );
       expect(service.activeMode, equals('manual'));
     });
   });

@@ -19,12 +19,13 @@ import '../../helpers/skip_reader_answers.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_clk_fu_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_clk_fu_').path;
+        }
+        return null;
+      });
 }
 
 class _ScriptedLlm extends LLMService {
@@ -97,7 +98,11 @@ void main() {
     late _ScriptedLlm llm;
 
     Future<void> drain() async {
-      for (var i = 0; i < 400 && (chat!.isGenerating || chat!.isSettlingTurn); i++) {
+      for (
+        var i = 0;
+        i < 400 && (chat!.isGenerating || chat!.isSettlingTurn);
+        i++
+      ) {
         await Future<void>.delayed(Duration.zero);
       }
       for (var i = 0; i < 20; i++) {
@@ -107,22 +112,37 @@ void main() {
 
     Future<void> boot() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': true});
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'realism_default': true,
+        'needs_sim_default': true,
+        'passage_of_time_default': true,
+      });
       db = AppDatabase.forTesting();
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
       llm = _ScriptedLlm();
-      chat = ChatService(KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!))
-        ..setDatabase(db!)
-        ..setCharacterRepository(repo!)
-        ..testLlmServiceOverride = llm;
+      chat =
+          ChatService(
+              KoboldService(storage!),
+              UserPersonaService(db!),
+              storage!,
+              WorldRepository(storage!, db!),
+            )
+            ..setDatabase(db!)
+            ..setCharacterRepository(repo!)
+            ..testLlmServiceOverride = llm;
       llm.cancel = () => chat!.cancelRealismEval();
       await storage!.initialized;
       final nia = CharacterCard(
         name: 'Nia',
         firstMessage: 'Hi.',
         imagePath: '/tmp/nia-fu.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true, passageOfTimeEnabled: true),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          needsSimEnabled: true,
+          passageOfTimeEnabled: true,
+        ),
       );
       await repo!.addCharacter(nia);
       await chat!.setActiveCharacter(nia);
@@ -131,19 +151,25 @@ void main() {
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
-    test('regen cancel during pre-reply judges keeps the reply banner', () async {
-      await boot();
-      llm.nextMinutes = 30;
-      await chat!.sendMessage('Hey.');
-      await drain();
-      expect(chat!.messages.where((m) => !m.isUser).length, 2);
-      llm.cancelOnEval = true;
-      await chat!.regenerateLastMessage();
-      await drain();
-      expect(chat!.guestActivityStatus, contains('Reply kept. Scene time and needs weren\'t updated.'));
-      expect(chat!.guestActivityStatus, isNot(contains('or send again')));
-      expect(chat!.messages.where((m) => !m.isUser).length, 2);
-    });
+    test(
+      'regen cancel during pre-reply judges keeps the reply banner',
+      () async {
+        await boot();
+        llm.nextMinutes = 30;
+        await chat!.sendMessage('Hey.');
+        await drain();
+        expect(chat!.messages.where((m) => !m.isUser).length, 2);
+        llm.cancelOnEval = true;
+        await chat!.regenerateLastMessage();
+        await drain();
+        expect(
+          chat!.guestActivityStatus,
+          contains('Reply kept. Scene time and needs weren\'t updated.'),
+        );
+        expect(chat!.guestActivityStatus, isNot(contains('or send again')));
+        expect(chat!.messages.where((m) => !m.isUser).length, 2);
+      },
+    );
 
     test('regen of a skip keeps the skip clock and label', () async {
       await boot();

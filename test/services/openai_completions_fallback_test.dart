@@ -11,13 +11,25 @@ void main() {
   setUp(debugResetCompletionsOnlyModels);
 
   test('recognises the oMLX chat-completions rejection', () {
-    expect(isChatCompletionsUnsupportedError('Model Qwen3.8-27B-MLX-8bit is not supported on /v1/chat/completions.'), isTrue);
-    expect(isChatCompletionsUnsupportedError('HTTP 400: invalid max_tokens'), isFalse);
+    expect(
+      isChatCompletionsUnsupportedError(
+        'Model Qwen3.8-27B-MLX-8bit is not supported on /v1/chat/completions.',
+      ),
+      isTrue,
+    );
+    expect(
+      isChatCompletionsUnsupportedError('HTTP 400: invalid max_tokens'),
+      isFalse,
+    );
   });
 
   test('completions payload is a prompt, not messages', () {
     final p = openAiCompletionsPayload(
-      GenerationParams(prompt: 'Write a greeting', systemPrompt: 'You are a writer', maxLength: 128),
+      GenerationParams(
+        prompt: 'Write a greeting',
+        systemPrompt: 'You are a writer',
+        maxLength: 128,
+      ),
       modelName: 'Qwen3.8-27B-MLX-8bit',
       stream: true,
     );

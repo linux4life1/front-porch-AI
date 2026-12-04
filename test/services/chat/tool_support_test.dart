@@ -25,6 +25,7 @@ void main() {
       expect(probe.supportFor('b'), ToolCallSupport.unsupported);
       expect(probe.isXmlOnly('b'), isTrue);
 
+      // Identities are independent — model switch = fresh key = untested.
       expect(probe.supportFor('c'), ToolCallSupport.untested);
     });
 
@@ -50,8 +51,21 @@ void main() {
   });
 
   group('ToolSupportTester', () {
-    ToolSupportTester makeTester(ToolTransportProbe probe, {required Future<LlmToolResponse?> Function() answer, String identity = 'Kobold|m1', bool ready = true, bool busy = false}) {
-      return ToolSupportTester(probe: probe, fireToolEval: (_, _) => answer(), getBackendIdentity: () => identity, isBackendReady: () => ready, isBusy: () => busy, onNotify: () {});
+    ToolSupportTester makeTester(
+      ToolTransportProbe probe, {
+      required Future<LlmToolResponse?> Function() answer,
+      String identity = 'Kobold|m1',
+      bool ready = true,
+      bool busy = false,
+    }) {
+      return ToolSupportTester(
+        probe: probe,
+        fireToolEval: (_, _) => answer(),
+        getBackendIdentity: () => identity,
+        isBackendReady: () => ready,
+        isBusy: () => busy,
+        onNotify: () {},
+      );
     }
 
     test('a real tool call marks the identity supported', () async {
@@ -59,9 +73,7 @@ void main() {
       final tester = makeTester(
         probe,
         answer: () async => const LlmToolResponse(
-          calls: [
-            LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-          ],
+          calls: [LlmToolCall(name: 'report_ping', arguments: {'ok': true})],
           text: '',
         ),
       );
@@ -79,7 +91,11 @@ void main() {
       expect(tester.current, ToolCallSupport.unsupported);
     });
 
-    test('an EMPTY ping answer leaves the verdict untested (abort shape)', () async {
+    test('an EMPTY ping answer leaves the verdict untested (abort shape)',
+        () async {
+      // A KoboldCpp server-side abort completes an in-flight call as a clean
+      // HTTP 200 with zero tokens — inconclusive, never a capability verdict
+      // (the Scene Guest "pill falls off" bug).
       final probe = ToolTransportProbe();
       final tester = makeTester(
         probe,
@@ -96,7 +112,8 @@ void main() {
       expect(tester.current, ToolCallSupport.untested);
     });
 
-    test('an inconclusive auto-test re-arms for the next backend notify', () async {
+    test('an inconclusive auto-test re-arms for the next backend notify',
+        () async {
       final probe = ToolTransportProbe();
       var pings = 0;
       var reply = const LlmToolResponse(calls: [], text: '');
@@ -115,10 +132,10 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(pings, 1);
       expect(tester.current, ToolCallSupport.untested);
+      // Same identity notifies again — pre-fix this was a no-op forever, so
+      // one aborted ping left the pill "not tested" for the whole session.
       reply = const LlmToolResponse(
-        calls: [
-          LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-        ],
+        calls: [LlmToolCall(name: 'report_ping', arguments: {'ok': true})],
         text: '',
       );
       tester.onBackendMaybeChanged();
@@ -145,12 +162,11 @@ void main() {
       final tester = makeTester(
         probe,
         answer: () async => const LlmToolResponse(
-          calls: [
-            LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-          ],
+          calls: [LlmToolCall(name: 'report_ping', arguments: {'ok': true})],
           text: '',
         ),
       );
+      // Without force, an existing verdict short-circuits.
       await tester.test();
       expect(tester.current, ToolCallSupport.unsupported);
 
@@ -192,9 +208,7 @@ void main() {
         fireToolEval: (_, _) async {
           fired++;
           return const LlmToolResponse(
-            calls: [
-              LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-            ],
+            calls: [LlmToolCall(name: 'report_ping', arguments: {'ok': true})],
             text: '',
           );
         },
@@ -209,10 +223,12 @@ void main() {
       expect(fired, 1);
       expect(probe.supportFor('Kobold|m1'), ToolCallSupport.supported);
 
+      // Same identity notifying again (unrelated storage change) — no re-probe.
       tester.onBackendMaybeChanged();
       await Future<void>.delayed(Duration.zero);
       expect(fired, 1);
 
+      // Model switch → new identity → fresh probe.
       identity = 'Kobold|m2';
       tester.onBackendMaybeChanged();
       await Future<void>.delayed(Duration.zero);
@@ -220,33 +236,104 @@ void main() {
       expect(probe.supportFor('Kobold|m2'), ToolCallSupport.supported);
     });
 
-    test('metadata verdict seeds the probe and skips the runtime ping '
-        '(true → supported, false → unsupported, zero tool-eval calls)', () async {
-      for (final (verdict, expected) in [(true, ToolCallSupport.supported), (false, ToolCallSupport.unsupported)]) {
-        final probe = ToolTransportProbe();
-        var pings = 0;
-        final tester = ToolSupportTester(
-          probe: probe,
-          fireToolEval: (_, _) async {
-            pings++;
-            return null;
-          },
-          getBackendIdentity: () => 'Remote API|model-x|',
-          isBackendReady: () => true,
-          isBusy: () => false,
-          onNotify: () {},
-          fetchMetadataToolVerdict: () async => verdict,
-        );
-        tester.onBackendMaybeChanged();
-        await Future<void>.delayed(Duration.zero);
-        expect(probe.supportFor('Remote API|model-x|'), expected);
-        expect(pings, 0, reason: 'metadata answered — no ping needed');
-      }
+    test(
+      'metadata verdict seeds the probe and skips the runtime ping '
+      '(true → supported, false → unsupported, zero tool-eval calls)',
+      () async {
+        for (final (verdict, expected) in [
+          (true, ToolCallSupport.supported),
+          (false, ToolCallSupport.unsupported),
+        ]) {
+          final probe = ToolTransportProbe();
+          var pings = 0;
+          final tester = ToolSupportTester(
+            probe: probe,
+            fireToolEval: (_, _) async {
+              pings++;
+              return null;
+            },
+            getBackendIdentity: () => 'Remote API|model-x|',
+            isBackendReady: () => true,
+            isBusy: () => false,
+            onNotify: () {},
+            fetchMetadataToolVerdict: () async => verdict,
+          );
+          tester.onBackendMaybeChanged();
+          await Future<void>.delayed(Duration.zero);
+          expect(probe.supportFor('Remote API|model-x|'), expected);
+          expect(pings, 0, reason: 'metadata answered — no ping needed');
+        }
+      },
+    );
+
+    test(
+      'metadata miss (null) falls through to the runtime ping, and a '
+      'throwing fetch is treated as a miss',
+      () async {
+        for (final fetch in <Future<bool?> Function()>[
+          () async => null,
+          () async => throw Exception('metadata endpoint down'),
+        ]) {
+          final probe = ToolTransportProbe();
+          var pings = 0;
+          final tester = ToolSupportTester(
+            probe: probe,
+            fireToolEval: (_, _) async {
+              pings++;
+              return const LlmToolResponse(
+                calls: [
+                  LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
+                ],
+                text: '',
+              );
+            },
+            getBackendIdentity: () => 'Remote API|model-x|',
+            isBackendReady: () => true,
+            isBusy: () => false,
+            onNotify: () {},
+            fetchMetadataToolVerdict: fetch,
+          );
+          tester.onBackendMaybeChanged();
+          await Future<void>.delayed(Duration.zero);
+          expect(pings, 1, reason: 'no metadata answer — ping is the fallback');
+          expect(
+            probe.supportFor('Remote API|model-x|'),
+            ToolCallSupport.supported,
+          );
+        }
+      },
+    );
+
+    test('mid-metadata-fetch model switch records nothing', () async {
+      final probe = ToolTransportProbe();
+      var identity = 'Remote API|model-x|';
+      var pings = 0;
+      final tester = ToolSupportTester(
+        probe: probe,
+        fireToolEval: (_, _) async {
+          pings++;
+          return null;
+        },
+        getBackendIdentity: () => identity,
+        isBackendReady: () => true,
+        isBusy: () => false,
+        onNotify: () {},
+        fetchMetadataToolVerdict: () async {
+          // The user switches models while the metadata fetch runs.
+          identity = 'Remote API|model-y|';
+          return true;
+        },
+      );
+      tester.onBackendMaybeChanged();
+      await Future<void>.delayed(Duration.zero);
+      expect(probe.supportFor('Remote API|model-x|'), ToolCallSupport.untested);
+      expect(probe.supportFor('Remote API|model-y|'), ToolCallSupport.untested);
+      expect(pings, 0);
     });
 
-    test('metadata miss (null) falls through to the runtime ping, and a '
-        'throwing fetch is treated as a miss', () async {
-      for (final fetch in <Future<bool?> Function()>[() async => null, () async => throw Exception('metadata endpoint down')]) {
+    test(
+      'manual force retest fires the real ping and can overrule metadata',
+      () async {
         final probe = ToolTransportProbe();
         var pings = 0;
         final tester = ToolSupportTester(
@@ -264,68 +351,24 @@ void main() {
           isBackendReady: () => true,
           isBusy: () => false,
           onNotify: () {},
-          fetchMetadataToolVerdict: fetch,
+          // Metadata wrongly claims no tool support.
+          fetchMetadataToolVerdict: () async => false,
         );
         tester.onBackendMaybeChanged();
         await Future<void>.delayed(Duration.zero);
-        expect(pings, 1, reason: 'no metadata answer — ping is the fallback');
-        expect(probe.supportFor('Remote API|model-x|'), ToolCallSupport.supported);
-      }
-    });
-
-    test('mid-metadata-fetch model switch records nothing', () async {
-      final probe = ToolTransportProbe();
-      var identity = 'Remote API|model-x|';
-      var pings = 0;
-      final tester = ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) async {
-          pings++;
-          return null;
-        },
-        getBackendIdentity: () => identity,
-        isBackendReady: () => true,
-        isBusy: () => false,
-        onNotify: () {},
-        fetchMetadataToolVerdict: () async {
-          identity = 'Remote API|model-y|';
-          return true;
-        },
-      );
-      tester.onBackendMaybeChanged();
-      await Future<void>.delayed(Duration.zero);
-      expect(probe.supportFor('Remote API|model-x|'), ToolCallSupport.untested);
-      expect(probe.supportFor('Remote API|model-y|'), ToolCallSupport.untested);
-      expect(pings, 0);
-    });
-
-    test('manual force retest fires the real ping and can overrule metadata', () async {
-      final probe = ToolTransportProbe();
-      var pings = 0;
-      final tester = ToolSupportTester(
-        probe: probe,
-        fireToolEval: (_, _) async {
-          pings++;
-          return const LlmToolResponse(
-            calls: [
-              LlmToolCall(name: 'report_ping', arguments: {'ok': true}),
-            ],
-            text: '',
-          );
-        },
-        getBackendIdentity: () => 'Remote API|model-x|',
-        isBackendReady: () => true,
-        isBusy: () => false,
-        onNotify: () {},
-        fetchMetadataToolVerdict: () async => false,
-      );
-      tester.onBackendMaybeChanged();
-      await Future<void>.delayed(Duration.zero);
-      expect(probe.supportFor('Remote API|model-x|'), ToolCallSupport.unsupported);
-      await tester.test(force: true);
-      expect(pings, 1);
-      expect(probe.supportFor('Remote API|model-x|'), ToolCallSupport.supported);
-    });
+        expect(
+          probe.supportFor('Remote API|model-x|'),
+          ToolCallSupport.unsupported,
+        );
+        // Pill tap: the live tool call wins over stale metadata.
+        await tester.test(force: true);
+        expect(pings, 1);
+        expect(
+          probe.supportFor('Remote API|model-x|'),
+          ToolCallSupport.supported,
+        );
+      },
+    );
 
     test('mid-probe model switch discards the stale verdict', () async {
       final probe = ToolTransportProbe();
@@ -333,6 +376,7 @@ void main() {
       final tester = ToolSupportTester(
         probe: probe,
         fireToolEval: (_, _) async {
+          // The user switches models while the probe is in flight.
           identity = 'Kobold|m2';
           return const LlmToolResponse(calls: [], text: 'no tools here');
         },
@@ -342,6 +386,7 @@ void main() {
         onNotify: () {},
       );
       await tester.test();
+      // Neither identity gets branded by an answer from the wrong model.
       expect(probe.supportFor('Kobold|m1'), ToolCallSupport.untested);
       expect(probe.supportFor('Kobold|m2'), ToolCallSupport.untested);
     });

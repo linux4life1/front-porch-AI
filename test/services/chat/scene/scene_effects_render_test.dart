@@ -25,13 +25,21 @@ void main() {
     expect(rainBand(_drop(0.679)), 1);
     expect(rainBand(_drop(0.68)), 2);
     expect(rainBand(_drop(0.85)), 2);
+    // Near is thickest, longest and brightest.
     expect(kSceneRainBandWidth[2], greaterThan(kSceneRainBandWidth[0]));
     expect(kSceneRainBandLength[2], greaterThan(kSceneRainBandLength[0]));
     expect(kSceneRainBandAlpha[2], greaterThan(kSceneRainBandAlpha[0]));
   });
 
   test('the flash strikes, goes dark, strikes again, then fades', () {
-    expect([1.0, 0.8, 0.65, 0.5, 0.3, 0.1].map(flashShape), [1, 1, 0.15, 0.85, 0.42857142857142855, 0.14285714285714285]);
+    expect([1.0, 0.8, 0.65, 0.5, 0.3, 0.1].map(flashShape), [
+      1,
+      1,
+      0.15,
+      0.85,
+      0.42857142857142855,
+      0.14285714285714285,
+    ]);
     expect(flashShape(0), 0);
     expect(flashShape(-1), 0);
   });
@@ -39,10 +47,18 @@ void main() {
   test('the bolt is the web\'s, point for point, and changes per flash', () {
     final bolt = sceneBolt(42, 5.25, 800, 600);
     final trunk = [
-      for (final p in bolt.trunk) [double.parse(p.x.toStringAsFixed(6)), double.parse(p.y.toStringAsFixed(6))],
+      for (final p in bolt.trunk)
+        [
+          double.parse(p.x.toStringAsFixed(6)),
+          double.parse(p.y.toStringAsFixed(6)),
+        ],
     ];
     final branch = [
-      for (final p in bolt.branch) [double.parse(p.x.toStringAsFixed(6)), double.parse(p.y.toStringAsFixed(6))],
+      for (final p in bolt.branch)
+        [
+          double.parse(p.x.toStringAsFixed(6)),
+          double.parse(p.y.toStringAsFixed(6)),
+        ],
     ];
     expect(trunk, [
       [497.128779, -4],
@@ -70,12 +86,20 @@ void main() {
     expect(sceneBolt(42, 5.25, 800, 600).trunk, bolt.trunk, reason: 'stable');
   });
 
+  // Changed with the fog: it was soft blobs over a striped ground band,
+  // which read as a flat grey background, so this pinned the band's
+  // stripes and breath. The fog is now two streaming layers of seeded mist
+  // (scene_fog_mist.dart); the band and its stripes are gone.
   test('the fog mist matches the web number for number and streams', () {
+    // The web twin (sceneEffectsRender.test.ts) pins the same numbers.
     final far = sceneMist(1234, 0);
     final near = sceneMist(1234, 1);
     expect(far, hasLength(kSceneMistWidth * kSceneMistHeight));
     expect(far.fold<double>(0, (a, v) => a + v), closeTo(6247.899714727, 1e-6));
-    expect(near.fold<double>(0, (a, v) => a + v), closeTo(6625.065326843, 1e-6));
+    expect(
+      near.fold<double>(0, (a, v) => a + v),
+      closeTo(6625.065326843, 1e-6),
+    );
     expect(far[5000], closeTo(0.119596553, 1e-9));
     expect(near[12345], closeTo(0.221341582, 1e-9));
     expect(far.where((v) => v == 0).length, 5018, reason: 'wisps, not a wash');
@@ -85,9 +109,13 @@ void main() {
     }
     expect(sceneMist(1234, 0), far, reason: 'the same seed, the same mist');
     expect(sceneMist(99, 0), isNot(far));
+    // A tile meets itself, so the stream never shows a seam.
     final row = 50 * kSceneMistWidth;
     expect((near[row] - near[row + kSceneMistWidth - 1]).abs(), lessThan(0.05));
-    double rowSum(List<double> m, int y) => [for (var x = 0; x < kSceneMistWidth; x++) m[y * kSceneMistWidth + x]].fold(0, (a, v) => a + v);
+    // The near layer gathers toward the ground.
+    double rowSum(List<double> m, int y) => [
+      for (var x = 0; x < kSceneMistWidth; x++) m[y * kSceneMistWidth + x],
+    ].fold(0, (a, v) => a + v);
     expect(rowSum(near, kSceneMistHeight - 1), greaterThan(rowSum(near, 0)));
 
     expect(mistBreath(1, 7.5), closeTo(0.698305943, 1e-9));
@@ -102,6 +130,13 @@ void main() {
   });
 
   test('nothing draws past the readability bounds the floor test assumes', () {
+    // The floor test composites the thickest cloud at 0.75 of its paint and
+    // the thickest fog at 0.5. A cloud's body and lifted top, both under
+    // the sim's 0.75 ceiling on a cloud's own alpha, stay under 0.75 of
+    // the paint together. Changed with the fog (it pinned the old ground
+    // band's peak): the two mist layers' shares sum to the fog bound, so
+    // even where both are full and breathing at their peak on one pixel
+    // the fog stays inside it.
     const cloudCeiling = 0.75;
     for (final paints in [kSceneEffectPaintsDark, kSceneEffectPaintsLight]) {
       final p = paints.cloud.a;
@@ -109,8 +144,14 @@ void main() {
       final top = p * cloudCeiling * kSceneCloudTopAlpha;
       expect(1 - (1 - body) * (1 - top), lessThanOrEqualTo(p * 0.75));
     }
-    expect(kSceneMistShare.fold<double>(0, (a, v) => a + v), lessThanOrEqualTo(0.5));
-    expect(kSceneSnowHaloAlpha + kSceneSnowBandAlpha[2], lessThanOrEqualTo(1.1));
+    expect(
+      kSceneMistShare.fold<double>(0, (a, v) => a + v),
+      lessThanOrEqualTo(0.5),
+    );
+    expect(
+      kSceneSnowHaloAlpha + kSceneSnowBandAlpha[2],
+      lessThanOrEqualTo(1.1),
+    );
   });
 
   test('the gust swells slowly and the flash lights the rain', () {
@@ -147,7 +188,10 @@ void main() {
     expect(splashes.live.single.x, 104, reason: 'where it landed');
     expect(splashes.live.single.at, 0.06);
     expect(SceneSplashes.progress(splashes.live.single, 0.06), 0);
-    expect(SceneSplashes.progress(splashes.live.single, 0.26), closeTo(0.5, 1e-9));
+    expect(
+      SceneSplashes.progress(splashes.live.single, 0.26),
+      closeTo(0.5, 1e-9),
+    );
     expect(SceneSplashes.ringRadius(0), 2);
     expect(SceneSplashes.ringRadius(1), 12);
     expect(SceneSplashes.dropletLift(0.4), closeTo(1.6, 1e-9));

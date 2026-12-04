@@ -16,6 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Plot-driven bogey staging (docs/design/boons-and-bogies.md §6, maintainer
+// ruling 2026-11-28). The story says WHEN a flaw surfaces and the written
+// reply says WHETHER it cost anything; nothing accrues per reply. These pin
+// the staging math and the two parsers; `test/live/bogey_beat_live_test.dart`
+// pins how a real model reads a scene.
+
 import 'dart:io';
 import 'dart:math';
 
@@ -34,17 +40,27 @@ import '../../../integration_test/support/fake_backend.dart';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_bogey_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_bogey_').path;
+        }
+        return null;
+      });
 }
 
+/// The marker [GrowthService.bogeyNudgeFor] puts in a reply prompt.
 const _nudge = '[SCENE NOTE';
 
-GrowthRingData _ring({required String id, required String category, required String content, String? metadata, int advance = 0, int pressure = 0, int cooldown = 0}) => GrowthRingData(
+GrowthRingData _ring({
+  required String id,
+  required String category,
+  required String content,
+  String? metadata,
+  int advance = 0,
+  int pressure = 0,
+  int cooldown = 0,
+}) => GrowthRingData(
   id: id,
   sessionId: 's1',
   characterId: 'mira',
@@ -65,21 +81,44 @@ GrowthRingData _ring({required String id, required String category, required Str
 );
 
 GrowthRingData _bogey(String id, {int pressure = 0, int cooldown = 0}) =>
-    _ring(id: id, category: BoonsBogies.kCategoryBogey, content: 'Loud footsteps', metadata: BoonsBogies.bogeyMetadata(), pressure: pressure, cooldown: cooldown);
+    _ring(
+      id: id,
+      category: BoonsBogies.kCategoryBogey,
+      content: 'Loud footsteps',
+      metadata: BoonsBogies.bogeyMetadata(),
+      pressure: pressure,
+      cooldown: cooldown,
+    );
 
 void main() {
   group('staging: the story decides when a flaw surfaces', () {
     test('the invited flaw is staged, gets heat, and starts a cooldown', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 0, cooldown: 0), (pressure: 40, cooldown: 0)], hooked: [true, false], stageable: [true, true], chancePercents: [100, 100], random: Random(1));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 0, cooldown: 0), (pressure: 40, cooldown: 0)],
+        hooked: [true, false],
+        stageable: [true, true],
+        chancePercents: [100, 100],
+        random: Random(1),
+      );
       expect(s.staged, 0);
       expect(s.after[0].pressure, BogeyRoll.heatPerBeat);
-      expect(s.after[0].cooldown, inInclusiveRange(BogeyRoll.cooldownMin, BogeyRoll.cooldownMax));
+      expect(
+        s.after[0].cooldown,
+        inInclusiveRange(BogeyRoll.cooldownMin, BogeyRoll.cooldownMax),
+      );
+      // The flaw nobody invited keeps its heat and is simply resting.
       expect(s.after[1].pressure, 40);
       expect(s.after[1].cooldown, 0);
     });
 
     test('nothing invited stages nothing, and every resting gauge ticks', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 20, cooldown: 3), (pressure: 0, cooldown: 0)], hooked: [false, false], stageable: [true, true], chancePercents: [100, 100], random: Random(2));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 20, cooldown: 3), (pressure: 0, cooldown: 0)],
+        hooked: [false, false],
+        stageable: [true, true],
+        chancePercents: [100, 100],
+        random: Random(2),
+      );
       expect(s.staged, isNull);
       expect(s.after[0].cooldown, 2);
       expect(s.after[1].cooldown, 0);
@@ -87,27 +126,51 @@ void main() {
 
     test('a flaw still resting cannot be staged, even when the scene invites '
         'it', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 50, cooldown: 1)], hooked: [true], stageable: [true], chancePercents: [100], random: Random(3));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 50, cooldown: 1)],
+        hooked: [true],
+        stageable: [true],
+        chancePercents: [100],
+        random: Random(3),
+      );
       expect(s.staged, isNull);
       expect(s.after.single.cooldown, 0);
       expect(s.after.single.pressure, 50);
     });
 
     test('two invited flaws: the hotter one is staged, the other holds', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 25, cooldown: 0), (pressure: 75, cooldown: 0)], hooked: [true, true], stageable: [true, true], chancePercents: [100, 100], random: Random(4));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 25, cooldown: 0), (pressure: 75, cooldown: 0)],
+        hooked: [true, true],
+        stageable: [true, true],
+        chancePercents: [100, 100],
+        random: Random(4),
+      );
       expect(s.staged, 1);
       expect(s.after[1].pressure, BogeyRoll.pressureCap);
     });
 
     test('a linked boon that fully holds the flaw back keeps it off the page '
         'without spending its cooldown', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 25, cooldown: 0)], hooked: [true], stageable: [true], chancePercents: [0], random: Random(5));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 25, cooldown: 0)],
+        hooked: [true],
+        stageable: [true],
+        chancePercents: [0],
+        random: Random(5),
+      );
       expect(s.staged, isNull);
       expect(s.after.single.pressure, 25);
     });
 
     test('heat stops at the cap', () {
-      final s = BogeyRoll.stage(gauges: [(pressure: 90, cooldown: 0)], hooked: [true], stageable: [true], chancePercents: [100], random: Random(6));
+      final s = BogeyRoll.stage(
+        gauges: [(pressure: 90, cooldown: 0)],
+        hooked: [true],
+        stageable: [true],
+        chancePercents: [100],
+        random: Random(6),
+      );
       expect(s.after.single.pressure, BogeyRoll.pressureCap);
     });
 
@@ -120,14 +183,30 @@ void main() {
 
   group('the reply decides whether it cost anything', () {
     test('a falter steps the ladder and stops one below Master', () {
-      expect(BogeyRoll.advanceForOutcome(0, outcome: BogeyOutcome.faltered), 1);
-      expect(BogeyRoll.advanceForOutcome(10, outcome: BogeyOutcome.faltered), 11);
-      expect(BogeyRoll.advanceForOutcome(11, outcome: BogeyOutcome.faltered), 11);
+      expect(
+        BogeyRoll.advanceForOutcome(0, outcome: BogeyOutcome.faltered),
+        1,
+      );
+      expect(
+        BogeyRoll.advanceForOutcome(10, outcome: BogeyOutcome.faltered),
+        11,
+      );
+      expect(
+        BogeyRoll.advanceForOutcome(11, outcome: BogeyOutcome.faltered),
+        11,
+      );
     });
 
     test('a met moment wears the flaw down, two steps under a Master boon', () {
       expect(BogeyRoll.advanceForOutcome(6, outcome: BogeyOutcome.held), 5);
-      expect(BogeyRoll.advanceForOutcome(6, outcome: BogeyOutcome.held, holdSteps: 2), 4);
+      expect(
+        BogeyRoll.advanceForOutcome(
+          6,
+          outcome: BogeyOutcome.held,
+          holdSteps: 2,
+        ),
+        4,
+      );
       expect(BogeyRoll.advanceForOutcome(0, outcome: BogeyOutcome.held), 0);
     });
 
@@ -143,7 +222,11 @@ void main() {
 
   group('the beat the reply is asked to carry', () {
     test('names the flaw and the situation, and leaves the outcome open', () {
-      final line = BogeyRoll.injectionText(_bogey('b1'), 'Kage', hook: 'the narrow bridge over the moat');
+      final line = BogeyRoll.injectionText(
+        _bogey('b1'),
+        'Kage',
+        hook: 'the narrow bridge over the moat',
+      );
       expect(line, contains('Loud footsteps'));
       expect(line, contains('the narrow bridge over the moat'));
       expect(line, contains('falter or may meet it'));
@@ -156,7 +239,12 @@ void main() {
     });
 
     test('a linked boon is offered as the thing that holds', () {
-      final line = BogeyRoll.injectionText(_bogey('b1'), 'Kage', hook: 'loose flagstones', boon: 'Moves without a sound');
+      final line = BogeyRoll.injectionText(
+        _bogey('b1'),
+        'Kage',
+        hook: 'loose flagstones',
+        boon: 'Moves without a sound',
+      );
       expect(line, contains('Moves without a sound'));
     });
   });
@@ -172,28 +260,45 @@ void main() {
     });
 
     test('the situation is read, and "none" means no reason', () {
-      expect(BogeyBeat.parseSituation('{"why":"the narrow ledge above the moat"}'), 'the narrow ledge above the moat');
+      expect(
+        BogeyBeat.parseSituation('{"why":"the narrow ledge above the moat"}'),
+        'the narrow ledge above the moat',
+      );
       expect(BogeyBeat.parseSituation('{"why":"none"}'), isEmpty);
       expect(BogeyBeat.parseSituation('{"why":""}'), isEmpty);
       expect(BogeyBeat.parseSituation('{}'), isEmpty);
     });
 
-    test('an outcome is only faltered or held; anything else holds the tally', () {
+    test('an outcome is only faltered or held; anything else holds the tally',
+        () {
       expect(BogeyBeat.parseOutcome('{"beat":"faltered"}'), BogeyOutcome.faltered);
       expect(BogeyBeat.parseOutcome('{"beat":"held"}'), BogeyOutcome.held);
       expect(BogeyBeat.parseOutcome('{"beat":"none"}'), isNull);
-      expect(BogeyBeat.parseOutcome('{"beat":"a flagstone clatters underfoot"}'), isNull);
+      expect(
+        BogeyBeat.parseOutcome('{"beat":"a flagstone clatters underfoot"}'),
+        isNull,
+      );
       expect(BogeyBeat.parseOutcome('{}'), isNull);
     });
   });
 
-  test('the prompt numbers the roster and asks for the tool on the tools arm', () {
-    final textArm = BogeyBeat.prompt(charName: 'Kage', flaws: ['Loud footsteps', 'Cannot lie to authority'], recent: 'User: we cross the bridge.');
+  test('the prompt numbers the roster and asks for the tool on the tools arm',
+      () {
+    final textArm = BogeyBeat.prompt(
+      charName: 'Kage',
+      flaws: ['Loud footsteps', 'Cannot lie to authority'],
+      recent: 'User: we cross the bridge.',
+    );
     expect(textArm, contains('1. Loud footsteps'));
     expect(textArm, contains('2. Cannot lie to authority'));
     expect(textArm, contains('ONLY valid JSON'));
 
-    final toolsArm = BogeyBeat.prompt(charName: 'Kage', flaws: ['Loud footsteps'], recent: 'User: we cross the bridge.', toolsMode: true);
+    final toolsArm = BogeyBeat.prompt(
+      charName: 'Kage',
+      flaws: ['Loud footsteps'],
+      recent: 'User: we cross the bridge.',
+      toolsMode: true,
+    );
     expect(toolsArm, contains(kBogeyBeatToolName));
     expect(toolsArm, contains('ONLY the tool'));
   });
@@ -212,14 +317,28 @@ void main() {
 
     setUp(() async {
       HttpOverrides.global = null;
-      SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'realism_default': true,
+      });
       db = AppDatabase.forTesting();
-      backend = await FakeBackendServer.start(replyPieces: ['She leans on the porch rail.']);
+      backend = await FakeBackendServer.start(
+        replyPieces: ['She leans on the porch rail.'],
+      );
       storage = StorageService();
-      chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
-        ..setDatabase(db)
-        ..setCharacterRepository(CharacterRepository(db, storage))
-        ..testLlmServiceOverride = OpenRouterService(apiUrl: '${backend.baseUrl}/v1', modelName: 'smoke-model');
+      chat =
+          ChatService(
+              KoboldService(storage),
+              UserPersonaService(db),
+              storage,
+              WorldRepository(storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, storage))
+            ..testLlmServiceOverride = OpenRouterService(
+              apiUrl: '${backend.baseUrl}/v1',
+              modelName: 'smoke-model',
+            );
       await storage.initialized;
       await storage.memorySettings.setCharacterEvolutionEnabled(true);
       await storage.memorySettings.setBoonsBogiesEnabled(true);
@@ -232,7 +351,12 @@ void main() {
           realismEnabled: true,
           needsSimEnabled: false,
           chaosModeEnabled: false,
-          traitKit: [TraitKitEntry(kind: TraitKitEntry.kindBogey, text: 'Knocks things over when nervous')],
+          traitKit: [
+            TraitKitEntry(
+              kind: TraitKitEntry.kindBogey,
+              text: 'Knocks things over when nervous',
+            ),
+          ],
         ),
       )..dbId = 'char-bogey-turn';
     });
@@ -244,7 +368,11 @@ void main() {
     });
 
     Future<void> settle() async {
-      for (var i = 0; i < 400 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+      for (
+        var i = 0;
+        i < 400 && (chat.isGenerating || chat.isSettlingTurn);
+        i++
+      ) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       for (var i = 0; i < 20; i++) {
@@ -253,15 +381,24 @@ void main() {
     }
 
     Future<GrowthRingData> bogey() async {
-      final rings = await db.getGrowthRings(chat.currentSessionId!, chat.characterIdFor(card));
+      final rings = await db.getGrowthRings(
+        chat.currentSessionId!,
+        chat.characterIdFor(card),
+      );
       return rings.singleWhere((r) => r.category == 'bogey');
     }
 
+    /// One send, and the reply prompt it produced (the judge and the other
+    /// evals are filtered out).
     Future<String> send(String text) async {
       final mark = backend.chatBodies.length;
       await chat.sendMessage(text);
       await settle();
-      final replies = backend.chatBodies.skip(mark).where((b) => !b.contains('respond with ONLY')).where((b) => !b.contains('You are tracking the flaws of')).toList();
+      final replies = backend.chatBodies
+          .skip(mark)
+          .where((b) => !b.contains('respond with ONLY'))
+          .where((b) => !b.contains('You are tracking the flaws of'))
+          .toList();
       expect(replies, hasLength(1), reason: 'one reply prompt per send');
       return replies.single;
     }
@@ -276,12 +413,15 @@ void main() {
       for (var i = 0; i < 30; i++) {
         final nudged = (await send('Turn $i on the porch.')).contains(_nudge);
         if (nudged) {
+          // Two in a row is a parked beat that never cleared, or staging
+          // that ignored the cooldown it just started.
           expect(nudgedLast, isFalse, reason: 'reply $i repeated the beat');
           beats++;
         }
         nudgedLast = nudged;
       }
       expect(beats, greaterThan(0), reason: '30 replies with no beat');
+      // The verdict for the last beat lands on a turn that may not exist.
       final delta = (await bogey()).advanceCount - start;
       expect(delta, inInclusiveRange(beats - 1, beats));
     }, timeout: const Timeout(Duration(minutes: 4)));

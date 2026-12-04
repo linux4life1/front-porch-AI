@@ -23,7 +23,11 @@ GenerationParams _params() => GenerationParams(
   reasoningMaxTokens: 0,
 );
 
-Map<String, dynamic> _body(String url) => OpenRouterService(apiUrl: url, apiKey: 'k', modelName: 'grok-4').chatRequestPayload(_params());
+Map<String, dynamic> _body(String url) => OpenRouterService(
+  apiUrl: url,
+  apiKey: 'k',
+  modelName: 'grok-4',
+).chatRequestPayload(_params());
 
 void main() {
   test('xAI gets only standard fields', () {
@@ -32,7 +36,16 @@ void main() {
     expect(body['temperature'], 0.8);
     expect(body['top_p'], 0.9);
     expect(body['max_tokens'], 400);
-    for (final banned in ['stop', 'reasoning', 'reasoning_effort', 'repetition_penalty', 'min_p', 'top_k', 'frequency_penalty', 'presence_penalty']) {
+    for (final banned in [
+      'stop',
+      'reasoning',
+      'reasoning_effort',
+      'repetition_penalty',
+      'min_p',
+      'top_k',
+      'frequency_penalty',
+      'presence_penalty',
+    ]) {
       expect(body.containsKey(banned), isFalse, reason: banned);
     }
   });

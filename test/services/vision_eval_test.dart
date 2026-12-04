@@ -35,8 +35,14 @@ class FakeLlm extends LLMService {
 
 void main() {
   test('drains the stream and strips think blocks', () async {
-    final llm = FakeLlm(chunks: ['<think>let me pon', 'der</think>', '{"same_person": true}']);
-    final result = await fireVisionEval(llm: llm, prompt: 'compare', imagesB64: const ['QUFB']);
+    final llm = FakeLlm(
+      chunks: ['<think>let me pon', 'der</think>', '{"same_person": true}'],
+    );
+    final result = await fireVisionEval(
+      llm: llm,
+      prompt: 'compare',
+      imagesB64: const ['QUFB'],
+    );
     expect(result, '{"same_person": true}');
   });
 
@@ -60,12 +66,23 @@ void main() {
   });
 
   test('a throwing stream returns null instead of surfacing', () async {
-    expect(await fireVisionEval(llm: FakeLlm(throws: true), prompt: 'compare', imagesB64: const ['QUFB']), isNull);
+    expect(
+      await fireVisionEval(
+        llm: FakeLlm(throws: true),
+        prompt: 'compare',
+        imagesB64: const ['QUFB'],
+      ),
+      isNull,
+    );
   });
 
   test('params carry the images and the eval posture', () async {
     final llm = FakeLlm(chunks: ['ok']);
-    await fireVisionEval(llm: llm, prompt: 'compare these', imagesB64: const ['QUFB', 'QkJC']);
+    await fireVisionEval(
+      llm: llm,
+      prompt: 'compare these',
+      imagesB64: const ['QUFB', 'QkJC'],
+    );
 
     final p = llm.lastParams!;
     expect(p.prompt, 'compare these');
@@ -82,7 +99,12 @@ void main() {
 
   test('maxLength override is honored', () async {
     final llm = FakeLlm(chunks: ['ok']);
-    await fireVisionEval(llm: llm, prompt: 'describe', imagesB64: const ['QUFB'], maxLength: 400);
+    await fireVisionEval(
+      llm: llm,
+      prompt: 'describe',
+      imagesB64: const ['QUFB'],
+      maxLength: 400,
+    );
     expect(llm.lastParams!.maxLength, 400);
   });
 }

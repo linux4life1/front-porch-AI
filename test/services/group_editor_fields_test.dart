@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The group's own copies of the 1:1 card fields (schema v66): each reaches
+// the prompt where its 1:1 twin does, and the Group Card carries all of them.
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -63,7 +66,9 @@ void main() {
       needsDirectorAuthority: g.needsDirectorAuthority,
       characterAuthorNotes: g.characterAuthorNotes,
     );
-    final back = GroupCard.fromJson(jsonDecode(jsonEncode(card.toJson())) as Map<String, dynamic>);
+    final back = GroupCard.fromJson(
+      jsonDecode(jsonEncode(card.toJson())) as Map<String, dynamic>,
+    );
     expect(back.personality, g.personality);
     expect(back.postHistoryInstructions, g.postHistoryInstructions);
     expect(back.mesExample, g.mesExample);
@@ -73,11 +78,18 @@ void main() {
     expect(back.realismVerificationStrictness, 5);
     expect(back.realismVerificationMaxReprocesses, 3);
     expect(back.needsDirectorAuthority, isTrue);
-    expect(back.characterAuthorNotes['mem-ada'], g.characterAuthorNotes['mem-ada']);
+    expect(
+      back.characterAuthorNotes['mem-ada'],
+      g.characterAuthorNotes['mem-ada'],
+    );
   });
 
   test('a card from an older app, with none of them, reads as none', () {
-    final back = GroupCard.fromJson({'name': 'Old', 'members': <Object>[], 'turn_order': 'roundRobin'});
+    final back = GroupCard.fromJson({
+      'name': 'Old',
+      'members': <Object>[],
+      'turn_order': 'roundRobin',
+    });
     expect(back.personality, '');
     expect(back.tags, isEmpty);
     expect(back.realismVerificationEnabled, isFalse);
@@ -88,7 +100,10 @@ void main() {
       "each speaker's prompt, its old Example Dialogue does not", () async {
     final h = await GroupMemoryHarness.open();
     addTearDown(h.close);
-    await h.chat.setActiveGroup(_full(), groupRepo: GroupChatRepository(h.storage, h.db));
+    await h.chat.setActiveGroup(
+      _full(),
+      groupRepo: GroupChatRepository(h.storage, h.db),
+    );
     await h.say('Ada', 'Ada, what do you think?');
     final body = h.backend.lastChatBody;
     expect(body, contains('GROUPPERSONALITYMARK'));
@@ -98,15 +113,28 @@ void main() {
 
   test("a member's Author's Note switched off is kept and starts the chat "
       'without it; a note left on is still sent', () async {
-    const notes = {'mem-ada': MemberAuthorNote('ADAOFFMARK', 5, enabled: false), 'mem-bea': MemberAuthorNote('BEAONMARK', 5)};
-    final stored = jsonDecode(jsonEncode({for (final e in notes.entries) e.key: e.value.toJson()}));
+    const notes = {
+      'mem-ada': MemberAuthorNote('ADAOFFMARK', 5, enabled: false),
+      'mem-bea': MemberAuthorNote('BEAONMARK', 5),
+    };
+    final stored = jsonDecode(
+      jsonEncode({for (final e in notes.entries) e.key: e.value.toJson()}),
+    );
     expect(MemberAuthorNote.parseAll(stored), notes, reason: 'off is stored');
-    expect((stored as Map)['mem-bea'], isNot(contains('enabled')), reason: 'a note left on stores exactly as before the switch');
+    expect(
+      (stored as Map)['mem-bea'],
+      isNot(contains('enabled')),
+      reason: 'a note left on stores exactly as before the switch',
+    );
 
     final h = await GroupMemoryHarness.open();
     addTearDown(h.close);
     await h.chat.setActiveGroup(
-      GroupChat(id: GroupMemoryHarness.groupId, name: 'Cast', characterAuthorNotes: notes),
+      GroupChat(
+        id: GroupMemoryHarness.groupId,
+        name: 'Cast',
+        characterAuthorNotes: notes,
+      ),
       groupRepo: GroupChatRepository(h.storage, h.db),
     );
     await h.say('Ada', 'Ada, what do you think?');

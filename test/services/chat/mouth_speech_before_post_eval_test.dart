@@ -16,12 +16,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_speech_pin_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp.createTempSync('fpai_speech_pin_').path;
+        }
+        return null;
+      });
 }
 
 void main() {
@@ -37,7 +38,12 @@ void main() {
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': false, 'pockets_enabled': false, 'journal_enabled': false});
+    SharedPreferences.setMockInitialValues({
+      'update_auto_check': false,
+      'realism_default': false,
+      'pockets_enabled': false,
+      'journal_enabled': false,
+    });
     db = AppDatabase.forTesting();
     storage = StorageService();
     await storage.initialized;
@@ -47,16 +53,38 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
     await storage.setWorkerRemoteModelName('mlx-qwen');
     mouth = _GatedMouth(storage);
-    llm = LLMProvider(mouth, OpenRouterService(), storage, _QuietBackend(storage));
-    occ = GpuSwapOccupancy(mouth: _RecHost('mouth'), worker: _RecHost('worker'));
+    llm = LLMProvider(
+      mouth,
+      OpenRouterService(),
+      storage,
+      _QuietBackend(storage),
+    );
+    occ = GpuSwapOccupancy(
+      mouth: _RecHost('mouth'),
+      worker: _RecHost('worker'),
+    );
     llm.debugGpuSwap = occ;
-    chat = ChatService(mouth, UserPersonaService(db), storage, WorldRepository(storage, db))
-      ..setDatabase(db)
-      ..setCharacterRepository(CharacterRepository(db, storage))
-      ..setLLMProvider(llm);
+    chat =
+        ChatService(
+            mouth,
+            UserPersonaService(db),
+            storage,
+            WorldRepository(storage, db),
+          )
+          ..setDatabase(db)
+          ..setCharacterRepository(CharacterRepository(db, storage))
+          ..setLLMProvider(llm);
     await chat.setActiveCharacter(
-      CharacterCard(name: 'Flora', description: 'Speech pin.', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false, chaosModeEnabled: false))
-        ..dbId = 'char-speech-pin',
+      CharacterCard(
+        name: 'Flora',
+        description: 'Speech pin.',
+        firstMessage: 'Hi.',
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: false,
+          needsSimEnabled: false,
+          chaosModeEnabled: false,
+        ),
+      )..dbId = 'char-speech-pin',
     );
   });
 
@@ -66,26 +94,41 @@ void main() {
     await db.close();
   });
 
-  test('restore-mouth generate then post unload; not unload before generate', () async {
-    await llm.withWorkerLane(() async {});
-    expect(occ.steps, ['unload-mouth:mouth', 'prepare-worker:worker']);
+  test(
+    'restore-mouth generate then post unload; not unload before generate',
+    () async {
+      await llm.withWorkerLane(() async {});
+      expect(occ.steps, ['unload-mouth:mouth', 'prepare-worker:worker']);
 
-    final send = chat.sendMessage('Hello there.');
-    await mouth.started.future.timeout(const Duration(seconds: 5));
-    expect(occ.steps.last, 'restore-mouth:mouth');
-    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1, reason: 'regression: post-eval unload ran before generate');
+      final send = chat.sendMessage('Hello there.');
+      await mouth.started.future.timeout(const Duration(seconds: 5));
+      expect(occ.steps.last, 'restore-mouth:mouth');
+      expect(
+        occ.steps.where((s) => s.startsWith('unload-mouth')).length,
+        1,
+        reason: 'regression: post-eval unload ran before generate',
+      );
 
-    final raced = llm.openWorkerLane();
-    await Future<void>.delayed(const Duration(milliseconds: 30));
-    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1, reason: 'speech pin must block post-eval unload until mouth finishes');
-    expect(mouth.generateStarts, 1);
+      final raced = llm.openWorkerLane();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(
+        occ.steps.where((s) => s.startsWith('unload-mouth')).length,
+        1,
+        reason: 'speech pin must block post-eval unload until mouth finishes',
+      );
+      expect(mouth.generateStarts, 1);
 
-    mouth.release();
-    await send;
-    await raced;
-    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 2, reason: 'post-eval unload must follow generate');
-    expect(occ.steps, contains('restore-mouth:mouth'));
-  });
+      mouth.release();
+      await send;
+      await raced;
+      expect(
+        occ.steps.where((s) => s.startsWith('unload-mouth')).length,
+        2,
+        reason: 'post-eval unload must follow generate',
+      );
+      expect(occ.steps, contains('restore-mouth:mouth'));
+    },
+  );
 
   test('empty mouth stream after PRE-GEN is a visible failure', () async {
     mouth.yieldText = false;
@@ -97,19 +140,26 @@ void main() {
     expect(reply.text, kEmptySpeechAfterPregenNotice);
   });
 
-  test('waitForWorkerLaneIdle(pinSpeech) blocks hold until endMouthSpeech', () async {
-    await llm.withWorkerLane(() async {});
-    await llm.waitForWorkerLaneIdle(pinSpeech: true);
-    expect(occ.steps.last, 'restore-mouth:mouth');
-    expect(occ.speechHeld, isTrue);
+  test(
+    'waitForWorkerLaneIdle(pinSpeech) blocks hold until endMouthSpeech',
+    () async {
+      await llm.withWorkerLane(() async {});
+      await llm.waitForWorkerLaneIdle(pinSpeech: true);
+      expect(occ.steps.last, 'restore-mouth:mouth');
+      expect(occ.speechHeld, isTrue);
 
-    final post = llm.openWorkerLane();
-    await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 1, reason: 'call-site pinSpeech must hold unload until endMouthSpeech');
-    llm.endMouthSpeech();
-    await post;
-    expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 2);
-  });
+      final post = llm.openWorkerLane();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        occ.steps.where((s) => s.startsWith('unload-mouth')).length,
+        1,
+        reason: 'call-site pinSpeech must hold unload until endMouthSpeech',
+      );
+      llm.endMouthSpeech();
+      await post;
+      expect(occ.steps.where((s) => s.startsWith('unload-mouth')).length, 2);
+    },
+  );
 }
 
 class _QuietBackend extends BackendManager {

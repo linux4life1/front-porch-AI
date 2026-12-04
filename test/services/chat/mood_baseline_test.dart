@@ -16,6 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// Standing Mood — a mood the user did not cause.
+//
+// The maintainer approved this on two conditions, and most of this file exists
+// to pin them, because both are the kind of thing that erodes quietly:
+//
+//   1. It must never reach the evals. A mood that moved bond or trust would
+//      turn one bad night into permanent relationship damage the user did not
+//      cause and cannot undo.
+//   2. It must never be unexplained. An offset with no stated cause is
+//      illegible to the user (they read it as randomness) and is an open
+//      invitation for a local model to invent a reason and defend it for
+//      forty turns.
+//
+// Condition 2 is why every test below checks the CAUSES alongside the number:
+// an offset that arrives without its explanation is a bug even when the
+// arithmetic is right.
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/chat/mood_baseline.dart';
@@ -24,7 +41,14 @@ import 'package:front_porch_ai/services/chat/weather_engine.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const good = {'energy': 80, 'hunger': 80, 'comfort': 80, 'social': 80, 'hygiene': 80, 'fun': 80};
+  const good = {
+    'energy': 80,
+    'hunger': 80,
+    'comfort': 80,
+    'social': 80,
+    'hygiene': 80,
+    'fun': 80,
+  };
 
   Map<String, int> needs(Map<String, int> overrides) => {...good, ...overrides};
 
@@ -45,6 +69,7 @@ void main() {
     });
 
     test('no needs at all (simulation off) is not a bad day', () {
+      // Needs off must read as "nothing to say", never as every need at zero.
       final m = deriveMoodBaseline(timeOfDay: 'afternoon');
 
       expect(
@@ -66,7 +91,10 @@ void main() {
 
   group('every offset arrives with its reason', () {
     test('exhaustion is named, not just counted', () {
-      final m = deriveMoodBaseline(needs: needs({'energy': 10}), timeOfDay: 'afternoon');
+      final m = deriveMoodBaseline(
+        needs: needs({'energy': 10}),
+        timeOfDay: 'afternoon',
+      );
 
       expect(m.offset, -2);
       expect(m.causes, contains('they are exhausted'));
@@ -80,7 +108,10 @@ void main() {
     });
 
     test('causes accumulate and the summary names all of them', () {
-      final m = deriveMoodBaseline(needs: needs({'energy': 10, 'hunger': 10}), timeOfDay: 'afternoon');
+      final m = deriveMoodBaseline(
+        needs: needs({'energy': 10, 'hunger': 10}),
+        timeOfDay: 'afternoon',
+      );
 
       expect(m.offset, -3);
       expect(m.summary, contains('they are exhausted'));
@@ -91,7 +122,11 @@ void main() {
       final m = deriveMoodBaseline(
         needs: needs({'energy': 95, 'fun': 80}),
         timeOfDay: 'afternoon',
-        weather: const DailyWeather(condition: WeatherCondition.clear, temp: TempBand.mild, season: 'spring'),
+        weather: const DailyWeather(
+          condition: WeatherCondition.clear,
+          temp: TempBand.mild,
+          season: 'spring',
+        ),
       );
 
       expect(
@@ -109,7 +144,11 @@ void main() {
       final storm = deriveMoodBaseline(
         needs: good,
         timeOfDay: 'afternoon',
-        weather: const DailyWeather(condition: WeatherCondition.storm, temp: TempBand.cold, season: 'winter'),
+        weather: const DailyWeather(
+          condition: WeatherCondition.storm,
+          temp: TempBand.cold,
+          season: 'winter',
+        ),
       );
 
       expect(storm.offset, -1);
@@ -125,9 +164,19 @@ void main() {
   group('it tints — it can never drive', () {
     test('the offset is clamped even when everything is wrong at once', () {
       final m = deriveMoodBaseline(
-        needs: {'energy': 0, 'hunger': 0, 'comfort': 0, 'social': 0, 'hygiene': 0},
+        needs: {
+          'energy': 0,
+          'hunger': 0,
+          'comfort': 0,
+          'social': 0,
+          'hygiene': 0,
+        },
         timeOfDay: 'night',
-        weather: const DailyWeather(condition: WeatherCondition.storm, temp: TempBand.cold, season: 'winter'),
+        weather: const DailyWeather(
+          condition: WeatherCondition.storm,
+          temp: TempBand.cold,
+          season: 'winter',
+        ),
       );
 
       expect(
@@ -148,7 +197,10 @@ void main() {
     });
 
     test('a merely peckish character has nothing to report', () {
-      final m = deriveMoodBaseline(needs: needs({'hunger': 40}), timeOfDay: 'afternoon');
+      final m = deriveMoodBaseline(
+        needs: needs({'hunger': 40}),
+        timeOfDay: 'afternoon',
+      );
 
       expect(
         m.isNeutral,
@@ -162,7 +214,10 @@ void main() {
 
   group('what the model is handed is a fact, never a mood', () {
     test('the fragment states the cause and forbids inventing one', () {
-      final m = deriveMoodBaseline(needs: needs({'energy': 10}), timeOfDay: 'afternoon');
+      final m = deriveMoodBaseline(
+        needs: needs({'energy': 10}),
+        timeOfDay: 'afternoon',
+      );
 
       expect(m.injection, contains('they are exhausted'));
       expect(
@@ -185,7 +240,10 @@ void main() {
 
   group('the record round-trips for the chip', () {
     test('toJson/fromJson preserves the number and the reasons', () {
-      final m = deriveMoodBaseline(needs: needs({'energy': 10, 'hunger': 10}), timeOfDay: 'night');
+      final m = deriveMoodBaseline(
+        needs: needs({'energy': 10, 'hunger': 10}),
+        timeOfDay: 'night',
+      );
       final back = MoodBaseline.fromJson(m.toJson())!;
 
       expect(back.offset, m.offset);

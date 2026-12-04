@@ -16,6 +16,35 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// The tts_service.dart orchestration net — required by the god-file
+// campaign's provability rule BEFORE tts_service.dart is split into
+// tts_service.speak.dart / .streaming.dart / .support.dart part files
+// (see the split map). Until this file existed, NOTHING constructed a real
+// TtsService anywhere in the suite — the only coverage was FakeTtsService's
+// compile-time interface pin (test/golden/support/fakes.dart) plus the
+// underlying engine tests in test/services/tts/. Zero test had ever driven
+// speak()/speakStreaming()/generateAudioFile() themselves.
+//
+// This net drives the REAL TtsService end to end, offline and
+// deterministically, by picking the one engine configuration that can fail
+// SAFELY with no network and no local model files: the 'openai' engine with
+// an empty API key. OpenAiTtsEngine.generateAudio() checks the key and
+// returns null before ever building an HTTP request (see
+// lib/services/openai_tts_engine.dart), and the Kokoro-model-readiness block
+// inside speak()/speakStreaming() is gated on `ttsEngine == 'kokoro'`, so it
+// is never entered. That gives every test a real, fully-wired TtsService
+// exercising its actual control flow (voice resolution, the sanitize
+// pipeline, engine routing, the busy-state machine, cleanup) without ever
+// touching a network socket or a multi-hundred-MB model download — both of
+// which the Kokoro/Piper/ElevenLabs-with-a-key paths would require. Where a
+// behavior genuinely cannot be reached this way (the replay cache HIT path,
+// real generated audio, real playback), it is named in this file's own
+// doc comments and in the task's Limitations rather than faked into a
+// decorative assertion.
+//
+// audioplayers' platform channels don't exist headless, so they're mocked
+// exactly like test/ui/pages/story_reader_page_interaction_test.dart does.
+
 import 'dart:async';
 import 'dart:io';
 
@@ -28,14 +57,38 @@ import 'package:front_porch_ai/services/tts_playback/tts_playback.dart';
 
 import '../golden/support/fakes_storage.dart';
 
+/// TtsService's [AudioPlayer] field is constructed eagerly and immediately
+/// fires a platform `create` call; without a mock handler that throws
+/// (MissingPluginException) into an unwatched Future, which flutter_test
+/// treats as a test failure. Same two channel names, same "answer
+/// everything with null" handler as the reader precedent.
 void _mockAudioChannels() {
-  for (final name in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(MethodChannel(name), (MethodCall call) async => null);
+  for (final name in [
+    'xyz.luan/audioplayers',
+    'xyz.luan/audioplayers.global',
+  ]) {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          MethodChannel(name),
+          (MethodCall call) async => null,
+        );
   }
 }
 
+/// A [FakeStorageService] with every TTS getter TtsService's orchestration
+/// actually reads made mutable, plus the two getters
+/// (`ttsAudioLookahead`, `callBufferSentences`) the shared fake doesn't
+/// implement at all — TtsService's cloud-generation branch and
+/// speakStreaming() both read them unconditionally, so without an override
+/// here they'd hit the fake's catch-all `noSuchMethod` and throw.
 class _TtsProbeStorage extends FakeStorageService {
-  _TtsProbeStorage({bool enabled = true, String engine = 'openai', String voiceModel = 'global-voice', bool narrateQuotedOnly = false, bool replaceCurlyQuotes = true}) {
+  _TtsProbeStorage({
+    bool enabled = true,
+    String engine = 'openai',
+    String voiceModel = 'global-voice',
+    bool narrateQuotedOnly = false,
+    bool replaceCurlyQuotes = true,
+  }) {
     ttsSettings.setTtsEnabled(enabled);
     ttsSettings.setTtsEngine(engine);
     ttsSettings.setTtsVoiceModel(voiceModel);
@@ -47,6 +100,12 @@ class _TtsProbeStorage extends FakeStorageService {
   }
 }
 
+/// What a single awaited TtsService call produced: every `print()` /
+/// `debugPrint()` line it emitted (both routed through the same capture —
+/// speak()'s state/voice/sanitize logs use plain `print`, the routing-
+/// decision log uses `kDebugPrint` -> `debugPrint`), plus whether
+/// isGenerating / isSpeaking were ever observed true via a real
+/// [ChangeNotifier] listener while the call was in flight.
 class _Observed {
   _Observed(this.logs, this.sawGenerating, this.sawSpeaking);
   final List<String> logs;
@@ -56,7 +115,16 @@ class _Observed {
   bool logsContain(String needle) => logs.any((l) => l.contains(needle));
 }
 
-Future<_Observed> _observe(TtsService tts, Future<void> Function() action) async {
+/// Runs [action] against [tts] while capturing console output and the
+/// isGenerating/isSpeaking history a real listener would see. This is the
+/// harness every pin below rides: print/debugPrint capture makes the
+/// private `_sanitizeText`/voice-resolution output observable without
+/// touching TtsService's privates, and the listener makes "did this call
+/// ever actually start generating" observable without a spy engine.
+Future<_Observed> _observe(
+  TtsService tts,
+  Future<void> Function() action,
+) async {
   final logs = <String>[];
   var sawGenerating = false;
   var sawSpeaking = false;
@@ -71,7 +139,12 @@ Future<_Observed> _observe(TtsService tts, Future<void> Function() action) async
     if (message != null) logs.add(message);
   };
   try {
-    await runZoned(action, zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) => logs.add(line)));
+    await runZoned(
+      action,
+      zoneSpecification: ZoneSpecification(
+        print: (self, parent, zone, line) => logs.add(line),
+      ),
+    );
   } finally {
     debugPrint = originalDebugPrint;
     tts.removeListener(listener);
@@ -90,141 +163,179 @@ void main() {
   }
 
   group('speak() — ttsEnabled gate', () {
-    test('disabled: returns immediately, never enters the busy state', () async {
-      final storage = _TtsProbeStorage(enabled: false);
-      final tts = makeTts(storage);
+    test(
+      'disabled: returns immediately, never enters the busy state',
+      () async {
+        final storage = _TtsProbeStorage(enabled: false);
+        final tts = makeTts(storage);
 
-      final observed = await _observe(tts, () => tts.speak('A perfectly normal line that would otherwise speak.'));
+        final observed = await _observe(
+          tts,
+          () =>
+              tts.speak('A perfectly normal line that would otherwise speak.'),
+        );
 
-      expect(
-        observed.sawGenerating,
-        isFalse,
-        reason:
-            'ttsEnabled=false must gate speak() before it ever sets '
-            'isGenerating — this is the very first line of the method',
-      );
-      expect(observed.sawSpeaking, isFalse);
-      expect(tts.isSpeaking, isFalse);
-      expect(tts.isGenerating, isFalse);
-    });
+        expect(
+          observed.sawGenerating,
+          isFalse,
+          reason:
+              'ttsEnabled=false must gate speak() before it ever sets '
+              'isGenerating — this is the very first line of the method',
+        );
+        expect(observed.sawSpeaking, isFalse);
+        expect(tts.isSpeaking, isFalse);
+        expect(tts.isGenerating, isFalse);
+      },
+    );
   });
 
   group('speak() — voice resolution', () {
-    test("a character's voiceKey wins over the global voice, and is logged", () async {
-      final storage = _TtsProbeStorage(voiceModel: 'global-voice');
-      final tts = makeTts(storage);
+    test(
+      "a character's voiceKey wins over the global voice, and is logged",
+      () async {
+        final storage = _TtsProbeStorage(voiceModel: 'global-voice');
+        final tts = makeTts(storage);
 
-      final observed = await _observe(tts, () => tts.speak('Testing which voice gets used for this line of dialogue.', voiceKey: 'character-voice'));
+        final observed = await _observe(
+          tts,
+          () => tts.speak(
+            'Testing which voice gets used for this line of dialogue.',
+            voiceKey: 'character-voice',
+          ),
+        );
 
-      expect(
-        observed.logsContain(
-          'using this character\'s assigned voice "character-voice" '
-          'instead of the global voice "global-voice"',
-        ),
-        isTrue,
-        reason:
-            'a character-specific voiceKey overriding the global one '
-            'must be logged — silently doing the wrong thing here is '
-            'invisible to the user',
-      );
-      expect(
-        observed.logsContain('voice=character-voice'),
-        isTrue,
-        reason:
-            'the resolved voice actually used downstream must be the '
-            "character's voiceKey",
-      );
-      expect(observed.logsContain('voice=global-voice'), isFalse);
-    });
+        expect(
+          observed.logsContain(
+            'using this character\'s assigned voice "character-voice" '
+            'instead of the global voice "global-voice"',
+          ),
+          isTrue,
+          reason:
+              'a character-specific voiceKey overriding the global one '
+              'must be logged — silently doing the wrong thing here is '
+              'invisible to the user',
+        );
+        expect(
+          observed.logsContain('voice=character-voice'),
+          isTrue,
+          reason:
+              'the resolved voice actually used downstream must be the '
+              "character's voiceKey",
+        );
+        expect(observed.logsContain('voice=global-voice'), isFalse);
+      },
+    );
   });
 
-  group('speak() — sanitize pipeline (_sanitizeText, the future support seam)', () {
-    test('curly quotes, OOC, asterisks, markdown, custom-emoji and unicode '
-        'emoji are all stripped from what actually gets logged/spoken', () async {
-      final storage = _TtsProbeStorage(replaceCurlyQuotes: true);
-      final tts = makeTts(storage);
+  group(
+    'speak() — sanitize pipeline (_sanitizeText, the future support seam)',
+    () {
+      test(
+        'curly quotes, OOC, asterisks, markdown, custom-emoji and unicode '
+        'emoji are all stripped from what actually gets logged/spoken',
+        () async {
+          final storage = _TtsProbeStorage(replaceCurlyQuotes: true);
+          final tts = makeTts(storage);
 
-      const input =
-          '“a” (OOC: drop me) *gone* \u{1F600} '
-          '[LinkWord](http://example.com) :wave: # HeadingWord _ul_ ~tl~';
+          const input =
+              '“a” (OOC: drop me) *gone* \u{1F600} '
+              '[LinkWord](http://example.com) :wave: # HeadingWord _ul_ ~tl~';
 
-      final observed = await _observe(tts, () => tts.speak(input));
+          final observed = await _observe(tts, () => tts.speak(input));
 
-      expect(observed.logsContain('"a"'), isTrue);
-      expect(observed.logsContain('“'), isFalse);
-      expect(observed.logsContain('”'), isFalse);
-      expect(observed.logsContain('OOC'), isFalse);
-      expect(observed.logsContain('drop me'), isFalse);
-      expect(observed.logsContain('gone'), isTrue);
-      expect(observed.logsContain('*'), isFalse);
-      expect(
-        observed.logsContain(r'$1'),
-        isFalse,
-        reason:
-            'a literal \$1 reaching the spoken text means the '
-            'backreference-less replaceAll regressed',
-      );
-      expect(observed.logsContain('LinkWord'), isTrue, reason: 'the markdown link label must survive into speech');
-      expect(observed.logsContain('example.com'), isFalse);
-      expect(observed.logsContain('HeadingWord'), isTrue);
-      expect(observed.logsContain('#'), isFalse);
-      expect(observed.logsContain('ul'), isTrue);
-      expect(observed.logsContain('tl'), isTrue);
-      expect(observed.logsContain('_ul_'), isFalse);
-      expect(observed.logsContain('~tl~'), isFalse);
-      expect(observed.logsContain(':wave:'), isFalse);
-      expect(observed.logsContain('\u{1F600}'), isFalse);
-    });
-
-    test('ttsNarrateQuotedOnly with no quotes anywhere sanitizes to empty '
-        'and speak() bails before ever generating', () async {
-      final storage = _TtsProbeStorage(narrateQuotedOnly: true);
-      final tts = makeTts(storage);
-
-      final observed = await _observe(
-        tts,
-        () => tts.speak(
-          'This whole line has no quotation marks in it whatsoever so it '
-          'should vanish completely.',
-        ),
-      );
-
-      expect(
-        observed.sawGenerating,
-        isFalse,
-        reason:
-            'narrateQuotedOnly with zero quoted spans must empty the '
-            'sanitized text and hit the early "text empty after '
-            'sanitization" return, never the busy-state / generation code',
-      );
-      expect(tts.isSpeaking, isFalse);
-      expect(tts.isGenerating, isFalse);
-    });
-
-    test('a message that is ONLY a <think> block sanitizes to empty and is '
-        'never spoken', () async {
-      final storage = _TtsProbeStorage();
-      final tts = makeTts(storage);
-
-      final observed = await _observe(
-        tts,
-        () => tts.speak(
-          '<think>Internal reasoning nobody should ever hear spoken '
-          'aloud.</think>',
-        ),
+          // Curly quotes -> straight quotes.
+          expect(observed.logsContain('"a"'), isTrue);
+          expect(observed.logsContain('“'), isFalse);
+          expect(observed.logsContain('”'), isFalse);
+          // OOC parenthetical fully removed, including its content.
+          expect(observed.logsContain('OOC'), isFalse);
+          expect(observed.logsContain('drop me'), isFalse);
+          // Asterisks stripped but the enclosed word survives.
+          expect(observed.logsContain('gone'), isTrue);
+          expect(observed.logsContain('*'), isFalse);
+          // Markdown links speak their label. This once pinned the opposite:
+          // the code used `replaceAll(RegExp, r'$1')`, and Dart's
+          // replaceAll(Pattern, String) has no $1 backreferences (only
+          // replaceAllMapped does), so TTS literally said "dollar one" in
+          // place of every link label. The net's authoring pass caught it;
+          // the fix (replaceAllMapped) landed before this net did.
+          expect(
+            observed.logsContain(r'$1'),
+            isFalse,
+            reason:
+                'a literal \$1 reaching the spoken text means the '
+                'backreference-less replaceAll regressed',
+          );
+          expect(
+            observed.logsContain('LinkWord'),
+            isTrue,
+            reason: 'the markdown link label must survive into speech',
+          );
+          expect(observed.logsContain('example.com'), isFalse);
+          // Markdown heading marker stripped, text kept.
+          expect(observed.logsContain('HeadingWord'), isTrue);
+          expect(observed.logsContain('#'), isFalse);
+          // Underscore/tilde emphasis markers stripped, text kept.
+          expect(observed.logsContain('ul'), isTrue);
+          expect(observed.logsContain('tl'), isTrue);
+          expect(observed.logsContain('_ul_'), isFalse);
+          expect(observed.logsContain('~tl~'), isFalse);
+          // Custom ":emoji:" token and the real unicode emoji both removed.
+          expect(observed.logsContain(':wave:'), isFalse);
+          expect(observed.logsContain('\u{1F600}'), isFalse);
+        },
       );
 
-      expect(
-        observed.sawGenerating,
-        isFalse,
-        reason:
-            'reasoning-tag debris must never reach generation — '
-            'Kokoro would otherwise tokenize the stray tag text as prose',
-      );
-      expect(tts.isSpeaking, isFalse);
-      expect(tts.isGenerating, isFalse);
-    });
-  });
+      test('ttsNarrateQuotedOnly with no quotes anywhere sanitizes to empty '
+          'and speak() bails before ever generating', () async {
+        final storage = _TtsProbeStorage(narrateQuotedOnly: true);
+        final tts = makeTts(storage);
+
+        final observed = await _observe(
+          tts,
+          () => tts.speak(
+            'This whole line has no quotation marks in it whatsoever so it '
+            'should vanish completely.',
+          ),
+        );
+
+        expect(
+          observed.sawGenerating,
+          isFalse,
+          reason:
+              'narrateQuotedOnly with zero quoted spans must empty the '
+              'sanitized text and hit the early "text empty after '
+              'sanitization" return, never the busy-state / generation code',
+        );
+        expect(tts.isSpeaking, isFalse);
+        expect(tts.isGenerating, isFalse);
+      });
+
+      test('a message that is ONLY a <think> block sanitizes to empty and is '
+          'never spoken', () async {
+        final storage = _TtsProbeStorage();
+        final tts = makeTts(storage);
+
+        final observed = await _observe(
+          tts,
+          () => tts.speak(
+            '<think>Internal reasoning nobody should ever hear spoken '
+            'aloud.</think>',
+          ),
+        );
+
+        expect(
+          observed.sawGenerating,
+          isFalse,
+          reason:
+              'reasoning-tag debris must never reach generation — '
+              'Kokoro would otherwise tokenize the stray tag text as prose',
+        );
+        expect(tts.isSpeaking, isFalse);
+        expect(tts.isGenerating, isFalse);
+      });
+    },
+  );
 
   group('speak() — engine routing + the busy-state machine', () {
     test('a non-kokoro, non-piper engine takes the cloud/sentence branch, '
@@ -240,8 +351,18 @@ void main() {
         ),
       );
 
-      expect(observed.logsContain('Starting parallel generation of 2 sentences (concurrency=2)'), isTrue, reason: 'ttsEngine=openai must take the cloud/sentence-batch branch');
-      expect(observed.logsContain('single full-text generation'), isFalse, reason: 'must NOT take the Kokoro/Piper unified branch');
+      expect(
+        observed.logsContain(
+          'Starting parallel generation of 2 sentences (concurrency=2)',
+        ),
+        isTrue,
+        reason: 'ttsEngine=openai must take the cloud/sentence-batch branch',
+      );
+      expect(
+        observed.logsContain('single full-text generation'),
+        isFalse,
+        reason: 'must NOT take the Kokoro/Piper unified branch',
+      );
       expect(
         observed.sawGenerating,
         isTrue,
@@ -283,7 +404,11 @@ void main() {
       var notifyCount = 0;
       tts.addListener(() => notifyCount++);
 
-      final result = await tts.generateAudioFile('Simple narration line for the headless audio file path.').timeout(const Duration(seconds: 5));
+      final result = await tts
+          .generateAudioFile(
+            'Simple narration line for the headless audio file path.',
+          )
+          .timeout(const Duration(seconds: 5));
 
       expect(
         result,
@@ -313,7 +438,14 @@ void main() {
 
       final observed = await _observe(
         tts,
-        () => tts.speakStreaming(Stream.fromIterable(['The first spoken sentence arrives.', 'The second spoken sentence follows soon after.'])).timeout(const Duration(seconds: 10)),
+        () => tts
+            .speakStreaming(
+              Stream.fromIterable([
+                'The first spoken sentence arrives.',
+                'The second spoken sentence follows soon after.',
+              ]),
+            )
+            .timeout(const Duration(seconds: 10)),
       );
 
       expect(
@@ -335,39 +467,60 @@ void main() {
     });
   });
 
+  // Issue #625: on Linux without GStreamer's playbin, audioplayers aborts
+  // the app when a native player is built. Nothing may build one before
+  // something plays, and play() must ask AudioPlayback first.
   group('without GStreamer (issue #625)', () {
     final playerCalls = <String>[];
     setUp(() {
       playerCalls.clear();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('xyz.luan/audioplayers'), (MethodCall call) async {
-        playerCalls.add(call.method);
-        return null;
-      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('xyz.luan/audioplayers'),
+            (MethodCall call) async {
+              playerCalls.add(call.method);
+              return null;
+            },
+          );
       AudioPlayback.debugReset();
     });
     tearDown(() {
       AudioPlayback.debugReset();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('front_porch_ai/audio_support'), null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('front_porch_ai/audio_support'),
+            null,
+          );
     });
 
     test('building TtsService builds no native player', () async {
       makeTts(_TtsProbeStorage());
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(playerCalls, isNot(contains('create')), reason: 'a player built at startup aborts the app on Linux (#625)');
+      expect(
+        playerCalls,
+        isNot(contains('create')),
+        reason: 'a player built at startup aborts the app on Linux (#625)',
+      );
     });
 
     test('play() asks the runner, builds nothing and reports when playbin '
         'is missing', () async {
       final asked = <String>[];
       AudioPlayback.debugProbeOverride = true;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('front_porch_ai/audio_support'), (MethodCall call) async {
-        asked.add(call.method);
-        return false;
-      });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('front_porch_ai/audio_support'),
+            (MethodCall call) async {
+              asked.add(call.method);
+              return false;
+            },
+          );
       var unavailable = 0;
       final player = TtsWavPlayer(onUnavailable: () => unavailable++);
 
-      await player.play(File('${Directory.systemTemp.path}/fpai_625.wav')).timeout(const Duration(seconds: 5));
+      await player
+          .play(File('${Directory.systemTemp.path}/fpai_625.wav'))
+          .timeout(const Duration(seconds: 5));
       await player.stop();
 
       expect(asked, ['canPlay']);

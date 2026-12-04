@@ -26,12 +26,15 @@ const _kimi = 'moonshotai/kimi-k2.6:thinking';
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
-    if (call.method == 'getApplicationDocumentsDirectory') {
-      return Directory.systemTemp.createTempSync('fpai_model_restore_').path;
-    }
-    return null;
-  });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+      .setMockMethodCallHandler(channel, (MethodCall call) async {
+        if (call.method == 'getApplicationDocumentsDirectory') {
+          return Directory.systemTemp
+              .createTempSync('fpai_model_restore_')
+              .path;
+        }
+        return null;
+      });
 }
 
 Future<StorageService> _storage({bool fresh = true}) async {
@@ -81,7 +84,12 @@ void main() {
     final model = TextEditingController(text: _grok);
     addTearDown(model.dispose);
 
-    Future<void> tap(RemoteProviderKind kind) => applyRemoteProvider(kind: kind, storage: storage, llm: llm, modelController: model);
+    Future<void> tap(RemoteProviderKind kind) => applyRemoteProvider(
+      kind: kind,
+      storage: storage,
+      llm: llm,
+      modelController: model,
+    );
 
     await tap(RemoteProviderKind.nanoGpt);
     expect(model.text, isEmpty, reason: 'Nano-GPT has no model yet');
@@ -130,7 +138,11 @@ void main() {
     final model = TextEditingController();
     addTearDown(model.dispose);
 
-    Future<void> tap(RemoteProviderKind? kind) => applyWorkerProvider(kind: kind, storage: storage, modelController: model);
+    Future<void> tap(RemoteProviderKind? kind) => applyWorkerProvider(
+      kind: kind,
+      storage: storage,
+      modelController: model,
+    );
 
     await tap(RemoteProviderKind.openRouter);
     await storage.setWorkerRemoteModelName('openai/gpt-5');
@@ -149,7 +161,11 @@ void main() {
 
     await tap(null);
     expect(storage.workerRemoteModelName, _kimi, reason: 'same-as-chat');
-    expect(storage.backendSettings.remoteModelName, _grok, reason: 'the chat model is its own memory');
+    expect(
+      storage.backendSettings.remoteModelName,
+      _grok,
+      reason: 'the chat model is its own memory',
+    );
   });
 
   test('web: a host switch with no model restores it, and the snapshot '
@@ -165,10 +181,19 @@ void main() {
     await storage.backendSettings.setRemoteModelName(_kimi);
     final facade = SettingsFacade(storage, llm);
 
-    await facade.update({'backend': 'openRouter', 'remoteApiUrl': kOpenRouterApiV1});
+    await facade.update({
+      'backend': 'openRouter',
+      'remoteApiUrl': kOpenRouterApiV1,
+    });
     expect(storage.backendSettings.remoteModelName, _grok);
 
-    await facade.update({'backend': 'openRouter', 'remoteApiUrl': kNanoGptApiV1, 'remoteModelName': _grok});
+    // An older PWA still sends the previous host's id: skipped, and the
+    // restored model stays.
+    await facade.update({
+      'backend': 'openRouter',
+      'remoteApiUrl': kNanoGptApiV1,
+      'remoteModelName': _grok,
+    });
     expect(storage.backendSettings.remoteModelName, _kimi);
 
     final models = facade.read()['remoteApiModels'] as Map<String, String>;
@@ -187,9 +212,17 @@ void main() {
     await storage.setWorkerRemoteApiUrl(kNanoGptApiV1);
     await storage.setWorkerRemoteModelName(_kimi);
 
-    await updateWorkerSettings(storage: storage, body: {'workerBackend': 'openRouter', 'workerRemoteApiUrl': kOpenRouterApiV1});
+    await updateWorkerSettings(
+      storage: storage,
+      body: {
+        'workerBackend': 'openRouter',
+        'workerRemoteApiUrl': kOpenRouterApiV1,
+      },
+    );
     expect(storage.workerRemoteModelName, _grok);
-    final models = readWorkerSettings(storage, llm)['workerRemoteApiModels'] as Map<String, String>;
+    final models =
+        readWorkerSettings(storage, llm)['workerRemoteApiModels']
+            as Map<String, String>;
     expect(models[normalizeRemoteApiUrl(kNanoGptApiV1)], _kimi);
   });
 }

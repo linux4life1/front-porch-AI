@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:http/http.dart' as http;
 
-import 'kobold_service_test.dart' show createStorageService, setupPathProviderMock;
+import 'kobold_service_test.dart'
+    show createStorageService, setupPathProviderMock;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -39,53 +40,75 @@ void main() {
     await version.close(force: true);
   });
 
-  test('noteAdminLoadedPair stamps paths but version 200 is not ready', () async {
-    expect(kobold.isReady, isFalse);
-    kobold.markModelNotReady();
-    kobold.noteAdminLoadedPair(modelPath: '/tmp/worker.gguf', kcppsPath: '/tmp/worker.kcpps');
-    expect(kobold.isReady, isFalse, reason: 'version-only 200 must not unlock evals or mouth generate');
-    expect(kobold.loadedModelPath, '/tmp/worker.gguf');
-    expect(kobold.loadedKcppsPath, '/tmp/worker.kcpps');
-  });
+  test(
+    'noteAdminLoadedPair stamps paths but version 200 is not ready',
+    () async {
+      expect(kobold.isReady, isFalse);
+      kobold.markModelNotReady();
+      kobold.noteAdminLoadedPair(
+        modelPath: '/tmp/worker.gguf',
+        kcppsPath: '/tmp/worker.kcpps',
+      );
+      expect(
+        kobold.isReady,
+        isFalse,
+        reason: 'version-only 200 must not unlock evals or mouth generate',
+      );
+      expect(kobold.loadedModelPath, '/tmp/worker.gguf');
+      expect(kobold.loadedKcppsPath, '/tmp/worker.kcpps');
+    },
+  );
 
   test('version-only waitUntilReadyAfterSwap does not mark ready', () async {
     kobold.markModelNotReady();
-    await expectLater(kobold.waitUntilReadyAfterSwap(attempts: 2, delay: Duration.zero), throwsStateError);
-    expect(kobold.isReady, isFalse);
-  });
-
-  test('admin restore with version-only ready does not start and stays unready', () async {
-    var starts = 0;
-    var stops = 0;
-    final host = KoboldProcessHost(
-      baseUrl: kobold.baseUrl,
-      requestedModelPath: '/tmp/worker.gguf',
-      requestedKcppsPath: '/tmp/worker.kcpps',
-      markNotReady: kobold.markModelNotReady,
-      noteLoadedPair: (model, kcpps) => kobold.noteAdminLoadedPair(modelPath: model, kcppsPath: kcpps),
-      waitUntilReady: () => kobold.waitUntilReadyAfterSwap(attempts: 2, delay: Duration.zero),
-      isProcessRunning: () => kobold.isProcessRunning,
-      stopProcess: () async => stops++,
-      startProcess: () async => starts++,
-      admin: HttpGpuSwapHost(
-        kind: LocalSwapKind.koboldProcess,
-        apiUrl: kobold.baseUrl,
-        modelId: '/tmp/worker.gguf',
-        send: (method, uri, headers, body) async {
-          return http.Response('{"success":true}', 200);
-        },
-      ),
+    await expectLater(
+      kobold.waitUntilReadyAfterSwap(attempts: 2, delay: Duration.zero),
+      throwsStateError,
     );
-
-    await host.unload();
     expect(kobold.isReady, isFalse);
-    expect(stops, 0);
-
-    await expectLater(host.restore(), throwsStateError);
-    expect(kobold.isReady, isFalse);
-    expect(starts, 0, reason: 'generation-ready miss is not a process restart');
-    expect(stops, 0);
   });
+
+  test(
+    'admin restore with version-only ready does not start and stays unready',
+    () async {
+      var starts = 0;
+      var stops = 0;
+      final host = KoboldProcessHost(
+        baseUrl: kobold.baseUrl,
+        requestedModelPath: '/tmp/worker.gguf',
+        requestedKcppsPath: '/tmp/worker.kcpps',
+        markNotReady: kobold.markModelNotReady,
+        noteLoadedPair: (model, kcpps) =>
+            kobold.noteAdminLoadedPair(modelPath: model, kcppsPath: kcpps),
+        waitUntilReady: () =>
+            kobold.waitUntilReadyAfterSwap(attempts: 2, delay: Duration.zero),
+        isProcessRunning: () => kobold.isProcessRunning,
+        stopProcess: () async => stops++,
+        startProcess: () async => starts++,
+        admin: HttpGpuSwapHost(
+          kind: LocalSwapKind.koboldProcess,
+          apiUrl: kobold.baseUrl,
+          modelId: '/tmp/worker.gguf',
+          send: (method, uri, headers, body) async {
+            return http.Response('{"success":true}', 200);
+          },
+        ),
+      );
+
+      await host.unload();
+      expect(kobold.isReady, isFalse);
+      expect(stops, 0);
+
+      await expectLater(host.restore(), throwsStateError);
+      expect(kobold.isReady, isFalse);
+      expect(
+        starts,
+        0,
+        reason: 'generation-ready miss is not a process restart',
+      );
+      expect(stops, 0);
+    },
+  );
 
   test('tiny completion after admin restore marks generation-ready', () async {
     await version.close(force: true);
@@ -112,8 +135,10 @@ void main() {
       requestedModelPath: '/tmp/worker.gguf',
       requestedKcppsPath: '/tmp/worker.kcpps',
       markNotReady: kobold.markModelNotReady,
-      noteLoadedPair: (model, kcpps) => kobold.noteAdminLoadedPair(modelPath: model, kcppsPath: kcpps),
-      waitUntilReady: () => kobold.waitUntilReadyAfterSwap(attempts: 4, delay: Duration.zero),
+      noteLoadedPair: (model, kcpps) =>
+          kobold.noteAdminLoadedPair(modelPath: model, kcppsPath: kcpps),
+      waitUntilReady: () =>
+          kobold.waitUntilReadyAfterSwap(attempts: 4, delay: Duration.zero),
       isProcessRunning: () => kobold.isProcessRunning,
       stopProcess: () async => stops++,
       startProcess: () async => starts++,
