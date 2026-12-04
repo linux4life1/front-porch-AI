@@ -33,6 +33,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/clock_resolve.dart' show slotClockAfter;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
@@ -196,6 +197,11 @@ void main() {
     );
     await d.waitSendable();
 
+    final firstBot = chatService.messages.firstWhere((m) => !m.isUser);
+    final greetingClock = chatService.timeService.clock;
+    final greetingBond = chatService.relationshipService.affectionScore;
+    final greetingTrust = chatService.relationshipService.trustLevel;
+
     // ── SWIPES: regenerate grafts 2/2, chevrons navigate without firing ─
     final reply = chatService.messages.last;
     final originalText = reply.text;
@@ -238,6 +244,16 @@ void main() {
       originalDeltas,
       reason: 'the rejected swipe must keep its preserved chip metadata',
     );
+    expect(
+      chatService.relationshipService.affectionScore,
+      greetingBond,
+      reason: 'a tip swipe must not rewind the live bond',
+    );
+    expect(
+      chatService.relationshipService.trustLevel,
+      greetingTrust,
+      reason: 'a tip swipe must not rewind the live trust',
+    );
 
     // Right chevron → 2/2 again, and NO new generation fired (navigation
     // within range never regenerates; only right-past-the-end does).
@@ -256,6 +272,29 @@ void main() {
       backend.chatRequests,
       chatBefore,
       reason: 'swiping between existing swipes must never fire a generation',
+    );
+
+    // Reading an older alternative is navigation, not time travel: the buried
+    // greeting keeps the live clock and live scalars it was written under.
+    await chatService.swipeMessage(
+      chatService.messages.indexOf(firstBot),
+      0,
+    );
+    expect(
+      firstBot.text,
+      isNot(originalText),
+      reason: 'the buried greeting must still switch alternatives',
+    );
+    expect(chatService.timeService.clock, greetingClock);
+    expect(
+      chatService.relationshipService.affectionScore,
+      greetingBond,
+      reason: 'a buried swipe must not rewind the live bond',
+    );
+    expect(
+      chatService.relationshipService.trustLevel,
+      greetingTrust,
+      reason: 'a buried swipe must not rewind the live trust',
     );
 
     // ── CANCEL-MID-REGENERATE: partial kept, original kept, guards clear ─
@@ -338,6 +377,11 @@ void main() {
       chatService.messages.last.swipes.length,
       3,
       reason: 'a fork carries every swipe of the branch point message',
+    );
+    expect(
+      slotClockAfter(chatService.messages[forkIndex].activeMetadata),
+      chatService.timeService.clock,
+      reason: 'a fork lands on the branch point clock, not the live tip',
     );
     await d.waitForWidget(
       find.text('Conversation forked! You are now on the new branch.'),
