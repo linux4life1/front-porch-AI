@@ -90,8 +90,9 @@ export function CreateCharacterPage() {
     JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
 
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setD({ ...d, [key]: value });
-  const patch = (p: Partial<RealismValues>) => setD({ ...d, ...p });
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
+    setD((current) => ({ ...current, [key]: value }));
+  const patch = (p: Partial<RealismValues>) => setD((current) => ({ ...current, ...p }));
   const canAdvance = step > 0 || d.name.trim().length > 0;
 
   const create = async () => {
