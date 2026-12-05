@@ -156,15 +156,15 @@ class ContextBudget {
         macroCtx,
         section: 'speaker',
       );
-      postHistory = _a.macros.resolve(
-        postHistory,
-        macroCtx,
-        section: 'postHistory',
-      );
       examples = _a.macros.resolve(
         bot.examples,
         macroCtx,
         section: 'mesExample',
+      );
+      postHistory = _a.macros.resolve(
+        postHistory,
+        macroCtx,
+        section: 'postHistory',
       );
     }
 

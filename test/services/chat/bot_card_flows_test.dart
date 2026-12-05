@@ -402,7 +402,9 @@ void main() {
         firstMessage: 'Welcome.',
         scenario: 'Quiet interview practice',
         systemPrompt: 'CARD_PROMPT for {{char}}.',
-        postHistoryInstructions: 'CARD_POST for {{char}}.',
+        postHistoryInstructions:
+            'CARD_POST for {{char}}. Tone: {{getvar::bot_tone}}.',
+        mesExample: '{{setvar::bot_tone::warm}}A sample reply.',
       )..setBotCard(true, 'Use this scope: {{scenario}}.');
       final companion = CharacterCard(name: 'Mara', firstMessage: 'Hello.');
       await persistCharacterCard(library, storage, coach);
@@ -421,7 +423,11 @@ void main() {
       await chat.estimateContextBudgetNow();
       final preview = chat.lastPromptSections.values.join('\n');
       expect(preview, contains('CARD_PROMPT for Juniper.'));
-      expect(preview, contains('CARD_POST for Juniper.'));
+      expect(preview, contains('CARD_POST for Juniper. Tone: warm.'));
+      expect(
+        chat.promptAssembler.blocks.macroContext(bot).getLocalVar!('bot_tone'),
+        isNull,
+      );
       expect(preview, contains('GROUP_POST for Juniper.'));
       expect(preview, contains('GROUP_PERSONALITY'));
 
@@ -436,7 +442,10 @@ void main() {
       expect(directed, isNot(contains('Speak directly to User')));
       expect(directed, isNot(contains('collaborative roleplay style')));
       expect(provider.mouthPrompt, contains('CARD_PROMPT for Juniper.'));
-      expect(provider.mouthPrompt, contains('CARD_POST for Juniper.'));
+      expect(
+        provider.mouthPrompt,
+        contains('CARD_POST for Juniper. Tone: warm.'),
+      );
       expect(provider.mouthPrompt, contains('GROUP_POST for Juniper.'));
       expect(provider.mouthPrompt, contains('GROUP_PERSONALITY'));
 
