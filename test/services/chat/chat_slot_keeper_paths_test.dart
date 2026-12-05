@@ -66,13 +66,10 @@ class _Recorder extends LLMService {
       request.answer = 'The rail holds, take ${++_replies}.';
     } else if (p.contains('relationship_delta')) {
       request.answer =
-          '{"relationship_delta":0,"trust_delta":0,'
-          '"bond_reason":"steady","trust_reason":"steady"}';
+          '{"relationship_delta":0,"trust_delta":0,' '"bond_reason":"steady","trust_reason":"steady"}';
     } else if (p.contains('hunger_delta')) {
       request.answer =
-          '{"hunger_delta": 0, "bladder_delta": 0, "energy_delta": 0, '
-          '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, '
-          '"comfort_delta": 0, "reason": "none"}';
+          '{"hunger_delta": 0, "bladder_delta": 0, "energy_delta": 0, ' '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, ' '"comfort_delta": 0, "reason": "none"}';
     } else if (p.contains('emotion_intensity')) {
       request.answer = '{"emotion":"neutral","emotion_intensity":"mild"}';
     } else if (p.contains('Suggest 4 short actions')) {
@@ -85,8 +82,7 @@ class _Recorder extends LLMService {
 
   @override
   Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
+    GenerationParams params, List<Map<String, dynamic>> tools,
   ) async {
     requests.add(_Request(params, [for (final t in tools) _toolName(t)]));
     return const LlmToolResponse(calls: [], text: '');
@@ -100,13 +96,8 @@ class _Recorder extends LLMService {
 }
 
 CharacterCard _card(String name, String line) => CharacterCard(
-  name: name,
-  description: line,
-  firstMessage: 'Evening.',
-  imagePath: '/tmp/$name-kv-paths.png',
-  frontPorchExtensions: FrontPorchExtensions(
-    realismEnabled: true,
-    needsSimEnabled: true,
+  name: name, description: line, firstMessage: 'Evening.', imagePath: '/tmp/$name-kv-paths.png', frontPorchExtensions: FrontPorchExtensions(
+    realismEnabled: true, needsSimEnabled: true,
   ),
 );
 
@@ -119,16 +110,11 @@ void _putCardOnShelf(Directory shelf) {
   shelf.createSync(recursive: true);
   File('${shelf.path}/rail.json').writeAsStringSync(
     jsonEncode({
-      'name': 'check_rail',
-      'description': 'Look up what the rail is doing.',
-      'parameters': {
-        'type': 'object',
-        'properties': {
+      'name': 'check_rail', 'description': 'Look up what the rail is doing.', 'parameters': {
+        'type': 'object', 'properties': {
           'query': {'type': 'string'},
-        },
-        'required': ['query'],
-      },
-      'method': 'POST',
+        }, 'required': ['query'],
+      }, 'method': 'POST',
       'url': 'https://example.invalid/rail',
     }),
   );
@@ -159,14 +145,14 @@ void main() {
     _setupPathProviderMock();
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': true,
+      'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true,
     });
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _Recorder();
-    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
+    chat = buildTestChatService(
+      db, storage, repository: CharacterRepository(db, storage), llm: llm,
+    );
     await storage.initialized;
   });
 
@@ -192,20 +178,16 @@ void main() {
     expect(sid, isNotNull);
     final named = llm.requests.where((r) => r.kvChat != null).toList();
     expect(
-      named.map((r) => r.kvChat),
-      [sid],
-      reason:
-          'exactly one request names the chat, and this one: a helper that '
-          'named it would be saved like a reply',
+      named.map((r) => r.kvChat), [sid], reason:
+          'exactly one request names the chat, and this one: a helper that ' 'named it would be saved like a reply',
     );
     expect(
-      shown ?? lastSaid().text,
-      contains(named.single.answer),
-      reason: 'the request that names the chat is not the reply on screen',
+      shown ?? lastSaid().text, contains(named.single.answer), reason: 'the request that names the chat is not the reply on screen',
     );
   }
 
-  test('a sent message: the reply names the chat, the judges do not', () async {
+  test('a send, Continue, regenerate, impersonate, a Scene Guest and a voice '
+      'call each name the chat; the judges, the suggested actions and a ' 'recipe card\'s doorbell do not', () async {
     await openNia();
 
     await chat.sendMessage('Hello there.');
@@ -213,55 +195,29 @@ void main() {
 
     expectOneReplyNamingTheChat();
     expect(
-      llm.requests.length,
-      greaterThan(1),
-      reason: 'the judges and passes ran',
+      llm.requests.length, greaterThan(1), reason: 'the judges and passes ran',
     );
-  });
 
-  test('Continue: the continued reply names the chat', () async {
-    await openNia();
-    await chat.sendMessage('Hello there.');
-    await drain();
     llm.requests.clear();
-
     await chat.continueGeneration();
     await drain();
 
     expectOneReplyNamingTheChat();
-  });
 
-  test('regenerate: the new reply names the chat, the judges do not', () async {
-    await openNia();
-    await chat.sendMessage('Hello there.');
-    await drain();
     llm.requests.clear();
-
     await chat.regenerateLastMessage();
     await drain();
 
     expectOneReplyNamingTheChat();
-  });
 
-  test('impersonate: the line in the user\'s voice names the chat', () async {
-    await openNia();
-    await chat.sendMessage('Hello there.');
-    await drain();
     llm.requests.clear();
-
     var said = '';
     await chat.impersonateUser(onToken: (text) => said = text);
     await drain();
 
     expectOneReplyNamingTheChat(shown: said);
-  });
 
-  test('a Scene Guest\'s turn names the chat it speaks in', () async {
-    await openNia();
-    await chat.sendMessage('Hello there.');
-    await drain();
     llm.requests.clear();
-
     await chat.generateGuestTurn(_card('Rue', 'Drops by.'));
     await drain();
 
@@ -269,21 +225,36 @@ void main() {
     expectOneReplyNamingTheChat();
   });
 
-  test('a voice call\'s message: the reply names the chat', () async {
+  // callMode is a field on the service, so it outlives the turn that set it.
+  // It gets its own test: leaving it on would stop the helper cases below from
+  // tagging the chat, and they would pass for the wrong reason.
+  test('a voice call names the chat', () async {
     await openNia();
-    chat.callMode = true;
+    await chat.sendMessage('Good evening, Ada.');
+    await drain();
 
+    llm.requests.clear();
+    chat.callMode = true;
     await chat.sendMessage('Can you hear me?');
     await drain();
 
     expectOneReplyNamingTheChat();
   });
 
-  test('a recipe card\'s doorbell round is a helper: only the reply names '
-      'the chat', () async {
-    _putCardOnShelf(storage.toolsDir);
+  test('the helpers do not name the chat, and a recipe card is only offered', () async {
     await openNia();
+    await chat.sendMessage('Good evening, Ada.');
+    await drain();
 
+    llm.requests.clear();
+    await chat.generateActions();
+    await drain();
+
+    expect(llm.requests, isNotEmpty);
+    expect(llm.requests.where((r) => r.kvChat != null), isEmpty);
+
+    llm.requests.clear();
+    _putCardOnShelf(storage.toolsDir);
     await chat.sendMessage('Hello there.');
     await drain();
 
@@ -292,42 +263,22 @@ void main() {
     expectOneReplyNamingTheChat();
   });
 
-  test('suggested actions are a helper: they do not name the chat', () async {
-    await openNia();
-    await chat.sendMessage('Hello there.');
-    await drain();
-    llm.requests.clear();
-
-    await chat.generateActions();
-    await drain();
-
-    expect(llm.requests, isNotEmpty);
-    expect(llm.requests.where((r) => r.kvChat != null), isEmpty);
-  });
-
   test(
-    'a group speaker names the group chat, and the dance does not',
-    () async {
+    'a group speaker names the group chat, and the dance does not', () async {
       await db.insertGroup(
         GroupsCompanion.insert(id: 'grp-kv', name: 'The Cast'),
       );
       for (final (id, name) in [('mem-ada', 'Ada'), ('mem-bea', 'Bea')]) {
         await db.insertGroupMember(
           GroupMembersCompanion.insert(
-            id: id,
-            groupId: 'grp-kv',
-            name: name,
-            personality: Value('$name keeps the porch.'),
-            avatarFilename: Value('${name.toLowerCase()}.png'),
-            frontPorchExtensions: const Value(
+            id: id, groupId: 'grp-kv', name: name, personality: Value('$name keeps the porch.'), avatarFilename: Value('${name.toLowerCase()}.png'), frontPorchExtensions: const Value(
               '{"realism_engine":{"realism_enabled":true}}',
             ),
           ),
         );
       }
       await chat.setActiveGroup(
-        GroupChat(id: 'grp-kv', name: 'The Cast'),
-        groupRepo: GroupChatRepository(storage, db),
+        GroupChat(id: 'grp-kv', name: 'The Cast'), groupRepo: GroupChatRepository(storage, db),
       );
       await chat.setRealismEnabled(true);
       await drain();
@@ -349,9 +300,7 @@ void main() {
       await drain();
       expectOneReplyNamingTheChat();
       expect(
-        chat.currentSessionId,
-        first,
-        reason: 'both speakers share the one group chat and so its one slot',
+        chat.currentSessionId, first, reason: 'both speakers share the one group chat and so its one slot',
       );
     },
   );
@@ -361,7 +310,7 @@ void main() {
   // engine's own requests: a reply is a chat request that a save follows.
 
   test('through the real service: a reply, a helper, then the next reply loads '
-      'the chat back and reads only what is new', () async {
+      'the chat back and reads only what is new — and a recipe card\'s ' 'doorbell round is neither loaded for nor saved', () async {
     final h = await KoboldChatHarness.start();
 
     await h.chat.sendMessage('Good evening, Ada.');
@@ -377,22 +326,15 @@ void main() {
         if (log[i].kind == 'chat' && log[i + 1].kind == 'save') log[i],
     ];
     expect(
-      saved,
-      hasLength(2),
-      reason:
-          'a save follows each of the two replies and nothing else: not the '
-          'clock passes, not the suggestions',
+      saved, hasLength(2), reason:
+          'a save follows each of the two replies and nothing else: not the ' 'clock passes, not the suggestions',
     );
     expect(
-      log.where((r) => r.kind == 'chat'),
-      hasLength(greaterThan(2)),
-      reason: 'the helpers ran too',
+      log.where((r) => r.kind == 'chat'), hasLength(greaterThan(2)), reason: 'the helpers ran too',
     );
     final second = log.indexOf(saved.last);
     expect(
-      log[second - 1].kind,
-      'load',
-      reason: 'the second reply came after helpers, so it was loaded for',
+      log[second - 1].kind, 'load', reason: 'the second reply came after helpers, so it was loaded for',
     );
     expect(log.where((r) => r.kind == 'load'), hasLength(1));
     // A miss re-reads the whole prompt. A hit reads what the chat added plus
@@ -400,34 +342,21 @@ void main() {
     // zone, so last turn's line moves back into the transcript (152 → 163 of
     // ~315 tokens in this two-turn chat, where the zone is half the prompt).
     expect(
-      saved.last.processed,
-      lessThan(saved.last.promptTokens * 2 ~/ 3),
-      reason: 'the reply read only what the chat added since the last one',
+      saved.last.processed, lessThan(saved.last.promptTokens * 2 ~/ 3), reason: 'the reply read only what the chat added since the last one',
     );
-  });
 
-  test('through the real service, a recipe card\'s doorbell round is only a '
-      'helper: the reply after it loads its chat back, and is saved', () async {
-    final h = await KoboldChatHarness.start();
-    _putCardOnShelf(h.base.storage.toolsDir);
-    await h.chat.sendMessage('Good evening, Ada.');
-    await h.settle();
     h.engine.forgetLog();
+    _putCardOnShelf(h.base.storage.toolsDir);
 
-    await h.chat.sendMessage('Did the rain stop?');
+    await h.chat.sendMessage('Is the kettle on?');
     await h.settle();
 
     expect(
-      h.engine.log.first.hadTools,
-      isTrue,
-      reason: 'the card was offered: the doorbell goes out before the reply',
+      h.engine.log.first.hadTools, isTrue, reason: 'the card was offered: the doorbell goes out before the reply',
     );
     expect(
-      h.engine.kinds.take(4),
-      ['chat', 'load', 'chat', 'save'],
-      reason:
-          'the doorbell is not loaded for and not saved after; the reply '
-          'that follows brings its chat back, and is saved',
+      h.engine.kinds.take(4), ['chat', 'load', 'chat', 'save'], reason:
+          'the doorbell is not loaded for and not saved after; the reply ' 'that follows brings its chat back, and is saved',
     );
   });
 }
