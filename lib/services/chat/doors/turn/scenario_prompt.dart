@@ -33,11 +33,39 @@ const scenarioReplyCue =
     'turn without retelling it. Keep the player off-camera and leave their '
     'next action open. Write only the scene.]';
 
-String scenarioContinueCue(String partial) =>
-    '\n[Extend only the unfinished facilitator reply below. Keep its style. '
-    'If it ends a sentence, start a fresh sentence about the setting or '
-    'an NPC. Do not answer NPC dialogue for the player. Leave all player '
-    'dialogue and reactions to them. Return only new text.]\n$partial';
+const scenarioContinueRequest =
+    'Extend the preceding narrator reply with only new scene prose. Keep its '
+    'style. Continue an unfinished world event or make a nearby object, '
+    'sound, or incidental NPC the subject of the next sentence. Only the '
+    'world and NPCs act in this continuation. If an NPC asked a question, '
+    'describe what else happens while they wait for the player to reply.';
+
+List<Map<String, Object>>? scenarioContinueMessages(
+  String prompt,
+  String? seed,
+) {
+  if (seed == null) return null;
+  if (seed.isEmpty) {
+    return [
+      {'role': 'user', 'content': '$prompt\n$scenarioContinueRequest'},
+    ];
+  }
+  // This is the narrator's existing turn. Keeping it in the assistant role
+  // lets the last user-role message be the Continue request, rather than
+  // inviting the model to reply again to the player's last action.
+  return [
+    {'role': 'user', 'content': prompt},
+    {'role': 'assistant', 'content': seed},
+    {'role': 'user', 'content': scenarioContinueRequest},
+  ];
+}
+
+/// Completions-only endpoints cannot carry the assistant role separately.
+String scenarioContinueTextPrompt(String prompt, String? seed) {
+  if (seed == null) return prompt;
+  final previous = seed.isEmpty ? '' : '\n[Narrator’s reply]\n$seed';
+  return '$prompt$previous\n[Continue]\n$scenarioContinueRequest';
+}
 
 final _cardMacro = RegExp(
   r'\{\{\s*([^{}]+?)\s*\}\}|\{(user|char|character)\}',

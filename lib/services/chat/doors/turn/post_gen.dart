@@ -28,6 +28,7 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_continue.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
@@ -134,7 +135,7 @@ class PostGen {
       return;
     }
 
-    final deferredScenario = t.scenarioSanitizerRules != null;
+    final deferredScenario = t.buffersScenarioReply;
     if (!deferredScenario || t.epoch != _p.generationEpoch) {
       _p.finishReplyStream();
     }
@@ -142,10 +143,7 @@ class PostGen {
 
     // Only finalize if this generation is still current
     if (t.epoch == _p.generationEpoch) {
-      // New tokens only from the stream. Continue paints
-      // `glueContinueText(continuePrefix, tokens)` mid-stream; we must
-      // re-merge the same way before write-back or sanitize, or the saved
-      // bubble collapses to the continuation fragment (audit 2026-08-11 P0.1).
+      // Continue commits the original reply plus the new fragment.
       String newPart = t.accumulatedResponse;
 
       // Some providers emit reasoning in Continue and voice calls. Only strip the new fragment.
@@ -155,16 +153,28 @@ class PostGen {
             : stripEvalThinkBlocks(newPart);
       }
 
-      // Close an open think on the PREFIX before glue — closing after
-      // concat put Continue's new words inside the thought (empty bubble).
+      // Close the prefix's thoughts before adding visible prose.
       final prefix = t.mode == GenerationMode.continue_
           ? closeOpenThink(t.continuePrefix)
           : '';
+      final scenarioRules = t.scenarioSanitizerRules;
+      if (t.continuesScenario) {
+        final proposed = scenarioRules == null
+            ? newPart
+            : sanitizeScenarioReply(newPart, scenarioRules);
+        newPart = preserveScenarioContinueAgency(
+          stripThinkTags(prefix),
+          proposed,
+          playerName: t.userName,
+        );
+        if (newPart.trimRight() != proposed.trimRight()) {
+          _cast.guests.setStatus('Continue stopped at the player’s turn.');
+        }
+      }
       String finalResponse = t.mode == GenerationMode.continue_
           ? glueContinueText(prefix, newPart)
           : (t.continuePrefix + newPart).trim(); // prefix: a rewrite's seed
 
-      // Scenario replies keep tagged thoughts separate from speech.
       String finishSpeech(String text) =>
           resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);
       final mouthIn = finalResponse;
@@ -181,37 +191,28 @@ class PostGen {
         );
       }
 
-      // ── Output Sanitizer ──────────────────────────────────────────────
-      // Apply the rules before lorebook scanning and publishing the reply.
-      if (deferredScenario ||
-          (!t.facilitatesScenario &&
-              t.g2.resolveOutputSanitizerEnabled(_storageService))) {
-        final rules =
-            t.scenarioSanitizerRules ??
-            t.g2.resolveOutputSanitizerRules(_storageService);
-        final fragment =
-            t.facilitatesScenario && t.mode == GenerationMode.continue_;
-        final before = fragment ? newPart : finalResponse;
-        final sanitized = deferredScenario
-            ? sanitizeScenarioReply(before, rules)
-            : sanitizeOutput(before, rules);
-        if (sanitized.trim().isEmpty && before.trim().isNotEmpty) {
-          // A runaway rule ate the entire reply — keep the original text
-          // rather than persisting an empty message the user can't recover.
+      // Scenario Continue already sanitized its new text before screening it.
+      if (!t.continuesScenario &&
+          (scenarioRules != null ||
+              (!t.facilitatesScenario &&
+                  t.g2.resolveOutputSanitizerEnabled(_storageService)))) {
+        final sanitized = scenarioRules != null
+            ? sanitizeScenarioReply(finalResponse, scenarioRules)
+            : sanitizeOutput(
+                finalResponse,
+                t.g2.resolveOutputSanitizerRules(_storageService),
+              );
+        if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
             'keeping the unsanitized text.',
           );
         } else {
-          finalResponse = fragment
-              ? finishSpeech(glueContinueText(prefix, sanitized))
-              : sanitized;
+          finalResponse = sanitized;
         }
       }
 
-      // Leftover [today: …] — strip so it never shows in the bubble.
-      // Do not write todaySentence / abandonToday from the tag; the
-      // scene-time eval owns that via TimeService.onTodayEval.
+      // The scene-time eval owns today's state. Strip stale tags from prose.
       final todayParsed = TodayLineTag.parse(finalResponse);
       finalResponse = todayParsed.visible;
 

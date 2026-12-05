@@ -19,6 +19,27 @@ import '../../integration_test/support/e2e_sandbox.dart';
 import '../helpers/chat_db_teardown.dart';
 import 'live_engine.dart';
 
+class _ObservedLiveBackend extends OpenRouterService {
+  _ObservedLiveBackend({required super.apiUrl})
+    : super(modelName: 'qwen-local-scenario-test');
+
+  StringBuffer? continuation;
+
+  @override
+  Stream<String> generateStream(
+    GenerationParams params, {
+    int payloadRetries = 0,
+  }) async* {
+    await for (final chunk in super.generateStream(
+      params,
+      payloadRetries: payloadRetries,
+    )) {
+      continuation?.write(chunk);
+      yield chunk;
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -71,6 +92,7 @@ void main() {
       final receiver = 'http://127.0.0.1:$port';
       final library = CharacterRepository(db, storage);
       final groups = GroupChatRepository(storage, db);
+      final backend = _ObservedLiveBackend(apiUrl: '$receiver/v1');
       final chat =
           ChatService(
               KoboldService(storage)..setBaseUrl(receiver),
@@ -81,11 +103,37 @@ void main() {
             ..setDatabase(db)
             ..setCharacterRepository(library)
             ..setGroupChatRepository(groups)
-            ..testLlmServiceOverride = OpenRouterService(
-              apiUrl: '$receiver/v1',
-              modelName: 'qwen-local-scenario-test',
-            );
+            ..testLlmServiceOverride = backend;
       addTearDown(() => disposeChatThenCloseDb(chat, db));
+
+      var extended = 0;
+      Future<void> sampleContinue(String label) async {
+        final reply = chat.messages.last;
+        final prefix = reply.displayText.trim();
+        final count = chat.messages.length;
+        final draft = backend.continuation = StringBuffer();
+        await chat.continueGeneration();
+        backend.continuation = null;
+        expect(draft.toString().trim(), isNotEmpty);
+        expect(chat.messages, hasLength(count));
+        expect(chat.messages.last, same(reply));
+        expect(reply.isScenarioProse, isTrue);
+        expect(reply.displayText.trim(), startsWith(prefix));
+        final added = reply.displayText.trim().substring(prefix.length).trim();
+        if (added.isNotEmpty) extended++;
+        print('Synthetic $label Continue draft: $draft');
+        print('Synthetic $label Continue committed: $added');
+        expect(
+          added,
+          isNot(
+            matches(
+              RegExp(
+                r'(^|[.!?]\s+|\n)\*?(?:You (?:press|call|shout|whisper|step|walk|feel|decide)|Your (?:voice|thoughts))\b',
+              ),
+            ),
+          ),
+        );
+      }
 
       final observatory =
           CharacterCard(
@@ -132,12 +180,7 @@ void main() {
       }
       print('Synthetic observatory reply: $firstBody');
 
-      await chat.continueGeneration();
-      expect(chat.messages.last.isScenarioProse, isTrue);
-      expect(chat.messages.last.displayText.trim(), startsWith(firstBody));
-      print(
-        'Synthetic continuation: ${chat.messages.last.displayText.trim().substring(firstBody.length)}',
-      );
+      await sampleContinue('observatory');
 
       await chat.regenerateLastMessage();
       final regenerated = chat.messages.last;
@@ -225,6 +268,7 @@ void main() {
         chat.lastPromptSections.values.join(' '),
         contains('Other named chat participants'),
       );
+      await sampleContinue('mixed-group station');
       chat.queueSpeaker(ordinary);
       await chat.sendMessage('Is this where I catch the last train?');
       expect(chat.messages.last.sender, ordinary.name);
@@ -257,6 +301,16 @@ void main() {
       expect(museumReply.sender, museum.name);
       expect(museumReply.displayText.trim(), isNotEmpty);
       print('Synthetic museum reply: ${museumReply.displayText.trim()}');
+      chat.editMessage(
+        chat.messages.length - 1,
+        'A glow seeps through the crack, and the gallery door',
+      );
+      await sampleContinue('unfinished museum reply');
+      expect(
+        extended,
+        greaterThan(0),
+        reason: 'Continue must append usable prose.',
+      );
     },
     skip: liveEngineSkip,
     timeout: const Timeout(Duration(minutes: 8)),

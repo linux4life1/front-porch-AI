@@ -67,6 +67,8 @@ class GenTurn {
   late CharacterCard speakingCharacter;
   ScenarioCardSnapshot? scenarioCard;
   bool get facilitatesScenario => scenarioCard != null;
+  bool get continuesScenario =>
+      facilitatesScenario && mode == GenerationMode.continue_;
 
   /// Continue can reuse an imported assistant message with no presentation.
   void stampScenarioContinuation() {
@@ -102,6 +104,9 @@ class GenTurn {
   late String userPersonaBlock;
   late String scenario;
   late String suffix;
+
+  /// History-safe narrator prose sent separately from the Continue request.
+  String? scenarioContinueSeed;
   String mesExampleBlock = '';
   String speakerCardBlock = '';
   String toolRulesBlock = ''; // after-lookup lines; seat in plan_register
@@ -161,6 +166,8 @@ class GenTurn {
   late List<String> stopList;
   late Stream<String> stream;
   List<OutputSanitizerRule>? scenarioSanitizerRules;
+  bool get buffersScenarioReply =>
+      continuesScenario || scenarioSanitizerRules != null;
   late ChatGenerationSettings g2; // alias of _sessionGenSettings
   bool isLocalBackend = false;
   Timer? perfPoller; // cancelled at first-token, cancel-path, and postgen (H7)

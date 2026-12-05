@@ -8,6 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
+class _ContinuationTransport extends RecordingLlm {
+  GenerationParams? request;
+
+  @override
+  Stream<String> generateStream(GenerationParams params) {
+    request = params;
+    return super.generateStream(params);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setupReprocessPathProviderMock();
@@ -184,6 +194,99 @@ void main() {
       await h.chat.startNewChat();
       await h.chat.loadSession(imported);
       expect(h.chat.messages.last.isScenarioProse, isTrue);
+    },
+  );
+
+  test(
+    'Scenario Continue screens the fragment before sending or saving it',
+    () async {
+      final scenario = await addFacilitator();
+      await h.chat.setActiveCharacter(scenario);
+      const prefix = 'The lamp goes out. The radio crackles.';
+      await h.chat.importChatPackage(
+        Uint8List.fromList(
+          utf8.encode(
+            jsonEncode({
+              'messages': [
+                {
+                  'name': 'User',
+                  'is_user': true,
+                  'mes': 'I call up the stairs.',
+                },
+                {
+                  'name': scenario.name,
+                  'is_user': false,
+                  'mes': '<think>Private thought</think> $prefix',
+                },
+              ],
+            }),
+          ),
+        ),
+      );
+      await h.storage.generationSettings.setOutputSanitizerEnabled(true);
+      await h.storage.generationSettings.setOutputSanitizerRules(const [
+        OutputSanitizerRule(
+          id: 0,
+          find: 'second radio',
+          replace: 'spare radio',
+        ),
+        OutputSanitizerRule(id: 1, find: 'The player', replace: 'You'),
+      ]);
+      const accepted =
+          'The keeper says, “Can you hear me?” A spare radio crackles.';
+      const declined =
+          'You press the volume button, hoping someone is listening.';
+      final transport = _ContinuationTransport()
+        ..mouth =
+            'The keeper says, “Can you hear me?” A second radio crackles. '
+            'The player press the volume button, hoping someone is listening.';
+      h.chat.testLlmServiceOverride = transport;
+      final stream = <String>[];
+      final subscription = h.chat.tokenStream.listen(stream.add);
+      addTearDown(subscription.cancel);
+
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+
+      final messages = transport.request!.openAiMessages;
+      expect(messages.map((m) => m['role']), [
+        'system',
+        'user',
+        'assistant',
+        'user',
+      ]);
+      expect(messages[1]['content'], contains('I call up the stairs.'));
+      expect(messages[2]['content'], prefix);
+      expect(
+        transport.request!.prompt,
+        contains('[Narrator’s reply]\n$prefix'),
+      );
+      expect(transport.request!.prompt, isNot(contains('Private thought')));
+      expect(
+        messages.last['content'],
+        startsWith('Extend the preceding narrator reply'),
+      );
+      expect(h.chat.messages.last.displayText, '$prefix $accepted');
+      expect(stream.join(), contains(accepted));
+      expect(stream.join(), isNot(contains(declined)));
+      expect(stream.join(), isNot(contains('The player press')));
+
+      final sessionId = h.chat.currentSessionId!;
+      await h.chat.startNewChat();
+      await h.chat.loadSession(sessionId);
+      expect(h.chat.messages.last.displayText, '$prefix $accepted');
+
+      final savedBody = h.chat.messages.last.text;
+      transport.mouth = declined;
+      stream.clear();
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      expect(h.chat.messages.last.text, savedBody);
+      expect(stream.join(), isNot(contains(declined)));
+      expect(
+        h.chat.guestActivityStatus,
+        'Continue stopped at the player’s turn.',
+      );
     },
   );
 }

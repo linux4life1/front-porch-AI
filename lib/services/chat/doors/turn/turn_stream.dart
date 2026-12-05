@@ -270,7 +270,7 @@ class TurnStream {
       );
     }
     void publishScene({bool done = false}) {
-      if (sceneReply == null || t.scenarioSanitizerRules != null) return;
+      if (sceneReply == null || t.buffersScenarioReply) return;
       final accepted = sceneReply.take(t.accumulatedResponse, done: done);
       if (accepted.isNotEmpty) _p.tokenBuffer.add(accepted);
       _p.publishReplyText(

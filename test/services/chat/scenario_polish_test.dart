@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/continue_glue.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_continue.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
@@ -179,6 +180,57 @@ void main() {
       'The player waits. The lamp glows.',
     );
     expect(scenarioContinuationProse('Visible. <THINK>Unclosed.'), 'Visible.');
+  });
+
+  test('Scenario Continue permits NPC dialogue and open questions', () {
+    const addition =
+        'The keeper calls, “Can you hear me?” A lamp flickers. What do you do?';
+    expect(
+      preserveScenarioContinueAgency(
+        'The clock rings.',
+        addition,
+        playerName: 'Pat',
+      ),
+      addition,
+    );
+  });
+
+  test('Scenario Continue screens across an unfinished reply', () {
+    expect(
+      preserveScenarioContinueAgency(
+        'Rain hits the roof, and you',
+        'turn the radio dial.',
+        playerName: 'Pat',
+      ),
+      isEmpty,
+    );
+    expect(
+      preserveScenarioContinueAgency(
+        'Rain hits the roof, and the radio',
+        'comes to life.',
+        playerName: 'Pat',
+      ),
+      'comes to life.',
+    );
+  });
+
+  test('Scenario Continue leaves an explicit player turn out of the reply', () {
+    expect(
+      preserveScenarioContinueAgency(
+        'The clock rings.',
+        'The keeper waits.\nPat [2]: “I open the door.”\nA second bell rings.',
+        playerName: 'Pat [2]',
+      ).trim(),
+      'The keeper waits.',
+    );
+    expect(
+      preserveScenarioContinueAgency(
+        'The clock rings.',
+        'Pat opens the door.',
+        playerName: 'Pat',
+      ),
+      isEmpty,
+    );
   });
 
   test('Card keeps full rules while the session keeps a bounded snapshot', () {

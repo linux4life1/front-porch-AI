@@ -137,7 +137,7 @@ class TurnPlan {
       // A group names the speaker and bans the whole rest of the cast, not
       // just the user (who is not in a directed scene at all).
       if (t.facilitatesScenario) {
-        t.suffix = scenarioContinueCue(padContinuePartial(partial));
+        t.scenarioContinueSeed = partial.trimRight();
       } else if (_activeGroup != null) {
         final speaker = t.speakingCharacter.name;
         t.suffix =

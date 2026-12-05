@@ -134,6 +134,26 @@ void main() {
       expect(chat.messages.last.isScenarioProse, isTrue);
       expect(chat.messages.last.sender, 'Night Depot');
 
+      final beforeContinue = chat.messages.last.displayText;
+      final messageCount = chat.messages.length;
+      const worldBeat = 'The clock strikes twice.';
+      backend.replyPieces
+        ..clear()
+        ..add('$worldBeat You run down the platform.');
+      final continueButton = find.byTooltip('Continue generation');
+      await driver.waitForWidget(continueButton);
+      await press(continueButton);
+      await driver.waitFor(
+        () => chat.messages.last.displayText.contains(worldBeat),
+        () => 'the safe continuation to appear',
+      );
+      await driver.waitSendable();
+      expect(chat.messages, hasLength(messageCount));
+      expect(chat.messages.last.displayText, '$beforeContinue $worldBeat');
+      backend.replyPieces
+        ..clear()
+        ..add('The station clock strikes and a signal lamp turns green.');
+
       final groups = layout.read<GroupChatRepository>();
       final keeper = CharacterCard(
         name: scenario.name,

@@ -108,7 +108,14 @@ class TurnRequest {
     final sectionMap = t.plan.sectionTexts();
     final sentTokens = await _transcript.countTokens(
       t.facilitatesScenario
-          ? '$chatSystemPrompt\n$prompt'
+          ? [
+              chatSystemPrompt,
+              prompt,
+              if (t.scenarioContinueSeed case final seed?) ...[
+                seed,
+                scenarioContinueRequest,
+              ],
+            ].join('\n')
           : sectionMap.values.join(),
     );
     if (t.facilitatesScenario &&
@@ -218,7 +225,7 @@ class TurnRequest {
           t.mode == GenerationMode.continue_ ||
           _a.tokenAlts.isSeeded(t);
       return GenerationParams(
-        prompt: p,
+        prompt: scenarioContinueTextPrompt(p, t.scenarioContinueSeed),
         systemPrompt: systemPrompt ?? chatSystemPrompt,
         maxLength: g2.resolveMaxLength(_storageService),
         minLength: g2.resolveMinLength(_storageService),
@@ -257,7 +264,9 @@ class TurnRequest {
         images: turnImages,
         kvChat: _session.currentSessionId,
         stillWant: () => !_d.doors.turn().progress.cancelRequested,
-        chatMessages: _a.tokenAlts.seededMessages(t, p),
+        chatMessages:
+            scenarioContinueMessages(p, t.scenarioContinueSeed) ??
+            _a.tokenAlts.seededMessages(t, p),
         onLogprobs: _a.tokenAlts.logprobsSink(t),
       );
     }

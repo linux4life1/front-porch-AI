@@ -126,6 +126,16 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
     sender: name, isUser: false, scenarioProse: true,
   });
   await expect.poll(() => tokenStyles).toContain(true);
+  const beforeContinue = (await readChat()).messages;
+  const prefix = beforeContinue.at(-1)!.text;
+  await page.locator('.chat-messages .msg-row').last()
+    .locator('button[title="Continue"]').click();
+  await expect.poll(async () => (await readChat()).messages.at(-1)?.text.length)
+    .toBeGreaterThan(prefix.length);
+  const continued = (await readChat()).messages;
+  expect(continued).toHaveLength(beforeContinue.length);
+  expect(continued.at(-1)).toMatchObject({ sender: name, scenarioProse: true });
+  expect(continued.at(-1)!.text.startsWith(prefix)).toBe(true);
 
   await openSidebar();
   await queue.click();
