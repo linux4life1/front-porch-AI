@@ -92,21 +92,17 @@ void main() {
   CharacterCard plain(String id) =>
       CharacterCard(name: 'Imported', firstMessage: 'Evening.')..dbId = id;
 
-  test('the global Chaos default reaches a plain imported card', () async {
+  test('the globals reach a plain imported card, an authored card still decides '
+      'for itself, globals off leave a plain card alone, and the card is never ' 'given an extensions object', () async {
     await storage.realismSettings.setChaosModeDefault(true);
 
     await chat.setActiveCharacter(plain('plain-chaos'));
 
     expect(
-      chat.chaosModeService.chaosModeEnabled,
-      isTrue,
-      reason:
-          'the guard skipped every card with no extensions — which is '
-          'every plain import, the exact population the OR-override exists for',
+      chat.chaosModeService.chaosModeEnabled, isTrue, reason:
+          'the guard skipped every card with no extensions — which is ' 'every plain import, the exact population the OR-override exists for',
     );
-  });
 
-  test('the global Realism default reaches one too', () async {
     // The oldest of these overrides, and the one whose comment names imported
     // cards outright. It was the most broken by the guard.
     await storage.realismSettings.setRealismDefault(true);
@@ -114,41 +110,33 @@ void main() {
     await chat.setActiveCharacter(plain('plain-realism'));
 
     expect(chat.realismEnabled, isTrue);
-  });
 
-  test('a card that DOES carry extensions is unchanged', () async {
     // The fix must be a read-side default and nothing more. A card with its
     // own realism section keeps deciding for itself, exactly as before.
     await storage.realismSettings.setChaosModeDefault(false);
 
     await chat.setActiveCharacter(
       CharacterCard(
-        name: 'Authored',
-        firstMessage: 'Hi.',
-        frontPorchExtensions: FrontPorchExtensions(chaosModeEnabled: true),
+        name: 'Authored', firstMessage: 'Hi.', frontPorchExtensions: FrontPorchExtensions(chaosModeEnabled: true),
       )..dbId = 'authored',
     );
 
     expect(
-      chat.chaosModeService.chaosModeEnabled,
-      isTrue,
-      reason:
-          'the card asked for Chaos; the global being off must not veto it '
-          '— this is an OR-override, not an AND-gate',
+      chat.chaosModeService.chaosModeEnabled, isTrue, reason:
+          'the card asked for Chaos; the global being off must not veto it ' '— this is an OR-override, not an AND-gate',
     );
-  });
 
-  test('globals off leave a plain card alone', () async {
     // The other direction: the default-constructed extensions must not smuggle
     // anything ON. Every field it supplies is the same value an empty realism
-    // section would have.
+    // section would have. The Realism default the case above turned on has to
+    // go back off first, or this would read the global and not the card.
+    await storage.realismSettings.setRealismDefault(false);
+
     await chat.setActiveCharacter(plain('plain-off'));
 
     expect(chat.chaosModeService.chaosModeEnabled, isFalse);
     expect(chat.realismEnabled, isFalse);
-  });
 
-  test('the card itself is not given an extensions object', () async {
     // Read-side only. Writing one would change the card's JSON shape, which
     // ripples to the PNG, The Stoop and every external reader — and would
     // quietly convert a user's whole library of plain imports.

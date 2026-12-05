@@ -27,117 +27,86 @@ import 'package:front_porch_ai/services/update_service.dart';
 // selectTargetRelease must instead pick the channel match with the newest
 // publish timestamp, and keep stable/nightly strictly isolated.
 Map<String, dynamic> _rel({
-  required String tag,
-  required bool prerelease,
-  String? publishedAt,
-  String? createdAt,
+  required String tag, required bool prerelease, String? publishedAt, String? createdAt,
 }) => {
-  'tag_name': tag,
-  'prerelease': prerelease,
-  'published_at': publishedAt,
-  'created_at': createdAt ?? publishedAt,
+  'tag_name': tag, 'prerelease': prerelease, 'published_at': publishedAt, 'created_at': createdAt ?? publishedAt,
 };
 
 void main() {
   group('UpdateService.selectTargetRelease', () {
     test(
-      'picks the later-published same-day nightly even when GitHub lists it '
-      'below an older one (the reported bug)',
-      () {
+      'ranks by publish timestamp, not by GitHub\'s list order, and falls back ' 'to created_at when published_at is null', () {
         // GitHub returned the OLDER build first; the newer manual build (later
         // published_at) is lower in the list. The tags differ only by SHA, so
         // nothing in the string can rank them.
-        final releases = [
+        final listedOlderFirst = [
           _rel(
-            tag: 'nightly-rawhide.20260718.b503c85',
-            prerelease: true,
-            publishedAt: '2026-07-18T09:32:53Z',
-          ),
-          _rel(
-            tag: 'nightly-rawhide.20260718.aaaaaaa',
-            prerelease: true,
-            publishedAt: '2026-07-18T14:05:00Z', // manual rebuild, published later
+            tag: 'nightly-rawhide.20260718.b503c85', prerelease: true, publishedAt: '2026-07-18T09:32:53Z',
+          ), _rel(
+            tag: 'nightly-rawhide.20260718.aaaaaaa', prerelease: true, publishedAt:
+                '2026-07-18T14:05:00Z', // manual rebuild, published later
           ),
         ];
 
-        final chosen = UpdateService.selectTargetRelease(releases, true);
-        expect(chosen?['tag_name'], 'nightly-rawhide.20260718.aaaaaaa');
+        expect(
+          UpdateService.selectTargetRelease(
+            listedOlderFirst, true,
+          )?['tag_name'], 'nightly-rawhide.20260718.aaaaaaa',
+        );
+
+        final missingPublishedAt = [
+          _rel(
+            tag: 'nightly-rawhide.20260718.older', prerelease: true, publishedAt: '2026-07-18T01:00:00Z',
+          ), _rel(
+            tag: 'nightly-rawhide.20260718.newer', prerelease: true, publishedAt: null, createdAt: '2026-07-18T23:00:00Z',
+          ),
+        ];
+        expect(
+          UpdateService.selectTargetRelease(
+            missingPublishedAt, true,
+          )?['tag_name'], 'nightly-rawhide.20260718.newer',
+        );
       },
     );
 
-    test('stable build never selects a pre-release', () {
-      final releases = [
+    test('keeps the channels strictly apart and returns null when nothing '
+        'matches: stable never selects a pre-release, a nightly skips stable ' 'and unflagged betas', () {
+      final mixed = [
         _rel(
-          tag: 'nightly-rawhide.20260718.aaaaaaa',
-          prerelease: true,
-          publishedAt: '2026-07-18T14:05:00Z',
-        ),
-        _rel(
-          tag: 'v0.9.8',
-          prerelease: false,
-          publishedAt: '2026-07-10T00:00:00Z',
+          tag: 'nightly-rawhide.20260718.aaaaaaa', prerelease: true, publishedAt: '2026-07-18T14:05:00Z',
+        ), _rel(
+          tag: 'v0.9.8', prerelease: false, publishedAt: '2026-07-10T00:00:00Z',
         ),
       ];
-      final chosen = UpdateService.selectTargetRelease(releases, false);
-      expect(chosen?['tag_name'], 'v0.9.8');
-    });
+      expect(
+        UpdateService.selectTargetRelease(mixed, false)?['tag_name'], 'v0.9.8',
+      );
 
-    test('nightly build skips stable and unflagged betas, picks newest nightly', () {
-      final releases = [
+      final nightlyChannel = [
         _rel(
-          tag: 'v0.9.8',
-          prerelease: false,
-          publishedAt: '2026-07-19T00:00:00Z', // newest overall, but wrong channel
-        ),
-        _rel(
-          tag: 'nightly-rawhide.20260717.4360257',
-          prerelease: true,
-          publishedAt: '2026-07-17T06:07:24Z',
-        ),
-        _rel(
-          tag: 'nightly-rawhide.20260718.b503c85',
-          prerelease: true,
-          publishedAt: '2026-07-18T09:32:53Z',
+          tag: 'v0.9.8', prerelease: false, publishedAt:
+              '2026-07-19T00:00:00Z', // newest overall, but wrong channel
+        ), _rel(
+          tag: 'nightly-rawhide.20260717.4360257', prerelease: true, publishedAt: '2026-07-17T06:07:24Z',
+        ), _rel(
+          tag: 'nightly-rawhide.20260718.b503c85', prerelease: true, publishedAt: '2026-07-18T09:32:53Z',
         ),
         // prerelease flag not set but tag carries "beta" — must still count as
         // pre-release for a nightly channel (both are "effectively beta").
         _rel(
-          tag: '0.9.9-beta1',
-          prerelease: false,
-          publishedAt: '2026-07-16T00:00:00Z',
+          tag: '0.9.9-beta1', prerelease: false, publishedAt: '2026-07-16T00:00:00Z',
         ),
       ];
-      final chosen = UpdateService.selectTargetRelease(releases, true);
-      expect(chosen?['tag_name'], 'nightly-rawhide.20260718.b503c85');
-    });
+      expect(
+        UpdateService.selectTargetRelease(nightlyChannel, true)?['tag_name'], 'nightly-rawhide.20260718.b503c85',
+      );
 
-    test('falls back to created_at when published_at is null', () {
-      final releases = [
+      final stableOnly = [
         _rel(
-          tag: 'nightly-rawhide.20260718.older',
-          prerelease: true,
-          publishedAt: '2026-07-18T01:00:00Z',
-        ),
-        _rel(
-          tag: 'nightly-rawhide.20260718.newer',
-          prerelease: true,
-          publishedAt: null,
-          createdAt: '2026-07-18T23:00:00Z',
+          tag: 'v0.9.8', prerelease: false, publishedAt: '2026-07-10T00:00:00Z',
         ),
       ];
-      final chosen = UpdateService.selectTargetRelease(releases, true);
-      expect(chosen?['tag_name'], 'nightly-rawhide.20260718.newer');
-    });
-
-    test('returns null when no release matches the channel', () {
-      final releases = [
-        _rel(
-          tag: 'v0.9.8',
-          prerelease: false,
-          publishedAt: '2026-07-10T00:00:00Z',
-        ),
-      ];
-      expect(UpdateService.selectTargetRelease(releases, true), isNull);
+      expect(UpdateService.selectTargetRelease(stableOnly, true), isNull);
       expect(UpdateService.selectTargetRelease(const [], false), isNull);
     });
   });
