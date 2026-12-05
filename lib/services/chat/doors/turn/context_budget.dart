@@ -151,6 +151,7 @@ class ContextBudget {
         macroCtx,
         section: 'systemPrompt',
       );
+      scenario = _a.macros.resolve(scenario, macroCtx, section: 'scenario');
       speakerCard = _a.macros.resolve(
         _a.blocks.botSpeakerCard(speaker, bot),
         macroCtx,
