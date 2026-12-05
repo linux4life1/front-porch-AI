@@ -29,14 +29,15 @@ const scenarioGroupRole =
 const scenarioReplyCue =
     '\n[Write the next beat from the world’s point of view. Make an object, '
     'place, or NPC from this scene the subject of the first sentence. Show '
-    'what changes around the player. Keep the player off-camera and leave '
-    'their next action open. Write only the scene.]';
+    'what changes in the setting. Show the consequences of the last player '
+    'turn without retelling it. Keep the player off-camera and leave their '
+    'next action open. Write only the scene.]';
 
 String scenarioContinueCue(String partial) =>
     '\n[Extend only the unfinished facilitator reply below. Keep its style. '
-    'If it ends a sentence, start a fresh sentence. Show what an object, '
-    'place, or NPC does next and keep the player off-camera. Return only '
-    'new text.]\n$partial';
+    'If it ends a sentence, start a fresh sentence about the setting or '
+    'an NPC. Do not answer NPC dialogue for the player. Leave all player '
+    'dialogue and reactions to them. Return only new text.]\n$partial';
 
 final _cardMacro = RegExp(
   r'\{\{\s*([^{}]+?)\s*\}\}|\{(user|char|character)\}',

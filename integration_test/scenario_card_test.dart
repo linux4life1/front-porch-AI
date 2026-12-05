@@ -191,6 +191,7 @@ void main() {
         find.text('Scenario facilitators take turns in Player mode.'),
         findsOneWidget,
       );
+      await tester.runAsync(chat.flushPendingSaves);
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );
