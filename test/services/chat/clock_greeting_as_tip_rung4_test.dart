@@ -144,7 +144,9 @@ void main() {
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
-  test('resolver: greeting-as-tip dayCount 5 is Day 5, not live', () {
+  // The three open cases below each need their own boot(): boot() reassigns
+  // db and chat, and the tearDown closes only the last pair.
+  test('resolver: dayCount 5 wins, nothing takes live, a today-seed snap is ignored', () {
     final hit = resolveSlotAfter(
       {
         'realism_state': {'dayCount': 5},
@@ -158,10 +160,8 @@ void main() {
     );
     expect(hit, _day5LiveTod);
     expect(hit, isNot(_liveLate));
-  });
 
-  test('resolver: greeting-as-tip with nothing takes live', () {
-    final hit = resolveSlotAfter(
+    final bare = resolveSlotAfter(
       {},
       isTip: true,
       greetingIsTip: true,
@@ -169,13 +169,11 @@ void main() {
       liveClock: _liveLate,
       startDate: _june28,
     );
-    expect(hit, _liveLate);
-  });
+    expect(bare, _liveLate);
 
-  test('resolver: today-seed greeting snap is ignored; takes live', () {
     final today = StoryClock.todayAnchor();
     final leak = DateTime.utc(today.year, today.month, today.day, 9, 0);
-    final hit = resolveSlotAfter(
+    final snapped = resolveSlotAfter(
       {
         'realism_state': {'storyClock': StoryClock.serializeClock(leak)},
       },
@@ -187,13 +185,13 @@ void main() {
       greetingClock: leak,
     );
     expect(
-      hit,
+      snapped,
       _liveDay3,
       reason:
           'today-stamped greeting snap ($leak) is the seed leak, '
           'not a real snap; greeting-as-tip takes live',
     );
-    expect(hit, isNot(leak));
+    expect(snapped, isNot(leak));
   });
 
   test('open: greeting-as-tip dayCount 5 opens at Day 5, not live', () async {
