@@ -7,6 +7,7 @@ final _dialogue = RegExp(
   r'''"[^"\n]*(?:"|$)|“[^”\n]*(?:”|$)|‘[^’\n]*(?:’|$)|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w)''',
 );
 final _sentenceEnd = RegExp(r'[.!?]+(?=\s|$)|\n|$');
+final _trailingModifier = RegExp(r',\s+[a-z]+ing\b', caseSensitive: false);
 final _lastUnfinishedClause = RegExp(r'(?:^|[.!?]\s+|\n)([^.!?\n]+)$');
 final _echoBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
 final _playerReference = RegExp(
@@ -20,13 +21,13 @@ final _questionStart = RegExp(
   caseSensitive: false,
 );
 
+String? lastUnfinishedScenarioClause(String text) =>
+    _lastUnfinishedClause.firstMatch(text.trimRight())?.group(1)?.trim();
+
 /// A chat model may restart the unfinished sentence before extending it.
 /// Drop an exact echo so the remaining text joins at the existing boundary.
 String stripScenarioContinueEcho(String visiblePrefix, String addition) {
-  final clause = _lastUnfinishedClause
-      .firstMatch(visiblePrefix.trimRight())
-      ?.group(1)
-      ?.trim();
+  final clause = lastUnfinishedScenarioClause(visiblePrefix);
   final text = addition.trimLeft();
   if (clause == null || !clause.contains(' ') || !text.startsWith(clause)) {
     return addition;
@@ -60,18 +61,32 @@ String preserveScenarioContinueAgency(
       ? null
       : RegExp(r'^[\s*_]*' + name + r"(?:['’]s)?\s");
 
+  bool takesPlayerTurn(String sentence) {
+    final openQuestion =
+        sentence.trimRight().endsWith('?') && _questionStart.hasMatch(sentence);
+    return (playerLabel?.hasMatch(sentence) ?? false) ||
+        (!openQuestion &&
+            (_playerTurnStart.hasMatch(sentence) ||
+                (namedSubject?.hasMatch(sentence) ?? false) ||
+                _playerReference.hasMatch(sentence)));
+  }
+
   var start = 0;
   for (final end in _sentenceEnd.allMatches(narration)) {
     if (end.end > additionStart) {
       final sentence = narration.substring(start, end.end);
-      final openQuestion =
-          sentence.trimRight().endsWith('?') &&
-          _questionStart.hasMatch(sentence);
-      if ((playerLabel?.hasMatch(sentence) ?? false) ||
-          (!openQuestion &&
-              (_playerTurnStart.hasMatch(sentence) ||
-                  (namedSubject?.hasMatch(sentence) ?? false) ||
-                  _playerReference.hasMatch(sentence)))) {
+      if (takesPlayerTurn(sentence)) {
+        // An unfinished narrator sentence can end at its world beat before
+        // a trailing modifier such as ", drawing your attention".
+        if (start < additionStart) {
+          for (final modifier in _trailingModifier.allMatches(sentence)) {
+            final stop = start + modifier.start;
+            if (stop > additionStart &&
+                !takesPlayerTurn(sentence.substring(0, modifier.start))) {
+              return '${text.substring(additionStart, stop).trimRight()}.';
+            }
+          }
+        }
         return text.substring(
           additionStart,
           start < additionStart ? additionStart : start,

@@ -113,7 +113,7 @@ class TurnRequest {
               prompt,
               if (t.scenarioContinueSeed case final seed?) ...[
                 seed,
-                scenarioContinueRequest,
+                scenarioContinueRequest(seed),
               ],
             ].join('\n')
           : sectionMap.values.join(),

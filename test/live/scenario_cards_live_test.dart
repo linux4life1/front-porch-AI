@@ -107,7 +107,10 @@ void main() {
       addTearDown(() => disposeChatThenCloseDb(chat, db));
 
       var extended = 0;
-      Future<void> sampleContinue(String label) async {
+      Future<void> sampleContinue(
+        String label, {
+        bool mustAppend = false,
+      }) async {
         final reply = chat.messages.last;
         final prefix = reply.displayText.trim();
         final count = chat.messages.length;
@@ -124,6 +127,9 @@ void main() {
         if (added.isNotEmpty) extended++;
         print('Synthetic $label Continue draft: $draft');
         print('Synthetic $label Continue committed: $added');
+        if (mustAppend) {
+          expect(added, isNotEmpty, reason: '$label must extend the scene.');
+        }
         expect(
           added,
           isNot(
@@ -306,7 +312,7 @@ void main() {
         chat.messages.length - 1,
         'A glow seeps through the crack, and the gallery door',
       );
-      await sampleContinue('unfinished museum reply');
+      await sampleContinue('unfinished museum reply', mustAppend: true);
       expect(
         extended,
         greaterThan(0),

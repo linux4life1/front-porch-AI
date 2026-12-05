@@ -4,6 +4,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart'
     show stripEvalThinkBlocks;
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_continue.dart';
 import 'package:front_porch_ai/utils/output_sanitizer_regex.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
@@ -33,7 +34,7 @@ const scenarioReplyCue =
     'turn without retelling it. Keep the player off-camera and leave their '
     'next action open. Write only the scene.]';
 
-const scenarioContinueRequest =
+const _continueScene =
     'Extend the preceding narrator reply with only new scene prose. Keep its '
     'style. Resume an unfinished sentence at the next word. Continue a world '
     'event or make a nearby object, '
@@ -41,14 +42,28 @@ const scenarioContinueRequest =
     'world and NPCs act in this continuation. If an NPC asked a question, '
     'describe what else happens while they wait for the player to reply.';
 
+const _finishSentence =
+    'Extend the preceding narrator reply with only new scene prose. Keep its '
+    'style. Finish an unfinished sentence with what its subject does, then end '
+    'the sentence. Keep the focus on an object, event, or NPC already in the '
+    'scene. Leave the player’s attention, reactions, and choices to the '
+    'player. If an NPC asked a question, describe what happens while they '
+    'wait for an answer.';
+
+String scenarioContinueRequest(String seed) =>
+    lastUnfinishedScenarioClause(seed) == null
+    ? _continueScene
+    : _finishSentence;
+
 List<Map<String, Object>>? scenarioContinueMessages(
   String prompt,
   String? seed,
 ) {
   if (seed == null) return null;
+  final request = scenarioContinueRequest(seed);
   if (seed.isEmpty) {
     return [
-      {'role': 'user', 'content': '$prompt\n$scenarioContinueRequest'},
+      {'role': 'user', 'content': '$prompt\n$request'},
     ];
   }
   // This is the narrator's existing turn. Keeping it in the assistant role
@@ -57,7 +72,7 @@ List<Map<String, Object>>? scenarioContinueMessages(
   return [
     {'role': 'user', 'content': prompt},
     {'role': 'assistant', 'content': seed},
-    {'role': 'user', 'content': scenarioContinueRequest},
+    {'role': 'user', 'content': request},
   ];
 }
 
@@ -65,7 +80,7 @@ List<Map<String, Object>>? scenarioContinueMessages(
 String scenarioContinueTextPrompt(String prompt, String? seed) {
   if (seed == null) return prompt;
   final previous = seed.isEmpty ? '' : '\n[Narrator’s reply]\n$seed';
-  return '$prompt$previous\n[Continue]\n$scenarioContinueRequest';
+  return '$prompt$previous\n[Continue]\n${scenarioContinueRequest(seed)}';
 }
 
 final _cardMacro = RegExp(

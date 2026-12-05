@@ -297,6 +297,23 @@ void main() {
       await h.settleTurn();
       expect(h.chat.messages.last.displayText, combined);
       expect(stream.join(), isNot(contains('You walk inside.')));
+
+      h.chat.editMessage(h.chat.messages.length - 1, unfinished);
+      transport.mouth =
+          'glows faintly as if beckoning, drawing your attention away from the map.';
+      stream.clear();
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      const completed = 'glows faintly as if beckoning.';
+      expect(h.chat.messages.last.displayText, '$unfinished $completed');
+      const cue = 'Finish an unfinished sentence with what its subject does';
+      expect(transport.request!.openAiMessages.last['content'], contains(cue));
+      expect(transport.request!.prompt, contains(cue));
+      expect(stream.join(), contains(completed));
+      expect(stream.join(), isNot(contains('drawing your attention')));
+      await h.chat.startNewChat();
+      await h.chat.loadSession(sessionId);
+      expect(h.chat.messages.last.displayText, '$unfinished $completed');
     },
   );
 }

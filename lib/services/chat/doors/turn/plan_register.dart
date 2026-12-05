@@ -234,7 +234,7 @@ class PlanRegister {
       plan.add(
         id: 'scenario_continue_request',
         label: 'Scenario reply instructions',
-        text: scenarioContinueRequest,
+        text: scenarioContinueRequest(seed),
         rendered: false,
       );
     }

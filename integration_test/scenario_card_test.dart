@@ -150,6 +150,20 @@ void main() {
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
       expect(chat.messages.last.displayText, '$beforeContinue $worldBeat');
+
+      const unfinished = 'Beyond the platform, the signal lamp';
+      const completed = '$unfinished turns green.';
+      chat.editMessage(chat.messages.length - 1, unfinished);
+      backend.replyPieces
+        ..clear()
+        ..add('turns green, drawing your attention to the service gate.');
+      await press(continueButton);
+      await driver.waitFor(
+        () => chat.messages.last.displayText == completed,
+        () => 'the unfinished signal-lamp sentence to be completed',
+      );
+      await driver.waitSendable();
+      expect(chat.messages, hasLength(messageCount));
       backend.replyPieces
         ..clear()
         ..add('The station clock strikes and a signal lamp turns green.');
