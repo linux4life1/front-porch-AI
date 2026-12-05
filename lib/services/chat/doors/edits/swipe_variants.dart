@@ -84,8 +84,7 @@ class SwipeVariants {
     if (isTip) _s.graph().pocketsRewinds.restoreFromStamp(msg, after: true);
     if (isTip) {
       _s.graph().timeline.invalidateFrom(
-        persistMessagePosition(base: _s.history().basePosition, index: messageIndex),
-        thenReplantPlanted: msg,
+        persistMessagePosition(base: _s.history().basePosition, index: messageIndex), thenReplantPlanted: msg,
       );
     } else {
       unawaited(_s.graph().itemCards.replant(msg, key: 'item_cards_planted'));
@@ -129,11 +128,7 @@ class SwipeVariants {
     if (messageIndex < 0 || messageIndex >= messages.length) return false;
     final msg = messages[messageIndex];
     return usesGreetingPicker(
-      messageIndex: messageIndex,
-      isUser: msg.isUser,
-      greetCount: openingAllGreetings.length,
-      swipeCount: msg.swipes.length,
-      userHasReplied: messages.any((m) => m.isUser),
+      messageIndex: messageIndex, isUser: msg.isUser, greetCount: openingAllGreetings.length, swipeCount: msg.swipes.length, userHasReplied: messages.any((m) => m.isUser),
     );
   }
 
@@ -156,9 +151,7 @@ class SwipeVariants {
     final options = variantsForMessage(messageIndex);
     final current = options.where((v) => v.isCurrent);
     return {
-      'kind': greet ? 'greet' : 'regen',
-      'title': greet ? 'Select greet' : 'Select variant',
-      'currentIndex': current.isEmpty ? 0 : current.first.index,
+      'kind': greet ? 'greet' : 'regen', 'title': greet ? 'Select greet' : 'Select variant', 'currentIndex': current.isEmpty ? 0 : current.first.index,
       'variants': [for (final v in options) v.toJson()],
     };
   }
@@ -189,11 +182,7 @@ class SwipeVariants {
     final old = _session.messages[0];
     final groupCustom = _activeGroup != null && !greetingFirstMesEmpty(_activeGroup!.firstMessage);
     _session.messages[0] = ChatMessage(
-      text: resolved[index],
-      sender: groupCustom ? _activeGroup!.name : (old.sender),
-      isUser: false,
-      characterId: groupCustom ? null : old.characterId,
-      metadata: !groupCustom && old.isScenarioProse
+      text: resolved[index], sender: groupCustom ? _activeGroup!.name : (old.sender), isUser: false, characterId: groupCustom ? null : old.characterId, metadata: !groupCustom && old.isScenarioProse
           ? {'presentation': scenarioPresentation}
           : null,
     );

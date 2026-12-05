@@ -71,9 +71,7 @@ class ChatEntry {
       _s.turn().progress.generationEpoch++;
 
       final sameCharacter =
-          character != null &&
-          _session.activeCharacter != null &&
-          ((character.dbId != null && _session.activeCharacter!.dbId != null && character.dbId == _session.activeCharacter!.dbId) ||
+          character != null && _session.activeCharacter != null && ((character.dbId != null && _session.activeCharacter!.dbId != null && character.dbId == _session.activeCharacter!.dbId) ||
               (character.name == _session.activeCharacter!.name && (character.dbId == null || _session.activeCharacter!.dbId == null)));
       if (sameCharacter && _session.messages.isNotEmpty) {
         if (character.dbId != null) {
@@ -136,8 +134,7 @@ class ChatEntry {
       }
 
       debugPrint(
-        '[Chat] 🟡 setActiveCharacter: clearing messages '
-        '(had ${_session.messages.length}) for ${character?.name}, loading session...',
+        '[Chat] 🟡 setActiveCharacter: clearing messages ' '(had ${_session.messages.length}) for ${character?.name}, loading session...',
       );
       await _cast.greetings.invalidateGreetingEval();
       _session.messages.clear();
@@ -199,10 +196,7 @@ class ChatEntry {
             _bbChatSwitch = ext.boonsBogiesChoice ?? true;
             _relationshipService.seedFromCardV2OrExt(shortTermBond: ext.shortTermBond, longTermBond: ext.longTermBond, trustLevel: ext.trustLevel);
             _timeService.seedFromV2OrExt(
-              dayCount: ext.dayCount.clamp(1, 9999),
-              timeOfDay: ext.timeOfDay,
-              storyStartDate: ext.storyStartDate,
-              storyStartTime: ext.storyStartTime,
+              dayCount: ext.dayCount.clamp(1, 9999), timeOfDay: ext.timeOfDay, storyStartDate: ext.storyStartDate, storyStartTime: ext.storyStartTime,
             );
             _s.graph().applySeededPassageOfTime();
             _mood.seed(ext.characterEmotion, ext.emotionIntensity);
@@ -237,12 +231,9 @@ class ChatEntry {
           if (opening.isNotEmpty) {
             _session.messages.add(
               ChatMessage(
-                text: _cast.greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
-                sender: _session.activeCharacter!.name,
-                metadata: scenarioOpeningMetadata(
+                text: _cast.greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first), sender: _session.activeCharacter!.name, metadata: scenarioOpeningMetadata(
                   _store.genSettings.soloScenario,
-                ),
-                isUser: false,
+                ), isUser: false,
               ),
             );
             _lorebookScanner.scanLatest();

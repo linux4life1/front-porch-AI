@@ -33,34 +33,15 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'theme_border_resolver.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The message header row: Director label / sender name (with the group
-/// tap-to-queue affordance) / TTS speaker button / edit / fork / delete.
-/// User and character rows share one layout.
-/// Takes the values the bubble's `build()` already computed rather than
-/// recomputing them. The icon buttons report taps through callbacks; the
-/// bubble owns the dialogs they open.
 class MessageBubbleHeader extends StatelessWidget {
   const MessageBubbleHeader({
-    super.key,
-    required this.message,
-    required this.index,
-    required this.chatService,
-    required this.senderColor,
-    required this.character,
-    required this.theme,
-    required this.storage,
-    required this.isDirectorNote,
-    required this.onInspectPrompt,
-    required this.onOtherWords,
-    required this.onEdit,
-    required this.onFork,
-    required this.onDelete,
+    super.key, required this.message, required this.index, required this.chatService, required this.senderColor, required this.character, required this.theme, required this.storage,
+    required this.isDirectorNote, required this.onInspectPrompt, required this.onOtherWords, required this.onEdit, required this.onFork, required this.onDelete,
   });
 
   final ChatMessage message;
   final int index;
 
-  /// Null outside a bound chat: no TTS, edit, fork or delete buttons.
   final ChatService? chatService;
   final Color? senderColor;
   final CharacterCard? character;
@@ -75,49 +56,27 @@ class MessageBubbleHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Mirrored user row: name on the right, buttons on the left.
     final mirrored =
-        message.isUser &&
-        !isDirectorNote &&
-        (storage?.realismSettings.userMessagesOnRight ?? false);
+        message.isUser && !isDirectorNote && (storage?.realismSettings.userMessagesOnRight ?? false);
     return Row(
-      mainAxisSize: MainAxisSize.min,
-      textDirection: mirrored ? TextDirection.rtl : null,
-      children: [
+      mainAxisSize: MainAxisSize.min, textDirection: mirrored ? TextDirection.rtl : null, children: [
         if (isDirectorNote) ...[
           Icon(
-            Icons.movie_creation,
-            size: 14,
-            color: ChatColors.directorOf(context),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            'Director',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: ChatColors.directorOf(context),
-              fontStyle: FontStyle.italic,
+            Icons.movie_creation, size: 14, color: ChatColors.directorOf(context),
+          ), const SizedBox(width: 6), Text(
+            'Director', style: TextStyle(
+              fontWeight: FontWeight.bold, fontSize: 12, color: ChatColors.directorOf(context), fontStyle: FontStyle.italic,
             ),
-          ),
-          const Spacer(),
+          ), const Spacer(),
         ] else ...[
           Builder(
             builder: (context) {
               final chatService = this.chatService;
               final nameStyle = TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                color:
-                    senderColor ??
-                    theme.accent ??
-                    // Your own name sits on your bubble: same readable
-                    // tint, from the same inputs, as the quotes in it.
-                    (message.isUser
+                fontWeight: FontWeight.bold, fontSize: 12, color:
+                    senderColor ?? theme.accent ?? (message.isUser
                         ? storage?.uiSettings.userBubbleDialogueColorFor(
-                            character,
-                            themePreset: theme.preset,
-                            themeOverrides: theme.overrides,
+                            character, themePreset: theme.preset, themeOverrides: theme.overrides,
                           )
                         : storage?.uiSettings.getDialogueColor(character)) ??
                     AppColors.textPrimary(context),
@@ -126,27 +85,17 @@ class MessageBubbleHeader extends StatelessWidget {
                 context,
               )?.leafStateFor(message);
               final senderSpans = FindLeafSplit(
-                findState,
-                AppColors.porchHoneyOf(context),
-                senderRegion: true,
+                findState, AppColors.porchHoneyOf(context), senderRegion: true,
               ).expand(message.sender, nameStyle);
-              // No match inside the name = exactly the old plain Text: the
-              // header stays selectable/inspectable as before. Only a lit
-              // name becomes rich text.
               final single =
-                  senderSpans.length == 1 &&
-                  senderSpans.single.text == message.sender &&
-                  senderSpans.single.style == nameStyle;
+                  senderSpans.length == 1 && senderSpans.single.text == message.sender && senderSpans.single.style == nameStyle;
               final nameWidget = single
-                  ? Text(message.sender, style: nameStyle)
-                  : Text.rich(TextSpan(children: senderSpans));
+                  ? Text(message.sender, style: nameStyle) : Text.rich(TextSpan(children: senderSpans));
               if (chatService != null &&
-                  chatService.isGroupMode &&
-                  !message.isUser) {
+                  chatService.isGroupMode && !message.isUser) {
                 if (chatService.observerMode) {
                   final speaker = resolveGroupSpeakerForMessage(
-                    chatService.groupCharacters,
-                    message,
+                    chatService.groupCharacters, message,
                   );
                   if (chatService.cast.any(
                     (p) => identical(p.card, speaker) && !p.canQueue,
@@ -157,45 +106,30 @@ class MessageBubbleHeader extends StatelessWidget {
                 return GestureDetector(
                   onTap: () {
                     final ch = resolveGroupSpeakerForMessage(
-                      chatService.groupCharacters,
-                      message,
+                      chatService.groupCharacters, message,
                     );
                     if (ch != null) {
-                      // The chip pill's slot, not the bare hand pick: a
-                      // lite guest holds cleanly there, the pill lights
-                      // where the promise lives, and a held-Away member
-                      // comes back on scene to take the turn.
                       chatService.queueSpeaker(ch);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
                             identical(chatService.queuedSpeaker, ch)
-                                ? '${message.sender} will respond next'
-                                : '${message.sender} left the cast mid-turn',
-                          ),
-                          duration: const Duration(seconds: 1),
-                          backgroundColor:
+                                ? '${message.sender} will respond next' : '${message.sender} left the cast mid-turn',
+                          ), duration: const Duration(seconds: 1), backgroundColor:
                               senderColor ?? AppColors.porchAmberOf(context),
                         ),
                       );
                     }
-                  },
-                  child: MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: nameWidget,
+                  }, child: MouseRegion(
+                    cursor: SystemMouseCursors.click, child: nameWidget,
                   ),
                 );
               }
               return nameWidget;
             },
-          ),
-          const Spacer(),
-        ],
-        // TTS speaker button
-        if (chatService != null &&
-            !message.isUser &&
-            message.sender != 'System' &&
-            !isDirectorNote)
+          ), const Spacer(),
+        ], if (chatService != null &&
+            !message.isUser && message.sender != 'System' && !isDirectorNote)
           Consumer2<TtsService, StorageService>(
             builder: (context, tts, storage, _) {
               if (!storage.ttsSettings.ttsEnabled) {
@@ -208,47 +142,28 @@ class MessageBubbleHeader extends StatelessWidget {
                   isThisMsg && tts.isSpeaking && !tts.isGenerating;
 
               return Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: isGeneratingThis
+                padding: const EdgeInsets.only(right: 4), child: isGeneratingThis
                     ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
+                        mainAxisSize: MainAxisSize.min, children: [
                           InkWell(
-                            onTap: () => tts.stop(),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Padding(
-                              padding: EdgeInsets.all(2),
-                              child: Icon(
-                                Icons.stop_circle,
-                                size: 16,
-                                color: StatusColors.dangerOf(context),
+                            onTap: () => tts.stop(), borderRadius: BorderRadius.circular(10), child: Padding(
+                              padding: EdgeInsets.all(2), child: Icon(
+                                Icons.stop_circle, size: 16, color: StatusColors.dangerOf(context),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 2),
-                          SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
+                          ), const SizedBox(width: 2), SizedBox(
+                            width: 28, height: 28, child: Stack(
+                              alignment: Alignment.center, children: [
                                 SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
+                                  width: 18, height: 18, child: CircularProgressIndicator(
                                     value: tts.generationProgress > 0
-                                        ? tts.generationProgress
-                                        : null,
-                                    strokeWidth: 2,
-                                    color: AppColors.porchAmberOf(context),
+                                        ? tts.generationProgress : null,
+                                    strokeWidth: 2, color: AppColors.porchAmberOf(context),
                                   ),
-                                ),
-                                if (tts.generationProgress > 0)
+                                ), if (tts.generationProgress > 0)
                                   Text(
-                                    '${(tts.generationProgress * 100).toInt()}',
-                                    style: TextStyle(
-                                      color: AppColors.textSecondary(context),
-                                      fontSize: 7,
+                                    '${(tts.generationProgress * 100).toInt()}', style: TextStyle(
+                                      color: AppColors.textSecondary(context), fontSize: 7,
                                     ),
                                   ),
                               ],
@@ -258,36 +173,23 @@ class MessageBubbleHeader extends StatelessWidget {
                       )
                     : IconButton(
                         icon: Icon(
-                          isSpeakingThis ? Icons.stop_circle : Icons.volume_up,
-                          size: 16,
-                          color: isSpeakingThis
-                              ? StatusColors.warningOf(context)
-                              : AppColors.textTertiary(context),
-                        ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        tooltip: isSpeakingThis
-                            ? 'Stop speaking'
-                            : 'Speak message',
+                          isSpeakingThis ? Icons.stop_circle : Icons.volume_up, size: 16, color: isSpeakingThis
+                              ? StatusColors.warningOf(context) : AppColors.textTertiary(context),
+                        ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), tooltip: isSpeakingThis
+                            ? 'Stop speaking' : 'Speak message',
                         onPressed: () {
                           if (isSpeakingThis) {
                             tts.stop();
                           } else {
                             final chatService = Provider.of<ChatService>(
-                              context,
-                              listen: false,
+                              context, listen: false,
                             );
                             tts.speak(
-                              message.displayText,
-                              voiceKey: ttsVoiceForMessage(
-                                message,
-                                groupCast: chatService.activeGroup != null
-                                    ? chatService.groupCharacters
-                                    : null,
-                                host: chatService.activeCharacter,
-                                sceneGuests: chatService.sceneGuestCards,
-                              ),
-                              messageId: msgId,
+                              message.displayText, voiceKey: ttsVoiceForMessage(
+                                message, groupCast: chatService.activeGroup != null
+                                    ? chatService.groupCharacters : null,
+                                host: chatService.activeCharacter, sceneGuests: chatService.sceneGuestCards,
+                              ), messageId: msgId,
                             );
                           }
                         },
@@ -296,97 +198,55 @@ class MessageBubbleHeader extends StatelessWidget {
             },
           ),
         if (chatService != null &&
-            !message.isUser &&
-            message.activeMetadata?[kReplyContextKey] is Map) ...[
+            !message.isUser && message.activeMetadata?[kReplyContextKey] is Map) ...[
           IconButton(
             icon: Icon(
-              Icons.analytics_outlined,
-              size: 16,
-              color: theme.accent ?? AppColors.textTertiary(context),
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            tooltip: 'Inspect prompt',
-            onPressed: onInspectPrompt,
-          ),
-          const SizedBox(width: 8),
-        ],
-        if (chatService != null &&
-            !message.isUser &&
-            message.activeMetadata?[kTokenAltsKey] is List) ...[
+              Icons.analytics_outlined, size: 16, color: theme.accent ?? AppColors.textTertiary(context),
+            ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), tooltip: 'Inspect prompt', onPressed: onInspectPrompt,
+          ), const SizedBox(width: 8),
+        ], if (chatService != null &&
+            !message.isUser && message.activeMetadata?[kTokenAltsKey] is List) ...[
           IconButton(
             icon: Icon(
-              Icons.alt_route,
-              size: 16,
-              color: theme.accent ?? AppColors.textTertiary(context),
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            tooltip: 'Other words',
-            onPressed: onOtherWords,
-          ),
-          const SizedBox(width: 8),
-        ],
-        if (chatService != null && message.sender != 'System')
+              Icons.alt_route, size: 16, color: theme.accent ?? AppColors.textTertiary(context),
+            ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), tooltip: 'Other words', onPressed: onOtherWords,
+          ), const SizedBox(width: 8),
+        ], if (chatService != null && message.sender != 'System')
           IconButton(
             icon: Icon(
-              Icons.edit_outlined,
-              size: 16,
-              color: theme.accent ?? AppColors.textTertiary(context),
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            tooltip: 'Edit message',
-            onPressed: onEdit,
+              Icons.edit_outlined, size: 16, color: theme.accent ?? AppColors.textTertiary(context),
+            ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), tooltip: 'Edit message', onPressed: onEdit,
           ),
         if (chatService != null && message.sender != 'System')
           const SizedBox(width: 8),
         if (chatService != null && message.sender != 'System')
           IconButton(
             icon: Icon(
-              Icons.call_split,
-              size: 16,
-              color: theme.accent ?? AppColors.textTertiary(context),
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            tooltip: 'Fork from here',
-            onPressed: onFork,
+              Icons.call_split, size: 16, color: theme.accent ?? AppColors.textTertiary(context),
+            ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), tooltip: 'Fork from here', onPressed: onFork,
           ),
         if (chatService != null && message.sender != 'System')
           const SizedBox(width: 8),
         if (chatService != null)
           IconButton(
             icon: Icon(
-              Icons.delete_outline,
-              size: 16,
-              color: theme.accent ?? AppColors.textTertiary(context),
-            ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(),
-            onPressed: onDelete,
+              Icons.delete_outline, size: 16, color: theme.accent ?? AppColors.textTertiary(context),
+            ), padding: EdgeInsets.zero, constraints: const BoxConstraints(), onPressed: onDelete,
           ),
       ],
     );
   }
 }
 
-/// Speaker avatar with the message's place in the whole chat under it
-/// (1-based; receipts in Journal and Growth use the same number).
 class MessageBubbleAvatar extends StatelessWidget {
   const MessageBubbleAvatar({
-    super.key,
-    required this.message,
-    required this.index,
-    required this.characterImage,
-    required this.chatService,
+    super.key, required this.message, required this.index, required this.characterImage, required this.chatService,
   });
 
   final ChatMessage message;
   final int index;
   final File? characterImage;
 
-  /// Null outside a bound chat: no persona lookup and no message number.
   final ChatService? chatService;
 
   @override
@@ -394,31 +254,17 @@ class MessageBubbleAvatar extends StatelessWidget {
     final chat = chatService;
     final boundToChat = chat != null;
     return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
+      mainAxisSize: MainAxisSize.min, children: [
         if (!message.isUser)
           CircleAvatar(
-            radius: 16,
-            // The Home card's no-portrait look; a real portrait covers it.
-            backgroundColor: AppColors.surfaceContainerOf(context),
-            // No portrait, or only the flat placeholder a character made
-            // without one carries: the person icon.
-            child: RealPortrait(
-              file: characterImage,
-              portrait: (_, file) => ClipOval(
+            radius: 16, backgroundColor: AppColors.surfaceContainerOf(context), child: RealPortrait(
+              file: characterImage, portrait: (_, file) => ClipOval(
                 child: Image.file(
-                  file,
-                  width: 32,
-                  height: 32,
-                  cacheWidth: kPortraitAvatarDecodeWidth,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Icon(
-                    Icons.person,
-                    color: AppColors.iconSecondary(context),
+                  file, width: 32, height: 32, cacheWidth: kPortraitAvatarDecodeWidth, fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(
+                    Icons.person, color: AppColors.iconSecondary(context),
                   ),
                 ),
-              ),
-              noPortrait: (_) =>
+              ), noPortrait: (_) =>
                   Icon(Icons.person, color: AppColors.iconSecondary(context)),
             ),
           )
@@ -426,42 +272,29 @@ class MessageBubbleAvatar extends StatelessWidget {
           Consumer<UserPersonaService>(
             builder: (context, service, _) {
               final persona = personaForUserMessage(
-                personas: service.personas,
-                current: service.persona,
-                sender: message.sender,
-                stampedId: message.activeMetadata?[kUserPersonaIdMeta],
+                personas: service.personas, current: service.persona, sender: message.sender, stampedId: message.activeMetadata?[kUserPersonaIdMeta],
               );
               if (persona?.avatarPath != null) {
                 return CircleAvatar(
                   backgroundImage: portraitAvatarImage(
                     File(persona!.avatarPath!),
-                  ),
-                  radius: 16,
+                  ), radius: 16,
                 );
               }
               return const CircleAvatar(
-                backgroundColor: ChatColors.avatarFallback,
-                radius: 16,
-                child: Icon(Icons.person, color: InkColors.onImage),
+                backgroundColor: ChatColors.avatarFallback, radius: 16, child: Icon(Icons.person, color: InkColors.onImage),
               );
             },
           )
         else
           CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.porchAmberOf(context),
-            child: Icon(Icons.person, color: AppColors.onAccentOf(context)),
+            radius: 16, backgroundColor: AppColors.porchAmberOf(context), child: Icon(Icons.person, color: AppColors.onAccentOf(context)),
           ),
         if (chat != null)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              '#${chat.historyBasePosition + index + 1}',
-              key: const Key('message-number'),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textTertiary(context),
+            padding: const EdgeInsets.only(top: 4), child: Text(
+              '#${chat.historyBasePosition + index + 1}', key: const Key('message-number'), style: TextStyle(
+                fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context),
               ),
             ),
           ),

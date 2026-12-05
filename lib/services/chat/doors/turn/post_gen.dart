@@ -36,13 +36,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Phase 6 (final) of a turn: state reset, sanitizer, lorebook, first
-/// save, the Scene-Guest clock, TTS, director auto-play, and the post-reply
-/// clock decide. Realism/Needs bookkeeping and Journal/Growth live in
-/// [PostGenPasses]; the fire-and-forget passes in [PostGenSide].
-///
-/// **This is the parity-critical file** — see CLAUDE.md "Chat contracts"
-/// (Mouth speech, Continue, Clock) for what each step must keep.
 class PostGen {
   PostGen(this._e);
 
@@ -91,14 +84,9 @@ class PostGen {
   TimeService get _timeService => _g.time;
 
   Future<void> finalize(GenTurn t) async {
-    // Speech stream is done (or empty). Drop the pin BEFORE post-eval
-    // [openWorkerLane] or finalize deadlocks waiting on itself.
     _llmProvider?.endMouthSpeech();
     _p.isGenerating = false;
-    // Leftover abort from a prior yield/regen hold must not skip THIS
-    // turn's clock. A user abort during this finalize re-sets the flags.
     _e.stops.clearPostGenAbortFlags();
-    // The engine holds the settling lease throughout finalization.
     _p.cancelRequested = false;
     _p.generationProgress = 0.0;
     _p.generationPhase = GenerationPhase.idle;
@@ -114,16 +102,14 @@ class PostGen {
     }
 
     if (t.facilitatesScenario &&
-        t.epoch == _p.generationEpoch &&
-        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
+        t.epoch == _p.generationEpoch && !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
       await _e.stops.haltStoppedTurn(t, null);
       return;
     }
 
     if (t.epoch == _p.generationEpoch &&
         emptySpeechAfterPregen(
-          accumulated: t.accumulatedResponse,
-          isContinue: t.mode == GenerationMode.continue_ || _isSeeded(t),
+          accumulated: t.accumulatedResponse, isContinue: t.mode == GenerationMode.continue_ || _isSeeded(t),
         )) {
       debugPrint(
         '[GpuSwap] empty mouth stream after PRE-GEN attach — not success',
@@ -150,21 +136,18 @@ class PostGen {
       }
 
       final prefix = t.mode == GenerationMode.continue_
-          ? closeOpenThink(t.continuePrefix)
-          : '';
+          ? closeOpenThink(t.continuePrefix) : '';
       ScenarioContinueRejection? scenarioRejection;
       if (t.facilitatesScenario) {
         final screened = t.screenScenarioDraft();
         newPart = screened.text;
         scenarioRejection = screened.rejection;
         if (!t.continuesScenario &&
-            scenarioRejection != null &&
-            newPart.trim().isEmpty) {
+            scenarioRejection != null && newPart.trim().isEmpty) {
           t.discardEmptyScenarioDraft(_session.messages);
           _p.finishReplyStream();
           _cast.guests.setStatus(
-            'The narrator is waiting for the player’s next action.',
-            atComposer: true,
+            'The narrator is waiting for the player’s next action.', atComposer: true,
           );
           await _saveChat();
           return;
@@ -191,20 +174,17 @@ class PostGen {
       if (!t.facilitatesScenario &&
           t.g2.resolveOutputSanitizerEnabled(_storageService)) {
         final sanitized = sanitizeOutput(
-          finalResponse,
-          t.g2.resolveOutputSanitizerRules(_storageService),
+          finalResponse, t.g2.resolveOutputSanitizerRules(_storageService),
         );
         if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
           debugPrint(
-            '[Sanitizer] rules reduced the whole reply to empty — '
-            'keeping the unsanitized text.',
+            '[Sanitizer] rules reduced the whole reply to empty — ' 'keeping the unsanitized text.',
           );
         } else {
           finalResponse = sanitized;
         }
       }
 
-      // The scene-time eval owns today's state. Strip stale tags from prose.
       final todayParsed = TodayLineTag.parse(finalResponse);
       finalResponse = todayParsed.visible;
 
@@ -214,8 +194,7 @@ class PostGen {
       t.stampScenarioContinuation();
       if (deferredScenario) {
         _p.finishScenarioReply(
-          t.streamTarget.displayText,
-          stripThinkTags(prefix),
+          t.streamTarget.displayText, stripThinkTags(prefix),
         );
         _d.notify();
       }
@@ -224,8 +203,7 @@ class PostGen {
         _cast.guests.setStatus(switch (scenarioRejection) {
           ScenarioContinueRejection.playerTurn =>
             t.continuesScenario
-                ? 'Continue stopped at the player’s turn.'
-                : 'The narrator is waiting for the player’s next action.',
+                ? 'Continue stopped at the player’s turn.' : 'The narrator is waiting for the player’s next action.',
           ScenarioContinueRejection.sentenceRestart =>
             'Continue couldn’t finish the sentence.',
         }, atComposer: true);
@@ -233,82 +211,43 @@ class PostGen {
 
       await _saveChat();
 
-      // Snapshot which entries were already triggered before scanning the AI response.
-      // We will only decrement those — newly AI-triggered entries must keep their
-      // full depth budget so they are visible on the next user turn.
-      // Covers the full scanned universe (incl. group book + group worlds).
       final preAiTriggered = <LorebookEntry>{
         for (final ref in _collectLoreRefs(inheritOverride: true))
           if (ref.entry.isTriggered && !ref.entry.constant) ref.entry,
       };
 
       if (finalResponse.isNotEmpty &&
-          _session.messages.isNotEmpty &&
-          identical(_session.messages.last, t.streamTarget)) {
-        // scanLatest reads the LAST message — only valid while the streamed
-        // message still holds that position (a mid-turn insert/delete can
-        // shift it; scanning someone else's text would trigger wrong lore).
+          _session.messages.isNotEmpty && identical(_session.messages.last, t.streamTarget)) {
         _lorebookScanner.scanLatest();
       }
 
-      // Decrement only entries that were active before the AI response.
-      // This preserves full depth for lore discovered in the AI's own words.
-      // Thin delegation (preAi set computed in god for snapshot; scanner owns decrement).
       _lorebookScanner.decrementLoreDepthForEntries(preAiTriggered);
 
-      // ── Scene Guest (Lite NPC) parity guard ──────────────────────────
-      // A guest turn must NOT run the guest's own Realism Engine,
-      // Needs scene eval, inter-character feelings, or the periodic
-      // (facts/evolution/summary/RAG) evaluators. The guest carries
-      // no such state. The chat clock is the exception — it is chat-
-      // scoped and ticks after this guard so the next speaker is told
-      // an honest time. Present full members wear that beat; the guest
-      // themselves never invent a Needs map. Everything from here
-      // through the periodic evals is gated so the guest's own state
-      // stays empty. (Lorebook scan + _saveChat above still ran.)
       if (!_e.entry.isLiteTurn(t)) {
         await _e.passes.run(t, newPart, finalResponse);
       }
 
-      // Lite / Scene Guest: no Realism/Needs on the speaker. Group
-      // soft roster members still get the glance-only withUser pass
-      // so Away / With you can move. 1:1 guestSpeaker stays out of
-      // Away rotation. The chat clock still hands off and stamps
-      // time (soft slots stay empty — they have no Needs). The early
-      // `_saveChat` above ran BEFORE this tick — persist the new clock,
-      // glance bit, and rewind stamp or a reload loses them.
       if (_e.entry.isLiteTurn(t)) {
         final scored = t.mode == GenerationMode.continue_
-            ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim())
-            : finalResponse;
+            ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
         if (!t.facilitatesScenario) {
           await _e.group.runLiteGroupGlancePass(t, scored);
         }
         if (t.mode == GenerationMode.continue_ || !_clockRunning) {
           _timeService.clearBodyBeat();
         }
-        // Same abort contract as the engine path: a rejected finalize
-        // must not keep the tick, wear, chip, or save. Regen waits up
-        // to 5s in `_yieldSettlingTurn` — without this gate the aborted
-        // wear lands, then replay wears again.
         if (_p.postGenAbortRequested) {
           debugPrint(
-            '[Clock] running=$_clockRunning '
-            'source=${_timeService.clockGateSource} '
-            'porchLife='
-            '${_storageService.realismSettings.passageOfTimeDefault} '
-            'reason=abort',
+            '[Clock] running=$_clockRunning ' 'source=${_timeService.clockGateSource} ' 'porchLife=' '${_storageService.realismSettings.passageOfTimeDefault} ' 'reason=abort',
           );
           _clockWriter.abortSlotClockIfThisTurnTicked(
-            () => t.streamTarget,
-            isContinue: t.mode == GenerationMode.continue_,
+            () => t.streamTarget, isContinue: t.mode == GenerationMode.continue_,
           );
         } else {
           await maybeAdvanceStoryClockAfterReply(t);
           if (_p.postGenAbortRequested) {
             _clockWriter.abortSlotClockIfThisTurnTicked(
-              () => t.streamTarget,
-              isContinue: t.mode == GenerationMode.continue_,
+              () => t.streamTarget, isContinue: t.mode == GenerationMode.continue_,
             );
           } else {
             if (!t.facilitatesScenario) {
@@ -321,43 +260,24 @@ class PostGen {
         }
       }
 
-      // (Task completion check now runs pre-generation in sendMessage)
 
-      // TTS auto-play: speak the new character message automatically
       if (_ttsService != null &&
-          _storageService.ttsSettings.ttsEnabled &&
-          _storageService.ttsSettings.ttsAutoPlay &&
-          !t.streamTarget.isUser &&
-          _session.messages.contains(t.streamTarget)) {
+          _storageService.ttsSettings.ttsEnabled && _storageService.ttsSettings.ttsAutoPlay && !t.streamTarget.isUser && _session.messages.contains(t.streamTarget)) {
         final lastMsg = t.streamTarget;
         final msgId = 'msg_${_session.messages.indexOf(t.streamTarget)}';
         _ttsService!.speak(
-          lastMsg.displayText,
-          voiceKey: ttsVoiceForMessage(
-            lastMsg,
-            groupCast: _activeGroup != null ? _groupCharacters : null,
-            host: _session.activeCharacter,
-            sceneGuests: _sceneGuest.cards,
-          ),
-          messageId: msgId,
+          lastMsg.displayText, voiceKey: ttsVoiceForMessage(
+            lastMsg, groupCast: _activeGroup != null ? _groupCharacters : null, host: _session.activeCharacter, sceneGuests: _sceneGuest.cards,
+          ), messageId: msgId,
         );
       }
 
-      // Paused while this auto-chat turn was being written: it still counts.
       if (!_autoPlayActive &&
-          _autoChatBudget.turnRunning &&
-          !t.streamTarget.isUser) {
+          _autoChatBudget.turnRunning && !t.streamTarget.isUser) {
         _autoChatBudget.spendPaused();
       }
-      // Auto-play: if director mode is active, queue the next character
-      // (unless this reply spoke to the absent user, or spent the run).
       if (_autoPlayActive &&
-          _observerMode &&
-          _activeGroup != null &&
-          !(!t.streamTarget.isUser && _autoChatPausesAfter(t.streamTarget))) {
-        // If TTS is active, wait for it to finish before starting the delay.
-        // A pause and resume inside the wait starts its own turn; this one's
-        // wait then belongs to the old run and must not add a second.
+          _observerMode && _activeGroup != null && !(!t.streamTarget.isUser && _autoChatPausesAfter(t.streamTarget))) {
         final run = _autoChatBudget.run;
         if (_ttsService != null && _ttsService!.isSpeaking) {
           _e.side.waitForTtsThenContinue(run);
@@ -365,8 +285,7 @@ class PostGen {
           final delayMs = (_entry.director.directorDelaySec * 1000).round();
           Future.delayed(Duration(milliseconds: delayMs), () {
             if (_autoPlayActive &&
-                !_p.isGenerating &&
-                _autoChatBudget.run == run) {
+                !_p.isGenerating && _autoChatBudget.run == run) {
               _autoPlayNext();
             }
           });
@@ -374,21 +293,13 @@ class PostGen {
       }
     }
 
-    // Restore original model if swapped for call mode
     if (t.originalModelName != null && _llmProvider != null) {
       _llmProvider!.openRouterService.configure(modelName: t.originalModelName);
     }
-    // A milestone pops only now that the reply has finished (§7).
     unawaited(_g.milestoneSurface.check(afterReply: true));
   }
 
-  /// Post-reply clock decide. Announced time was already in the prompt;
-  /// this sets what the NEXT speaker is told. Continue is the same beat.
-  /// Scene Guests carry no Realism/Needs but the clock is chat-scoped, so
-  /// they tick time-only (no Today rewrite).
   Future<void> maybeAdvanceStoryClockAfterReply(GenTurn t) async {
-    // The planner's today line moves here (and a day that rolls retires it):
-    // those writes belong to this reply and rewind with it.
     _objectives.turnOps.reply = t.streamTarget.isUser ? null : t.streamTarget;
     try {
       await _advanceStoryClockAfterReply(t);
@@ -400,25 +311,17 @@ class PostGen {
   Future<void> _advanceStoryClockAfterReply(GenTurn t) async {
     final porch = _storageService.realismSettings.passageOfTimeDefault;
     debugPrint(
-      '[Clock] running=$_clockRunning '
-      'source=${_timeService.clockGateSource} '
-      'porchLife=$porch '
-      'mode=${t.mode.name} abort=${_p.postGenAbortRequested}',
+      '[Clock] running=$_clockRunning ' 'source=${_timeService.clockGateSource} ' 'porchLife=$porch ' 'mode=${t.mode.name} abort=${_p.postGenAbortRequested}',
     );
     if (t.mode == GenerationMode.continue_) {
-      // Continue does not add minutes. A named time in the new
-      // text still stamps the slot — live-only leave swipe/load
-      // on the old pair (C1 / K-A).
       if (_clockRunning) {
         final named = clockNamedInReply(
-          t.streamTarget.text,
-          _timeService.clock,
+          t.streamTarget.text, _timeService.clock,
         );
         if (named != null) {
           await _timeService.applyReconciledClock(named);
           _clockWriter.writeSlotClock(
-            t.streamTarget,
-            kind: SlotClockWrite.tick,
+            t.streamTarget, kind: SlotClockWrite.tick,
           );
         }
       }
@@ -429,53 +332,29 @@ class PostGen {
     }
     if (!_clockRunning) {
       debugPrint(
-        '[Clock] return reason=porch_life_off '
-        'source=porch_life porchLife=$porch',
+        '[Clock] return reason=porch_life_off ' 'source=porch_life porchLife=$porch',
       );
       return;
     }
     final before = _timeService.clock;
     final msg = t.streamTarget;
     if (!msg.isUser) {
-      // Stamp the LIVE swipe map. Writing `metadata` is a no-op for
-      // regen when swipeMetadata[i] is already set — activeMetadata
-      // returns that slot, not the legacy field.
       _clockWriter.writeSlotClock(
-        msg,
-        kind: SlotClockWrite.beforeOnly,
-        before:
+        msg, kind: SlotClockWrite.beforeOnly, before:
             StoryClock.parse(
               knownStoryClockBefore(msg) ?? _timeService.storyClockIso,
-            ) ??
-            _timeService.clock,
+            ) ?? _timeService.clock,
       );
     }
-    // "A week later, she…" in the reply's own narration: the judge below
-    // reports the days, unless a skip (the user's line, a /narrate beat)
-    // already owns this turn. Either one settles the scene after; no
-    // bridge card.
     _timeService.takeReplySkipMinutes();
-    // Fiction wins (K-A). A named wall-clock is the beat — do not
-    // add the conversational floor on top (07:30 + 2 min = 07:32).
     final named = clockNamedInReply(msg.text, _timeService.clock);
     if (named == null) {
       await _realismEvals.evaluatePhysicalStateCall(
-        timeOnly: true,
-        skipTodayEval: _e.entry.isLiteTurn(t),
-        // Director and AFK turns never move the scene (design §3): the
-        // clock may still tick, but the model is not offered a move it
-        // narrated on an autopilot turn, where the author is away from
-        // the keyboard and cannot confirm one anyway.
-        sceneMovesAllowed: !_e.entry.isLiteTurn(t) && !_observerMode,
+        timeOnly: true, skipTodayEval: _e.entry.isLiteTurn(t), sceneMovesAllowed: !_e.entry.isLiteTurn(t) && !_observerMode,
       );
     } else {
       await _timeService.applyReconciledClock(named);
-      // No eval consumed the skip's turn ownership; it must not suppress
-      // the next turn's eval.
       _timeService.releaseSkipOwnership();
-      // K-A: overwrite the slot's own before so the stored pair is
-      // named/named (07:30/07:30). Clamp still holds. Continue
-      // already stamps through writeSlotClock above.
       _clockWriter.writeSlotClock(msg, kind: SlotClockWrite.tick);
     }
     if (named == null && _e.entry.isLiteTurn(t) && _clockRunning) {
@@ -486,12 +365,8 @@ class PostGen {
     }
     await _episodeCrumbs.maybeMint(before, _timeService.clock);
     debugPrint(
-      '[Clock] running=$_clockRunning '
-      'source=${_timeService.clockGateSource} '
-      'porchLife=$porch '
-      'minutes=${_timeService.clock.difference(before).inMinutes} '
-      'stamped=${_timeService.bodyTimeLabel} '
-      'slot=${t.streamTarget.swipeIndex}',
+      '[Clock] running=$_clockRunning ' 'source=${_timeService.clockGateSource} ' 'porchLife=$porch ' 'minutes=${_timeService.clock.difference(before).inMinutes} '
+      'stamped=${_timeService.bodyTimeLabel} ' 'slot=${t.streamTarget.swipeIndex}',
     );
   }
 }

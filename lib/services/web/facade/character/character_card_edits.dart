@@ -34,12 +34,10 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   final type = fields['cardType'];
   if (type == 'character' || type == 'scenario') {
     card.setScenarioCard(
-      type == 'scenario',
-      pick('facilitationRules', card.facilitationRules),
+      type == 'scenario', pick('facilitationRules', card.facilitationRules),
     );
   } else if (type == null &&
-      card.isScenarioCard &&
-      fields['facilitationRules'] is String) {
+      card.isScenarioCard && fields['facilitationRules'] is String) {
     card.setScenarioCard(true, fields['facilitationRules'] as String);
   }
   card.firstMessage = pick('firstMessage', card.firstMessage);
@@ -55,8 +53,7 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   final greetings = fields['alternateGreetings'];
   if (greetings is List) {
     final paired = compactGreetingPairs(
-      greetingSlotsFromRaw(greetings),
-      fields.containsKey('greetingSeeds') ? parseGreetingSeeds(fields['greetingSeeds']) : const [],
+      greetingSlotsFromRaw(greetings), fields.containsKey('greetingSeeds') ? parseGreetingSeeds(fields['greetingSeeds']) : const [],
     );
     card.alternateGreetings = paired.greetings;
   }
@@ -83,18 +80,11 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
   final fpExt = frontPorchFromFields(fields);
 
   final card = CharacterCard(
-    name: name,
-    description: fields['description']?.toString() ?? '',
-    personality: fields['personality']?.toString() ?? '',
-    scenario: fields['scenario']?.toString() ?? '',
-    firstMessage: fields['firstMessage']?.toString() ?? '',
-    mesExample: fields['mesExample']?.toString() ?? '',
-    systemPrompt: fields['systemPrompt']?.toString() ?? '',
+    name: name, description: fields['description']?.toString() ?? '', personality: fields['personality']?.toString() ?? '', scenario: fields['scenario']?.toString() ?? '',
+    firstMessage: fields['firstMessage']?.toString() ?? '', mesExample: fields['mesExample']?.toString() ?? '', systemPrompt: fields['systemPrompt']?.toString() ?? '',
     postHistoryInstructions: fields['postHistoryInstructions']?.toString() ?? '',
-    alternateGreetings: compactGreetingPairs(greetingSlotsFromRaw(fields['alternateGreetings']), parseGreetingSeeds(fields['greetingSeeds'])).greetings,
-    tags: asStrList(fields['tags']),
-    lorebook: buildLorebookFromJson(fields['lorebook']),
-    frontPorchExtensions: fpExt,
+    alternateGreetings: compactGreetingPairs(greetingSlotsFromRaw(fields['alternateGreetings']), parseGreetingSeeds(fields['greetingSeeds'])).greetings, tags: asStrList(fields['tags']),
+    lorebook: buildLorebookFromJson(fields['lorebook']), frontPorchExtensions: fpExt,
   );
   if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
@@ -104,11 +94,8 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
 }
 
 Future<Map<String, dynamic>?> persistCharacterCard(
-  CharacterRepository repo,
-  StorageService storage,
-  CharacterCard card, {
-  List<int>? portraitBytes,
-  String? portraitPath,
+  CharacterRepository repo, StorageService storage, CharacterCard card, {
+  List<int>? portraitBytes, String? portraitPath,
 }) async {
   try {
     final charDir = storage.charactersDir;

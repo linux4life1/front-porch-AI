@@ -22,22 +22,13 @@ class ContextViewerSnapshot {
   final int droppedMessages;
 
   const ContextViewerSnapshot({
-    required this.budget,
-    required this.sections,
-    this.source = ContextBudgetSource.lastSend,
-    this.assembledAt,
-    this.contextLimit,
-    this.droppedMessages = 0,
+    required this.budget, required this.sections, this.source = ContextBudgetSource.lastSend, this.assembledAt, this.contextLimit, this.droppedMessages = 0,
   });
 
   bool get isEmpty => budget.isEmpty;
 
   Map<String, dynamic> toJson() => {
-    'budget': budget,
-    'sections': sections,
-    'source': source.name,
-    if (assembledAt != null) 'assembledAt': assembledAt!.toIso8601String(),
-    if (contextLimit != null) 'contextLimit': contextLimit,
+    'budget': budget, 'sections': sections, 'source': source.name, if (assembledAt != null) 'assembledAt': assembledAt!.toIso8601String(), if (contextLimit != null) 'contextLimit': contextLimit,
     if (droppedMessages > 0) 'droppedMessages': droppedMessages,
   };
 
@@ -81,12 +72,7 @@ class ContextViewerSnapshot {
     final limit = limitRaw is num ? limitRaw.toInt() : int.tryParse('${limitRaw ?? ''}');
 
     return ContextViewerSnapshot(
-      budget: budget,
-      sections: sections,
-      source: source,
-      assembledAt: at,
-      contextLimit: limit,
-      droppedMessages: dropped < 0 ? 0 : dropped,
+      budget: budget, sections: sections, source: source, assembledAt: at, contextLimit: limit, droppedMessages: dropped < 0 ? 0 : dropped,
     );
   }
 
@@ -131,8 +117,7 @@ Map<String, int> scaleBudgetRows(Map<String, int> rows, int totalTokens) {
 }
 
 String droppedMessagesNote(int count) =>
-    '$count older message${count == 1 ? '' : 's'} not sent — trimmed to fit '
-    'the context.';
+    '$count older message${count == 1 ? '' : 's'} not sent — trimmed to fit ' 'the context.';
 
 class ContextBudgetStore {
   Map<String, int> budget = {};
@@ -164,11 +149,7 @@ class ContextBudgetStore {
     droppedMessages = snap.droppedMessages;
     if (snap.source == ContextBudgetSource.lastSend && !snap.isEmpty) {
       _lastSendSticky = ContextViewerSnapshot(
-        budget: Map<String, int>.from(snap.budget),
-        sections: Map<String, String>.from(snap.sections),
-        source: ContextBudgetSource.lastSend,
-        assembledAt: assembledAt,
-        contextLimit: snap.contextLimit,
+        budget: Map<String, int>.from(snap.budget), sections: Map<String, String>.from(snap.sections), source: ContextBudgetSource.lastSend, assembledAt: assembledAt, contextLimit: snap.contextLimit,
         droppedMessages: snap.droppedMessages,
       );
     }
@@ -177,12 +158,7 @@ class ContextBudgetStore {
   void recordLastSend({required Map<String, int> budgetMap, required Map<String, String> sectionMap, int? contextLimit, int droppedMessages = 0}) {
     apply(
       ContextViewerSnapshot(
-        budget: budgetMap,
-        sections: sectionMap,
-        source: ContextBudgetSource.lastSend,
-        assembledAt: DateTime.now(),
-        contextLimit: contextLimit,
-        droppedMessages: droppedMessages,
+        budget: budgetMap, sections: sectionMap, source: ContextBudgetSource.lastSend, assembledAt: DateTime.now(), contextLimit: contextLimit, droppedMessages: droppedMessages,
       ),
     );
   }
@@ -190,11 +166,7 @@ class ContextBudgetStore {
   String? persistJson({int? contextLimit}) {
     final sticky = source == ContextBudgetSource.lastSend && budget.isNotEmpty
         ? ContextViewerSnapshot(
-            budget: Map<String, int>.from(budget),
-            sections: Map<String, String>.from(sections),
-            source: ContextBudgetSource.lastSend,
-            assembledAt: assembledAt,
-            contextLimit: contextLimit,
+            budget: Map<String, int>.from(budget), sections: Map<String, String>.from(sections), source: ContextBudgetSource.lastSend, assembledAt: assembledAt, contextLimit: contextLimit,
             droppedMessages: droppedMessages,
           )
         : _lastSendSticky;
@@ -210,12 +182,7 @@ class ContextBudgetStore {
     }
     apply(
       ContextViewerSnapshot(
-        budget: snap.budget,
-        sections: snap.sections,
-        source: ContextBudgetSource.lastSend,
-        assembledAt: snap.assembledAt,
-        contextLimit: snap.contextLimit,
-        droppedMessages: snap.droppedMessages,
+        budget: snap.budget, sections: snap.sections, source: ContextBudgetSource.lastSend, assembledAt: snap.assembledAt, contextLimit: snap.contextLimit, droppedMessages: snap.droppedMessages,
       ),
     );
   }
@@ -244,22 +211,8 @@ class ContextBudgetEstimateInput {
   final int overflowStart;
 
   const ContextBudgetEstimateInput({
-    this.userName = 'User',
-    this.userPersonaText = '',
-    this.systemPrompt = '',
-    this.identityBlock = '',
-    this.personaBlock = '',
-    this.speakerCard = '',
-    this.scenario = '',
-    this.examples = '',
-    this.postHistory = '',
-    this.authorNote = '',
-    this.scenarioReplyCue = '',
-    this.historyLines = const [],
-    this.contextLimit = 0,
-    this.reserveTokens = 0,
-    this.trimChunk = 1,
-    this.overflowStart = 0,
+    this.userName = 'User', this.userPersonaText = '', this.systemPrompt = '', this.identityBlock = '', this.personaBlock = '', this.speakerCard = '', this.scenario = '', this.examples = '',
+    this.postHistory = '', this.authorNote = '', this.scenarioReplyCue = '', this.historyLines = const [], this.contextLimit = 0, this.reserveTokens = 0, this.trimChunk = 1, this.overflowStart = 0,
   });
 }
 
@@ -346,11 +299,6 @@ ContextViewerSnapshot buildContextBudgetEstimate(ContextBudgetEstimateInput inpu
   if (shown.isNotEmpty) add('Chat History', '${shown.join('\n')}\n');
 
   return ContextViewerSnapshot(
-    budget: budget,
-    sections: sections,
-    source: ContextBudgetSource.estimate,
-    assembledAt: DateTime.now(),
-    contextLimit: input.contextLimit,
-    droppedMessages: dropped,
+    budget: budget, sections: sections, source: ContextBudgetSource.estimate, assembledAt: DateTime.now(), contextLimit: input.contextLimit, droppedMessages: dropped,
   );
 }

@@ -76,19 +76,11 @@ class CharacterFacade {
     return characters
         .map(
           (c) => {
-            'id': c.id,
-            'name': c.name,
-            'title': byDbId[c.id]?.title ?? '',
-            'tags': decodeJsonList(c.tags),
-            'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
-            'placeholderPortrait': placeholderIds.contains(c.id),
-            'avatarVersion': _avatarVersion(c.imagePath, c.id, byDbId),
-            'folderId': c.folderId ?? '',
-            'messageCount': msgCounts[c.id] ?? 0,
+            'id': c.id, 'name': c.name, 'title': byDbId[c.id]?.title ?? '', 'tags': decodeJsonList(c.tags), 'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
+            'placeholderPortrait': placeholderIds.contains(c.id), 'avatarVersion': _avatarVersion(c.imagePath, c.id, byDbId), 'folderId': c.folderId ?? '', 'messageCount': msgCounts[c.id] ?? 0,
             'worldNames': decodeJsonList(c.worldNames),
           },
-        )
-        .toList();
+        ) .toList();
   }
 
   void Function()? onPlaceholderPortraitsFound;
@@ -200,10 +192,7 @@ class CharacterFacade {
   Future<Map<String, dynamic>?> importBytes(List<int> bytes, String filename, {String collision = 'keepBoth', String? replaceId, String? persona}) async {
     if (_repo == null) return null;
     return CharacterImporter(
-      _repo,
-      _storage,
-      _db,
-      personas: importPersonas,
+      _repo, _storage, _db, personas: importPersonas,
     ).importBytes(bytes, filename, collision: collision, replaceId: replaceId, persona: persona);
   }
 
@@ -243,30 +232,12 @@ class CharacterFacade {
       final ext = inMemory?.frontPorchExtensions;
       final voice = readNarrativeVoice(inMemory);
       return {
-        'id': c.id,
-        'name': c.name,
-        'title': inMemory?.title ?? '',
-        'description': c.description,
-        'personality': c.personality,
-        'scenario': c.scenario,
-        'cardType': inMemory?.cardTypeLabel ?? 'character',
-        'facilitationRules': inMemory?.facilitationRules ?? '',
-        'firstMessage': c.firstMessage,
-        'mesExample': c.mesExample,
-        'systemPrompt': c.systemPrompt,
-        'postHistoryInstructions': c.postHistoryInstructions,
-        'alternateGreetings': decodeJsonList(c.alternateGreetings),
-        'tags': decodeJsonList(c.tags),
-        'worldNames': decodeJsonList(c.worldNames),
-        'worlds': ?characterWorldsJson(inMemory, worlds),
-        'lorebook': normalizeLorebookJson(c.lorebook),
-        'ttsVoice': c.ttsVoice,
-        'imagePath': c.imagePath,
-        'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
-        'narrativePerspective': voice.perspective,
-        'narrativeTense': voice.tense,
-        'sex': voice.sex,
-        'inGroups': await groupNamesOfCharacter(_db, inMemory),
+        'id': c.id, 'name': c.name, 'title': inMemory?.title ?? '', 'description': c.description, 'personality': c.personality, 'scenario': c.scenario,
+        'cardType': inMemory?.cardTypeLabel ?? 'character', 'facilitationRules': inMemory?.facilitationRules ?? '', 'firstMessage': c.firstMessage, 'mesExample': c.mesExample,
+        'systemPrompt': c.systemPrompt, 'postHistoryInstructions': c.postHistoryInstructions, 'alternateGreetings': decodeJsonList(c.alternateGreetings), 'tags': decodeJsonList(c.tags),
+        'worldNames': decodeJsonList(c.worldNames), 'worlds': ?characterWorldsJson(inMemory, worlds), 'lorebook': normalizeLorebookJson(c.lorebook), 'ttsVoice': c.ttsVoice, 'imagePath': c.imagePath,
+        'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null, 'narrativePerspective': voice.perspective, 'narrativeTense': voice.tense,
+        'sex': voice.sex, 'inGroups': await groupNamesOfCharacter(_db, inMemory),
       };
     } catch (_) {
       return null;

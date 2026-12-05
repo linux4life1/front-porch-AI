@@ -93,8 +93,7 @@ class GroupDirector {
       (card) => sessions.scenarioFor(card) != null,
     )) {
       _cast.guests.setStatus(
-        'Director auto-chat needs at least one Character in the cast.',
-        isError: true,
+        'Director auto-chat needs at least one Character in the cast.', isError: true,
       );
       return;
     }

@@ -102,9 +102,7 @@ class TurnStops {
     if (_p.isPostGenerating) await _e.waitForTurnToSettle();
 
     if (!_session.messages.last.isUser &&
-        _session.messages.last.sender != 'System' &&
-        _session.messages.last.activeMetadata?['is_dream'] != true &&
-        _session.messages.last.activeMetadata?['is_chance_time_narration'] != true) {
+        _session.messages.last.sender != 'System' && _session.messages.last.activeMetadata?['is_dream'] != true && _session.messages.last.activeMetadata?['is_chance_time_narration'] != true) {
       await _e.generate(GenerationMode.continue_);
     }
   }
@@ -157,10 +155,7 @@ class TurnStops {
       }
     }
     final ids = <String>{
-      speakerId,
-      ...othersBefore.keys,
-      ...othersAfter.keys,
-      if (_activeGroup != null)
+      speakerId, ...othersBefore.keys, ...othersAfter.keys, if (_activeGroup != null)
         for (final c in _groupCharacters) _getCharacterIdFromCard(c),
       if (_activeGroup == null && _session.activeCharacter != null) _getCharacterIdFromCard(_session.activeCharacter!),
     };
@@ -169,12 +164,8 @@ class TurnStops {
         if (id.isNotEmpty && _pocketsLedger.pocketsWriteAllowed(id)) id: (_g.pocketsLedger.pocketsFor(id) ?? Pockets()).copy(),
     };
     invertDeletedPocketTurn(
-      speakerId: speakerId,
-      speakerBefore: Pockets.fromJson(before['record']),
-      speakerAfter: pocketsStamp(deleted.activeMetadata?['pockets_after']),
-      othersBefore: othersBefore,
-      othersAfter: othersAfter,
-      live: live,
+      speakerId: speakerId, speakerBefore: Pockets.fromJson(before['record']), speakerAfter: pocketsStamp(deleted.activeMetadata?['pockets_after']), othersBefore: othersBefore,
+      othersAfter: othersAfter, live: live,
     );
     for (final e in live.entries) {
       if (!_pocketsLedger.pocketsWriteAllowed(e.key)) continue;

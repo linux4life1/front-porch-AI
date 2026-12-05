@@ -134,8 +134,7 @@ class GroupRoster {
     final resolved = await reloadGroupRoster();
 
     debugPrint(
-      '[Chat] \u{2796} Removed ${character.name} from group '
-      '${_activeGroup!.name} (${resolved.length} left)',
+      '[Chat] \u{2796} Removed ${character.name} from group ' '${_activeGroup!.name} (${resolved.length} left)',
     );
 
     await _d.sessions().save();
@@ -161,8 +160,7 @@ class GroupRoster {
       final origin = originLibraryCardFor(m);
       if (origin?.avatarImages != null && origin!.avatarImages!.isNotEmpty) {
         m
-          ..avatarImages = List<AvatarImage>.from(origin.avatarImages!)
-          ..primeAvatarIndex = origin.primeAvatarIndex;
+          ..avatarImages = List<AvatarImage>.from(origin.avatarImages!) ..primeAvatarIndex = origin.primeAvatarIndex;
       }
     }
   }

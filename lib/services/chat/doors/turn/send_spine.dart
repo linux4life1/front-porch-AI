@@ -133,10 +133,8 @@ class SendSpine {
     final lookup = parseLookupForce(skipTag.body);
     if (lookup.attempted) {
       final block = mediaDoor.lookupCommandBlock(
-        skipTag.body,
-        scenario:
-            session.activeGroup == null &&
-            deps.doors.sessions().genSettings.soloScenario != null,
+        skipTag.body, scenario:
+            session.activeGroup == null && deps.doors.sessions().genSettings.soloScenario != null,
       );
       if (block != null) {
         mediaDoor.announceLookupForce(block);
@@ -156,7 +154,6 @@ class SendSpine {
     try {
       await previousSend;
     } catch (_) {
-      /* no-op */
     }
     if (_isGenerating) {
       sendGate.complete();

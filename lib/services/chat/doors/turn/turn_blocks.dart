@@ -31,11 +31,6 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/database/database.dart' show JournalMemoryData;
 
-/// Phase 1 of `_generateResponse`: the system prompt + lorebook + persona +
-/// scenario + examples + Scene-Guest + summary + Journal prompt-section
-/// assembly, written onto the turn record. The body is the one the
-/// generation part held (`x` → `t.x` carrier names, see [GenTurn]); zero
-/// behaviour change.
 class TurnBlocks {
   TurnBlocks(this._a, this._d);
 
@@ -86,7 +81,6 @@ class TurnBlocks {
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
   Future<void> assemble(GenTurn t) async {
-    // Days lived off-screen land before any prompt reads a body.
     if (t.mode == GenerationMode.normal && !t.facilitatesScenario) {
       _needsPass.landLivedBeatBeforeReply();
     }
@@ -95,8 +89,7 @@ class TurnBlocks {
       t.systemPrompt = _source.resolveGroupBase(scenario: scene != null);
     } else {
       t.systemPrompt = _source.resolveOneToOneBase(
-        t.speakingCharacter,
-        scenario: scene != null,
+        t.speakingCharacter, scenario: scene != null,
       );
     }
 
@@ -109,59 +102,45 @@ class TurnBlocks {
           "\n\n$scenarioRole${_activeGroup != null ? scenarioGroupRole : ''}";
     } else if (_activeGroup != null) {
       t.systemPrompt = withGroupSceneRules(
-        t.systemPrompt,
-        directing: _directing,
+        t.systemPrompt, directing: _directing,
       );
     }
 
-    // In call mode, inject voice-specific instructions for natural conversation
     if (_callMode && _storageService.sttSettings.callSystemPrompt.isNotEmpty) {
       t.systemPrompt +=
           '\n\n[Voice Call Mode] ${_storageService.sttSettings.callSystemPrompt}';
     }
 
     final forcedLookup =
-        (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) ||
-        (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
+        (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) || (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
     if (scene == null &&
         (forcedLookup ||
             (_mediaDoor.lookupsActive &&
-                t.directUserSend &&
-                !t.autonomous &&
-                t.mode != GenerationMode.continue_))) {
+                t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_))) {
       t.toolRulesBlock += '\n$kSearchCharacterLine\n';
     }
     if (scene == null) {
       t.userToolCards = loadUserToolCards(_storageService.toolsDir);
     }
     if (shouldAdvertiseUserTools(
-      hasCards: t.userToolCards.isNotEmpty,
-      directUserSend: t.directUserSend,
-      continueMode: t.mode == GenerationMode.continue_,
-      toolsUnsupported: _toolProbe.isXmlOnly(_evalBackendIdentity),
+      hasCards: t.userToolCards.isNotEmpty, directUserSend: t.directUserSend, continueMode: t.mode == GenerationMode.continue_, toolsUnsupported: _toolProbe.isXmlOnly(_evalBackendIdentity),
       autonomousMode: t.autonomous,
     )) {
       t.toolRulesBlock += '\n$kUserToolCharacterLine\n';
     }
 
-    // Lorebook injection: positioned buckets from the injector (group
-    // winners → budget fill → per-position ordering). Pure read — the
-    // scanner already updated trigger state for this turn.
     final loreInjection = _lorebookInjector.buildInjection(
-      sessionSeed: _session.currentSessionId ?? '',
-      contextSize: _sessionGenSettings.resolveContextSize(_storageService),
+      sessionSeed: _session.currentSessionId ?? '', contextSize: _sessionGenSettings.resolveContextSize(_storageService),
     );
     _lastLoreOverflow = loreInjection.overflowDropped;
     _lastLoreTokens = loreInjection.approxTokens;
     _lastLoreBudget = loreInjection.budgetTokens;
     debugPrint(
-      '[Lorebook] injected for ${t.speakingCharacter.name}: '
-      '${loreInjection.injected.isEmpty ? 'none' : loreInjection.injected.join(', ')}',
+      '[Lorebook] injected for ${t.speakingCharacter.name}: ' '${loreInjection.injected.isEmpty ? 'none' : loreInjection.injected.join(', ')}',
     );
     if (loreInjection.overflowDropped.isNotEmpty) {
       debugPrint(
-        '[Lorebook] ⚠ budget overflow — dropped: '
-        '${loreInjection.overflowDropped.join(', ')}',
+        '[Lorebook] ⚠ budget overflow — dropped: ' '${loreInjection.overflowDropped.join(', ')}',
       );
     }
     t.loreBefore = loreInjection.beforeChar;
@@ -172,14 +151,9 @@ class TurnBlocks {
     t.loreExBottom = loreInjection.examplesBottom;
     t.loreDepth = loreInjection.depthEntries;
 
-    // Build persona block(s). Group: names-only roster in system (stable
-    // prefix). Speaker costume sits in speakerCardBlock after history.
     if (_activeGroup != null) {
       t.personaBlock = buildGroupRosterLine(
-        memberNames: [for (final ch in _groupCharacters) ch.name],
-        userName: t.userName,
-        observerMode: _observerMode,
-        visitorNames: {
+        memberNames: [for (final ch in _groupCharacters) ch.name], userName: t.userName, observerMode: _observerMode, visitorNames: {
           for (final ch in _groupCharacters)
             if (ch.isLite) ch.name,
         },
@@ -190,45 +164,27 @@ class TurnBlocks {
     }
     if (scene != null) {
       t.personaBlock = [
-        _activeGroup == null ? '' : t.personaBlock,
-        scene.guidance,
+        _activeGroup == null ? '' : t.personaBlock, scene.guidance,
       ].where((text) => text.isNotEmpty).join("\n");
     } else {
       t.growthBlock = _growthDesk.resolvedGrowthBlock(
-        t.speakingCharacter,
-        t.userName,
+        t.speakingCharacter, t.userName,
       );
     }
 
-    // User persona — inject user's self-description + learned facts
-    // A directed scene has no user in it: "the human you are talking with"
-    // would overrule kDirectorSceneRules, so the block is left out.
     t.userPersonaBlock = _directing
-        ? ''
-        : await _blocks.userPersonaBlock(t.userName);
+        ? '' : await _blocks.userPersonaBlock(t.userName);
 
-    // Scenario — the group scene is SHARED across the whole cast (one identical
-    // scenario), so a group never uses a per-character EVOLVED scenario (that
-    // drifts the story). Use the group override if set, else the anchor
-    // member's ORIGINAL scenario. A 1:1 still uses its evolved scenario.
     final String rawScenario;
     if (_activeGroup != null) {
       rawScenario = _activeGroup!.scenario.isNotEmpty
-          ? _activeGroup!.scenario
-          : (_groupCharacters.isNotEmpty
-                ? scene?.setting ?? _groupCharacters.first.scenario
-                : '');
+          ? _activeGroup!.scenario : (_groupCharacters.isNotEmpty
+                ? scene?.setting ?? _groupCharacters.first.scenario : '');
     } else {
       rawScenario =
           scene?.setting ?? _growthDesk.effectiveScenario(t.speakingCharacter);
     }
     t.scenario = rawScenario;
-    // A Scene Guest drops into the HOST's ongoing scene — it has no scenario
-    // of its own. Blank it here (prompt-only; the shared library card is never
-    // mutated, so a /join'd full character keeps its real scenario for when it
-    // is the host). This also self-heals legacy guests minted with the host's
-    // scenario baked in (the "model thinks the guest IS the host" bug).
-    // A soft GROUP member keeps it: there the scenario is the shared scene.
     if (_activeGroup == null && scene == null && _isLiteTurn(t)) {
       t.scenario = '';
     }
@@ -237,17 +193,13 @@ class TurnBlocks {
 
     if (t.mode == GenerationMode.normal) {
       t.suffix = scene == null
-          ? "\n${t.speakingCharacter.name}:"
-          : scenarioReplyCue;
+          ? "\n${t.speakingCharacter.name}:" : scenarioReplyCue;
     } else if (t.mode == GenerationMode.impersonate) {
       t.suffix = "\n${t.userName}:";
     } else if (t.mode == GenerationMode.continue_) {
-      // Suffix will be set after history is built — see below
       t.suffix = "";
     }
 
-    // Build example dialogues block. Group examples ride the speaker card
-    // (built below).
     if (scene != null) {
       t.mesExampleBlock = scene.examples;
     } else if (_activeGroup != null) {
@@ -256,7 +208,6 @@ class TurnBlocks {
       t.mesExampleBlock = '${t.speakingCharacter.mesExample}\n';
     }
 
-    // Build post-history instructions block
     if (_activeGroup == null &&
         t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
       t.postHistoryBlock = '${t.speakingCharacter.postHistoryInstructions}\n';
@@ -267,44 +218,28 @@ class TurnBlocks {
           .withPostHistoryAddition(t.postHistoryBlock);
     }
 
-    // Author's note — placed right before the character speaks for maximum influence
     if (_authorNote.isNotEmpty) {
       t.authorNoteBlock = _blocks.authorNoteBlock();
     }
 
-    // Per-character Author's Note (group mode only): if the current speaker has
-    // a personal note, inject it using the same strength-modulated style.
-    // Falls back gracefully (no-op) if absent. Appended after any group-level note.
     if (_activeGroup != null) {
       t.authorNoteBlock += _blocks.groupAuthorNoteBlock(t.speakingCharacter);
     }
 
-    // One-shot entrance directive (forked-in character) — hidden, consumed
-    // here so it influences only this generation and never persists.
     if (_entranceDirective != null) {
       t.authorNoteBlock += '[${_entranceDirective!}]\n';
       _entranceDirective = null;
     }
 
-    // The director's standing goal and this speaker's whisper, while the
-    // user directs (stepping back in hides them; it does not erase them).
     if (_directing) {
       t.authorNoteBlock += _directorScene.promptBlock(
-        speakerId: _getCharacterIdFromCard(t.speakingCharacter),
-        speakerName: t.speakingCharacter.name,
+        speakerId: _getCharacterIdFromCard(t.speakingCharacter), speakerName: t.speakingCharacter.name,
       );
     }
 
-    // A Scene Guest speaks for themselves in their own bubble.
     if (_activeGroup == null) {
       final hostName = _session.activeCharacter?.name ?? 'the main character';
       if (t.guestSpeaker != null) {
-        // A guest turn reuses the host's full transcript, so the identity
-        // switch must be unmistakable or the model conflates the guest with
-        // the host (confirmed even on strong API models). Also pin the
-        // latest user line: long adventures + guest RAG/recap made DeepSeek
-        // answer an older "Magus, tell me about the spell" instead of the
-        // line just sent (Discord 2026-08-15).
         var latestUser = '';
         var latestHost = '';
         for (final m in _session.messages.reversed) {
@@ -318,152 +253,72 @@ class TurnBlocks {
           }
         }
         t.authorNoteBlock += buildGuestTurnNote(
-          guestName: t.guestSpeaker!.name,
-          hostName: hostName,
-          userName: t.userName,
-          latestUserText: latestUser,
-          latestHostText: latestHost,
+          guestName: t.guestSpeaker!.name, hostName: hostName, userName: t.userName, latestUserText: latestUser, latestHostText: latestHost,
         );
       } else if (_sceneGuest.cards.isNotEmpty) {
-        // Host turn with guests present: hard ban on ventriloquising them, or
-        // the host writes the guests' lines too (the "generated both at once"
-        // bug). Acknowledging/reacting is allowed; speaking for them is not.
-        // The handoff sentence targets the cast-detection case: a promoted
-        // guest was detected FROM the host's own narration, so the transcript
-        // above is full of the host voicing them — without an explicit "that
-        // has ended" the many-shot momentum beats the ban (Discord
-        // double-response report, 2026-07-28). The defer clause covers an
-        // addressed guest the sendMessage vocative router didn't catch.
         final names = _sceneGuest.cards.map((g) => g.name).join(', ');
         t.authorNoteBlock +=
-            '[Also present in the scene: $names — each is a separate '
-            'character played by another actor, replying in their own '
-            'separate messages. Do NOT write any dialogue, actions, or inner '
-            'thoughts for them — not a single line. If earlier messages '
-            'above included lines spoken by these characters, that has '
-            'ended: from now on they speak only for themselves. Stay '
-            'entirely as $hostName; you may have $hostName notice or react '
-            'to them, but never put words or actions on them. If ${t.userName} '
-            'just addressed one of them, reply only with $hostName\'s own '
-            'brief reaction and leave the answer to that character.]\n';
+            '[Also present in the scene: $names — each is a separate ' 'character played by another actor, replying in their own ' 'separate messages. Do NOT write any dialogue, actions, or inner '
+            'thoughts for them — not a single line. If earlier messages ' 'above included lines spoken by these characters, that has ' 'ended: from now on they speak only for themselves. Stay '
+            'entirely as $hostName; you may have $hostName notice or react ' 'to them, but never put words or actions on them. If ${t.userName} '
+            'just addressed one of them, reply only with $hostName\'s own ' 'brief reaction and leave the answer to that character.]\n';
       }
-      // One-shot guest departure (armed by /exit) — narrated by the primary
-      // on this turn only, then cleared so it never persists.
       if (t.guestSpeaker == null && _sceneGuest.pendingDeparture != null) {
         t.authorNoteBlock +=
-            '[${_sceneGuest.pendingDeparture!} leaves the scene; '
-            'write them exiting naturally.]\n';
+            '[${_sceneGuest.pendingDeparture!} leaves the scene; ' 'write them exiting naturally.]\n';
         _sceneGuest.pendingDeparture = null;
       }
     }
 
     if (_activeGroup != null &&
-        _awayPulse.consumingReturnSpeak &&
-        AwayPulse.shouldInjectReturnSpeakHint(
+        _awayPulse.consumingReturnSpeak && AwayPulse.shouldInjectReturnSpeakHint(
           forcedByAtMention: _awayPulse.pendingReturnForcedByAt,
         )) {
       t.authorNoteBlock +=
           '${AwayPulse.returnSpeakHint(t.speakingCharacter.name)}\n';
     }
 
-    // Group: the speaker's card rides after the transcript. This turn's
-    // notes keep the author-note seat near the end, as in 1:1: further up,
-    // some models ignore the Author's Note and the Director goal.
     if (_activeGroup != null && scene != null) {
       t.speakerCardBlock = _members.getSystemPromptForGroupCharacter(
         t.speakingCharacter,
       );
     } else if (_activeGroup != null) {
       t.speakerCardBlock = _blocks.groupSpeakerCard(
-        t.speakingCharacter,
-        userName: t.userName,
+        t.speakingCharacter, userName: t.userName,
       );
     }
 
-    // Build summary block if available. Role frame (spec §6): the recap is
-    // the plot spine; the journal carries feelings; RAG carries exact lines.
-    // The text lives in buildRecapBlock (prompt_injection/recap_injection.dart)
-    // — read its doc before changing the wording; the head is what scopes the
-    // recap to the past, and it is the only thing keeping this block from
-    // reading as a competing claim about NOW.
-    //
-    // It takes the recap and nothing else. It used to also take the lag in
-    // messages behind the Journal pass cursor (_summaryLastIndex vs
-    // _session.messages.length) to decide whether to stamp the block "the conversation
-    // has moved on since it was written" — that stamp measured as a NET
-    // NEGATIVE (models quoted it back as the contradiction) and was deleted,
-    // taking the derivation with it.
-    // Guests never journal; a stale host recap is a competing claim about
-    // NOW. Reasoning + RAG already pull them onto old beats (Discord
-    // 2026-08-15); do not also hand them "Where we are". Journal off: the
-    // last pass's `_summary` still sits in the session — hide it, do not
-    // inject it. RAG compose below still runs.
     t.summaryBlock = recapBlockForTurn(
-      recap: _summary,
-      journalEnabled: _storageService.memorySettings.journalEnabled,
-      // 1:1 Scene Guest (guestSpeaker) OR a soft group member. Same as
-      // `_isLiteTurn` — written out so the journal-off recap pin still
-      // sees guestSpeaker, and a host/full turn still gets the recap.
-      isGuest: t.guestSpeaker != null || t.speakingCharacter.isLite,
-      asOf: _clockRunning
+      recap: _summary, journalEnabled: _storageService.memorySettings.journalEnabled, isGuest: t.guestSpeaker != null || t.speakingCharacter.isLite, asOf: _clockRunning
           ? recapAsOf(
-              messages: _session.messages,
-              cursor: _summaryLastIndex,
-              startDate: _timeService.startDate,
-              currentDay: _timeService.dayCount,
+              messages: _session.messages, cursor: _summaryLastIndex, startDate: _timeService.startDate, currentDay: _timeService.dayCount,
             )
           : null,
     );
 
-    // Cued query for journal cold-resurface AND RAG (not last-3 live lines
-    // alone). Guests skip both. Compose even when the Journal toggle is off
-    // so RAG still searches by feeling / fixation / last words.
     if (!_isLiteTurn(t) && _session.currentSessionId != null) {
       final speakerId = _getCharacterIdFromCard(t.speakingCharacter);
       final cards = speakerId.isEmpty
-          ? const <JournalMemoryData>[]
-          : [
+          ? const <JournalMemoryData>[] : [
               for (final c in await _journalStore.cardsFor(
-                _session.currentSessionId!,
-                speakerId,
+                _session.currentSessionId!, speakerId,
               ))
                 cooledForStoryDay(c, _timeService.dayCount),
             ];
-      // Cover-drop uses THIS-BEAT injected gist only (set after the
-      // journal block builds). The whole cabinet here would eat a
-      // fallen-off fact that shares filler with a cold card.
       t.journalCoverLines = const [];
       t.ragHotJournalLine =
           JournalPhysics.topHotJournalLine(cards, _characterEmotion) ?? '';
       t.ragQuery = composeRagQuery(
-        emotion: _characterEmotion,
-        fixation: _relationshipService.activeFixation,
-        hotJournalLine: t.ragHotJournalLine,
-        lastWords: lastWordsFromMessages(_session.messages),
+        emotion: _characterEmotion, fixation: _relationshipService.activeFixation, hotJournalLine: t.ragHotJournalLine, lastWords: lastWordsFromMessages(_session.messages),
       );
     }
 
-    // The Journal — the upcoming speaker's pinned + hot memory cards, with
-    // their felt emotions (strictly this chat's cards; guests never
-    // journal). Built HERE, before the fixed-content token count below, so
-    // history budgeting accounts for it (async, unlike the sync builders).
-    // Two-tier memory (living-time-features.md §8): positions the journal
-    // expanded verbatim this turn — RAG retrieval below excludes them so
-    // the exact lines never ride the prompt twice.
     if (_storageService.memorySettings.journalEnabled &&
-        !_isLiteTurn(t) &&
-        _session.currentSessionId != null) {
+        !_isLiteTurn(t) && _session.currentSessionId != null) {
       await _birthdaySync.ensure();
       final journal = await _journalInjection.buildJournalBlock(
-        characterId: _getCharacterIdFromCard(t.speakingCharacter),
-        characterName: t.speakingCharacter.name,
-        userName: t.userName,
-        // Cued query (emotion + fixation + top hot card + last words),
-        // not the last-3 live lines. promptText still rides lastWords so
-        // photo captions reach cold-resurface the way they reach RAG.
-        queryText: t.ragQuery,
-        lastWords: lastSpokenLineFromMessages(_session.messages),
-        messageCount: _session.messages.length,
+        characterId: _getCharacterIdFromCard(t.speakingCharacter), characterName: t.speakingCharacter.name, userName: t.userName, queryText: t.ragQuery,
+        lastWords: lastSpokenLineFromMessages(_session.messages), messageCount: _session.messages.length,
       );
       t.journalBlock = journal.text;
       t.expandedJournalPositions = journal.expandedPositions;

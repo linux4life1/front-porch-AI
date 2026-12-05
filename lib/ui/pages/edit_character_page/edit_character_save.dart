@@ -36,10 +36,7 @@ class EditCharacterCardWriter {
   const EditCharacterCardWriter({required this.character, required this.draft});
 
   ({List<String> worldIds, List<String>? loreWorldIds}) get worldFields => groupWorldFieldsToSave(
-    storedWorldIds: draft.initialWorldNames,
-    storedLoreWorldIds: draft.initialLoreWorldNames,
-    chosen: draft.worldChoice,
-    asLoaded: draft.worldsAsLoaded,
+    storedWorldIds: draft.initialWorldNames, storedLoreWorldIds: draft.initialLoreWorldNames, chosen: draft.worldChoice, asLoaded: draft.worldsAsLoaded,
   );
 
   ({List<String> setting, List<String>? lore}) get addedWorlds {
@@ -49,10 +46,8 @@ class EditCharacterCardWriter {
       setting: [
         for (final r in f.worldIds)
           if (!before.contains(r)) r,
-      ],
-      lore: f.loreWorldIds == null
-          ? null
-          : [
+      ], lore: f.loreWorldIds == null
+          ? null : [
               for (final r in f.loreWorldIds!)
                 if (!before.contains(r)) r,
             ],
@@ -80,18 +75,8 @@ class EditCharacterCardWriter {
     character.loreWorldNames = worlds.loreWorldIds;
 
     final hasIdentityContent =
-        d.ambitions.isNotEmpty ||
-        d.traitKit.any((e) => e.text.trim().isNotEmpty) ||
-        d.planLines.isNotEmpty ||
-        d.occupation.trim().isNotEmpty ||
-        d.occupationBrief.trim().isNotEmpty ||
-        d.hours.trim().isNotEmpty ||
-        d.birthday.trim().isNotEmpty ||
-        d.likes.isNotEmpty ||
-        d.dislikes.isNotEmpty ||
-        d.intimateInto.isNotEmpty ||
-        d.intimateNotInto.isNotEmpty ||
-        d.worn.isNotEmpty ||
+        d.ambitions.isNotEmpty || d.traitKit.any((e) => e.text.trim().isNotEmpty) || d.planLines.isNotEmpty || d.occupation.trim().isNotEmpty || d.occupationBrief.trim().isNotEmpty ||
+        d.hours.trim().isNotEmpty || d.birthday.trim().isNotEmpty || d.likes.isNotEmpty || d.dislikes.isNotEmpty || d.intimateInto.isNotEmpty || d.intimateNotInto.isNotEmpty || d.worn.isNotEmpty ||
         d.carrying.isNotEmpty;
 
     final hasGreetingSeeds = compactGreetingSeeds(d.altGreetingSeeds).isNotEmpty;
@@ -105,57 +90,21 @@ class EditCharacterCardWriter {
     final d = draft;
     final base = character.frontPorchExtensions ?? FrontPorchExtensions();
     character.frontPorchExtensions = base.copyWith(
-      realismEnabled: d.realismEnabled,
-      shortTermBond: d.realismShortTermBond,
-      longTermBond: d.realismLongTermBond,
-      trustLevel: d.realismTrustLevel,
-      dayCount: d.realismDayCount,
-      timeOfDay: d.realismTimeOfDay,
-      characterEmotion: d.realismEmotion,
-      emotionIntensity: d.realismEmotionIntensity,
-      nsfwCooldownEnabled: d.realismNsfwCooldown,
-      passageOfTimeEnabled: d.realismPassageOfTime,
-      chaosModeEnabled: d.realismChaosMode,
-      afterglowEnabled: d.realismAfterglow,
-      startsAway: d.realismStartsAway,
-      needsSimEnabled: d.realismNeedsSim == d.needsSimShownForSilent ? null : d.realismNeedsSim,
-      pocketsEnabled: d.realismPocketsEnabled,
-      enjoysLowHygiene: d.realismEnjoysLowHygiene,
-      ambitions: _trimmed(d.ambitions),
-      traitKit: TraitKitEntry.parse([for (final e in d.traitKit) e.toJson()]),
-      boonsBogiesChoice: d.boonsBogiesChoice,
-      planLines: _trimmed(d.planLines),
-      occupation: d.occupation.trim(),
-      occupationBrief: d.occupationBrief.trim(),
-      hours: d.hours.trim(),
-      workDays: d.workDays,
-      birthday: d.birthday.trim(),
-      likes: _trimmed(d.likes),
-      dislikes: _trimmed(d.dislikes),
-      intimateInto: _trimmed(d.intimateInto),
-      intimateNotInto: _trimmed(d.intimateNotInto),
-      sex: normalizeCharacterSex(d.sex),
-      recovery: d.recovery,
-      inventory: Pockets.cardJsonFrom(worn: d.worn, carrying: d.carrying),
-      currentTask: d.realismCurrentTask,
-      greetingSeeds: greetingSeeds,
-      realismVerificationEnabled: d.realismVerificationEnabled,
-      realismVerificationMaxReprocesses: d.realismVerificationMaxReprocesses,
-      realismVerificationStrictness: d.realismVerificationStrictness,
-      realismNeedsDirectorAuthority: d.realismNeedsDirectorAuthority,
-      needsPace: d.needsPace,
-      needsOff: d.needsOff,
-      needsBaselineHunger: d.needsBaselineHunger,
-      needsBaselineBladder: d.needsBaselineBladder,
-      needsBaselineEnergy: d.needsBaselineEnergy,
-      needsBaselineSocial: d.needsBaselineSocial,
-      needsBaselineFun: d.needsBaselineFun,
-      needsBaselineHygiene: d.needsBaselineHygiene,
-      needsBaselineComfort: d.needsBaselineComfort,
+      realismEnabled: d.realismEnabled, shortTermBond: d.realismShortTermBond, longTermBond: d.realismLongTermBond, trustLevel: d.realismTrustLevel, dayCount: d.realismDayCount,
+      timeOfDay: d.realismTimeOfDay, characterEmotion: d.realismEmotion, emotionIntensity: d.realismEmotionIntensity, nsfwCooldownEnabled: d.realismNsfwCooldown,
+      passageOfTimeEnabled: d.realismPassageOfTime, chaosModeEnabled: d.realismChaosMode, afterglowEnabled: d.realismAfterglow, startsAway: d.realismStartsAway,
+      needsSimEnabled: d.realismNeedsSim == d.needsSimShownForSilent ? null : d.realismNeedsSim, pocketsEnabled: d.realismPocketsEnabled, enjoysLowHygiene: d.realismEnjoysLowHygiene,
+      ambitions: _trimmed(d.ambitions), traitKit: TraitKitEntry.parse([for (final e in d.traitKit) e.toJson()]), boonsBogiesChoice: d.boonsBogiesChoice, planLines: _trimmed(d.planLines),
+      occupation: d.occupation.trim(), occupationBrief: d.occupationBrief.trim(), hours: d.hours.trim(), workDays: d.workDays, birthday: d.birthday.trim(), likes: _trimmed(d.likes),
+      dislikes: _trimmed(d.dislikes), intimateInto: _trimmed(d.intimateInto), intimateNotInto: _trimmed(d.intimateNotInto), sex: normalizeCharacterSex(d.sex), recovery: d.recovery,
+      inventory: Pockets.cardJsonFrom(worn: d.worn, carrying: d.carrying), currentTask: d.realismCurrentTask, greetingSeeds: greetingSeeds, realismVerificationEnabled: d.realismVerificationEnabled,
+      realismVerificationMaxReprocesses: d.realismVerificationMaxReprocesses, realismVerificationStrictness: d.realismVerificationStrictness,
+      realismNeedsDirectorAuthority: d.realismNeedsDirectorAuthority, needsPace: d.needsPace, needsOff: d.needsOff, needsBaselineHunger: d.needsBaselineHunger,
+      needsBaselineBladder: d.needsBaselineBladder, needsBaselineEnergy: d.needsBaselineEnergy, needsBaselineSocial: d.needsBaselineSocial, needsBaselineFun: d.needsBaselineFun,
+      needsBaselineHygiene: d.needsBaselineHygiene, needsBaselineComfort: d.needsBaselineComfort,
     );
     character.frontPorchExtensions!
-      ..storyStartDate = d.realismStoryStartDate
-      ..storyStartTime = d.realismStoryStartTime;
+      ..storyStartDate = d.realismStoryStartDate ..storyStartTime = d.realismStoryStartTime;
     character.frontPorchExtensions!.ensureStableId();
   }
 

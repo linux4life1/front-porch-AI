@@ -67,47 +67,23 @@ class GroupMemberEdit {
     final ext = c.frontPorchExtensions;
     final voice = readNarrativeVoice(c);
     return {
-      'id': memberId,
-      'groupId': groupId,
-      'groupName': group?.name ?? '',
-      'name': c.name,
-      'description': c.description,
-      'personality': c.personality,
-      'scenario': c.scenario,
-      'cardType': c.cardTypeLabel,
-      'facilitationRules': c.facilitationRules,
-      'firstMessage': c.firstMessage,
-      'mesExample': c.mesExample,
-      'systemPrompt': c.systemPrompt,
-      'postHistoryInstructions': c.postHistoryInstructions,
-      'alternateGreetings': c.alternateGreetings,
-      'tags': c.tags,
-      'worldNames': c.worldNames,
-      'worlds': ?characterWorldsJson(c, _worlds),
-      'lorebook': normalizeLorebookJson(c.lorebook == null ? null : jsonEncode(c.lorebook!.toJson())),
-      'ttsVoice': c.ttsVoice,
-      'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
-      'narrativePerspective': voice.perspective,
-      'narrativeTense': voice.tense,
-      'sex': voice.sex,
-      if (definition != null) ...{
+      'id': memberId, 'groupId': groupId, 'groupName': group?.name ?? '', 'name': c.name, 'description': c.description, 'personality': c.personality, 'scenario': c.scenario,
+      'cardType': c.cardTypeLabel, 'facilitationRules': c.facilitationRules, 'firstMessage': c.firstMessage, 'mesExample': c.mesExample, 'systemPrompt': c.systemPrompt,
+      'postHistoryInstructions': c.postHistoryInstructions, 'alternateGreetings': c.alternateGreetings, 'tags': c.tags, 'worldNames': c.worldNames, 'worlds': ?characterWorldsJson(c, _worlds),
+      'lorebook': normalizeLorebookJson(c.lorebook == null ? null : jsonEncode(c.lorebook!.toJson())), 'ttsVoice': c.ttsVoice,
+      'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null, 'narrativePerspective': voice.perspective, 'narrativeTense': voice.tense,
+      'sex': voice.sex, if (definition != null) ...{
         'scene': {
-          'timeOfDay': groupSceneOf(definition).timeOfDay,
-          'dayCount': groupSceneOf(definition).dayCount,
-          'storyStartDate': groupSceneOf(definition).storyStartDate,
+          'timeOfDay': groupSceneOf(definition).timeOfDay, 'dayCount': groupSceneOf(definition).dayCount, 'storyStartDate': groupSceneOf(definition).storyStartDate,
           'storyStartTime': groupSceneOf(definition).storyStartTime,
-        },
-        'others': [
+        }, 'others': [
           for (final m in await _db.getGroupMembers(groupId))
             if (m.id != memberId) {'id': m.id, 'name': m.name},
-        ],
-        'groupValues': () {
+        ], 'groupValues': () {
           final v = groupMemberValuesOf(definition, memberId);
           return {'systemPrompt': v.systemPrompt, 'note': v.note, 'strength': v.strength, 'noteEnabled': v.noteEnabled, 'feelings': v.feelings};
         }(),
-      },
-      'lite': c.isLite,
-      'realismAllowed': _storage.realismSettings.realismAllowed,
+      }, 'lite': c.isLite, 'realismAllowed': _storage.realismSettings.realismAllowed,
     };
   }
 
@@ -141,10 +117,8 @@ class GroupMemberEdit {
       }
     }
     final next = GroupMemberValues(
-      systemPrompt: json['systemPrompt'] is String ? json['systemPrompt'] as String : now.systemPrompt,
-      note: json['note'] is String ? json['note'] as String : now.note,
-      strength: json['strength'] is num ? (json['strength'] as num).toInt().clamp(1, 10) : now.strength,
-      noteEnabled: json['noteEnabled'] is bool ? json['noteEnabled'] as bool : now.noteEnabled,
+      systemPrompt: json['systemPrompt'] is String ? json['systemPrompt'] as String : now.systemPrompt, note: json['note'] is String ? json['note'] as String : now.note,
+      strength: json['strength'] is num ? (json['strength'] as num).toInt().clamp(1, 10) : now.strength, noteEnabled: json['noteEnabled'] is bool ? json['noteEnabled'] as bool : now.noteEnabled,
       feelings: feelings,
     );
     if (next == now) return;

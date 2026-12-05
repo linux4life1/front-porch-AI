@@ -9,67 +9,45 @@ import 'package:front_porch_ai/utils/output_sanitizer_regex.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
 const scenarioRole =
-    'Facilitate the scenario as an offstage narrator. The card title names '
-    'the experience, not a person. Narrate observable events involving the '
-    'environment and incidental NPCs. When the player chooses a setting, '
-    'describe that setting with the player offstage. When the player acts, '
-    'start with the response from the world. The player writes all of their '
-    'own actions, dialogue, thoughts, and feelings. Their location, '
-    'appearance, and belongings stay unknown unless they specify them. '
-    'Use third-person narration by default and address the player directly '
-    'in NPC dialogue or an open question. Use readable prose or the card’s '
-    'requested format. Ask for a premise when the opening needs one.';
+    'Facilitate the scenario as an offstage narrator. The card title names ' 'the experience, not a person. Narrate observable events involving the '
+    'environment and incidental NPCs. When the player chooses a setting, ' 'describe that setting with the player offstage. When the player acts, '
+    'start with the response from the world. The player writes all of their ' 'own actions, dialogue, thoughts, and feelings. Their location, '
+    'appearance, and belongings stay unknown unless they specify them. ' 'Use third-person narration by default and address the player directly '
+    'in NPC dialogue or an open question. Use readable prose or the card’s ' 'requested format. Ask for a premise when the opening needs one.';
 
 const scenarioLookupUnavailable =
     'Lookups are unavailable for Scenario replies.';
 
 const scenarioGroupRole =
-    ' Other named chat participants have their own turns. Leave their words '
-    'and decisions to them, too.';
+    ' Other named chat participants have their own turns. Leave their words ' 'and decisions to them, too.';
 
 const scenarioReplyCue =
-    '\n[Write the next beat from the world’s point of view. Make an object, '
-    'place, or NPC from this scene the subject of the first sentence. Show '
-    'what changes in the setting. Show the consequences of the last player '
-    'turn without retelling it. When the player only chooses a setting, show '
-    'that place before the player enters. Leave the player’s location, '
-    'possessions, and knowledge unspecified unless the player established '
+    '\n[Write the next beat from the world’s point of view. Make an object, ' 'place, or NPC from this scene the subject of the first sentence. Show '
+    'what changes in the setting. Show the consequences of the last player ' 'turn without retelling it. When the player only chooses a setting, show '
+    'that place before the player enters. Leave the player’s location, ' 'possessions, and knowledge unspecified unless the player established '
     'them. Leave their next action open. Write only the scene.]';
 
 const _continueScene =
-    'Extend the preceding narrator reply with only new scene prose. Keep its '
-    'style. Resume an unfinished sentence at the next word. Continue a world '
-    'event or make a nearby object, '
-    'sound, or incidental NPC the subject of the next sentence. Only the '
-    'world and NPCs act in this continuation. If an NPC asked a question, '
+    'Extend the preceding narrator reply with only new scene prose. Keep its ' 'style. Resume an unfinished sentence at the next word. Continue a world ' 'event or make a nearby object, '
+    'sound, or incidental NPC the subject of the next sentence. Only the ' 'world and NPCs act in this continuation. If an NPC asked a question, '
     'describe what else happens while they wait for the player to reply.';
 
 const _finishSentence =
-    'Extend the preceding narrator reply with only new scene prose. Keep its '
-    'style. Finish an unfinished sentence with what its subject does, then end '
-    'the sentence. Keep the focus on an object, event, or NPC already in the '
-    'scene. Leave the player’s attention, reactions, and choices to the '
-    'player. If an NPC asked a question, describe what happens while they '
-    'wait for an answer.';
+    'Extend the preceding narrator reply with only new scene prose. Keep its ' 'style. Finish an unfinished sentence with what its subject does, then end '
+    'the sentence. Keep the focus on an object, event, or NPC already in the ' 'scene. Leave the player’s attention, reactions, and choices to the '
+    'player. If an NPC asked a question, describe what happens while they ' 'wait for an answer.';
 
 const _finishAfterArticle =
-    'Finish the narrator’s last sentence with only the missing words. '
-    'It ends with an article. Start with a noun or adjective for the '
-    'existing object named by that article, then finish the sentence. '
-    'Keep the player offstage.';
+    'Finish the narrator’s last sentence with only the missing words. ' 'It ends with an article. Start with a noun or adjective for the '
+    'existing object named by that article, then finish the sentence. ' 'Keep the player offstage.';
 
 const _finishSubjectAfterArticle =
-    'Finish the narrator’s last sentence with only the missing words. '
-    'The last article begins its subject. Name an object or NPC already '
-    'in the scene, then say what it does to finish the sentence. '
-    'Keep the player offstage.';
+    'Finish the narrator’s last sentence with only the missing words. ' 'The last article begins its subject. Name an object or NPC already '
+    'in the scene, then say what it does to finish the sentence. ' 'Keep the player offstage.';
 
 String _finishEnvironmentalEffect(String clause, String subject) =>
-    'Finish the narrator’s last sentence. The final pronoun refers to '
-    'the $subject. Keep every participant offstage.\n\n'
-    'Unfinished sentence: $clause\n\n'
-    'Start with a verb, then name what the $subject affects in the '
-    'setting. Write the missing phrase and end it with a period.';
+    'Finish the narrator’s last sentence. The final pronoun refers to ' 'the $subject. Keep every participant offstage.\n\n' 'Unfinished sentence: $clause\n\n'
+    'Start with a verb, then name what the $subject affects in the ' 'setting. Write the missing phrase and end it with a period.';
 
 String scenarioContinueRequest(String seed) {
   final clause = lastUnfinishedScenarioClause(seed);
@@ -78,8 +56,7 @@ String scenarioContinueRequest(String seed) {
   if (subject != null) return _finishEnvironmentalEffect(clause, subject);
   if (scenarioClauseStartsSubject(clause)) return _finishSubjectAfterArticle;
   return scenarioClauseEndsWithArticle(clause)
-      ? _finishAfterArticle
-      : _finishSentence;
+      ? _finishAfterArticle : _finishSentence;
 }
 
 String scenarioContinueRetryRequest(String seed) {
@@ -95,19 +72,15 @@ String scenarioContinueRetryRequest(String seed) {
   }
   if (scenarioClauseEndsWithArticle(clause)) {
     return 'Complete this unfinished phrase: “$clause” '
-        'The article is already written. Start with the missing noun or '
-        'adjective and write only the new words needed to finish the '
-        'sentence. Describe the world and keep the player offstage.';
+        'The article is already written. Start with the missing noun or ' 'adjective and write only the new words needed to finish the ' 'sentence. Describe the world and keep the player offstage.';
   }
   return 'Finish only the unfinished narrator sentence. Complete the '
-      'action of its existing subject with a change in the setting. Leave '
-      'the player offstage. Begin at the next word, without an ellipsis '
+      'action of its existing subject with a change in the setting. Leave ' 'the player offstage. Begin at the next word, without an ellipsis '
       'or a new subject. Output only the words needed to finish it.';
 }
 
 List<Map<String, Object>>? scenarioContinueMessages(
-  String prompt,
-  String? seed, {
+  String prompt, String? seed, {
   String? instruction,
 }) {
   if (seed == null) return null;
@@ -117,20 +90,13 @@ List<Map<String, Object>>? scenarioContinueMessages(
       {'role': 'user', 'content': '$prompt\n$request'},
     ];
   }
-  // This is the narrator's existing turn. Keeping it in the assistant role
-  // lets the last user-role message be the Continue request, rather than
-  // inviting the model to reply again to the player's last action.
   return [
-    {'role': 'user', 'content': prompt},
-    {'role': 'assistant', 'content': seed},
-    {'role': 'user', 'content': request},
+    {'role': 'user', 'content': prompt}, {'role': 'assistant', 'content': seed}, {'role': 'user', 'content': request},
   ];
 }
 
-/// Completions-only endpoints cannot carry the assistant role separately.
 String scenarioContinueTextPrompt(
-  String prompt,
-  String? seed, {
+  String prompt, String? seed, {
   String? instruction,
 }) {
   if (seed == null) return prompt;
@@ -139,27 +105,15 @@ String scenarioContinueTextPrompt(
 }
 
 final _cardMacro = RegExp(
-  r'\{\{\s*([^{}]+?)\s*\}\}|\{(user|char|character)\}',
-  caseSensitive: false,
+  r'\{\{\s*([^{}]+?)\s*\}\}|\{(user|char|character)\}', caseSensitive: false,
 );
 
-/// These names and authored fields are data. Expansion neither recurses nor
-/// receives the macro callbacks that read/write stored character state.
 String resolveScenarioText(
-  String text,
-  ScenarioCardSnapshot scenario, {
-  required String cardName,
-  required String playerName,
-  required String setting,
+  String text, ScenarioCardSnapshot scenario, {
+  required String cardName, required String playerName, required String setting,
 }) => text.replaceAllMapped(
-  _cardMacro,
-  (match) => switch ((match[1] ?? match[2])?.toLowerCase()) {
-    'user' => playerName,
-    'char' || 'character' => cardName,
-    'description' => scenario.description,
-    'personality' => scenario.personality,
-    'scenario' => setting,
-    _ => '',
+  _cardMacro, (match) => switch ((match[1] ?? match[2])?.toLowerCase()) {
+    'user' => playerName, 'char' || 'character' => cardName, 'description' => scenario.description, 'personality' => scenario.personality, 'scenario' => setting, _ => '',
   },
 );
 
@@ -167,13 +121,7 @@ List<String> scenarioStops(List<String> configured) => [
   for (final stop in configured.toSet())
     if (stop.isNotEmpty &&
         !const {
-          '\nUser:',
-          '\n###',
-          '\nScenario:',
-          '\nSystem:',
-          '\n(Note:',
-          '\n[Note:',
-          '\n{Note:',
+          '\nUser:', '\n###', '\nScenario:', '\nSystem:', '\n(Note:', '\n[Note:', '\n{Note:',
         }.contains(stop))
       stop,
 ];
@@ -185,12 +133,9 @@ String scenarioContinuationProse(String text) => stripEvalThinkBlocks(
 );
 
 final _scenarioThought = RegExp(
-  r'<think>[\s\S]*?</think>',
-  caseSensitive: false,
+  r'<think>[\s\S]*?</think>', caseSensitive: false,
 );
 
-/// The author's rules can rewrite the prose, including literal markup.
-/// Keep canonical reasoning spans outside the editable input to the rules.
 String sanitizeScenarioReply(String text, List<OutputSanitizerRule> rules) {
   final tagged = closeOpenThink(text);
   final body = stripThinkTags(tagged);
@@ -205,47 +150,35 @@ String sanitizeScenarioReply(String text, List<OutputSanitizerRule> rules) {
 enum ScenarioContinueRejection { playerTurn, sentenceRestart }
 
 typedef ScreenedScenario = ({
-  String text,
-  ScenarioContinueRejection? rejection,
+  String text, ScenarioContinueRejection? rejection,
 });
 
 const scenarioReplyRetryRequest =
-    'Write one new sentence about an existing object in the setting. '
-    'Start with that object and show how it changes on its own. '
-    'Keep every participant offstage. Output only that sentence.';
+    'Write one new sentence about an existing object in the setting. ' 'Start with that object and show how it changes on its own. ' 'Keep every participant offstage. Output only that sentence.';
 
 ScreenedScenario screenScenarioReply(
   String draft, {
-  required String playerName,
-  List<OutputSanitizerRule>? rules,
+  required String playerName, List<OutputSanitizerRule>? rules,
 }) {
   final proposed = rules == null
-      ? closeOpenThink(draft)
-      : sanitizeScenarioReply(draft, rules);
+      ? closeOpenThink(draft) : sanitizeScenarioReply(draft, rules);
   final visible = stripThinkTags(proposed);
   final accepted = preserveScenarioContinueAgency(
-    '',
-    visible,
-    playerName: playerName,
+    '', visible, playerName: playerName,
   );
   if (accepted.trimRight() == visible.trimRight()) {
     return (text: proposed, rejection: null);
   }
   final text = accepted.trim().isEmpty
-      ? ''
-      : [
-          ..._scenarioThought.allMatches(proposed).map((m) => m[0]!),
-          accepted,
+      ? '' : [
+          ..._scenarioThought.allMatches(proposed).map((m) => m[0]!), accepted,
         ].join('\n');
   return (text: text, rejection: ScenarioContinueRejection.playerTurn);
 }
 
-/// Screen the same sanitized draft for the retry decision and publication.
 ScreenedScenario screenScenarioContinuation(
-  String savedPrefix,
-  String draft, {
-  required String playerName,
-  List<OutputSanitizerRule>? rules,
+  String savedPrefix, String draft, {
+  required String playerName, List<OutputSanitizerRule>? rules,
 }) {
   final prefix = stripThinkTags(savedPrefix);
   final prose = scenarioContinuationProse(draft);
@@ -254,8 +187,7 @@ ScreenedScenario screenScenarioContinuation(
     return (text: '', rejection: ScenarioContinueRejection.sentenceRestart);
   }
   final proposed = stripContinuationMark(
-    prefix,
-    rules == null ? fragment : sanitizeScenarioReply(fragment, rules),
+    prefix, rules == null ? fragment : sanitizeScenarioReply(fragment, rules),
   );
   final needsPeriod = scenarioNeedsSentenceBreak(prefix, proposed);
   final narrationPrefix = needsPeriod ? '${prefix.trimRight()}.' : prefix;
@@ -263,20 +195,14 @@ ScreenedScenario screenScenarioContinuation(
     return (text: '', rejection: ScenarioContinueRejection.sentenceRestart);
   }
   final text = preserveScenarioContinueAgency(
-    narrationPrefix,
-    proposed,
-    playerName: playerName,
+    narrationPrefix, proposed, playerName: playerName,
   );
   return (
-    text: needsPeriod && text.trim().isNotEmpty ? '. ${text.trimLeft()}' : text,
-    rejection: text.trimRight() != proposed.trimRight()
-        ? ScenarioContinueRejection.playerTurn
-        : null,
+    text: needsPeriod && text.trim().isNotEmpty ? '. ${text.trimLeft()}' : text, rejection: text.trimRight() != proposed.trimRight()
+        ? ScenarioContinueRejection.playerTurn : null,
   );
 }
 
-/// Hold just a plausible stop prefix across chunks so the client, renderer,
-/// and voice stream all see the same accepted text.
 class ScenarioReplyStream {
   ScenarioReplyStream(this.stops);
 
@@ -286,8 +212,6 @@ class ScenarioReplyStream {
   String _speechTail = '';
   bool _speakingThought = false;
 
-  /// [text] is a new accepted fragment. Keep split thought markers out of
-  /// the sentence buffer so its boundaries can't expose reasoning to speech.
   String speechText(String text, {bool done = false}) {
     final pending = _speechTail + text;
     _speechTail = '';

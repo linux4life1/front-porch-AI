@@ -12,23 +12,17 @@ Map<String, dynamic>? scenarioOpeningMetadata(ScenarioCardSnapshot? snapshot) =>
 
 extension ScenarioCardFields on CharacterCard {
   String get cardTypeLabel => isScenarioCard
-      ? 'scenario'
-      : hasUnsupportedCardMode
-      ? 'unsupported'
-      : 'character';
+      ? 'scenario' : hasUnsupportedCardMode ? 'unsupported' : 'character';
 
   bool get isScenarioCard {
     final mode = rawExtensions?[scenarioCardExtension];
     return mode is Map &&
-        mode['version'] == 1 &&
-        mode['kind'] == 'scenario' &&
-        (!mode.containsKey('facilitation_rules') ||
+        mode['version'] == 1 && mode['kind'] == 'scenario' && (!mode.containsKey('facilitation_rules') ||
             mode['facilitation_rules'] is String);
   }
 
   bool get hasUnsupportedCardMode =>
-      rawExtensions?.containsKey(scenarioCardExtension) == true &&
-      !isScenarioCard;
+      rawExtensions?.containsKey(scenarioCardExtension) == true && !isScenarioCard;
 
   String get facilitationRules {
     if (!isScenarioCard) return '';
@@ -36,21 +30,15 @@ extension ScenarioCardFields on CharacterCard {
     return mode['facilitation_rules'] as String? ?? '';
   }
 
-  /// Replace only our recognized selection. Ordinary edits must preserve even
-  /// opaque values written by another client or a later card version.
   void setScenarioCard(bool enabled, String rules) {
     if (hasUnsupportedCardMode || (!enabled && !isScenarioCard)) return;
     final extensions = Map<String, dynamic>.of(rawExtensions ?? {});
     if (enabled) {
       final previous = isScenarioCard
-          ? Map<String, dynamic>.from(extensions[scenarioCardExtension] as Map)
-          : const <String, dynamic>{};
+          ? Map<String, dynamic>.from(extensions[scenarioCardExtension] as Map) : const <String, dynamic>{};
       final trimmedRules = rules.trim();
       extensions[scenarioCardExtension] = {
-        ...previous,
-        'version': 1,
-        'kind': 'scenario',
-        if (trimmedRules.isNotEmpty) 'facilitation_rules': trimmedRules,
+        ...previous, 'version': 1, 'kind': 'scenario', if (trimmedRules.isNotEmpty) 'facilitation_rules': trimmedRules,
       };
       if (trimmedRules.isEmpty) {
         (extensions[scenarioCardExtension] as Map).remove('facilitation_rules');
@@ -58,7 +46,6 @@ extension ScenarioCardFields on CharacterCard {
     } else if (isScenarioCard) {
       extensions.remove(scenarioCardExtension);
     }
-    // Group row saves distinguish an empty map (clear) from null (omit).
     rawExtensions = extensions;
   }
 }
@@ -66,8 +53,6 @@ extension ScenarioCardFields on CharacterCard {
 String limitScenarioRules(String rules) =>
     String.fromCharCodes(rules.trim().runes.take(scenarioRulesLimit));
 
-/// The facilitator's premise and examples stay with a conversation when its
-/// library card or group template is edited.
 class ScenarioCardSnapshot {
   final String setting;
   final String rules;
@@ -76,49 +61,28 @@ class ScenarioCardSnapshot {
   final String examples;
 
   const ScenarioCardSnapshot({
-    required this.setting,
-    required this.rules,
-    required this.description,
-    required this.personality,
-    required this.examples,
+    required this.setting, required this.rules, required this.description, required this.personality, required this.examples,
   });
 
   static ScenarioCardSnapshot? fromCard(CharacterCard? card) =>
-      card == null || !card.isScenarioCard
-      ? null
-      : ScenarioCardSnapshot(
-          setting: card.scenario,
-          rules: limitScenarioRules(card.facilitationRules),
-          description: card.description,
-          personality: card.personality,
-          examples: card.mesExample,
+      card == null || !card.isScenarioCard ? null : ScenarioCardSnapshot(
+          setting: card.scenario, rules: limitScenarioRules(card.facilitationRules), description: card.description, personality: card.personality, examples: card.mesExample,
         );
 
   static ScenarioCardSnapshot? fromJson(Object? json) {
     if (json is! Map || json['version'] != 1) return null;
     String string(String key) => json[key] is String ? json[key] as String : '';
     return ScenarioCardSnapshot(
-      setting: string('setting'),
-      rules: limitScenarioRules(string('rules')),
-      description: string('description'),
-      personality: string('personality'),
-      examples: string('examples'),
+      setting: string('setting'), rules: limitScenarioRules(string('rules')), description: string('description'), personality: string('personality'), examples: string('examples'),
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'version': 1,
-    'setting': setting,
-    'rules': rules,
-    'description': description,
-    'personality': personality,
-    'examples': examples,
+    'version': 1, 'setting': setting, 'rules': rules, 'description': description, 'personality': personality, 'examples': examples,
   };
 
   String get guidance => [
-    if (description.trim().isNotEmpty) description.trim(),
-    if (personality.trim().isNotEmpty) personality.trim(),
-    if (rules.isNotEmpty) 'Facilitation rules: $rules',
+    if (description.trim().isNotEmpty) description.trim(), if (personality.trim().isNotEmpty) personality.trim(), if (rules.isNotEmpty) 'Facilitation rules: $rules',
   ].join('\n');
 }
 

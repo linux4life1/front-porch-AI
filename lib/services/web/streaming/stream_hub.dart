@@ -24,8 +24,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 class StreamHub {
   StreamHub(
-    Stream<String> tokenStream,
-    this._isGenerating, {
+    Stream<String> tokenStream, this._isGenerating, {
     bool Function()? isScenarioProse,
   }) : _isScenarioProse = isScenarioProse {
     _tokenSub = tokenStream.listen(_onToken);
@@ -54,10 +53,7 @@ class StreamHub {
     final processing = _activeProcessing;
     if (processing != null) _send(channel, processing);
     channel.stream.listen(
-      (msg) => _onClientMessage(channel, msg),
-      onDone: () => _clients.remove(channel),
-      onError: (_) => _clients.remove(channel),
-      cancelOnError: true,
+      (msg) => _onClientMessage(channel, msg), onDone: () => _clients.remove(channel), onError: (_) => _clients.remove(channel), cancelOnError: true,
     );
     debugPrint('[StreamHub] client connected (${_clients.length} total)');
   }
@@ -127,9 +123,7 @@ class StreamHub {
     final data = _pendingTokens.toString();
     _pendingTokens.clear();
     broadcast({
-      'event': 'token',
-      'data': data,
-      if (_pendingScenarioProse) 'scenarioProse': true,
+      'event': 'token', 'data': data, if (_pendingScenarioProse) 'scenarioProse': true,
     });
   }
 
@@ -141,7 +135,6 @@ class StreamHub {
         _send(channel, {'event': 'pong'});
       }
     } catch (_) {
-      /* no-op */
     }
   }
 
@@ -149,7 +142,6 @@ class StreamHub {
     try {
       channel.sink.add(jsonEncode(event));
     } catch (_) {
-      /* no-op */
     }
   }
 
@@ -162,7 +154,6 @@ class StreamHub {
       try {
         await c.sink.close();
       } catch (_) {
-        /* no-op */
       }
     }
     _clients.clear();

@@ -39,8 +39,7 @@ class GroupTurnManager extends ChangeNotifier {
 
     if (_queuedSpeakerId != null) {
       final q = _characters
-          .where((c) => _getId(c) == _queuedSpeakerId)
-          .firstOrNull;
+          .where((c) => _getId(c) == _queuedSpeakerId) .firstOrNull;
       if (q != null) return q;
     }
 

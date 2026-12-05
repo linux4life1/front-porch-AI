@@ -25,18 +25,11 @@ import 'package:front_porch_ai/services/storage/settings/generation_settings.dar
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Per-chat prompt source resolution (prompt-picker SOW Phase 1): the base
-/// system prompt for a group and a 1:1, whether the global additions
-/// append, and the picker a new 1:1 with a card prompt asks. Every prompt
-/// path (the reply, impersonation, the Context Viewer estimate) reads
-/// these members, so the estimate always matches the sent prompt.
 class PromptSource {
   PromptSource(this._d);
 
   final PromptDeps _d;
 
-  /// The new 1:1 awaiting the picker, tied to the per-chat settings it
-  /// was armed for.
   ({String key, ChatGenerationSettings chat})? _promptPickerPending;
 
   ChatSessionState get _session => _d.session;
@@ -45,21 +38,13 @@ class PromptSource {
   GroupChat? get _activeGroup => _session.activeGroup;
   ChatGenerationSettings get _sessionGenSettings => _sessions.genSettings;
 
-  /// Per-chat prompt source (prompt-picker SOW Phase 1). 1:1 only — groups
-  /// keep the group-prompt hierarchy. `'user'` selects the global fallback
-  /// as the base; null/`'card'` keeps the card-first hierarchy byte-for-byte.
   String? get _promptSourceOverride =>
       _activeGroup == null ? _sessionGenSettings.systemPromptSource : null;
 
-  /// Whether #546's global additions append this turn. Only a 1:1 chat that
-  /// switched amendments off suppresses them; null/true append as today.
   bool get amendmentsAllowed =>
       !(_activeGroup == null &&
           _sessionGenSettings.promptAmendmentsEnabled == false);
 
-  /// The group base chain: the group's own prompt, else Settings' Group
-  /// system prompt, else the built-in one for the mode. Shared by the
-  /// generation, impersonation, and budget-estimate paths.
   String get groupBasePrompt => resolveGroupBase();
 
   String resolveGroupBase({bool scenario = false}) {
@@ -70,9 +55,6 @@ class PromptSource {
     return scenario ? '' : defaultGroupSystemPrompt;
   }
 
-  /// The 1:1 base chain with the per-chat source applied. Shared by the
-  /// generation, impersonation, and budget-estimate paths so the live
-  /// estimate always matches the sent prompt.
   String resolveOneToOneBase(CharacterCard card, {bool scenario = false}) {
     if (_promptSourceOverride != 'user' && card.systemPrompt.isNotEmpty) {
       return card.systemPrompt;
@@ -82,15 +64,9 @@ class PromptSource {
       return '';
     }
     return fallback.isNotEmpty
-        ? fallback
-        : (scenario ? '' : defaultApiSystemPrompt);
+        ? fallback : (scenario ? '' : defaultApiSystemPrompt);
   }
 
-  /// The character key whose new 1:1 chat is waiting on the picker, or
-  /// null when nothing is pending. The arm is tied to the chat it was made
-  /// for: every load, fork, import and new-chat reset replaces
-  /// [_sessionGenSettings], so a picker armed for one chat and left
-  /// unanswered never surfaces on the next one.
   String? get promptPickerPendingFor {
     final pending = _promptPickerPending;
     final key = _activeOneToOneKey;
@@ -106,9 +82,6 @@ class PromptSource {
     return card == null ? null : stableGroupIdFrom(card.imagePath, card.name);
   }
 
-  /// Prompt-picker SOW trigger: a new 1:1 chat whose card ships its own
-  /// system prompt asks the user which base wins — unless a choice was
-  /// remembered for this character, which is applied instead.
   void armPickerIfDue() {
     _promptPickerPending = null;
     final card = _session.activeCharacter;
@@ -125,24 +98,14 @@ class PromptSource {
     _promptPickerPending = (key: key, chat: _sessionGenSettings);
   }
 
-  /// Maps a picker preset onto the per-chat pair. 'card+amend' and 'card'
-  /// keep the card chain byte-identical to the inherited default.
   void _applyPromptPreset(String preset) {
     _sessionGenSettings.systemPromptSource = preset == 'user' ? 'user' : 'card';
     _sessionGenSettings.promptAmendmentsEnabled = preset != 'card';
   }
 
-  /// The picker's answer: write the per-chat pair, persist the remembered
-  /// choice ("Remember my choice"), or forget it so the next new chat asks
-  /// again ("Ask me every chat"). A null [preset] (dismissed dialog) keeps
-  /// this chat on today's inherited behavior.
   Future<void> applyPromptSourceChoice({
-    String? preset,
-    bool remember = false,
-    bool askEveryChat = false,
+    String? preset, bool remember = false, bool askEveryChat = false,
   }) async {
-    // Always the open 1:1 card's key, never a leftover arm: an answer can
-    // only describe the chat on screen. Groups have no per-chat source.
     final key = _activeOneToOneKey;
     _promptPickerPending = null;
     if (preset != null && key != null) {
@@ -151,8 +114,7 @@ class PromptSource {
         await _storageService.generationSettings.clearPromptPickerChoice(key);
       } else if (remember) {
         await _storageService.generationSettings.setPromptPickerChoice(
-          key,
-          preset,
+          key, preset,
         );
       }
       if (_session.currentSessionId != null) await _sessions.save();
@@ -160,10 +122,6 @@ class PromptSource {
     _d.notify();
   }
 
-  /// Chat Settings' System prompt row from outside the picker (the web
-  /// app's per-chat drawer; desktop writes [sessionGenSettings] directly).
-  /// 1:1 only, like the source itself. Editing the row answers any picker
-  /// still waiting on this chat.
   Future<bool> setPromptSource({String? source, bool? amendments}) async {
     if (_activeOneToOneKey == null) return false;
     _promptPickerPending = null;
@@ -174,22 +132,14 @@ class PromptSource {
     return true;
   }
 
-  /// The per-chat prompt source as the web app shows it: the row's state,
-  /// plus the picker's prompts while a new chat is waiting on it. Null in
-  /// groups and with no chat open.
   Map<String, Object?>? get promptSourceJson {
     final card = _activeGroup == null ? _session.activeCharacter : null;
     if (card == null) return null;
     final g = _storageService.generationSettings;
     return {
-      'source': _sessionGenSettings.systemPromptSource,
-      'amendments': _sessionGenSettings.promptAmendmentsEnabled,
-      if (promptPickerPendingFor != null)
+      'source': _sessionGenSettings.systemPromptSource, 'amendments': _sessionGenSettings.promptAmendmentsEnabled, if (promptPickerPendingFor != null)
         'picker': {
-          'characterName': card.name,
-          'cardPrompt': card.systemPrompt,
-          'userPrompt': g.systemPrompt,
-          'amendment': g.additionalSystemPrompt,
+          'characterName': card.name, 'cardPrompt': card.systemPrompt, 'userPrompt': g.systemPrompt, 'amendment': g.additionalSystemPrompt,
         },
     };
   }

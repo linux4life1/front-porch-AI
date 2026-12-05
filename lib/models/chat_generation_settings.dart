@@ -53,55 +53,15 @@ class ChatGenerationSettings {
   Map<String, ScenarioCardSnapshot> groupScenarios;
 
   ChatGenerationSettings({
-    this.temperature,
-    this.minP,
-    this.topP,
-    this.topK,
-    this.dryMultiplier,
-    this.repeatPenalty,
-    this.repeatPenaltyTokens,
-    this.xtcThreshold,
-    this.xtcProbability,
-    this.dynamicTempEnabled,
-    this.dynamicTempRange,
-    this.maxLength,
-    this.minLength,
-    this.contextSize,
-    this.stopSequences,
-    this.bannedPhrases,
-    this.reasoningEnabled,
-    this.reasoningEffort,
-    this.outputSanitizerEnabled,
-    this.outputSanitizerRules,
-    this.systemPromptSource,
-    this.promptAmendmentsEnabled,
-    this.genPresetName,
-    this.soloScenario,
-    Map<String, ScenarioCardSnapshot>? groupScenarios,
+    this.temperature, this.minP, this.topP, this.topK, this.dryMultiplier, this.repeatPenalty, this.repeatPenaltyTokens, this.xtcThreshold, this.xtcProbability, this.dynamicTempEnabled,
+    this.dynamicTempRange, this.maxLength, this.minLength, this.contextSize, this.stopSequences, this.bannedPhrases, this.reasoningEnabled, this.reasoningEffort, this.outputSanitizerEnabled,
+    this.outputSanitizerRules, this.systemPromptSource, this.promptAmendmentsEnabled, this.genPresetName, this.soloScenario, Map<String, ScenarioCardSnapshot>? groupScenarios,
   }) : groupScenarios = groupScenarios ?? {};
 
   bool get hasOverrides =>
-      temperature != null ||
-      minP != null ||
-      topP != null ||
-      topK != null ||
-      dryMultiplier != null ||
-      repeatPenalty != null ||
-      repeatPenaltyTokens != null ||
-      xtcThreshold != null ||
-      xtcProbability != null ||
-      dynamicTempEnabled != null ||
-      dynamicTempRange != null ||
-      maxLength != null ||
-      minLength != null ||
-      contextSize != null ||
-      stopSequences != null ||
-      bannedPhrases != null ||
-      reasoningEnabled != null ||
-      reasoningEffort != null ||
-      outputSanitizerEnabled != null ||
-      outputSanitizerRules != null ||
-      systemPromptSource != null ||
+      temperature != null || minP != null || topP != null || topK != null || dryMultiplier != null || repeatPenalty != null || repeatPenaltyTokens != null || xtcThreshold != null ||
+      xtcProbability != null || dynamicTempEnabled != null || dynamicTempRange != null || maxLength != null || minLength != null || contextSize != null || stopSequences != null ||
+      bannedPhrases != null || reasoningEnabled != null || reasoningEffort != null || outputSanitizerEnabled != null || outputSanitizerRules != null || systemPromptSource != null ||
       promptAmendmentsEnabled != null;
 
   double resolveTemperature(StorageService s) => temperature ?? s.generationSettings.temperature;
@@ -180,37 +140,17 @@ class ChatGenerationSettings {
 
   factory ChatGenerationSettings.fromJson(Map<String, dynamic> json) {
     return ChatGenerationSettings(
-      soloScenario: ScenarioCardSnapshot.fromJson(json['scenario_card']),
-      groupScenarios: readGroupScenarios(json['group_scenario_cards']),
-      temperature: (json['temperature'] as num?)?.toDouble(),
-      minP: (json['min_p'] as num?)?.toDouble(),
-      topP: (json['top_p'] as num?)?.toDouble(),
-      topK: (json['top_k'] as num?)?.toInt(),
-      dryMultiplier: (json['dry_multiplier'] as num?)?.toDouble(),
-      repeatPenalty: (json['repeat_penalty'] as num?)?.toDouble(),
-      repeatPenaltyTokens: (json['rep_pen_tokens'] as num?)?.toInt(),
-      xtcThreshold: (json['xtc_threshold'] as num?)?.toDouble(),
-      xtcProbability: (json['xtc_probability'] as num?)?.toDouble(),
-      dynamicTempEnabled: json['dynatemp_enabled'] as bool?,
-      dynamicTempRange: (json['dynatemp_range'] as num?)?.toDouble(),
-      maxLength: (json['max_length'] as num?)?.toInt(),
-      minLength: (json['min_length'] as num?)?.toInt(),
-      contextSize: (json['context_size'] as num?)?.toInt(),
-      stopSequences: (json['stop_sequences'] as List?)?.cast<String>(),
-      bannedPhrases: (json['banned_phrases'] as List?)?.cast<String>(),
-      reasoningEnabled: json['reasoning_enabled'] as bool?,
-      reasoningEffort: json['reasoning_effort'] as String?,
-      outputSanitizerEnabled: json['output_sanitizer_enabled'] as bool?,
-      outputSanitizerRules: switch (json['output_sanitizer_rules'] as List?) {
-        null => null,
-        final list => OutputSanitizerRule.listFromJson(list),
-      },
-      systemPromptSource: switch (json['system_prompt_source']) {
-        'card' || 'user' => json['system_prompt_source'] as String,
-        _ => null,
-      },
-      promptAmendmentsEnabled: json['prompt_amendments_enabled'] as bool?,
-      genPresetName: json['gen_preset'] is String ? json['gen_preset'] as String : null,
+      soloScenario: ScenarioCardSnapshot.fromJson(json['scenario_card']), groupScenarios: readGroupScenarios(json['group_scenario_cards']), temperature: (json['temperature'] as num?)?.toDouble(),
+      minP: (json['min_p'] as num?)?.toDouble(), topP: (json['top_p'] as num?)?.toDouble(), topK: (json['top_k'] as num?)?.toInt(), dryMultiplier: (json['dry_multiplier'] as num?)?.toDouble(),
+      repeatPenalty: (json['repeat_penalty'] as num?)?.toDouble(), repeatPenaltyTokens: (json['rep_pen_tokens'] as num?)?.toInt(), xtcThreshold: (json['xtc_threshold'] as num?)?.toDouble(),
+      xtcProbability: (json['xtc_probability'] as num?)?.toDouble(), dynamicTempEnabled: json['dynatemp_enabled'] as bool?, dynamicTempRange: (json['dynatemp_range'] as num?)?.toDouble(),
+      maxLength: (json['max_length'] as num?)?.toInt(), minLength: (json['min_length'] as num?)?.toInt(), contextSize: (json['context_size'] as num?)?.toInt(),
+      stopSequences: (json['stop_sequences'] as List?)?.cast<String>(), bannedPhrases: (json['banned_phrases'] as List?)?.cast<String>(), reasoningEnabled: json['reasoning_enabled'] as bool?,
+      reasoningEffort: json['reasoning_effort'] as String?, outputSanitizerEnabled: json['output_sanitizer_enabled'] as bool?, outputSanitizerRules: switch (json['output_sanitizer_rules'] as List?) {
+        null => null, final list => OutputSanitizerRule.listFromJson(list),
+      }, systemPromptSource: switch (json['system_prompt_source']) {
+        'card' || 'user' => json['system_prompt_source'] as String, _ => null,
+      }, promptAmendmentsEnabled: json['prompt_amendments_enabled'] as bool?, genPresetName: json['gen_preset'] is String ? json['gen_preset'] as String : null,
     );
   }
 
