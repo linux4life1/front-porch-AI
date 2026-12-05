@@ -135,7 +135,7 @@ class CreatorReviewStep extends StatelessWidget {
                   Row(
                     children: [
                       const CreatorInputLabel('Alternate Greetings', required: false),
-                      const Spacer(),
+                      const SizedBox(width: 12),
                       TextButton.icon(
                         onPressed: () {
                           d.addAltGreeting();
