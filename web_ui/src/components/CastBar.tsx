@@ -23,6 +23,8 @@ export interface CastMember {
   /** Held for the next turn by the user (chip Next pill / Director cue),
    *  not the rotation preview. Additive; absent = not held. */
   queued?: boolean;
+  /** Older hosts omit this field. */
+  canQueue?: boolean;
   hasAvatar: boolean;
   avatarUrl: string;
   /** The picture is only the flat colour a character made without a portrait
@@ -51,7 +53,7 @@ function ChipMenu({
   x: number;
   y: number;
   busy: boolean;
-  onQueue: () => void;
+  onQueue?: () => void;
   onAway: (away: boolean) => void;
   onPromote: () => void;
   onClose: () => void;
@@ -81,9 +83,11 @@ function ChipMenu({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="cast-menu-head">{member.name}</div>
-      <button onClick={onQueue} disabled={busy}>
-        {member.queued ? 'Cancel queued turn' : 'Queue to speak next'}
-      </button>
+      {onQueue && (
+        <button onClick={onQueue} disabled={busy}>
+          {member.queued ? 'Cancel queued turn' : 'Queue to speak next'}
+        </button>
+      )}
       {member.presence === 'withYou' && (
         <button onClick={() => onAway(true)} disabled={busy}>
           Send away
@@ -160,6 +164,7 @@ export function CastBar({
     holdStart.current = null;
   };
   useEffect(() => clearHold, []);
+  const menuMember = menu && cast.find((member) => member.id === menu.member.id);
   return (
     <div className="cast-bar">
       <div className="cast-row">
@@ -169,7 +174,7 @@ export function CastBar({
           // Full and lite group members alike: a lite member's turn skips
           // on the same Away hold (desktop chip's rule).
           const showWord = !!c.presence && onSetAway !== undefined;
-          const canQueue = !!onQueue;
+          const canQueue = !!onQueue && c.canQueue !== false;
           return (
             <div
               key={c.id}
@@ -263,16 +268,16 @@ export function CastBar({
         })}
       </div>
 
-      {menu && (
+      {menu && menuMember && (
         <ChipMenu
-          member={menu.member}
+          member={menuMember}
           x={menu.x}
           y={menu.y}
           busy={busy || settling}
-          onQueue={() => {
-            onQueue?.(menu.member.id, !menu.member.queued);
+          onQueue={onQueue && menuMember.canQueue !== false ? () => {
+            onQueue(menuMember.id, !menuMember.queued);
             setMenu(null);
-          }}
+          } : undefined}
           onAway={(away) => {
             onSetAway?.(menu.member.id, away);
             setMenu(null);

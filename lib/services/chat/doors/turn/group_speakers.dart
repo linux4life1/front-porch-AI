@@ -50,8 +50,10 @@ class GroupSpeakers {
       (_session.groupManager?.observerMode ?? false) &&
       isScenarioFacilitator(card);
 
+  bool canQueueSpeaker(CharacterCard card) => !_scenarioUnavailable(card);
+
   bool rejectUnavailableScenarioSpeaker(CharacterCard card) {
-    if (!_scenarioUnavailable(card)) return false;
+    if (canQueueSpeaker(card)) return false;
     _s.cast.guests.setStatus(
       'Switch to Player mode to address a Scenario facilitator.',
       isError: true,

@@ -354,7 +354,8 @@ export function ChatPage() {
       onCommand={sendMessage}
       // The desktop's cue list is groupCharacters: the host (you) never
       // queues, so neither does the web's.
-      memberNames={cast.filter((c) => !c.isHost).map((c) => c.name)}
+      memberNames={cast.filter((c) => !c.isHost && c.canQueue !== false).map((c) => c.name)}
+      hasUnavailableFacilitators={cast.some((c) => c.canQueue === false)}
       queuedName={cast.find((c) => c.queued)?.name ?? null}
       onCueQueue={(name, queue) => {
         const member = cast.find((c) => c.name === name);

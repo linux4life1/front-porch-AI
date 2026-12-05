@@ -133,6 +133,64 @@ void main() {
       expect(chat.messages.last.isUser, isFalse);
       expect(chat.messages.last.isScenarioProse, isTrue);
       expect(chat.messages.last.sender, 'Night Depot');
+
+      final groups = layout.read<GroupChatRepository>();
+      final keeper = CharacterCard(name: 'Station Keeper');
+      await tester.runAsync(() async {
+        await library.addCharacter(keeper);
+        final group = await chat.forkToGroupChat(
+          [keeper],
+          groups,
+          groupName: 'Last Train',
+        );
+        expect(group, isNotNull);
+      });
+      await driver.waitSendable();
+      final queue = find.byTooltip('Queue Night Depot to answer the next turn');
+      await driver.waitForWidget(queue);
+      await driver.revealInSidebar(queue);
+      final queuePill = find.descendant(
+        of: queue,
+        matching: find.byKey(const ValueKey('cast-chip-queue-off')),
+      );
+      final queueFocus = Focus.of(tester.element(queuePill));
+      queueFocus.requestFocus();
+      await tester.pump();
+      expect(queueFocus.hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(chat.queuedSpeaker?.name, 'Night Depot');
+      await driver.sendMessage('I wait by the station clock.');
+      await driver.waitFor(
+        () => !chat.messages.last.isUser && !chat.isGenerating,
+        () => 'the queued facilitator to finish replying in the group',
+      );
+      await driver.waitSendable();
+      expect(chat.messages.last.sender, 'Night Depot');
+      expect(chat.messages.last.isScenarioProse, isTrue);
+
+      await driver.revealInSidebar(queue);
+      await press(queue);
+      final stepOut = find.text('Step out to direct');
+      await driver.revealInSidebar(stepOut);
+      await press(stepOut);
+      await driver.waitFor(() => chat.observerMode, () => 'Director mode');
+      await driver.waitSendable();
+      expect(chat.messages.last.sender, 'Station Keeper');
+      expect(chat.queuedSpeaker, isNull);
+      expect(queue, findsNothing);
+      expect(
+        find.byKey(const ValueKey('director-cue-Night Depot')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('director-cue-Station Keeper')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Scenario facilitators take turns in Player mode.'),
+        findsOneWidget,
+      );
     },
     timeout: const Timeout(Duration(minutes: 4)),
   );

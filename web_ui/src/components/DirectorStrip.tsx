@@ -53,6 +53,7 @@ export function DirectorStrip({
   onPauseAutoPlay,
   onDelay,
   memberNames = [],
+  hasUnavailableFacilitators = false,
   queuedName = null,
   onCueQueue,
   onGoal,
@@ -69,6 +70,7 @@ export function DirectorStrip({
   onPauseAutoPlay?: () => void;
   onDelay: (seconds: number) => void;
   memberNames?: string[];
+  hasUnavailableFacilitators?: boolean;
   /** The member held for the next turn (cast chip / cue), passed to the
    *  tools so the cue chip shows the filled state. */
   queuedName?: string | null;
@@ -166,6 +168,7 @@ export function DirectorStrip({
       {directing && director.beats && onGoal && onClearWhisper && onTurnBudget && (
         <DirectorTools
           memberNames={director.members ?? memberNames}
+          hasUnavailableFacilitators={hasUnavailableFacilitators}
           beats={director.beats}
           goal={director.goal ?? ''}
           whispers={director.whispers ?? []}

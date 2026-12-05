@@ -27,6 +27,7 @@ export const TURN_BUDGET_CHOICES = [0, 3, 6, 10, 20];
 
 export function DirectorTools({
   memberNames,
+  hasUnavailableFacilitators = false,
   beats,
   goal,
   whispers,
@@ -41,6 +42,7 @@ export function DirectorTools({
   onTurnBudget,
 }: {
   memberNames: string[];
+  hasUnavailableFacilitators?: boolean;
   beats: DirectorBeat[];
   goal: string;
   whispers: DirectorWhisper[];
@@ -89,6 +91,9 @@ export function DirectorTools({
           );
         })}
       </div>
+      {hasUnavailableFacilitators && (
+        <p className="director-hint">Scenario facilitators take turns in Player mode.</p>
+      )}
       <div className="director-row" aria-label="Quick beats">
         <span className="director-label">Beats</span>
         {beats.map((b) => (

@@ -19,6 +19,7 @@ class DirectorTools extends StatefulWidget {
   const DirectorTools({
     super.key,
     required this.memberNames,
+    this.hasUnavailableFacilitators = false,
     this.beats = kDirectorQuickBeats,
     required this.goal,
     required this.whispers,
@@ -34,6 +35,7 @@ class DirectorTools extends StatefulWidget {
   });
 
   final List<String> memberNames;
+  final bool hasUnavailableFacilitators;
   final List<DirectorBeat> beats;
   final String goal;
   final List<({String id, String name, String text})> whispers;
@@ -112,6 +114,11 @@ class _DirectorToolsState extends State<DirectorTools> {
               ),
           ],
         ),
+        if (widget.hasUnavailableFacilitators)
+          Text(
+            'Scenario facilitators take turns in Player mode.',
+            style: label,
+          ),
         const SizedBox(height: 8),
         Text('Quick beats', style: label),
         const SizedBox(height: 4),

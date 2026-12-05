@@ -64,6 +64,10 @@ void main() {
       scenario.facilitationRules,
     );
 
+    expect(
+      h.chat.cast.singleWhere((p) => p.card == facilitator).canQueue,
+      isTrue,
+    );
     h.chat.queueSpeaker(facilitator);
     expect(h.chat.queuedSpeaker?.name, scenario.name);
     final beforeExitBeat = h.chat.messages.length;
@@ -72,6 +76,14 @@ void main() {
     expect(h.chat.messages, hasLength(beforeExitBeat + 1));
     expect(h.chat.messages.last.sender, anyOf('Ayla', 'Bram'));
     expect(h.chat.messages.last.isScenarioProse, isFalse);
+    expect(
+      h.chat.cast.singleWhere((p) => p.card == facilitator).canQueue,
+      isFalse,
+    );
+    expect(
+      h.chat.cast.where((p) => p.canQueue).map((p) => p.name),
+      unorderedEquals(['Ayla', 'Bram']),
+    );
     expect(h.chat.queuedSpeaker, isNull);
     h.chat.queueSpeaker(facilitator);
     expect(h.chat.queuedSpeaker, isNull);

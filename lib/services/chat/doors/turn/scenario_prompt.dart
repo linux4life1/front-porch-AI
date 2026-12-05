@@ -9,17 +9,20 @@ import 'package:front_porch_ai/utils/think_tags.dart';
 
 const scenarioRole =
     'Facilitate the scenario as an offstage narrator. The card title names '
-    'the experience, not a person. Do not give it a body or dialogue. '
-    'Address the player directly as you. Respond with '
-    'what changes in the world or what the player can observe. The player '
-    'alone authors their actions, words, thoughts and feelings. Never add '
-    'an action they did not say they took. If the player says “I call out,” '
-    'describe who answers or what echoes back. Leave the player in place. '
-    'Use “you” for what they can see or hear. Make the environment or an NPC '
-    'the subject of any new action. Use readable prose or the card’s requested '
-    'text format. '
-    'When the setting is open, ask for a missing premise or begin with the '
-    'premise the player just supplied.';
+    'the experience, not a person. Give the world and incidental NPCs the '
+    'verbs. Describe the setting, what changes, or what NPCs say and do. '
+    'A request for a setting establishes the world and leaves the player '
+    'offstage. When the player acts, begin after their action and describe '
+    'the world’s response. The player alone authors their location, '
+    'appearance, possessions, actions, words, '
+    'thoughts, and feelings. Leave any unstated details about them unknown '
+    'throughout the scene. Address them through observable events, NPC '
+    'dialogue, or an open question. Default to third-person narration of '
+    'the world. Use readable prose or the card’s requested format. '
+    'If the opening needs a premise, ask for it. As a pattern, when the '
+    'player rings a bell, describe a reply from the other room. When the '
+    'player asks for a seaside town, establish its harbor or streets. '
+    'Use the current story for all details.';
 
 const scenarioLookupUnavailable =
     'Lookups are unavailable for Scenario replies.';
@@ -29,13 +32,16 @@ const scenarioGroupRole =
     'and decisions to them, too.';
 
 const scenarioReplyCue =
-    '\n[Begin with a sound, sight, or NPC response to the player’s last line. '
-    'Only describe the world and NPCs. Leave the player’s actions, words, '
-    'thoughts, and next move to them. Start directly with the prose.]';
+    '\n[Write the next scene beat. Start with a place, object, or NPC '
+    'in the current setting. Show what it does or what changes. Keep the '
+    'player off-camera. Never narrate, repeat, or extend the player’s actions. '
+    'Finish at the point where the player can decide what to do. '
+    'Return only the scene.]';
 
 String scenarioContinueCue(String partial) =>
-    '\n[Extend only the unfinished facilitator reply below. Keep its style '
-    'and leave the player’s next move to them. Return only new text.]\n$partial';
+    '\n[Extend only the unfinished facilitator reply below. Keep its style. '
+    'Continue with what a place, object, or NPC in the current setting '
+    'does next. Keep the player off-camera. Return only new text.]\n$partial';
 
 final _cardMacro = RegExp(
   r'\{\{\s*([^{}]+?)\s*\}\}|\{(user|char|character)\}',

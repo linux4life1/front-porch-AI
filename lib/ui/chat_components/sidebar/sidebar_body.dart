@@ -272,6 +272,7 @@ class _SidebarBodyState extends State<SidebarBody> {
           builder: (context, storage, _) {
             final delay = storage.ttsSettings.directorDelay;
             chat.directorDelaySec = delay;
+            final cast = chat.cast;
             return DirectorPanel(
               directing: chat.observerMode,
               busy: chat.isGenerating || chat.isNarrating,
@@ -281,7 +282,11 @@ class _SidebarBodyState extends State<SidebarBody> {
               onDelayChanged: storage.ttsSettings.setDirectorDelay,
               dragHandle: grip,
               tools: DirectorTools(
-                memberNames: [for (final c in chat.groupCharacters) c.name],
+                memberNames: [
+                  for (final p in cast)
+                    if (p.canQueue) p.name,
+                ],
+                hasUnavailableFacilitators: cast.any((p) => !p.canQueue),
                 queuedName: chat.queuedSpeaker?.name,
                 goal: chat.directorGoal,
                 whispers: chat.directorWhisperRows,

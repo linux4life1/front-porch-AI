@@ -20,6 +20,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const readChat = async () => (await page.request.get('/api/chat/state')).json() as Promise<{
     character: { id: string };
     messages: Reply[];
+    cast: { name: string; queued: boolean }[];
   }>;
 
   await openRoute(page, '/create');
@@ -81,8 +82,40 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
 
   expect((await page.request.post('/api/chat/select-group', { data: { groupId: group.id } })).ok()).toBe(true);
   await openRoute(page, '/chat');
-  await sendLine(page, `@${name} I wait by the timetable and listen.`);
+  const sidebar = page.locator('.chat-sidebar').filter({ has: page.locator('.cast-bar') }).last();
+  const sidebarToggle = page.getByRole('button', { name: 'Toggle sidebar' });
+  const openSidebar = async () => {
+    await expect(page.locator('.chat-title')).toHaveText(groupName);
+    const drawer = page.locator('.chat-sidebar-host');
+    if (!await sidebar.isVisible() || (await drawer.count() > 0 && await drawer.getAttribute('aria-hidden') === 'true')) {
+      await sidebarToggle.click();
+    }
+    await expect(sidebar).toBeVisible();
+  };
+  const expectFacilitatorHeld = async () => expect.poll(
+    async () => (await readChat()).cast.find((member) => member.name === name)?.queued,
+  ).toBe(true);
+  const queue = sidebar.getByTitle(`Queue ${name} to answer the next turn`);
+  await openSidebar();
+  await queue.press('Enter');
+  await expectFacilitatorHeld();
+  const closeDrawer = page.locator('.chat-sidebar-drawer').getByRole('button', { name: 'Close', exact: true });
+  if (await closeDrawer.isVisible()) await closeDrawer.click();
+  await sendLine(page, 'I wait by the timetable and listen.');
   await expect.poll(async () => (await readChat()).messages.at(-1)).toMatchObject({
     sender: name, isUser: false, scenarioProse: true,
+  });
+
+  await openSidebar();
+  await queue.click();
+  await expectFacilitatorHeld();
+  await sidebar.getByRole('button', { name: 'Step out to direct' }).click();
+  await expect(sidebar.getByText('Scenario facilitators take turns in Player mode.')).toBeVisible();
+  await expect(queue).toHaveCount(0);
+  const cues = sidebar.locator('.director-tools').getByRole('button');
+  await expect(cues.filter({ hasText: name })).toHaveCount(0);
+  await expect(cues.filter({ hasText: companion.name })).toBeVisible();
+  await expect.poll(async () => (await readChat()).messages.at(-1)).toMatchObject({
+    sender: companion.name, isUser: false,
   });
 });

@@ -124,16 +124,24 @@ void main() {
         chat.lastPromptSections.values.join('\n'),
         contains(observatory.scenario),
       );
+      print('Synthetic observatory prompt:');
+      for (final entry in chat.lastPromptSections.entries) {
+        if (entry.value.trim().isNotEmpty) print('[${entry.key}] ${entry.value}');
+      }
       print('Synthetic observatory reply: $firstBody');
 
       await chat.continueGeneration();
       expect(chat.messages.last.isScenarioProse, isTrue);
       expect(chat.messages.last.displayText.trim(), startsWith(firstBody));
+      print(
+        'Synthetic continuation: ${chat.messages.last.displayText.trim().substring(firstBody.length)}',
+      );
 
       await chat.regenerateLastMessage();
       final regenerated = chat.messages.last;
       expect(regenerated.isScenarioProse, isTrue);
       expect(regenerated.swipes.length, greaterThan(1));
+      print('Synthetic regenerated reply: ${regenerated.displayText.trim()}');
       expect(
         chat.lastPromptSections.values.join('\n'),
         contains('Facilitate the scenario'),
@@ -208,6 +216,9 @@ void main() {
       await chat.sendMessage('I wait next to the ticket booth and listen.');
       expect(chat.messages.last.sender, host.name);
       expect(chat.messages.last.isScenarioProse, isTrue);
+      print(
+        'Synthetic group facilitator reply: ${chat.messages.last.displayText.trim()}',
+      );
       expect(
         chat.lastPromptSections.values.join(' '),
         contains('Other named chat participants'),
@@ -226,6 +237,24 @@ void main() {
         chat.sessionGenSettings.soloScenario?.rules,
         blankSetting.facilitationRules,
       );
+
+      final museum = CharacterCard(
+        name: 'After Closing',
+        scenario: 'A museum after closing during a blackout.',
+        firstMessage: 'Emergency lamps glow along the gallery walls.',
+      )..setScenarioCard(true, 'Describe only what happens in the museum.');
+      expect(await persistCharacterCard(library, storage, museum), isNotNull);
+      await chat.setActiveCharacter(museum);
+      chat.sessionGenSettings = ChatGenerationSettings(
+        maxLength: 110,
+        temperature: 0.2,
+      );
+      await chat.sendMessage('I stay by the map and call out for the guard.');
+      final museumReply = chat.messages.last;
+      expect(museumReply.isScenarioProse, isTrue);
+      expect(museumReply.sender, museum.name);
+      expect(museumReply.displayText.trim(), isNotEmpty);
+      print('Synthetic museum reply: ${museumReply.displayText.trim()}');
     },
     skip: liveEngineSkip,
     timeout: const Timeout(Duration(minutes: 8)),

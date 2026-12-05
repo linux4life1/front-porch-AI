@@ -333,13 +333,15 @@ class _ParticipantRoster extends StatelessWidget {
             // service refuses mid-flight). In 1:1 the hold routes the next
             // send like an `@name` would; the host answers by default, so
             // their pill releases the hold rather than arming one.
-            onQueue: () {
-              if (queued) {
-                chatService.clearQueuedSpeaker();
-              } else {
-                chatService.queueSpeaker(p.card);
-              }
-            },
+            onQueue: p.canQueue
+                ? () {
+                    if (queued) {
+                      chatService.clearQueuedSpeaker();
+                    } else {
+                      chatService.queueSpeaker(p.card);
+                    }
+                  }
+                : null,
             queued: queued,
             onFocus: () => onFocus(p.id),
             onPromote: p.isLite

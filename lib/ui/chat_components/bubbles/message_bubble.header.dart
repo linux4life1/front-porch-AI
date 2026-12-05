@@ -143,6 +143,17 @@ class MessageBubbleHeader extends StatelessWidget {
               if (chatService != null &&
                   chatService.isGroupMode &&
                   !message.isUser) {
+                if (chatService.observerMode) {
+                  final speaker = resolveGroupSpeakerForMessage(
+                    chatService.groupCharacters,
+                    message,
+                  );
+                  if (chatService.cast.any(
+                    (p) => identical(p.card, speaker) && !p.canQueue,
+                  )) {
+                    return nameWidget;
+                  }
+                }
                 return GestureDetector(
                   onTap: () {
                     final ch = resolveGroupSpeakerForMessage(

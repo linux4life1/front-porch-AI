@@ -265,7 +265,10 @@ class ChatStateSnapshot {
         // The director's tools, served so the web shows what desktop shows.
         'beats': [for (final b in kDirectorQuickBeats) b.toJson()],
         // Who a cue can call on: the desktop panel's own list.
-        'members': [for (final c in _chat.groupCharacters) c.name],
+        'members': [
+          for (final p in _chat.cast)
+            if (_chat.isGroupMode && p.canQueue) p.name,
+        ],
         'goal': _chat.directorGoal,
         'whispers': [
           for (final w in _chat.directorWhisperRows)
@@ -408,6 +411,7 @@ class ChatStateSnapshot {
         // itself is (ChatService.queueSpeaker). In 1:1 the slot is the
         // Scene Guest door's hold. Additive.
         'queued': _chat.queuedSpeaker?.name == p.name,
+        if (!p.canQueue) 'canQueue': false,
         // Group members only: withYou / away / atWork (additive).
         'presence': isGroup ? _chat.groupMemberPresence(p.id)?.name : null,
         // PR 5b: whose face carries the dice — the member's own Chaos Mode
