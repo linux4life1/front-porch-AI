@@ -98,6 +98,9 @@ void main() {
 
     tearDown(() async {
       await fake.close();
+      // The generator returns before it finishes recording the image in Recent.
+      // A shelf read queues behind that write before cleanup starts.
+      await StudioRecentStore.of(storage).list();
       // A response can still be landing in tempDir after the server closes, so
       // the recursive delete races it and fails with ENOTEMPTY on a loaded
       // runner. Retry briefly, then let it go: this is a temp directory and

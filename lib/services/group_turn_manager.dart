@@ -38,7 +38,9 @@ class GroupTurnManager extends ChangeNotifier {
     if (!isActive || _characters.isEmpty) return null;
 
     if (_queuedSpeakerId != null) {
-      final q = _characters.where((c) => _getId(c) == _queuedSpeakerId).firstOrNull;
+      final q = _characters
+          .where((c) => _getId(c) == _queuedSpeakerId)
+          .firstOrNull;
       if (q != null) return q;
     }
 
@@ -145,7 +147,8 @@ class GroupTurnManager extends ChangeNotifier {
   void advanceAfterRegeneration(CharacterCard character) {
     if (!isActive || _characters.isEmpty) return;
     if (_group!.turnOrder != TurnOrder.roundRobin) return;
-    final idx = _characters.indexWhere((c) => c.name == character.name);
+    final id = _getId(character);
+    final idx = _characters.indexWhere((c) => _getId(c) == id);
     if (idx < 0) return;
     _turnIndex = (idx + 1) % _characters.length;
     notifyListeners();

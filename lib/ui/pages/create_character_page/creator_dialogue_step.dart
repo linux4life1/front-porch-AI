@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 
@@ -24,8 +25,15 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_wizard_chrome.dart';
 
+/// Step 2: first message, alternate greetings (each with its realism seed)
+/// and example dialogue.
 class CreatorDialogueStep extends StatelessWidget {
-  const CreatorDialogueStep({super.key, required this.draft, required this.onChanged, required this.onGoToStep});
+  const CreatorDialogueStep({
+    super.key,
+    required this.draft,
+    required this.onChanged,
+    required this.onGoToStep,
+  });
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -37,17 +45,25 @@ class CreatorDialogueStep extends StatelessWidget {
       children: [
         const CreatorStepTitle('Dialogue & Greetings'),
         const SizedBox(height: 8),
-        const CreatorStepLead('Configure the character\'s opening message and example dialogue.'),
+        CreatorStepLead(
+          draft.isScenario
+              ? 'Write an opening for the scene and examples of its replies.'
+              : 'Configure the character\'s opening message and example dialogue.',
+        ),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
-          'First Message',
+          draft.isScenario ? 'Opening message' : 'First Message',
           draft.firstMessageController,
-          hint: 'The character\'s opening message when a conversation starts...',
+          hint: draft.isScenario
+              ? 'Open the scene or ask where to begin...'
+              : 'The character\'s opening message when a conversation starts...',
+          help: draft.isScenario ? scenarioOpeningHelp : null,
           maxLines: 6,
         ),
         const SizedBox(height: 24),
 
+        // Alternate Greetings
         Row(
           children: [
             const CreatorInputLabel('Alternate Greetings', required: false),
@@ -59,7 +75,9 @@ class CreatorDialogueStep extends StatelessWidget {
               },
               icon: const Icon(Icons.add, size: 16),
               label: const Text('Add Greeting'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.formAccentOf(context),
+              ),
             ),
           ],
         ),
@@ -75,36 +93,59 @@ class CreatorDialogueStep extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: CreatorExpandableField('Greeting ${idx + 1}', ctrl, hint: 'Alternative opening message...', maxLines: 4)),
+                    Expanded(
+                      child: CreatorExpandableField(
+                        'Greeting ${idx + 1}',
+                        ctrl,
+                        hint: 'Alternative opening message...',
+                        maxLines: 4,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     IconButton(
                       onPressed: () {
                         draft.removeAltGreeting(idx);
                         onChanged();
                       },
-                      icon: Icon(Icons.remove_circle_outline, color: StatusColors.dangerOf(context), size: 20),
+                      icon: Icon(
+                        Icons.remove_circle_outline,
+                        color: StatusColors.dangerOf(context),
+                        size: 20,
+                      ),
                       tooltip: 'Remove greeting',
                     ),
                   ],
                 ),
-                GreetingSeedForm(
-                  seed: draft.altGreetingSeedAt(idx),
-                  showNeeds: true,
-                  showInventory: true,
-                  onChanged: (next) {
-                    draft.setAltGreetingSeed(idx, next);
-                    onChanged();
-                  },
-                ),
+                if (!draft.isScenario)
+                  GreetingSeedForm(
+                    seed: draft.altGreetingSeedAt(idx),
+                    showNeeds: true,
+                    showInventory: true,
+                    onChanged: (next) {
+                      draft.setAltGreetingSeed(idx, next);
+                      onChanged();
+                    },
+                  ),
               ],
             ),
           );
         }),
         const SizedBox(height: 20),
 
-        CreatorExpandableField('Example Dialogue', draft.exampleDialogueController, hint: '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*', maxLines: 6),
+        CreatorExpandableField(
+          draft.isScenario ? 'Reply examples' : 'Example Dialogue',
+          draft.exampleDialogueController,
+          hint: draft.isScenario
+              ? 'For example, describe what the player can observe and leave a choice open.'
+              : '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*',
+          maxLines: 6,
+        ),
 
-        CreatorNavButtons(currentStep: 2, nameController: draft.nameController, onGoToStep: onGoToStep),
+        CreatorNavButtons(
+          currentStep: 2,
+          nameController: draft.nameController,
+          onGoToStep: onGoToStep,
+        ),
       ],
     );
   }

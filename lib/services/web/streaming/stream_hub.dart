@@ -23,11 +23,16 @@ import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 class StreamHub {
-  StreamHub(Stream<String> tokenStream, this._isGenerating) {
+  StreamHub(
+    Stream<String> tokenStream,
+    this._isGenerating, {
+    bool Function()? isScenarioProse,
+  }) : _isScenarioProse = isScenarioProse {
     _tokenSub = tokenStream.listen(_onToken);
   }
 
   final bool Function() _isGenerating;
+  final bool Function()? _isScenarioProse;
   final Set<WebSocketChannel> _clients = {};
 
   bool get hasClients => _clients.isNotEmpty;
@@ -35,6 +40,7 @@ class StreamHub {
 
   final StringBuffer _pendingTokens = StringBuffer();
   Timer? _tokenFlushTimer;
+  bool _pendingScenarioProse = false;
 
   String? _pendingImpersonate;
   Timer? _impersonateFlush;
@@ -106,6 +112,9 @@ class StreamHub {
       _flushPendingTokens();
       broadcast({'event': 'error'});
     } else {
+      if (_pendingTokens.isEmpty) {
+        _pendingScenarioProse = _isScenarioProse?.call() ?? false;
+      }
       _pendingTokens.write(token);
       _tokenFlushTimer ??= Timer(const Duration(milliseconds: 33), _flushPendingTokens);
     }
@@ -117,7 +126,11 @@ class StreamHub {
     if (_pendingTokens.isEmpty) return;
     final data = _pendingTokens.toString();
     _pendingTokens.clear();
-    broadcast({'event': 'token', 'data': data});
+    broadcast({
+      'event': 'token',
+      'data': data,
+      if (_pendingScenarioProse) 'scenarioProse': true,
+    });
   }
 
   void _onClientMessage(WebSocketChannel channel, dynamic raw) {

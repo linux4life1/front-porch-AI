@@ -27,6 +27,13 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 import 'session_store.dart';
 
+/// Tail-first session hydrate, then a chunked background backfill of
+/// everything older. The tail is what ChatPage paints; the rest pages in
+/// with a yield per chunk so 11k JSON decodes cannot freeze the first
+/// paint. Overlay drop belongs to the owner after scalars hydrate — this
+/// must not end the session load. RAG/Journal wait on
+/// [ContextWindow.awaitHistoryHydrated] or treat the window's base
+/// position as already out of context.
 class SessionHydrator {
   SessionHydrator(this._d, this._store);
 
@@ -38,8 +45,14 @@ class SessionHydrator {
   AppDatabase get _db => _s.db();
   SessionHistoryWindow get _history => _store.history;
 
+  /// Last [kSessionOpenWindow] rows, then pages the rest in on a
+  /// yielded loop. Does not drop the session overlay — scalars still
+  /// hydrate after this returns, and a picker-owned load still has
+  /// loadSession / startNewChat to run.
   Future<void> openSessionMessages(String sessionId) async {
-    if (_history.backfill != null && _history.backfillSessionId == sessionId && _session.messages.isNotEmpty) {
+    if (_history.backfill != null &&
+        _history.backfillSessionId == sessionId &&
+        _session.messages.isNotEmpty) {
       debugPrint(
         '[ChatOpen] keep tail; archive load already running '
         'session=$sessionId n=${_session.messages.length}',
@@ -48,7 +61,10 @@ class SessionHydrator {
     }
     final sw = Stopwatch()..start();
     _history.reset();
-    final tail = await _db.getMessagesTailForSession(sessionId, kSessionOpenWindow);
+    final tail = await _db.getMessagesTailForSession(
+      sessionId,
+      kSessionOpenWindow,
+    );
     _store.computeAbsenceGap(tail);
     _session.messages.clear();
     hydrateMessagesFromRows(tail);
@@ -69,17 +85,25 @@ class SessionHydrator {
   }
 
   Future<void> _runBackgroundBackfill(String sessionId, int epoch) async {
-    while (_store.isLoadingSession && epoch == _history.epoch && _session.currentSessionId == sessionId) {
+    // The open path still has its own queries (scalars, worlds, quests).
+    // Starting the archive scan first queues those behind dozens of
+    // message reads and holds the loading cover over the whole chat.
+    while (_store.isLoadingSession &&
+        epoch == _history.epoch &&
+        _session.currentSessionId == sessionId) {
       await Future<void>.delayed(Duration.zero);
     }
     if (epoch != _history.epoch || _session.currentSessionId != sessionId) {
       return;
     }
+    // One frame so ChatPage paints the tail before we decode the archive.
     await Future<void>.delayed(Duration.zero);
     final sw = Stopwatch()..start();
     var pages = 0;
     try {
-      while (_history.hasMore && epoch == _history.epoch && _session.currentSessionId == sessionId) {
+      while (_history.hasMore &&
+          epoch == _history.epoch &&
+          _session.currentSessionId == sessionId) {
         final more = await _prependOlderPage(sessionId, epoch);
         if (!more) break;
         pages++;
@@ -97,9 +121,16 @@ class SessionHydrator {
     }
   }
 
+  /// One older page. Returns false when the prefix is done or the
+  /// session changed. The background loop notifies once at the end so
+  /// idle scrolling is not rebuilt on every page.
   Future<bool> _prependOlderPage(String sessionId, int epoch) async {
     if (!_history.hasMore) return false;
-    final older = await _db.getMessagesBeforePosition(sessionId, _history.basePosition, limit: kSessionOlderPage);
+    final older = await _db.getMessagesBeforePosition(
+      sessionId,
+      _history.basePosition,
+      limit: kSessionOlderPage,
+    );
     if (epoch != _history.epoch || _session.currentSessionId != sessionId) {
       return false;
     }
@@ -113,7 +144,10 @@ class SessionHydrator {
     hydrateMessagesFromRows(older);
     _session.messages.addAll(kept);
     _history.basePosition = older.first.position;
-    _history.hasMore = older.length == kSessionOlderPage && older.first.position > 0;
+    _history.hasMore =
+        older.length == kSessionOlderPage && older.first.position > 0;
+    // After basePosition/hasMore so the last page sees a complete
+    // history. A bad stamp cast must not skip the rest of open.
     try {
       _s.clockReader().backfillLoadedSlotClocks();
     } catch (e, st) {
@@ -122,6 +156,8 @@ class SessionHydrator {
     return _history.hasMore;
   }
 
+  /// One older page for scroll-up. No-op while the background loop
+  /// is already paging newest → older, or when the prefix is done.
   Future<void> loadOlderHistory({int count = kSessionOlderPage}) async {
     if (_history.isBackfilling) return;
     final sid = _session.currentSessionId;
@@ -130,10 +166,26 @@ class SessionHydrator {
     _d.notify();
   }
 
+  /// Decode DB [Message] rows into the session's messages, applying
+  /// retroactive output sanitisation when the per-chat or global setting
+  /// requests it. Caller must clear the messages and set the per-chat
+  /// generation settings beforehand.
   void hydrateMessagesFromRows(List<Message> dbMessages) {
     final storage = _s.storage;
-    final compiledRules = _store.genSettings.resolveOutputSanitizerEnabled(storage) && storage.generationSettings.sanitiseExistingHistory
-        ? compileSanitizerRules(_store.genSettings.resolveOutputSanitizerRules(storage))
+    // Output sanitizer: apply configured replacements to loaded swipes
+    // so legacy messages (saved before this feature) are also normalised.
+    // Gated by sanitiseExistingHistory — when off, even chats with
+    // per-chat sanitizer enabled keep their raw saved text on load.
+    // Resolved (per-chat override + rules, falling back to global) and
+    // compiled ONCE out here: this loop runs per message and sanitize runs
+    // per swipe, so compiling per swipe was thousands of RegExp
+    // constructions on the UI isolate per chat open (hot-path rule).
+    final compiledRules =
+        _store.genSettings.resolveOutputSanitizerEnabled(storage) &&
+            storage.generationSettings.sanitiseExistingHistory
+        ? compileSanitizerRules(
+            _store.genSettings.resolveOutputSanitizerRules(storage),
+          )
         : const <CompiledSanitizerRule>[];
     for (final m in dbMessages) {
       List<String> swipes;
@@ -143,18 +195,39 @@ class SessionHydrator {
         swipes = [''];
       }
 
-      if (!m.isUser && m.sender != 'System' && compiledRules.isNotEmpty && swipes.isNotEmpty) {
-        swipes = swipes.map((s) => sanitizeOutputCompiled(s, compiledRules)).toList();
+      final metadata = m.metadata == null
+          ? null
+          : Map<String, dynamic>.from(jsonDecode(m.metadata!));
+      final swipeMetadata = m.swipeMetadata == null
+          ? null
+          : (jsonDecode(m.swipeMetadata!) as List<dynamic>)
+                .map(
+                  (e) => e == null ? null : Map<String, dynamic>.from(e as Map),
+                )
+                .toList();
+      if (!m.isUser && m.sender != 'System' && compiledRules.isNotEmpty) {
+        for (var i = 0; i < swipes.length; i++) {
+          final fields = (swipeMetadata?.elementAtOrNull(i)) ?? metadata;
+          // Scenario prose was finalized already. A new regex cannot turn
+          // a saved transcript into a fresh rewrite when the chat reopens.
+          if (fields?['presentation'] != scenarioPresentation) {
+            swipes[i] = sanitizeOutputCompiled(swipes[i], compiledRules);
+          }
+        }
       }
 
       List<int> swipeDurations;
       try {
-        swipeDurations = List<int>.from((jsonDecode(m.swipeDurations) as List).map((e) => (e as num).toInt()));
+        swipeDurations = List<int>.from(
+          (jsonDecode(m.swipeDurations) as List).map((e) => (e as num).toInt()),
+        );
       } catch (_) {
         swipeDurations = [0];
       }
 
-      final safeSwipeIndex = (m.swipeIndex >= 0 && m.swipeIndex < swipes.length) ? m.swipeIndex : 0;
+      final safeSwipeIndex = (m.swipeIndex >= 0 && m.swipeIndex < swipes.length)
+          ? m.swipeIndex
+          : 0;
 
       _session.messages.add(
         ChatMessage(
@@ -165,10 +238,8 @@ class SessionHydrator {
           swipes: swipes,
           swipeIndex: safeSwipeIndex,
           swipeDurations: swipeDurations,
-          metadata: m.metadata != null ? Map<String, dynamic>.from(jsonDecode(m.metadata!)) : null,
-          swipeMetadata: m.swipeMetadata != null
-              ? (jsonDecode(m.swipeMetadata!) as List<dynamic>).map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null).toList()
-              : null,
+          metadata: metadata,
+          swipeMetadata: swipeMetadata,
         ),
       );
     }

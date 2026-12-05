@@ -23,6 +23,11 @@ import 'package:front_porch_ai/services/chat_service.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
+/// The buttons on the chat's processing overlays: stop the reply during the
+/// Realism read, dismiss the notice that follows, skip the goal check; plus
+/// the transient UNDO after an exit, and Director Mode's auto-chat and
+/// standing directions (scene goal, whispers), and a group member's Away /
+/// Back.
 class WebChatOverlayRoutes {
   WebChatOverlayRoutes(this._facade, Router router) {
     router.post('/api/chat/cancel-realism', _cancelRealism);
@@ -82,6 +87,7 @@ class WebChatOverlayRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
+  /// `{text}` pins the scene goal; an empty text clears it.
   Future<shelf.Response> _goal(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final text = body['text'];
@@ -90,6 +96,7 @@ class WebChatOverlayRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
+  /// `{id, text}` sets a member's whisper; an empty text clears it.
   Future<shelf.Response> _whisper(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final id = body['id'];
@@ -101,6 +108,8 @@ class WebChatOverlayRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
+  /// `{id, away}` sets or clears a group member's Away. 409 mid-turn or for
+  /// a member not in the scene.
   Future<shelf.Response> _memberAway(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final id = body['id'];
@@ -115,6 +124,10 @@ class WebChatOverlayRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
+  /// Cast chip "Next": hold a cast member (full or lite guest) to answer
+  /// the next turn; `queue: false` cancels. Desktop's chip pill, same slot
+  /// (`ChatService.queueSpeaker`). Via `facade.chat` so the 499-line facade
+  /// does not cross the ratchet for four lines of glue.
   Future<shelf.Response> _memberQueue(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final id = body['id'];
@@ -129,8 +142,17 @@ class WebChatOverlayRoutes {
         return JsonResponse.error(409, 'That member is not in the cast');
       }
       chat.queueSpeaker(member.card);
-      if (chat.queuedSpeaker?.name != member.card.name && !member.isHost) {
-        return JsonResponse.error(409, 'That member cannot be queued right now');
+      // Honest failure: the service holds a group row (full member or
+      // lite guest) or a 1:1 Scene Guest. The 1:1 host answers by
+      // default, so "holding" them releases the hold — no hold at the
+      // end is legitimate there. Anything else ending unheld is real,
+      // and the UI must hear it instead of watching a pill that never
+      // lights.
+      if (!identical(chat.queuedSpeaker, member.card) && !member.isHost) {
+        return JsonResponse.error(
+          409,
+          'That member cannot be queued right now',
+        );
       }
     } else {
       chat.clearQueuedSpeaker();

@@ -67,6 +67,9 @@ class GroupRoster {
 
     final mid = await createGroupMember(_activeGroup!.id, character, asLite: asLite);
 
+    if (ScenarioCardSnapshot.fromCard(character) case final scenario?) {
+      _d.sessions().genSettings.groupScenarios[mid] = scenario;
+    }
     await groupRepo.save(_activeGroup!);
 
     final resolved = <CharacterCard>[];

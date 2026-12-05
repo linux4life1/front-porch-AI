@@ -24,10 +24,16 @@ import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
 import { type CastMember } from './CastBar';
 import { type Message } from './chatTypes';
 import { cardLookStyle, loadCardFonts } from './cardLook';
-import { canonicalizeReasoning } from '../utils/reasoningMarkers';
+import { splitStreamingReasoning } from '../utils/reasoningMarkers';
 import { DIRECTOR_CHARACTER_ID } from './DirectorStrip';
 import { IconTrash } from './chatLineIcons';
 
+/// Truthful generation status (desktop status-bar parity): live prompt-reading
+/// counts from the managed local backend + which background pass holds the
+/// single local slot. Null fields = no live data (remote backend). The server
+/// estimates estFraction / secondsLeft between the backend's per-batch lines
+/// and flags promptDone only when the backend confirmed completion. The words
+/// carry only confirmed counts; the estimate is the bar's lighter fill.
 export type GenStatus = {
   phase: string;
   elapsed?: number;
@@ -43,10 +49,13 @@ export type GenStatus = {
   genTotal: number | null;
 };
 
+/// Exact count with thousands separators ("8,347") — the counts, not just
+/// a percent (maintainer request).
 function fmtExact(n: number): string {
   return n.toLocaleString('en-US');
 }
 
+/// '' or " · ~3 min left", rounded like the desktop so it does not flicker.
 function fmtLeft(seconds: number | null | undefined): string {
   if (seconds == null || !Number.isFinite(seconds)) return '';
   if (seconds < 60) return ` · ~${Math.min(60, Math.max(5, Math.ceil(seconds / 5) * 5))}s left`;
@@ -61,8 +70,13 @@ type GenStatusView = {
   confirmed?: number;
 };
 
+/// Mirror of the desktop status-bar wording so both surfaces tell the same
+/// truth about the wait.
 function genStatusLabel(s: GenStatus): GenStatusView {
+  // Impersonate writes the user's line into the composer, not a reply.
   if (s.phase === 'impersonating') return { label: 'Writing your reply…', fraction: null };
+  // Backend queue depth is a neutral fact — never attributed (may be
+  // someone waiting on us).
   const queueNote =
     s.queued > 0 ? ` — ${s.queued} request${s.queued === 1 ? '' : 's'} queued` : '';
   const hasLive = s.promptTotal != null && s.promptTotal > 0;
@@ -73,6 +87,8 @@ function genStatusLabel(s: GenStatus): GenStatusView {
   const pct = Math.floor(confirmed * 100);
   const counts = hasLive ? `${fmtExact(confirmedTokens)} / ${fmtExact(total)} tokens` : '';
   if (s.busyWith) {
+    // The chat's own passes come as names; what has the engine (the speed
+    // test in the preset editor) comes already in words.
     const pass =
       s.busyWith === 'journal'
         ? 'journal pass'
@@ -98,6 +114,8 @@ function genStatusLabel(s: GenStatus): GenStatusView {
     };
   }
   if (hasLive) {
+    // Prompt fully read. A running decode with no streamed token yet IS our
+    // reply warming up — only busyWith marks someone else's work.
     return {
       label:
         (s.genTotal ?? 0) > 0
@@ -158,6 +176,11 @@ type TranscriptProps = {
   isDesktop?: boolean;
 };
 
+// Memoized separately from the live streaming tail: token/processing WS
+// frames re-render ChatPage many times a second during a turn, and
+// reconciling every transcript row each frame is what froze iPad Safari on
+// long chats. The handlers are useCallback-stable in ChatPage, so these
+// props only change identity when the transcript genuinely changes.
 const TranscriptRows = memo(function TranscriptRows({
   messages,
   castById,
@@ -187,6 +210,7 @@ const TranscriptRows = memo(function TranscriptRows({
   liveMood,
   isDesktop,
 }: TranscriptProps) {
+  // The latest reply, which wears its mood at the full level.
   const moodTarget = moodLook?.level === 'all' && moodPaints
     ? [...messages].reverse().find((m) => !m.isUser && m.characterId !== DIRECTOR_CHARACTER_ID)
     : undefined;
@@ -208,6 +232,7 @@ const TranscriptRows = memo(function TranscriptRows({
       style: { '--mood-hue': moodPaints.tones[mood.tone], '--mood-a': mood.strength.toFixed(3) } as CSSProperties,
     };
   };
+  // The speaker card's own font and colours (PR 8b), over the mood's.
   const bubbleStyle = (m: Message, isDirectorNote: boolean): CSSProperties | undefined => {
     const mood = moodOf(m).style;
     const look = cardLookStyle(m.look, isDirectorNote ? 'director' : m.isUser ? 'user' : 'ai');
@@ -219,6 +244,8 @@ const TranscriptRows = memo(function TranscriptRows({
   }, [cardFonts]);
   const userHasReplied = messages.some((m) => m.isUser);
   const find = useFindSurface();
+  // The engine's sender hits index m.sender; only a header showing exactly
+  // that name can paint them.
   const markSpeaker = (m: Message, name: string): ReactNode => {
     const hits = find?.byMessage.get(m.index);
     if (!find || !hits?.sender.length || name !== m.sender) return name;
@@ -232,6 +259,8 @@ const TranscriptRows = memo(function TranscriptRows({
       {messages.map((m) => {
         const speaker = !m.isUser && m.characterId ? castById.get(m.characterId) : undefined;
         const isDirectorNote = m.characterId === DIRECTOR_CHARACTER_ID;
+        // Living Time §1: dreams render as a centered narration banner
+        // (desktop parity — same treatment as Chance Time).
         if (m.isDream) {
           return (
             <div key={m.rowKey ?? m.index} className="msg-row">
@@ -242,7 +271,15 @@ const TranscriptRows = memo(function TranscriptRows({
           );
         }
         const speakerName = speaker?.name ?? m.sender;
+        // Desktop (≥1024) window layout (PR 1a): avatar column with the
+        // number under it, name + tools inside the bubble's top row,
+        // thought and chips inside the bubble, reply controls under the
+        // bubble. Every class the phone path exposes (msg-row, bubble,
+        // msg-speaker, msg-number, thinking, msg-actions) is kept, so the
+        // shared journeys selectors work on both layouts.
         if (isDesktop) {
+          // `user-row` lets "My messages on the right" mirror the whole row,
+          // as desktop message_bubble.dart does (messages.css).
           const rowClass = `msg-row msg-row-desktop${m.isUser && !isDirectorNote ? ' user-row' : ''}`;
           return (
             <div key={m.rowKey ?? m.index} data-msg-index={m.index} className={rowClass}>
@@ -263,6 +300,7 @@ const TranscriptRows = memo(function TranscriptRows({
                   <div className={`msg-actions bubble-actions${m.isUser ? ' user' : ''}`}>
                     <span className="msg-speaker">{markSpeaker(m, speakerName)}</span>
                     {m.isNarration ? (
+                      // A narrator beat offers Delete only, as on the desktop.
                       <button
                         className="icon-btn"
                         title="Delete"
@@ -303,7 +341,7 @@ const TranscriptRows = memo(function TranscriptRows({
                     />
                   )}
                   {m.text ? (
-                    <MessageContent text={m.text} find={find} msgIndex={m.index} />
+                    <MessageContent text={m.text} plainProse={m.scenarioProse} find={find} msgIndex={m.index} />
                   ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                     <span className="muted small">
                       💭 Only thoughts this turn — Continue or Regenerate for a
@@ -365,6 +403,8 @@ const TranscriptRows = memo(function TranscriptRows({
                 <span className="director-note-label">{m.isNarration ? '📜 Narrator' : '🎬 Director'}</span>
               )}
               {m.image && (
+                // Generated image (from /image or the Image Studio) —
+                // native right-click gives "Save image as…" in a browser.
                 <img
                   className="chat-image"
                   src={`/api/image/saved/${encodeURIComponent(m.image)}`}
@@ -375,8 +415,10 @@ const TranscriptRows = memo(function TranscriptRows({
                 />
               )}
               {m.text ? (
-                <MessageContent text={m.text} find={find} msgIndex={m.index} />
+                <MessageContent text={m.text} plainProse={m.scenarioProse} find={find} msgIndex={m.index} />
               ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
+                // Thought-only reply (the model spent its whole turn inside a
+                // <think> block): say so instead of a bare empty bubble.
                 <span className="muted small">
                   💭 Only thoughts this turn — Continue or Regenerate for a
                   spoken reply.
@@ -393,6 +435,7 @@ const TranscriptRows = memo(function TranscriptRows({
               />
             )}
             {m.isNarration ? (
+              // A narrator beat offers Delete only, as on the desktop.
               <div className="msg-actions user">
                 <button
                   className="icon-btn"
@@ -435,6 +478,7 @@ const TranscriptRows = memo(function TranscriptRows({
 export function ChatMessageList({
   sessionId,
   streaming,
+  streamingScenarioProse = false,
   genStatus,
   scrollRef,
   onScroll,
@@ -444,6 +488,7 @@ export function ChatMessageList({
 }: TranscriptProps & {
   sessionId?: string | null;
   streaming: string;
+  streamingScenarioProse?: boolean;
   genStatus: GenStatus | null;
   scrollRef: RefObject<HTMLDivElement>;
   onScroll?: () => void;
@@ -491,6 +536,8 @@ export function ChatMessageList({
     prepended,
     nearTop: settled.current && nearTop.current,
   });
+  // Once per navigation: re-applying on every render would pin the span
+  // to the match and fight the reader scrolling back to the tail.
   if (revealTarget && full.length > 0 && !opened && revealedTick.current !== revealTarget.tick) {
     revealedTick.current = revealTarget.tick;
     revealAroundSpan(
@@ -501,6 +548,8 @@ export function ChatMessageList({
   }
   useLayoutEffect(() => {
     if (!revealTarget) return;
+    // Prefer the lit word itself; a tall bubble centered by its row would
+    // otherwise hide the match under the find bar.
     const el =
       scrollRef.current?.querySelector('mark.find-hit.active') ??
       scrollRef.current?.querySelector(
@@ -513,6 +562,8 @@ export function ChatMessageList({
   spanTip.current = fullTip;
   spanHead.current = fullHead;
   spanSession.current = sessionId ?? null;
+  // Memoized so token frames (which re-render this list) hand TranscriptRows
+  // the same array — a fresh slice each frame defeated its memo.
   const { start: spanStart, end: spanEnd } = spanRef.current;
   const visible = useMemo(() => full.slice(spanStart, spanEnd), [full, spanStart, spanEnd]);
   const pinSelf = useCallback((el: HTMLDivElement) => {
@@ -577,12 +628,19 @@ export function ChatMessageList({
     prevHeight.current = el?.scrollHeight ?? 0;
     settled.current = true;
   }, [sessionId, visible, scrollRef, streaming, followStreamingReplies, pinSelf]);
+  // The streaming bubble sits outside contentRef, so a follow-off reply
+  // never resizes that node and nothing else drops the open stick. Clear
+  // it before the observer can pin the landed message to the bottom.
   useLayoutEffect(() => {
     if (streaming && !followStreamingReplies) stickToLatest.current = false;
   }, [streaming, followStreamingReplies]);
+  // Stable for TranscriptRows: repinIfStuck changes with `streaming`.
   const repinRef = useRef(repinIfStuck);
   repinRef.current = repinIfStuck;
   const onChatImageLoad = useCallback(() => repinRef.current(), []);
+  // The gen-status bubble also sits outside contentRef. It mounts after the
+  // user's line has pinned, then grows when its bar appears; without its own
+  // observation it hung under the composer for the whole prompt read.
   const [genStatusEl, setGenStatusEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const content = contentRef.current;
@@ -606,6 +664,8 @@ export function ChatMessageList({
     nearTop.current = atTop;
     wasNearTop.current = atTop;
     if (!enteredTop) return;
+    // The prepend hold is new height minus this. A Thought opened or an
+    // image decoded since the last render would otherwise count too.
     prevHeight.current = el.scrollHeight;
     if (revealOlderSpan(spanRef.current, trackedFull.current)) {
       bump((n) => n + 1);
@@ -613,6 +673,8 @@ export function ChatMessageList({
     }
     onScroll?.();
   };
+  // A tap that opens a Thought, or a wheel inside its own box, never
+  // scrolls the list, so it would otherwise leave the open stick armed.
   const readerTookOver = () => {
     stickToLatest.current = false;
   };
@@ -633,27 +695,20 @@ export function ChatMessageList({
         />
       </div>
       {streaming && (() => {
-        const canonical = canonicalizeReasoning(streaming)
-        const lower = canonical.toLowerCase();
-        const open = lower.indexOf('<think>');
-        let thinking = '';
-        let rest = canonical;
-        if (open !== -1) {
-          const after = canonical.slice(open + 7);
-          const close = after.toLowerCase().indexOf('</think>');
-          thinking = close === -1 ? after : after.slice(0, close);
-          rest = canonical.slice(0, open) + (close === -1 ? '' : after.slice(close + 8));
-        }
+        const { prose, thinking } = splitStreamingReasoning(streaming);
         return (
           <div className="bubble ai streaming">
             {thinking.trim() && (
               <LiveThinkBody text={thinking} followLatest={followStreamingReplies} />
             )}
-            {rest && <MessageContent text={rest} />}
+            {prose && <MessageContent text={prose} plainProse={streamingScenarioProse} />}
           </div>
         );
       })()}
       {!streaming && genStatus && (() => {
+        // Before the first token arrives, name the wait truthfully instead of
+        // showing nothing: real prompt-reading progress from the local
+        // backend, or which background pass is holding the slot.
         const { label, fraction, confirmed } = genStatusLabel(genStatus);
         return (
           <div ref={setGenStatusEl} className="bubble ai streaming gen-status" aria-live="polite">
