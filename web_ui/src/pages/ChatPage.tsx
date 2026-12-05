@@ -272,6 +272,7 @@ export function ChatPage() {
   }
 
   const cast = state.cast ?? [];
+  const showCastBar = state.isGroupMode || cast.length > 1;
   // One Director setting to the app, then a refresh (or the failure shown).
   const postDirector = (path: string, body: object, what: string) => {
     api
@@ -402,7 +403,7 @@ export function ChatPage() {
       groupId={state.groupId ?? null}
       onCommand={sendMessage}
       toolSupport={state.toolSupport}
-      castBar={state.isGroupMode || cast.length > 1 ? castBar : undefined}
+      castBar={showCastBar ? castBar : undefined}
       focusedName={state.isGroupMode && cast.length > 1 ? focused?.name : undefined}
       portraitName={focused?.name ?? title}
       director={director}
@@ -582,6 +583,14 @@ export function ChatPage() {
           </div>
         )}
 
+        {!showCastBar && state.guestActivity?.status && (
+          <div
+            className={`cast-banner${state.guestActivity.isError ? ' error' : ''}`}
+            role={state.guestActivity.isError ? 'alert' : 'status'}
+          >
+            {state.guestActivity.status}
+          </div>
+        )}
         <ChatComposer
           onSend={sendMessage}
           onStop={stop}

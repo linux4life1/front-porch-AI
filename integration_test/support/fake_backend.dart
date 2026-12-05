@@ -69,7 +69,9 @@ class FakeBackendServer {
   int objectiveCheckRequests = 0;
 
   /// Bogey-beat judge prompts served. Zero proves the gate skipped the call.
-  int bogeyBeatRequests = 0;  /// Each goal-check prompt, in call order.
+  int bogeyBeatRequests = 0;
+
+  /// Each goal-check prompt, in call order.
   final List<String> objectiveCheckPrompts = [];
 
   /// The goal check's verdict text.
@@ -753,7 +755,24 @@ class FakeBackendServer {
     chatRequests++;
     lastChatBody = body;
     chatBodies.add(body);
-    await _streamSse(req, replyPieces, delay: chatChunkDelay);
+    final soloContinue =
+        messages is List &&
+        messages.any(
+          (message) =>
+              message is Map &&
+              message['role'] == 'assistant' &&
+              message['content'] ==
+                  'Station lights blink above the platform. “Last train,” calls the keeper.',
+        ) &&
+        (lastContent.startsWith('Extend the preceding narrator reply') ||
+            lastContent.startsWith(
+              'Write one new sentence about an existing object',
+            ));
+    await _streamSse(
+      req,
+      soloContinue ? ['You run down the platform.'] : replyPieces,
+      delay: chatChunkDelay,
+    );
   }
 
   Future<void> _streamSse(

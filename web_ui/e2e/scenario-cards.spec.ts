@@ -62,6 +62,15 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(page.locator('.chat-messages')).toContainText(opening);
   const solo = await readChat();
   expect(solo.messages[0]).toMatchObject({ text: opening, scenarioProse: true });
+  await page.locator('.chat-messages .msg-row').last()
+    .locator('button[title="Continue"]').click();
+  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
+  await info.attach('Solo Continue rejection notice', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  expect((await readChat()).messages.map(({ text }) => text))
+    .toEqual(solo.messages.map(({ text }) => text));
 
   const characters = (await (await page.request.get('/api/characters')).json()) as { id: string; name: string }[];
   const companion = characters.find((card) => card.name === 'Porch Tester')!;
