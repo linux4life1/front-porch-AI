@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Place traits (living-worlds.md §3 Rev.3): atmosphere/gravity enums on the
+// Place traits: atmosphere/gravity enums on the
 // WORLD — silent defaults, code-owned injected lines, future-proof raw map,
 // .fpworld carriage.
 

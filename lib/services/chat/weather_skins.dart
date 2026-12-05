@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Condition skins made real (living-worlds.md §3, phase 2 step ④): a custom
+// Condition skins made real: a custom
 // climate may RENAME a condition ("rain" → "Dust Squall"), and the rename
 // carries a mandatory stance that drives CODE-OWNED behavior text — the
 // safety net that stops acid rain being danced in. Pure helpers shared by

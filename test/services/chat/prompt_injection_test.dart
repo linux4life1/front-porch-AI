@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Tests for the words-only prompt_injection fragment builders + the
-// RealismStateInjection composer (docs/design/prompt-state-injection.md).
+// RealismStateInjection composer.
 //
 // The load-bearing invariants:
 //  * NO simulation scalars in any generation-facing fragment (no x/100, no
@@ -1048,7 +1048,7 @@ void main() {
       // The scalar invariant. Free-text fields are masked (they may carry
       // legitimate digits); the scene-time sentence is the one allowed digit
       // carrier (clock digits and dates are normal fiction, unlike meters —
-      // story-calendar.md §7).
+      //.
       var masked = block
           .replaceAll(
             RegExp(r'It is currently .+ \(day \d+ of the story\)\.'),

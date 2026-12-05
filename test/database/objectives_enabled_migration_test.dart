@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The v44→v45 `sessions.objectives_enabled` column (docs/design/
-// feature-independence.md — the Objectives switch).
+// — the Objectives switch).
 //
 // One property matters more than everything else here: **the default must be
 // ON**. Objectives ran unconditionally for every chat that has ever existed,

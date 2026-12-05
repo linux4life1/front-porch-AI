@@ -59,7 +59,7 @@ void main() {
       //      (2026-08-07); this assertion tracks schemaVersion by definition,
       //      so it is provably wrong at 44 rather than merely inconvenient.
       // v46: objectives.served_ambition (which ambition a quest is a step
-      //      toward — docs/design/pockets-and-preferences.md Part 3). Same
+      //      toward —. Same
       //      reasoning as v45: this assertion exists to track schemaVersion,
       //      so once the version really is 46 the old value is false, not
       //      merely failing. The column itself is guarded by

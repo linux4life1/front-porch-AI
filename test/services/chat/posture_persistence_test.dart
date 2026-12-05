@@ -31,7 +31,7 @@
 // because the only save that could follow the pass was the one hidden inside
 // _attachNeedsDeltaChipToLastMessage — a method that returns on its first line
 // when Needs is off. Two unrelated features must not be wired together
-// (docs/design/feature-independence.md).
+//.
 //
 // So every assertion in this file reads the DATABASE, not a scalar. Each guard
 // was run against the pre-fix tree first and each one failed there; the

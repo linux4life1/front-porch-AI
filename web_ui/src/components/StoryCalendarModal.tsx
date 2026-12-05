@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 
-/** Story Calendar (docs/design/story-calendar.md §6) — web twin of the
+/** Story Calendar — web twin of the
  *  desktop StoryCalendarDialog: a month grid over the chat's real dates.
  *  The current story date glows porch amber, days holding journal memories
  *  for the selected diary owner carry a dot, tapping a marked day lists that

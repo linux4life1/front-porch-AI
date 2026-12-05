@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Preview-as-validation for the custom climate editor (living-worlds.md §3):
+// Preview-as-validation for the custom climate editor:
 // run the candidate biome across MANY seeds × days and report what actually
 // comes out — the preview is simultaneously the tuning tool, the test, and
 // the explanation ("you asked for snowy summers, but summer is warm, so

@@ -1,4 +1,4 @@
-// Tests for the pure Story Clock leaf (design: docs/design/story-calendar.md).
+// Tests for the pure Story Clock leaf.
 // Everything here is deterministic — fixed UTC dates, no wall clock.
 
 import 'package:flutter_test/flutter_test.dart';

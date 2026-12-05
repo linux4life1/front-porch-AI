@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The state zone (docs/design/prompt-state-injection.md §6.1) — guards for
+// The state zone — guards for
 // the 2026-08-08 fix to a REPORTED bug, not a hypothetical one. A user ran
 // Kimi 2.6 and its visible thinking block read, verbatim:
 //

@@ -82,7 +82,7 @@ class Sessions extends Table {
   IntColumn get dayCount => integer().withDefault(const Constant(1))(); // starts at Day 1
   IntColumn get startDayOfWeek =>
       integer().withDefault(const Constant(0))(); // 1=Mon..7=Sun; legacy anchor, now WRITTEN as weekday(storyStartDate) so external readers stay consistent
-  TextColumn get storyClock => text().nullable()(); // ISO-8601 story datetime — canonical clock (design: story-calendar.md)
+  TextColumn get storyClock => text().nullable()(); // ISO-8601 story datetime — canonical clock
   TextColumn get storyStartDate => text().nullable()(); // ISO-8601 date of Day 1 — canonical anchor; null = legacy row (synthesized on load)
   BoolColumn get nsfwCooldownEnabled => boolean().withDefault(const Constant(false))(); // sub-toggle
   BoolColumn get passageOfTimeEnabled => boolean().withDefault(const Constant(true))(); // sub-toggle for automatic time advancement

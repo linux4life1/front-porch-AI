@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Pinned weather sequences for EVERY built-in biome (living-worlds.md §7 —
+// Pinned weather sequences for EVERY built-in biome —
 // closes the "per-built-in pinned goldens" test-debt row). The temperate pin
 // in weather_engine_test.dart fences only the default climate; these fence
 // the other six, so engine work (e.g. Phase 2's extreme temperature bands)
