@@ -59,6 +59,11 @@ class GroupSpeakers {
     return true;
   }
 
+  bool wasSpeakerExplicitlyPicked(CharacterCard? forced) {
+    discardUnavailableScenarioHold();
+    return forced != null || queuedSpeaker != null;
+  }
+
   void discardUnavailableScenarioHold() {
     final manager = _session.groupManager;
     if (manager == null || !_scenarioUnavailable(queuedSpeaker)) return;

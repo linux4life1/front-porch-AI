@@ -223,13 +223,10 @@ class PostGen {
       }
       t.stampScenarioContinuation();
       if (deferredScenario) {
-        final fullVisible = t.streamTarget.displayText;
-        final visiblePrefix = stripThinkTags(prefix);
-        final accepted = fullVisible.startsWith(visiblePrefix)
-            ? fullVisible.substring(visiblePrefix.length)
-            : '';
-        _p.publishReplyText(accepted);
-        _p.finishReplyStream();
+        _p.finishScenarioReply(
+          t.streamTarget.displayText,
+          stripThinkTags(prefix),
+        );
         _d.notify();
       }
       _stampTokenAlts(t);

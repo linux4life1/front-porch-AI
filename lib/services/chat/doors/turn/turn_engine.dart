@@ -213,11 +213,8 @@ class TurnEngine {
       t.userName = userName;
 
       // Determine the speaking character first (needed for system prompt priority)
-      _send.speakers.discardUnavailableScenarioHold();
-      final pickedScenarioExplicitly =
-          forceSpeaker != null ||
-          (_session.groupManager?.hasForcedSpeaker ?? false) ||
-          (_session.groupManager?.hasQueuedSpeaker ?? false);
+      final pickedScenarioExplicitly = _send.speakers
+          .wasSpeakerExplicitlyPicked(forceSpeaker);
       CharacterCard speakingCharacter;
       if (guestSpeaker != null) {
         // Scene Guest (Lite NPC) turn — stays in 1:1 (_activeGroup remains null),

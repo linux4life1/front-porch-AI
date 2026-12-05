@@ -1,0 +1,139 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:front_porch_ai/main.dart' as app;
+import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/ui/layout/main_layout.dart';
+import 'package:front_porch_ai/ui/pages/chat_page.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
+
+import 'support/chat_driver.dart';
+import 'support/e2e_sandbox.dart';
+import 'support/fake_backend.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+    'Scenario authoring recovers validation and opens facilitator chat',
+    (tester) async {
+      final root = await Directory.systemTemp.createTemp(
+        'fpai_native_scenario_',
+      );
+      final paths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = SandboxPathProvider(root.path);
+      final backend = await FakeBackendServer.start(
+        replyPieces: [
+          'The station clock strikes and a signal lamp turns green.',
+        ],
+      );
+      SharedPreferences.setMockInitialValues({
+        'update_auto_check': false,
+        'import_llmerta_porch_memories': false,
+        'backend_type': 'openRouter',
+        'remote_api_url': '${backend.baseUrl}/v1',
+        'remote_model_name': 'synthetic-scenario',
+        'realism_default': false,
+        'passage_of_time_default': false,
+        'journal_enabled': false,
+      });
+      addTearDown(() async {
+        await backend.close();
+        PathProviderPlatform.instance = paths;
+        await root.delete(recursive: true);
+      });
+
+      app.main(const []);
+      await pumpUntilFound(tester, find.byType(MainLayout));
+      final layout = tester.element(find.byType(MainLayout));
+      final navigator = Navigator.of(layout);
+      final library = layout.read<CharacterRepository>();
+      final chat = layout.read<ChatService>();
+
+      Future<void> press(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pump(const Duration(milliseconds: 350));
+      }
+
+      navigator.push(
+        MaterialPageRoute(builder: (_) => const CreateCharacterPage()),
+      );
+      await pumpUntilFound(tester, find.byType(ScenarioCardTypeField));
+
+      final type = find.byType(DropdownButton<bool>);
+      await tester.ensureVisible(type);
+      final focus = tester.widget<DropdownButton<bool>>(type).focusNode!;
+      focus.requestFocus();
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 350));
+      await press(find.text('Scenario').last);
+
+      final next = find.text('Next: Personality');
+      await press(next);
+      expect(find.text('Character name is required'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).first, 'Night Depot');
+      await pumpUntilGone(tester, find.text('Character name is required'));
+      await press(next);
+      expect(find.text('Setting'), findsOneWidget);
+      expect(find.text('Facilitation rules'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextField).at(2),
+        'A terminal station.',
+      );
+      await tester.enterText(
+        find.byType(TextField).at(3),
+        'Leave the next move open.',
+      );
+      await press(find.text('Next: Dialogue'));
+
+      const opening = 'Station lights blink. “Last train,” calls the keeper.';
+      await tester.enterText(find.byType(TextField).first, opening);
+      for (final name in ['Lorebook', 'Porch Life', 'Review & Create']) {
+        await press(find.text('Next: $name'));
+      }
+      expect(find.text('Card type · Scenario'), findsOneWidget);
+      await press(find.widgetWithText(ElevatedButton, 'Create Character'));
+      await pumpUntilFound(tester, find.text('Done'));
+      final scenario = library.characters.singleWhere(
+        (card) => card.name == 'Night Depot',
+      );
+      expect(scenario.isScenarioCard, isTrue);
+      expect(scenario.facilitationRules, 'Leave the next move open.');
+      await press(find.text('Done'));
+
+      await tester.runAsync(() => chat.setActiveCharacter(scenario));
+      navigator.push(MaterialPageRoute(builder: (_) => const ChatPage()));
+      await pumpUntilFound(
+        tester,
+        find.textContaining(opening, findRichText: true),
+      );
+      expect(chat.messages.first.isScenarioProse, isTrue);
+      final driver = ChatDriver(tester, chat, backend);
+      await driver.sendMessage('I wait near the timetable.');
+      await driver.waitFor(
+        () => !chat.messages.last.isUser && !chat.isGenerating,
+        'the facilitator to finish replying',
+      );
+      await driver.waitSendable();
+      expect(chat.messages.last.isUser, isFalse);
+      expect(chat.messages.last.isScenarioProse, isTrue);
+      expect(chat.messages.last.sender, 'Night Depot');
+    },
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+}

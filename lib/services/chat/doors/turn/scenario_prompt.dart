@@ -13,9 +13,11 @@ const scenarioRole =
     'Address the player directly as you. Respond with '
     'what changes in the world or what the player can observe. The player '
     'alone authors their actions, words, thoughts and feelings. Never add '
-    'an action they did not say they took, even to lead into your reply. '
-    'A player who calls out has not also moved. Attribute NPC speech or actions '
-    'clearly. Use readable prose or the card’s requested text format. '
+    'an action they did not say they took. If the player says “I call out,” '
+    'describe who answers or what echoes back. Leave the player in place. '
+    'Use “you” for what they can see or hear. Make the environment or an NPC '
+    'the subject of any new action. Use readable prose or the card’s requested '
+    'text format. '
     'When the setting is open, ask for a missing premise or begin with the '
     'premise the player just supplied.';
 

@@ -167,6 +167,15 @@ class TurnProgress {
     );
   }
 
+  /// Scenario waits until filtering completes, then publishes only new prose.
+  void finishScenarioReply(String visibleReply, String visiblePrefix) {
+    final accepted = visibleReply.startsWith(visiblePrefix)
+        ? visibleReply.substring(visiblePrefix.length)
+        : '';
+    publishReplyText(accepted);
+    finishReplyStream();
+  }
+
   void finishReplyStream() {
     tokenBroadcast.add('__DONE__');
     if (sentenceBuffer.trim().isNotEmpty) {
