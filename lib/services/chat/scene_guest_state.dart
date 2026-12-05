@@ -102,6 +102,7 @@ class SceneGuestState {
   /// persisted into it). Updated in place across the steps, then auto-clears.
   String? activityStatus;
   bool activityIsError = false;
+  bool activityAtComposer = false;
   Timer? statusClearTimer;
 
   /// True while a guest is being created/entered. The mint runs a separate LLM

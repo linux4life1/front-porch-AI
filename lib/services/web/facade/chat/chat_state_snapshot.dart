@@ -247,6 +247,7 @@ class ChatStateSnapshot {
       'guestActivity': {
         'status': _chat.guestActivityStatus,
         'isError': _chat.guestActivityIsError,
+        if (_chat.guestActivityAtComposer) 'atComposer': true,
         'busy': _chat.isGuestBusy,
       },
       // Index of the host reply buried under trailing Scene Guest chimes —

@@ -164,6 +164,7 @@ class PostGen {
           _p.finishReplyStream();
           _cast.guests.setStatus(
             'The narrator is waiting for the player’s next action.',
+            atComposer: true,
           );
           await _saveChat();
           return;
@@ -229,7 +230,7 @@ class PostGen {
                 : 'The narrator is waiting for the player’s next action.',
           ScenarioContinueRejection.sentenceRestart =>
             'Continue couldn’t finish the sentence.',
-        });
+        }, atComposer: true);
       }
 
       await _saveChat();

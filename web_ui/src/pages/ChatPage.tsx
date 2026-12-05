@@ -273,6 +273,8 @@ export function ChatPage() {
 
   const cast = state.cast ?? [];
   const showCastBar = state.isGroupMode || cast.length > 1;
+  const guestActivity = state.guestActivity;
+  const composerNotice = guestActivity?.atComposer ? guestActivity : null;
   // One Director setting to the app, then a refresh (or the failure shown).
   const postDirector = (path: string, body: object, what: string) => {
     api
@@ -325,6 +327,8 @@ export function ChatPage() {
       focusedId={focusedId}
       busy={state.isGenerating}
       settling={!!state.isSettlingTurn}
+      guestStatus={composerNotice ? null : guestActivity?.status ?? null}
+      guestIsError={guestActivity?.isError ?? false}
       pendingDetection={state.pendingDetection ?? null}
       onFocus={focusParticipant}
       onAdd={() => setShowPicker(true)}
@@ -581,12 +585,12 @@ export function ChatPage() {
           </div>
         )}
 
-        {state.guestActivity?.status && (
+        {composerNotice?.status && (
           <div
-            className={`cast-banner${state.guestActivity.isError ? ' error' : ''}`}
-            role={state.guestActivity.isError ? 'alert' : 'status'}
+            className={`cast-banner${composerNotice.isError ? ' error' : ''}`}
+            role={composerNotice.isError ? 'alert' : 'status'}
           >
-            {state.guestActivity.status}
+            {composerNotice.status}
           </div>
         )}
         <ChatComposer

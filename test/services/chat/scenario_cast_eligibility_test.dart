@@ -502,6 +502,7 @@ void main() {
         h.chat.guestActivityStatus,
         'Continue stopped at the player’s turn.',
       );
+      expect(h.chat.guestActivityAtComposer, isTrue);
 
       const unfinished = 'A glow seeps through the crack, and the gallery door';
       const combined = '$unfinished creaks open.';

@@ -190,7 +190,12 @@ class GuestFlow {
   /// Update the transient status line (the inline banner). [sticky] keeps it
   /// until the next update (in-progress steps); otherwise it auto-clears
   /// after a few seconds (errors linger a little longer).
-  void setStatus(String? msg, {bool isError = false, bool sticky = false}) {
+  void setStatus(
+    String? msg, {
+    bool isError = false,
+    bool sticky = false,
+    bool atComposer = false,
+  }) {
     state.statusClearTimer?.cancel();
     state.statusClearTimer = null;
     // The banner draws its own warning icon, so a '⚠' lead-in would show
@@ -201,11 +206,13 @@ class GuestFlow {
     }
     state.activityStatus = msg;
     state.activityIsError = isError;
+    state.activityAtComposer = atComposer;
     _d.notify();
     if (msg != null && !sticky) {
       state.statusClearTimer = Timer(Duration(seconds: isError ? 6 : 3), () {
         state.activityStatus = null;
         state.activityIsError = false;
+        state.activityAtComposer = false;
         _d.notify();
       });
     }
@@ -252,6 +259,7 @@ class GuestFlow {
     state.statusClearTimer = null;
     state.activityStatus = null;
     state.activityIsError = false;
+    state.activityAtComposer = false;
     state.busy = false;
     state.avatarEvictPath = null;
     clearExitUndo();
