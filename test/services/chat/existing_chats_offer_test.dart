@@ -30,6 +30,7 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../golden/support/fakes.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// A group chat open with Afterglow off that is left the moment its switch
 /// has been read, as when the phone opens another chat mid-question.
@@ -212,15 +213,7 @@ void main() {
   test('the open chat is read and switched live, so its next save keeps it '
       'on', () async {
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    final chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage));
     addTearDown(() => disposeChatThenCloseDb(chat, null));
     final previous = debugPrint;
     debugPrint = (String? m, {int? wrapWidth}) {};

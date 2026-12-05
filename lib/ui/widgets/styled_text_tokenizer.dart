@@ -25,54 +25,23 @@ enum StyledTokenType { macro, dialogue, action }
 
 class StyledTextPreset {
   final RegExp pattern;
-  final TextStyle Function(BuildContext context, String match, TextStyle? base)
-  styler;
+  final TextStyle Function(BuildContext context, String match, TextStyle? base) styler;
   final bool usePriorityTokenization;
 
-  /// Colours a token by its type on the priority path, where a split piece
-  /// of an *action* need not start with `*`. Null keeps the controller's
-  /// built-in priority colours.
-  final TextStyle Function(
-    BuildContext context,
-    StyledTokenType type,
-    TextStyle? base,
-  )?
-  tokenStyler;
+  final TextStyle Function(BuildContext context, StyledTokenType type, TextStyle? base)? tokenStyler;
 
-  const StyledTextPreset(
-    this.pattern,
-    this.styler, {
-    this.usePriorityTokenization = false,
-    this.tokenStyler,
-  });
+  const StyledTextPreset(this.pattern, this.styler, {this.usePriorityTokenization = false, this.tokenStyler});
 
-  static final prose = StyledTextPreset(
-    RegExp(r'("[^"]*")|(\*[^*]*\*)|({{[^}]*}})'),
-    (ctx, match, base) {
-      if (match.startsWith('"')) {
-        return (base ?? const TextStyle()).copyWith(
-          color: ChatColors.quoteInkOf(ctx),
-          fontWeight: FontWeight.w500,
-        );
-      }
-      if (match.startsWith('*')) {
-        return (base ?? const TextStyle()).copyWith(
-          color: ChatColors.narrationInkOf(ctx),
-        );
-      }
-      return (base ?? const TextStyle()).copyWith(
-        color: ChatColors.macroInkOf(ctx),
-      );
-    },
-    usePriorityTokenization: true,
-  );
+  static final prose = StyledTextPreset(RegExp(r'("[^"]*")|(\*[^*]*\*)|({{[^}]*}})'), (ctx, match, base) {
+    if (match.startsWith('"')) {
+      return (base ?? const TextStyle()).copyWith(color: ChatColors.quoteInkOf(ctx), fontWeight: FontWeight.w500);
+    }
+    if (match.startsWith('*')) {
+      return (base ?? const TextStyle()).copyWith(color: ChatColors.narrationInkOf(ctx));
+    }
+    return (base ?? const TextStyle()).copyWith(color: ChatColors.macroInkOf(ctx));
+  }, usePriorityTokenization: true);
 
-  /// [prose] in the studio palette, for the AI Character Creator's text
-  /// boxes (docs/design/creator-ui-spec.md): spoken lines honey,
-  /// `{{char}}` / `{{user}}` teal, *narration* in the narration tone.
-  /// [prose] in the studio palette, for the AI Character Creator's text
-  /// boxes (docs/design/creator-ui-spec.md): spoken lines honey,
-  /// `{{char}}` / `{{user}}` teal, *narration* in the narration tone.
   static final studioProse = StyledTextPreset(
     RegExp(r'("[^"]*")|(\*[^*]*\*)|({{[^}]*}})'),
     (ctx, match, base) => _studioToken(
@@ -88,61 +57,31 @@ class StyledTextPreset {
     tokenStyler: _studioToken,
   );
 
-  static TextStyle _studioToken(
-    BuildContext ctx,
-    StyledTokenType type,
-    TextStyle? base,
-  ) {
+  static TextStyle _studioToken(BuildContext ctx, StyledTokenType type, TextStyle? base) {
     final style = base ?? const TextStyle();
     return switch (type) {
-      StyledTokenType.dialogue => style.copyWith(
-        color: StudioColors.honeyOf(ctx),
-        fontWeight: FontWeight.w500,
-      ),
-      StyledTokenType.action => style.copyWith(
-        color: StudioColors.narrationOf(ctx),
-      ),
+      StyledTokenType.dialogue => style.copyWith(color: StudioColors.honeyOf(ctx), fontWeight: FontWeight.w500),
+      StyledTokenType.action => style.copyWith(color: StudioColors.narrationOf(ctx)),
       StyledTokenType.macro => style.copyWith(color: StudioColors.tealOf(ctx)),
     };
   }
 
-  static final chat = StyledTextPreset(RegExp(r'("[^"]*")|(\*[^*]*\*)'), (
-    ctx,
-    match,
-    base,
-  ) {
+  static final chat = StyledTextPreset(RegExp(r'("[^"]*")|(\*[^*]*\*)'), (ctx, match, base) {
     if (match.startsWith('"')) {
-      return (base ?? const TextStyle()).copyWith(
-        color: ChatColors.quoteInkOf(ctx),
-        fontWeight: FontWeight.w500,
-      );
+      return (base ?? const TextStyle()).copyWith(color: ChatColors.quoteInkOf(ctx), fontWeight: FontWeight.w500);
     }
-    return (base ?? const TextStyle()).copyWith(
-      color: ChatColors.narrationInkOf(ctx),
-    );
+    return (base ?? const TextStyle()).copyWith(color: ChatColors.narrationInkOf(ctx));
   }, usePriorityTokenization: true);
 
-  static final macros = StyledTextPreset(RegExp(r'({{[^}]*}})'), (
-    ctx,
-    match,
-    base,
-  ) {
-    return (base ?? const TextStyle()).copyWith(
-      color: ChatColors.macroInkOf(ctx),
-    );
+  static final macros = StyledTextPreset(RegExp(r'({{[^}]*}})'), (ctx, match, base) {
+    return (base ?? const TextStyle()).copyWith(color: ChatColors.macroInkOf(ctx));
   });
 }
 
-/// Tokenizes [text] with priority: "dialogue" > *action*.
-/// Dialogue is found first (no skips), then action scans skipping dialogue.
-/// Action ranges are split around dialogue ranges inside them.
-/// Used by [StyledTextController] (chat preset) and [StyledChatMessage].
-List<({int start, int end, String matchText, StyledTokenType type})>
-tokenizeChat(String text) {
+List<({int start, int end, String matchText, StyledTokenType type})> tokenizeChat(String text) {
   final dialogueRanges = scanDialogue(text, []);
   final actionRanges = scanDelimited(text, '*', '*', dialogueRanges);
 
-  // Split action ranges around dialogue ranges inside them
   final actionSplits = <({int start, int end})>[];
   for (final ar in actionRanges) {
     int segStart = ar.start;
@@ -160,30 +99,11 @@ tokenizeChat(String text) {
   }
 
   return <({int start, int end, String matchText, StyledTokenType type})>[
-    for (final d in dialogueRanges)
-      (
-        start: d.start,
-        end: d.end,
-        matchText: text.substring(d.start, d.end),
-        type: StyledTokenType.dialogue,
-      ),
-    for (final a in actionSplits)
-      (
-        start: a.start,
-        end: a.end,
-        matchText: text.substring(a.start, a.end),
-        type: StyledTokenType.action,
-      ),
+    for (final d in dialogueRanges) (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
+    for (final a in actionSplits) (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
   ]..sort((a, b) => a.start.compareTo(b.start));
 }
 
-/// Opening quote → the set of closing quotes that can terminate it, covering
-/// the common localized/typographic dialogue styles: straight ("…"), English
-/// curly (“…”), German/Polish/Czech („…“ / „…”), Nordic (”…”), French & German
-/// guillemets («…» / »…«) and CJK brackets (「…」). Scanned left-to-right, so a
-/// char that is both an opener and a closer (e.g. « in French vs German-alt)
-/// resolves by consumption order. Kept in sync with the web UI dialogue matcher
-/// (web_ui/src/components/rpText.tsx) so highlighting is identical on both.
 const Map<String, Set<String>> kDialogueQuotePairs = {
   '"': {'"'},
   '“': {'”'}, // “ … ”
@@ -194,15 +114,7 @@ const Map<String, Set<String>> kDialogueQuotePairs = {
   '「': {'」'}, // 「 … 」
 };
 
-/// Scans [text] for dialogue quoted with any style in [kDialogueQuotePairs],
-/// skipping any delimiter inside [skipRanges]. The dialogue analogue of
-/// [scanDelimited]: quotes need multiple, asymmetric open/close pairs whereas
-/// asterisks only need one symmetric delimiter (so that path keeps using
-/// [scanDelimited] unchanged).
-List<({int start, int end})> scanDialogue(
-  String text,
-  List<({int start, int end})> skipRanges,
-) {
+List<({int start, int end})> scanDialogue(String text, List<({int start, int end})> skipRanges) {
   final ranges = <({int start, int end})>[];
   int i = 0;
   while (i < text.length) {
@@ -225,14 +137,7 @@ List<({int start, int end})> scanDialogue(
   return ranges;
 }
 
-/// Scans [text] left-to-right for [openChar]…[closeChar] pairs,
-/// skipping any delimiter that falls inside [skipRanges].
-List<({int start, int end})> scanDelimited(
-  String text,
-  String openChar,
-  String closeChar,
-  List<({int start, int end})> skipRanges,
-) {
+List<({int start, int end})> scanDelimited(String text, String openChar, String closeChar, List<({int start, int end})> skipRanges) {
   final ranges = <({int start, int end})>[];
   int i = 0;
   while (i < text.length) {
@@ -254,7 +159,6 @@ List<({int start, int end})> scanDelimited(
   return ranges;
 }
 
-/// Returns true when [pos] falls inside any range in [ranges].
 bool inRanges(int pos, List<({int start, int end})> ranges) {
   for (final r in ranges) {
     if (pos >= r.start && pos < r.end) return true;

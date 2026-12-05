@@ -45,16 +45,8 @@ class SettingsPageStorage extends FakeStorageService {
   String get spellCheckLanguage => 'off';
 }
 
-/// The machine the page sees when a test does not say otherwise.
-final nvidiaGtx1060 = HardwareInfo(
-  gpuName: 'NVIDIA GeForce GTX 1060 6GB',
-  vramMb: 6144,
-  ramMb: 16384,
-  vendor: 'Nvidia',
-  hasCuda: true,
-);
+final nvidiaGtx1060 = HardwareInfo(gpuName: 'NVIDIA GeForce GTX 1060 6GB', vramMb: 6144, ramMb: 16384, vendor: 'Nvidia', hasCuda: true);
 
-/// A machine with the memory readings the Local model card waits for.
 class SettingsPageHardware extends FakeHardwareService {
   SettingsPageHardware(HardwareInfo info) : super(hardwareInfo: info);
 
@@ -70,19 +62,8 @@ class SettingsPageHardware extends FakeHardwareService {
   set freeBeforeEngine(FreeMemoryMb? value) => _free = value;
 }
 
-/// What the engine was asked to start with.
-typedef RecordedStart = ({
-  String model,
-  String? kcpps,
-  int context,
-  int layers,
-  bool cublas,
-  bool vulkan,
-  bool metal,
-  bool rocm,
-});
+typedef RecordedStart = ({String model, String? kcpps, int context, int layers, bool cublas, bool vulkan, bool metal, bool rocm});
 
-/// The real KoboldService; only the process spawn is replaced.
 class RecordingKobold extends KoboldService {
   RecordingKobold(super.storage);
 
@@ -105,23 +86,11 @@ class RecordingKobold extends KoboldService {
     bool useMetal = false,
     bool useRocm = false,
   }) async {
-    starts.add((
-      model: modelPath,
-      kcpps: kcppsPath,
-      context: contextSize,
-      layers: gpuLayers,
-      cublas: useCublas,
-      vulkan: useVulkan,
-      metal: useMetal,
-      rocm: useRocm,
-    ));
+    starts.add((model: modelPath, kcpps: kcppsPath, context: contextSize, layers: gpuLayers, cublas: useCublas, vulkan: useVulkan, metal: useMetal, rocm: useRocm));
     return const KoboldLaunchResult.started();
   }
 }
 
-/// Counts the live reloads of a running KoboldCpp instead of running them.
-/// [answer] is what a reload says (null: nothing to report): a refusal, for
-/// a model KoboldCpp could not load.
 class ReloadCountingLlm extends FakeLLMProvider {
   ReloadCountingLlm(this.kobold);
 
@@ -182,12 +151,10 @@ class ListedModels extends FakeModelManager {
   List<FileSystemEntity> get models => [for (final f in paths) File(f)];
 
   @override
-  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) async =>
-      null;
+  Future<GGUFModelInfo?> getModelArchitectureInfo(String filePath) async => null;
 }
 
-class IdleClassifier extends ChangeNotifier
-    implements ExpressionClassifierService {
+class IdleClassifier extends ChangeNotifier implements ExpressionClassifierService {
   @override
   bool get modelReady => false;
   @override
@@ -215,7 +182,6 @@ class IdleWebServer extends ChangeNotifier implements WebServerHost {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// A file on disk as the OS picker hands it back.
 base class PickedFile extends PlatformFile {
   PickedFile(this.filePath);
 
@@ -234,26 +200,17 @@ base class PickedFile extends PlatformFile {
   @override
   Future<Uint8List> readAsBytes() => File(filePath).readAsBytes();
   @override
-  Stream<Uint8List> readAsByteStream() =>
-      File(filePath).openRead().map(Uint8List.fromList);
+  Stream<Uint8List> readAsByteStream() => File(filePath).openRead().map(Uint8List.fromList);
 }
 
 class SettingsPageRig {
-  SettingsPageRig({
-    required this.dir,
-    required this.store,
-    required this.kobold,
-    required this.llm,
-    required this.a,
-    required this.b,
-  });
+  SettingsPageRig({required this.dir, required this.store, required this.kobold, required this.llm, required this.a, required this.b});
 
   final Directory dir;
   final SettingsPageStorage store;
   final RecordingKobold kobold;
   final ReloadCountingLlm llm;
 
-  /// The first model in the models folder, and the second one.
   final String a;
   final String b;
 
@@ -261,16 +218,7 @@ class SettingsPageRig {
   late final ReadyBackendManager backend;
 }
 
-/// A model file grown to its real size from a real GGUF header fixture.
-///
-/// The logical length is the real model size. The hole is not allocated:
-/// Windows fills a seek past the end, which wrote 20 GB files and filled
-/// the disk, so that platform marks the file sparse before the extend.
-Future<String> writeGgufModel(
-  Directory dir,
-  String fixture,
-  String name,
-) async {
+Future<String> writeGgufModel(Directory dir, String fixture, String name) async {
   final fx = 'test/fixtures/gguf_headers/$fixture';
   final side = jsonDecode(File('$fx.json').readAsStringSync()) as Map;
   final model = p.join(dir.path, name);
@@ -281,28 +229,16 @@ Future<String> writeGgufModel(
   return model;
 }
 
-/// Lets the page's real file and storage work finish, which the test clock
-/// does not drive. Stops as soon as [done] says so, or after a few frames.
 Future<void> settle(WidgetTester tester, [bool Function()? done]) async {
   for (var i = 0; i < 300; i++) {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
     await tester.pump(const Duration(milliseconds: 10));
     if (done == null ? i >= 8 : done()) return;
   }
   fail('still not done after 6 seconds');
 }
 
-/// Two models in one folder, [SettingsPageRig.a] first and [SettingsPageRig.b]
-/// second, with the engine folder and every double the Settings page and the
-/// Model Settings dialog read, and nothing mounted. [lastUsedIsB] picks the
-/// last-used model. [before] runs once the files exist.
-Future<SettingsPageRig> buildRig(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> buildRig(WidgetTester tester, {required bool lastUsedIsB, Future<void> Function(SettingsPageRig rig)? before}) async {
   SharedPreferences.setMockInitialValues({});
   late SettingsPageRig rig;
   await tester.runAsync(() async {
@@ -310,24 +246,13 @@ Future<SettingsPageRig> buildRig(
     final bin = await Directory(p.join(dir.path, 'bin')).create();
     final exe = p.join(bin.path, 'koboldcpp');
     File(exe).writeAsStringSync('#!/bin/sh\n');
-    final a = await writeGgufModel(
-      dir,
-      'Qwen3.6-35B-A3B-Q4_K_XL',
-      'a-Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf',
-    );
+    final a = await writeGgufModel(dir, 'Qwen3.6-35B-A3B-Q4_K_XL', 'a-Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf');
     final b = await writeGgufModel(dir, 'Llama-3.1-8B', 'b-Llama-3.1-8B.gguf');
     final store = SettingsPageStorage(bin);
     await store.backendSettings.setBackendType('kobold');
     await store.backendSettings.setLastUsedModelPath(lastUsedIsB ? b : a);
     final kobold = RecordingKobold(store);
-    rig = SettingsPageRig(
-      dir: dir,
-      store: store,
-      kobold: kobold,
-      llm: ReloadCountingLlm(kobold),
-      a: a,
-      b: b,
-    );
+    rig = SettingsPageRig(dir: dir, store: store, kobold: kobold, llm: ReloadCountingLlm(kobold), a: a, b: b);
     rig.models = ListedModels([a, b]);
     rig.backend = ReadyBackendManager(exe);
     await before?.call(rig);
@@ -339,42 +264,26 @@ Future<SettingsPageRig> buildRig(
   return rig;
 }
 
-/// [child] under the providers the rig's doubles stand in for.
-Widget withRigProviders(
-  SettingsPageRig rig, {
-  HardwareInfo? hardware,
-  required Widget child,
-}) => MultiProvider(
+Widget withRigProviders(SettingsPageRig rig, {HardwareInfo? hardware, required Widget child}) => MultiProvider(
   providers: [
     ChangeNotifierProvider<StorageService>.value(value: rig.store),
     ChangeNotifierProvider<KoboldService>.value(value: rig.kobold),
     ChangeNotifierProvider<LLMProvider>.value(value: rig.llm),
-    ChangeNotifierProvider<HardwareService>.value(
-      value: SettingsPageHardware(hardware ?? nvidiaGtx1060),
-    ),
+    ChangeNotifierProvider<HardwareService>.value(value: SettingsPageHardware(hardware ?? nvidiaGtx1060)),
     ChangeNotifierProvider<ModelManager>.value(value: rig.models),
     ChangeNotifierProvider<BackendManager>.value(value: rig.backend),
     ChangeNotifierProvider<OpenRouterService>.value(value: OpenRouterService()),
     ChangeNotifierProvider(
-      create: (_) =>
-          OpenCodeManager(rootPath: '', remoteLookup: () async => null),
+      create: (_) => OpenCodeManager(rootPath: '', remoteLookup: () async => null),
     ),
     ChangeNotifierProvider<UpdateService>.value(value: FakeUpdateService()),
-    ChangeNotifierProvider<ExpressionClassifierService>.value(
-      value: IdleClassifier(),
-    ),
+    ChangeNotifierProvider<ExpressionClassifierService>.value(value: IdleClassifier()),
     ChangeNotifierProvider<WebServerHost>.value(value: IdleWebServer()),
   ],
   child: child,
 );
 
-/// Mounts the real Settings page over [buildRig]'s two models.
-Future<SettingsPageRig> mountSettings(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  HardwareInfo? hardware,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> mountSettings(WidgetTester tester, {required bool lastUsedIsB, HardwareInfo? hardware, Future<void> Function(SettingsPageRig rig)? before}) async {
   await tester.binding.setSurfaceSize(const Size(1400, 2600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final rig = await buildRig(tester, lastUsedIsB: lastUsedIsB, before: before);
@@ -396,8 +305,6 @@ Future<void> openTab(WidgetTester tester, String name) async {
   await settle(tester);
 }
 
-/// Opens the Advanced tab with Advanced Launch Options expanded: the
-/// acceleration override and the KV cache live there.
 Future<void> openLaunchOptions(WidgetTester tester) async {
   await openTab(tester, 'Advanced');
   await tapVisible(tester, find.text('Advanced Launch Options'));
@@ -412,12 +319,7 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.pump();
 }
 
-/// Opens [dropdown] and picks the entry labelled [item].
-Future<void> pickFromDropdown(
-  WidgetTester tester,
-  Finder dropdown,
-  String item,
-) async {
+Future<void> pickFromDropdown(WidgetTester tester, Finder dropdown, String item) async {
   await tapVisible(tester, dropdown);
   await tester.pump(const Duration(milliseconds: 400));
   await tester.tap(find.text(item).last);

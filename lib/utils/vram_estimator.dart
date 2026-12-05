@@ -18,67 +18,25 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Default context size used for VRAM estimation when none is specified.
 const int defaultContextSize = 16384;
 
-/// Threshold (in MB) below which a model is considered "tight" fit.
-/// If available VRAM - needed VRAM < this value, status is "tight" (yellow).
 const int tightThresholdMb = 2048; // 2 GB
 
-/// Utility class for estimating VRAM requirements and fit status.
-///
-/// The rough estimate (for a model in a list, before there is a file to
-/// read):
-/// - Model weights: file size (GGUF files are already quantized)
-/// - KV cache: kvBytesPerToken * contextSize
-/// - Overhead: ~5% for runtime buffers
-///
-/// Total = fileSize + kvCache + overhead
-///
-/// What the preset editor, the Local model card and a launch use is
-/// `KoboldFit`, over the model file's own header (`koboldLoad`).
 class VramEstimator {
-  /// Estimates total VRAM needed (in MB) to run a model.
-  ///
-  /// Parameters:
-  /// - [fileSizeBytes]: Size of the GGUF file in bytes (the model weights).
-  /// - [contextSize]: Number of tokens in the context window (default: 16384).
-  /// - [kvBytesPerToken]: Bytes needed per token for KV cache. If null,
-  ///   estimates based on [paramCountB].
-  /// - [paramCountB]: Model parameter count in billions (for KV estimation).
-  static int estimateVramNeeded({
-    required int fileSizeBytes,
-    int contextSize = defaultContextSize,
-    int? kvBytesPerToken,
-    double? paramCountB,
-  }) {
-    // Model weights (file size is already the quantized size)
+  static int estimateVramNeeded({required int fileSizeBytes, int contextSize = defaultContextSize, int? kvBytesPerToken, double? paramCountB}) {
     final weightsBytes = fileSizeBytes;
 
-    // KV cache estimation
     final kvBytes = kvBytesPerToken ?? _estimateKvBytesPerToken(paramCountB);
     final kvCacheBytes = kvBytes * contextSize;
 
-    // Total without overhead
     final totalBytes = weightsBytes + kvCacheBytes;
 
-    // Add 5% overhead for runtime buffers, alignment, etc.
     final withOverhead = (totalBytes * 1.05).toInt();
 
-    // Convert to MB
     return withOverhead ~/ (1024 * 1024);
   }
 
-  /// Determines if a model will fit in the available VRAM.
-  ///
-  /// Returns:
-  /// - [VramFitStatus.fits]: More than 2GB headroom remaining (green)
-  /// - [VramFitStatus.tight]: Less than 2GB headroom (yellow)
-  /// - [VramFitStatus.exceeds]: Model is too large (red)
-  static VramFitStatus getFitStatus({
-    required int neededMb,
-    required int availableMb,
-  }) {
+  static VramFitStatus getFitStatus({required int neededMb, required int availableMb}) {
     if (availableMb <= 0) return VramFitStatus.exceeds;
 
     final headroom = availableMb - neededMb;
@@ -91,21 +49,10 @@ class VramEstimator {
     return VramFitStatus.fits;
   }
 
-  /// Estimates VRAM needed for a specific HuggingFace model file.
-  static int estimateForHfFile({
-    required HFModelFile file,
-    int contextSize = defaultContextSize,
-    int? kvBytesPerToken,
-  }) {
-    return estimateVramNeeded(
-      fileSizeBytes: file.sizeBytes,
-      contextSize: contextSize,
-      kvBytesPerToken: kvBytesPerToken,
-      paramCountB: file.paramCountB,
-    );
+  static int estimateForHfFile({required HFModelFile file, int contextSize = defaultContextSize, int? kvBytesPerToken}) {
+    return estimateVramNeeded(fileSizeBytes: file.sizeBytes, contextSize: contextSize, kvBytesPerToken: kvBytesPerToken, paramCountB: file.paramCountB);
   }
 
-  /// Returns a human-readable VRAM estimate string.
   static String formatVramEstimate(int mb) {
     if (mb >= 1024) {
       return '${(mb / 1024).toStringAsFixed(2)} GB';
@@ -113,16 +60,9 @@ class VramEstimator {
     return '$mb MB';
   }
 
-  /// Estimates KV cache bytes per token based on model parameter count.
-  ///
-  /// These are FP16 estimates. Actual values depend on architecture
-  /// and may be lower with KV quantization enabled.
   static int _estimateKvBytesPerToken(double? paramCountB) {
     if (paramCountB == null) return _defaultKvBytes;
 
-    // Heuristic based on common architectures:
-    // KV cache per token = 2 * layers * kvHeads * headDim * 2 (FP16)
-    // Approximate by parameter class:
     if (paramCountB >= 128) {
       return 8192; // 128B+ class (e.g., Mixtral 8x22B, Command R+)
     }
@@ -137,7 +77,5 @@ class VramEstimator {
     return _defaultKvBytes; // <1B or unknown
   }
 
-  /// Default KV bytes per token estimate for unknown models.
-  /// Based on a typical 7B-class model (Llama/Mistral architecture).
   static const int _defaultKvBytes = 1024;
 }

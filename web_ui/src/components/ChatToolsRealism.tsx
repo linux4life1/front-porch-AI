@@ -21,21 +21,12 @@ export function ChatToolsPockets({
   pocketRemove: (section: string, index: number) => void;
   pocketAdd: (section: string, name: string, gift: boolean, correction?: boolean) => void;
 }) {
-  // v64 (pockets-wardrobe-chat-toggle.md): the switch is the web twin of
-  // the desktop's PocketsGateLine. A host that sends the new keys keeps
-  // the section UP when the feature is off — the switch is how it turns
-  // back on, and "retained, not tracked" is said aloud. An older host
-  // sends none: the panel keeps its old absent-when-off shape, so a new
-  // PWA on an old app cannot show a switch that does nothing.
   const knows = typeof t.pocketsSwitch === 'boolean';
   if (!t.pockets && !knows) return null;
   const allowed = t.pocketsAllowed !== false;
   const on = typeof t.pocketsSwitch === 'boolean' ? t.pocketsSwitch : true;
   const who = (t.pocketsName ?? 'your character').trim() || 'your character';
   const set = (v: boolean) => {
-    // Turning OFF is the guarded direction — the same freeze warning the
-    // desktop dialog shows, in the PWA's established window.confirm
-    // shape. Dismiss reads No: nothing is posted, the box stays checked.
     if (!v) {
       const ok = window.confirm(
         `Turn off Pockets & Wardrobe for ${who}? There is no catch-up ` +
@@ -50,9 +41,6 @@ export function ChatToolsPockets({
   };
   const worn = t.pockets?.worn ?? [];
   const carrying = t.pockets?.carrying ?? [];
-  // Parked in the scene, still theirs — greyed so "not on them" reads
-  // at a glance (the desktop sidebar's Set aside group, same rules;
-  // the server already filtered out clothing that expired overnight).
   const setAside = t.pockets?.set_aside ?? [];
   const label = (i: { name: string; state?: string }) =>
     i.state ? `${i.name} (${i.state})` : i.name;
@@ -61,9 +49,6 @@ export function ChatToolsPockets({
       <summary>Pockets &amp; Wardrobe</summary>
       <div className="tool-body">
         {knows && (
-          // The needs row's shape (ChatTools.tsx): the box greys under a
-          // Porch Life veto at the chat's own choice, and the note says
-          // the choice is kept.
           <label className="tool-toggle">
             <span>Pockets &amp; Wardrobe</span>
             <input
@@ -154,10 +139,6 @@ export function ChatToolsPockets({
   );
 }
 
-// PR 5b (docs/design/chaos-per-character.md): in a group the snapshot's
-// chaos block speaks for the FOCUSED member — the header names them, the
-// toggles and the spin carry their id, and an event belongs to them alone.
-// Without a member id this is the 1:1 chat-level card, unchanged.
 export function ChatToolsChaos({ t, toggle }: { t: ToolsState; toggle: ToolsToggle }) {
   const mid = t.chaos.memberId ?? null;
   const who = mid ? t.chaos.cast?.find((c) => c.memberId === mid)?.name ?? null : null;
@@ -206,11 +187,6 @@ export function ChatToolsChaos({ t, toggle }: { t: ToolsState; toggle: ToolsTogg
   );
 }
 
-// This chat's own Afterglow switch, shown while Porch Life (with 18+) allows
-// Afterglow, as on the desktop's Afterglow line; Lust and recovery show while
-// it runs. An older desktop sends no afterglowAllowed: the section then shows
-// only while Afterglow runs, with no switch. Like the desktop's Afterglow line,
-// it is absent while the chat's Realism is off.
 export function ChatToolsNsfw({ t, toggle }: { t: ToolsState; toggle: ToolsToggle }) {
   if (!t.realismEnabled) return null;
   const allowed = t.nsfw.afterglowAllowed;

@@ -7,10 +7,8 @@
 // or place carries its roster (the Royal Guard is one card that names its
 // four, not four pages); keys are doorbells a player would type.
 
-/// How many shelf names ride a prompt, so a card can name its neighbours.
 const int kWorldShelfNamesInPrompt = 120;
 
-/// The write prompt's rule.
 const String kWorldWriteChainRule =
     'A place or faction (hub) also names one or two other cards from SHELF '
     'it should pull — the war, the king, the district — and names its '
@@ -19,12 +17,10 @@ const String kWorldWriteChainRule =
     'member. Keys include the titles and accentless spellings a player would '
     'type ("Your Majesty"; "Kyoraku" and "Kyōraku").';
 
-/// The entry reviewer's rule for the same.
 const String kWorldEntryChainRule =
     'A place or faction fails too when it names no other card from SHELF '
     'and none of the members or landmarks its article lists.';
 
-/// The SHELF line a prompt carries; '' when the run has no shelf yet.
 String worldShelfLine(List<String> names) => names.isEmpty
     ? ''
     : 'SHELF (the other cards in this world): '

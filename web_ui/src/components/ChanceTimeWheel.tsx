@@ -54,8 +54,6 @@ export function ChanceTimeWheel({
     const canvas = canvasRef.current;
     const box = boxRef.current;
     if (!canvas || !box) return;
-    // A test DOM has no 2D context; the sim still runs so the modal's
-    // beats are the same, only nothing is painted.
     const ctx = canvas.getContext('2d');
     const sim = spinning ? new ChanceSpinSim(drawChanceSpinPlan(seed, slot)) : null;
     const d = freshDressing();
@@ -91,8 +89,6 @@ export function ChanceTimeWheel({
       stepDressing(d, sim, dt, rnd);
       canvas.dataset.phase = sim?.phase ?? 'idle';
       if (ctx) {
-        // The card is the canvas; the wheel sits in its box, which the
-        // card's layout moves and shrinks.
         const card = canvas.parentElement ?? box;
         const w = card.clientWidth || size;
         const h = card.clientHeight || size;
@@ -106,13 +102,10 @@ export function ChanceTimeWheel({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         paintWheel(ctx, w, h, cx, cy, side * 0.4, sim, d);
       }
-      // Keep going while something still moves; a still wheel costs nothing.
       const moving = (sim && !sim.settled) || d.parts.length > 0 || d.strobe > 0 || d.dread > 0 || d.shake > 0;
       raf = moving || !sim ? requestAnimationFrame(frame) : 0;
     };
     raf = requestAnimationFrame(frame);
-    // The card grows for the event and shrinks the wheel's box: a still
-    // wheel repaints once per size change instead of every frame.
     const card = canvas.parentElement;
     const observer =
       typeof ResizeObserver === 'undefined'
@@ -126,8 +119,6 @@ export function ChanceTimeWheel({
       observer?.disconnect();
       cancelAnimationFrame(raf);
     };
-    // `size` is read live from the box each frame, so the landed shrink
-    // never restarts the spin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, slot, effect, spinning, reduceMotion]);
 

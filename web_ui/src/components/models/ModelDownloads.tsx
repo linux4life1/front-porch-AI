@@ -14,7 +14,6 @@ import { ModelCardDialog } from './ModelCardDialog';
 const EMPTY: DownloadsState = { downloads: [], overallProgress: 0, overallSpeed: 0, activeCount: 0 };
 const ACTIVE = new Set(['downloading', 'pending', 'verifying']);
 
-// The host's HfSort / HfSizeBucket names; the labels match the desktop filter row.
 const SORTS = [
   ['downloads', 'Most downloaded'],
   ['likes', 'Most liked'],
@@ -29,7 +28,6 @@ const SIZES = [
 ] as const;
 type Filters = { sort: string; rp: boolean; size: string };
 
-// The desktop card's wording for an empty file list.
 const PROBLEM_TEXT: Record<HFFilesProblem | 'none', string> = {
   gated: 'Gated repo — accept its licence on huggingface.co, then add a HuggingFace token in Settings → Backend',
   notFound: 'This repo is gone or was renamed',
@@ -61,10 +59,8 @@ export function ModelDownloads({
   const [results, setResults] = useState<HFModel[]>([]);
   const [searching, setSearching] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  // The repo whose model card is open, if any.
   const [cardRepo, setCardRepo] = useState<string | null>(null);
   const [files, setFiles] = useState<HFFile[]>([]);
-  // Shown instead of "Loading files…" once an expand comes back empty.
   const [filesNote, setFilesNote] = useState<string | null>(null);
   const [dl, setDl] = useState<DownloadsState>(EMPTY);
 
@@ -84,7 +80,6 @@ export function ModelDownloads({
   }, [hasActive, loadDownloads]);
 
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-  // Bumped per search / expand: an answer that arrives after a newer request is dropped.
   const searchSeq = useRef(0);
   const filesSeq = useRef(0);
 
@@ -114,7 +109,6 @@ export function ModelDownloads({
     if (query.trim()) search(query, f);
   };
 
-  // A recommended-chip click (HardwarePanel) bumps searchNonce → run that search.
   useEffect(() => {
     if (searchNonce > 0) search(query);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -140,7 +134,6 @@ export function ModelDownloads({
       });
   };
 
-  // Every queue mutation returns the fresh DownloadsState — just swap it in.
   const mutate = (p: Promise<DownloadsState>) =>
     p.then(setDl).catch((e) => onError(e instanceof ApiError ? e.message : 'Action failed'));
   const download = (f: HFFile) =>

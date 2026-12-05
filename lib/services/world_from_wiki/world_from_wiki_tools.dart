@@ -13,16 +13,11 @@ const String kWorldScoutToolName = 'propose_world_cards';
 const int kWorldScoutCardMin = 20;
 const int kWorldScoutCardMax = 40;
 
-/// Signed cards per write tool call. One Grok/GLM round-trip per batch,
-/// not per card.
 const int kWorldWriteBatchSize = 8;
 
 const int kWorldLoreContentMin = 160;
 const int kWorldLoreContentMax = 330;
 
-/// Keys an entry keeps. Past this a model is listing every noun in the
-/// article (Kimi gave Gotei 13 eleven, 'Shinigami' and 'captains' among
-/// them), and each extra key is a trigger on any sentence.
 const int kWorldLoreKeysMax = 8;
 
 const String kWorldClimateToolName = 'write_world_climate';
@@ -49,7 +44,6 @@ const String kWorldScoutPrompt =
     'places where the index has them, and set each card\'s place to where '
     'it belongs. With no tags, send no places and no card places.';
 
-/// Scout: one shelf of cards from index titles. Tools-only.
 List<Map<String, dynamic>> worldScoutToolSchema() {
   return [
     {
@@ -81,15 +75,8 @@ List<Map<String, dynamic>> worldScoutToolSchema() {
               'items': {
                 'type': 'object',
                 'properties': {
-                  'name': {
-                    'type': 'string',
-                    'description':
-                        'Short card title (a person, place, or faith).',
-                  },
-                  'keys': {
-                    'description':
-                        'Trigger words, comma-separated string or array.',
-                  },
+                  'name': {'type': 'string', 'description': 'Short card title (a person, place, or faith).'},
+                  'keys': {'description': 'Trigger words, comma-separated string or array.'},
                   'role': {
                     'type': 'string',
                     'enum': ['era', 'hub', 'leaf', 'crown'],
@@ -102,8 +89,7 @@ List<Map<String, dynamic>> worldScoutToolSchema() {
                   'sourceTitles': {
                     'type': 'array',
                     'items': {'type': 'string'},
-                    'description':
-                        '1–3 index titles to read when this card is signed.',
+                    'description': '1–3 index titles to read when this card is signed.',
                   },
                   'group': {
                     'type': 'string',
@@ -141,13 +127,8 @@ List<Map<String, dynamic>> worldScoutToolSchema() {
 final _loreEntryItem = {
   'type': 'object',
   'properties': {
-    'name': {
-      'type': 'string',
-      'description': 'Short entry title (the card name is fine).',
-    },
-    'keys': {
-      'description': 'Alias trigger words, comma-separated string or array.',
-    },
+    'name': {'type': 'string', 'description': 'Short entry title (the card name is fine).'},
+    'keys': {'description': 'Alias trigger words, comma-separated string or array.'},
     'content': {
       'type': 'string',
       'description':
@@ -159,7 +140,6 @@ final _loreEntryItem = {
   'required': ['name', 'keys', 'content'],
 };
 
-/// Several signed cards in one tool call. Tools-only.
 List<Map<String, dynamic>> worldLoreBatchToolSchema() {
   return [
     {
@@ -175,11 +155,7 @@ List<Map<String, dynamic>> worldLoreBatchToolSchema() {
         'parameters': {
           'type': 'object',
           'properties': {
-            'entries': {
-              'type': 'array',
-              'description': 'One object per signed card, same names.',
-              'items': _loreEntryItem,
-            },
+            'entries': {'type': 'array', 'description': 'One object per signed card, same names.', 'items': _loreEntryItem},
           },
           'required': ['entries'],
         },
@@ -207,14 +183,8 @@ List<Map<String, dynamic>> worldClimateToolSchema() {
             'description': {'type': 'string'},
             'feel': {'type': 'string'},
             'diurnalAmplitude': {'type': 'number'},
-            'seasonLabels': {
-              'type': 'object',
-              'description': 'winter/spring/summer/autumn display names',
-            },
-            'baseTemp': {
-              'type': 'object',
-              'description': 'season → 0-4 band index',
-            },
+            'seasonLabels': {'type': 'object', 'description': 'winter/spring/summer/autumn display names'},
+            'baseTemp': {'type': 'object', 'description': 'season → 0-4 band index'},
             'weights': {'type': 'object', 'description': 'season → 7 integers'},
             'conditionSkin': {
               'type': 'object',
@@ -222,19 +192,9 @@ List<Map<String, dynamic>> worldClimateToolSchema() {
                   'clear/cloudy/overcast/fog/rain/storm/snow → '
                   '{label, emoji, stance, flavour}',
             },
-            'loreCards': {
-              'type': 'array',
-              'description': 'Up to 3 weather doorbell cards.',
-              'items': _loreEntryItem,
-            },
+            'loreCards': {'type': 'array', 'description': 'Up to 3 weather doorbell cards.', 'items': _loreEntryItem},
           },
-          'required': [
-            'displayName',
-            'description',
-            'feel',
-            'weights',
-            'baseTemp',
-          ],
+          'required': ['displayName', 'description', 'feel', 'weights', 'baseTemp'],
         },
       },
     },
@@ -242,11 +202,7 @@ List<Map<String, dynamic>> worldClimateToolSchema() {
 }
 
 class WorldLoreWrite {
-  const WorldLoreWrite({
-    required this.name,
-    required this.keys,
-    required this.content,
-  });
+  const WorldLoreWrite({required this.name, required this.keys, required this.content});
 
   final String name;
   final List<String> keys;
@@ -258,14 +214,9 @@ WorldLoreWrite? parseWorldLoreToolCall(Map<String, dynamic> args) {
   if (content.isEmpty) return null;
   final name = args['name']?.toString().trim() ?? '';
   final keys = _keysOf(args['keys']).take(kWorldLoreKeysMax).toList();
-  return WorldLoreWrite(
-    name: name.isEmpty ? 'Untitled' : name,
-    keys: keys,
-    content: content,
-  );
+  return WorldLoreWrite(name: name.isEmpty ? 'Untitled' : name, keys: keys, content: content);
 }
 
-/// Batch tool, or a single-entry call treated as a one-item batch.
 List<WorldLoreWrite> parseWorldLoreBatchCalls(List<LlmToolCall> calls) {
   final out = <WorldLoreWrite>[];
   for (final call in calls) {
@@ -308,8 +259,7 @@ WorldClimateWrite? parseWorldClimateCalls(List<LlmToolCall> calls) {
       if (args['baseTemp'] is Map) 'baseTemp': args['baseTemp'],
       if (args['seasonLabels'] is Map) 'seasonLabels': args['seasonLabels'],
       if (args['conditionSkin'] is Map) 'conditionSkin': args['conditionSkin'],
-      if (args['diurnalAmplitude'] is num)
-        'diurnalAmplitude': (args['diurnalAmplitude'] as num).toDouble(),
+      if (args['diurnalAmplitude'] is num) 'diurnalAmplitude': (args['diurnalAmplitude'] as num).toDouble(),
     };
     final biome = Biome.fromJson(raw);
     if (biome.validate().isNotEmpty) continue;
@@ -327,9 +277,6 @@ WorldClimateWrite? parseWorldClimateCalls(List<LlmToolCall> calls) {
   return null;
 }
 
-/// A source title as the model wrote it, minus the "[tags]" the index line
-/// carried: gemma-4 copied "Quincy Blood War [Events, Fights]" back for
-/// every card and all 34 missed the catalog.
 String worldScoutBareTitle(String raw) {
   final t = raw.trim();
   final open = t.lastIndexOf(' [');
@@ -337,19 +284,13 @@ String worldScoutBareTitle(String raw) {
   return t;
 }
 
-/// Parse scout tool calls into proposed cards. Drops unknown roles, empty
-/// names, and (when [catalog] is set) cards whose sources miss the index.
-/// Matched sources keep the catalog's original title casing so later
-/// `getArticleFull` hits the same page MediaWiki/Tiddly listed.
 List<WorldProposedCard> parseWorldScoutToolCalls(
   List<LlmToolCall> calls, {
   Iterable<String>? catalog,
   int max = kWorldScoutCardMax,
   bool keepUnsourced = false,
 }) {
-  final byLower = catalog == null
-      ? null
-      : {for (final t in catalog) t.toLowerCase(): t};
+  final byLower = catalog == null ? null : {for (final t in catalog) t.toLowerCase(): t};
   final out = <WorldProposedCard>[];
   final seen = <String>{};
   for (final call in calls) {
@@ -357,9 +298,7 @@ List<WorldProposedCard> parseWorldScoutToolCalls(
     for (final item in _cardMaps(call.arguments)) {
       final parsed = WorldProposedCard.tryParse(item);
       if (parsed == null) continue;
-      var sources = [
-        for (final t in parsed.sourceTitles) worldScoutBareTitle(t),
-      ];
+      var sources = [for (final t in parsed.sourceTitles) worldScoutBareTitle(t)];
       var invented = false;
       if (byLower != null) {
         final matched = [
@@ -367,8 +306,6 @@ List<WorldProposedCard> parseWorldScoutToolCalls(
             if (byLower[t.toLowerCase()] != null) byLower[t.toLowerCase()]!,
         ];
         if (matched.isEmpty) {
-          // Creative mode keeps a card the index does not know, marked
-          // so the Shelf shows it unsigned; every other run drops it.
           if (!keepUnsourced) continue;
           invented = true;
         } else {
@@ -429,9 +366,6 @@ List<String> _keysOf(dynamic raw) {
   return parts;
 }
 
-/// Collapse whitespace and cut at a sentence near [kWorldLoreContentMax].
-/// A sentence that ends just past the cap is kept whole: "…unable to
-/// speak with their Zanpak" is worse than a card seventy characters long.
 const int kWorldLoreContentSlack = 70;
 
 String clipLoreContent(String raw) {
@@ -451,9 +385,6 @@ String clipLoreContent(String raw) {
   return cut.trim();
 }
 
-/// The first two sentences when a third follows and the two already make
-/// a card: the reviewer used to send "three sentences; condense" back to
-/// the model, a whole call for a cut Dart can make.
 String worldTwoSentences(String s) {
   final ends = RegExp(r'(?<=[.!?])\s+(?=[A-Z"“(])');
   final parts = s.split(ends);
@@ -468,15 +399,7 @@ bool wikiTitleLooksClimate(String title) {
   if (n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.gif')) {
     return false;
   }
-  const needles = [
-    'climate',
-    'current',
-    'boreal',
-    'storm',
-    'wind',
-    'leyline',
-    'mana',
-  ];
+  const needles = ['climate', 'current', 'boreal', 'storm', 'wind', 'leyline', 'mana'];
   for (final needle in needles) {
     if (n.contains(needle)) return true;
   }

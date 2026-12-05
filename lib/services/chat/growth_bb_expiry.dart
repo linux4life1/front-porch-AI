@@ -22,28 +22,12 @@ import 'growth_boons_bogies.dart';
 import 'growth_milestones.dart';
 import 'growth_store.dart';
 
-/// The ask before a Boon or a Bogey leaves the active set.
-///
-/// Habits and the other ordinary rings still retire in silence. A Boon or
-/// a Bogey queues a milestone and stays until the user accepts. The words
-/// live in [MilestoneView]; this class only chooses the kind. The answer
-/// is applied in [GrowthMilestones.decide]. [propose] already refuses a
-/// second pending moment of the same kind and ring, so a pass that sees
-/// the same ending again asks once.
 abstract final class GrowthBbExpiry {
-  /// The trait wore down to nothing.
   static const String wear = 'wear';
 
-  /// The user, the model, or the ring cap asked to move it to Past.
   static const String request = 'request';
 
-  /// Queue the fade card for [ring]. A Bogey uses [MilestoneKind.bogeyFaded],
-  /// a Boon [MilestoneKind.boonFaded]. No-op for an ordinary ring.
-  static Future<void> offer(
-    GrowthMilestones milestones,
-    GrowthRingData ring, {
-    required String reason,
-  }) {
+  static Future<void> offer(GrowthMilestones milestones, GrowthRingData ring, {required String reason}) {
     if (!BoonsBogies.isBoonOrBogey(ring)) return Future.value();
     final bogey = BoonsBogies.isBogey(ring);
     return milestones

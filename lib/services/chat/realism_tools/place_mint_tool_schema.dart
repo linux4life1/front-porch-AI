@@ -9,28 +9,13 @@
 
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_names.dart';
 
-
-// The two schema helpers this file needs, local: the ratchet split keeps
-// the per-turn schemas file whole rather than widening its privates.
-Map<String, dynamic> _strField(String description) => {
-  'type': 'string',
-  'description': description,
-};
-Map<String, dynamic> _tool(
-  String name,
-  String description,
-  Map<String, Map<String, dynamic>> fields,
-  List<String> required,
-) => {
+Map<String, dynamic> _strField(String description) => {'type': 'string', 'description': description};
+Map<String, dynamic> _tool(String name, String description, Map<String, Map<String, dynamic>> fields, List<String> required) => {
   'type': 'function',
   'function': {
     'name': name,
     'description': description,
-    'parameters': {
-      'type': 'object',
-      'properties': fields,
-      'required': required,
-    },
+    'parameters': {'type': 'object', 'properties': fields, 'required': required},
   },
 };
 
@@ -49,22 +34,13 @@ final Map<String, Map<String, dynamic>> kPlaceMintFields = {
       'type': 'object',
       'properties': {
         'name': _strField('Display name of the entry.'),
-        'keys': _strField(
-          'Comma-separated trigger keywords for this entry (e.g. "gate,iron,door").',
-        ),
+        'keys': _strField('Comma-separated trigger keywords for this entry (e.g. "gate,iron,door").'),
         'content': _strField('The lore text injected when a key matches.'),
       },
     },
   },
 };
 
-/// The schema list used by [fireStructuredEval] for the place-mint transport.
 final List<Map<String, dynamic>> kPlaceMintTools = [
-  _tool(
-    kPlaceMintTool,
-    'Report a drafted place for the scene: a short description and 3–5 lore entries.',
-    kPlaceMintFields,
-    const [],
-  ),
+  _tool(kPlaceMintTool, 'Report a drafted place for the scene: a short description and 3–5 lore entries.', kPlaceMintFields, const []),
 ];
-

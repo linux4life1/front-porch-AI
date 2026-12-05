@@ -57,19 +57,9 @@ export function RealismFormSection({
 }: {
   v: RealismValues;
   set: Patch;
-  /// The install's 18+ master switch, mirroring desktop: the intimate pair is
-  /// absent (not disabled) unless the user opted into 18+ themes.
   showIntimate?: boolean;
-  /// Porch Life Afterglow, live (useAdultFlags). Shows the card's Afterglow
-  /// switch, and the Recovery block while that switch is on.
   afterglowOn?: boolean;
-  /// The create wizard only: suggests a recovery preset from the authored
-  /// intimacy notes, confirmed by the author, never applied silently.
   showChargenSuggestion?: boolean;
-  /// A group member's editor: what the group owns is greyed out with a tooltip: Time & Day
-  /// (showing the group's [scene]), Chaos Mode and Realism Verification.
-  /// Why the member's Realism, Needs and Afterglow are hidden (a lite member,
-  /// or Realism not allowed in Porch Life); their settings are kept.
   hiddenNote?: string;
   scene?: {
     timeOfDay: string;

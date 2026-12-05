@@ -18,11 +18,7 @@
 
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-/// Clears every wizard field of [s] back to its default, except the step
-/// and mode, which [CreatorState.resetAllFields] resets itself. Does not
-/// notify.
 void clearCreatorForm(CreatorState s) {
-  // Basic info controllers
   s.nameController.clear();
   s.conceptController.clear();
   s.keywordsController.clear();
@@ -33,7 +29,6 @@ void clearCreatorForm(CreatorState s) {
   s.customRaceController.clear();
   s.customKinksController.clear();
 
-  // Guided mode controllers
   s.guidedVisionController.clear();
   s.guidedAppearanceController.clear();
   s.guidedHairController.clear();
@@ -56,13 +51,11 @@ void clearCreatorForm(CreatorState s) {
   s.loreUrlsController.clear();
   s.loreFiles.clear();
 
-  // Greetings step: stop a write first, so nothing lands in a box below.
   s.greetings.reset();
   s.profile.reset();
   s.review.reset();
   s.realismCurrentTask = '';
 
-  // Review controllers
   s.descController.clear();
   s.personalityController.clear();
   s.scenarioController.clear();
@@ -75,7 +68,6 @@ void clearCreatorForm(CreatorState s) {
   s.altGreetingControllers = [];
   s.greetingSeeds = [];
 
-  // Chip/toggle selections
   s.selectedTones = {'Neutral'};
   s.selectedLoreCategories = {};
   s.selectedRelationships = {};
@@ -90,7 +82,6 @@ void clearCreatorForm(CreatorState s) {
   s.realismNeedsDirectorAuthority = false;
   s.realismStepEnabled = s.porchLifeRealism;
 
-  // Appearance dropdowns
   s.race = '';
   s.bodyType = '';
   s.hairLength = '';
@@ -102,20 +93,17 @@ void clearCreatorForm(CreatorState s) {
   s.shoulders = '';
   s.waist = '';
 
-  // NSFW appearance
   s.chestSize = '';
   s.buttSize = '';
   s.experience = '';
   s.dominance = '';
   s.outfitVibe = '';
 
-  // Backstory
   s.backstoryOrigin = '';
   s.backstoryTone = '';
   s.backstoryEra = '';
   s.conceptGenerated = false;
 
-  // Generation config defaults
   s.artStyle = 'Anime';
   s.greetingLength = 'Medium (2-4 paragraphs)';
   s.altGreetingCount = 2;
@@ -128,34 +116,27 @@ void clearCreatorForm(CreatorState s) {
   s.interview.reset();
   s.reasoningEnabled = false;
 
-  // Quick's own scenario, tones, count and 18+
   s.quickScenarioController.clear();
   s.quickSelectedTones = ['Neutral'];
   s.quickGreetingCount = 0;
   s.quickNsfwEnabled = false;
 
-  // A cleared form was started from nothing.
   s.templates.clearStartedFrom();
 
-  // Generation state
   s.generationStatus = '';
   s.generationPreview = '';
   s.isGenerating = false;
   s.progress = 0.0;
 
-  // Generated results
   s.generatedCard = null;
   s.imagePrompt = null;
   s.lorebookEntryEnabled = {};
 
-  // Persona
   s.selectedPersonaId = '';
   s.portraitSourcePath = null;
 
-  // Active gen service
   s.activeGenService = null;
 
-  // Model state reset (light)
   s.selectedLocalModelPath = '';
   s.koboldStatus = '';
   s.selectedModelId = '';

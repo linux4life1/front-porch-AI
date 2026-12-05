@@ -199,8 +199,6 @@ export function ChatToolsMemory({
    *  cards, as the desktop sidebar does. */
   onJumpToMessage?: (index: number) => void;
 }) {
-  // A group's switch only takes effect with the global Memory setting on; the
-  // same wording as the desktop leaf (MemoryOffEverywhereNote).
   const memoryLocked = t.memory.ragScope === 'group' && t.memory.ragGlobalEnabled === false;
   const memoryRuns = t.memory.ragEnabled && !memoryLocked;
   return (

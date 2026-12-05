@@ -24,9 +24,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Derive the embedding ID for a character card (must match
-/// ChatService._getCharacterIdFromCard). Shared by [MemorySourcesList] and
-/// MemoryPanel (Data Bank + active-character exclusion).
 String characterEmbeddingId(CharacterCard card) {
   if (card.imagePath != null) {
     return p.basenameWithoutExtension(card.imagePath!);
@@ -34,42 +31,23 @@ String characterEmbeddingId(CharacterCard card) {
   return card.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
 }
 
-/// Cross-character memory sources checkbox list (avatars + names) — the
-/// "Include memories from other characters" picker inside the Memory (RAG)
-/// panel. Selection state lives in MemoryPanel; this list only renders and
-/// reports toggles.
 class MemorySourcesList extends StatelessWidget {
   final Set<String> selectedSources;
   final ValueChanged<String> onToggleSource;
 
-  /// Embedding ids that are not offered: the character itself. Other group
-  /// members stay offered; only their windows in the current chat are never
-  /// read by someone else.
   final Set<String> excludedIds;
 
-  const MemorySourcesList({
-    super.key,
-    required this.selectedSources,
-    required this.onToggleSource,
-    required this.excludedIds,
-  });
+  const MemorySourcesList({super.key, required this.selectedSources, required this.onToggleSource, required this.excludedIds});
 
   @override
   Widget build(BuildContext context) {
     final charRepo = Provider.of<CharacterRepository>(context, listen: false);
-    // Get all characters except the excluded ones
-    final otherChars = charRepo.characters
-        .where((c) => !excludedIds.contains(characterEmbeddingId(c)))
-        .toList();
+    final otherChars = charRepo.characters.where((c) => !excludedIds.contains(characterEmbeddingId(c))).toList();
 
     if (otherChars.isEmpty) {
       return Text(
         'No other characters available.',
-        style: TextStyle(
-          fontSize: 10,
-          color: AppColors.textTertiary(context),
-          fontStyle: FontStyle.italic,
-        ),
+        style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
       );
     }
 
@@ -86,30 +64,20 @@ class MemorySourcesList extends StatelessWidget {
                 Icon(
                   isSelected ? Icons.check_box : Icons.check_box_outline_blank,
                   size: 16,
-                  color: isSelected
-                      ? AppColors.journalAccentOf(context)
-                      : AppColors.iconSecondary(context),
+                  color: isSelected ? AppColors.journalAccentOf(context) : AppColors.iconSecondary(context),
                 ),
                 const SizedBox(width: 8),
                 if (char.imagePath != null) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(10),
                     child: Image.file(
-                      Provider.of<StorageService>(
-                        context,
-                        listen: false,
-                      ).resolveCharacterImage(char.imagePath!),
+                      Provider.of<StorageService>(context, listen: false).resolveCharacterImage(char.imagePath!),
                       width: 20,
                       height: 20,
                       fit: BoxFit.cover,
                       alignment: Alignment.topCenter,
-                      // 20 px avatar — never decode a full portrait for it.
                       cacheWidth: 64,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.person,
-                        size: 16,
-                        color: AppColors.iconSecondary(context),
-                      ),
+                      errorBuilder: (_, _, _) => Icon(Icons.person, size: 16, color: AppColors.iconSecondary(context)),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -117,12 +85,7 @@ class MemorySourcesList extends StatelessWidget {
                 Expanded(
                   child: Text(
                     char.name,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isSelected
-                          ? AppColors.textSecondary(context)
-                          : AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 11, color: isSelected ? AppColors.textSecondary(context) : AppColors.textTertiary(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

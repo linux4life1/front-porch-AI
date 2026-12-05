@@ -23,7 +23,6 @@ const CHOICES: { value: ThemeChoice; label: string }[] = [
 
 export function ThemeModeSettings() {
   const [choice, setChoice] = useState<ThemeChoice>(loadThemeChoice);
-  // Null until the desktop has said which mode it is in.
   const [desktopDark, setDesktopDark] = useState<boolean | null>(() => {
     const mode = currentThemeWire()?.mode;
     return mode ? mode === 'dark' : null;
@@ -36,8 +35,6 @@ export function ThemeModeSettings() {
       if (mode) setDesktopDark(mode === 'dark');
     };
     window.addEventListener(THEME_EVENT, onWire);
-    // A wire that landed between the first render and this subscription
-    // fired no event this card heard.
     onWire();
     return () => window.removeEventListener(THEME_EVENT, onWire);
   }, []);

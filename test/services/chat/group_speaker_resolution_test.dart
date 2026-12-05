@@ -58,15 +58,12 @@ CharacterCard _member(String name, String image) =>
     CharacterCard(name: name)..imagePath = '/library/$image.png';
 
 ChatMessage _from(String sender, {String? characterId}) => ChatMessage(
-  text: 'something they said',
-  isUser: false,
-  sender: sender,
-  characterId: characterId,
+  text: 'something they said', isUser: false, sender: sender, characterId: characterId,
 );
 
 void main() {
   group('resolving which group member a message belongs to', () {
-    test('two members sharing a display name resolve by stamped id', () {
+    test('the stamped id is authoritative, even against a name that points elsewhere', () {
       // THE CASE THE BAN EXISTS FOR. Both are called "Alex"; only the id
       // separates them. Under the old fallback this always picked the first,
       // so regenerating the second Alex's line rewound the first Alex.
@@ -76,92 +73,61 @@ void main() {
 
       final fromB = _from('Alex', characterId: alexB.stableGroupId);
       expect(
-        resolveGroupSpeakerForMessage(cast, fromB)?.stableGroupId,
-        alexB.stableGroupId,
-        reason: 'the stamped id is the only thing that tells the two apart',
+        resolveGroupSpeakerForMessage(cast, fromB)?.stableGroupId, alexB.stableGroupId, reason: 'the stamped id is the only thing that tells the two apart',
       );
+      expect(resolveGroupSpeakerForMessage(cast, _from('Alex', characterId: alexA.stableGroupId))?.stableGroupId, alexA.stableGroupId);
 
-      final fromA = _from('Alex', characterId: alexA.stableGroupId);
-      expect(resolveGroupSpeakerForMessage(cast, fromA)?.stableGroupId, alexA.stableGroupId);
+      // A member was renamed to a name another member used to have. The name
+      // now points at the wrong person; the id still points at the right one.
+      final aerin = _member('Aerin', 'Aerin_1');
+      final renamed = _member('Aerin', 'Bo_2'); // was Bo, now also called Aerin
+      final msg = _from('Aerin', characterId: renamed.stableGroupId);
+      expect(
+        resolveGroupSpeakerForMessage([aerin, renamed], msg)?.stableGroupId, renamed.stableGroupId, reason: 'identity is the id, not the label on it',
+      );
     });
 
-    test('duplicate names with NO stamped id refuse rather than guess', () {
+    test('an id that cannot single anyone out refuses rather than guessing', () {
       // An older message from before the stamp existed. Two members match the
       // name, so there is genuinely no way to tell. Returning the first would
       // be a coin flip that silently corrupts one of them.
-      final cast = [_member('Alex', 'Alex_1111'), _member('Alex', 'Alex_2222')];
       expect(
-        resolveGroupSpeakerForMessage(cast, _from('Alex')),
-        isNull,
-        reason: 'refusing is the only safe answer; the caller must skip',
+        resolveGroupSpeakerForMessage([_member('Alex', 'Alex_1111'), _member('Alex', 'Alex_2222')], _from('Alex')), isNull, reason: 'refusing is the only safe answer; the caller must skip',
       );
-    });
 
-    test('a sender who is no longer in the cast refuses', () {
       // Someone left the group, or was renamed. The old code handed this to
       // whoever was first in the list.
       final cast = [_member('Aerin', 'Aerin_1'), _member('Bo', 'Bo_2')];
       expect(resolveGroupSpeakerForMessage(cast, _from('Departed')), isNull);
       expect(
-        resolveGroupSpeakerForMessage(cast, _from('Departed', characterId: 'Ghost_9')),
-        isNull,
-        reason: 'a stamped id that matches nobody must not fall through to '
+        resolveGroupSpeakerForMessage(cast, _from('Departed', characterId: 'Ghost_9')), isNull, reason: 'a stamped id that matches nobody must not fall through to '
             'the name, and must not fall through to the first member',
       );
-    });
 
-    test('the stamped id wins even when a DIFFERENT member matches the name',
-        () {
-      // A member was renamed to a name another member used to have. The name
-      // now points at the wrong person; the id still points at the right one.
-      final aerin = _member('Aerin', 'Aerin_1');
-      final renamed = _member('Aerin', 'Bo_2'); // was Bo, now also called Aerin
-      final cast = [aerin, renamed];
-
-      final msg = _from('Aerin', characterId: renamed.stableGroupId);
+      // The safety property that makes the orphan fallthrough acceptable: it
+      // still refuses whenever the name cannot single out one member.
       expect(
-        resolveGroupSpeakerForMessage(cast, msg)?.stableGroupId,
-        renamed.stableGroupId,
-        reason: 'identity is the id, not the label on it',
+        resolveGroupSpeakerForMessage([_member('Alex', 'Alex_1'), _member('Alex', 'Alex_2')], _from('Alex', characterId: 'Gone')), isNull,
       );
+
+      expect(resolveGroupSpeakerForMessage(const [], _from('Anyone')), isNull);
     });
 
-    test('an ORPHANED stamp falls through to a unique name, on purpose', () {
+    test('an orphaned or empty stamp falls through to a unique name, on purpose', () {
       // A member removed and re-added keeps their name but gets a new stable
       // id, so their old messages carry a stamp that matches nobody. Refusing
       // here would make regenerating those lines silently do nothing. This is
       // a deliberate choice, not an oversight — pinned so it cannot be
       // "tidied" into a refusal without someone noticing.
       final cast = [_member('Aerin', 'Aerin_NEW'), _member('Bo', 'Bo_2')];
-      final oldMsg = _from('Aerin', characterId: 'Aerin_OLD_DELETED');
-      expect(resolveGroupSpeakerForMessage(cast, oldMsg)?.name, 'Aerin');
-    });
+      expect(resolveGroupSpeakerForMessage(cast, _from('Aerin', characterId: 'Aerin_OLD_DELETED'))?.name, 'Aerin');
 
-    test('an orphaned stamp does NOT fall through to an ambiguous name', () {
-      // The safety property that makes the fallthrough acceptable: it still
-      // refuses whenever the name cannot single out one member.
-      final cast = [_member('Alex', 'Alex_1'), _member('Alex', 'Alex_2')];
-      expect(
-        resolveGroupSpeakerForMessage(cast, _from('Alex', characterId: 'Gone')),
-        isNull,
-      );
-    });
-
-    test('a unique name still resolves when there is no stamped id', () {
       // The common case for messages written before the stamp. Unambiguous, so
       // the name is trustworthy.
-      final cast = [_member('Aerin', 'Aerin_1'), _member('Bo', 'Bo_2')];
-      expect(resolveGroupSpeakerForMessage(cast, _from('Bo'))?.name, 'Bo');
-    });
+      expect(resolveGroupSpeakerForMessage([_member('Aerin', 'Aerin_1'), _member('Bo', 'Bo_2')], _from('Bo'))?.name, 'Bo');
 
-    test('an empty cast refuses instead of throwing', () {
-      expect(resolveGroupSpeakerForMessage(const [], _from('Anyone')), isNull);
-    });
-
-    test('an empty stamped id falls back to the name rather than matching '
-        'a member whose id is also empty', () {
-      final cast = [_member('Aerin', 'Aerin_1'), _member('Bo', 'Bo_2')];
-      expect(resolveGroupSpeakerForMessage(cast, _from('Bo', characterId: ''))?.name, 'Bo');
+      // An empty stamp is not a match against a member whose id is also empty.
+      expect(resolveGroupSpeakerForMessage([_member('Aerin', 'Aerin_1'), _member('Bo', 'Bo_2')], _from('Bo', characterId: ''))?.name, 'Bo');
     });
   });
 }

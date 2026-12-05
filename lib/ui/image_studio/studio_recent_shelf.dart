@@ -31,24 +31,13 @@ import 'studio_recent_menu.dart';
 import 'studio_recent_sources.dart';
 import 'studio_recent_thumb.dart';
 
-/// Image Studio's Recent shelf: every Create and Edit result, kept on disk
-/// so closing the Studio or restarting the app loses nothing. The phone's
-/// Studio shows the same pictures ([StudioRecentStore.of]).
 class StudioRecentShelf extends StatefulWidget {
-  const StudioRecentShelf({
-    super.key,
-    required this.onRestore,
-    this.onEditPicture,
-    this.selectedName,
-  });
+  const StudioRecentShelf({super.key, required this.onRestore, this.onEditPicture, this.selectedName});
 
-  /// Bring a picture and its prompt back into the workspace.
   final void Function(StudioRecentEntry entry, Uint8List bytes) onRestore;
 
-  /// Use a picture as the one to edit; null hides that menu item.
   final ValueChanged<Uint8List>? onEditPicture;
 
-  /// The picture the workspace shows now, outlined on the shelf.
   final String? selectedName;
 
   @override
@@ -128,24 +117,13 @@ class _StudioRecentShelfState extends State<StudioRecentShelf> {
 
   @override
   Widget build(BuildContext context) {
-    final limit = context.select<StorageService, int>(
-      (s) => s.imageGenSettings.studioRecentLimit,
-    );
+    final limit = context.select<StorageService, int>((s) => s.imageGenSettings.studioRecentLimit);
     final off = limit == kStudioRecentOff;
     final base = off ? _entries.where((e) => e.kept).toList() : _entries;
-    final source = ImageSourceKind.fromKey(
-      context.select<StorageService, String>(
-        (s) => s.imageGenSettings.studioRecentSource,
-      ),
-    );
-    final shown = source == null
-        ? base
-        : base.where((e) => e.source == source).toList();
+    final source = ImageSourceKind.fromKey(context.select<StorageService, String>((s) => s.imageGenSettings.studioRecentSource));
+    final shown = source == null ? base : base.where((e) => e.source == source).toList();
     final secondary = AppColors.textSecondary(context);
-    final hint = TextStyle(
-      color: AppColors.textTertiary(context),
-      fontSize: 11,
-    );
+    final hint = TextStyle(color: AppColors.textTertiary(context), fontSize: 11);
     final now = DateTime.now();
     final folder = _store?.folderPath;
     return Column(
@@ -157,11 +135,7 @@ class _StudioRecentShelfState extends State<StudioRecentShelf> {
             Expanded(
               child: Text(
                 _title(limit),
-                style: TextStyle(
-                  color: secondary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: secondary, fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
             StudioRecentMenu(store: _store, limit: limit, entries: _entries),
@@ -171,10 +145,7 @@ class _StudioRecentShelfState extends State<StudioRecentShelf> {
         StudioRecentSourceChips(
           entries: base,
           selected: source,
-          onSelected: (kind) => context
-              .read<StorageService>()
-              .imageGenSettings
-              .setStudioRecentSource(kind?.key ?? ''),
+          onSelected: (kind) => context.read<StorageService>().imageGenSettings.setStudioRecentSource(kind?.key ?? ''),
         ),
         const SizedBox(height: 6),
         if (shown.isEmpty)

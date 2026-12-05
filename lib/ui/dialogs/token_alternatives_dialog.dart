@@ -22,19 +22,10 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// A word picked in [TokenAlternativesDialog]: the place and the new word.
 typedef TokenAltPick = ({TokenAlternative at, String word});
 
-/// The places in one reply where the model nearly wrote something else, each
-/// with the words it weighed. Tapping one pops a [TokenAltPick]; when
-/// [refusal] is set the words are shown but cannot be picked.
 class TokenAlternativesDialog extends StatelessWidget {
-  const TokenAlternativesDialog({
-    super.key,
-    required this.body,
-    required this.places,
-    this.refusal,
-  });
+  const TokenAlternativesDialog({super.key, required this.body, required this.places, this.refusal});
 
   final String body;
   final List<TokenAlternative> places;
@@ -65,8 +56,7 @@ class TokenAlternativesDialog extends StatelessWidget {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: places.length,
-              separatorBuilder: (_, _) =>
-                  Divider(height: 16, color: AppColors.borderOf(context)),
+              separatorBuilder: (_, _) => Divider(height: 16, color: AppColors.borderOf(context)),
               itemBuilder: (context, i) => _place(context, places[i], accent),
             ),
           ),
@@ -87,10 +77,7 @@ class TokenAlternativesDialog extends StatelessWidget {
               TextSpan(text: tokenAltsLeadIn(body, at)),
               TextSpan(
                 text: at.token,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
               ),
               TextSpan(text: '  ${_pct(at.p)}'),
             ],
@@ -105,11 +92,7 @@ class TokenAlternativesDialog extends StatelessWidget {
               ActionChip(
                 label: Text('${alt.token.trim()}  ${_pct(alt.p)}'),
                 side: BorderSide(color: accent.withValues(alpha: 0.5)),
-                onPressed: refusal != null
-                    ? null
-                    : () => Navigator.of(
-                        context,
-                      ).pop<TokenAltPick>((at: at, word: alt.token)),
+                onPressed: refusal != null ? null : () => Navigator.of(context).pop<TokenAltPick>((at: at, word: alt.token)),
               ),
           ],
         ),

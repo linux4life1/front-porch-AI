@@ -20,19 +20,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/ui/pages/chat_page.input.dart'
-    show showNoMicDialog;
+import 'package:front_porch_ai/ui/pages/chat_page.input.dart' show showNoMicDialog;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The composer's voice-call button. Voice call is 1:1 only: in a group it
-/// stays in its place, greyed, with a tooltip that says so, so the bar holds
-/// the same controls in the same spots in a group as in a 1:1.
 class ChatCallButton extends StatelessWidget {
-  const ChatCallButton({
-    super.key,
-    required this.chatService,
-    required this.onStartCall,
-  });
+  const ChatCallButton({super.key, required this.chatService, required this.onStartCall});
 
   final ChatService chatService;
   final VoidCallback onStartCall;
@@ -46,12 +38,7 @@ class ChatCallButton extends StatelessWidget {
         return Tooltip(
           message: inGroup ? '1:1 only' : 'Start voice call',
           child: IconButton(
-            icon: Icon(
-              Icons.call,
-              color: inGroup
-                  ? AppColors.textTertiary(context)
-                  : AppColors.porchAmberOf(context),
-            ),
+            icon: Icon(Icons.call, color: inGroup ? AppColors.textTertiary(context) : AppColors.porchAmberOf(context)),
             onPressed: inGroup || chatService.isGenerating || sttService.isBusy
                 ? null
                 : () async {

@@ -18,7 +18,6 @@
 
 import '../settings_base.dart';
 
-/// Draw Things gRPC connection and sampling knobs.
 mixin DrawThingsGrpcPrefs on SettingsBase {
   String _drawThingsGrpcHost = '127.0.0.1';
   int _drawThingsGrpcPort = 7859;
@@ -37,15 +36,13 @@ mixin DrawThingsGrpcPrefs on SettingsBase {
   bool get drawThingsCfgZeroStar => _drawThingsCfgZeroStar;
 
   void loadDrawThingsGrpcPrefs() {
-    _drawThingsGrpcHost =
-        prefs?.getString(k('draw_things_grpc_host')) ?? '127.0.0.1';
+    _drawThingsGrpcHost = prefs?.getString(k('draw_things_grpc_host')) ?? '127.0.0.1';
     _drawThingsGrpcPort = prefs?.getInt(k('draw_things_grpc_port')) ?? 7859;
     _drawThingsSampler = prefs?.getInt(k('draw_things_sampler')) ?? 16;
     _drawThingsShift = prefs?.getDouble(k('draw_things_shift')) ?? 3.0;
     _drawThingsSeedMode = prefs?.getInt(k('draw_things_seed_mode')) ?? 2;
     _drawThingsTeaCache = prefs?.getBool(k('draw_things_tea_cache')) ?? false;
-    _drawThingsCfgZeroStar =
-        prefs?.getBool(k('draw_things_cfg_zero_star')) ?? false;
+    _drawThingsCfgZeroStar = prefs?.getBool(k('draw_things_cfg_zero_star')) ?? false;
   }
 
   Future<void> setDrawThingsGrpcHost(String value) async {

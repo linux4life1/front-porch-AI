@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Living Worlds Phase 2 — extreme temperature bands (living-worlds.md §3
+// Living Worlds Phase 2 — extreme temperature bands
 // Rev.3). The determinism half is covered by weather_biome_pins_test (all 7
 // built-ins byte-identical); this file covers the NEW surface: thermal rank,
 // the per-biome clamp actually reaching extremes, cryogenic snow (no thaw

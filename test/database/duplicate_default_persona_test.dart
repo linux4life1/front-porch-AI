@@ -43,7 +43,6 @@ void main() {
     root.deleteSync(recursive: true);
   });
 
-  /// A launch's persona service once its first load is in.
   Future<UserPersonaService> launchPersonas() async {
     final personas = UserPersonaService(db);
     addTearDown(personas.dispose);
@@ -59,15 +58,9 @@ void main() {
 
   Future<void> migrate() => DataMigrationService(db).migrate();
 
-  /// The second launch: what the Persona page lists, and what the library
-  /// holds.
   Future<List<UserPersona>> secondLaunch() async {
     final personas = await launchPersonas();
-    expect(
-      await db.getAllPersonas(),
-      hasLength(personas.personas.length),
-      reason: 'the page lists every live persona in the library',
-    );
+    expect(await db.getAllPersonas(), hasLength(personas.personas.length), reason: 'the page lists every live persona in the library');
     return personas.personas;
   }
 
@@ -99,21 +92,14 @@ void main() {
   });
 
   group('an old install\'s saved name is still carried', () {
-    setUp(
-      () => SharedPreferences.setMockInitialValues({
-        'user_name': 'Porch Sitter',
-        'user_persona': 'Likes long evenings.',
-      }),
-    );
+    setUp(() => SharedPreferences.setMockInitialValues({'user_name': 'Porch Sitter', 'user_persona': 'Likes long evenings.'}));
 
     test('the migration first', () async {
       await migrate();
       await launchPersonas();
 
       final second = await secondLaunch();
-      expect(second.map((p) => (p.name, p.persona)), [
-        ('Porch Sitter', 'Likes long evenings.'),
-      ]);
+      expect(second.map((p) => (p.name, p.persona)), [('Porch Sitter', 'Likes long evenings.')]);
     });
 
     test('persona service first: the seed takes the old name', () async {
@@ -121,9 +107,7 @@ void main() {
       await migrate();
 
       final second = await secondLaunch();
-      expect(second.map((p) => (p.name, p.persona)), [
-        ('Porch Sitter', 'Likes long evenings.'),
-      ]);
+      expect(second.map((p) => (p.name, p.persona)), [('Porch Sitter', 'Likes long evenings.')]);
     });
   });
 }

@@ -32,9 +32,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Write (sketch O): one scene, beat by beat. The header walks scenes with
-/// ‹ ›; beats show quality chips, the continuity fix with Undo, and the beat
-/// being written streams in place. Lives inside the studio.
 class StoryWriterPage extends StatefulWidget {
   final String projectId;
   final int actIndex;
@@ -42,22 +39,14 @@ class StoryWriterPage extends StatefulWidget {
   final bool embedded;
   final void Function(int act, int scene)? onPickScene;
 
-  const StoryWriterPage({
-    super.key,
-    required this.projectId,
-    required this.actIndex,
-    required this.sceneIndex,
-    this.embedded = false,
-    this.onPickScene,
-  });
+  const StoryWriterPage({super.key, required this.projectId, required this.actIndex, required this.sceneIndex, this.embedded = false, this.onPickScene});
 
   @override
   State<StoryWriterPage> createState() => _StoryWriterPageState();
 }
 
 class _StoryWriterPageState extends State<StoryWriterPage> {
-  String get _sId =>
-      StoryProjectShape.sceneKey(widget.actIndex, widget.sceneIndex);
+  String get _sId => StoryProjectShape.sceneKey(widget.actIndex, widget.sceneIndex);
 
   @override
   Widget build(BuildContext context) {
@@ -82,8 +71,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
               onPickScene: widget.onPickScene,
               onTapTitle: () => _pickScene(project),
               onWriteScene: () => _writeScene(project, pipeline),
-              onPlanBeats: (again) =>
-                  _planBeats(project, pipeline, again: again),
+              onPlanBeats: (again) => _planBeats(project, pipeline, again: again),
               onChangeLens: () => _changeLens(project),
               onCopyScene: () => _copyScene(project),
               onExportScene: () => _exportScene(project, scene),
@@ -102,9 +90,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
                             'Plan the beats for this scene, then write them '
                             'one at a time or all at once.',
                         action: 'Plan beats',
-                        onAction: pipeline.isRunning
-                            ? null
-                            : () => _planBeats(project, pipeline),
+                        onAction: pipeline.isRunning ? null : () => _planBeats(project, pipeline),
                       )
                     else
                       for (var b = 0; b < beats.length; b++) ...[
@@ -118,15 +104,11 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
                           onEditByHand: (text) => _editByHand(project, b, text),
                           onWrite: () => _writeBeat(project, b, pipeline),
                           onRewrite: () => _rewriteBeat(project, b, pipeline),
-                          onRewriteWithNote: () =>
-                              _rewriteWithNote(project, b, pipeline),
+                          onRewriteWithNote: () => _rewriteWithNote(project, b, pipeline),
                         ),
                         const SizedBox(height: 12),
                       ],
-                    StoryBannedPhrasesCard(
-                      project: project,
-                      onEdit: () => _editBannedList(project),
-                    ),
+                    StoryBannedPhrasesCard(project: project, onEdit: () => _editBannedList(project)),
                   ],
                 ),
               ),
@@ -145,10 +127,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
         );
         if (widget.embedded) return body;
         return StudioTheme(
-          child: Scaffold(
-            backgroundColor: StudioColors.bgOf(context),
-            body: body,
-          ),
+          child: Scaffold(backgroundColor: StudioColors.bgOf(context), body: body),
         );
       },
     );
@@ -161,8 +140,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
     if (chosen != null) pick(chosen.act, chosen.index);
   }
 
-  Future<void> _save(StoryProject project) =>
-      Provider.of<StoryRepository>(context, listen: false).saveProject(project);
+  Future<void> _save(StoryProject project) => Provider.of<StoryRepository>(context, listen: false).saveProject(project);
 
   Future<void> _guarded(Future<void> Function() work) async {
     try {
@@ -173,11 +151,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
     }
   }
 
-  Future<void> _planBeats(
-    StoryProject project,
-    StoryPipelineService pipeline, {
-    bool again = false,
-  }) async {
+  Future<void> _planBeats(StoryProject project, StoryPipelineService pipeline, {bool again = false}) async {
     if (again) {
       final ok = await showStoryConfirm(
         context,
@@ -189,66 +163,28 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
       );
       if (!ok) return;
     }
-    await _guarded(
-      () =>
-          pipeline.runBeatDirector(project, widget.actIndex, widget.sceneIndex),
-    );
+    await _guarded(() => pipeline.runBeatDirector(project, widget.actIndex, widget.sceneIndex));
   }
 
-  Future<void> _writeBeat(
-    StoryProject project,
-    int b,
-    StoryPipelineService pipeline,
-  ) => _guarded(
-    () => pipeline.runDraftAndEdit(
-      project,
-      widget.actIndex,
-      widget.sceneIndex,
-      b,
-    ),
-  );
+  Future<void> _writeBeat(StoryProject project, int b, StoryPipelineService pipeline) =>
+      _guarded(() => pipeline.runDraftAndEdit(project, widget.actIndex, widget.sceneIndex, b));
 
-  Future<void> _writeScene(
-    StoryProject project,
-    StoryPipelineService pipeline,
-  ) => _guarded(
-    () => pipeline.autoWriteScene(project, widget.actIndex, widget.sceneIndex),
-  );
+  Future<void> _writeScene(StoryProject project, StoryPipelineService pipeline) =>
+      _guarded(() => pipeline.autoWriteScene(project, widget.actIndex, widget.sceneIndex));
 
-  Future<void> _rewriteBeat(
-    StoryProject project,
-    int b,
-    StoryPipelineService pipeline,
-  ) => _guarded(
-    () => pipeline.rewriteBeat(project, widget.actIndex, widget.sceneIndex, b),
-  );
+  Future<void> _rewriteBeat(StoryProject project, int b, StoryPipelineService pipeline) =>
+      _guarded(() => pipeline.rewriteBeat(project, widget.actIndex, widget.sceneIndex, b));
 
-  Future<void> _rewriteWithNote(
-    StoryProject project,
-    int b,
-    StoryPipelineService pipeline,
-  ) async {
+  Future<void> _rewriteWithNote(StoryProject project, int b, StoryPipelineService pipeline) async {
     final note = await showStoryRewriteNoteDialog(context, b);
     if (note == null || !mounted) return;
-    await _guarded(
-      () => pipeline.rewriteBeat(
-        project,
-        widget.actIndex,
-        widget.sceneIndex,
-        b,
-        directive: note,
-      ),
-    );
+    await _guarded(() => pipeline.rewriteBeat(project, widget.actIndex, widget.sceneIndex, b, directive: note));
   }
 
   Future<void> _editByHand(StoryProject project, int b, String text) async {
     final edited = await showStoryEditBeatDialog(context, b, text);
     if (edited == null || !mounted) return;
-    final key = StoryProjectShape.beatKey(
-      widget.actIndex,
-      widget.sceneIndex,
-      b,
-    );
+    final key = StoryProjectShape.beatKey(widget.actIndex, widget.sceneIndex, b);
     final prose = project.prose[key] ?? BeatProse();
     prose
       ..final_ = edited
@@ -258,44 +194,25 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
     setState(() {});
   }
 
-  Future<void> _rewriteScene(
-    StoryProject project,
-    StoryScene scene,
-    StoryPipelineService pipeline,
-  ) async {
+  Future<void> _rewriteScene(StoryProject project, StoryScene scene, StoryPipelineService pipeline) async {
     final ok = await showStoryConfirm(
       context,
-      title:
-          'Rewrite ${project.sceneLabel(widget.actIndex, widget.sceneIndex)} · ${scene.title}?',
+      title: 'Rewrite ${project.sceneLabel(widget.actIndex, widget.sceneIndex)} · ${scene.title}?',
       body: storyRewriteSceneBody(project, widget.actIndex, widget.sceneIndex),
       confirmLabel: 'Rewrite',
       destructive: true,
     );
     if (!ok) return;
     await _guarded(() async {
-      StoryStructure.clearSceneProse(
-        project,
-        widget.actIndex,
-        widget.sceneIndex,
-      );
+      StoryStructure.clearSceneProse(project, widget.actIndex, widget.sceneIndex);
       await _save(project);
-      await pipeline.regenerateSceneProse(
-        project,
-        widget.actIndex,
-        widget.sceneIndex,
-      );
+      await pipeline.regenerateSceneProse(project, widget.actIndex, widget.sceneIndex);
     });
   }
 
   void _copyScene(StoryProject project) {
-    Clipboard.setData(
-      ClipboardData(
-        text: project.sceneText(widget.actIndex, widget.sceneIndex),
-      ),
-    );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Scene copied.')));
+    Clipboard.setData(ClipboardData(text: project.sceneText(widget.actIndex, widget.sceneIndex)));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scene copied.')));
   }
 
   Future<void> _exportScene(StoryProject project, StoryScene scene) async {
@@ -305,16 +222,12 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
       category: PickerPrefs.catExport,
       bytes: Uint8List.fromList(utf8.encode(text)),
       dialogTitle: 'Save scene',
-      fileName: p.basename(
-        storySceneExportPath('', project.title, scene.title),
-      ),
+      fileName: p.basename(storySceneExportPath('', project.title, scene.title)),
       type: FileType.custom,
       allowedExtensions: ['txt'],
     );
     if (out != null && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Scene saved to $out')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Scene saved to $out')));
     }
   }
 
@@ -349,19 +262,7 @@ class _StoryWriterPageState extends State<StoryWriterPage> {
   }
 }
 
-/// Path a scene export is written to: [dirPath] plus a sanitized
-/// `<project>_<scene>.txt` file name. Only the FILE NAME is sanitized — a
-/// sanitizer run over the whole path once turned every separator (and the
-/// Windows drive colon) into `_`, so exports landed in the process working
-/// directory under a mangled name. The save dialog takes the basename.
-String storySceneExportPath(
-  String dirPath,
-  String projectTitle,
-  String sceneTitle,
-) {
-  final name = '${projectTitle}_$sceneTitle.txt'.replaceAll(
-    RegExp(r'[^\w\s.]'),
-    '_',
-  );
+String storySceneExportPath(String dirPath, String projectTitle, String sceneTitle) {
+  final name = '${projectTitle}_$sceneTitle.txt'.replaceAll(RegExp(r'[^\w\s.]'), '_');
   return p.join(dirPath, name);
 }

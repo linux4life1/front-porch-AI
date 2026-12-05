@@ -16,13 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// OpenAI-shaped `web_search` tool. Advertised only for a direct user-started
-/// turn while the Porch Life global is on. A Tavily key is optional because
-/// keyless searches use Wikipedia.
 const String kWebSearchToolName = 'web_search';
 
-/// Hard transport ceiling for model-supplied queries. The schema advertises
-/// it, and `WebSearchService` enforces it again before cache lookup or HTTP.
 const int kWebSearchQueryMaxChars = 256;
 
 const List<Map<String, dynamic>> kWebSearchTools = [

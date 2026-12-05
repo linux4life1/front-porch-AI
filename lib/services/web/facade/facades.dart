@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Internal barrel for the web-server service facades. Imported by the few
-/// assembly sites that wire many facades at once (`web_server_deps.dart`,
-/// `web_server_host.dart`) to keep their import blocks to a single line. Route
-/// groups keep direct single-file imports (each needs exactly one facade).
-///
-/// Add new facades here as they are created so the assembly sites never grow a
-/// fresh import block.
 library;
 
 export 'backend_facade.dart';

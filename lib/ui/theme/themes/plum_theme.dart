@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import '../app_palette.dart';
 import '../chat_default_colors.dart';
 
-/// Plum: dark aubergine with a rose accent, for romance and cozy chats.
 const AppThemePalettes plumTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF1A1220),

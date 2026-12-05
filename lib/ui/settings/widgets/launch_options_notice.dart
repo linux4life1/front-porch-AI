@@ -21,36 +21,21 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 
-/// Does the app's own KoboldCpp run for chat or the helper model? Advanced
-/// Launch Options only reach that engine.
-bool launchOptionsApply(StorageService storage) =>
-    storage.backendSettings.backendType == 'kobold' ||
-    storage.workerBackendType == 'kobold';
+bool launchOptionsApply(StorageService storage) => storage.backendSettings.backendType == 'kobold' || storage.workerBackendType == 'kobold';
 
-/// The note shown under Advanced Launch Options in place of Start/Restart.
 String launchOptionsNoticeText(StorageService storage) {
   if (launchOptionsApply(storage)) {
     return 'No model loaded yet. Select a model on the Backend tab first.';
   }
   final b = storage.backendSettings;
-  final kind = resolveRemoteProviderKind(
-    backendType: b.backendType,
-    url: b.remoteApiUrl,
-  );
-  final using = kind == RemoteProviderKind.custom
-      ? 'your own AI server'
-      : remoteProviderKindLabel(kind);
+  final kind = resolveRemoteProviderKind(backendType: b.backendType, url: b.remoteApiUrl);
+  final using = kind == RemoteProviderKind.custom ? 'your own AI server' : remoteProviderKindLabel(kind);
   return 'These options are for the built-in KoboldCpp engine. You\'re '
       'using $using, so they don\'t apply.';
 }
 
-/// Amber info box under Advanced Launch Options.
 class LaunchOptionsNotice extends StatelessWidget {
-  const LaunchOptionsNotice({
-    super.key,
-    required this.text,
-    required this.accent,
-  });
+  const LaunchOptionsNotice({super.key, required this.text, required this.accent});
 
   final String text;
   final Color accent;

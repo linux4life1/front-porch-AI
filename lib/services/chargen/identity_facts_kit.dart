@@ -6,13 +6,8 @@
 // so that word is stored as Skilled.
 
 import 'package:front_porch_ai/models/character/trait_kit.dart';
-import 'package:front_porch_ai/services/chargen/porch_life_identity.dart'
-    show cutAtWord;
+import 'package:front_porch_ai/services/chargen/porch_life_identity.dart' show cutAtWord;
 
-/// [boons] and [bogies] as the model sent them: `{text, tier}` objects,
-/// or `"Skilled: …"`. A bare phrase, with no tier, is Novice. At most 3
-/// bogies, then the 6-entry budget. A phrase with `{{char}}` or
-/// `{{user}}` is dropped.
 List<TraitKitEntry> traitKitFromFactLists(Object? boons, Object? bogies) {
   final rows = <Map<String, String>>[];
   void add(Object? raw, String kind) {
@@ -40,7 +35,6 @@ List<TraitKitEntry> traitKitFromFactLists(Object? boons, Object? bogies) {
   return List.unmodifiable(out);
 }
 
-/// Text and wire tier. Master is stored as Skilled.
 (String, String)? _phrase(Object? item) {
   String? text;
   Object? tier;
@@ -62,19 +56,13 @@ List<TraitKitEntry> traitKitFromFactLists(Object? boons, Object? bogies) {
   }
   if (text == null) return null;
   var cleaned = text.trim();
-  if (cleaned.isEmpty ||
-      cleaned.contains('{{user}}') ||
-      cleaned.contains('{{char}}')) {
+  if (cleaned.isEmpty || cleaned.contains('{{user}}') || cleaned.contains('{{char}}')) {
     return null;
   }
   cleaned = cutAtWord(cleaned, TraitKitEntry.maxTextChars);
   if (cleaned.isEmpty) return null;
   final name = tier is String ? tier.trim().toLowerCase() : '';
-  final wire =
-      name == 'skilled' ||
-          name == 'developing' ||
-          name == 'master' ||
-          name == 'established'
+  final wire = name == 'skilled' || name == 'developing' || name == 'master' || name == 'established'
       ? TraitKitEntry.tierDeveloping
       : TraitKitEntry.tierEmerging;
   return (cleaned, wire);

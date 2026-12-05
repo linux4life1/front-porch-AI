@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// Upload wizard bottom bar: Back (when [showBack]) and Next / Submit.
 class StoopUploadNavBar extends StatelessWidget {
   final bool showBack;
   final bool isLast;
@@ -45,9 +44,7 @@ class StoopUploadNavBar extends StatelessWidget {
             if (showBack)
               TextButton(
                 onPressed: busy ? null : onBack,
-                style: TextButton.styleFrom(
-                  foregroundColor: stoopCream2(context),
-                ),
+                style: TextButton.styleFrom(foregroundColor: stoopCream2(context)),
                 child: const Text('Back'),
               ),
             const Spacer(),

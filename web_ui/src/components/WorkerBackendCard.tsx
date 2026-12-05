@@ -126,18 +126,13 @@ export function WorkerBackendCard({
       .catch(() => setLocalModels([]));
   }, [id]);
 
-  // An Intel Mac host cannot run KoboldCpp: greyed out, as the desktop's
-  // Realism evals host bar does, with its sentence. Asked while the host
-  // picker shows.
   const localUnsupported = useLocalUnsupported(different);
 
   const onHostChange = (nextId: string) => {
-    // Re-tapping the chip you are on is a no-op, not a re-save.
     if (nextId === (off ? '' : id)) return;
     const opt = HOSTS.find((o) => o.id === nextId);
     if (!opt) return;
     const url = nextId === 'custom' ? '' : (opt.url ?? workerUrl);
-    // Park the current pick, then bring back the new host's last model.
     const models = parkRemoteModel(
       s.workerBackend ?? '',
       workerUrl,

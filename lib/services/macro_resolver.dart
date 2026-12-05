@@ -5,40 +5,26 @@ import 'dart:math';
 
 import 'package:intl/intl.dart';
 
-/// Context passed to every macro resolver function.
-///
-/// Only [userName]/[characterName] are universal. The chat-context fields
-/// (card fields, group roster, last messages, idle time) and the variable
-/// store callbacks are supplied by ChatService's prompt build; contexts that
-/// don't provide them (Stoop previews, image prompts) leave the dependent
-/// macros untouched (pass-through), never silently blank.
 class MacroContext {
   final String? userName;
   final String? characterName;
   final String? chatId;
   final String? characterId;
 
-  // Card fields of the speaking character ('' is valid; null = unavailable).
   final String? description;
   final String? personality;
   final String? scenario;
 
-  /// The user persona's description text.
   final String? userPersona;
 
-  /// All group member names (group mode); null in 1:1 / non-chat contexts.
   final List<String>? groupMemberNames;
 
   final String? lastMessage;
   final String? lastUserMessage;
   final String? lastCharMessage;
 
-  /// Time since the user's last message (in-memory clock; null after a
-  /// restart or outside chat).
   final Duration? idleDuration;
 
-  // Variable store — local = per-chat (persisted with the session),
-  // global = app-wide. Null callbacks leave var macros untouched.
   final String? Function(String name)? getLocalVar;
   final void Function(String name, String value)? setLocalVar;
   final String? Function(String name)? getGlobalVar;
@@ -65,16 +51,12 @@ class MacroContext {
   });
 }
 
-/// Internal registry entry.
 class _MacroEntry {
   final String name;
   final String Function(List<String> args, MacroContext ctx) fn;
   const _MacroEntry({required this.name, required this.fn});
 }
 
-/// Central macro engine. Has a name → resolver registry.
-/// Replace all known `{{...}}` patterns in text via [resolve].
-/// Unknown macros pass through unchanged.
 class MacroResolver {
   final Map<String, _MacroEntry> _registry = {};
   bool _defaultsRegistered = false;
@@ -82,23 +64,11 @@ class MacroResolver {
 
   static final _commentPattern = RegExp(r'\{\{//.*?\}\}');
   static final _escapePattern = RegExp(r'\\\{\{');
-  // Accepts both ST separator styles: {{name::a::b}} and {{name:a,b}}.
   static final _macroPattern = RegExp(r'\{\{(\w+)(?:(::?)(.+?))?\}\}');
-  // Dedicated roll pass: ST allows {{roll:d6}}, {{roll::1d20+5}}, {{roll d20}}.
-  static final _rollMacroPattern =
-      RegExp(r'\{\{roll[\s:]+([^}]+)\}\}', caseSensitive: false);
+  static final _rollMacroPattern = RegExp(r'\{\{roll[\s:]+([^}]+)\}\}', caseSensitive: false);
   static final _rollPattern = RegExp(r'^(\d+)d(\d+)([+-]\d+)?$');
-  // Legacy ST {{time_UTC±N}} form (the modern {{time::UTC±N}} rides the
-  // generic pattern; this one's +N suffix does not).
-  static final _timeUtcPattern =
-      RegExp(r'\{\{time_UTC([+-]\d+)\}\}', caseSensitive: false);
-  // {{trim}} eats surrounding whitespace/newlines — applied after the macro
-  // pass so macros around it resolve first.
-  static final _trimPattern = RegExp(
-    r'[ \t]*\n?[ \t]*\{\{trim\}\}[ \t]*\n?[ \t]*',
-    caseSensitive: false,
-  );
-  // Comma not preceded by a backslash (the \, escape ST supports in lists).
+  static final _timeUtcPattern = RegExp(r'\{\{time_UTC([+-]\d+)\}\}', caseSensitive: false);
+  static final _trimPattern = RegExp(r'[ \t]*\n?[ \t]*\{\{trim\}\}[ \t]*\n?[ \t]*', caseSensitive: false);
   static final _unescapedComma = RegExp(r'(?<!\\),');
   static final _rng = Random();
 
@@ -112,10 +82,7 @@ class MacroResolver {
 
     register('user', (args, ctx) => ctx.userName ?? '');
     register('char', (args, ctx) => ctx.characterName ?? '');
-    // ({{words}} was removed with the old summary-prompt feature — the
-    // Journal recap has a fixed length instruction.)
 
-    // Phase 2 P0
     register('newline', (args, ctx) {
       final n = args.isNotEmpty ? int.tryParse(args[0]) ?? 1 : 1;
       return '\n' * n.clamp(1, 100);
@@ -129,16 +96,12 @@ class MacroResolver {
       if (args.isEmpty) return '';
       return args[_rng.nextInt(args.length)];
     });
-    // roll handled in resolve() for pass-through of invalid notation
     register('time', (args, ctx) {
-      // {{time}} or {{time::UTC±N}} (ST timezone form).
       if (args.isNotEmpty) {
-        final m = RegExp(r'^UTC([+-]\d+)$', caseSensitive: false)
-            .firstMatch(args[0].trim());
+        final m = RegExp(r'^UTC([+-]\d+)$', caseSensitive: false).firstMatch(args[0].trim());
         if (m != null) {
           final offset = int.tryParse(m.group(1)!) ?? 0;
-          return DateFormat('HH:mm')
-              .format(DateTime.now().toUtc().add(Duration(hours: offset)));
+          return DateFormat('HH:mm').format(DateTime.now().toUtc().add(Duration(hours: offset)));
         }
       }
       return DateFormat('HH:mm').format(DateTime.now());
@@ -147,8 +110,6 @@ class MacroResolver {
       final text = args.join('::');
       return String.fromCharCodes(text.runes.toList().reversed);
     });
-    // Partial support: ST adds the word to the banned-words sampler list;
-    // we strip it from the prompt so the model never sees the directive.
     register('banned', (args, ctx) => '');
     register('datetimeformat', (args, ctx) {
       if (args.isEmpty) return '';
@@ -177,46 +138,25 @@ class MacroResolver {
     });
   }
 
-  void register(
-    String name,
-    String Function(List<String> args, MacroContext ctx) fn,
-  ) {
+  void register(String name, String Function(List<String> args, MacroContext ctx) fn) {
     _registry[name.toLowerCase()] = _MacroEntry(name: name, fn: fn);
   }
 
-  /// Replaces all known `{{...}}` macros and legacy `<user>`/`<char>` syntax.
-  /// Unknown macros pass through unchanged.
-  /// Returns empty string for null/empty input.
-  /// [section] differentiates [{{pick}}] seeding across prompt sections
-  /// (e.g. systemPrompt vs scenario) so the same position in different
-  /// sections produces a different result.
   String resolve(String text, MacroContext context, {String section = ''}) {
     if (text.isEmpty) return text;
 
     _pickCounter = 0;
     var result = text;
 
-    // 1. Escape: \{{ → sentinel (null byte)
     result = result.replaceAll(_escapePattern, '\x00');
 
-    // 2. Strip {{// ...}} comments
     result = result.replaceAll(_commentPattern, '');
 
-    // 3. Legacy angle-bracket syntax (case-insensitive)
     final charName = context.characterName ?? '';
     final userName = context.userName ?? '';
-    result = result.replaceAll(
-      RegExp(r'<char>', caseSensitive: false),
-      charName,
-    );
-    result = result.replaceAll(
-      RegExp(r'<user>', caseSensitive: false),
-      userName,
-    );
+    result = result.replaceAll(RegExp(r'<char>', caseSensitive: false), charName);
+    result = result.replaceAll(RegExp(r'<user>', caseSensitive: false), userName);
 
-    // 4. {{roll ...}} first — its arg can contain spaces/colons the generic
-    // pattern rejects. Handles :, ::, and space separators plus the ST
-    // shorthands d6 → 1d6 and 6 → 1d6. Invalid formulas pass through.
     result = result.replaceAllMapped(_rollMacroPattern, (m) {
       var formula = m.group(1)!.trim().toLowerCase();
       if (RegExp(r'^\d+$').hasMatch(formula)) formula = '1d$formula';
@@ -234,7 +174,6 @@ class MacroResolver {
       return (total + mod).toString();
     });
 
-    // 5. {{macro}} syntax via regex — walk all matches
     result = result.replaceAllMapped(_macroPattern, (m) {
       final name = m.group(1)!.toLowerCase();
       final sep = m.group(2);
@@ -242,7 +181,6 @@ class MacroResolver {
       final args = _splitArgs(name, sep, argsStr);
 
       if (name == 'pick') {
-        // Deterministic per chatId + characterId + position
         final seedKey = '${context.chatId}_${context.characterId}_${section}_$_pickCounter';
         _pickCounter++;
         final h = seedKey.hashCode.abs();
@@ -260,26 +198,20 @@ class MacroResolver {
       return m.group(0)!; // unknown macro → pass through
     });
 
-    // 6. Legacy {{time_UTC±N}} + {{trim}} post-passes
     result = result.replaceAllMapped(_timeUtcPattern, (m) {
       final offset = int.tryParse(m.group(1)!) ?? 0;
-      return DateFormat('HH:mm')
-          .format(DateTime.now().toUtc().add(Duration(hours: offset)));
+      return DateFormat('HH:mm').format(DateTime.now().toUtc().add(Duration(hours: offset)));
     });
     result = result.replaceAll(_trimPattern, '');
 
-    // 7. Unescape sentinel back to {{
     result = result.replaceAll('\x00', '{{');
 
     return result;
   }
 
-  /// ST chat-variable macros. Returns null when [name] is not a var macro OR
-  /// the context has no store (→ pass through, visible rather than silent).
-  /// Accepts both `{{setvar::k::v}}` and `{{setvar:k:v}}` (single-colon args
-  /// arrive as one string and are split at the first colon).
   String? _varMacro(String name, List<String> args, MacroContext ctx) {
-    final isGlobal = name.startsWith('setglobal') ||
+    final isGlobal =
+        name.startsWith('setglobal') ||
         name.startsWith('getglobal') ||
         name.startsWith('addglobal') ||
         name.startsWith('incglobal') ||
@@ -295,8 +227,7 @@ class MacroResolver {
 
     String key = args[0];
     String value = args.length > 1 ? args.sublist(1).join('::') : '';
-    if (args.length == 1 && key.contains(':') && op != 'getvar' &&
-        op != 'incvar' && op != 'decvar') {
+    if (args.length == 1 && key.contains(':') && op != 'getvar' && op != 'incvar' && op != 'decvar') {
       final i = key.indexOf(':');
       value = key.substring(i + 1);
       key = key.substring(0, i);
@@ -326,11 +257,8 @@ class MacroResolver {
     return null;
   }
 
-  static String _numStr(num n) =>
-      n == n.truncate() ? n.truncate().toString() : n.toString();
+  static String _numStr(num n) => n == n.truncate() ? n.truncate().toString() : n.toString();
 
-  /// Chat-context macros. Returns the substitution, or null when [name]
-  /// isn't one of them or its data is unavailable (→ pass through).
   String? _contextMacro(String name, MacroContext ctx) {
     switch (name) {
       case 'description':
@@ -353,7 +281,6 @@ class MacroResolver {
         return d == null ? null : _humanizeDuration(d);
       case 'group':
       case 'groupnotmuted':
-        // No mute concept in FPAI — both list the full roster.
         return ctx.groupMemberNames?.join(', ') ?? ctx.characterName;
       case 'charifnotgroup':
         if (ctx.groupMemberNames != null) return '';
@@ -375,8 +302,6 @@ class MacroResolver {
     return '${d.inDays} day${d.inDays == 1 ? '' : 's'}';
   }
 
-  /// Best-effort moment.js → ICU DateFormat token mapping for the common
-  /// tokens ST cards actually use ({{datetimeformat::DD.MM.YYYY HH:mm}}…).
   static String _momentToIcu(String fmt) {
     return fmt
         .replaceAll('YYYY', 'yyyy')
@@ -388,18 +313,11 @@ class MacroResolver {
         .replaceAll('A', 'a');
   }
 
-  /// ST arg-splitting: `::` always splits on `::`; the single-colon form
-  /// comma-splits for list macros (random/pick) with `\,` escaping, and is a
-  /// single argument for everything else.
   static List<String> _splitArgs(String name, String? sep, String? argsStr) {
     if (argsStr == null) return const [];
     if (sep == '::') return argsStr.split('::');
     if (name == 'random' || name == 'pick') {
-      return argsStr
-          .split(_unescapedComma)
-          .map((s) => s.trim().replaceAll(r'\,', ','))
-          .where((s) => s.isNotEmpty)
-          .toList();
+      return argsStr.split(_unescapedComma).map((s) => s.trim().replaceAll(r'\,', ',')).where((s) => s.isNotEmpty).toList();
     }
     return [argsStr];
   }

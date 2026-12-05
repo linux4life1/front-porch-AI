@@ -21,19 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_kit.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A group member's Author's Note: its label with the on/off switch, then
-/// [child] (the note and its Strength), greyed in place while off. Edit
-/// group and the member editor's "In the group" both build it, so the two
-/// cannot drift. Off keeps the text and starts new chats without it.
 class MemberNoteSwitch extends StatelessWidget {
-  const MemberNoteSwitch({
-    super.key,
-    required this.label,
-    required this.on,
-    required this.onChanged,
-    required this.switchKey,
-    required this.child,
-  });
+  const MemberNoteSwitch({super.key, required this.label, required this.on, required this.onChanged, required this.switchKey, required this.child});
 
   final String label;
   final bool on;
@@ -53,15 +42,8 @@ class MemberNoteSwitch extends StatelessWidget {
             SizedBox(
               height: 24,
               child: Tooltip(
-                message: on
-                    ? 'Turn the note off without losing what you wrote.'
-                    : 'The note is kept but starts new chats without it.',
-                child: Switch(
-                  key: switchKey,
-                  value: on,
-                  activeTrackColor: AppColors.porchAmberOf(context),
-                  onChanged: onChanged,
-                ),
+                message: on ? 'Turn the note off without losing what you wrote.' : 'The note is kept but starts new chats without it.',
+                child: Switch(key: switchKey, value: on, activeTrackColor: AppColors.porchAmberOf(context), onChanged: onChanged),
               ),
             ),
           ],

@@ -19,10 +19,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The Book step as four cards with a job each — the world, the wiki, how
-/// deep, what to make — and, while Scout runs, the progress card above a
-/// dimmed form. From the approved uplift sketch; every colour is the
-/// theme's.
 class WorldFromWikiBookStep extends StatelessWidget {
   const WorldFromWikiBookStep({super.key, required this.state});
 
@@ -63,20 +59,11 @@ class WorldFromWikiBookStep extends StatelessWidget {
                   _worldCard(context, wide),
                   const SizedBox(height: 18),
                   if (state.wizardSource.isCharacter)
-                    BookSourceSection(
-                      state: state,
-                      wide: wide,
-                      depth: worldWizardDepth(storage),
-                    )
+                    BookSourceSection(state: state, wide: wide, depth: worldWizardDepth(storage))
                   else
                     BookWikiSection(state: state, storage: storage, wide: wide),
                   const SizedBox(height: 18),
-                  BookDepthSection(
-                    storage: storage,
-                    wide: wide,
-                    enabled: !state.busy,
-                    forCharacter: state.wizardSource.isCharacter,
-                  ),
+                  BookDepthSection(storage: storage, wide: wide, enabled: !state.busy, forCharacter: state.wizardSource.isCharacter),
                   const SizedBox(height: 18),
                   _makeCard(context, wide),
                 ],
@@ -89,20 +76,14 @@ class WorldFromWikiBookStep extends StatelessWidget {
                   if (state.scouting) ...[
                     WorldProgressPanel(
                       state: state,
-                      fallback: state.scoutLabel == 'Skim chat'
-                          ? 'Skimming…'
-                          : 'Scouting…',
+                      fallback: state.scoutLabel == 'Skim chat' ? 'Skimming…' : 'Scouting…',
                       subtitle: state.wizardSource.isCharacter
                           ? 'Skim · one pass per 50 messages · then the '
                                 'scout reads the index, not the chat'
                           : 'Scout · reading the index, not the articles · '
                                 'the model is thinking',
-                      stages: state.wizardSource.isCharacter
-                          ? kWorldCharacterScoutStages
-                          : kWorldScoutStages,
-                      stage: state.wizardSource.isCharacter
-                          ? worldCharacterScoutStageOf(state.status)
-                          : worldScoutStageOf(state.status),
+                      stages: state.wizardSource.isCharacter ? kWorldCharacterScoutStages : kWorldScoutStages,
+                      stage: state.wizardSource.isCharacter ? worldCharacterScoutStageOf(state.status) : worldScoutStageOf(state.status),
                       onStop: state.abortWrite,
                     ),
                     const SizedBox(height: 18),
@@ -131,33 +112,21 @@ class WorldFromWikiBookStep extends StatelessWidget {
     children: [
       Text(
         'The book',
-        style: TextStyle(
-          fontSize: 30,
-          fontWeight: FontWeight.bold,
-          color: StudioColors.inkOf(context),
-        ),
+        style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
       ),
       const SizedBox(height: 6),
-      Text(
-        state.wizardSource.bookBlurb,
-        style: TextStyle(
-          color: StudioColors.proseOf(context),
-          fontSize: 15,
-          height: 1.45,
-        ),
-      ),
+      Text(state.wizardSource.bookBlurb, style: TextStyle(color: StudioColors.proseOf(context), fontSize: 15, height: 1.45)),
     ],
   );
 
-  InputDecoration _field(BuildContext context, String label, {String? hint}) =>
-      InputDecoration(
-        labelText: label,
-        hintText: hint,
-        hintStyle: TextStyle(color: StudioColors.mutedOf(context)),
-        filled: true,
-        fillColor: StudioColors.bgOf(context),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-      );
+  InputDecoration _field(BuildContext context, String label, {String? hint}) => InputDecoration(
+    labelText: label,
+    hintText: hint,
+    hintStyle: TextStyle(color: StudioColors.mutedOf(context)),
+    filled: true,
+    fillColor: StudioColors.bgOf(context),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+  );
 
   Widget _worldCard(BuildContext context, bool wide) {
     final ink = StudioColors.inkOf(context);
@@ -173,12 +142,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
       minLines: 1,
       maxLines: 3,
       style: TextStyle(color: ink),
-      decoration: _field(
-        context,
-        'One-line premise',
-        hint:
-            'The Wandenreich invades Soul Society and the Gotei 13 must answer',
-      ),
+      decoration: _field(context, 'One-line premise', hint: 'The Wandenreich invades Soul Society and the Gotei 13 must answer'),
     );
     return WorldSectionCard(
       icon: Icons.public,
@@ -209,7 +173,6 @@ class WorldFromWikiBookStep extends StatelessWidget {
     );
   }
 
-  /// The Moment as a story card: where the world is frozen.
   Widget _momentCard(BuildContext context) {
     final amber = StudioColors.amberOf(context);
     return Container(
@@ -228,10 +191,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Where the story stands',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
               const SizedBox(width: 8),
               const WorldChip('optional'),
@@ -248,9 +208,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
               hintStyle: TextStyle(color: StudioColors.mutedOf(context)),
               filled: true,
               fillColor: StudioColors.cardOf(context),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
           const SizedBox(height: 8),
@@ -258,11 +216,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
             'The point in the story the world is frozen at. Cards are '
             'written as things are then; what happens after stays '
             'unwritten, so you can play it.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.45,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: TextStyle(fontSize: 13, height: 1.45, color: StudioColors.mutedOf(context)),
           ),
         ],
       ),
@@ -357,26 +311,16 @@ class WorldFromWikiBookStep extends StatelessWidget {
                 onPressed: state.busy ? null : () => _attach(context),
                 icon: const Icon(Icons.attach_file, size: 16),
                 label: Text(
-                  state.loreFiles.isEmpty
-                      ? 'Attach lore files'
-                      : '${state.loreFiles.length} file(s) attached',
+                  state.loreFiles.isEmpty ? 'Attach lore files' : '${state.loreFiles.length} file(s) attached',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: StudioColors.amberOf(context),
                   side: BorderSide(color: StudioColors.lineOf(context)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              Text(
-                'Optional notes the writer may read; they never override the wiki.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: StudioColors.mutedOf(context),
-                ),
-              ),
+              Text('Optional notes the writer may read; they never override the wiki.', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
             ],
           ),
         ],
@@ -409,26 +353,13 @@ class WorldFromWikiBookStep extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
-                Text(
-                  blurb,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: StudioColors.mutedOf(context),
-                  ),
-                ),
+                Text(blurb, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
               ],
             ),
           ),
-          Switch(
-            value: value,
-            activeTrackColor: StudioColors.amberOf(context),
-            onChanged: state.busy ? null : onChanged,
-          ),
+          Switch(value: value, activeTrackColor: StudioColors.amberOf(context), onChanged: state.busy ? null : onChanged),
         ],
       ),
     );

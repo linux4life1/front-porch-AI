@@ -25,11 +25,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'appearance_choice.dart';
 import 'scene_sound_controls.dart';
 
-/// Settings → Appearance → Background weather: the story's weather and sky
-/// behind the chat (Ambient scene), whether its effects pause while a
-/// reply is written, and the scene sound. Shown only while Porch Life's
-/// Story Weather is on: with it off no weather can ever paint, so the
-/// controls go away and keep their values for when it comes back.
 class BackgroundWeatherSection extends StatelessWidget {
   const BackgroundWeatherSection({super.key});
 
@@ -76,41 +71,25 @@ class BackgroundWeatherSection extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Flexible(
-                          child: SectionHeader('Background weather'),
-                        ),
+                        const Flexible(child: SectionHeader('Background weather')),
                         const SizedBox(width: 6),
                         Tooltip(
                           message: tooltip,
-                          child: Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          child: Icon(Icons.info_outline, size: 16, color: AppColors.textSecondary(context)),
                         ),
                       ],
                     ),
                   ),
                   Text(
                     'Climate Active',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.formAccentOf(context),
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.formAccentOf(context)),
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            caption,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(caption, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           const SizedBox(height: 12),
           Wrap(
             spacing: 28,
@@ -124,8 +103,6 @@ class BackgroundWeatherSection extends StatelessWidget {
                 labelOf: (s) => s.label,
                 onChanged: appearance.setAmbientScene,
               ),
-              // A local model shares the GPU with the stage's moving
-              // weather; on by default, it only matters with effects on.
               MergeSemantics(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,8 +118,6 @@ class BackgroundWeatherSection extends StatelessWidget {
                   ],
                 ),
               ),
-              // Rain, wind, birds or crickets for the scene, thunder after
-              // a storm's flash; off by default.
               SceneSoundControls(appearance: appearance),
             ],
           ),

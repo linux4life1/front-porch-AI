@@ -18,26 +18,9 @@
 
 import 'package:front_porch_ai/services/chat/preference_phrases.dart';
 
-/// Scoring half of authored likes / intimate tastes — the ONE block every
-/// Realism judge sees (relationship, emotional, one-shot).
-///
-/// Lives here so [RealismPromptBuilder] does not grow. Call sites stay on
-/// `RealismPromptBuilder.preferencesBlock` so wiring cannot pick a second
-/// builder.
-///
-/// Intimate prefs landed after the vanilla lust/bond bands. The lists already
-/// reached the judge ("weigh the exchange"); they did not own the SIGN, so
-/// "Rejection or humiliation: −15 to −25" beat "warms to the struggle". This
-/// block is the invert: a listed taste that matches the turn owns bond,
-/// emotion, and arousal. Trust is not inverted as a blob. Empty in, empty out.
 class PreferenceScoring {
   PreferenceScoring._();
 
-  /// [intimateInto]/[intimateNotInto] are already NSFW-filtered by the caller.
-  ///
-  /// [intimateAgency] adds the refusal clause — omitted when off, because a
-  /// judge told to weigh "they asked and were refused" against a character who
-  /// never asks is being asked to score something that did not happen.
   static String block({
     required String charName,
     List<String> likes = const [],
@@ -46,9 +29,6 @@ class PreferenceScoring {
     List<String> intimateNotInto = const [],
     bool intimateAgency = false,
   }) {
-    // ONE shared cleanup with the behavioural injection (preference_phrases.dart)
-    // so what the judge weighs and what the character was told cannot diverge —
-    // and so a downloaded card's text cannot smuggle newlines into this prompt.
     final l = sanitizePreferencePhrases(likes);
     final d = sanitizePreferencePhrases(dislikes);
     final i = sanitizePreferencePhrases(intimateInto);
@@ -69,12 +49,6 @@ class PreferenceScoring {
         'in that score\'s reason, naming it — the user sees those reasons and '
         'they are how a number stops being arbitrary. Do not invent preferences '
         'beyond these. '
-        // Intimate prefs landed after the vanilla bands. "Weigh" only changed
-        // MAGNITUDE; the numbered Rejection band still owned the sign, so a
-        // femdom card that warms to struggle scored lust and bond DOWN on a
-        // resist. A listed taste that matches this turn owns the SIGN of bond,
-        // emotion, and arousal. Trust is steadiness, not whether the hunt felt
-        // good. A genuine out-of-play stop is still negative.
         'A listed taste owns the SIGN of bond, emotion, and arousal — not only '
         'the size. If this turn is something they are drawn to or warm to, '
         'those meters rise even when a generic reading would call it rejection, '

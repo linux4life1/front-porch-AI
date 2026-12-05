@@ -26,8 +26,6 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-// Single, mass and group deletes from the library grid.
-
 void confirmDeleteHomeCharacter(BuildContext context, CharacterCard character) {
   showWarmDialog(
     context,
@@ -48,23 +46,11 @@ void confirmDeleteHomeCharacter(BuildContext context, CharacterCard character) {
         onPressed: () async {
           Navigator.of(context).pop();
           final repo = Provider.of<CharacterRepository>(context, listen: false);
-          final worldRepo = Provider.of<WorldRepository>(
-            context,
-            listen: false,
-          );
-          final storageService = Provider.of<StorageService>(
-            context,
-            listen: false,
-          );
-          await repo.deleteCharacter(
-            character,
-            worldRepo: worldRepo,
-            chatsDir: storageService.chatsDir,
-          );
+          final worldRepo = Provider.of<WorldRepository>(context, listen: false);
+          final storageService = Provider.of<StorageService>(context, listen: false);
+          await repo.deleteCharacter(character, worldRepo: worldRepo, chatsDir: storageService.chatsDir);
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('${character.name} has been deleted.')),
-            );
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${character.name} has been deleted.')));
           }
         },
       ),
@@ -89,24 +75,14 @@ void confirmDeleteHomeGroup(BuildContext context, GroupChat group) {
         destructive: true,
         onPressed: () async {
           Navigator.of(context).pop();
-          final groupRepo = Provider.of<GroupChatRepository>(
-            context,
-            listen: false,
-          );
+          final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
           await groupRepo.delete(group.id);
-          // No post-delete snackbar for groups (character delete shows one via the outer context)
         },
       ),
     ],
   );
 }
 
-/// Mass delete for the select-mode bar: resolve the selection ids (each
-/// card's stableGroupId, the key LibrarySelection holds: the image's
-/// basename, or a cleaned-up name when there is no image) back to cards,
-/// gather any selected groups ([groupIds]), then run the shared
-/// severe-confirm purge on both. [hiddenCount] is how many picks the
-/// current search or folder hides.
 Future<void> massDeleteHomeSelection(
   BuildContext context,
   Set<String> ids, {
@@ -117,14 +93,10 @@ Future<void> massDeleteHomeSelection(
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
   final cards = repo.characters.where((c) {
-    final id = c.imagePath != null
-        ? path.basenameWithoutExtension(c.imagePath!)
-        : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
+    final id = c.imagePath != null ? path.basenameWithoutExtension(c.imagePath!) : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
     return ids.contains(id);
   }).toList();
-  final groups = groupRepo.groups
-      .where((g) => groupIds.contains(g.id))
-      .toList();
+  final groups = groupRepo.groups.where((g) => groupIds.contains(g.id)).toList();
   if (cards.isEmpty && groups.isEmpty) return;
 
   final total = cards.length + groups.length;
@@ -133,12 +105,8 @@ Future<void> massDeleteHomeSelection(
       : cards.isEmpty
       ? 'Group${groups.length == 1 ? '' : 's'}'
       : 'Items';
-  // Picks a later search or folder change hid are still in the selection
-  // (#347), so the warning says how many of them are out of sight.
   final hidden = hiddenCount();
-  final hiddenNote = hidden > 0
-      ? ' ($hidden of them hidden by your search or folder)'
-      : '';
+  final hiddenNote = hidden > 0 ? ' ($hidden of them hidden by your search or folder)' : '';
   await runHomeMassDelete(
     context,
     cards,
@@ -154,10 +122,6 @@ Future<void> massDeleteHomeSelection(
   );
 }
 
-/// The ONE severe-delete pipeline shared by mass select and
-/// delete-folder-with-characters: typed-DELETE gate → progress dialog →
-/// CharacterRepository.deleteCharacters (+ GroupChatRepository.delete for
-/// any selected [groups]) → optional follow-up → snackbar.
 Future<void> runHomeMassDelete(
   BuildContext context,
   List<CharacterCard> cards, {
@@ -166,11 +130,7 @@ Future<void> runHomeMassDelete(
   required String message,
   Future<void> Function()? afterDelete,
 }) async {
-  final confirmed = await showTypeDeleteDialog(
-    context,
-    title: title,
-    message: message,
-  );
+  final confirmed = await showTypeDeleteDialog(context, title: title, message: message);
   if (!confirmed || !context.mounted) return;
 
   final repo = Provider.of<CharacterRepository>(context, listen: false);
@@ -180,7 +140,6 @@ Future<void> runHomeMassDelete(
   final total = cards.length + groups.length;
 
   final progress = ValueNotifier<int>(0);
-  // Non-dismissible counter while a 100+ card purge grinds through file IO.
   showDialog<void>(
     context: context,
     barrierDismissible: false,
@@ -190,17 +149,10 @@ Future<void> runHomeMassDelete(
         valueListenable: progress,
         builder: (ctx, done, _) => Row(
           children: [
-            const SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
+            const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                'Deleting… $done of $total',
-                style: TextStyle(color: AppColors.textPrimary(ctx)),
-              ),
+              child: Text('Deleting… $done of $total', style: TextStyle(color: AppColors.textPrimary(ctx))),
             ),
           ],
         ),
@@ -210,12 +162,7 @@ Future<void> runHomeMassDelete(
 
   var deleted = 0;
   try {
-    deleted = await repo.deleteCharacters(
-      cards,
-      worldRepo: worldRepo,
-      chatsDir: storage.chatsDir,
-      onProgress: (done, _) => progress.value = done,
-    );
+    deleted = await repo.deleteCharacters(cards, worldRepo: worldRepo, chatsDir: storage.chatsDir, onProgress: (done, _) => progress.value = done);
     var groupsDone = 0;
     for (final g in groups) {
       await groupRepo.delete(g.id);
@@ -229,10 +176,6 @@ Future<void> runHomeMassDelete(
     progress.dispose();
   }
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Deleted $deleted item${deleted == 1 ? '' : 's'}.'),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted $deleted item${deleted == 1 ? '' : 's'}.')));
   }
 }

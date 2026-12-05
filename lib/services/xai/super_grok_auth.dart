@@ -30,10 +30,6 @@ import 'package:front_porch_ai/services/xai/xai_tokens.dart';
 
 enum SuperGrokPhase { signedOut, waiting, signedIn }
 
-/// UNOFFICIAL SuperGrok sign-in (see [kGrokCliClientId]). While signed in,
-/// [bearerFor] hands the access token to every request bound for api.x.ai,
-/// so chat, side jobs, and the web relay all ride the subscription without a
-/// pasted key. Signing out falls back to the xAI API key, if one is saved.
 class SuperGrokAuth extends ChangeNotifier {
   SuperGrokAuth({
     required String? Function() readSession,
@@ -45,12 +41,7 @@ class SuperGrokAuth extends ChangeNotifier {
        _httpClientFactory = httpClientFactory ?? http.Client.new,
        _client = client ?? XaiOAuthClient(clientFactory: httpClientFactory);
 
-  /// Session lives beside the other API keys in SharedPreferences — the
-  /// macOS keychain comes back empty on ad-hoc Rawhide launches.
-  factory SuperGrokAuth.inPrefs(
-    SharedPreferences? Function() prefs,
-    String key,
-  ) => SuperGrokAuth(
+  factory SuperGrokAuth.inPrefs(SharedPreferences? Function() prefs, String key) => SuperGrokAuth(
     readSession: () => prefs()?.getString(key),
     writeSession: (encoded) async {
       final p = prefs();
@@ -82,20 +73,14 @@ class SuperGrokAuth extends ChangeNotifier {
   bool get isSignedIn => _tokens != null;
   String? get email => _tokens?.email;
 
-  /// Code + link to approve while [phase] is waiting.
   String? get userCode => _pending?.userCode;
   String? get verificationUri => _pending?.verificationUri;
 
-  /// Last sign-in / refresh failure, in plain words.
   String? get error => _error;
 
-  /// What xAI said when asked for the model list, when it refused
-  /// (allowance used up, plan not allowed). Null when access looked fine.
   String? get accessNote => _accessNote;
 
-  /// Access token for an api.x.ai URL while signed in, else null.
-  String? bearerFor(String url) =>
-      _tokens != null && remoteApiUrlIsXai(url) ? _tokens!.accessToken : null;
+  String? bearerFor(String url) => _tokens != null && remoteApiUrlIsXai(url) ? _tokens!.accessToken : null;
 
   Map<String, dynamic> toJson() => {
     'phase': _phase.name,
@@ -121,9 +106,6 @@ class SuperGrokAuth extends ChangeNotifier {
     if (!kSkipRemoteAutoPing) unawaited(checkAccess());
   }
 
-  /// Ask xAI for a code, then poll in the background until it is approved.
-  /// [openBrowser] gets the approval link (desktop opens it; the web relay
-  /// hands it to the phone instead).
   Future<void> startSignIn({void Function(String uri)? openBrowser}) async {
     final generation = ++_signInGeneration;
     _error = null;
@@ -133,9 +115,7 @@ class SuperGrokAuth extends ChangeNotifier {
       code = await _client.startDeviceLogin();
     } catch (e) {
       if (generation != _signInGeneration) return;
-      _error = e is XaiOAuthException
-          ? e.message
-          : 'Could not reach xAI to sign in. Check your internet connection.';
+      _error = e is XaiOAuthException ? e.message : 'Could not reach xAI to sign in. Check your internet connection.';
       debugPrint('[SuperGrok] start sign-in failed: $e');
       _notify();
       return;
@@ -167,7 +147,6 @@ class SuperGrokAuth extends ChangeNotifier {
         if (live()) _endWaiting(e.message);
         return;
       } catch (e) {
-        // A dropped poll is not a failed sign-in; the next one may land.
         debugPrint('[SuperGrok] poll failed, retrying: $e');
       }
     }
@@ -210,8 +189,7 @@ class SuperGrokAuth extends ChangeNotifier {
     unawaited(checkAccess());
   }
 
-  Future<void> _refresh() =>
-      _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  Future<void> _refresh() => _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
 
   Future<void> _doRefresh() async {
     final current = _tokens;
@@ -242,34 +220,18 @@ class SuperGrokAuth extends ChangeNotifier {
     _refreshTimer?.cancel();
     final tokens = _tokens;
     if (tokens == null || _disposed) return;
-    final wait =
-        after ??
-        tokens.expiresAt
-            .subtract(XaiTokens.refreshMargin)
-            .difference(DateTime.now());
-    _refreshTimer = Timer(
-      wait.isNegative ? Duration.zero : wait,
-      () => unawaited(_refresh()),
-    );
+    final wait = after ?? tokens.expiresAt.subtract(XaiTokens.refreshMargin).difference(DateTime.now());
+    _refreshTimer = Timer(wait.isNegative ? Duration.zero : wait, () => unawaited(_refresh()));
   }
 
-  /// `GET /models` with the session token. A refusal is kept as
-  /// [accessNote] so the card can say why chat will not work.
   Future<void> checkAccess() async {
     final tokens = _tokens;
     if (tokens == null) return;
     final client = _httpClientFactory();
     try {
-      final res = await client
-          .get(
-            Uri.parse('$kXaiApiV1/models'),
-            headers: remoteAuthHeaders(tokens.accessToken),
-          )
-          .timeout(const Duration(seconds: 15));
+      final res = await client.get(Uri.parse('$kXaiApiV1/models'), headers: remoteAuthHeaders(tokens.accessToken)).timeout(const Duration(seconds: 15));
       if (!identical(_tokens, tokens)) return;
-      _accessNote = res.statusCode == 200
-          ? null
-          : 'xAI says: ${openRouterApiErrorMessage(res.body, res.statusCode)}';
+      _accessNote = res.statusCode == 200 ? null : 'xAI says: ${openRouterApiErrorMessage(res.body, res.statusCode)}';
       _notify();
     } catch (e) {
       debugPrint('[SuperGrok] access check failed: $e');

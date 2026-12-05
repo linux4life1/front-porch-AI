@@ -27,52 +27,21 @@ import 'kcpps_codec.dart';
 import 'kobold_measured_preset.dart';
 import 'kobold_preset_read.dart';
 
-/// What a launch will load.
 class KoboldLaunch {
-  const KoboldLaunch({
-    required this.modelPath,
-    this.kcppsPath,
-    this.mmprojPath,
-    this.note,
-  });
+  const KoboldLaunch({required this.modelPath, this.kcppsPath, this.mmprojPath, this.note});
 
-  /// The GGUF that will be in memory. Empty when there is nothing to start.
   final String modelPath;
 
-  /// The user's preset, or null when the app's own settings are used.
   final String? kcppsPath;
 
-  /// The vision file kept for [modelPath], if any.
   final String? mmprojPath;
 
-  /// Something the user should be told about how this was decided.
   final String? note;
 
   bool get canLaunch => modelPath.isNotEmpty;
 }
 
-/// Which model and preset a launch loads. Every launch site asks here, so
-/// the engine, the status card, the vision lookup, the thinking settings and
-/// the web "loaded" marker cannot disagree.
-///
-/// The rule: the active preset's own model when it names one that is on this
-/// disk; otherwise [pickedModel] (what the user just chose), otherwise the
-/// last-used model. A preset whose model is not here (made on another
-/// computer, or the file was moved) keeps its settings and runs that
-/// fallback model. A preset whose file is gone is dropped.
-///
-/// A preset may name its model by a relative path. KoboldCpp runs in the
-/// engine folder, so that is what the path is relative to: [engineDir], the
-/// folder of the executable. Left out, it is the app's engine folder, which
-/// is where the app keeps the executable and what Settings uses. The model
-/// comes back as a full path either way.
-///
-/// Never throws, whatever is in the preset file.
-KoboldLaunch resolveKoboldLaunch(
-  StorageService storage, {
-  String? pickedModel,
-  String? engineDir,
-}) {
+KoboldLaunch resolveKoboldLaunch(StorageService storage, {String? pickedModel, String? engineDir}) {
   final b = storage.backendSettings;
   final active = b.activeKcppsPath?.trim() ?? '';
   String? preset = active.isEmpty ? null : active;
@@ -90,10 +59,7 @@ KoboldLaunch resolveKoboldLaunch(
       final read = _read(file);
       final named = read is KcppsOk ? read.config.modelPath : '';
       if (read is KcppsOk && named.isNotEmpty) {
-        final full = kcppsModelOf(
-          read.raw,
-          engineDir: engineDir ?? storage.binDir.path,
-        );
+        final full = kcppsModelOf(read.raw, engineDir: engineDir ?? storage.binDir.path);
         if (File(full).existsSync()) {
           owned = full;
         } else {
@@ -107,51 +73,26 @@ KoboldLaunch resolveKoboldLaunch(
   }
 
   final picked = pickedModel?.trim() ?? '';
-  final model =
-      owned ?? (picked.isNotEmpty ? picked : b.lastUsedModelPath?.trim() ?? '');
-  return KoboldLaunch(
-    modelPath: model,
-    kcppsPath: preset,
-    mmprojPath: model.isEmpty
-        ? null
-        : storage.presetSettings.modelMmprojMap[model],
-    note: note,
-  );
+  final model = owned ?? (picked.isNotEmpty ? picked : b.lastUsedModelPath?.trim() ?? '');
+  return KoboldLaunch(modelPath: model, kcppsPath: preset, mmprojPath: model.isEmpty ? null : storage.presetSettings.modelMmprojMap[model], note: note);
 }
 
-/// Why a launch asked for now cannot go ahead, in plain words, or null:
-/// no model chosen, a model file that cannot be read, or a preset that
-/// cannot be read. The screens that start the engine ask first, so the
-/// reason reaches the user at once and nothing running is stopped for a
-/// launch that would fail.
-Future<String?> koboldLaunchProblem(
-  StorageService storage, {
-  String? pickedModel,
-}) async {
+Future<String?> koboldLaunchProblem(StorageService storage, {String? pickedModel}) async {
   final launch = resolveKoboldLaunch(storage, pickedModel: pickedModel);
   if (!launch.canLaunch) return 'Please select a model.';
-  return await ModelFileCheck.validate(launch.modelPath) ??
-      await koboldPresetProblem(launch.kcppsPath);
+  return await ModelFileCheck.validate(launch.modelPath) ?? await koboldPresetProblem(launch.kcppsPath);
 }
 
-/// Said when nothing is chosen to load.
-const String kKoboldNoModelWords =
-    'No model is chosen yet. Pick one in Settings, on the Backend tab.';
+const String kKoboldNoModelWords = 'No model is chosen yet. Pick one in Settings, on the Backend tab.';
 
-/// What a launch did.
 class KoboldLaunchResult {
-  /// The engine was started. [message] says how the model was chosen when
-  /// that is worth telling (a preset from another computer, a preset whose
-  /// file is gone).
   const KoboldLaunchResult.started([this.message]) : started = true;
 
-  /// Nothing was started; [message] says why.
   const KoboldLaunchResult.refused(String this.message) : started = false;
 
   final bool started;
   final String? message;
 
-  /// What a refusal says; null when the engine was started.
   String? get refusal => started ? null : message;
 }
 
@@ -159,20 +100,10 @@ KcppsRead _read(File file) {
   try {
     return readKcpps(file.readAsStringSync());
   } on Object catch (e) {
-    // Whatever went wrong, it is "this preset names no model", never an
-    // error thrown at the screen that asked.
     return KcppsBroken('$e');
   }
 }
 
-/// The user picked [modelPath] (desktop picker, phone model switch): it
-/// becomes the last-used model, and the active preset becomes that model's
-/// own preset, or none. Leaving the previous model's preset active would
-/// launch the new model with the old one's context and layers.
-///
-/// In auto mode (no preset chosen), a model whose own preset is the one the
-/// speed test saved keeps auto mode: auto mode runs the measured settings by
-/// itself ([koboldMeasuredKnobs]), and its card stays as it was.
 Future<void> selectKoboldModel(StorageService storage, String modelPath) async {
   final auto = storage.backendSettings.activeKcppsPath == null;
   await storage.backendSettings.setLastUsedModelPath(modelPath);
@@ -182,15 +113,6 @@ Future<void> selectKoboldModel(StorageService storage, String modelPath) async {
   await storage.backendSettings.setActiveKcppsPath(usable ? saved : null);
 }
 
-/// The user chose [path] as the active preset, or none (the app's own
-/// settings) when it is null: from Settings, with Browse, or on the phone.
-///
-/// The preset is kept for the model a launch will load, not for whichever
-/// model a screen shows. A preset that names its own model makes it the model
-/// in use ([recordKoboldModelInUse]); kept under another model, picking that
-/// one later would turn the preset on and load the preset's model instead.
-/// Choosing none clears the link of the model in use. Returns that model, or
-/// null when none is chosen yet, in which case nothing is kept.
 Future<String?> chooseKoboldPreset(StorageService storage, String? path) async {
   final b = storage.backendSettings;
   await b.setActiveKcppsPath(path);
@@ -201,18 +123,7 @@ Future<String?> chooseKoboldPreset(StorageService storage, String? path) async {
   return model;
 }
 
-/// The model KoboldCpp was given becomes the app's one record of "which
-/// model": the status card, the vision lookup, the thinking settings, an
-/// automatic restart and the phone's "loaded" marker all read it. A launch
-/// records it, and so does a live reload of chat. So does choosing a preset
-/// that names its own model, which a launch would load: from then on every
-/// screen names that model.
-///
-/// [launch] is what a launch resolved; left out, what one would load now.
-Future<void> recordKoboldModelInUse(
-  StorageService storage, {
-  KoboldLaunch? launch,
-}) async {
+Future<void> recordKoboldModelInUse(StorageService storage, {KoboldLaunch? launch}) async {
   final model = (launch ?? resolveKoboldLaunch(storage)).modelPath;
   final b = storage.backendSettings;
   if (model.isNotEmpty && b.lastUsedModelPath != model) {

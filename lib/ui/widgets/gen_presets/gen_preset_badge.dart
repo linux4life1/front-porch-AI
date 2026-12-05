@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A pill naming where the generation values came from. [strong] fills it
-/// (a saved preset); otherwise it is outlined.
 class GenPresetBadge extends StatelessWidget {
   const GenPresetBadge(this.label, {super.key, this.strong = false});
 
@@ -35,20 +33,13 @@ class GenPresetBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
         color: strong ? accent : null,
-        border: Border.all(
-          color: strong ? accent : AppColors.textTertiary(context),
-        ),
+        border: Border.all(color: strong ? accent : AppColors.textTertiary(context)),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12,
-          color: strong
-              ? AppColors.onAccentOf(context)
-              : AppColors.textPrimary(context),
-        ),
+        style: TextStyle(fontSize: 12, color: strong ? AppColors.onAccentOf(context) : AppColors.textPrimary(context)),
       ),
     );
   }

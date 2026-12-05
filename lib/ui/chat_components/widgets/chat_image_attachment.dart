@@ -31,20 +31,8 @@ const kChatImageMaxFileBytes = 24 * 1024 * 1024;
 const kChatImageMaxDecodePixels = 24000000;
 const kChatImageMaxSide = 8192;
 
-/// Pick a photo to attach to the next chat message and normalize it for the
-/// vision transport: long side capped at 1024 (the avatar-import precedent —
-/// plenty for any projector, keeps the base64 payload and stored copy small)
-/// and re-encoded as PNG so the `data:image/png` content part is truthful for
-/// every source format. Decode/resize runs off the UI isolate — a 12 MP phone
-/// photo would jank the composer otherwise. Returns null when the user
-/// cancels or the file can't be decoded as an image.
 Future<Uint8List?> pickChatImageAttachment(BuildContext context) async {
-  final result = await GuardedPicker.pickFiles(
-    context,
-    category: PickerPrefs.catImage,
-    dialogTitle: 'Attach a photo',
-    type: FileType.image,
-  );
+  final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, dialogTitle: 'Attach a photo', type: FileType.image);
   if (result == null || result.files.isEmpty) return null;
   final file = result.files.first;
   try {
@@ -63,30 +51,17 @@ Future<Uint8List?> pickChatImageAttachment(BuildContext context) async {
 
 bool looksLikeImageFileName(String name) {
   final n = name.toLowerCase();
-  return n.endsWith('.png') ||
-      n.endsWith('.jpg') ||
-      n.endsWith('.jpeg') ||
-      n.endsWith('.webp');
+  return n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.webp');
 }
 
-/// Decode/resize off the UI isolate after a header-only dimensions check.
-Future<Uint8List?> prepareChatImageBytes(
-  Uint8List raw, {
-  int maxDecodePixels = kChatImageMaxDecodePixels,
-}) {
+Future<Uint8List?> prepareChatImageBytes(Uint8List raw, {int maxDecodePixels = kChatImageMaxDecodePixels}) {
   if (raw.isEmpty || raw.length > kChatImageMaxFileBytes) {
     return Future<Uint8List?>.value();
   }
   return compute(_downscaleToPng, (raw: raw, maxDecodePixels: maxDecodePixels));
 }
 
-/// Collect an image stream without ever retaining more than the compressed
-/// input ceiling. The caller still checks metadata length first for a cheap
-/// reject; this closes file-growth and dishonest-length races.
-Future<Uint8List?> readBoundedImageBytes(
-  Stream<List<int>> chunks, {
-  int maxBytes = kChatImageMaxFileBytes,
-}) async {
+Future<Uint8List?> readBoundedImageBytes(Stream<List<int>> chunks, {int maxBytes = kChatImageMaxFileBytes}) async {
   final out = BytesBuilder(copy: false);
   var total = 0;
   await for (final chunk in chunks) {
@@ -98,17 +73,7 @@ Future<Uint8List?> readBoundedImageBytes(
   return out.takeBytes();
 }
 
-/// First dropped file that decodes as a photo. One attachment, same as pick.
-Future<Uint8List?> firstDroppedImage(
-  List<
-    ({
-      String name,
-      Future<int> Function() length,
-      Stream<List<int>> Function() openRead,
-    })
-  >
-  files,
-) async {
+Future<Uint8List?> firstDroppedImage(List<({String name, Future<int> Function() length, Stream<List<int>> Function() openRead})> files) async {
   for (final f in files) {
     if (f.name.contains('.') && !looksLikeImageFileName(f.name)) continue;
     try {
@@ -125,15 +90,10 @@ Future<Uint8List?> firstDroppedImage(
   return null;
 }
 
-/// Isolate body for [pickChatImageAttachment]: decode → cap long side at
-/// 1024 → PNG. Null when the bytes aren't a decodable image.
 Uint8List? _downscaleToPng(({Uint8List raw, int maxDecodePixels}) input) {
   try {
     final decoder = img.findDecoderForData(input.raw);
-    if (decoder == null ||
-        (decoder.format != img.ImageFormat.png &&
-            decoder.format != img.ImageFormat.jpg &&
-            decoder.format != img.ImageFormat.webp)) {
+    if (decoder == null || (decoder.format != img.ImageFormat.png && decoder.format != img.ImageFormat.jpg && decoder.format != img.ImageFormat.webp)) {
       return null;
     }
     final info = decoder.startDecode(input.raw);
@@ -147,9 +107,7 @@ Uint8List? _downscaleToPng(({Uint8List raw, int maxDecodePixels}) input) {
     }
     final decoded = decoder.decodeFrame(0);
     if (decoded == null) return null;
-    final longSide = decoded.width >= decoded.height
-        ? decoded.width
-        : decoded.height;
+    final longSide = decoded.width >= decoded.height ? decoded.width : decoded.height;
     final resized = longSide <= 1024
         ? decoded
         : img.copyResize(
@@ -165,34 +123,13 @@ Uint8List? _downscaleToPng(({Uint8List raw, int maxDecodePixels}) input) {
   }
 }
 
-/// The pending-attachment strip shown above the chat composer: thumbnail,
-/// label, and a remove ✕. When the capability check comes back "this model
-/// can't see images" ([visionOk] false) it becomes the LAST-RESORT surface:
-/// it explains what happened and why ([blindReason]), and — only then, only
-/// here — offers the one-time Photo Understanding download (the offline
-/// vision helper that describes the photo in words). If the helper is
-/// already installed, a short teal note says the description will be sent.
-/// Sending is deliberately never blocked: capability detection can't
-/// interrogate externally-started servers, and KoboldCpp degrades gracefully
-/// by ignoring the image.
 class PendingImageChip extends StatefulWidget {
-  const PendingImageChip({
-    super.key,
-    required this.bytes,
-    required this.visionOk,
-    required this.onRemove,
-    this.blindReason,
-  });
+  const PendingImageChip({super.key, required this.bytes, required this.visionOk, required this.onRemove, this.blindReason});
 
-  /// The prepared (downscaled PNG) attachment bytes, used for the thumbnail.
   final Uint8List bytes;
 
-  /// Vision verdict for the active model: true = can see, false = blind,
-  /// null = still checking (nothing extra shown while unknown).
   final bool? visionOk;
 
-  /// Backend-specific one-liner for WHY the model can't see (e.g. "no vision
-  /// projector (mmproj) is loaded"). Shown in the explanation block.
   final String? blindReason;
 
   final VoidCallback onRemove;
@@ -202,8 +139,6 @@ class PendingImageChip extends StatefulWidget {
 }
 
 class _PendingImageChipState extends State<PendingImageChip> {
-  /// "Not now" pressed for THIS attachment — collapse the offer back to the
-  /// plain warning (no persistence: the offer belongs to the moment).
   bool _offerDismissed = false;
 
   @override
@@ -223,12 +158,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.memory(
-                      widget.bytes,
-                      height: 56,
-                      width: 56,
-                      fit: BoxFit.cover,
-                    ),
+                    child: Image.memory(widget.bytes, height: 56, width: 56, fit: BoxFit.cover),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -238,34 +168,20 @@ class _PendingImageChipState extends State<PendingImageChip> {
                       children: [
                         Text(
                           'Photo attached',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w500),
                         ),
-                        if (widget.visionOk == false) ...[
-                          const SizedBox(height: 2),
-                          _statusLine(service),
-                        ],
+                        if (widget.visionOk == false) ...[const SizedBox(height: 2), _statusLine(service)],
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: AppColors.iconSecondary(context),
-                    ),
+                    icon: Icon(Icons.close, size: 18, color: AppColors.iconSecondary(context)),
                     tooltip: 'Remove photo',
                     onPressed: widget.onRemove,
                   ),
                 ],
               ),
-              if (widget.visionOk == false &&
-                  !service.isInstalled &&
-                  !_offerDismissed)
-                _workaroundOffer(context, service),
+              if (widget.visionOk == false && !service.isInstalled && !_offerDismissed) _workaroundOffer(context, service),
             ],
           ),
         );
@@ -273,7 +189,6 @@ class _PendingImageChipState extends State<PendingImageChip> {
     );
   }
 
-  /// One-line status under "Photo attached" for the blind case.
   Widget _statusLine(LocalCaptionService service) {
     final installed = service.isInstalled;
     return Row(
@@ -281,9 +196,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
         Icon(
           installed ? Icons.description_outlined : Icons.visibility_off,
           size: 13,
-          color: installed
-              ? StatusColors.infoOf(context)
-              : StatusColors.warningOf(context),
+          color: installed ? StatusColors.infoOf(context) : StatusColors.warningOf(context),
         ),
         const SizedBox(width: 4),
         Flexible(
@@ -293,30 +206,18 @@ class _PendingImageChipState extends State<PendingImageChip> {
                       'will be sent instead.'
                 : "Your model can't see images — the character will reply "
                       'without seeing this photo.',
-            style: TextStyle(
-              color: installed
-                  ? StatusColors.infoOf(context)
-                  : StatusColors.warningOf(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: installed ? StatusColors.infoOf(context) : StatusColors.warningOf(context), fontSize: 11),
           ),
         ),
       ],
     );
   }
 
-  /// The last-resort explanation + offer block: why the model is blind, what
-  /// will happen, and the one-time download that works around it. Only shown
-  /// in this exact edge case (photo attached + vision check failed + helper
-  /// not installed) — never promoted anywhere else in the app.
   Widget _workaroundOffer(BuildContext context, LocalCaptionService service) {
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: ChatColors.noticePanelOf(context),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: ChatColors.noticePanelOf(context), borderRadius: BorderRadius.circular(8)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -326,11 +227,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
             '${widget.blindReason ?? 'it supports text only'}. '
             'The photo will still appear in the chat, but the character '
             'won\'t know what it shows.',
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 11, height: 1.35, color: AppColors.textSecondary(context)),
           ),
           const SizedBox(height: 8),
           if (service.isDownloading) ...[
@@ -350,10 +247,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                   child: Text(
                     'Downloading the vision helper… '
                     '${(service.downloadProgress * 100).toStringAsFixed(0)}%',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                   ),
                 ),
                 TextButton(
@@ -369,21 +263,11 @@ class _PendingImageChipState extends State<PendingImageChip> {
               'detailed description in words. One-time '
               '${LocalCaptionService.downloadSizeLabel} download; adds a few '
               'seconds per photo.',
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.35,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 11, height: 1.35, color: AppColors.textSecondary(context)),
             ),
             if (service.lastError != null) ...[
               const SizedBox(height: 4),
-              Text(
-                'Download failed: ${service.lastError}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: StatusColors.warningOf(context),
-                ),
-              ),
+              Text('Download failed: ${service.lastError}', style: TextStyle(fontSize: 11, color: StatusColors.warningOf(context))),
             ],
             const SizedBox(height: 6),
             Row(
@@ -391,17 +275,11 @@ class _PendingImageChipState extends State<PendingImageChip> {
                 ElevatedButton.icon(
                   onPressed: () => service.download(),
                   icon: const Icon(Icons.download, size: 14),
-                  label: Text(
-                    'Download ${LocalCaptionService.downloadSizeLabel}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
+                  label: Text('Download ${LocalCaptionService.downloadSizeLabel}', style: const TextStyle(fontSize: 12)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.userBubble,
                     foregroundColor: AppColors.textPrimary(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   ),
                 ),
                 const SizedBox(width: 8),

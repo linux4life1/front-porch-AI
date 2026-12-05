@@ -24,7 +24,6 @@ import 'world_review_tools.dart';
 import 'world_progress_copy.dart';
 import 'world_write_rules.dart';
 
-/// Characters of each article the reviewer sees beside its entry.
 const int kWorldEntryReviewArticleChars = kWorldWriteArticleChars;
 
 extension WorldEntryReviewLoop on WorldFromWikiEngine {
@@ -45,9 +44,6 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     return buf.toString().trim();
   }
 
-  /// The text a card is written from: its sources joined, or, under a
-  /// mode that allows it, a note that the card is invented. '' drops the
-  /// card from the write (the batcher's miss).
   Future<String> articleForCard(WorldProposedCard card) async {
     final joined = await joinSources(card.sourceTitles);
     if (joined.isNotEmpty) return joined;
@@ -59,30 +55,16 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     return '';
   }
 
-  /// A card nothing in the source supports. The wiki keeps its silent
-  /// skip; under a mode the Review step says why the card is missing.
   void noteMiss(WorldProposedCard card) {
     debugPrint('[World] write miss ${card.name}');
     final m = mode;
     if (m == null) return;
-    entryNotes[card.name.trim().toLowerCase()] = WorldEntryNote(
-      tries: 0,
-      passed: false,
-      problem: m.missCopy,
-    );
+    entryNotes[card.name.trim().toLowerCase()] = WorldEntryNote(tries: 0, passed: false, problem: m.missCopy);
   }
 
-  /// The lines every write-side prompt opens with: world, premise, the
-  /// Moment, the shelf's names, and the attached notes.
-  String writeHeader({
-    required String worldName,
-    required String premise,
-    required String extraLore,
-  }) {
+  String writeHeader({required String worldName, required String premise, required String extraLore}) {
     final extra = extraLore.trim();
-    final extraBlock = extra.isEmpty
-        ? ''
-        : '\nATTACHED NOTES (optional; do not override the articles):\n$extra\n';
+    final extraBlock = extra.isEmpty ? '' : '\nATTACHED NOTES (optional; do not override the articles):\n$extra\n';
     final m = mode;
     return 'World: ${worldName.trim().isEmpty ? 'Untitled' : worldName.trim()}\n'
         'Premise: ${premise.trim()}\n'
@@ -92,8 +74,6 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
         '$extraBlock';
   }
 
-  /// Gate, review, revise the failing, bounded by the depth's tries.
-  /// [drafts] are the batch's matched drafts; the result keeps their order.
   Future<List<WorldCraftDraft>> reviewBatch({
     required List<WorldProposedCard> cards,
     required List<String> articles,
@@ -103,13 +83,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     required String extraLore,
   }) async {
     if (!depth.reviews || drafts.isEmpty) return drafts;
-    final cardByName = {
-      for (var i = 0; i < cards.length; i++)
-        cards[i].name.trim().toLowerCase(): (
-          card: cards[i],
-          article: articles[i],
-        ),
-    };
+    final cardByName = {for (var i = 0; i < cards.length; i++) cards[i].name.trim().toLowerCase(): (card: cards[i], article: articles[i])};
     final current = {for (final d in drafts) d.name.trim().toLowerCase(): d};
     final accepted = <String, WorldCraftDraft>{};
     final lastProblem = <String, String>{};
@@ -130,24 +104,11 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
         }
       }
       if (problems.isNotEmpty) {
-        onProgress?.call(
-          worldProgressThin(problems.length, problems.values.first.first),
-        );
+        onProgress?.call(worldProgressThin(problems.length, problems.values.first.first));
       }
       if (toReview.isNotEmpty) {
-        onProgress?.call(
-          worldProgressEntriesReview(
-            toReview.length,
-            attempt: attempt,
-            of: depth.tries,
-          ),
-        );
-        final verdicts = await _reviewEntries(
-          toReview,
-          cardByName: cardByName,
-          worldName: worldName,
-          premise: premise,
-        );
+        onProgress?.call(worldProgressEntriesReview(toReview.length, attempt: attempt, of: depth.tries));
+        final verdicts = await _reviewEntries(toReview, cardByName: cardByName, worldName: worldName, premise: premise);
         for (final d in toReview) {
           final key = d.name.trim().toLowerCase();
           final v = verdicts[key];
@@ -155,13 +116,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
             debugPrint('[World] entry review ${d.name}: ${v.problems.first}');
           }
           final m = mode;
-          if (v != null &&
-              v.parsed &&
-              v.pass &&
-              v.added.isNotEmpty &&
-              m == WorldBuildMode.factsOnly) {
-            // Facts only: what the reviewer reports as added is a finding
-            // even when it passed the entry on everything else.
+          if (v != null && v.parsed && v.pass && v.added.isNotEmpty && m == WorldBuildMode.factsOnly) {
             problems[key] = ['states more than its source lines: ${v.added}'];
           } else if (v == null || v.pass || !v.parsed) {
             accepted[key] = d;
@@ -169,9 +124,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
               tries: attempt,
               passed: true,
               problem: lastProblem[key] ?? '',
-              added: v == null || v.added.isEmpty || m == null
-                  ? ''
-                  : '${m.addedLabel}: ${v.added}',
+              added: v == null || v.added.isEmpty || m == null ? '' : '${m.addedLabel}: ${v.added}',
             );
           } else {
             problems[key] = v.problems;
@@ -185,13 +138,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
         'Entries try $attempt: ${accepted.length} accepted, '
         '${problems.length} sent back',
       );
-      onProgress?.call(
-        worldProgressReviewed(
-          accepted.length,
-          problems.length,
-          problems.isEmpty ? '' : problems.values.first.first,
-        ),
-      );
+      onProgress?.call(worldProgressReviewed(accepted.length, problems.length, problems.isEmpty ? '' : problems.values.first.first));
       if (problems.isEmpty || attempt == depth.tries) break;
       final failingCards = <WorldProposedCard>[];
       final failingArticles = <String>[];
@@ -202,9 +149,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
         failingArticles.add(c.article);
       }
       if (failingCards.isEmpty) break;
-      onProgress?.call(
-        worldProgressRewrite(failingCards.length, attempt + 1, depth.tries),
-      );
+      onProgress?.call(worldProgressRewrite(failingCards.length, attempt + 1, depth.tries));
       final revised = await reviseEntries(
         failingCards,
         failingArticles,
@@ -221,18 +166,9 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     }
     for (final key in pending) {
       if (accepted.containsKey(key)) continue;
-      entryNotes[key] = WorldEntryNote(
-        tries: attempt > depth.tries ? depth.tries : attempt,
-        passed: false,
-        problem: lastProblem[key] ?? '',
-      );
+      entryNotes[key] = WorldEntryNote(tries: attempt > depth.tries ? depth.tries : attempt, passed: false, problem: lastProblem[key] ?? '');
     }
-    return [
-      for (final d in drafts)
-        accepted[d.name.trim().toLowerCase()] ??
-            current[d.name.trim().toLowerCase()] ??
-            d,
-    ];
+    return [for (final d in drafts) accepted[d.name.trim().toLowerCase()] ?? current[d.name.trim().toLowerCase()] ?? d];
   }
 
   Future<Map<String, WorldVerdict>> _reviewEntries(
@@ -299,8 +235,6 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     return parseWorldEntryVerdicts(resp.calls);
   }
 
-  /// The revise call: each card with what was found against its entry.
-  /// Public so a note from the Review step can be the finding.
   Future<List<WorldCraftDraft>> reviseEntries(
     List<WorldProposedCard> cards,
     List<String> articles, {
@@ -310,9 +244,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     required String premise,
     required String extraLore,
   }) async {
-    final buf = StringBuffer(
-      writeHeader(worldName: worldName, premise: premise, extraLore: extraLore),
-    );
+    final buf = StringBuffer(writeHeader(worldName: worldName, premise: premise, extraLore: extraLore));
     for (var i = 0; i < cards.length; i++) {
       final card = cards[i];
       final key = card.name.trim().toLowerCase();

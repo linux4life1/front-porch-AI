@@ -43,7 +43,6 @@ const AI_CHIPS: Chip[] = [
 
 export function ChatColorsSettings() {
   const wire = useAppearanceWire();
-  // The colour just picked, painted before the host's answer lands.
   const [pick, setPick] = useState<Partial<ChatColors>>({});
   const [error, setError] = useState('');
   const inputs = useRef<Partial<Record<keyof ChatColors, HTMLInputElement | null>>>({});
@@ -63,7 +62,6 @@ export function ChatColorsSettings() {
   const colors: ChatColors = { ...wire.chatColors, ...pick };
   const fontLabel = wire.chatFont === '' ? 'Default Font' : wire.chatFont;
 
-  // The preview reads the picked colours straight away, ahead of the host.
   const previewStyle = {
     '--chat-user-bubble': colors.userBubble,
     '--chat-user-text': colors.userText,

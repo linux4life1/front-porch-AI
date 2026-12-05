@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Growth Rings — transport parsing (docs/design/boons-and-bogies.md).
-///
-/// One applier, two front doors, both normalized here into the same
-/// [GrowthOp] list (the journal_ops.dart pattern):
-/// - XML tags ([parseGrowthOps]) — the default, works on any model;
-/// - native tool calls ([parseGrowthToolCalls] over [kGrowthTools]).
-///
-/// Forgiving by design: regex attributes tolerate missing/single quotes and
-/// interleaved prose; unknown actions/categories normalize or drop; a garbage
-/// response yields zero ops — never an exception.
 library;
 
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolCall;
@@ -34,62 +24,27 @@ import 'growth_physics.dart';
 
 enum GrowthOpAction { add, reinforce, revise, retire }
 
-/// One ring operation emitted by the growth pass.
 class GrowthOp {
   final GrowthOpAction action;
 
-  /// 1-based ring handle from the "current rings" list shown in the prompt
-  /// (reinforce/revise/retire). Never a DB id — small models can't echo UUIDs.
   final int? handle;
 
-  /// Normalized category for `add` (trait/stance/habit/skill/scar).
   final String category;
 
-  /// Absolute message positions cited via `src="12,14"` (receipts;
-  /// reinforcement appends its citations to the ring's existing receipts).
   final List<int> sourcePositions;
 
-  /// Ring text (add/revise). Empty for reinforce/retire.
   final String text;
 
-  /// For a bogey add: the 1-based handle of the boon that pushes against
-  /// it (`against="N"` / the tool's `against`), phase 7's boon link. The
-  /// resolver keeps it only when it names one of the owner's boons.
   final int? linkHandle;
 
-  const GrowthOp({
-    required this.action,
-    this.handle,
-    this.category = 'trait',
-    this.sourcePositions = const [],
-    this.text = '',
-    this.linkHandle,
-  });
+  const GrowthOp({required this.action, this.handle, this.category = 'trait', this.sourcePositions = const [], this.text = '', this.linkHandle});
 }
 
-/// Model-writable categories ([GrowthPhysics.kArchiveCategory] is code-only).
-/// `bogey` is a Boons & Bogies category (docs/design/boons-and-bogies.md §3);
-/// a model that ignores it simply keeps emitting the old five, which parse
-/// exactly as before.
-const List<String> kGrowthCategories = [
-  'trait',
-  'stance',
-  'habit',
-  'skill',
-  'scar',
-  'bogey',
-];
+const List<String> kGrowthCategories = ['trait', 'stance', 'habit', 'skill', 'scar', 'bogey'];
 
-final RegExp _ringTag = RegExp(
-  r'<ring\b([^>]*?)(?:/>|>([\s\S]*?)</ring>)',
-  caseSensitive: false,
-);
-final RegExp _attr = RegExp(
-  '''(\\w+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'/>]+))''',
-);
+final RegExp _ringTag = RegExp(r'<ring\b([^>]*?)(?:/>|>([\s\S]*?)</ring>)', caseSensitive: false);
+final RegExp _attr = RegExp('''(\\w+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'/>]+))''');
 
-/// Parse every `<ring .../>` tag into a validated op list. Invalid ops
-/// (unknown action, missing handle, empty add/revise text) are dropped.
 List<GrowthOp> parseGrowthOps(String raw) {
   final ops = <GrowthOp>[];
   for (final match in _ringTag.allMatches(raw)) {
@@ -98,12 +53,7 @@ List<GrowthOp> parseGrowthOps(String raw) {
       final value = a.group(2) ?? a.group(3) ?? a.group(4) ?? '';
       attrs[a.group(1)!.toLowerCase()] = value.trim();
     }
-    // A bare <ring category="...">text</ring> with no action is an add — the
-    // most natural thing for a small model to emit.
-    final action = _normalizeAction(
-      attrs['action'],
-      hasText: (match.group(2) ?? '').trim().isNotEmpty,
-    );
+    final action = _normalizeAction(attrs['action'], hasText: (match.group(2) ?? '').trim().isNotEmpty);
     if (action == null) continue;
 
     final handle = int.tryParse(attrs['id'] ?? '');
@@ -131,13 +81,7 @@ List<GrowthOp> parseGrowthOps(String raw) {
         break;
       case GrowthOpAction.reinforce:
         if (handle == null) continue;
-        ops.add(
-          GrowthOp(
-            action: action,
-            handle: handle,
-            sourcePositions: parseGrowthPositions(attrs['src']),
-          ),
-        );
+        ops.add(GrowthOp(action: action, handle: handle, sourcePositions: parseGrowthPositions(attrs['src'])));
         break;
       case GrowthOpAction.retire:
         if (handle == null) continue;
@@ -204,27 +148,13 @@ String normalizeGrowthCategory(String? raw) {
 
 List<int> parseGrowthPositions(String? raw) {
   if (raw == null || raw.trim().isEmpty) return const [];
-  return raw
-      .split(RegExp(r'[,\s#]+'))
-      .map((s) => int.tryParse(s.trim()))
-      .whereType<int>()
-      .toList();
+  return raw.split(RegExp(r'[,\s#]+')).map((s) => int.tryParse(s.trim())).whereType<int>().toList();
 }
 
 final RegExp _charMacro = RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false);
 final RegExp _userMacro = RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false);
 
-/// Resolve {{char}}/{{user}} macros in ring text to real names. The pass
-/// prompt asks the model to WRITE macros (matching how cards are authored),
-/// but rings are STORED resolved — they are displayed verbatim in the
-/// timeline/review UI on both surfaces, so placeholders must never reach the
-/// DB (the "{{char}} has developed…" bug). Idempotent; a null [charName]
-/// (unresolvable owner) leaves {{char}} untouched rather than guessing.
-String resolveGrowthMacros(
-  String text, {
-  String? charName,
-  required String userName,
-}) {
+String resolveGrowthMacros(String text, {String? charName, required String userName}) {
   var out = text;
   if (charName != null && charName.isNotEmpty) {
     out = out.replaceAll(_charMacro, charName);
@@ -235,15 +165,8 @@ String resolveGrowthMacros(
   return out;
 }
 
-/// Cheap pre-check for [resolveGrowthMacros] work (also the self-heal probe
-/// for rings stored before macro resolution existed).
-bool hasGrowthMacros(String text) =>
-    _charMacro.hasMatch(text) || _userMacro.hasMatch(text);
+bool hasGrowthMacros(String text) => _charMacro.hasMatch(text) || _userMacro.hasMatch(text);
 
-// ── Tool-calling transport ─────────────────────────────────────────────
-
-/// OpenAI tool schemas for the growth pass — one tool per operation the XML
-/// transport already supports (kJournalTools precedent).
 const List<Map<String, dynamic>> kGrowthTools = [
   {
     'type': 'function',
@@ -289,10 +212,7 @@ const List<Map<String, dynamic>> kGrowthTools = [
       'parameters': {
         'type': 'object',
         'properties': {
-          'id': {
-            'type': 'integer',
-            'description': 'The [N] handle of the ring that reappeared.',
-          },
+          'id': {'type': 'integer', 'description': 'The [N] handle of the ring that reappeared.'},
           'src': {
             'type': 'array',
             'items': {'type': 'integer'},
@@ -336,8 +256,6 @@ const List<Map<String, dynamic>> kGrowthTools = [
   },
 ];
 
-/// Parse tool calls into the same validated [GrowthOp] list the XML
-/// transport produces. Unknown tools and invalid ops are dropped.
 List<GrowthOp> parseGrowthToolCalls(List<LlmToolCall> calls) {
   final ops = <GrowthOp>[];
 
@@ -348,9 +266,6 @@ List<GrowthOp> parseGrowthToolCalls(List<LlmToolCall> calls) {
     return null;
   }
 
-  // Tolerant string read: `as String?` throws on a non-null non-String
-  // (models send numbers/objects where text belongs), aborting the whole
-  // pass. Coerce instead — same as journal_ops/realismToolCallToJson.
   String? strArg(Map<String, dynamic> args, String key) {
     final v = args[key];
     if (v == null) return null;
@@ -359,10 +274,7 @@ List<GrowthOp> parseGrowthToolCalls(List<LlmToolCall> calls) {
 
   List<int> positions(dynamic v) {
     if (v is List) {
-      return v
-          .map((m) => m is int ? m : int.tryParse('$m'))
-          .whereType<int>()
-          .toList();
+      return v.map((m) => m is int ? m : int.tryParse('$m')).whereType<int>().toList();
     }
     return parseGrowthPositions(v is String ? v : null);
   }
@@ -389,13 +301,7 @@ List<GrowthOp> parseGrowthToolCalls(List<LlmToolCall> calls) {
       case 'reinforce_ring':
         final handle = intArg(args, 'id');
         if (handle == null) continue;
-        ops.add(
-          GrowthOp(
-            action: GrowthOpAction.reinforce,
-            handle: handle,
-            sourcePositions: positions(args['src']),
-          ),
-        );
+        ops.add(GrowthOp(action: GrowthOpAction.reinforce, handle: handle, sourcePositions: positions(args['src'])));
         break;
       case 'revise_ring':
         final handle = intArg(args, 'id');
@@ -404,9 +310,7 @@ List<GrowthOp> parseGrowthToolCalls(List<LlmToolCall> calls) {
         if (text.length > GrowthPhysics.kRingMaxChars) {
           text = text.substring(0, GrowthPhysics.kRingMaxChars).trim();
         }
-        ops.add(
-          GrowthOp(action: GrowthOpAction.revise, handle: handle, text: text),
-        );
+        ops.add(GrowthOp(action: GrowthOpAction.revise, handle: handle, text: text));
         break;
       case 'retire_ring':
         final handle = intArg(args, 'id');

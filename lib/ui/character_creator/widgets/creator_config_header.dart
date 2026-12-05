@@ -22,18 +22,8 @@ import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/template_dialogs.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Configure step's header in every mode (docs/design/creator-ui-spec.md,
-/// "Configure header"): the page title and intro, the `Started from` pill
-/// and its caption when the form was loaded from a template, and at the
-/// right the `Save as template` button, which is always there so a blank
-/// form can become the first template.
 class CreatorConfigHeader extends StatelessWidget {
-  const CreatorConfigHeader({
-    super.key,
-    required this.state,
-    required this.title,
-    required this.intro,
-  });
+  const CreatorConfigHeader({super.key, required this.state, required this.title, required this.intro});
 
   final CreatorState state;
   final String title;
@@ -52,25 +42,11 @@ class CreatorConfigHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
               const SizedBox(height: 6),
-              Text(
-                intro,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.5,
-                  color: StudioColors.mutedOf(context),
-                ),
-              ),
-              if (started != null) ...[
-                const SizedBox(height: 10),
-                _startedFrom(context, started.name),
-              ],
+              Text(intro, style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.mutedOf(context))),
+              if (started != null) ...[const SizedBox(height: 10), _startedFrom(context, started.name)],
             ],
           ),
         ),
@@ -90,10 +66,7 @@ class CreatorConfigHeader extends StatelessWidget {
           key: const ValueKey('template-started-pill'),
           height: 28,
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: amber.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
-          ),
+          decoration: BoxDecoration(color: amber.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
@@ -104,12 +77,7 @@ class CreatorConfigHeader extends StatelessWidget {
                   'Started from: $name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0,
-                    color: amber,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0, color: amber),
                 ),
               ),
             ],
@@ -118,19 +86,13 @@ class CreatorConfigHeader extends StatelessWidget {
         Text(
           'Changes stay on this form until you save them to the template.',
           key: const ValueKey('template-started-caption'),
-          style: TextStyle(
-            fontSize: 12,
-            letterSpacing: 0,
-            color: StudioColors.faintOf(context),
-          ),
+          style: TextStyle(fontSize: 12, letterSpacing: 0, color: StudioColors.faintOf(context)),
         ),
       ],
     );
   }
 }
 
-/// The spec's outlined action button with a bookmark: 44px, 16px padding,
-/// radius 12, 1.5px amber, amber 14 / 700.
 class _SaveAsTemplateButton extends StatelessWidget {
   const _SaveAsTemplateButton({required this.state});
 
@@ -145,23 +107,13 @@ class _SaveAsTemplateButton extends StatelessWidget {
         key: const ValueKey('template-save-button'),
         onPressed: () => showSaveTemplateDialog(context, state),
         icon: const Icon(Icons.bookmark_border, size: 18),
-        // On the Text, so the label keeps the theme's font.
-        label: const Text(
-          'Save as template',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0,
-          ),
-        ),
+        label: const Text('Save as template', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0)),
         style: OutlinedButton.styleFrom(
           foregroundColor: amber,
           side: BorderSide(color: amber, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           minimumSize: const Size(0, 44),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
     );

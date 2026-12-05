@@ -11,16 +11,8 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/services/storage/settings/web_search_settings.dart';
 
-/// The Book step's wiki card: the saved wikis as tiles that say what kind
-/// of wiki each is and, once scouted, how many pages were read; and a
-/// way to add one without leaving the wizard.
 class BookWikiSection extends StatelessWidget {
-  const BookWikiSection({
-    super.key,
-    required this.state,
-    required this.storage,
-    required this.wide,
-  });
+  const BookWikiSection({super.key, required this.state, required this.storage, required this.wide});
 
   final WorldFromWikiState state;
   final StorageService storage;
@@ -48,16 +40,11 @@ class BookWikiSection extends StatelessWidget {
             LayoutBuilder(
               builder: (context, box) {
                 final cols = wide ? 3 : 1;
-                final tileWidth = cols == 1
-                    ? box.maxWidth
-                    : (box.maxWidth - 10 * (cols - 1)) / cols;
+                final tileWidth = cols == 1 ? box.maxWidth : (box.maxWidth - 10 * (cols - 1)) / cols;
                 return Wrap(
                   spacing: 10,
                   runSpacing: 10,
-                  children: [
-                    for (final url in saved)
-                      SizedBox(width: tileWidth, child: _tile(context, url)),
-                  ],
+                  children: [for (final url in saved) SizedBox(width: tileWidth, child: _tile(context, url))],
                 );
               },
             ),
@@ -73,19 +60,11 @@ class BookWikiSection extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: StudioColors.amberOf(context),
                   side: BorderSide(color: StudioColors.lineOf(context)),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text(
-                  '+ Add a wiki',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
+                child: const Text('+ Add a wiki', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
-              Text(
-                'Saved wikis are the same list as Porch Life\'s web search.',
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+              Text('Saved wikis are the same list as Porch Life\'s web search.', style: TextStyle(fontSize: 12, color: muted)),
             ],
           ),
         ],
@@ -122,12 +101,7 @@ class BookWikiSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected ? amber : null,
-                  border: selected
-                      ? null
-                      : Border.all(
-                          color: StudioColors.lineOf(context),
-                          width: 1.5,
-                        ),
+                  border: selected ? null : Border.all(color: StudioColors.lineOf(context), width: 1.5),
                 ),
               ),
               const SizedBox(width: 8),
@@ -135,22 +109,13 @@ class BookWikiSection extends StatelessWidget {
                 child: Text(
                   wikiHostLabel(url),
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12,
-              color: StudioColors.mutedOf(context),
-            ),
-          ),
+          Text(subtitle, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
         ],
       ),
     );
@@ -158,7 +123,6 @@ class BookWikiSection extends StatelessWidget {
 
   Future<void> _addWiki(BuildContext context) async {
     final controller = TextEditingController();
-    // The dialog's own context pops the dialog, never the wizard.
     final url = await showWarmDialogOf<String>(
       context,
       builder: (ctx) => WarmDialog(
@@ -167,21 +131,12 @@ class BookWikiSection extends StatelessWidget {
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Wiki address',
-            hintText: 'https://bleach.fandom.com',
-          ),
+          decoration: const InputDecoration(labelText: 'Wiki address', hintText: 'https://bleach.fandom.com'),
           onSubmitted: (v) => Navigator.of(ctx).pop(v),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Add'),
-          ),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(controller.text), child: const Text('Add')),
         ],
       ),
     );
@@ -193,10 +148,7 @@ class BookWikiSection extends StatelessWidget {
       state.notify();
       return;
     }
-    state.wikiUrl = storage.webSearchSettings.savedWikiUrls.firstWhere(
-      (u) => u.contains(wikiHostLabel(url.trim())),
-      orElse: () => url.trim(),
-    );
+    state.wikiUrl = storage.webSearchSettings.savedWikiUrls.firstWhere((u) => u.contains(wikiHostLabel(url.trim())), orElse: () => url.trim());
     state.notify();
   }
 }

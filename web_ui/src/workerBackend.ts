@@ -20,8 +20,6 @@ function isByte(part: string): boolean {
   return /^\d{1,3}$/.test(part) && Number(part) <= 255;
 }
 
-/// This machine only: localhost, 127.0.0.0/8, ::1, 0.0.0.0.
-/// WHATWG hostname keeps the brackets on [::1].
 function isThisMachineUrl(url: string): boolean {
   try {
     const host = bareHostname(new URL(url.trim()).hostname);

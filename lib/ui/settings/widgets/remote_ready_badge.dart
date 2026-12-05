@@ -21,9 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Compact remote-API status chip. Green is live-reachable only — a
-/// configured key with no successful ping is amber "Configured", a failed
-/// ping is "Configured but unreachable".
 class RemoteReadyBadge extends StatelessWidget {
   const RemoteReadyBadge({super.key, required this.service});
 
@@ -31,26 +28,16 @@ class RemoteReadyBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = remoteBackendStatusLabel(
-      configured: service.isConfigured,
-      reachability: service.reachability,
-    );
+    final label = remoteBackendStatusLabel(configured: service.isConfigured, reachability: service.reachability);
     final live = service.isReachable;
     final checking = service.reachability == RemoteReachability.checking;
     final unreachable = service.reachability == RemoteReachability.unreachable;
-    // Answered, no model chosen yet: amber, never the red "Not configured".
     final connected = service.reachability == RemoteReachability.reachable;
     final Color color;
     if (live) {
-      color = AppColors.resolve(
-        context,
-        AppColors.logReady,
-        AppColors.bondHighLight,
-      );
+      color = AppColors.resolve(context, AppColors.logReady, AppColors.bondHighLight);
     } else if (checking || connected || service.isConfigured) {
-      color = unreachable
-          ? AppColors.negativeAccentOf(context)
-          : AppColors.porchAmberOf(context);
+      color = unreachable ? AppColors.negativeAccentOf(context) : AppColors.porchAmberOf(context);
     } else {
       color = AppColors.negativeAccentOf(context);
     }
@@ -59,11 +46,7 @@ class RemoteReadyBadge extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (checking)
-          SizedBox(
-            width: 10,
-            height: 10,
-            child: CircularProgressIndicator(strokeWidth: 2, color: color),
-          )
+          SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 2, color: color))
         else
           Container(
             width: 10,
@@ -73,11 +56,7 @@ class RemoteReadyBadge extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color),
         ),
       ],
     );

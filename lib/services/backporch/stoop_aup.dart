@@ -8,18 +8,10 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-/// The user-facing Acceptable Use Policy for The Stoop (the community character
-/// hub). This is the bundled text shown in the in-app gate; the *live* version
-/// string is owned by the server (`policyVersion`) — when the server's version
-/// moves past what a user accepted, the gate is shown again. Keep [kStoopAupId]
-/// in step with the server's `POLICY_VERSION` whenever this text changes.
 library;
 
-/// The policy revision this bundled text corresponds to. Shown to the user for
-/// reference; acceptance is recorded against the server's live version.
 const String kStoopAupId = '1.3';
 
-/// One titled block of the policy, rendered as a header + body paragraph(s).
 class StoopPolicySection {
   final String title;
   final String body;

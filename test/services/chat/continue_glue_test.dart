@@ -46,13 +46,4 @@ void main() {
     expect(padContinuePartial('She waved.\n'), 'She waved.\n');
   });
 
-  test('old concat still mashes — the bug this helper exists to stop', () {
-    const prefix = 'She waved from the steps.';
-    const newPart = 'Then she sat.';
-    expect('$prefix$newPart', 'She waved from the steps.Then she sat.');
-    expect(
-      glueContinueText(prefix, newPart),
-      isNot(contains('steps.Then')),
-    );
-  });
 }

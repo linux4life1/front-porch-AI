@@ -22,15 +22,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The corner status chip for the managed KoboldCpp engine — the visible half
-/// of the background-download first-launch flow (the app opens instantly; the
-/// engine arrives quietly). Mounted once over the page area in MainLayout so
-/// it's visible on every screen. Three states, else invisible:
-/// - downloading: live progress (%, speed, ETA from BackendManager).
-/// - failed: the error with a Retry.
-/// - missing (managed-engine choice made, binary absent, nothing running):
-///   a "Download" affordance — the durable "install it later" entry point.
-/// Hidden entirely for remote/own-backend users and on Intel Macs.
 class EngineStatusChip extends StatelessWidget {
   const EngineStatusChip({super.key});
 
@@ -60,13 +51,9 @@ class EngineStatusChip extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     minHeight: 5,
-                    value: backend.downloadProgress > 0
-                        ? backend.downloadProgress
-                        : null,
+                    value: backend.downloadProgress > 0 ? backend.downloadProgress : null,
                     backgroundColor: AppColors.surfaceContainerOf(context),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.porchAmberOf(context),
-                    ),
+                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.porchAmberOf(context)),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -74,10 +61,7 @@ class EngineStatusChip extends StatelessWidget {
                   backend.statusMessage,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context)),
                 ),
               ],
             ),
@@ -96,15 +80,10 @@ class EngineStatusChip extends StatelessWidget {
             children: [
               const SizedBox(height: 4),
               Text(
-                failed
-                    ? backend.error!
-                    : 'Needed to run models on this computer.',
+                failed ? backend.error! : 'Needed to run models on this computer.',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context)),
               ),
               const SizedBox(height: 6),
               Align(
@@ -128,12 +107,7 @@ class EngineStatusChip extends StatelessWidget {
     );
   }
 
-  Widget _card(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required Widget body,
-  }) {
+  Widget _card(BuildContext context, {required IconData icon, required String title, required Widget body}) {
     return Material(
       elevation: 6,
       borderRadius: BorderRadius.circular(12),
@@ -143,9 +117,7 @@ class EngineStatusChip extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.porchAmberOf(context).withValues(alpha: 0.45),
-          ),
+          border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.45)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -158,11 +130,7 @@ class EngineStatusChip extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary(context)),
                   ),
                 ),
               ],

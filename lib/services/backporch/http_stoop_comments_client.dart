@@ -13,8 +13,6 @@ import 'package:front_porch_ai/services/backporch/backporch_user.dart';
 import 'package:front_porch_ai/services/backporch/stoop_comment.dart';
 import 'package:front_porch_ai/services/backporch/stoop_comments_client.dart';
 
-/// Hub-backed [StoopCommentsClient]. Author identity is the Bearer token —
-/// [author] / [actor] on the interface are unused on the wire.
 class HttpStoopCommentsClient implements StoopCommentsClient {
   HttpStoopCommentsClient(this._api, this._token);
 
@@ -35,16 +33,8 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
   }
 
   @override
-  Future<StoopComment> create({
-    required String cardId,
-    required String body,
-    required BackporchUser author,
-  }) async {
-    final json = await _send(
-      'POST',
-      '/characters/$cardId/comments',
-      body: {'body': body},
-    );
+  Future<StoopComment> create({required String cardId, required String body, required BackporchUser author}) async {
+    final json = await _send('POST', '/characters/$cardId/comments', body: {'body': body});
     return StoopComment.fromJson(json);
   }
 
@@ -56,10 +46,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     String? cardOwnerId,
     bool canModerate = false,
   }) async {
-    final json = await _send(
-      'DELETE',
-      '/characters/$cardId/comments/$commentId',
-    );
+    final json = await _send('DELETE', '/characters/$cardId/comments/$commentId');
     return StoopComment.fromJson(json);
   }
 
@@ -71,11 +58,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     required String category,
     required String reason,
   }) async {
-    await _send(
-      'POST',
-      '/characters/$cardId/comments/$commentId/report',
-      body: {'category': category, 'reason': reason},
-    );
+    await _send('POST', '/characters/$cardId/comments/$commentId/report', body: {'category': category, 'reason': reason});
   }
 
   @override
@@ -86,11 +69,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     required BackporchUser author,
     String? cardOwnerId,
   }) async {
-    final json = await _send(
-      'POST',
-      '/characters/$cardId/comments/$commentId/reply',
-      body: {'body': body},
-    );
+    final json = await _send('POST', '/characters/$cardId/comments/$commentId/reply', body: {'body': body});
     return StoopComment.fromJson(json);
   }
 
@@ -102,10 +81,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     String? cardOwnerId,
     bool canModerate = false,
   }) async {
-    final json = await _send(
-      'DELETE',
-      '/characters/$cardId/comments/$commentId/reply',
-    );
+    final json = await _send('DELETE', '/characters/$cardId/comments/$commentId/reply');
     return StoopComment.fromJson(json);
   }
 
@@ -117,33 +93,20 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     required String category,
     required String reason,
   }) async {
-    await _send(
-      'POST',
-      '/characters/$cardId/comments/$commentId/reply/report',
-      body: {'category': category, 'reason': reason},
-    );
+    await _send('POST', '/characters/$cardId/comments/$commentId/reply/report', body: {'category': category, 'reason': reason});
   }
 
-  Future<Map<String, dynamic>> _send(
-    String method,
-    String path, {
-    Map<String, dynamic>? body,
-  }) async {
+  Future<Map<String, dynamic>> _send(String method, String path, {Map<String, dynamic>? body}) async {
     final token = _token();
     final client = http.Client();
     try {
       final uri = Uri.parse('$_base$path');
-      final headers = <String, String>{
-        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-        if (body != null) 'Content-Type': 'application/json',
-      };
+      final headers = <String, String>{if (token.isNotEmpty) 'Authorization': 'Bearer $token', if (body != null) 'Content-Type': 'application/json'};
       final http.Response res;
       if (method == 'GET') {
         res = await client.get(uri, headers: headers).timeout(_timeout);
       } else if (method == 'POST') {
-        res = await client
-            .post(uri, headers: headers, body: jsonEncode(body ?? const {}))
-            .timeout(_timeout);
+        res = await client.post(uri, headers: headers, body: jsonEncode(body ?? const {})).timeout(_timeout);
       } else if (method == 'DELETE') {
         res = await client.delete(uri, headers: headers).timeout(_timeout);
       } else {
@@ -163,15 +126,15 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
       try {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) json = decoded;
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return json;
     throw BackporchApiException(
       res.statusCode,
       (json['error'] as String?) ?? 'http_${res.statusCode}',
-      (json['detail'] as String?)?.trim().isNotEmpty == true
-          ? (json['detail'] as String).trim()
-          : null,
+      (json['detail'] as String?)?.trim().isNotEmpty == true ? (json['detail'] as String).trim() : null,
     );
   }
 }

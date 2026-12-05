@@ -7,17 +7,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// Yes/no: are they physically with {{user}} right now?
-///
-/// WHY IT IS NOT THE POSTURE PASS. Posture writes `spatialStance` and is
-/// what stops characters teleporting ("don't jump locations"). Asking
-/// "are you with the user" in that same breath makes the model answer
-/// *place* in terms of *proximity*. This leaf only flips the glance word.
-/// It reads the stance that posture already wrote. It never calls
-/// [RelationshipService.setSpatialStance].
-///
-/// Fail closed: missing or unparseable → null → caller leaves the last
-/// bit (or the keyword fallback) alone.
 class WithUserEval {
   final Future<String?> Function({
     required String debugLabel,
@@ -31,13 +20,8 @@ class WithUserEval {
   static const kWithUserTool = kWithUserToolName;
   static List<Map<String, dynamic>> get tools => kWithUserEvalTools;
 
-  /// Same function name, so the verdict parses the same way; only the words
-  /// change, because a directed scene has no user in it.
-  static List<Map<String, dynamic>> toolsFor({required bool directing}) =>
-      directing ? kInSceneEvalTools : kWithUserEvalTools;
+  static List<Map<String, dynamic>> toolsFor({required bool directing}) => directing ? kInSceneEvalTools : kWithUserEvalTools;
 
-  /// Stance is CONTEXT only — "where they already are", not a request to
-  /// move them. Phone / their own place / next room = false.
   static String rubric(String charName, String userName) =>
       'WITH USER — "with_user": true ONLY when $charName and $userName are '
       'physically in the same place right now, close enough to share a scene '
@@ -47,9 +31,6 @@ class WithUserEval {
       'Same city is not enough. Do not move anyone — only report whether '
       'they are together.\n\n';
 
-  /// Director Mode: the user directs from outside and is never in the
-  /// scene, so "with the user" was false for every speaker and the whole
-  /// cast went Away. Here the anchor is the scene the cast shares.
   static String sceneRubric(String charName) =>
       'IN SCENE — "with_user": true when $charName is still in the scene '
       'right now, in the same place as the rest of the cast (the room or '
@@ -73,15 +54,9 @@ class WithUserEval {
         ? ''
         : 'Last known position of $charName (do not change this, only use it): '
               '"$stance".\n\n';
-    final sceneLabel = quiet
-        ? 'The current scene (they have not spoken this turn)'
-        : 'The reply that just happened';
-    final sceneBody = quiet
-        ? (recentExchange.trim().isEmpty ? '(stance only)' : recentExchange)
-        : reply;
-    final recentBlock = quiet || recentExchange.trim().isEmpty
-        ? ''
-        : 'Recent exchange for context:\n$recentExchange\n\n';
+    final sceneLabel = quiet ? 'The current scene (they have not spoken this turn)' : 'The reply that just happened';
+    final sceneBody = quiet ? (recentExchange.trim().isEmpty ? '(stance only)' : recentExchange) : reply;
+    final recentBlock = quiet || recentExchange.trim().isEmpty ? '' : 'Recent exchange for context:\n$recentExchange\n\n';
     return 'Read the scene below and answer one yes/no about $charName.\n\n'
         '${directing ? sceneRubric(charName) : rubric(charName, userName)}'
         '$stanceLine'
@@ -92,13 +67,9 @@ class WithUserEval {
                   'Example: {"with_user": true} or {"with_user": false}'}';
   }
 
-  /// null = do not touch the stored bit.
   static bool? parseWithUser(String? raw) {
     if (raw == null) return null;
-    final m = RegExp(
-      r'"with_user"\s*:\s*"?(true|false)"?',
-      caseSensitive: false,
-    ).firstMatch(raw);
+    final m = RegExp(r'"with_user"\s*:\s*"?(true|false)"?', caseSensitive: false).firstMatch(raw);
     if (m == null) return null;
     return m.group(1)!.toLowerCase() == 'true';
   }
@@ -134,8 +105,6 @@ class WithUserEval {
     }
   }
 
-  /// Quiet Away pulse: no new bubble. Stance + recent exchange only.
-  /// null = leave the stored bit alone. Never writes spatial stance.
   Future<bool?> detectQuiet({
     required String charName,
     required String userName,

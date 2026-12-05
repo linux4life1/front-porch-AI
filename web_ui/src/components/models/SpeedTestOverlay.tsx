@@ -25,19 +25,14 @@ function SpeedTestDialog({ speed }: { speed: SpeedTest }) {
   const bodyId = useId();
   const box = useRef<HTMLDivElement>(null);
   const run = speed.run ?? SPEED_TEST_STARTING;
-  // Following the test: its progress while it runs, then how it ended.
   const shows = view.kind === 'watch' ? (speed.running ? 'progress' : 'ended') : view.kind;
 
-  // Focus goes back where it was when the overlay closes (this runs first,
-  // so it keeps what had focus before the overlay took it)…
   useEffect(() => {
     const before = document.activeElement;
     return () => {
       if (before instanceof HTMLElement) before.focus();
     };
   }, []);
-  // …and comes into the overlay as it opens and each time it says something
-  // new: the button that had focus may be gone.
   useEffect(() => box.current?.focus(), [shows]);
 
   useEffect(() => {

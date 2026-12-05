@@ -9,8 +9,6 @@
 
 import { Fragment, type ReactNode } from 'react';
 
-// Groups: 1 code · 2,3 link · 4 **bold** · 5 __bold__ · 6 *em* · 7 _em_ · 8 bare URL.
-// Underscores only emphasise at word edges (CommonMark), so Q4_K_M stays a name.
 const INLINE =
   /(`[^`]+`)|\[([^\]]+)\]\(([^)\s]+)[^)]*\)|\*\*(.+?)\*\*|(?<!\w)__(.+?)__(?!\w)|\*([^*\s][^*]*?)\*|(?<!\w)_([^_\s][^_]*?)_(?!\w)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/g;
 

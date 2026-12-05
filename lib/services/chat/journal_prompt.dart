@@ -20,28 +20,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'journal_physics.dart';
 
-/// Recap length instruction (words). The recap must stay plain prose —
-/// the growth pass and the prompt summaryBlock consume it directly.
 const int kRecapMaxWords = 200;
 
-/// Prompt-side ask for new memories per pass. Verbose models (GLM-5.2 on
-/// Nano-GPT planted ~40 adds per pass) blow the 4000-token response budget.
-/// The recap is now instructed FIRST (see the ordering comment in the
-/// format section) so a blown budget costs trailing memory beats instead
-/// of decapitating the recap; this cap remains the first line of defense
-/// that keeps passes inside budget at all.
 const int kJournalMaxNewMemories = 6;
 
-/// The Journal — maintenance-pass prompt building (extracted from
-/// journal_maintenance.dart so that file stays under the size cap; pure
-/// functions, all context passed in).
-///
-/// One prompt, two closing format sections: the XML-tag instructions
-/// (default, any model) or the tool-calling instructions ([toolsMode], for
-/// backends that accept the kJournalTools schemas). Everything above the
-/// format section — recap, numbered card handles, the salience-annotated
-/// window, the rules — is byte-identical between transports, so the two
-/// paths can never drift in what the model is told.
 String buildJournalPrompt({
   required String ownerName,
   required String userName,
@@ -122,16 +104,6 @@ String buildJournalPrompt({
     '(the relationship), moment (something that happened), promise.',
   );
 
-  // RECAP FIRST in both transports (2026-08-10). The recap used to be
-  // instructed LAST, so whenever a busy pass hit the response budget the
-  // truncation decapitated exactly the recap — ops landed, "Where we are"
-  // stayed stale, and the maintenance warning fired ("pass produced ops but
-  // NO recap"), live in the maintainer's own log. Truncation has to cost
-  // SOMETHING; ordering chooses the cheaper casualty: a lost trailing
-  // memory is one one-sentence beat, while the lost recap is the per-turn
-  // "Where we are" the prompt and the growth pass read — and a pass that
-  // produced ops advances the cursor, so neither victim gets a retry.
-  // Both parsers are order-independent, so only the instruction moves.
   if (toolsMode) {
     b.writeln(
       '- Use ONLY the provided tools (add_memory, revise_memory, '
@@ -184,9 +156,6 @@ String buildJournalPrompt({
   return b.toString();
 }
 
-/// Engine-stamped emotion intensity for a message (mild/moderate/strong),
-/// from the realism_state metadata. Shared by the salience annotation here
-/// and the maintenance pass's deterministic emotion stamping.
 String? journalIntensityOf(ChatMessage m) {
   final state = m.activeMetadata?['realism_state'];
   if (state is Map) {
@@ -196,10 +165,6 @@ String? journalIntensityOf(ChatMessage m) {
   return null;
 }
 
-/// Deterministic per-message salience annotation from the engine-stamped
-/// metadata that already exists (nothing here asks the model anything).
-/// Shared with the growth pass prompt (growth_prompt.dart) so both
-/// background passes annotate the window identically.
 String? salienceLineOf(ChatMessage m) {
   final meta = m.activeMetadata;
   if (meta == null) return null;

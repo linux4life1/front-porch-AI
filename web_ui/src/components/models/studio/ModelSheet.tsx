@@ -25,7 +25,6 @@ export function ModelSheet(props: {
   const [unfit, setUnfit] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  // Bumped by Refresh list to read the connected app's files again.
   const [reads, setReads] = useState(0);
   const listed = props.backend === 'drawthings' || props.backend === 'comfyui';
 
@@ -33,8 +32,6 @@ export function ModelSheet(props: {
     let live = true;
     setFailed(false);
     setRefreshing(true);
-    // A read that comes back empty (the app is not answering) leaves the files
-    // already listed, so a refresh never takes files away.
     const done = (list: string[], odd: string[] = []) => {
       if (!live || list.length === 0) return;
       setFiles(list);
@@ -63,7 +60,6 @@ export function ModelSheet(props: {
     return () => {
       live = false;
     };
-    // Read when the sheet opens and on each Refresh list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reads]);
 

@@ -25,20 +25,9 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/milestone_palette.dart';
 
-import 'milestone_overlay.dart';
 
-/// Loads one owner's Moments (docs/design/boons-and-bogies.md §7) and
-/// re-reads them whenever [ChatService.milestoneRevision] moves, so the
-/// Boons & Bogies line's header dot and its MOMENTS section draw from one
-/// list. The web line (ChatSidebar) does the same through
-/// GET /api/chat/tools/growth/moments.
 class MomentsLoader extends StatefulWidget {
-  const MomentsLoader({
-    super.key,
-    required this.chat,
-    required this.ownerId,
-    required this.builder,
-  });
+  const MomentsLoader({super.key, required this.chat, required this.ownerId, required this.builder});
 
   final ChatService chat;
   final String ownerId;
@@ -53,8 +42,6 @@ class _MomentsLoaderState extends State<MomentsLoader> {
   List<MilestoneView> _moments = const [];
 
   void _maybeLoad() {
-    // No owner (the line is gated off): touch nothing on the chat — the
-    // revision is a bridge member, and the golden fakes render this line.
     if (widget.ownerId.isEmpty) {
       _key = '';
       _moments = const [];
@@ -82,7 +69,6 @@ class _MomentsLoaderState extends State<MomentsLoader> {
   }
 }
 
-/// "2 new" — the unread dot on the Boons & Bogies header.
 class MomentsUnreadDot extends StatelessWidget {
   const MomentsUnreadDot({super.key, required this.moments});
 
@@ -95,25 +81,15 @@ class MomentsUnreadDot extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(right: 6),
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-      decoration: BoxDecoration(
-        color: MilestonePalette.gold,
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: MilestonePalette.gold, borderRadius: BorderRadius.circular(999)),
       child: Text(
         '$unread new',
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: MilestonePalette.onGold,
-        ),
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: MilestonePalette.onGold),
       ),
     );
   }
 }
 
-/// The MOMENTS section of the Boons & Bogies line: newest first; a pending
-/// one is answered here (ASKS · Reject · Accept), a decided one replays its
-/// celebration.
 class MomentsSection extends StatefulWidget {
   const MomentsSection({super.key, required this.chat, required this.moments});
 
@@ -125,8 +101,6 @@ class MomentsSection extends StatefulWidget {
 }
 
 class _MomentsSectionState extends State<MomentsSection> {
-  /// The line under the header when an Accept could not land (the bogey cap
-  /// is full) — the web section shows the same words in the same place.
   String? _notice;
 
   void _onOutcome(MilestoneView view, MilestoneOutcome outcome) {
@@ -150,18 +124,11 @@ class _MomentsSectionState extends State<MomentsSection> {
         children: [
           Text(
             'MOMENTS',
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: tertiary,
-            ),
+            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: tertiary),
           ),
-          if (_notice != null)
-            Text(_notice!, style: TextStyle(fontSize: 11, color: tertiary)),
+          if (_notice != null) Text(_notice!, style: TextStyle(fontSize: 11, color: tertiary)),
           const SizedBox(height: 4),
-          for (final m in widget.moments)
-            _MomentRow(chat: widget.chat, view: m, onOutcome: _onOutcome),
+          for (final m in widget.moments) _MomentRow(chat: widget.chat, view: m, onOutcome: _onOutcome),
         ],
       ),
     );
@@ -169,11 +136,7 @@ class _MomentsSectionState extends State<MomentsSection> {
 }
 
 class _MomentRow extends StatelessWidget {
-  const _MomentRow({
-    required this.chat,
-    required this.view,
-    required this.onOutcome,
-  });
+  const _MomentRow({required this.chat, required this.view, required this.onOutcome});
 
   final ChatService chat;
   final MilestoneView view;
@@ -182,12 +145,9 @@ class _MomentRow extends StatelessWidget {
   String get _detail => [
     view.text,
     view.statusLabel,
-    if (view.receipt.isNotEmpty)
-      view.receipt.replaceFirst(RegExp(r'^(Seen|Coped) in '), ''),
+    if (view.receipt.isNotEmpty) view.receipt.replaceFirst(RegExp(r'^(Seen|Coped) in '), ''),
   ].where((s) => s.isNotEmpty).join(' · ');
 
-  /// Replay raises the card on the chat; the chat page's [MilestonePrompt]
-  /// opens it, like any other moment (opening it here too would stack two).
   Future<void> _replay(BuildContext context) => chat.replayMilestone(view.id);
 
   @override
@@ -211,9 +171,7 @@ class _MomentRow extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: unread ? MilestonePalette.gold : null,
-              border: unread
-                  ? null
-                  : Border.all(color: AppColors.borderOf(context)),
+              border: unread ? null : Border.all(color: AppColors.borderOf(context)),
             ),
           ),
           const SizedBox(width: 8),
@@ -224,11 +182,7 @@ class _MomentRow extends StatelessWidget {
                 Text.rich(
                   TextSpan(
                     children: [
-                      if (view.pending)
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: _AsksTag(),
-                        ),
+                      if (view.pending) const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _AsksTag()),
                       TextSpan(text: view.title),
                     ],
                   ),
@@ -255,15 +209,9 @@ class _MomentRow extends StatelessWidget {
     );
   }
 
-  Future<void> _answer(bool accept) async =>
-      onOutcome(view, await chat.answerMilestone(view.id, accept: accept));
+  Future<void> _answer(bool accept) async => onOutcome(view, await chat.answerMilestone(view.id, accept: accept));
 
-  Widget _pill(
-    BuildContext context,
-    String label,
-    VoidCallback onTap, {
-    bool gold = false,
-  }) {
+  Widget _pill(BuildContext context, String label, VoidCallback onTap, {bool gold = false}) {
     return SizedBox(
       height: 32,
       child: TextButton(
@@ -272,20 +220,13 @@ class _MomentRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           minimumSize: const Size(0, 32),
           backgroundColor: gold ? MilestonePalette.gold : null,
-          foregroundColor: gold
-              ? MilestonePalette.onGold
-              : AppColors.textPrimary(context),
+          foregroundColor: gold ? MilestonePalette.onGold : AppColors.textPrimary(context),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(999),
-            side: gold
-                ? BorderSide.none
-                : BorderSide(color: AppColors.borderOf(context)),
+            side: gold ? BorderSide.none : BorderSide(color: AppColors.borderOf(context)),
           ),
         ),
-        child: Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        ),
+        child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ),
     );
   }
@@ -298,17 +239,10 @@ class _AsksTag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(right: 4),
     padding: const EdgeInsets.symmetric(horizontal: 5),
-    decoration: BoxDecoration(
-      color: MilestonePalette.gold,
-      borderRadius: BorderRadius.circular(4),
-    ),
+    decoration: BoxDecoration(color: MilestonePalette.gold, borderRadius: BorderRadius.circular(4)),
     child: const Text(
       'ASKS',
-      style: TextStyle(
-        fontSize: 10,
-        fontWeight: FontWeight.w800,
-        color: MilestonePalette.onGold,
-      ),
+      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: MilestonePalette.onGold),
     ),
   );
 }

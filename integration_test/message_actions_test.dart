@@ -233,6 +233,13 @@ void main() {
     await d.waitSendable();
     final messagesBeforeRegen = chatService.messages.length;
     final chatRequestsBeforeRegen = backend.chatRequests;
+    final targetBeforeRegen = chatService.messages.lastWhere(
+      (m) => !m.isUser && m.sender != 'System',
+    );
+    final deltasBeforeRegen = _deltasOf(
+      (targetBeforeRegen.activeMetadata?['needs_deltas'] as Map?)
+          ?.cast<String, dynamic>(),
+    );
 
     final regenBtn = find.byTooltip('Regenerate');
     await tester.ensureVisible(regenBtn.first);
@@ -254,6 +261,21 @@ void main() {
           'count means it stacked or deleted messages',
     );
     expect(chatService.messages.last.isUser, isFalse);
+    expect(
+      chatService.messages.last,
+      same(targetBeforeRegen),
+      reason: 'regenerate must replace the last reply in place',
+    );
+    expect(
+      _deltasOf(
+        (targetBeforeRegen.activeMetadata?['needs_deltas'] as Map?)
+            ?.cast<String, dynamic>(),
+      ),
+      deltasBeforeRegen,
+      reason:
+          'a regenerated reply carries the same nonzero needs chips as the '
+          'reply it replaced',
+    );
 
     // ── DELETE: a CHIP-CARRYING reply, through the confirm dialog, with
     //    refund. The target is found by its chips, not by position: the

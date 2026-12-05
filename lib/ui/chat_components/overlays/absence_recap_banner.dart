@@ -24,10 +24,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 part 'absence_recap_banner.g.dart';
 
-/// Ephemeral per-session dismissed state for the "Previously on…" banner —
-/// @riverpod Notifier (project codegen standard). One set of dismissed
-/// session ids covers every session; keepAlive because a dismissal should
-/// survive the banner unmounting (autoDispose would resurrect it).
 @Riverpod(keepAlive: true)
 class DismissedAbsenceBanners extends _$DismissedAbsenceBanners {
   @override
@@ -36,28 +32,12 @@ class DismissedAbsenceBanners extends _$DismissedAbsenceBanners {
   void dismiss(String sessionId) => state = {...state, sessionId};
 }
 
-/// "Previously on…" welcome-back banner (living-time-features.md §2).
-///
-/// Deliberately speaks in the APP's voice — like a game's welcome-back
-/// screen — never the character's; only the separate opt-in puts absence
-/// awareness in the character's mouth. The phrase is a coarse word bucket
-/// ("a few days"), never digits, and everything shown is computed locally
-/// from the chat's own last-message timestamp (see AbsenceTracker's
-/// privacy contract). Parent gates rendering: banner off / under threshold /
-/// fresh chat → this widget is never built. Values arrive as plain
-/// constructor params from the legacy Provider tree (the documented
-/// widget-boundary bridge — no Provider.of here).
 class AbsenceRecapBanner extends ConsumerWidget {
   final String sessionId;
   final String phrase;
   final String recap;
 
-  const AbsenceRecapBanner({
-    super.key,
-    required this.sessionId,
-    required this.phrase,
-    required this.recap,
-  });
+  const AbsenceRecapBanner({super.key, required this.sessionId, required this.phrase, required this.recap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,11 +64,7 @@ class AbsenceRecapBanner extends ConsumerWidget {
               children: [
                 Text(
                   'It\'s been $phrase — where we left off:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                 ),
                 if (recap.trim().isNotEmpty) ...[
                   const SizedBox(height: 4),
@@ -96,28 +72,18 @@ class AbsenceRecapBanner extends ConsumerWidget {
                     recap.trim(),
                     maxLines: 4,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.35,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textSecondary(context)),
                   ),
                 ],
               ],
             ),
           ),
           IconButton(
-            icon: Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.iconSecondary(context),
-            ),
+            icon: Icon(Icons.close, size: 16, color: AppColors.iconSecondary(context)),
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
             tooltip: 'Dismiss',
-            onPressed: () => ref
-                .read(dismissedAbsenceBannersProvider.notifier)
-                .dismiss(sessionId),
+            onPressed: () => ref.read(dismissedAbsenceBannersProvider.notifier).dismiss(sessionId),
           ),
         ],
       ),

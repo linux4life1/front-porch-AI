@@ -15,8 +15,6 @@ type Place = {
   biomeId?: string;
   description?: string;
   climateEnabled?: boolean;
-  // Slice 4 web twin: the relay names the tree so the panel can show
-  // "inside X" breadcrumbs without a second lookup.
   parentWorldId?: string | null;
   parentName?: string | null;
 };
@@ -84,9 +82,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [authorName, setAuthorName] = useState<string | null>(null);
   const [reachable, setReachable] = useState<{ id: string; name: string }[]>([]);
-  // The server's most-recent slots. Review #592 (M7 class): every write
-  // composes from THIS, never the render-captured lorePlaces/primary —
-  // two quick mutations must not silently drop a place out of both slots.
   const slotsRef = useRef<{ primaryId: string | null; loreIds: string[] }>({
     primaryId: null,
     loreIds: [],
@@ -141,8 +136,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
   const setSlots = async (primaryId: string | null, loreIds: string[]) => {
     setBusy(true);
     setError('');
-    // Journal the intent NOW: a second write composed during this POST
-    // must see the first one's result, not the pre-write state.
     slotsRef.current = {
       primaryId,
       loreIds: loreIds.filter((id) => id && id !== primaryId),
@@ -155,16 +148,12 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
       applyPlaces(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update places');
-      // The write failed — the journal would lie; re-sync from the
-      // server rather than leave the next write composed on a ghost.
       load();
     } finally {
       setBusy(false);
     }
   };
 
-  // Compose writes from the server's latest, never from render captures:
-  // the M7 contract from review #592, held on the web side too.
   const liveLoreExcept = (...drop: (string | null | undefined)[]) =>
     slotsRef.current.loreIds.filter((id) => id && !drop.includes(id));
   const livePrimary = () => slotsRef.current.primaryId;
@@ -187,8 +176,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
     ...(primary ? [primary.id] : []),
     ...lorePlaces.map((p) => p.id),
   ]);
-  // Attach picker lists in tree order with the depth label, matching the
-  // desktop attach picker (child places read "X · inside Y").
   const parentNameOf = (w: LibraryWorld): string | null => {
     const pid = w.parentWorldId;
     if (!pid) return null;
@@ -218,9 +205,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
       ? [...baseOptions, { id: climateId, displayName: 'Custom (this chat)' }]
       : baseOptions;
 
-  // As the Setting, a world with a starred place puts the scene there (its
-  // chain still brings the world's lore and weather). As Lore it stays the
-  // world. Desktop parity with the attach picker.
   const settingFor = (id: string): { id: string; name: string } => {
     const star = library.find((w) => w.id === id)?.defaultPlaceId;
     const place = star ? library.find((w) => w.id === star) : undefined;
@@ -235,12 +219,10 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
     const place = library.find((w) => w.id === id);
     const name = place?.name ?? 'this place';
     if (livePrimary() == null) {
-      // Empty Setting defaults to Use as setting.
       const setting = settingFor(id);
       await setSlots(setting.id, liveLoreExcept(id, setting.id));
       return;
     }
-    // Filled Setting: offer Add as lore (default) AND Use as setting / replace.
     setAttachChoice({ id, name });
   };
 
@@ -262,7 +244,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
       return;
     }
     setAttachChoice(null);
-    // Demote whatever the Setting is NOW to Lore top (M7 contract).
     const old = livePrimary();
     const lore = liveLoreExcept(attachChoice.id, setting.id, old);
     await setSlots(setting.id, old && old !== setting.id ? [old, ...lore] : lore);
@@ -273,7 +254,6 @@ export function ChatPlacesSection({ reloadKey }: { reloadKey?: number }) {
     const next = lorePlaces.map((p) => p.id);
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    // Optimistic local order so the list doesn't jump while the POST runs.
     setLorePlaces(next.map((id) => lorePlaces.find((p) => p.id === id)!));
     await setSlots(livePrimary(), next);
   };

@@ -6,15 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/director/director.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The auto-chat run lengths the Director offers (0 = no limit).
 const List<int> kDirectorTurnBudgetChoices = [0, 3, 6, 10, 20];
 
-/// The Director panel's tools while the user directs: cue who speaks next,
-/// one-tap beats, the pinned scene goal, the private whispers, and how long
-/// an auto-chat run goes before it pauses. Cueing **holds** the member for
-/// the next turn (the cast chip's Next pill, same slot) — it does not fire
-/// a turn; the note or beat you post next is what they answer. Cueing the
-/// held member again cancels.
 class DirectorTools extends StatefulWidget {
   const DirectorTools({
     super.key,
@@ -39,14 +32,10 @@ class DirectorTools extends StatefulWidget {
   final List<({String id, String name, String text})> whispers;
   final int turnBudget;
 
-  /// Turns left in the running auto-chat, or null when none is limited.
   final int? turnsLeft;
 
-  /// A turn is running: cues and beats wait for it.
   final bool busy;
 
-  /// The member currently held for the next turn — their cue chip wears
-  /// the filled state. Null when nobody is held.
   final String? queuedName;
   final ValueChanged<String> onCue;
   final ValueChanged<String> onBeat;
@@ -83,12 +72,7 @@ class _DirectorToolsState extends State<DirectorTools> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        Text(
-          widget.queuedName == null
-              ? 'Cue who speaks next'
-              : 'Cue who speaks next — ${widget.queuedName} is held',
-          style: label,
-        ),
+        Text(widget.queuedName == null ? 'Cue who speaks next' : 'Cue who speaks next — ${widget.queuedName} is held', style: label),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -98,15 +82,9 @@ class _DirectorToolsState extends State<DirectorTools> {
               ActionChip(
                 key: ValueKey('director-cue-$name'),
                 label: Text(name, style: const TextStyle(fontSize: 11)),
-                avatar: widget.queuedName == name
-                    ? Icon(Icons.check, size: 13, color: amber)
-                    : null,
-                backgroundColor: widget.queuedName == name
-                    ? amber.withValues(alpha: 0.22)
-                    : null,
-                side: widget.queuedName == name
-                    ? BorderSide(color: amber)
-                    : null,
+                avatar: widget.queuedName == name ? Icon(Icons.check, size: 13, color: amber) : null,
+                backgroundColor: widget.queuedName == name ? amber.withValues(alpha: 0.22) : null,
+                side: widget.queuedName == name ? BorderSide(color: amber) : null,
                 onPressed: widget.busy ? null : () => widget.onCue(name),
                 visualDensity: VisualDensity.compact,
               ),
@@ -181,26 +159,15 @@ class _DirectorToolsState extends State<DirectorTools> {
             if (widget.turnsLeft != null)
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  '${widget.turnsLeft} left',
-                  style: TextStyle(color: amber, fontSize: 11),
-                ),
+                child: Text('${widget.turnsLeft} left', style: TextStyle(color: amber, fontSize: 11)),
               ),
             DropdownButton<int>(
               key: const ValueKey('director-turn-budget'),
-              value: kDirectorTurnBudgetChoices.contains(widget.turnBudget)
-                  ? widget.turnBudget
-                  : 0,
+              value: kDirectorTurnBudgetChoices.contains(widget.turnBudget) ? widget.turnBudget : 0,
               isDense: true,
               style: TextStyle(color: amber, fontSize: 11),
               underline: const SizedBox.shrink(),
-              items: [
-                for (final n in kDirectorTurnBudgetChoices)
-                  DropdownMenuItem(
-                    value: n,
-                    child: Text(n == 0 ? 'No limit' : '$n turns'),
-                  ),
-              ],
+              items: [for (final n in kDirectorTurnBudgetChoices) DropdownMenuItem(value: n, child: Text(n == 0 ? 'No limit' : '$n turns'))],
               onChanged: (v) {
                 if (v != null) widget.onTurnBudget(v);
               },
@@ -213,13 +180,7 @@ class _DirectorToolsState extends State<DirectorTools> {
 }
 
 class _Pinned extends StatelessWidget {
-  const _Pinned({
-    super.key,
-    required this.icon,
-    required this.text,
-    required this.clearTooltip,
-    required this.onClear,
-  });
+  const _Pinned({super.key, required this.icon, required this.text, required this.clearTooltip, required this.onClear});
 
   final IconData icon;
   final String text;
@@ -242,21 +203,9 @@ class _Pinned extends StatelessWidget {
           Icon(icon, size: 14, color: amber),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 11,
-              ),
-            ),
+            child: Text(text, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11)),
           ),
-          IconButton(
-            tooltip: clearTooltip,
-            visualDensity: VisualDensity.compact,
-            iconSize: 14,
-            icon: const Icon(Icons.close),
-            onPressed: onClear,
-          ),
+          IconButton(tooltip: clearTooltip, visualDensity: VisualDensity.compact, iconSize: 14, icon: const Icon(Icons.close), onPressed: onClear),
         ],
       ),
     );

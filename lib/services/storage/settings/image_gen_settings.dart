@@ -28,65 +28,31 @@ import 'settings_base.dart';
 export 'image_gen/comfy_ui_url_prefs.dart' show kDefaultComfyUiUrl;
 export 'image_gen/studio_recent_prefs.dart';
 
-/// Image generation (A1111/Draw Things/remote) + Draw Things gRPC settings.
-///
-/// Lifted Stage 7.
-class ImageGenSettings
-    with
-        SettingsBase,
-        ImageGenRemotePrefs,
-        ComfyUiUrlPrefs,
-        ComfyShiftPrefs,
-        DrawThingsGrpcPrefs,
-        ImageGenEditKnobPrefs,
-        StudioRecentPrefs {
-  // Default ON since 2026-07: the feature is opt-out. Enabling only shows the
-  // ✨ toolbar button and the /image command — nothing generates until a
-  // backend is actually configured, so there is no overhead for users who
-  // never touch it. Users who previously toggled it keep their saved choice.
+class ImageGenSettings with SettingsBase, ImageGenRemotePrefs, ComfyUiUrlPrefs, ComfyShiftPrefs, DrawThingsGrpcPrefs, ImageGenEditKnobPrefs, StudioRecentPrefs {
   bool _imageGenEnabled = true;
-  String _imageGenBackend =
-      'remote'; // 'remote', 'a1111', 'drawthings', 'comfyui'
+  String _imageGenBackend = 'remote'; // 'remote', 'a1111', 'drawthings', 'comfyui'
   String _localImageGenUrl = 'http://127.0.0.1:7860';
   String _imageGenModel = '';
 
-  // The EDIT-task model slot (phase #12 model-slot split). One shared
-  // `imageGenModel` used to serve both Studio tabs, so an edit model left
-  // selected after an Edit session silently poisoned base-image generation
-  // (edit models can't txt2img — maintainer catch, 2026-07-16). The existing
-  // key stays the CREATE slot for back-compat; edit paths (Edit tab, edit-
-  // first expression packs on DT/remote) read this one. ComfyUI's edit setup
-  // lives in its own comfyEdit* keys and is deliberately not duplicated here.
   String _imageGenEditModel = '';
   String _imageGenSize = '1024x1024';
   String _imageGenNegativePrompt = 'blurry, low quality, watermark, text';
   String _imageGenStyle = 'photorealistic';
   String _imageGenPromptParadigm = 'natural'; // 'natural', 'tags'
   List<ImageGenLoraSlot> _imageGenLoraSlots = ImageGenLoraSlot.blank();
-  // img2img denoising strength — the single, backend-agnostic knob for how far
-  // a generation moves away from the supplied reference image (0 = keep the
-  // reference, 1 = ignore it). Only takes effect when a reference image is
-  // provided; pure txt2img generations never read it. Replaced the old
-  // Draw-Things-only `drawThingsStrength` (which was redundant once img2img
-  // became a shared feature across A1111/ComfyUI/Draw Things).
   double _imageGenDenoise = 0.5;
   int _imageGenSteps = 4;
   double _imageGenCfgScale = 1.0;
   String _imageGenSampler = 'Euler a';
-  // 'Automatic' means "let the backend decide": A1111 omits the scheduler field
-  // (server default) and ComfyUI derives it from the sampler via
-  // ComfyUiService.schedulerFor(). Any other value is passed through verbatim.
   String _imageGenScheduler = 'Automatic';
   int _imageGenSeed = -1;
   bool _imageGenPromptReview = true;
 
-  // Comfy edit: preset id or '__uploaded__', slot map, uploaded JSON.
   String _comfyEditWorkflowId = 'qwen_image_edit'; // == kQwenImageEditPreset.id
   Map<String, String> _comfyEditModelChoices = {};
   String _comfyEditUploadedWorkflow = '';
   String _comfyEditUploadedTitle = '';
 
-  // Comfy Create: family id + slot map + BYO JSON (same shape as edit).
   String _comfyCreateWorkflowId = 'sd';
   Map<String, String> _comfyCreateModelChoices = {};
   String _comfyCreateUploadedWorkflow = '';
@@ -101,16 +67,13 @@ class ImageGenSettings
   String get imageGenNegativePrompt => _imageGenNegativePrompt;
   String get imageGenStyle => _imageGenStyle;
   String get imageGenPromptParadigm => _imageGenPromptParadigm;
-  List<ImageGenLoraSlot> get imageGenLoraSlots =>
-      List.unmodifiable(_imageGenLoraSlots);
+  List<ImageGenLoraSlot> get imageGenLoraSlots => List.unmodifiable(_imageGenLoraSlots);
 
-  /// Filled slots, in order. Empty pickers are skipped.
   List<ImageGenLoraSlot> get activeImageGenLoras => [
     for (final s in _imageGenLoraSlots)
       if (!s.isEmpty) s,
   ];
 
-  /// Slot 0. Kept so older call sites and the web single-field still read.
   String get imageGenLora => _imageGenLoraSlots.first.file;
   double get imageGenLoraWeight => _imageGenLoraSlots.first.weight;
   double get imageGenDenoise => _imageGenDenoise;
@@ -120,24 +83,19 @@ class ImageGenSettings
   String get imageGenScheduler => _imageGenScheduler;
   int get imageGenSeed => _imageGenSeed;
 
-  /// Whether AI-crafted image prompts (the /image command) pause for user
-  /// review/editing before being sent to the backend. Default ON.
   bool get imageGenPromptReview => _imageGenPromptReview;
 
   String get comfyEditWorkflowId => _comfyEditWorkflowId;
-  Map<String, String> get comfyEditModelChoices =>
-      Map.unmodifiable(_comfyEditModelChoices);
+  Map<String, String> get comfyEditModelChoices => Map.unmodifiable(_comfyEditModelChoices);
   String get comfyEditUploadedWorkflow => _comfyEditUploadedWorkflow;
   String get comfyEditUploadedTitle => _comfyEditUploadedTitle;
 
   String get comfyCreateWorkflowId => _comfyCreateWorkflowId;
-  Map<String, String> get comfyCreateModelChoices =>
-      Map.unmodifiable(_comfyCreateModelChoices);
+  Map<String, String> get comfyCreateModelChoices => Map.unmodifiable(_comfyCreateModelChoices);
   String get comfyCreateUploadedWorkflow => _comfyCreateUploadedWorkflow;
   String get comfyCreateUploadedTitle => _comfyCreateUploadedTitle;
 
-  String? comfyCreateModelChoice(String presetId, String token) =>
-      _comfyCreateModelChoices['$presetId/$token'];
+  String? comfyCreateModelChoice(String presetId, String token) => _comfyCreateModelChoices['$presetId/$token'];
 
   Future<void> setImageGenEnabled(bool value) async {
     _imageGenEnabled = value;
@@ -145,9 +103,6 @@ class ImageGenSettings
     notify();
   }
 
-  /// Each backend keeps its own model and LoRA picks: a file one backend
-  /// lists means nothing to another. Switching parks this backend's picks
-  /// and brings back the new one's, blank the first time it is chosen.
   Future<void> setImageGenBackend(String value) async {
     final from = _imageGenBackend;
     _imageGenBackend = value;
@@ -159,11 +114,7 @@ class ImageGenSettings
   Future<void> _swapBackendPicks(String from, String to) async {
     await prefs?.setString(
       k('image_gen_picks_$from'),
-      jsonEncode({
-        'model': _imageGenModel,
-        'editModel': _imageGenEditModel,
-        'loras': ImageGenLoraSlot.encode(_imageGenLoraSlots),
-      }),
+      jsonEncode({'model': _imageGenModel, 'editModel': _imageGenEditModel, 'loras': ImageGenLoraSlot.encode(_imageGenLoraSlots)}),
     );
     final parked = _decodeStringMap(prefs?.getString(k('image_gen_picks_$to')));
     _imageGenModel = parked['model'] ?? '';
@@ -222,23 +173,14 @@ class ImageGenSettings
     notify();
   }
 
-  Future<void> setImageGenLora(String value) =>
-      setImageGenLoraSlot(0, file: value);
+  Future<void> setImageGenLora(String value) => setImageGenLoraSlot(0, file: value);
 
-  Future<void> setImageGenLoraWeight(double value) =>
-      setImageGenLoraSlot(0, weight: value);
+  Future<void> setImageGenLoraWeight(double value) => setImageGenLoraSlot(0, weight: value);
 
-  Future<void> setImageGenLoraSlot(
-    int index, {
-    String? file,
-    double? weight,
-  }) async {
+  Future<void> setImageGenLoraSlot(int index, {String? file, double? weight}) async {
     if (index < 0 || index >= kImageGenLoraSlotCount) return;
     final cur = _imageGenLoraSlots[index];
-    _imageGenLoraSlots[index] = cur.copyWith(
-      file: file,
-      weight: weight?.clamp(0.0, 1.0),
-    );
+    _imageGenLoraSlots[index] = cur.copyWith(file: file, weight: weight?.clamp(0.0, 1.0));
     await _persistLoraSlots();
   }
 
@@ -253,16 +195,11 @@ class ImageGenSettings
   }
 
   Future<void> _writeLoraSlots() async {
-    await prefs?.setString(
-      k('image_gen_loras'),
-      ImageGenLoraSlot.encode(_imageGenLoraSlots),
-    );
+    await prefs?.setString(k('image_gen_loras'), ImageGenLoraSlot.encode(_imageGenLoraSlots));
     await prefs?.setString(k('image_gen_lora'), imageGenLora);
     await prefs?.setDouble(k('image_gen_lora_weight'), imageGenLoraWeight);
   }
 
-  /// img2img denoising strength. Clamped to the meaningful 0.0–1.0 fraction
-  /// (the Studio slider narrows this further to 0.2–0.9 for usable results).
   Future<void> setImageGenDenoise(double value) async {
     _imageGenDenoise = value.clamp(0.0, 1.0);
     await prefs?.setDouble(k('image_gen_denoise'), _imageGenDenoise);
@@ -299,30 +236,19 @@ class ImageGenSettings
     notify();
   }
 
-  // ComfyUI edit setters.
   Future<void> setComfyEditWorkflowId(String value) async {
     _comfyEditWorkflowId = value;
     await prefs?.setString(k('comfy_edit_workflow_id'), value);
     notify();
   }
 
-  Future<void> setComfyEditModelChoice(
-    String presetId,
-    String token,
-    String file,
-  ) async {
+  Future<void> setComfyEditModelChoice(String presetId, String token, String file) async {
     _comfyEditModelChoices['$presetId/$token'] = file;
-    await prefs?.setString(
-      k('comfy_edit_model_choices'),
-      jsonEncode(_comfyEditModelChoices),
-    );
+    await prefs?.setString(k('comfy_edit_model_choices'), jsonEncode(_comfyEditModelChoices));
     notify();
   }
 
-  Future<void> setComfyEditUploadedWorkflow(
-    String json, {
-    String title = '',
-  }) async {
+  Future<void> setComfyEditUploadedWorkflow(String json, {String title = ''}) async {
     _comfyEditUploadedWorkflow = json;
     await prefs?.setString(k('comfy_edit_uploaded_workflow'), json);
     if (title.isNotEmpty) {
@@ -338,16 +264,9 @@ class ImageGenSettings
     notify();
   }
 
-  Future<void> setComfyCreateModelChoice(
-    String presetId,
-    String token,
-    String file,
-  ) async {
+  Future<void> setComfyCreateModelChoice(String presetId, String token, String file) async {
     _comfyCreateModelChoices['$presetId/$token'] = file;
-    await prefs?.setString(
-      k('comfy_create_model_choices'),
-      jsonEncode(_comfyCreateModelChoices),
-    );
+    await prefs?.setString(k('comfy_create_model_choices'), jsonEncode(_comfyCreateModelChoices));
     if (presetId == 'sd' && token == '%MODEL_CHECKPOINT%') {
       _imageGenModel = file;
       await prefs?.setString(k('image_gen_model'), file);
@@ -355,10 +274,7 @@ class ImageGenSettings
     notify();
   }
 
-  Future<void> setComfyCreateUploadedWorkflow(
-    String json, {
-    String title = '',
-  }) async {
+  Future<void> setComfyCreateUploadedWorkflow(String json, {String title = ''}) async {
     _comfyCreateUploadedWorkflow = json;
     await prefs?.setString(k('comfy_create_uploaded_workflow'), json);
     if (title.isNotEmpty) {
@@ -371,27 +287,18 @@ class ImageGenSettings
   void load() {
     _imageGenEnabled = prefs?.getBool(k('image_gen_enabled')) ?? true;
     _imageGenBackend = prefs?.getString(k('image_gen_backend')) ?? 'remote';
-    _localImageGenUrl =
-        prefs?.getString(k('local_image_gen_url')) ?? 'http://127.0.0.1:7860';
+    _localImageGenUrl = prefs?.getString(k('local_image_gen_url')) ?? 'http://127.0.0.1:7860';
     loadComfyUiUrlPrefs();
     _imageGenModel = prefs?.getString(k('image_gen_model')) ?? '';
     _imageGenEditModel = prefs?.getString(k('image_gen_edit_model')) ?? '';
-    // One-time migration seed: before the slot split the single model served
-    // both tabs, so a user whose current model IS an edit model configured it
-    // for the Edit tab — carry it into the edit slot so their setup survives.
-    // (The create slot keeps the value too; the non-blocking warning nudges
-    // them to pick a real create model.)
     if (_imageGenEditModel.isEmpty && looksLikeEditModel(_imageGenModel)) {
       _imageGenEditModel = _imageGenModel;
       prefs?.setString(k('image_gen_edit_model'), _imageGenEditModel);
     }
     _imageGenSize = prefs?.getString(k('image_gen_size')) ?? '1024x1024';
-    _imageGenNegativePrompt =
-        prefs?.getString(k('image_gen_negative_prompt')) ??
-        'blurry, low quality, watermark, text';
+    _imageGenNegativePrompt = prefs?.getString(k('image_gen_negative_prompt')) ?? 'blurry, low quality, watermark, text';
     _imageGenStyle = prefs?.getString(k('image_gen_style')) ?? 'photorealistic';
-    _imageGenPromptParadigm =
-        prefs?.getString(k('image_gen_prompt_paradigm')) ?? 'natural';
+    _imageGenPromptParadigm = prefs?.getString(k('image_gen_prompt_paradigm')) ?? 'natural';
     _imageGenLoraSlots = ImageGenLoraSlot.decode(
       prefs?.getString(k('image_gen_loras')),
       legacyFile: prefs?.getString(k('image_gen_lora')) ?? '',
@@ -401,34 +308,22 @@ class ImageGenSettings
     _imageGenSteps = prefs?.getInt(k('image_gen_steps')) ?? 4;
     _imageGenCfgScale = prefs?.getDouble(k('image_gen_cfg_scale')) ?? 1.0;
     _imageGenSampler = prefs?.getString(k('image_gen_sampler')) ?? 'Euler a';
-    _imageGenScheduler =
-        prefs?.getString(k('image_gen_scheduler')) ?? 'Automatic';
+    _imageGenScheduler = prefs?.getString(k('image_gen_scheduler')) ?? 'Automatic';
     _imageGenSeed = prefs?.getInt(k('image_gen_seed')) ?? -1;
-    _imageGenPromptReview =
-        prefs?.getBool(k('image_gen_prompt_review')) ?? true;
+    _imageGenPromptReview = prefs?.getBool(k('image_gen_prompt_review')) ?? true;
 
     loadDrawThingsGrpcPrefs();
     loadEditKnobPrefs();
     loadStudioRecentPrefs();
 
-    _comfyEditWorkflowId =
-        prefs?.getString(k('comfy_edit_workflow_id')) ?? 'qwen_image_edit';
-    _comfyEditModelChoices = _decodeStringMap(
-      prefs?.getString(k('comfy_edit_model_choices')),
-    );
-    _comfyEditUploadedWorkflow =
-        prefs?.getString(k('comfy_edit_uploaded_workflow')) ?? '';
-    _comfyEditUploadedTitle =
-        prefs?.getString(k('comfy_edit_uploaded_title')) ?? '';
-    _comfyCreateWorkflowId =
-        prefs?.getString(k('comfy_create_workflow_id')) ?? 'sd';
-    _comfyCreateModelChoices = _decodeStringMap(
-      prefs?.getString(k('comfy_create_model_choices')),
-    );
-    _comfyCreateUploadedWorkflow =
-        prefs?.getString(k('comfy_create_uploaded_workflow')) ?? '';
-    _comfyCreateUploadedTitle =
-        prefs?.getString(k('comfy_create_uploaded_title')) ?? '';
+    _comfyEditWorkflowId = prefs?.getString(k('comfy_edit_workflow_id')) ?? 'qwen_image_edit';
+    _comfyEditModelChoices = _decodeStringMap(prefs?.getString(k('comfy_edit_model_choices')));
+    _comfyEditUploadedWorkflow = prefs?.getString(k('comfy_edit_uploaded_workflow')) ?? '';
+    _comfyEditUploadedTitle = prefs?.getString(k('comfy_edit_uploaded_title')) ?? '';
+    _comfyCreateWorkflowId = prefs?.getString(k('comfy_create_workflow_id')) ?? 'sd';
+    _comfyCreateModelChoices = _decodeStringMap(prefs?.getString(k('comfy_create_model_choices')));
+    _comfyCreateUploadedWorkflow = prefs?.getString(k('comfy_create_uploaded_workflow')) ?? '';
+    _comfyCreateUploadedTitle = prefs?.getString(k('comfy_create_uploaded_title')) ?? '';
     loadComfyShiftPrefs();
     loadImageRemotePrefs();
   }
@@ -440,7 +335,9 @@ class ImageGenSettings
       if (m is Map) {
         return m.map((k, v) => MapEntry(k.toString(), v.toString()));
       }
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
     return {};
   }
 }

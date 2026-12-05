@@ -246,7 +246,6 @@ export function rowsFor(text: string, min = 1, max = 8): number {
   return Math.min(max, Math.max(min, lines));
 }
 
-// ── The review rewrites (the foot of the phone's Greetings step) ──────────
 
 export type LoreRow = { name: string; content: string; handEdited: boolean };
 export type Review = {
@@ -302,7 +301,6 @@ export function dialogueSubtitle(sex: string, hadInterview = true): string {
   return `How they answer, ${tail}`;
 }
 
-// ── The profile-changed hint on the Greetings step ────────────────────────
 
 export const rewriteAllGreetings = (characterId: string) =>
   api.post<{ status: string; count: number }>('/api/chargen/greeting/rewrite-all', { characterId });

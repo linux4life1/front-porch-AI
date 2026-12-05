@@ -12,34 +12,22 @@ import 'dart:math' as math;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Swipe-metadata key holding a list of [TokenAlternative.toJson] maps.
 const kTokenAltsKey = 'token_alts';
 
-/// A word is listed when the model gave the word it wrote less than this.
 const kTokenAltsMaxChosenP = 0.5;
 
-/// An alternative below this probability is not worth offering.
 const kTokenAltsMinAltP = 0.02;
 
-/// At most this many places are kept per reply (the least certain ones).
 const kTokenAltsCap = 40;
 
-/// One place in a reply where the model was unsure.
 class TokenAlternative {
-  /// Character offset of [token] in the reply's visible body.
   final int offset;
   final String token;
   final double p;
 
-  /// The other words, most likely first.
   final List<({String token, double p})> alts;
 
-  const TokenAlternative({
-    required this.offset,
-    required this.token,
-    required this.p,
-    required this.alts,
-  });
+  const TokenAlternative({required this.offset, required this.token, required this.p, required this.alts});
 
   Map<String, dynamic> toJson() => {
     'o': offset,
@@ -70,17 +58,9 @@ class TokenAlternative {
   static double _round(double p) => (p * 1000).round() / 1000;
 }
 
-/// The visible body of [text] (thinking removed), which offsets index into.
 String tokenAltsBody(String text) => splitMessageForEdit(text).body;
 
-/// Aligns KoboldCpp `logprobs.content` entries to [body] and keeps the
-/// uncertain ones. [from] skips text the model did not write this time (the
-/// seed of a rewrite). Entries that cannot be placed exactly are dropped.
-List<TokenAlternative> buildTokenAlternatives(
-  List<Object?> logprobs,
-  String body, {
-  int from = 0,
-}) {
+List<TokenAlternative> buildTokenAlternatives(List<Object?> logprobs, String body, {int from = 0}) {
   final starts = <int>[];
   final joined = StringBuffer();
   for (final e in logprobs) {
@@ -90,8 +70,6 @@ List<TokenAlternative> buildTokenAlternatives(
   }
   final all = joined.toString();
 
-  // Where the body's own words begin in the generated text. Reasoning, when
-  // the server includes it, comes first and ends with </think>.
   final rest = body.substring(math.min(from, body.length));
   final trimmed = rest.trimLeft();
   if (trimmed.isEmpty) return const [];
@@ -138,13 +116,8 @@ List<TokenAlternative> buildTokenAlternatives(
   return found;
 }
 
-bool _placedAt(String body, int offset, String token) =>
-    offset >= 0 &&
-    offset + token.length <= body.length &&
-    body.startsWith(token, offset);
+bool _placedAt(String body, int offset, String token) => offset >= 0 && offset + token.length <= body.length && body.startsWith(token, offset);
 
-/// The places kept on the swipe [m] is showing that still match its text (an
-/// edit moves words, so entries that no longer line up are left out).
 List<TokenAlternative> tokenAlternativesOf(ChatMessage m) {
   final raw = m.activeMetadata?[kTokenAltsKey];
   if (raw is! List || raw.isEmpty) return const [];
@@ -156,11 +129,8 @@ List<TokenAlternative> tokenAlternativesOf(ChatMessage m) {
   ];
 }
 
-/// The text a rewrite starts from: [body] up to [at], then [pick].
-String tokenAltsSeed(String body, TokenAlternative at, String pick) =>
-    body.substring(0, at.offset) + pick;
+String tokenAltsSeed(String body, TokenAlternative at, String pick) => body.substring(0, at.offset) + pick;
 
-/// A few words before [at], for showing where in the reply it is.
 String tokenAltsLeadIn(String body, TokenAlternative at, {int chars = 48}) {
   final start = math.max(0, at.offset - chars);
   var lead = body.substring(start, at.offset);

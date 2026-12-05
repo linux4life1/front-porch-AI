@@ -18,47 +18,19 @@
 
 import 'package:front_porch_ai/utils/reasoning_markers.dart';
 
-/// Tag extraction for story-pipeline replies.
-///
-/// Planning stages ask for simple tags instead of JSON: a small model that
-/// drops a comma or a quote ruins a whole JSON reply, while a tag reply
-/// degrades one field at a time. This is deliberately not an XML parser —
-/// model output is never well-formed enough for one — so every reader here
-/// tolerates stray prose, code fences, unescaped `&`, and a reply cut off
-/// before its closing tags.
 abstract final class StoryXml {
-  /// Drop reasoning blocks and code fences. An unclosed `<think>` keeps
-  /// whatever real tags follow it (the answer usually does), and is cut only
-  /// when nothing tag-shaped comes after.
   static String clean(String raw) {
-    var text = canonicalizeReasoning(raw)
-        .replaceAll(
-          RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false),
-          '',
-        )
-        .replaceAll(
-          RegExp(r'<reasoning>[\s\S]*?</reasoning>', caseSensitive: false),
-          '',
-        );
+    var text = canonicalizeReasoning(
+      raw,
+    ).replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '').replaceAll(RegExp(r'<reasoning>[\s\S]*?</reasoning>', caseSensitive: false), '');
     final open = text.indexOf(RegExp(r'<think>', caseSensitive: false));
     if (open != -1) {
-      final answer = RegExp(
-        r'<(?!/?think\b)[a-z_]+>',
-        caseSensitive: false,
-      ).firstMatch(text.substring(open + 7));
-      text = answer == null
-          ? text.substring(0, open)
-          : text.substring(open + 7 + answer.start);
+      final answer = RegExp(r'<(?!/?think\b)[a-z_]+>', caseSensitive: false).firstMatch(text.substring(open + 7));
+      text = answer == null ? text.substring(0, open) : text.substring(open + 7 + answer.start);
     }
-    return text
-        .replaceAll(RegExp(r'```[a-zA-Z]*\s*'), '')
-        .replaceAll('```', '')
-        .trim();
+    return text.replaceAll(RegExp(r'```[a-zA-Z]*\s*'), '').replaceAll('```', '').trim();
   }
 
-  /// Inner text of the first `<name>`, decoded and trimmed; '' when absent.
-  /// A tag that never closes yields everything up to the next line that
-  /// starts a tag, so a truncated reply still gives up its last field.
   static String tag(String text, String name) {
     final blocks = all(text, name, limit: 1);
     if (blocks.isNotEmpty) return decode(blocks.first).trim();
@@ -69,7 +41,6 @@ abstract final class StoryXml {
     return decode(next == null ? rest : rest.substring(0, next.start)).trim();
   }
 
-  /// First non-empty value among several tag spellings.
   static String firstTag(String text, List<String> names) {
     for (final n in names) {
       final v = tag(text, n);
@@ -83,9 +54,6 @@ abstract final class StoryXml {
     return m == null ? null : int.tryParse(m.group(0)!);
   }
 
-  /// Raw inner text of every top-level `<name>…</name>` in [text], in order.
-  /// Depth-counted, so a `<scene>` that itself contains `<scene>` stays one
-  /// block.
   static List<String> all(String text, String name, {int? limit}) {
     final out = <String>[];
     final marker = RegExp('</?$name(?:\\s[^>]*)?>', caseSensitive: false);
@@ -107,34 +75,20 @@ abstract final class StoryXml {
     return out;
   }
 
-  /// Decoded values of each `<child>` inside the first `<parent>`. Falls back
-  /// to a comma / newline split when the model wrote a plain list instead.
   static List<String> list(String text, String parent, String child) {
     final block = all(text, parent, limit: 1);
     if (block.isEmpty) return const [];
-    final items = all(
-      block.first,
-      child,
-    ).map((e) => decode(e).trim()).where((e) => e.isNotEmpty).toList();
+    final items = all(block.first, child).map((e) => decode(e).trim()).where((e) => e.isNotEmpty).toList();
     if (items.isNotEmpty) return items;
-    return strip(block.first)
-        .split(RegExp(r'[,\n]'))
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty && e.toLowerCase() != 'none')
-        .toList();
+    return strip(block.first).split(RegExp(r'[,\n]')).map((e) => e.trim()).where((e) => e.isNotEmpty && e.toLowerCase() != 'none').toList();
   }
 
   static bool has(String text, String name) => _open(name).hasMatch(text);
 
-  /// Remove every tag, keeping the text between them.
-  static String strip(String text) => decode(
-    text.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '').replaceAll(_anyTag, ''),
-  ).trim();
+  static String strip(String text) => decode(text.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '').replaceAll(_anyTag, '')).trim();
 
   static String decode(String text) {
-    final cdata = RegExp(
-      r'^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$',
-    ).firstMatch(text);
+    final cdata = RegExp(r'^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$').firstMatch(text);
     if (cdata != null) return cdata.group(1)!;
     return text
         .replaceAll(RegExp(r'<!--[\s\S]*?-->'), '')
@@ -146,13 +100,9 @@ abstract final class StoryXml {
         .replaceAll('&amp;', '&');
   }
 
-  static String escape(String text) => text
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;');
+  static String escape(String text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-  static RegExp _open(String name) =>
-      RegExp('<$name(?:\\s[^>]*)?>', caseSensitive: false);
+  static RegExp _open(String name) => RegExp('<$name(?:\\s[^>]*)?>', caseSensitive: false);
 
   static final _anyTag = RegExp(r'</?[a-zA-Z_][\w-]*(?:\s[^>]*)?>');
 }

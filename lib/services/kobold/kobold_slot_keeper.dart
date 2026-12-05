@@ -23,8 +23,6 @@ import 'dart:async';
 import 'kobold_keeper_budget.dart';
 import 'kobold_slot_api.dart';
 
-/// Runs [work] where nothing else changes the engine's model: a swap, an
-/// unload and a load back wait for it.
 typedef KoboldUnderSwapLock = Future<T> Function<T>(Future<T> Function() work);
 
 enum _Mode { undecided, off, unprobed, on, aside }
@@ -59,58 +57,35 @@ class KoboldSlotKeeper {
   final KoboldUnderSwapLock _underSwapLock;
   final void Function(String) _log;
 
-  /// How many chats besides the open one to keep ("Keep recent chats ready"
-  /// in Settings), read at each use; null keeps as many as there is room
-  /// for.
   final int Function()? _recent;
 
-  /// Told when the engine could not do what the keeper asked, so a start
-  /// can remember it. Not told when the keeper chooses to stay out.
   final void Function(String why)? _onFailure;
 
-  /// The load the table belongs to. A new one means the engine's model
-  /// process is new, and every slot died with the old one.
   int? _generation;
   _Mode _mode = _Mode.undecided;
 
-  /// The room on this load: the plan's, never more than the engine's slots.
-  /// The open chat is kept even with none.
   int _room = 0;
   final Map<String, _Saved> _saved = {};
 
-  /// The chat the user has open ([open]), or the one a reply is for; never
-  /// pushed out for another.
   String? _open;
 
-  /// A [settle] is waiting in the line.
   bool _settling = false;
 
-  /// Deleted chats: never saved again on this load. A save that was already
-  /// running when one went must not bring it back into the table.
   final Set<String> _deleted = {};
 
-  /// Slots written on this load: what emptying the slots gives back.
   final Set<int> _written = {};
 
-  /// The chat whose cache the engine holds right now, or null when anything
-  /// else may have changed it.
   String? _live;
   int _outside = 0;
   int _clock = 0;
 
-  /// How many chats it keeps for the load it has looked at; 0 when it keeps
-  /// none.
   int get chats => _mode == _Mode.on || _mode == _Mode.unprobed ? _count : 0;
 
-  /// Chats it holds a saved cache for.
   int get kept => _saved.length;
 
   int get _recentWanted => _recent?.call() ?? _room;
   int get _count => koboldKeeperChats(recent: _recentWanted, room: _room);
 
-  /// A chat reply is about to be sent. Loads the chat's saved cache unless
-  /// the engine holds it already or it was never saved. A reply is only
-  /// sent for the chat the user is in, so that chat is the open one.
   Future<void> chatStart(String key) {
     _open = key;
     return _chatStart(key);
@@ -124,7 +99,6 @@ class KoboldSlotKeeper {
     final loaded = await _call(_generation!, () => _api.load(saved.slot));
     if (loaded == null) return;
     if (!loaded.ok) {
-      // The slot is empty: whatever was there is gone. Only this chat.
       _saved.remove(key);
       return;
     }
@@ -139,21 +113,13 @@ class KoboldSlotKeeper {
     _live = key;
   });
 
-  /// A request that is not a chat reply is about to be sent: it changes the
-  /// engine's cache.
   void helperStart() => _live = null;
 
-  /// The chat reply ended. [ok] is false when the engine's cache cannot be
-  /// trusted (the request failed); a reply the reader stopped is fine. Saves
-  /// the chat's cache, however long that takes: the open chat is always
-  /// kept. The caller keeps the line until this completes.
   Future<void> chatEnd(String key, {required bool ok}) {
     _live = null;
     if (!ok) return Future<void>.value();
     return _guarded(() async {
       if (!await _ready()) return;
-      // Deleted while its reply was written: no slot, so no live chat is
-      // pushed out for it.
       if (_deleted.contains(key)) return;
       final generation = _generation!;
       final slot = _slotFor(key);
@@ -163,21 +129,13 @@ class KoboldSlotKeeper {
         saved = await _call(generation, () => _api.save(slot));
       } on KoboldSlotException catch (e) {
         if (!e.timedOut) rethrow;
-        // Never answered: what that slot holds is not known, and an engine
-        // that cannot save in time is short of something, so every chat is
-        // let go for this load. It did not refuse: not a failure either.
         return _stepAside('KoboldCpp did not finish saving a chat in time.');
       }
       if (saved == null) return;
       if (!saved.ok) {
-        // An empty cache has nothing to keep; anything else not saving is
-        // the engine running out of memory.
         if (saved.tokens > 0) {
           await _giveBackMemory(generation);
-          _stepAside(
-            'KoboldCpp could not save a chat, probably for lack of memory.',
-            failure: true,
-          );
+          _stepAside('KoboldCpp could not save a chat, probably for lack of memory.', failure: true);
         }
         return;
       }
@@ -187,15 +145,10 @@ class KoboldSlotKeeper {
         ..tokens = saved.tokens
         ..used = ++_clock;
       _live = key;
-      // The user may have left the chat while it saved.
       _trim();
     });
   }
 
-  /// The chat the user has open changed: [key], or null when none is (back
-  /// in the library). Nothing is let go here: [settle] does that in the
-  /// line, after whatever is in it, so a save still running finishes first.
-  /// True when a [settle] is to be put in the line.
   bool open(String? key) {
     _open = key;
     return _settleWanted();
@@ -207,16 +160,10 @@ class KoboldSlotKeeper {
     return true;
   }
 
-  /// Lets go of the chats left behind beyond the recent ones Settings asks
-  /// for, the oldest first, and once none is kept empties the slots, so
-  /// their memory goes back to the system. KoboldCpp can only empty them
-  /// all, so while any chat is kept the slots of those let go stay until a
-  /// save writes over them.
   Future<void> settle() {
     _settling = false;
     return _guarded(() async {
       final generation = _generation;
-      // A new load since: the slots died with the old one.
       if (generation == null || generation != _loadGeneration()) return;
       _trim();
       if (_saved.isNotEmpty || _written.isEmpty) return;
@@ -226,10 +173,6 @@ class KoboldSlotKeeper {
     });
   }
 
-  /// The chats other than the open one, beyond the recent ones Settings
-  /// asks for and memory has room for, leave the table, the least recently
-  /// used first. The open chat's slot is its own: no chat open, or one not
-  /// saved yet, does not lend it to a recent chat.
   void _trim() {
     final others = [
       for (final e in _saved.entries)
@@ -240,8 +183,6 @@ class KoboldSlotKeeper {
     }
   }
 
-  /// Something that is not the app asks the engine (a coding session): its
-  /// requests change the cache unseen, so the keeper waits until it is done.
   void outsideStart() {
     _outside++;
     _live = null;
@@ -252,11 +193,6 @@ class KoboldSlotKeeper {
     _live = null;
   }
 
-  /// The chat was deleted: it leaves the table at once and is never saved
-  /// again on this load, and its slot is the first free one for the next
-  /// chat. KoboldCpp cannot empty one slot, so what it holds there stays
-  /// until that save writes over it, or until no chat is kept and [settle]
-  /// empties them all. True when a [settle] is to be put in the line.
   bool forget(String key) {
     _saved.remove(key);
     _deleted.add(key);
@@ -264,9 +200,6 @@ class KoboldSlotKeeper {
     return _settleWanted();
   }
 
-  /// The first thing every call does: a new load empties the table, and the
-  /// engine is looked at once before anything is saved. True when saved
-  /// chats can be used right now.
   Future<bool> _ready() async {
     final generation = _loadGeneration();
     if (_generation != generation) {
@@ -295,14 +228,10 @@ class KoboldSlotKeeper {
     };
   }
 
-  /// Asks the engine once whether it can keep chats, and whether anything
-  /// else already does.
   Future<bool> _probe() async {
     final check = await _call(_generation!, _api.check);
     if (check == null) return false;
     if (!check.ok || check.slotTokens.isEmpty) {
-      // Not a failure to remember: the engine may still be starting, or an
-      // admin call blipped, and the next load looks again.
       _stepAside(
         'KoboldCpp does not keep saved chats here (it needs admin mode and a '
         'model loaded).',
@@ -329,10 +258,6 @@ class KoboldSlotKeeper {
     return true;
   }
 
-  /// The slot [key] is saved in, else a free one, else the least recently
-  /// used chat's (that chat is dropped), never the open chat's. Null when
-  /// [key] may not be kept: a chat that is not open is kept only as a
-  /// recent one, when Settings asks for any.
   int? _slotFor(String key) {
     final count = _count;
     if (key != _open && count < 2) return null;
@@ -344,22 +269,16 @@ class KoboldSlotKeeper {
     }
     final others = _saved.entries.where((e) => e.key != _open);
     if (others.isEmpty) return null;
-    final oldest = others.reduce(
-      (a, b) => a.value.used <= b.value.used ? a : b,
-    );
+    final oldest = others.reduce((a, b) => a.value.used <= b.value.used ? a : b);
     _saved.remove(oldest.key);
     return oldest.value.slot;
   }
 
-  /// One call, inside the swap lock, skipped (null) when the engine's model
-  /// changed since [generation].
-  Future<T?> _call<T>(int generation, Future<T> Function() call) =>
-      _underSwapLock<T?>(() async {
-        if (_loadGeneration() != generation) return null;
-        return call();
-      });
+  Future<T?> _call<T>(int generation, Future<T> Function() call) => _underSwapLock<T?>(() async {
+    if (_loadGeneration() != generation) return null;
+    return call();
+  });
 
-  /// Empties every slot. True when the engine did.
   Future<bool> _giveBackMemory(int generation) async {
     try {
       return await _call(generation, _api.clear) ?? false;
@@ -369,20 +288,13 @@ class KoboldSlotKeeper {
     }
   }
 
-  /// A keeper that goes wrong must never take a reply down with it: any
-  /// failure is a step aside, and a busy engine is only skipped. It is a
-  /// failure to remember only once the engine has shown it can keep chats:
-  /// before that, an error is as likely to be an engine that is not ready.
   Future<void> _guarded(Future<void> Function() body) async {
     try {
       await body();
     } on KoboldSlotException catch (e) {
       if (!e.busy) _stepAside(e.message, failure: _mode == _Mode.on);
     } on Object catch (e) {
-      _stepAside(
-        'Something unexpected happened ($e).',
-        failure: _mode == _Mode.on,
-      );
+      _stepAside('Something unexpected happened ($e).', failure: _mode == _Mode.on);
     }
   }
 

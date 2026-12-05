@@ -12,8 +12,6 @@ import 'package:front_porch_ai/services/character_gen/gen_run_state.dart';
 import 'package:front_porch_ai/services/character_gen/greeting_recipe.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 
-/// The stages one service run shares, all bound to the same [GenRunState].
-/// The create, enhance, and single-greeting pipelines are built on these.
 class GenStages {
   GenStages(this.state) : llm = GenLlmCaller(state) {
     interview = GenInterviewSteps(state, llm);
@@ -29,25 +27,13 @@ class GenStages {
   late final GenPorchLife porchLife;
   late final GenIdentityFacts identity;
 
-  /// Start a run that rewrites one part of an existing [card] the way the
-  /// greeting writer does: the card's stamped voice, [recipe]'s switches,
-  /// and a fresh epoch for abort. Returns the epoch.
-  int beginCardRun(
-    CharacterCard card,
-    GreetingRecipe recipe, {
-    required bool abortInFlight,
-  }) {
+  int beginCardRun(CharacterCard card, GreetingRecipe recipe, {required bool abortInFlight}) {
     final voice = readNarrativeVoice(card);
     state.narrativeVoice = voice.voice;
     state.narrativeSex = voice.sex;
-    return state.beginRun(
-      abortInFlight: abortInFlight,
-      reasoningEnabled: recipe.reasoningEnabled,
-      includeDynamicMacros: recipe.includeDynamicMacros,
-    );
+    return state.beginRun(abortInFlight: abortInFlight, reasoningEnabled: recipe.reasoningEnabled, includeDynamicMacros: recipe.includeDynamicMacros);
   }
 
-  /// [buildGreetingPrompt] with this run's voice and macro switch.
   String greetingPrompt({
     required String name,
     required String description,

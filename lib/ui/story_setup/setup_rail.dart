@@ -25,33 +25,21 @@ import 'package:front_porch_ai/ui/story_setup/story_setup_draft.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The rail's Shape line: "Novel · 80k · third person, close". The length
-/// label already names the form (Novella / Novel / Epic), so only an audio
-/// drama is called out. Web twin: `shapeSummary` in SetupRail.tsx.
 String storyShapeSummary(StorySetupDraft draft) => [
   storyLengthOptions[draft.proseLength] ?? draft.proseLength,
   if (draft.storyFormat == StoryFormat.audioDrama) 'audio drama',
   (storyPovOptions[draft.pov] ?? draft.pov).toLowerCase(),
-  if (draft.selectedGenres.isNotEmpty)
-    draft.selectedGenres.join(', ').toLowerCase(),
-  if (draft.selectedMoods.isNotEmpty)
-    draft.selectedMoods.join(', ').toLowerCase(),
+  if (draft.selectedGenres.isNotEmpty) draft.selectedGenres.join(', ').toLowerCase(),
+  if (draft.selectedMoods.isNotEmpty) draft.selectedMoods.join(', ').toLowerCase(),
   if (draft.writingStyle.isNotEmpty) draft.writingStyle.toLowerCase(),
 ].join(' · ');
 
-/// "Your story so far": the summary rail beside the steps (sketch I), or
-/// the phone's final "Ready?" page when [asPage].
 class SetupRail extends StatelessWidget {
   final StorySetupDraft draft;
   final int step;
   final bool asPage;
 
-  const SetupRail({
-    super.key,
-    required this.draft,
-    required this.step,
-    this.asPage = false,
-  });
+  const SetupRail({super.key, required this.draft, required this.step, this.asPage = false});
 
   @override
   Widget build(BuildContext context) {
@@ -63,10 +51,8 @@ class SetupRail extends StatelessWidget {
     if (idea.isEmpty) idea = null;
     final castNames = [
       for (final c in chars)
-        if (c.dbId != null && draft.selectedCharacterIds.contains(c.dbId))
-          '${c.name} (${(draft.characterRoles[c.dbId!] ?? 'Supporting').toLowerCase()})',
-      if (draft.includeUserPersona)
-        'you as ${persona.name} (${draft.userPersonaRole.toLowerCase()})',
+        if (c.dbId != null && draft.selectedCharacterIds.contains(c.dbId)) '${c.name} (${(draft.characterRoles[c.dbId!] ?? 'Supporting').toLowerCase()})',
+      if (draft.includeUserPersona) 'you as ${persona.name} (${draft.userPersonaRole.toLowerCase()})',
     ];
     final shape = storyShapeSummary(draft);
     String short(StoryLaneChoice c) {
@@ -84,29 +70,10 @@ class SetupRail extends StatelessWidget {
       '${short(draft.planningLane)} / ${short(draft.proseLane)} / ${short(draft.reviewLane)}',
     ].join(' · ');
     final rows = <(String, String?, int)>[
-      (
-        'Title',
-        draft.titleController.text.trim().isEmpty
-            ? null
-            : draft.titleController.text.trim(),
-        0,
-      ),
+      ('Title', draft.titleController.text.trim().isEmpty ? null : draft.titleController.text.trim(), 0),
       ('Idea', idea, 0),
-      if (draft.chatSource != null)
-        (
-          'From chat',
-          '${draft.chatSource!.characterName} · ${draft.chatSource!.faithful ? 'faithful' : 'inspired by'}',
-          0,
-        ),
-      if (draft.world != null)
-        (
-          'World',
-          [
-            draft.world!.worldName,
-            if (draft.world!.detail.isNotEmpty) draft.world!.detail,
-          ].join(' · '),
-          0,
-        ),
+      if (draft.chatSource != null) ('From chat', '${draft.chatSource!.characterName} · ${draft.chatSource!.faithful ? 'faithful' : 'inspired by'}', 0),
+      if (draft.world != null) ('World', [draft.world!.worldName, if (draft.world!.detail.isNotEmpty) draft.world!.detail].join(' · '), 0),
       ('Cast', castNames.isEmpty ? null : castNames.join(', '), 1),
       ('Shape', step >= 2 ? shape : null, 2),
       ('Engine', step >= 3 ? engine : null, 3),
@@ -129,13 +96,7 @@ class SetupRail extends StatelessWidget {
                 },
             maxLines: asPage ? null : 3,
             overflow: asPage ? null : TextOverflow.ellipsis,
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: v == null
-                  ? StudioColors.faintOf(context)
-                  : StudioColors.inkOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: v == null ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
           ),
         ],
         if (step >= 3) ...[
@@ -145,11 +106,7 @@ class SetupRail extends StatelessWidget {
                 ? 'Build the bible takes a few minutes with Studio. You can '
                       'keep using the app.'
                 : 'Build the bible takes a minute or two.',
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: StudioColors.faintOf(context),
-            ),
+            style: StudioType.ui(context, size: 12, color: StudioColors.faintOf(context)),
           ),
         ],
       ],

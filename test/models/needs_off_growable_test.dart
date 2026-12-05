@@ -22,11 +22,7 @@ void main() {
           '"Cannot modify an unmodifiable list"',
     );
     expect(ext.needsOff, ['hunger']);
-    expect(
-      () => ext.needsOff.remove('hunger'),
-      returnsNormally,
-      reason: 're-enabling a need removes the key — must not throw',
-    );
+    expect(() => ext.needsOff.remove('hunger'), returnsNormally, reason: 're-enabling a need removes the key — must not throw');
     expect(ext.needsOff, isEmpty);
   });
 

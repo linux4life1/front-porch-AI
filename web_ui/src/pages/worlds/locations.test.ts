@@ -41,9 +41,6 @@ describe('planWorldLibrary', () => {
   });
   const library = [town, station, hall, tea, ghost, shadow];
 
-  // The library shows a card for every top-level world only; places ride
-  // their world as rows (the "places as rows" redesign replaced sections
-  // of place cards).
   it('one card per top-level world, in library order; dangling parents are top-level', () => {
     const plan = planWorldLibrary(library);
     expect(plan.map((c) => c.world.id)).toEqual([
@@ -152,8 +149,6 @@ describe('buildWorldInjection (Dart twin)', () => {
       'Bletchport',
       { description: big, atmosphere: 'thin', climateEnabled: true },
     );
-    // The room inherits its weather (climate off), so the parent is the
-    // climate author and its trait line is the one the budget must keep.
     const room = w('Room', {
       description: 'cozy',
       parentWorldId: 'Bletchport',
@@ -161,13 +156,6 @@ describe('buildWorldInjection (Dart twin)', () => {
     });
     const text = buildWorldInjection([room, parent]);
     expect(text).toContain('air is thin');
-    // Parity pin, not an ideal: the Dart descBudget formula spends one
-    // char more than `remain` in the truncate path (two separators
-    // subtracted, three written), and the join adds another — the twin
-    // reproduces 602 exactly, not a fixed-up 600. Fixing it means
-    // changing world_injection.dart and its goldens, both out of scope
-    // here; THE NUMBER THE PREVIEW SHOWS MUST BE THE NUMBER THE ENGINE
-    // SPENDS.
     expect(injectionUsedChars(text)).toBe(602);
   });
 

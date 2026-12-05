@@ -28,7 +28,6 @@ import 'package:front_porch_ai/services/chat/tool_catalog.dart';
 const Duration kUserToolTimeout = Duration(seconds: 60);
 const int kUserToolRawByteCap = 64 * 1024;
 
-/// Outcome of one recipe-card HTTP call. [text] is already clipped.
 class UserToolHttpResult {
   const UserToolHttpResult({required this.ok, required this.text});
 
@@ -37,15 +36,8 @@ class UserToolHttpResult {
 }
 
 typedef UserToolHttpSend =
-    Future<UserToolHttpResult> Function({
-      required String method,
-      required Uri url,
-      required Map<String, String> headers,
-      required String body,
-    });
+    Future<UserToolHttpResult> Function({required String method, required Uri url, required Map<String, String> headers, required String body});
 
-/// Copy `.json` files into [toolsDir]. Other extensions are skipped.
-/// Overwrites a same-named card. Returns how many files landed.
 int copyJsonFilesIntoTools(Directory toolsDir, Iterable<String> sourcePaths) {
   try {
     toolsDir.createSync(recursive: true);
@@ -72,8 +64,6 @@ int copyJsonFilesIntoTools(Directory toolsDir, Iterable<String> sourcePaths) {
   return copied;
 }
 
-/// Load enabled HTTP recipe cards from `<library>/tools/`. Creates the
-/// folder if it is missing. Junk files are skipped, never executed.
 List<UserToolCard> loadUserToolCards(Directory toolsDir) {
   try {
     toolsDir.createSync(recursive: true);
@@ -92,9 +82,7 @@ List<UserToolCard> loadUserToolCards(Directory toolsDir) {
   }
   for (final entity in entries) {
     if (entity is! File) continue;
-    final name = entity.uri.pathSegments.isEmpty
-        ? ''
-        : entity.uri.pathSegments.last;
+    final name = entity.uri.pathSegments.isEmpty ? '' : entity.uri.pathSegments.last;
     if (!name.toLowerCase().endsWith('.json')) continue;
     String raw;
     try {
@@ -124,51 +112,26 @@ List<UserToolCard> loadUserToolCards(Directory toolsDir) {
   return out;
 }
 
-/// POST JSON `{tool, arguments}` (or the card's body map). Never evaluates
-/// scripts. [send] is the unit-test seam — production uses package:http.
-Future<UserToolHttpResult> executeUserToolCard(
-  UserToolCard card,
-  Map<String, dynamic> arguments, {
-  UserToolHttpSend? send,
-}) async {
+Future<UserToolHttpResult> executeUserToolCard(UserToolCard card, Map<String, dynamic> arguments, {UserToolHttpSend? send}) async {
   final body = jsonEncode(_requestBody(card, arguments));
-  final headers = <String, String>{
-    'Content-Type': 'application/json',
-    ...card.headers,
-  };
+  final headers = <String, String>{'Content-Type': 'application/json', ...card.headers};
   debugPrint(
     '[Tools] HTTP ${card.method} ${card.url} tool=${card.name} '
     'bodyChars=${body.length}',
   );
   try {
     final result = send != null
-        ? await send(
-            method: card.method,
-            url: card.url,
-            headers: headers,
-            body: body,
-          ).timeout(kUserToolTimeout)
-        : await _httpSend(
-            method: card.method,
-            url: card.url,
-            headers: headers,
-            body: body,
-          ).timeout(kUserToolTimeout);
+        ? await send(method: card.method, url: card.url, headers: headers, body: body).timeout(kUserToolTimeout)
+        : await _httpSend(method: card.method, url: card.url, headers: headers, body: body).timeout(kUserToolTimeout);
     final clipped = SearchInjection.clipSnippet(result.text);
-    return UserToolHttpResult(
-      ok: result.ok && clipped.isNotEmpty,
-      text: clipped,
-    );
+    return UserToolHttpResult(ok: result.ok && clipped.isNotEmpty, text: clipped);
   } catch (e) {
     debugPrint('[Tools] HTTP THREW tool=${card.name}: $e');
     return const UserToolHttpResult(ok: false, text: '');
   }
 }
 
-Map<String, dynamic> _requestBody(
-  UserToolCard card,
-  Map<String, dynamic> arguments,
-) {
+Map<String, dynamic> _requestBody(UserToolCard card, Map<String, dynamic> arguments) {
   final template = card.bodyTemplate;
   if (template == null) {
     return {'tool': card.name, 'arguments': arguments};
@@ -176,10 +139,7 @@ Map<String, dynamic> _requestBody(
   return _substitute(template, arguments);
 }
 
-Map<String, dynamic> _substitute(
-  Map<String, dynamic> template,
-  Map<String, dynamic> arguments,
-) {
+Map<String, dynamic> _substitute(Map<String, dynamic> template, Map<String, dynamic> arguments) {
   final out = <String, dynamic>{};
   template.forEach((key, value) {
     if (value is String) {
@@ -194,12 +154,7 @@ Map<String, dynamic> _substitute(
   return out;
 }
 
-Future<UserToolHttpResult> _httpSend({
-  required String method,
-  required Uri url,
-  required Map<String, String> headers,
-  required String body,
-}) async {
+Future<UserToolHttpResult> _httpSend({required String method, required Uri url, required Map<String, String> headers, required String body}) async {
   final request = http.Request(method, url)
     ..headers.addAll(headers)
     ..body = body
@@ -218,9 +173,7 @@ Future<UserToolHttpResult> _httpSend({
     }
     final text = utf8.decode(chunks, allowMalformed: true);
     final ok = streamed.statusCode >= 200 && streamed.statusCode < 300;
-    debugPrint(
-      '[Tools] HTTP status=${streamed.statusCode} bodyChars=${text.length}',
-    );
+    debugPrint('[Tools] HTTP status=${streamed.statusCode} bodyChars=${text.length}');
     return UserToolHttpResult(ok: ok, text: ok ? text : '');
   } finally {
     client.close();

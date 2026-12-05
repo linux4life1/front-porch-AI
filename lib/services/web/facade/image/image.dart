@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Collaborators behind the web Image Studio facade.
 library;
 
 export 'image_comfy_catalog.dart';

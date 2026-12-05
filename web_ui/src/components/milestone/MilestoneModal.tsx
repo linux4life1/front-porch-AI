@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The milestone card on the web (docs/design/boons-and-bogies.md §7): the
-// chat-state snapshot's `milestone` drives it; the card sits over a canvas
-// painting the shared celebration sim (Flame paints the same sim on
-// desktop). Reduce motion: no particles, the badge already stamped. Answers
-// go through the same growth route the Moments list uses.
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -61,7 +56,6 @@ export function MilestoneModal({ milestone }: { milestone: MilestoneShowing }) {
     const frame = (now: number) => {
       acc += Math.min(0.25, (now - last) / 1000);
       last = now;
-      // Fixed steps: the motion is the sim's, never the frame rate's.
       while (acc >= BURST_DT && !burstDone(burst)) {
         stepBurst(burst);
         acc -= BURST_DT;
@@ -85,8 +79,6 @@ export function MilestoneModal({ milestone }: { milestone: MilestoneShowing }) {
     setBusy(true);
     void postMilestoneAction('milestoneAnswer', { momentId: milestone.id, accept })
       .then((res) => {
-        // The snapshot drops the card on success; a full bogey cap keeps it
-        // up, and the host says so (the desktop card's same line).
         setBusy(false);
         if ((res as { milestoneOutcome?: string } | null)?.milestoneOutcome === 'bogeyCapFull') {
           setNotice(

@@ -30,8 +30,6 @@ export function ChatFontSettings() {
 
   if (!wire) return null;
 
-  // A stored family outside the catalog (an older build) shows as the UI
-  // font, exactly as the desktop dropdown clamps it.
   const stored = wire.chatFontChoices.some((c) => c.family === wire.chatFont)
     ? wire.chatFont
     : '';

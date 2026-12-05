@@ -25,12 +25,6 @@ import 'package:front_porch_ai/ui/widgets/identity_chip_lists.dart';
 import 'package:front_porch_ai/ui/widgets/realism_form_section/realism_form_section.dart';
 import 'package:front_porch_ai/ui/widgets/story_begins_row.dart';
 
-/// Shared Realism + Porch Life authoring form.
-///
-/// The engine master switch only hides bond/emotion/needs/afterglow/verifier
-/// — those need the Realism Engine at runtime. Time, Chaos, wardrobe,
-/// ambitions and likes are Porch Life and stay editable with the engine off
-/// (docs: porch_life_tab / feature independence).
 class RealismFormSection extends StatelessWidget {
   final bool enabled;
   final ValueChanged<bool> onEnabledChanged;
@@ -39,10 +33,6 @@ class RealismFormSection extends StatelessWidget {
   final int dayCount;
   final ValueChanged<int> onDayCountChanged;
 
-  // Story Calendar authoring (story-calendar.md §3a). Null callbacks hide the
-  // block (surfaces that only expose the friendly period+day pickers).
-  // storyStartDate: ISO date, null = "the day the chat starts".
-  // storyStartTime: "HH:MM" exact opening clock, null = period default.
   final String? storyStartDate;
   final ValueChanged<String?>? onStoryStartDateChanged;
   final String? storyStartTime;
@@ -60,21 +50,14 @@ class RealismFormSection extends StatelessWidget {
   final bool chaosModeEnabled;
   final ValueChanged<bool> onChaosModeChanged;
 
-  /// Long-term ambitions, edited as chips (approved sketch §4). Optional so
-  /// the surfaces that have no ambitions state yet — the group-member card,
-  /// for one — keep working untouched; absent means the section is simply not
-  /// rendered rather than rendered empty and dead.
   final List<String>? ambitions;
   final ValueChanged<List<String>>? onAmbitionsChanged;
 
-  /// Boons & Bogies kit block slot, forwarded to IdentityChipLists (§4).
   final Widget? traitKitEditor;
 
-  /// Plan-line sentences. Same optional-pair convention as [ambitions].
   final List<String>? planLines;
   final ValueChanged<List<String>>? onPlanLinesChanged;
 
-  /// Occupation + hours + job brief. Same optional-pair convention as [planLines].
   final String? occupation;
   final ValueChanged<String>? onOccupationChanged;
   final String? occupationBrief;
@@ -88,10 +71,6 @@ class RealismFormSection extends StatelessWidget {
   final ValueChanged<String>? onBirthdayChanged;
   final DateTime? birthdayAgeAsOf;
 
-  /// Likes & Dislikes, and the 18+ pair — same optional-pair convention as
-  /// [ambitions]: pass values + callback or the section is absent, so surfaces
-  /// that predate these fields keep compiling and rendering unchanged.
-  /// [showIntimate] carries the install's adult-themes switch.
   final List<String>? likes;
   final ValueChanged<List<String>>? onLikesChanged;
   final List<String>? dislikes;
@@ -102,85 +81,51 @@ class RealismFormSection extends StatelessWidget {
   final ValueChanged<List<String>>? onIntimateNotIntoChanged;
   final bool showIntimate;
 
-  /// Recovery profile (recovery overhaul PR 2). Optional pair — the two
-  /// group-member editors pass neither, which is also the ruling made
-  /// visible: a member follows their own card, so an override control there
-  /// would lie. `sex` is read-only feed for the "resolves to" line.
   final RecoveryProfile? recovery;
   final ValueChanged<RecoveryProfile>? onRecoveryChanged;
   final String sex;
 
-  /// Creation flows only: suggests a preset from the authored intimacy
-  /// notes, confirmed by the author, never applied silently.
   final bool showChargenSuggestion;
 
-  /// The card's Afterglow switch: how new chats with this character start.
-  /// Character editors only; group editors pass no setter.
   final bool afterglowEnabled;
   final ValueChanged<bool>? onAfterglowChanged;
 
-  /// Starting Pockets & Wardrobe, as chip text (`sundress (rain-soaked)`).
-  /// Same optional-pair convention again — the two group-member editors call
-  /// this widget with no identity params at all.
   final List<String>? worn;
   final ValueChanged<List<String>>? onWornChanged;
   final List<String>? carrying;
   final ValueChanged<List<String>>? onCarryingChanged;
 
-  /// Per-character Pockets & Wardrobe. Forwarded onto the Wearing / Carrying
-  /// panel (IdentityChipLists). Optional pair — group-member editors that
-  /// do not author this flag keep compiling unchanged. A lone pair without
-  /// worn/carrying does not render (no orphan Details section).
   final bool? pocketsEnabled;
   final ValueChanged<bool>? onPocketsEnabledChanged;
 
-  /// Shown right above the Wearing / Carrying panel. The AI creator's
-  /// outfit hint after a new first message; null everywhere else.
   final Widget? wardrobeNotice;
 
-  // Realism Verification (Director/Verifier) toggle — shown under Optional Features like other optionals.
-  // Sliders for max reprocesses + strictness live in the Details dialog (right-click edit); form surfaces the toggle for creator/edit flows.
   final bool realismVerificationEnabled;
   final ValueChanged<bool> onRealismVerificationChanged;
   final bool showVerificationToggle;
 
-  // Optional verif tunables (1-5); rendered as compact sliders after the toggle when showVerificationToggle.
-  // Allows 3 controls in group per-member expanders + main forms (dialog also has independent for right-click).
   final int realismVerificationMaxReprocesses;
   final ValueChanged<int>? onRealismVerificationMaxReprocessesChanged;
   final int realismVerificationStrictness;
   final ValueChanged<int>? onRealismVerificationStrictnessChanged;
 
-  // Optional needs form (rendered separately from Optional Features).
-  // When provided, the caller is responsible for rendering this widget
-  // (e.g. in the character creator). When null, no needs UI is rendered.
   final Widget? needsFormSection;
 
-  // Visibility controls (for group creator where some features are global only)
   final bool showChaosToggle;
   final bool showTimeAndDay;
   final bool showMasterEnabledToggle;
 
-  /// The starting bonds and emotion (a creator surface may hide them).
   final bool showStartingState;
 
-  /// Every chat this group CREATES starts this member Away at the door
-  /// (group-initial-presence.md). Absent without a setter.
   final bool startsAwayEnabled;
   final ValueChanged<bool>? onStartsAwayChanged;
 
-  /// The member's name as the editor has it now, for the row's hint.
   final String? startsAwayMemberName;
 
-  /// A group member's editor: Time & Day (and the story-start row under it)
-  /// is the group's, so it shows the group's values greyed out with this
-  /// tooltip. Chaos Mode likewise, with [chaosLockedTooltip].
   final String? timeDayLockedTooltip;
   final String? chaosLockedTooltip;
   final String? verificationLockedTooltip;
 
-  /// The Director's authority over Needs scores (needs Verification on).
-  /// Absent without a setter.
   final bool needsDirectorAuthority;
   final ValueChanged<bool>? onNeedsDirectorAuthorityChanged;
 
@@ -268,16 +213,10 @@ class RealismFormSection extends StatelessWidget {
     this.onStoryStartTimeChanged,
   });
 
-  /// Shared gap above Relationship and Starting Emotion headers.
   static const double sectionHeaderGap = 20;
 
-  /// 20px gap + Relationship header + card. OPEN_SECTION=edit scrolls this
-  /// so the gap sits below the Details TabBar instead of clipping under it.
-  static const Key relationshipHeaderBlockKey = Key(
-    'relationship-header-block',
-  );
+  static const Key relationshipHeaderBlockKey = Key('relationship-header-block');
 
-  /// Shared (public static for DRY across form + edit dialog manual rows).
   static Widget buildToggleRow({
     required IconData icon,
     required String label,
@@ -285,26 +224,13 @@ class RealismFormSection extends StatelessWidget {
     required bool value,
     required ValueChanged<bool> onChanged,
     required BuildContext context,
-  }) => buildRealismToggleRow(
-    icon: icon,
-    label: label,
-    subtitle: subtitle,
-    value: value,
-    onChanged: onChanged,
-    context: context,
-  );
+  }) => buildRealismToggleRow(icon: icon, label: label, subtitle: subtitle, value: value, onChanged: onChanged, context: context);
 
-  /// The Time & Day card and the story-start row under it; greyed out with
-  /// [timeDayLockedTooltip] when the group owns them.
   Widget _timeAndDay(BuildContext context, TextStyle labelStyle) {
     final block = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RealismSectionHeader(
-          Icons.schedule,
-          'Time & Day',
-          context.creatorPalette?.amber ?? AppColors.timeDayAccent,
-        ),
+        RealismSectionHeader(Icons.schedule, 'Time & Day', context.creatorPalette?.amber ?? AppColors.timeDayAccent),
         const SizedBox(height: 12),
         RealismTimeDayCard(
           timeOfDay: timeOfDay,
@@ -340,33 +266,20 @@ class RealismFormSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Master Toggle (can be hidden in group creator where the group-level toggle controls it) ──
-        if (showMasterEnabledToggle)
-          RealismMasterToggle(
-            enabled: enabled,
-            onEnabledChanged: onEnabledChanged,
-          ),
-        // Time / Chaos / identity chips are Porch Life — they run without
-        // the engine. Do not hide them behind [enabled].
+        if (showMasterEnabledToggle) RealismMasterToggle(enabled: enabled, onEnabledChanged: onEnabledChanged),
         const SizedBox(height: 20),
         if (showTimeAndDay) ...[_timeAndDay(context, labelStyle)],
         if (enabled) ...[
-          // Needs Simulation (rendered separately when provided by caller).
           // ignore: use_null_aware_elements — '?' doesn't work in children lists
           if (needsFormSection != null) needsFormSection!,
 
-          // Relationship Section — one [sectionHeaderGap] above the header.
           if (showStartingState) ...[
             Column(
               key: relationshipHeaderBlockKey,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: sectionHeaderGap),
-                RealismSectionHeader(
-                  Icons.favorite,
-                  'Relationship',
-                  context.creatorPalette?.amber ?? AppColors.relationshipAccent,
-                ),
+                RealismSectionHeader(Icons.favorite, 'Relationship', context.creatorPalette?.amber ?? AppColors.relationshipAccent),
                 const SizedBox(height: 12),
                 RealismRelationshipCard(
                   shortTermBond: shortTermBond,
@@ -379,11 +292,7 @@ class RealismFormSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: sectionHeaderGap),
-            RealismSectionHeader(
-              Icons.mood,
-              'Starting Emotion',
-              context.creatorPalette?.amber ?? AppColors.emotionAccent,
-            ),
+            RealismSectionHeader(Icons.mood, 'Starting Emotion', context.creatorPalette?.amber ?? AppColors.emotionAccent),
             const SizedBox(height: 12),
             RealismEmotionCard(
               emotion: emotion,
@@ -394,25 +303,17 @@ class RealismFormSection extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 20),
-          RealismSectionHeader(
-            Icons.tune,
-            'Optional Features',
-            context.creatorPalette?.amber ??
-                AppColors.optionalAccentOf(context),
-          ),
+          RealismSectionHeader(Icons.tune, 'Optional Features', context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context)),
           const SizedBox(height: 12),
           RealismOptionalFeaturesCard(
             chaosModeEnabled: chaosModeEnabled,
             onChaosModeChanged: onChaosModeChanged,
             realismVerificationEnabled: realismVerificationEnabled,
             onRealismVerificationChanged: onRealismVerificationChanged,
-            realismVerificationMaxReprocesses:
-                realismVerificationMaxReprocesses,
-            onRealismVerificationMaxReprocessesChanged:
-                onRealismVerificationMaxReprocessesChanged,
+            realismVerificationMaxReprocesses: realismVerificationMaxReprocesses,
+            onRealismVerificationMaxReprocessesChanged: onRealismVerificationMaxReprocessesChanged,
             realismVerificationStrictness: realismVerificationStrictness,
-            onRealismVerificationStrictnessChanged:
-                onRealismVerificationStrictnessChanged,
+            onRealismVerificationStrictnessChanged: onRealismVerificationStrictnessChanged,
             showChaosToggle: showChaosToggle,
             showVerificationToggle: showVerificationToggle,
             recovery: recovery,
@@ -434,16 +335,8 @@ class RealismFormSection extends StatelessWidget {
         ],
         if (!enabled && (showChaosToggle || onStartsAwayChanged != null)) ...[
           const SizedBox(height: 20),
-          RealismSectionHeader(
-            Icons.tune,
-            'Optional Features',
-            context.creatorPalette?.amber ??
-                AppColors.optionalAccentOf(context),
-          ),
+          RealismSectionHeader(Icons.tune, 'Optional Features', context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context)),
           const SizedBox(height: 12),
-          // Starts away rides in this card above Chaos on both engines: a
-          // door fact, not an engine feature (R6) — the engine's own rows
-          // are the ones that hide with it off.
           RealismEngineOffFeaturesCard(
             chaosModeEnabled: chaosModeEnabled,
             onChaosModeChanged: onChaosModeChanged,
@@ -455,9 +348,6 @@ class RealismFormSection extends StatelessWidget {
           ),
         ],
 
-        // Identity / wardrobe — Porch Life, not the engine.
-        // Per-character Pockets enable rides IdentityChipLists (top of the
-        // Wearing / Carrying card). Do not re-add an orphan section here.
         IdentityChipLists(
           ambitions: ambitions,
           onAmbitionsChanged: onAmbitionsChanged,

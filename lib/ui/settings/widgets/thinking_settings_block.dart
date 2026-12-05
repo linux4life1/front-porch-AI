@@ -15,7 +15,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/thinking_strength_control.dart';
 
-/// Thinking Off chip + strength chips for Settings and per-chat settings.
 class ThinkingSettingsBlock extends StatefulWidget {
   const ThinkingSettingsBlock({
     super.key,
@@ -41,21 +40,9 @@ class ThinkingSettingsBlock extends StatefulWidget {
 }
 
 class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
-  /// Models whose last read finished with no answer (a server without the
-  /// route, one that is down, a timeout). They show a plain "couldn't read"
-  /// line instead of a "Reading…" line that would never end; the next kick
-  /// (reopen, model change) asks again.
   final Set<String> _unread = {};
 
-  /// A local server that did not answer may still be starting, and the
-  /// resolver never caches that miss: ask again a few times while this
-  /// stays open. Never for a hosted provider — each of its asks is a paid
-  /// request.
-  static const _kRetryDelays = [
-    Duration(seconds: 5),
-    Duration(seconds: 10),
-    Duration(seconds: 15),
-  ];
+  static const _kRetryDelays = [Duration(seconds: 5), Duration(seconds: 10), Duration(seconds: 15)];
   Timer? _retry;
   int _retries = 0;
 
@@ -101,8 +88,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
 
   bool get _isOmlx {
     try {
-      return Provider.of<LLMProvider>(context, listen: false).activeBackend ==
-          BackendType.omlx;
+      return Provider.of<LLMProvider>(context, listen: false).activeBackend == BackendType.omlx;
     } catch (_) {
       return false;
     }
@@ -116,11 +102,6 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
     }
     final storage = _storage;
     if (storage == null) return;
-    // Local (managed KoboldCpp): the capability is in the loaded GGUF's chat
-    // template, not in a provider's 400 — read the file instead of poking.
-    // Off the build path by construction: this runs from initState's
-    // post-frame hook / didUpdateWidget, and the widget reads only the cached
-    // verdict via peek().
     if (_isLocal) {
       final path = _localModelPath;
       if (path.isEmpty) return;
@@ -128,26 +109,17 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
       unawaited(ReasoningSupportResolver.instance.resolveLocalGguf(path));
       return;
     }
-    // oMLX: same detector, different source. Status + on-disk jinja — never
-    // a completions poke, which would load a 30–90 GB model.
     if (_isOmlx) {
       final model = widget.modelId;
       if (model.isEmpty) return;
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
       _watch(
         model,
-        ReasoningSupportResolver.instance.resolveOmlx(
-          apiUrl: 'http://localhost:8000/v1',
-          modelName: model,
-          apiKey: storage.backendSettings.remoteApiKey,
-        ),
+        ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: model, apiKey: storage.backendSettings.remoteApiKey),
         retry: retry,
       );
       return;
     }
-    // LM Studio (or any local OpenAI URL): confirm /api/v0/models then read
-    // the GGUF. Do NOT poke — JIT loading would pull the model in, and the
-    // 400 listing is the server's enum, not this model's capability.
     if (isLocalRemoteUrl(storage.backendSettings.remoteApiUrl)) {
       final model = widget.modelId;
       if (model.isEmpty) return;
@@ -166,18 +138,10 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
     if (widget.modelId.isEmpty) return;
     _watch(
       widget.modelId,
-      probeReasoningEfforts(
-        model: widget.modelId,
-        apiUrl: storage.backendSettings.remoteApiUrl,
-        apiKey: storage.backendSettings.remoteApiKey,
-      ),
+      probeReasoningEfforts(model: widget.modelId, apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey),
     );
   }
 
-  /// Wait for one read, then redraw. A read that answered redraws through
-  /// the catalog tick; this catches the one that did not, so the line
-  /// settles on "couldn't read" instead of reading forever. A [retry]
-  /// keeps that line up while it asks, and an answer replaces it.
   void _watch(String model, Future<Object?> read, {bool retry = false}) {
     if (!retry) _unread.remove(model);
     unawaited(() async {
@@ -203,22 +167,14 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
     }());
   }
 
-  /// True while [model]'s thinking mode has not been learned yet.
   bool _stillReading(String model) {
     if (model.isEmpty) return false;
     if (_isOmlx || _isLocalRemote) {
       return !ReasoningSupportResolver.instance.isResolved(model);
     }
-    return !_isLocal &&
-        reasoningEffortMenuPending(
-          model,
-          apiUrl: _storage?.backendSettings.remoteApiUrl ?? '',
-        );
+    return !_isLocal && reasoningEffortMenuPending(model, apiUrl: _storage?.backendSettings.remoteApiUrl ?? '');
   }
 
-  /// The .gguf whose thinking template we should read. In .kcpps preset
-  /// mode that is the model the preset loads, not the picker leftover
-  /// (lastUsedModelPath) — otherwise the switch describes the wrong file.
   String get _localModelPath {
     final preset = _storage?.backendSettings.activeKcppsPath;
     if (preset != null && preset.isNotEmpty) {
@@ -227,8 +183,6 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
     return _storage?.backendSettings.lastUsedModelPath ?? '';
   }
 
-  /// The thinking capability already resolved for this backend, or null
-  /// while it is still being read / could not be read. Build-safe: peek only.
   ThinkingSupport? get _templateSupport {
     if (_isLocal) {
       final path = _localModelPath;
@@ -249,32 +203,15 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
   @override
   Widget build(BuildContext context) {
     final local = _isLocal;
-    // The identity the shared chip/caption machinery keys on. Local models
-    // are keyed by their .gguf path, which is what the resolver registers
-    // under — so one store, one set of helpers, no local-only fork. It stays
-    // EMPTY until the file has actually been read: an unresolved (or
-    // preset-mode) local model must fall back to the generic chips rather
-    // than claim knowledge we do not have.
     final templateSupport = _templateSupport;
-    final effectiveModelId = local
-        ? (templateSupport == null ? '' : _localModelPath)
-        : widget.modelId;
+    final effectiveModelId = local ? (templateSupport == null ? '' : _localModelPath) : widget.modelId;
     final mandatory = reasoningEffortIsMandatory(effectiveModelId);
-    final thinkingOn = local
-        ? widget.enabled
-        : reasoningEffortThinkingOn(widget.modelId, widget.enabled);
+    final thinkingOn = local ? widget.enabled : reasoningEffortThinkingOn(widget.modelId, widget.enabled);
     final unanswered = _stillReading(widget.modelId);
     final unread = unanswered && _unread.contains(widget.modelId);
     final pending = unanswered && !unread;
-    // A model whose template has no thinking machinery at all: the Off chip and
-    // the strength chips would both be no-ops, so say that instead of implying
-    // they work.
     final localCannotThink = templateSupport == ThinkingSupport.none;
-    // Template toggle (oMLX/GGUF) OR a remote poke that learned on/off only
-    // (NanoGPT returning the host enum, not this model's levels).
-    final toggleOnly =
-        templateSupport == ThinkingSupport.toggle ||
-        reasoningEffortIsToggleOnly(effectiveModelId);
+    final toggleOnly = templateSupport == ThinkingSupport.toggle || reasoningEffortIsToggleOnly(effectiveModelId);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,11 +222,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
             child: Text(
               'This model has no thinking mode — its chat template never '
               'produces think-steps, so there is nothing to turn on.',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),
         if (toggleOnly)
@@ -298,11 +231,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
             child: Text(
               'This model thinks on or off only — it has no strength levels '
               'to pick.',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),
         if (mandatory)
@@ -310,25 +239,15 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
             padding: EdgeInsets.only(top: widget.compact ? 2 : 4),
             child: Text(
               'This model always thinks — Off is not available.',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),
         if (pending)
           Padding(
             padding: EdgeInsets.only(top: widget.compact ? 2 : 4),
             child: Text(
-              (_isOmlx || _isLocalRemote)
-                  ? 'Reading this model\'s thinking mode…'
-                  : 'Asking this provider which thinking levels it accepts…',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              (_isOmlx || _isLocalRemote) ? 'Reading this model\'s thinking mode…' : 'Asking this provider which thinking levels it accepts…',
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),
         if (unread)
@@ -337,18 +256,12 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
             child: Text(
               'Couldn\'t read this model\'s thinking mode, so it simply '
               'follows the Off / On choice as you set it.',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),
         if (!localCannotThink)
           Padding(
-            padding: EdgeInsets.only(
-              top: widget.showHeading ? (widget.compact ? 4 : 8) : 0,
-            ),
+            padding: EdgeInsets.only(top: widget.showHeading ? (widget.compact ? 4 : 8) : 0),
             child: ThinkingStrengthControl(
               compact: widget.compact,
               showHeading: widget.showHeading,

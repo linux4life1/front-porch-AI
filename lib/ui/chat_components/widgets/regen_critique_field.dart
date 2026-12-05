@@ -25,15 +25,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// Optional reject reason. Grows downward so the full note stays readable.
-/// Lives in [showRegenCritiqueDialog], not on the bubble.
 class RegenCritiqueField extends StatelessWidget {
-  const RegenCritiqueField({
-    super.key,
-    required this.controller,
-    this.onSubmitted,
-    this.autofocus = true,
-  });
+  const RegenCritiqueField({super.key, required this.controller, this.onSubmitted, this.autofocus = true});
 
   final TextEditingController controller;
   final ValueChanged<String>? onSubmitted;
@@ -55,18 +48,12 @@ class RegenCritiqueField extends StatelessWidget {
       style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
       decoration: InputDecoration(
         hintText: 'why this take was wrong — optional',
-        hintStyle: TextStyle(
-          fontSize: 13,
-          color: AppColors.textTertiary(context),
-        ),
+        hintStyle: TextStyle(fontSize: 13, color: AppColors.textTertiary(context)),
         isDense: true,
         counterText: '',
         filled: true,
         fillColor: AppColors.surfaceContainerOf(context),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 10,
-          vertical: 10,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: amber.withValues(alpha: 0.4)),
@@ -84,22 +71,14 @@ class RegenCritiqueField extends StatelessWidget {
   }
 }
 
-/// What the regenerate dialog confirmed. [webQuery] and [wikiQuery] are set
-/// only when the lookup field has words. Empty means an ordinary reroll.
 class RegenCritiqueResult {
-  const RegenCritiqueResult({
-    required this.critique,
-    this.webQuery,
-    this.wikiQuery,
-  });
+  const RegenCritiqueResult({required this.critique, this.webQuery, this.wikiQuery});
 
   final String critique;
   final String? webQuery;
   final String? wikiQuery;
 }
 
-/// Session id for the wiki URL, or null when this [ChatService] is a test
-/// double that does not implement the getter.
 String? lookupSessionId(ChatService chat) {
   try {
     return chat.currentSessionId;
@@ -108,39 +87,19 @@ String? lookupSessionId(ChatService chat) {
   }
 }
 
-/// Whether the regenerate dialog may offer web and wiki lookups.
-({bool web, bool wiki}) lookupRegenSources(
-  StorageService storage,
-  ChatService chat,
-) {
-  return (
-    web: storage.webSearchSettings.webSearchDefault,
-    wiki:
-        parseWikiBaseUrl(
-          storage.webSearchSettings.wikiUrlForChat(lookupSessionId(chat)),
-        ) !=
-        null,
-  );
+({bool web, bool wiki}) lookupRegenSources(StorageService storage, ChatService chat) {
+  return (web: storage.webSearchSettings.webSearchDefault, wiki: parseWikiBaseUrl(storage.webSearchSettings.wikiUrlForChat(lookupSessionId(chat))) != null);
 }
 
-/// Cancel → `null`. Confirm → the note plus any named lookup.
-Future<RegenCritiqueResult?> showRegenCritiqueDialog(
-  BuildContext context, {
-  bool webEnabled = false,
-  bool wikiEnabled = false,
-}) {
+Future<RegenCritiqueResult?> showRegenCritiqueDialog(BuildContext context, {bool webEnabled = false, bool wikiEnabled = false}) {
   return showDialog<RegenCritiqueResult>(
     context: context,
-    builder: (ctx) =>
-        _RegenCritiqueDialog(webEnabled: webEnabled, wikiEnabled: wikiEnabled),
+    builder: (ctx) => _RegenCritiqueDialog(webEnabled: webEnabled, wikiEnabled: wikiEnabled),
   );
 }
 
 class _RegenCritiqueDialog extends StatefulWidget {
-  const _RegenCritiqueDialog({
-    required this.webEnabled,
-    required this.wikiEnabled,
-  });
+  const _RegenCritiqueDialog({required this.webEnabled, required this.wikiEnabled});
 
   final bool webEnabled;
   final bool wikiEnabled;
@@ -167,32 +126,18 @@ class _RegenCritiqueDialogState extends State<_RegenCritiqueDialog> {
     final query = _lookup.text.trim();
     final web = widget.webEnabled && !_wiki && query.isNotEmpty ? query : null;
     final wiki = widget.wikiEnabled && _wiki && query.isNotEmpty ? query : null;
-    Navigator.of(context).pop(
-      RegenCritiqueResult(
-        critique: _controller.text,
-        webQuery: web,
-        wikiQuery: wiki,
-      ),
-    );
+    Navigator.of(context).pop(RegenCritiqueResult(critique: _controller.text, webQuery: web, wikiQuery: wiki));
   }
 
   @override
   Widget build(BuildContext context) {
     final tint = AppColors.porchAmberOf(context);
     final isMac = Theme.of(context).platform == TargetPlatform.macOS;
-    // Plain Enter stays a new line in the note; the chord regenerates. The
-    // regenerate shortcut that opened the dialog, pressed again, does too.
     return CallbackShortcuts(
       bindings: {
-        SingleActivator(LogicalKeyboardKey.enter, meta: isMac, control: !isMac):
-            _pop,
-        SingleActivator(LogicalKeyboardKey.keyR, meta: isMac, control: !isMac):
-            _pop,
-        SingleActivator(
-          LogicalKeyboardKey.numpadEnter,
-          meta: isMac,
-          control: !isMac,
-        ): _pop,
+        SingleActivator(LogicalKeyboardKey.enter, meta: isMac, control: !isMac): _pop,
+        SingleActivator(LogicalKeyboardKey.keyR, meta: isMac, control: !isMac): _pop,
+        SingleActivator(LogicalKeyboardKey.numpadEnter, meta: isMac, control: !isMac): _pop,
       },
       child: _buildDialog(context, tint, isMac ? '⌘↵' : 'Ctrl+Enter'),
     );
@@ -212,11 +157,7 @@ class _RegenCritiqueDialogState extends State<_RegenCritiqueDialog> {
           Expanded(
             child: Text(
               'Regenerate',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
           ),
         ],
@@ -227,14 +168,9 @@ class _RegenCritiqueDialogState extends State<_RegenCritiqueDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const WarmDialogText(
-              'Optional note for this swipe. Leave blank to just try again.',
-            ),
+            const WarmDialogText('Optional note for this swipe. Leave blank to just try again.'),
             const SizedBox(height: 12),
-            RegenCritiqueField(
-              controller: _controller,
-              onSubmitted: (_) => _pop(),
-            ),
+            RegenCritiqueField(controller: _controller, onSubmitted: (_) => _pop()),
             if (_showLookup) ...[
               const SizedBox(height: 12),
               _LookupRow(
@@ -252,31 +188,17 @@ class _RegenCritiqueDialogState extends State<_RegenCritiqueDialog> {
         Text(
           chord,
           key: const Key('regen-critique-chord'),
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
         ),
         warmDialogCancel(context),
-        warmDialogConfirm(
-          context,
-          key: const Key('regen-critique-confirm'),
-          label: 'Regenerate',
-          onPressed: _pop,
-        ),
+        warmDialogConfirm(context, key: const Key('regen-critique-confirm'), label: 'Regenerate', onPressed: _pop),
       ],
     );
   }
 }
 
 class _LookupRow extends StatelessWidget {
-  const _LookupRow({
-    required this.webEnabled,
-    required this.wikiEnabled,
-    required this.wiki,
-    required this.controller,
-    required this.onWiki,
-  });
+  const _LookupRow({required this.webEnabled, required this.wikiEnabled, required this.wiki, required this.controller, required this.onWiki});
 
   final bool webEnabled;
   final bool wikiEnabled;
@@ -293,22 +215,13 @@ class _LookupRow extends StatelessWidget {
       children: [
         Text(
           'Look this up',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 6),
         if (showToggle)
           Row(
             children: [
-              _SourceChip(
-                key: const Key('regen-lookup-web'),
-                label: 'Web',
-                selected: !wiki,
-                onTap: () => onWiki(false),
-              ),
+              _SourceChip(key: const Key('regen-lookup-web'), label: 'Web', selected: !wiki, onTap: () => onWiki(false)),
               const SizedBox(width: 8),
               _SourceChip(
                 key: const Key('regen-lookup-wiki'),
@@ -323,10 +236,7 @@ class _LookupRow extends StatelessWidget {
           Text(
             'Wiki',
             key: const Key('regen-lookup-wiki'),
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
           ),
         const SizedBox(height: 8),
         TextField(
@@ -336,18 +246,12 @@ class _LookupRow extends StatelessWidget {
           style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
           decoration: InputDecoration(
             hintText: 'the exact words to look up — optional',
-            hintStyle: TextStyle(
-              fontSize: 13,
-              color: AppColors.textTertiary(context),
-            ),
+            hintStyle: TextStyle(fontSize: 13, color: AppColors.textTertiary(context)),
             isDense: true,
             counterText: '',
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 10,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(color: tint.withValues(alpha: 0.4)),
@@ -368,13 +272,7 @@ class _LookupRow extends StatelessWidget {
 }
 
 class _SourceChip extends StatelessWidget {
-  const _SourceChip({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.enabled = true,
-  });
+  const _SourceChip({super.key, required this.label, required this.selected, required this.onTap, this.enabled = true});
 
   final String label;
   final bool selected;
@@ -403,11 +301,7 @@ class _SourceChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg,
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
           ),
         ),
       ),
@@ -415,47 +309,33 @@ class _SourceChip extends StatelessWidget {
   }
 }
 
-/// Opens the regenerate dialog with web and wiki choices for this chat.
 Future<void> promptLookupRegen(
   BuildContext context,
   ChatService chatService,
-  Future<void> Function({String? critique, String? webQuery, String? wikiQuery})
-  regen,
+  Future<void> Function({String? critique, String? webQuery, String? wikiQuery}) regen,
 ) {
-  final sources = lookupRegenSources(
-    context.read<StorageService>(),
-    chatService,
-  );
+  final sources = lookupRegenSources(context.read<StorageService>(), chatService);
   return promptRegenCritiqueThen(
     context,
     (c) => regen(critique: c),
     webEnabled: sources.web,
     wikiEnabled: sources.wiki,
-    onLookup: (c, {webQuery, wikiQuery}) =>
-        regen(critique: c, webQuery: webQuery, wikiQuery: wikiQuery),
+    onLookup: (c, {webQuery, wikiQuery}) => regen(critique: c, webQuery: webQuery, wikiQuery: wikiQuery),
   );
 }
 
-/// Pops the critique dialog, then [onRegen]. Cancel does nothing.
-/// [onLookup] runs instead when the lookup field has words.
 Future<void> promptRegenCritiqueThen(
   BuildContext context,
   void Function(String critique) onRegen, {
   bool webEnabled = false,
   bool wikiEnabled = false,
-  void Function(String critique, {String? webQuery, String? wikiQuery})?
-  onLookup,
+  void Function(String critique, {String? webQuery, String? wikiQuery})? onLookup,
 }) async {
-  final result = await showRegenCritiqueDialog(
-    context,
-    webEnabled: webEnabled,
-    wikiEnabled: wikiEnabled,
-  );
+  final result = await showRegenCritiqueDialog(context, webEnabled: webEnabled, wikiEnabled: wikiEnabled);
   if (result == null || !context.mounted) return;
   final web = result.webQuery;
   final wiki = result.wikiQuery;
-  if (onLookup != null &&
-      ((web != null && web.isNotEmpty) || (wiki != null && wiki.isNotEmpty))) {
+  if (onLookup != null && ((web != null && web.isNotEmpty) || (wiki != null && wiki.isNotEmpty))) {
     onLookup(result.critique, webQuery: web, wikiQuery: wiki);
     return;
   }

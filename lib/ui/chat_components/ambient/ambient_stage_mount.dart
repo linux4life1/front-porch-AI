@@ -25,34 +25,12 @@ import 'package:front_porch_ai/services/chat/scene/scene_resolver.dart';
 import 'ambient_stage.dart';
 import 'scene_sound_host.dart';
 
-/// The Ambient Stage as the chat surface mounts it: the story's weather
-/// over whatever background won, behind the chat column, and its sound
-/// (docs/design/ambient-stage.md). A child of the backdrop's Stack.
-///
-/// Mounted only while there is a scene, so Ambient scene Off, a chat with
-/// no weather and a closed chat paint and play nothing. Rebuilds only when
-/// the tokens, the generating flag or the Scene sound setting change, not
-/// per streamed token. Generating covers the settling post-gen passes too,
-/// which still call the model after isGenerating drops; StorageService
-/// carries the appearance settings. Reduce motion makes the stage static,
-/// its weather held still (and a still stage fires no flash, so no
-/// thunder either).
 class AmbientStageMount extends StatelessWidget {
   const AmbientStageMount({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Selector2<
-      ChatService,
-      StorageService,
-      (
-        SceneTokens?,
-        bool generating,
-        bool sound,
-        double volume,
-        String? rootPath,
-      )
-    >(
+    return Selector2<ChatService, StorageService, (SceneTokens?, bool generating, bool sound, double volume, String? rootPath)>(
       selector: (_, chat, storage) => (
         sceneTokensFor(chat),
         chat.isGenerating || chat.isSettlingTurn,
@@ -72,9 +50,7 @@ class AmbientStageMount extends StatelessWidget {
               rootPath: rootPath,
               builder: (context, onFlash) => AmbientStage(
                 tokens: tokens,
-                animated:
-                    tokens.hasMotion &&
-                    !MediaQuery.disableAnimationsOf(context),
+                animated: tokens.hasMotion && !MediaQuery.disableAnimationsOf(context),
                 generating: generating,
                 onFlash: onFlash,
               ),

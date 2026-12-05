@@ -24,11 +24,6 @@ import 'package:front_porch_ai/ui/pages/worlds/climate_skin_draft.dart';
 import 'package:front_porch_ai/ui/pages/worlds/climate_emoji_picker.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// One rename row from the artifact's "Rename the weather" list: a surface
-/// card laid out as `Condition → [emoji] [new name / flavour] [stance pill]`.
-/// A rename without a danger level turns the card's border red, dashes the
-/// pill ("Pick one ▾"), and shows the picnic warning — the visual twin of
-/// the mockup's Acid Mist error row.
 class SkinEditRow extends StatelessWidget {
   const SkinEditRow({
     super.key,
@@ -56,10 +51,7 @@ class SkinEditRow extends StatelessWidget {
     hintText: hint,
     counterText: '',
     contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-    hintStyle: TextStyle(
-      fontSize: 11.5,
-      color: AppColors.textTertiary(context),
-    ),
+    hintStyle: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context)),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(7),
       borderSide: BorderSide(color: AppColors.borderOf(context)),
@@ -73,20 +65,14 @@ class SkinEditRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final missingStance = draft.active && draft.stance == null;
-    final stockEmoji = WeatherEngine.emoji(
-      WeatherCondition.values[kWeatherConditions.indexOf(condition)],
-    );
+    final stockEmoji = WeatherEngine.emoji(WeatherCondition.values[kWeatherConditions.indexOf(condition)]);
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: missingStance
-              ? kClimateDanger.withValues(alpha: 0.65)
-              : AppColors.borderOf(context),
-        ),
+        border: Border.all(color: missingStance ? kClimateDanger.withValues(alpha: 0.65) : AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,24 +83,16 @@ class SkinEditRow extends StatelessWidget {
                 width: 92,
                 child: Text(
                   '$stockEmoji ${condition[0].toUpperCase()}${condition.substring(1)} →',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context)),
                 ),
               ),
-              // The mockup's emoji cell, as a picker: tap to choose from the
-              // curated weird-weather set (or type any emoji inside it).
               Tooltip(
                 message: draft.active ? 'Pick an emoji' : 'Type a rename first',
                 child: InkWell(
                   borderRadius: BorderRadius.circular(7),
                   onTap: draft.active
                       ? () async {
-                          final picked = await showClimateEmojiPicker(
-                            context,
-                            current: draft.emoji,
-                          );
+                          final picked = await showClimateEmojiPicker(context, current: draft.emoji);
                           if (!context.mounted) return;
                           if (picked != null) onEmoji(picked);
                         }
@@ -128,14 +106,8 @@ class SkinEditRow extends StatelessWidget {
                       border: Border.all(color: AppColors.borderOf(context)),
                     ),
                     child: Opacity(
-                      opacity: draft.active && draft.emoji.isNotEmpty
-                          ? 1.0
-                          // Dim, not gone: 0.35 vanished on light cards.
-                          : 0.6,
-                      child: Text(
-                        draft.emoji.isNotEmpty ? draft.emoji : '🌪️',
-                        style: const TextStyle(fontSize: 14),
-                      ),
+                      opacity: draft.active && draft.emoji.isNotEmpty ? 1.0 : 0.6,
+                      child: Text(draft.emoji.isNotEmpty ? draft.emoji : '🌪️', style: const TextStyle(fontSize: 14)),
                     ),
                   ),
                 ),
@@ -144,10 +116,7 @@ class SkinEditRow extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: labelController,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                   decoration: _dec(context, 'rename (e.g. Dust Squall)'),
                   onChanged: onLabel,
                 ),
@@ -163,14 +132,8 @@ class SkinEditRow extends StatelessWidget {
               child: TextField(
                 controller: flavourController,
                 maxLength: 140,
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  fontStyle: FontStyle.italic,
-                ),
-                decoration: _dec(
-                  context,
-                  '"rust-red columns wander the plain" (optional)',
-                ),
+                style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic),
+                decoration: _dec(context, '"rust-red columns wander the plain" (optional)'),
                 onChanged: onFlavour,
               ),
             ),
@@ -180,10 +143,7 @@ class SkinEditRow extends StatelessWidget {
             Text(
               'A renamed weather needs a danger level — otherwise characters '
               'would picnic in ${draft.label.trim()}.',
-              style: TextStyle(
-                fontSize: 12,
-                color: StatusColors.climateDangerOf(context),
-              ),
+              style: TextStyle(fontSize: 12, color: StatusColors.climateDangerOf(context)),
             ),
           ],
         ],
@@ -191,22 +151,13 @@ class SkinEditRow extends StatelessWidget {
     );
   }
 
-  /// The stance selector rendered as the mockup's pill: uppercase, rounded,
-  /// border tinted by stance (grey / warn / danger), dashed-red "Pick one ▾"
-  /// while missing.
   Widget _stancePill(BuildContext context, bool missingStance) {
-    final color = missingStance
-        ? StatusColors.climateDangerOf(context)
-        : stanceColor(context, draft.stance);
+    final color = missingStance ? StatusColors.climateDangerOf(context) : stanceColor(context, draft.stance);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: draft.active
-              ? color.withValues(alpha: missingStance ? 0.9 : 0.55)
-              : AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: draft.active ? color.withValues(alpha: missingStance ? 0.9 : 0.55) : AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<WeatherStance?>(
@@ -220,9 +171,7 @@ class SkinEditRow extends StatelessWidget {
                 fontSize: 10.5,
                 letterSpacing: 0.6,
                 fontWeight: FontWeight.w600,
-                color: draft.active
-                    ? color
-                    : AppColors.textTertiary(context).withValues(alpha: 0.6),
+                color: draft.active ? color : AppColors.textTertiary(context).withValues(alpha: 0.6),
               ),
             ),
           ),
@@ -231,10 +180,7 @@ class SkinEditRow extends StatelessWidget {
             for (final s in WeatherStance.values)
               DropdownMenuItem(
                 value: s,
-                child: Text(
-                  stanceLabel(s),
-                  style: const TextStyle(fontSize: 12),
-                ),
+                child: Text(stanceLabel(s), style: const TextStyle(fontSize: 12)),
               ),
           ],
           selectedItemBuilder: (context) => [
@@ -244,12 +190,7 @@ class SkinEditRow extends StatelessWidget {
                 child: Center(
                   child: Text(
                     stanceLabel(s).toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      letterSpacing: 0.6,
-                      fontWeight: FontWeight.w600,
-                      color: stanceColor(context, s),
-                    ),
+                    style: TextStyle(fontSize: 10.5, letterSpacing: 0.6, fontWeight: FontWeight.w600, color: stanceColor(context, s)),
                   ),
                 ),
               ),

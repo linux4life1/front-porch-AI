@@ -23,9 +23,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A single objective task row — checkbox, inline-editable description,
-/// current-task marker, edit/save and delete buttons. Extracted from the old
-/// ObjectiveSection so ObjectivePanel stays small.
 class EditableTaskRow extends StatefulWidget {
   final String description;
   final bool completed;
@@ -88,7 +85,6 @@ class EditableTaskRowState extends State<EditableTaskRow> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Checkbox
           GestureDetector(
             onTap: widget.stale ? null : widget.onToggle,
             child: Icon(
@@ -109,35 +105,24 @@ class EditableTaskRowState extends State<EditableTaskRow> {
           ),
           const SizedBox(width: 6),
 
-          // Description or edit field
           Expanded(
             child: _editing
                 ? TextField(
                     controller: _controller,
                     autofocus: true,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11),
                     decoration: InputDecoration(
                       isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                       filled: true,
                       fillColor: AppColors.surfaceContainerOf(context),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
-                        borderSide: BorderSide(
-                          color: AppColors.taskAccentOf(context),
-                        ),
+                        borderSide: BorderSide(color: AppColors.taskAccentOf(context)),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(4),
-                        borderSide: BorderSide(
-                          color: AppColors.taskAccentOf(context),
-                        ),
+                        borderSide: BorderSide(color: AppColors.taskAccentOf(context)),
                       ),
                     ),
                     onSubmitted: (_) => _save(),
@@ -145,72 +130,45 @@ class EditableTaskRowState extends State<EditableTaskRow> {
                 : GestureDetector(
                     onTap: widget.stale ? null : widget.onToggle,
                     child: Text(
-                      widget.stale
-                          ? '${widget.description}  · stale-skipped'
-                          : widget.description,
+                      widget.stale ? '${widget.description}  · stale-skipped' : widget.description,
                       style: TextStyle(
                         fontSize: 11,
-                        fontStyle: widget.stale
-                            ? FontStyle.italic
-                            : FontStyle.normal,
+                        fontStyle: widget.stale ? FontStyle.italic : FontStyle.normal,
                         color: widget.stale || widget.completed
                             ? AppColors.textTertiary(context)
                             : widget.isCurrent
                             ? AppColors.textPrimary(context)
                             : AppColors.textSecondary(context),
-                        decoration: widget.completed && !widget.stale
-                            ? TextDecoration.lineThrough
-                            : null,
+                        decoration: widget.completed && !widget.stale ? TextDecoration.lineThrough : null,
                       ),
                     ),
                   ),
           ),
 
-          // Current task indicator
           if (widget.isCurrent && !_editing)
             Padding(
               padding: const EdgeInsets.only(left: 2),
-              child: Text(
-                '◂',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.taskAccentOf(context),
-                ),
-              ),
+              child: Text('◂', style: TextStyle(fontSize: 10, color: AppColors.taskAccentOf(context))),
             ),
 
           const SizedBox(width: 4),
 
-          // Edit / Save button
           if (_editing)
             GestureDetector(
               onTap: _save,
-              child: Icon(
-                Icons.check,
-                size: 14,
-                color: AppColors.bondHighOf(context),
-              ),
+              child: Icon(Icons.check, size: 14, color: AppColors.bondHighOf(context)),
             )
           else
             GestureDetector(
               onTap: () => setState(() => _editing = true),
-              child: Icon(
-                Icons.edit,
-                size: 12,
-                color: AppColors.iconSecondary(context),
-              ),
+              child: Icon(Icons.edit, size: 12, color: AppColors.iconSecondary(context)),
             ),
 
           const SizedBox(width: 4),
 
-          // Delete button
           GestureDetector(
             onTap: widget.onDelete,
-            child: Icon(
-              Icons.close,
-              size: 12,
-              color: AppColors.iconSecondary(context),
-            ),
+            child: Icon(Icons.close, size: 12, color: AppColors.iconSecondary(context)),
           ),
         ],
       ),
@@ -218,23 +176,6 @@ class EditableTaskRowState extends State<EditableTaskRow> {
   }
 }
 
-/// "→ open their own bakery" — the ambition a quest is a step toward, from
-/// `objectives.served_ambition` (schema v46).
-///
-/// Since v46 the proposal eval is shown the character's ambitions and asked
-/// for the next step up one of them, then reports which it chose. That answer
-/// was stored and read by the completion judge but shown to nobody, so the
-/// hierarchy the user is paying an eval to maintain — Ambition (the mountain)
-/// → Objective (the switchback) → Task (the step) — was invisible in the one
-/// place it would explain what a quest is *for*.
-///
-/// Renders nothing when [servedAmbition] is null or blank, which is the
-/// common case: a situational quest that serves no ambition is legal by
-/// design, and every objective created before v46 has a NULL tag.
-///
-/// Shared by all three objective surfaces (1:1 sidebar panel, side-quest row,
-/// group objectives dialog) so the link reads identically wherever a quest
-/// appears — 🧭 is the ambition glyph everywhere else in the app.
 class AmbitionServedChip extends StatelessWidget {
   final String? servedAmbition;
 
@@ -269,9 +210,6 @@ class AmbitionServedChip extends StatelessWidget {
   }
 }
 
-/// "Set aside" under a goal the goal sync marked dormant: still the
-/// character's, out of the prompt until the story can act on it again
-/// (objectives-that-keep-up.md). Words and an icon, not colour alone.
 class ObjectiveSetAsideTag extends StatelessWidget {
   final bool dormant;
 
@@ -297,11 +235,7 @@ class ObjectiveSetAsideTag extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 'set aside',
-                style: TextStyle(
-                  fontSize: 9.5,
-                  fontStyle: FontStyle.italic,
-                  color: color,
-                ),
+                style: TextStyle(fontSize: 9.5, fontStyle: FontStyle.italic, color: color),
               ),
             ],
           ),
@@ -311,20 +245,11 @@ class ObjectiveSetAsideTag extends StatelessWidget {
   }
 }
 
-/// A secondary objective ("side quest") row — goal text, task progress badge,
-/// promote / clear buttons, and an expandable task list. AI-proposed side
-/// quests come with auto-generated subtasks that drive the story, so the row
-/// surfaces them (with the same editable task rows the primary quest uses)
-/// instead of hiding them behind a bare text line.
 class SecondaryObjectiveRow extends StatefulWidget {
   final ChatService chatService;
   final Objective objective;
 
-  const SecondaryObjectiveRow({
-    super.key,
-    required this.chatService,
-    required this.objective,
-  });
+  const SecondaryObjectiveRow({super.key, required this.chatService, required this.objective});
 
   @override
   State<SecondaryObjectiveRow> createState() => _SecondaryObjectiveRowState();
@@ -344,17 +269,12 @@ class _SecondaryObjectiveRowState extends State<SecondaryObjectiveRow> {
     final row = Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(6)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
-            onTap: tasks.isEmpty
-                ? null
-                : () => setState(() => _expanded = !_expanded),
+            onTap: tasks.isEmpty ? null : () => setState(() => _expanded = !_expanded),
             child: Row(
               children: [
                 Icon(
@@ -368,51 +288,30 @@ class _SecondaryObjectiveRowState extends State<SecondaryObjectiveRow> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    obj.objective,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textPrimary(context),
-                    ),
-                  ),
+                  child: Text(obj.objective, style: TextStyle(fontSize: 11, color: AppColors.textPrimary(context))),
                 ),
                 if (tasks.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
-                    child: Text(
-                      '$completedCount/$countable',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.textTertiary(context),
-                      ),
-                    ),
+                    child: Text('$completedCount/$countable', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
                   ),
                 InkWell(
                   onTap: () => widget.chatService.promoteObjective(obj),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(
-                      Icons.keyboard_double_arrow_up,
-                      size: 14,
-                      color: AppColors.taskAccentOf(context),
-                    ),
+                    child: Icon(Icons.keyboard_double_arrow_up, size: 14, color: AppColors.taskAccentOf(context)),
                   ),
                 ),
                 InkWell(
                   onTap: () => widget.chatService.clearObjective(obj),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Icon(
-                      Icons.close,
-                      size: 14,
-                      color: AppColors.negativeAccentOf(context),
-                    ),
+                    child: Icon(Icons.close, size: 14, color: AppColors.negativeAccentOf(context)),
                   ),
                 ),
               ],
             ),
           ),
-          // Indented to sit under the goal text, clear of the chevron.
           Padding(
             padding: const EdgeInsets.only(left: 20),
             child: AmbitionServedChip(servedAmbition: obj.servedAmbition),
@@ -428,9 +327,7 @@ class _SecondaryObjectiveRowState extends State<SecondaryObjectiveRow> {
               final task = entry.value;
               final completed = objectiveTaskIsCompleted(task);
               final stale = objectiveTaskIsStale(task);
-              final isCurrent =
-                  objectiveTaskIsOpen(task) &&
-                  tasks.take(i).every((t) => !objectiveTaskIsOpen(t));
+              final isCurrent = objectiveTaskIsOpen(task) && tasks.take(i).every((t) => !objectiveTaskIsOpen(t));
               return EditableTaskRow(
                 key: ValueKey('side_task_${obj.id}_$i'),
                 description: task['description'] as String,
@@ -439,15 +336,13 @@ class _SecondaryObjectiveRowState extends State<SecondaryObjectiveRow> {
                 isCurrent: isCurrent,
                 onToggle: () => widget.chatService.toggleTask(obj, i),
                 onDelete: () => widget.chatService.removeTask(obj, i),
-                onEdit: (newText) =>
-                    widget.chatService.updateTask(obj, i, newText),
+                onEdit: (newText) => widget.chatService.updateTask(obj, i, newText),
               );
             }),
           ],
         ],
       ),
     );
-    // A goal set aside reads quieter; the tag says why in words.
     return dormant ? Opacity(opacity: 0.6, child: row) : row;
   }
 }

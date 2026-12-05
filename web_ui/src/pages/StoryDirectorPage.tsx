@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The Director (sketch Q): describe a change in plain words, get a plan, tick
-// what you want, apply it, undo it. The box and the protect switch are
-// remembered on the project; an applied plan folds into the "Last applied" line.
-// Web twin of the desktop DirectorSection.
 
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -24,7 +20,6 @@ import { useSerialQueue } from './story/world/useSerialQueue';
 export function StoryDirectorPage() {
   const { id = '' } = useParams();
   const { project: p, status, error, run, stop, reload } = useStory(id);
-  // null = untouched: the box shows what the project remembers.
   const [draft, setDraft] = useState<string | null>(null);
   const [protectChoice, setProtectChoice] = useState<boolean | null>(null);
   const [refining, setRefining] = useState(false);
@@ -34,7 +29,6 @@ export function StoryDirectorPage() {
   const { ask, dialog } = useConfirm();
   const typed = useRef<string | null>(null);
 
-  // Leaving the section remembers the box, like the desktop's dispose().
   useEffect(() => () => {
     const text = typed.current;
     if (text !== null) saveDirectorFields(id, { director_draft: text }).catch((e) => console.warn('director draft not saved', e));
@@ -57,7 +51,6 @@ export function StoryDirectorPage() {
       enqueue(() => saveDirectorFields(id, { director_draft: value })).catch((e) => console.warn('director draft not saved', e));
     }
   };
-  // Server edits that end in a reload, so the page shows what the server now holds.
   const mutate = (job: () => Promise<unknown>) => {
     setFailure('');
     enqueue(job)
@@ -67,14 +60,12 @@ export function StoryDirectorPage() {
 
   const planChanges = () => {
     setFailure('');
-    // The box is saved first, so the run and the remembered text agree.
     enqueue(() => saveDirectorFields(id, { director_draft: text }))
       .then(() => run('director-plan', { directive: text, protect }))
       .catch((e) => setFailure(e instanceof ApiError ? e.message : 'The plan could not be started'));
   };
   const setProtect = (on: boolean) => {
     setProtectChoice(on);
-    // The switch is saved on the project (a plan may not exist yet), then the plan's locks follow it.
     mutate(async () => {
       await saveDirectorFields(id, { director_protect: on });
       await directorPost(id, 'protect', { protect: on });

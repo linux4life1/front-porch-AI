@@ -13,20 +13,17 @@ import 'package:front_porch_ai/models/chat_message.dart';
 
 void main() {
   group('ChatMessage construction and swipes', () {
-    test(
-      'defaults swipes, swipeIndex, swipeDurations, swipeMetadata from text',
-      () {
-        final msg = ChatMessage(text: 'Hello', sender: 'Luna', isUser: false);
-        expect(msg.swipes, ['Hello']);
-        expect(msg.swipeIndex, 0);
-        expect(msg.swipeDurations, [0]);
-        expect(msg.swipeMetadata, [null]);
-        expect(msg.text, 'Hello');
-        expect(msg.sender, 'Luna');
-        expect(msg.isUser, false);
-        expect(msg.characterId, isNull);
-      },
-    );
+    test('defaults swipes, swipeIndex, swipeDurations, swipeMetadata from text', () {
+      final msg = ChatMessage(text: 'Hello', sender: 'Luna', isUser: false);
+      expect(msg.swipes, ['Hello']);
+      expect(msg.swipeIndex, 0);
+      expect(msg.swipeDurations, [0]);
+      expect(msg.swipeMetadata, [null]);
+      expect(msg.text, 'Hello');
+      expect(msg.sender, 'Luna');
+      expect(msg.isUser, false);
+      expect(msg.characterId, isNull);
+    });
 
     test('accepts explicit swipes, index, durations, metadata', () {
       final msg = ChatMessage(
@@ -51,45 +48,22 @@ void main() {
     });
 
     test('clamps invalid swipeIndex to 0 on construction', () {
-      final msgNeg = ChatMessage(
-        text: 'x',
-        sender: 'S',
-        isUser: false,
-        swipes: ['one', 'two'],
-        swipeIndex: -5,
-      );
+      final msgNeg = ChatMessage(text: 'x', sender: 'S', isUser: false, swipes: ['one', 'two'], swipeIndex: -5);
       expect(msgNeg.swipeIndex, 0);
 
-      final msgTooBig = ChatMessage(
-        text: 'x',
-        sender: 'S',
-        isUser: false,
-        swipes: ['one'],
-        swipeIndex: 99,
-      );
+      final msgTooBig = ChatMessage(text: 'x', sender: 'S', isUser: false, swipes: ['one'], swipeIndex: 99);
       expect(msgTooBig.swipeIndex, 0);
     });
 
     test('characterId is stored when provided (group chat scenario)', () {
-      final msg = ChatMessage(
-        text: 'Hi',
-        sender: 'Alice',
-        isUser: false,
-        characterId: 'char-uuid-123',
-      );
+      final msg = ChatMessage(text: 'Hi', sender: 'Alice', isUser: false, characterId: 'char-uuid-123');
       expect(msg.characterId, 'char-uuid-123');
     });
   });
 
   group('ChatMessage text and swipes', () {
     test('text getter/setter targets current swipe', () {
-      final msg = ChatMessage(
-        text: 'orig',
-        sender: 'L',
-        isUser: false,
-        swipes: ['s0', 's1'],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'orig', sender: 'L', isUser: false, swipes: ['s0', 's1'], swipeIndex: 1);
       expect(msg.text, 's1');
       msg.text = 'updated';
       expect(msg.swipes[1], 'updated');
@@ -99,76 +73,46 @@ void main() {
 
   group('ChatMessage displayText and thinkingContent', () {
     test('displayText strips completed <think> blocks', () {
-      final msg = ChatMessage(
-        text: 'Hello <think>secret</think> world',
-        sender: 'L',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: 'Hello <think>secret</think> world', sender: 'L', isUser: false);
       expect(msg.displayText, 'Hello world');
     });
 
     test('displayText strips in-progress think blocks (streaming)', () {
-      final msg = ChatMessage(
-        text: 'Visible <think>partial thought',
-        sender: 'L',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: 'Visible <think>partial thought', sender: 'L', isUser: false);
       expect(msg.displayText, 'Visible');
     });
 
     test('thinkingContent extracts from completed block', () {
-      final msg = ChatMessage(
-        text: 'Hi <think>deep thoughts here</think> there',
-        sender: 'L',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: 'Hi <think>deep thoughts here</think> there', sender: 'L', isUser: false);
       expect(msg.thinkingContent, 'deep thoughts here');
     });
 
     test('thinkingContent extracts from in-progress block', () {
-      final msg = ChatMessage(
-        text: 'Start <think>still thinking',
-        sender: 'L',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: 'Start <think>still thinking', sender: 'L', isUser: false);
       expect(msg.thinkingContent, 'still thinking');
     });
 
-    test(
-      'hasThinking is true when thinkingContent present or duration > 0',
-      () {
-        final withTag = ChatMessage(
-          text: 'x <think>y</think>',
-          sender: 'L',
-          isUser: false,
-        );
-        expect(withTag.hasThinking, true);
+    test('hasThinking is true when thinkingContent present or duration > 0', () {
+      final withTag = ChatMessage(text: 'x <think>y</think>', sender: 'L', isUser: false);
+      expect(withTag.hasThinking, true);
 
-        final withDuration = ChatMessage(text: 'x', sender: 'L', isUser: false);
-        withDuration.thinkingDurationMs = 123;
-        expect(withDuration.hasThinking, true);
+      final withDuration = ChatMessage(text: 'x', sender: 'L', isUser: false);
+      withDuration.thinkingDurationMs = 123;
+      expect(withDuration.hasThinking, true);
 
-        final neither = ChatMessage(text: 'plain', sender: 'L', isUser: false);
-        expect(neither.hasThinking, false);
-      },
-    );
+      final neither = ChatMessage(text: 'plain', sender: 'L', isUser: false);
+      expect(neither.hasThinking, false);
+    });
   });
 
   group('ChatMessage thinkingDurationMs', () {
     test('getter/setter grows list as needed and targets swipeIndex', () {
-      final msg = ChatMessage(
-        text: 'a',
-        sender: 'L',
-        isUser: false,
-        swipes: ['a', 'b'],
-        swipeIndex: 1,
-      );
+      final msg = ChatMessage(text: 'a', sender: 'L', isUser: false, swipes: ['a', 'b'], swipeIndex: 1);
       expect(msg.thinkingDurationMs, 0);
       msg.thinkingDurationMs = 450;
       expect(msg.thinkingDurationMs, 450);
       expect(msg.swipeDurations, [0, 450]);
 
-      // switch swipe
       msg.swipeIndex = 0;
       expect(msg.thinkingDurationMs, 0);
       msg.thinkingDurationMs = 99;
@@ -185,12 +129,7 @@ void main() {
 
   group('ChatMessage metadata and activeMetadata', () {
     test('activeMetadata falls back to legacy metadata when no per-swipe', () {
-      final msg = ChatMessage(
-        text: 'm',
-        sender: 'L',
-        isUser: false,
-        metadata: {'legacy': true},
-      );
+      final msg = ChatMessage(text: 'm', sender: 'L', isUser: false, metadata: {'legacy': true});
       expect(msg.activeMetadata, {'legacy': true});
     });
 
@@ -211,9 +150,6 @@ void main() {
     });
 
     test('writing metadata does not reach a live swipe slot', () {
-      // Clock rewind stamps must mutate activeMetadata. Assigning
-      // metadata after realism has already parked a swipe map is
-      // invisible to regen/delete, which read activeMetadata.
       final msg = ChatMessage(
         text: 'm',
         sender: 'L',
@@ -230,12 +166,7 @@ void main() {
     });
 
     test('activeMetadata setter grows swipeMetadata list', () {
-      final msg = ChatMessage(
-        text: 'm',
-        sender: 'L',
-        isUser: false,
-        swipeIndex: 0,
-      );
+      final msg = ChatMessage(text: 'm', sender: 'L', isUser: false, swipeIndex: 0);
       msg.activeMetadata = {'set': 'value'};
       expect(msg.swipeMetadata[0], {'set': 'value'});
       expect(msg.activeMetadata, {'set': 'value'});
@@ -244,12 +175,7 @@ void main() {
 
   group('ChatMessage JSON serialization', () {
     test('toJson includes core fields and omits nulls appropriately', () {
-      final msg = ChatMessage(
-        text: 'hello',
-        sender: 'User',
-        isUser: true,
-        characterId: null,
-      );
+      final msg = ChatMessage(text: 'hello', sender: 'User', isUser: true, characterId: null);
       final json = msg.toJson();
       expect(json['text'], 'hello');
       expect(json['sender'], 'User');
@@ -262,13 +188,7 @@ void main() {
     });
 
     test('toJson includes character_id and metadata when present', () {
-      final msg = ChatMessage(
-        text: 'hi',
-        sender: 'A',
-        isUser: false,
-        characterId: 'cid-42',
-        metadata: {'m': 1},
-      );
+      final msg = ChatMessage(text: 'hi', sender: 'A', isUser: false, characterId: 'cid-42', metadata: {'m': 1});
       final json = msg.toJson();
       expect(json['character_id'], 'cid-42');
       expect(json['metadata'], {'m': 1});
@@ -287,12 +207,7 @@ void main() {
       );
       expect(msgWith.toJson().containsKey('swipe_metadata'), true);
 
-      final msgWithout = ChatMessage(
-        text: 'x',
-        sender: 'L',
-        isUser: false,
-        swipeMetadata: [null, null],
-      );
+      final msgWithout = ChatMessage(text: 'x', sender: 'L', isUser: false, swipeMetadata: [null, null]);
       expect(msgWithout.toJson().containsKey('swipe_metadata'), false);
     });
 
@@ -305,34 +220,31 @@ void main() {
       expect(restored.swipes, ['round']);
     });
 
-    test(
-      'fromJson roundtrips swipes, index, durations, characterId, metadata',
-      () {
-        final original = ChatMessage(
-          text: 's0',
-          sender: 'Char',
-          isUser: false,
-          characterId: 'c-uuid',
-          swipes: ['s0', 's1'],
-          swipeIndex: 1,
-          swipeDurations: [5, 15],
-          metadata: {'foo': 'bar'},
-          swipeMetadata: [
-            null,
-            {'sw': true},
-          ],
-        );
-        final restored = ChatMessage.fromJson(original.toJson());
-        expect(restored.swipes, ['s0', 's1']);
-        expect(restored.swipeIndex, 1);
-        expect(restored.text, 's1');
-        expect(restored.swipeDurations, [5, 15]);
-        expect(restored.characterId, 'c-uuid');
-        expect(restored.metadata, {'foo': 'bar'});
-        expect(restored.swipeMetadata[1], {'sw': true});
-        expect(restored.activeMetadata, {'sw': true});
-      },
-    );
+    test('fromJson roundtrips swipes, index, durations, characterId, metadata', () {
+      final original = ChatMessage(
+        text: 's0',
+        sender: 'Char',
+        isUser: false,
+        characterId: 'c-uuid',
+        swipes: ['s0', 's1'],
+        swipeIndex: 1,
+        swipeDurations: [5, 15],
+        metadata: {'foo': 'bar'},
+        swipeMetadata: [
+          null,
+          {'sw': true},
+        ],
+      );
+      final restored = ChatMessage.fromJson(original.toJson());
+      expect(restored.swipes, ['s0', 's1']);
+      expect(restored.swipeIndex, 1);
+      expect(restored.text, 's1');
+      expect(restored.swipeDurations, [5, 15]);
+      expect(restored.characterId, 'c-uuid');
+      expect(restored.metadata, {'foo': 'bar'});
+      expect(restored.swipeMetadata[1], {'sw': true});
+      expect(restored.activeMetadata, {'sw': true});
+    });
 
     test('fromJson handles legacy single text + missing arrays gracefully', () {
       final json = {'text': 'legacy', 'sender': 'Old', 'is_user': false};

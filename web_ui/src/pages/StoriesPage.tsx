@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The stories shelf: every story as a book, "New story" and "From a chat" as
-// the only ways in. Status line and genre line come from the relay verbatim
-// (it computes them with the same Dart helpers as the desktop shelf). Web twin
-// of lib/ui/pages/story_home_view.dart.
 
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';

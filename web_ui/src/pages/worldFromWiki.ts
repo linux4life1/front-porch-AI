@@ -601,7 +601,6 @@ export function shelfBackboneIndices(proposed: ProposedWorldCard[]): number[] {
     .filter((i) => i >= 0);
 }
 
-// ── World from Character (docs/design/world-from-character.md) ──────────
 
 /** What the wizard builds from; the steps are the same either way. */
 export type WorldWizardSource = 'wiki' | 'character';

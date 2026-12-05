@@ -21,14 +21,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 
-/// Scroll-mode position keeping: the list's controller, one key per chapter
-/// heading, and the debounced save of the reader's scroll fraction.
 class StoryScrollTracker {
   final ScrollController controller = ScrollController();
   final List<GlobalKey> chapterKeys = [];
   Timer? _saveTimer;
 
-  /// Keeps one heading key per chapter.
   void syncChapterCount(int count) {
     if (chapterKeys.length != count) {
       chapterKeys
@@ -37,26 +34,18 @@ class StoryScrollTracker {
     }
   }
 
-  /// Stores the scroll fraction on [project] and schedules [save] after a
-  /// pause. Returns false (doing nothing) while the list is not attached.
   bool recordProgress(StoryProject project, VoidCallback save) {
     if (!controller.hasClients) return false;
     final max = controller.position.maxScrollExtent;
-    project.readerScroll = max <= 0
-        ? 0
-        : (controller.offset / max).clamp(0.0, 1.0);
+    project.readerScroll = max <= 0 ? 0 : (controller.offset / max).clamp(0.0, 1.0);
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 800), save);
     return true;
   }
 
-  /// Scrolled percentage of the list, 0 while unattached or unscrollable.
   int get percent =>
-      controller.hasClients && controller.position.maxScrollExtent > 0
-      ? (controller.offset / controller.position.maxScrollExtent * 100).round()
-      : 0;
+      controller.hasClients && controller.position.maxScrollExtent > 0 ? (controller.offset / controller.position.maxScrollExtent * 100).round() : 0;
 
-  /// The chapter whose heading is nearest above the top of the view.
   int visibleChapter() {
     var visible = 0;
     for (var i = 0; i < chapterKeys.length; i++) {
@@ -72,11 +61,7 @@ class StoryScrollTracker {
     if (index < 0 || index >= chapterKeys.length) return;
     final ctx = chapterKeys[index].currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 350),
-      alignment: 0.02,
-    );
+    Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), alignment: 0.02);
   }
 
   void dispose() {

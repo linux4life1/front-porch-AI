@@ -26,9 +26,6 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_lore_
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The Lorebook tab's actions over one list of entries: add, edit, remove,
-/// Import file, Export file and From character. One implementation for the
-/// character editor and the group editor, so the two tabs cannot drift.
 class EditorLorebookActions {
   EditorLorebookActions({
     required this.context,
@@ -42,22 +39,16 @@ class EditorLorebookActions {
   final BuildContext Function() context;
   final bool Function() mounted;
 
-  /// The list the editor holds; the actions edit it in place.
   final List<LorebookEntry> Function() entries;
 
-  /// Repaints the editor after the list changed.
   final VoidCallback changed;
 
-  /// The name an export file is named for (the character or the group).
   final String Function() bookName;
 
-  /// "From character" leaves this character out of its list.
   final String? excludeCharacterName;
 
   void snack(String message) {
-    ScaffoldMessenger.of(
-      context(),
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context()).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> add() async {
@@ -74,11 +65,7 @@ class EditorLorebookActions {
   }
 
   Future<void> edit(int index) async {
-    final result = await showLorebookEntryDialog(
-      context: context(),
-      existing: entries()[index],
-      showEnabled: true,
-    );
+    final result = await showLorebookEntryDialog(context: context(), existing: entries()[index], showEnabled: true);
     if (result != null) {
       entries()[index] = result;
       changed();
@@ -87,11 +74,7 @@ class EditorLorebookActions {
 
   Future<void> importFromCharacter() async {
     final repo = Provider.of<CharacterRepository>(context(), listen: false);
-    final found = await showImportCharacterLoreDialog(
-      context: context(),
-      characters: repo.characters,
-      excludeCharacterName: excludeCharacterName,
-    );
+    final found = await showImportCharacterLoreDialog(context: context(), characters: repo.characters, excludeCharacterName: excludeCharacterName);
     if (found == null || found.isEmpty) return;
     entries().addAll(found);
     changed();
@@ -99,18 +82,11 @@ class EditorLorebookActions {
   }
 
   Future<void> importFile() async {
-    final result = await GuardedPicker.pickFiles(
-      context(),
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context(), category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
     if (result == null || result.files.isEmpty) return;
 
     try {
-      final lorebook = parseLorebookImport(
-        await result.files.single.readAsBytes(),
-      );
+      final lorebook = parseLorebookImport(await result.files.single.readAsBytes());
 
       if (lorebook.entries.isEmpty) {
         if (mounted()) snack('No entries found in file.');
@@ -128,7 +104,6 @@ class EditorLorebookActions {
     }
   }
 
-  /// World-info JSON, the same shape Import file already accepts.
   Future<void> exportFile() async {
     if (entries().isEmpty) {
       if (!mounted()) return;
@@ -136,10 +111,7 @@ class EditorLorebookActions {
       return;
     }
 
-    final selected = await showLorebookExportPicker(
-      context: context(),
-      entries: entries(),
-    );
+    final selected = await showLorebookExportPicker(context: context(), entries: entries());
     if (selected == null || selected.isEmpty || !mounted()) return;
 
     final name = bookName().trim();

@@ -18,10 +18,7 @@
 
 import 'package:front_porch_ai/models/hf_quant.dart';
 
-/// All supported GGUF quantization types.
-/// Used for parsing filenames and displaying quant info to users.
 enum QuantType {
-  // Standard quantizations
   q2K('Q2_K', 0.39),
   q3K('Q3_K', 0.51),
   q4_0('Q4_0', 0.53),
@@ -31,7 +28,6 @@ enum QuantType {
   q6K('Q6_K', 0.80),
   q8_0('Q8_0', 0.99),
 
-  // IQ (improved quantization) types
   iq2XXS('IQ2_XXS', 0.31),
   iq2XS('IQ2_XS', 0.36),
   iq3XXS('IQ3_XXS', 0.41),
@@ -48,17 +44,14 @@ enum QuantType {
   iq5M('IQ5_M', 0.66),
   iq6M('IQ6_M', 0.75),
 
-  // Integer quantizations
   i2S('I2_S', 0.28),
   i3S('I3_S', 0.41),
   i4('I4', 0.50),
   i8('I8', 1.00),
 
-  // Float types
   fp16('FP16', 2.0),
   fp32('FP32', 4.0),
 
-  // Unknown/unrecognized
   unknown('Unknown', 0.0);
 
   final String label;
@@ -66,17 +59,10 @@ enum QuantType {
 
   const QuantType(this.label, this.bytesPerParam);
 
-  /// Parses a QuantType from a GGUF filename.
-  /// Handles common patterns like Q4_K_M, Q5_K_S, IQ2_XXS, etc.
   static QuantType fromFilename(String filename) {
-    // The basename only: a repo subfolder ("Q8_0/…") must not decide it.
     final upper = filename.split(RegExp(r'[/\\]')).last.toUpperCase();
-    // Integer quants are short tokens that also occur inside names
-    // ("PHI4"), so they only count standing on their own.
-    bool token(String t) =>
-        RegExp('(^|[^A-Z0-9])$t([^A-Z0-9]|\$)').hasMatch(upper);
+    bool token(String t) => RegExp('(^|[^A-Z0-9])$t([^A-Z0-9]|\$)').hasMatch(upper);
 
-    // Check for specific variants first (more specific patterns)
     if (upper.contains('Q4_K_M') || upper.contains('Q4KM')) return q4K;
     if (upper.contains('Q4_K_S') || upper.contains('Q4KS')) return q4K;
     if (upper.contains('Q4_K')) return q4K;
@@ -90,7 +76,6 @@ enum QuantType {
     if (upper.contains('Q2_K')) return q2K;
     if (upper.contains('Q6_K')) return q6K;
 
-    // IQ types
     if (upper.contains('IQ2_XXS')) return iq2XXS;
     if (upper.contains('IQ2_XS')) return iq2XS;
     if (upper.contains('IQ3_XXS')) return iq3XXS;
@@ -107,13 +92,11 @@ enum QuantType {
     if (upper.contains('IQ5_M')) return iq5M;
     if (upper.contains('IQ6_M')) return iq6M;
 
-    // Integer types
     if (token('I2_S')) return i2S;
     if (token('I3_S')) return i3S;
     if (token('I4')) return i4;
     if (token('I8')) return i8;
 
-    // Standard types (check these after variants)
     if (upper.contains('Q8_0')) return q8_0;
     if (upper.contains('Q6')) return q6K;
     if (upper.contains('Q5_0')) return q5_0;
@@ -123,15 +106,12 @@ enum QuantType {
     if (upper.contains('Q3')) return q3K;
     if (upper.contains('Q2')) return q2K;
 
-    // Float types
     if (upper.contains('FP16') || upper.contains('F16')) return fp16;
     if (upper.contains('FP32') || upper.contains('F32')) return fp32;
 
     return unknown;
   }
 
-  /// Returns a display-friendly color category for the quantization.
-  /// Higher quality = warmer color, lower quality = cooler color.
   String get colorCategory {
     if (bytesPerParam >= 1.5) return 'red'; // FP16/FP32
     if (bytesPerParam >= 0.9) return 'orange'; // Q8
@@ -142,18 +122,13 @@ enum QuantType {
   }
 }
 
-/// VRAM fit status for a model on the user's hardware.
 enum VramFitStatus {
-  /// Model fits with more than 2GB headroom remaining.
   fits,
 
-  /// Model fits but leaves less than 2GB headroom.
   tight,
 
-  /// Model exceeds available VRAM.
   exceeds;
 
-  /// Get the color for this status indicator.
   String get color {
     switch (this) {
       case fits:
@@ -165,7 +140,6 @@ enum VramFitStatus {
     }
   }
 
-  /// Get a human-readable description.
   String description(int neededMb, int availableMb) {
     switch (this) {
       case fits:
@@ -181,53 +155,33 @@ enum VramFitStatus {
   }
 }
 
-/// Represents a single GGUF file within a HuggingFace model repository.
 class HFModelFile {
-  /// The filename as stored on HuggingFace (e.g., "model-Q4_K_M.gguf").
   final String filename;
 
-  /// The full download URL for this file.
   final String downloadUrl;
 
-  /// File size in bytes.
   final int sizeBytes;
 
-  /// The parent repository ID (e.g., "bartowski/Meta-Llama-3-8B-Instruct-GGUF").
   final String repoId;
 
-  /// Parsed quantization type from the filename.
   final QuantType quantType;
 
-  /// Estimated parameter count in billions (e.g., 8.0 for 8B model).
-  /// Parsed from filename or estimated from file size.
   final double? paramCountB;
 
-  /// Architecture name if detectable from filename (e.g., "llama", "mistral").
   final String? architecture;
 
-  /// SHA-256 HuggingFace publishes for the file (its LFS oid), if known.
   final String? sha256;
 
-  /// The file's name without any repo subfolder.
   String get basename => filename.split('/').last;
 
-  /// A vision projector (`mmproj`), not a model.
   bool get isProjector => basename.toLowerCase().contains('mmproj');
 
-  /// The name it is saved under in the models folder. Repo subfolders are
-  /// flattened (split parts must sit side by side for KoboldCpp), and a
-  /// projector carries its repo's name: every vision repo has an
-  /// `mmproj-F16.gguf`, and two of them must not overwrite each other.
-  String get localFilename =>
-      isProjector ? '${repoId.split('/').last}.$basename' : basename;
+  String get localFilename => isProjector ? '${repoId.split('/').last}.$basename' : basename;
 
-  /// File size in megabytes (rounded to 1 decimal).
   double get sizeMb => (sizeBytes / (1024 * 1024));
 
-  /// File size in gigabytes (rounded to 2 decimals).
   double get sizeGb => sizeMb / 1024;
 
-  /// Human-readable file size string.
   String get sizeDisplay {
     if (sizeGb >= 1.0) {
       return '${sizeGb.toStringAsFixed(2)} GB';
@@ -245,34 +199,22 @@ class HFModelFile {
     this.sha256,
   }) : quantType = QuantType.fromFilename(filename);
 
-  /// Creates an HFModelFile from a HuggingFace API response map.
-  /// Expected format from /api/models/{repoId}/tree/main endpoint.
-  /// [baseUrl] is the endpoint root — ModelManager passes its hfBaseUrl seam
-  /// so tests can serve downloads from a local fake.
-  factory HFModelFile.fromApiMap(
-    Map<String, dynamic> map,
-    String repoId, {
-    String baseUrl = 'https://huggingface.co',
-  }) {
+  factory HFModelFile.fromApiMap(Map<String, dynamic> map, String repoId, {String baseUrl = 'https://huggingface.co'}) {
     final path = map['path'] as String? ?? '';
     final size = (map['size'] as num?)?.toInt() ?? 0;
 
-    // Build direct download URL
     final downloadUrl = '$baseUrl/$repoId/resolve/main/$path';
 
-    // Try to extract param count from filename
     double? params;
     try {
       params = _extractParamCount(path);
     } catch (_) {
-      // Estimation from file size if Q4 detected (~0.5 bytes per param)
       final quant = QuantType.fromFilename(path);
       if (quant.bytesPerParam > 0) {
         params = (size / (quant.bytesPerParam * 1e9));
       }
     }
 
-    // Try to detect architecture from filename
     final arch = _detectArchitecture(path);
 
     final lfs = map['lfs'];
@@ -289,11 +231,7 @@ class HFModelFile {
     );
   }
 
-  /// Extracts parameter count from common filename patterns.
-  /// Handles: 7B, 8B, 13B, 70B, 0.5B, 128B, etc.
   static double? _extractParamCount(String filename) {
-    // Pattern: number followed by B (case insensitive)
-    // Matches: 7B, 8B, 13B, 70B, 0.5B, 1.5B, 128B
     final pattern = RegExp(r'(\d+\.?\d*)\s*B', caseSensitive: false);
     final match = pattern.firstMatch(filename);
     if (match != null) {
@@ -302,7 +240,6 @@ class HFModelFile {
     return null;
   }
 
-  /// Detects model architecture from filename keywords.
   static String? _detectArchitecture(String filename) {
     final lower = filename.toLowerCase();
     if (lower.contains('llama')) return 'llama';
@@ -322,41 +259,27 @@ class HFModelFile {
   String toString() => 'HFModelFile($filename, $sizeDisplay, $quantType)';
 }
 
-/// Represents a HuggingFace model repository containing GGUF files.
 class HFModel {
-  /// Full repository ID (e.g., "bartowski/Meta-Llama-3-8B-Instruct-GGUF").
   final String id;
 
-  /// Repository author/organization name.
   final String author;
 
-  /// Model name without author prefix.
   String get name => id.split('/').last;
 
-  /// Number of likes/stars on HuggingFace.
   final int likes;
 
-  /// Number of downloads on HuggingFace.
   final int downloads;
 
-  /// Model tags from HuggingFace.
   final List<String> tags;
 
-  /// Model description snippet.
   final String? description;
 
-  /// Whether this model has a pipeline tag (indicates it's ready to use).
   final bool hasPipelineTag;
 
-  /// HuggingFace task (`pipeline_tag`), e.g. `text-generation`. Usually null
-  /// on community quant repos.
   final String? pipelineTag;
 
-  /// List of available GGUF files for this model.
-  /// Populated after calling [fetchFiles].
   final List<HFModelFile> files;
 
-  /// Why [files] is empty, when the file listing failed.
   final HfFilesProblem? filesProblem;
 
   HFModel({
@@ -372,7 +295,6 @@ class HFModel {
     this.filesProblem,
   });
 
-  /// Creates an HFModel from a HuggingFace API search response.
   factory HFModel.fromSearchResult(Map<String, dynamic> map) {
     final modelId = map['id'] as String? ?? '';
     final author = map['author'] as String? ?? modelId.split('/').first;
@@ -390,22 +312,10 @@ class HFModel {
     );
   }
 
-  static const Set<String> _roleplayTags = {
-    'roleplay',
-    'role-play',
-    'rp',
-    'erp',
-    'nsfw',
-    'not-for-all-audiences',
-    'creative-writing',
-  };
+  static const Set<String> _roleplayTags = {'roleplay', 'role-play', 'rp', 'erp', 'nsfw', 'not-for-all-audiences', 'creative-writing'};
 
-  /// Tagged by its author as a roleplay / creative tune. Drives the search
-  /// ranking boost and the "Roleplay" badge on desktop and web.
-  bool get isRoleplay =>
-      tags.any((t) => _roleplayTags.contains(t.toLowerCase()));
+  bool get isRoleplay => tags.any((t) => _roleplayTags.contains(t.toLowerCase()));
 
-  /// Returns a formatted display string for download count.
   String get downloadsDisplay {
     if (downloads >= 1000000) {
       return '${(downloads / 1000000).toStringAsFixed(1)}M';
@@ -415,7 +325,6 @@ class HFModel {
     return downloads.toString();
   }
 
-  /// Returns a formatted display string for likes.
   String get likesDisplay {
     if (likes >= 1000) {
       return '${(likes / 1000).toStringAsFixed(1)}K';
@@ -423,7 +332,6 @@ class HFModel {
     return likes.toString();
   }
 
-  /// Adds files to this model's file list.
   HFModel withFiles(List<HFModelFile> newFiles, {HfFilesProblem? problem}) {
     return HFModel(
       id: id,

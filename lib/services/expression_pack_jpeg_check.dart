@@ -5,21 +5,15 @@ import 'dart:typed_data';
 
 import 'expression_pack_base_check.dart';
 
-/// A refusal raised while checking a picture before it is converted.
 class PackPictureRefused implements Exception {
   const PackPictureRefused(this.refusal);
 
   final PackBaseRefusal refusal;
 }
 
-const _notPicture = PackBaseRefusal(
-  'That file could not be read as a picture. Please use a PNG picture.',
-);
-const _jpegKind = PackBaseRefusal(
-  'That kind of JPEG is not supported. Please use a PNG picture.',
-);
+const _notPicture = PackBaseRefusal('That file could not be read as a picture. Please use a PNG picture.');
+const _jpegKind = PackBaseRefusal('That kind of JPEG is not supported. Please use a PNG picture.');
 
-/// A JPEG that passed [checkJpeg]: [bytes] is what the decoder is given.
 class CheckedJpeg {
   const CheckedJpeg(this.bytes, this.width, this.height);
 
@@ -30,22 +24,6 @@ class CheckedJpeg {
 
 int _u16(Uint8List b, int at) => (b[at] << 8) | b[at + 1];
 
-/// Reads [raw] as a JPEG the way the decoder walks it, but strictly, and
-/// returns a copy holding only what a decode needs.
-///
-/// The decoder allocates for the frame header the moment it reads one, before
-/// any pixel is decoded, and it walks in a tolerant way: it skips stray bytes
-/// between segments, and after an unknown segment it can step back and read a
-/// frame header out of that segment's own last bytes. So this walk takes no
-/// such liberty: every segment sits right after the last, only the common
-/// markers are known, exactly one frame header comes before the first scan,
-/// and nothing but the tables and further scans of a progressive file follow
-/// it. What is left is a file both readings agree on, so the size found here
-/// is the size the decoder allocates. EXIF, ICC, comments and other
-/// application segments are dropped (the Adobe one, which says how the colours
-/// are stored, is kept): the decoder does not use them for the pixels.
-///
-/// Throws [PackPictureRefused] for a file that is not taken.
 CheckedJpeg checkJpeg(Uint8List b) {
   try {
     return _check(b);
@@ -80,9 +58,7 @@ CheckedJpeg _check(Uint8List b) {
     final isTable = marker == 0xDB || marker == 0xC4 || marker == 0xDD;
     final isFrame = marker >= 0xC0 && marker <= 0xC2;
     if (!isApp && !isTable && !isFrame && marker != 0xDA) {
-      throw PackPictureRefused(
-        (marker >= 0xC3 && marker <= 0xCF) ? _jpegKind : _notPicture,
-      );
+      throw PackPictureRefused((marker >= 0xC3 && marker <= 0xCF) ? _jpegKind : _notPicture);
     }
     final length = _u16(b, at + 2);
     final end = at + 2 + length;
@@ -109,14 +85,9 @@ CheckedJpeg _check(Uint8List b) {
   }
 }
 
-/// The size in a frame header at [at], after checking what the decoder would
-/// allocate for: 8-bit samples, one or three components, sampling factors of
-/// at most 4, and a size that is worth converting.
 (int, int) _frameSize(Uint8List b, int at, int length) {
   final components = b[at + 9];
-  if (b[at + 4] != 8 ||
-      (components != 1 && components != 3) ||
-      length != 8 + 3 * components) {
+  if (b[at + 4] != 8 || (components != 1 && components != 3) || length != 8 + 3 * components) {
     throw const PackPictureRefused(_jpegKind);
   }
   for (var i = 0; i < components; i++) {
@@ -134,8 +105,6 @@ CheckedJpeg _check(Uint8List b) {
   return (width, height);
 }
 
-/// Where the marker after a scan begins: the entropy-coded data holds no
-/// marker but stuffed zeros and the eight restart markers.
 int _endOfScan(Uint8List b, int from) {
   for (var i = from; i + 1 < b.length; i++) {
     if (b[i] != 0xFF) continue;

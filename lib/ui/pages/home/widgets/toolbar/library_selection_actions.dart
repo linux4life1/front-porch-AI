@@ -18,8 +18,6 @@
 
 import 'package:flutter/foundation.dart';
 
-/// What the selection header's Select all / Select none do (#347). A null
-/// callback greys its button out: nothing left to add, or nothing picked.
 class LibrarySelectionActions {
   const LibrarySelectionActions({this.selectAll, this.selectNone});
 

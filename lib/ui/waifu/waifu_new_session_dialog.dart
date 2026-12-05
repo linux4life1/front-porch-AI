@@ -24,7 +24,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 enum WaifuNewSessionChoice { sameCharacter, pickNew }
 
-/// After New session on a known folder: keep last coworker or pick another.
 class WaifuNewSessionDialog extends StatelessWidget {
   const WaifuNewSessionDialog({super.key, required this.project});
 
@@ -46,10 +45,7 @@ class WaifuNewSessionDialog extends StatelessWidget {
       ),
       title: Text(
         'New session in $folder?',
-        style: TextStyle(
-          color: AppColors.textPrimary(context),
-          fontWeight: FontWeight.w900,
-        ),
+        style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -61,17 +57,11 @@ class WaifuNewSessionDialog extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(colors: [amber, honey, terra]),
-              boxShadow: [
-                BoxShadow(color: amber.withValues(alpha: 0.5), blurRadius: 16),
-              ],
+              boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.5), blurRadius: 16)],
             ),
             child: Text(
               initial.toUpperCase(),
-              style: TextStyle(
-                color: AppColors.onAccentOf(context),
-                fontWeight: FontWeight.w900,
-                fontSize: 28,
-              ),
+              style: TextStyle(color: AppColors.onAccentOf(context), fontWeight: FontWeight.w900, fontSize: 28),
             ),
           ),
           const SizedBox(height: 14),
@@ -85,8 +75,7 @@ class WaifuNewSessionDialog extends StatelessWidget {
       actions: [
         TextButton(
           key: const Key('waifu-new-session-pick'),
-          onPressed: () =>
-              Navigator.pop(context, WaifuNewSessionChoice.pickNew),
+          onPressed: () => Navigator.pop(context, WaifuNewSessionChoice.pickNew),
           child: Text(
             'Pick a new character',
             style: TextStyle(color: honey, fontWeight: FontWeight.w700),
@@ -94,12 +83,8 @@ class WaifuNewSessionDialog extends StatelessWidget {
         ),
         FilledButton(
           key: const Key('waifu-new-session-same'),
-          style: FilledButton.styleFrom(
-            backgroundColor: amber,
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
-          onPressed: () =>
-              Navigator.pop(context, WaifuNewSessionChoice.sameCharacter),
+          style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
+          onPressed: () => Navigator.pop(context, WaifuNewSessionChoice.sameCharacter),
           child: Text('Use $name again'),
         ),
       ],

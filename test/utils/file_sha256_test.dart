@@ -44,9 +44,6 @@ void main() {
   });
 
   test('a missing file fails instead of hanging', () async {
-    await expectLater(
-      fileSha256(p.join(dir.path, 'gone.gguf')),
-      throwsA(isA<FileSystemException>()),
-    );
+    await expectLater(fileSha256(p.join(dir.path, 'gone.gguf')), throwsA(isA<FileSystemException>()));
   }, timeout: const Timeout(Duration(seconds: 20)));
 }

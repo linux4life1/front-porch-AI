@@ -19,38 +19,16 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Last-resort screen shown when startup dies before the real app can run.
-/// Deliberately self-contained — it runs before the theme exists, so it pins
-/// `AppColors` consts directly rather than depend on any provider or ThemeData.
-///
-/// Two variants, because two very different failures land here and the advice
-/// for one is useless for the other:
-/// - default: the database genuinely couldn't be opened (disk full, no write
-///   permission, or another copy of the app holding the file);
-/// - [settingsFileCorrupt]: the settings file (`shared_preferences.json`)
-///   failed to parse. Startup's first prefs read happens inside the
-///   database-open guard, so this used to be misreported as a database
-///   failure — users were told to free disk space when the actual fix was
-///   removing one damaged file. [PrefsRecovery] heals this automatically;
-///   this screen is the fallback for when even that fails.
 class DbInitErrorApp extends StatelessWidget {
-  const DbInitErrorApp({
-    super.key,
-    required this.details,
-    this.settingsFileCorrupt = false,
-  });
+  const DbInitErrorApp({super.key, required this.details, this.settingsFileCorrupt = false});
 
-  /// The caught exception's `toString()`, shown small under the advice.
   final String details;
 
-  /// True when the failure was a settings-file parse error, not the database.
   final bool settingsFileCorrupt;
 
   @override
   Widget build(BuildContext context) {
-    final title = settingsFileCorrupt
-        ? "Front Porch AI couldn't read its settings"
-        : "Front Porch AI couldn't open its database";
+    final title = settingsFileCorrupt ? "Front Porch AI couldn't read its settings" : "Front Porch AI couldn't open its database";
     final advice = settingsFileCorrupt
         ? 'The settings file (shared_preferences.json in the app\'s data '
               'folder) is damaged — this usually happens after a crash or '
@@ -72,9 +50,7 @@ class DbInitErrorApp extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  settingsFileCorrupt
-                      ? Icons.settings_backup_restore_rounded
-                      : Icons.storage_rounded,
+                  settingsFileCorrupt ? Icons.settings_backup_restore_rounded : Icons.storage_rounded,
                   // theme-keep: shown before settings load, so no theme.
                   color: Colors.orangeAccent,
                   size: 48,

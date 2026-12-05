@@ -9,7 +9,6 @@ import { useSyncExternalStore } from 'react';
 
 export type Breakpoint = 'phone' | 'tablet' | 'desktop';
 
-// iPad portrait = 768, iPad landscape / small laptops = 1024.
 const TABLET_MIN = 768;
 const DESKTOP_MIN = 1024;
 

@@ -20,7 +20,6 @@ export function MessageSideSettings() {
         if (!cancelled) setOn(r.realism?.userMessagesOnRight === true);
       })
       .catch(() => {
-        // Host not ready: the switch shows the left default.
       });
     return () => {
       cancelled = true;

@@ -26,117 +26,54 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 part 'database_cleanup_apply.dart';
 
-/// Report from [DatabaseCleanup.checkOrphans] — all counts are zero if the
-/// database is clean.
 class OrphanReport {
   final Map<String, int> orphanCounts;
   final Map<String, int> brokenRefCounts;
 
-  const OrphanReport({
-    this.orphanCounts = const {},
-    this.brokenRefCounts = const {},
-  });
+  const OrphanReport({this.orphanCounts = const {}, this.brokenRefCounts = const {}});
 
   int get totalOrphans => orphanCounts.values.fold(0, (a, b) => a + b);
   int get totalBrokenRefs => brokenRefCounts.values.fold(0, (a, b) => a + b);
 }
 
-/// Result from [DatabaseCleanup.cleanOrphans].
 class CleanupResult {
   final Map<String, int> removedCounts;
   final Map<String, int> fixedRefCounts;
 
-  const CleanupResult({
-    this.removedCounts = const {},
-    this.fixedRefCounts = const {},
-  });
+  const CleanupResult({this.removedCounts = const {}, this.fixedRefCounts = const {}});
 }
 
-/// Scans for and removes orphaned database records that accumulate when
-/// characters are deleted (avatar_images, objectives, data_bank_entries,
-/// message_embeddings, dangling sessions/messages, and stale JSON
-/// cross-references in memory_sources / groups).
-///
-/// Safe to run at any time — read-only scan via [checkOrphans], mutating
-/// cleanup via [cleanOrphans].
 class DatabaseCleanup {
   DatabaseCleanup._();
 
-  /// Scan the database without making any changes.
   static Future<OrphanReport> checkOrphans(AppDatabase db) async {
     final orphanCounts = <String, int>{};
     final brokenRefCounts = <String, int>{};
     final liveIds = await _liveCharacterIdentities(db);
 
-    orphanCounts['avatar_images'] = await _countOrphanRows(
-      db,
-      'avatar_images',
-      'character_id',
-      liveIds,
-    );
-    orphanCounts['objectives'] = await _countOrphanRows(
-      db,
-      'objectives',
-      'character_id',
-      liveIds,
-    );
-    orphanCounts['data_bank_entries'] = await _countOrphanRows(
-      db,
-      'data_bank_entries',
-      'character_id',
-      liveIds,
-    );
-    orphanCounts['message_embeddings'] = await _countOrphanMessageEmbeddings(
-      db,
-      liveIds,
-    );
+    orphanCounts['avatar_images'] = await _countOrphanRows(db, 'avatar_images', 'character_id', liveIds);
+    orphanCounts['objectives'] = await _countOrphanRows(db, 'objectives', 'character_id', liveIds);
+    orphanCounts['data_bank_entries'] = await _countOrphanRows(db, 'data_bank_entries', 'character_id', liveIds);
+    orphanCounts['message_embeddings'] = await _countOrphanMessageEmbeddings(db, liveIds);
     orphanCounts['sessions'] = await _countOrphanSessions(db);
     orphanCounts['group_orphan_sessions'] = await _countOrphanGroupSessions(db);
     orphanCounts['messages'] = await _countOrphanMessages(db);
     orphanCounts['journal_memories'] = await _countOrphanJournalMemories(db);
-    // audit P2.20 — growth + Living Worlds + dead-chat objectives
-    orphanCounts['growth_rings'] = await _countOrphanBySession(
-      db,
-      'growth_rings',
-    );
-    orphanCounts['growth_state'] = await _countOrphanBySession(
-      db,
-      'growth_state',
-    );
+    orphanCounts['growth_rings'] = await _countOrphanBySession(db, 'growth_rings');
+    orphanCounts['growth_state'] = await _countOrphanBySession(db, 'growth_state');
     orphanCounts['chat_worlds'] = await _countOrphanChatWorlds(db);
     orphanCounts['chat_biome_spans'] = await _countOrphanChatBiomeSpans(db);
-    orphanCounts['dead_chat_objectives'] = await _countOrphanObjectivesByChat(
-      db,
-    );
+    orphanCounts['dead_chat_objectives'] = await _countOrphanObjectivesByChat(db);
 
     brokenRefCounts['memory_sources'] = await _countBrokenMemorySources(db);
     brokenRefCounts['group_character_ids'] = await _countBrokenGroupCharIds(db);
-    // Living Worlds: world_ids hold UUIDs (names still accepted as resolvable).
     brokenRefCounts['group_world_refs'] = await _countBrokenGroupWorldIds(db);
 
-    return OrphanReport(
-      orphanCounts: orphanCounts,
-      brokenRefCounts: brokenRefCounts,
-    );
+    return OrphanReport(orphanCounts: orphanCounts, brokenRefCounts: brokenRefCounts);
   }
 
-  /// Remove all orphaned records and fix broken cross-references.
-  static Future<CleanupResult> cleanOrphans(AppDatabase db) =>
-      _cleanOrphansImpl(db);
+  static Future<CleanupResult> cleanOrphans(AppDatabase db) => _cleanOrphansImpl(db);
 
-  // ── Counting helpers ────────────────────────────────────────────────
-
-  /// Every identity a live character can legitimately be referenced by.
-  ///
-  /// `objectives`, `message_embeddings` and `data_bank_entries` key their
-  /// `character_id` by the character's **stableGroupId** — the portable
-  /// image-filename id from [StableGroupId] — not by the `characters.id`
-  /// UUID. These queries used to join those columns straight against
-  /// `characters.id`, so a UUID was compared to a filename, nothing ever
-  /// matched, and every single row looked orphaned. Measured on a real
-  /// library: 107 of 107 objectives and 68 of 68 RAG embeddings would have
-  /// been deleted by the Database Cleanup dialog. Group members carry their
-  /// own `group_members.id` UUID, so those are valid identities too.
   static Future<Set<String>> _liveCharacterIdentities(AppDatabase db) async {
     final ids = <String>{};
     final characters = await db
@@ -148,24 +85,14 @@ class DatabaseCleanup {
     for (final row in characters) {
       final id = row.data['id'] as String?;
       if (id != null && id.isNotEmpty) ids.add(id);
-      ids.add(
-        stableGroupIdFrom(
-          row.data['image_path'] as String?,
-          (row.data['name'] as String?) ?? '',
-        ),
-      );
+      ids.add(stableGroupIdFrom(row.data['image_path'] as String?, (row.data['name'] as String?) ?? ''));
     }
     final members = await db.customSelect('SELECT id FROM group_members').get();
     for (final row in members) {
       final id = row.data['id'] as String?;
       if (id != null && id.isNotEmpty) ids.add(id);
     }
-    // Group RAG / Data Bank rows are keyed `group_<groups.id>` (see
-    // ChatService._getCharacterId). Missing this is the 68/68 wipe class
-    // for every group corpus — one click in Settings.
-    final groups = await db
-        .customSelect('SELECT id FROM groups WHERE deleted_at IS NULL')
-        .get();
+    final groups = await db.customSelect('SELECT id FROM groups WHERE deleted_at IS NULL').get();
     for (final row in groups) {
       final id = row.data['id'] as String?;
       if (id != null && id.isNotEmpty) ids.add('group_$id');
@@ -174,24 +101,12 @@ class DatabaseCleanup {
     return ids;
   }
 
-  /// `AND <column> NOT IN (?, ?, …)`, or an empty string when there are no
-  /// live characters at all (in which case every referencing row really is
-  /// orphaned and the bare NULL check is correct).
   static String _notInClause(String column, Set<String> liveIds) =>
-      liveIds.isEmpty
-      ? ''
-      : ' AND $column NOT IN (${List.filled(liveIds.length, '?').join(',')})';
+      liveIds.isEmpty ? '' : ' AND $column NOT IN (${List.filled(liveIds.length, '?').join(',')})';
 
-  static List<Variable<Object>> _idVars(Set<String> liveIds) => [
-    for (final id in liveIds) Variable<String>(id),
-  ];
+  static List<Variable<Object>> _idVars(Set<String> liveIds) => [for (final id in liveIds) Variable<String>(id)];
 
-  static Future<int> _countOrphanRows(
-    AppDatabase db,
-    String table,
-    String column,
-    Set<String> liveIds,
-  ) async {
+  static Future<int> _countOrphanRows(AppDatabase db, String table, String column, Set<String> liveIds) async {
     final result = await db
         .customSelect(
           'SELECT COUNT(*) AS c FROM $table '
@@ -202,10 +117,7 @@ class DatabaseCleanup {
     return (result.first.data['c'] as int?) ?? 0;
   }
 
-  static Future<int> _countOrphanMessageEmbeddings(
-    AppDatabase db,
-    Set<String> liveIds,
-  ) async {
+  static Future<int> _countOrphanMessageEmbeddings(AppDatabase db, Set<String> liveIds) async {
     final result = await db
         .customSelect(
           'SELECT COUNT(*) AS c FROM message_embeddings '
@@ -255,7 +167,6 @@ class DatabaseCleanup {
     return (result.first.data['c'] as int?) ?? 0;
   }
 
-  /// Rows keyed by session_id whose session is gone (growth rings/state).
   static Future<int> _countOrphanBySession(AppDatabase db, String table) async {
     final result = await db.customSelect('''
       SELECT COUNT(*) AS c FROM $table t
@@ -281,8 +192,6 @@ class DatabaseCleanup {
     return (result.first.data['c'] as int?) ?? 0;
   }
 
-  /// Objectives that name a chat_id whose session no longer exists
-  /// (character-level orphans are covered by [_countOrphanRows]).
   static Future<int> _countOrphanObjectivesByChat(AppDatabase db) async {
     final result = await db.customSelect('''
       SELECT COUNT(*) AS c FROM objectives o
@@ -291,8 +200,6 @@ class DatabaseCleanup {
     ''').get();
     return (result.first.data['c'] as int?) ?? 0;
   }
-
-  // ── Broken ref counting ─────────────────────────────────────────────
 
   static Future<int> _countBrokenMemorySources(AppDatabase db) async {
     final validIds = await _getValidCharacterIds(db);
@@ -324,12 +231,7 @@ class DatabaseCleanup {
     return _countBrokenWorldRefs(db, valid);
   }
 
-  static Future<int> _countBrokenJsonRefs(
-    AppDatabase db,
-    String table,
-    String column,
-    Set<String> validIds,
-  ) async {
+  static Future<int> _countBrokenJsonRefs(AppDatabase db, String table, String column, Set<String> validIds) async {
     final rows = await db.customSelect('''
       SELECT id, $column FROM $table
       WHERE deleted_at IS NULL AND $column IS NOT NULL AND $column != '[]'
@@ -343,20 +245,13 @@ class DatabaseCleanup {
         final ids = List<String>.from(jsonDecode(raw));
         if (ids.any((id) => !validIds.contains(id))) broken++;
       } catch (e) {
-        debugPrint(
-          '[DB Cleanup] Failed to parse $column in $table row $rowId: $e',
-        );
+        debugPrint('[DB Cleanup] Failed to parse $column in $table row $rowId: $e');
       }
     }
     return broken;
   }
 
-  /// Count group world_ids entries that resolve to neither a live world id
-  /// nor a live world name (post–Living Worlds UUID column + legacy names).
-  static Future<int> _countBrokenWorldRefs(
-    AppDatabase db,
-    ({Set<String> ids, Map<String, String> nameToId}) valid,
-  ) async {
+  static Future<int> _countBrokenWorldRefs(AppDatabase db, ({Set<String> ids, Map<String, String> nameToId}) valid) async {
     final rows = await db.customSelect('''
       SELECT id, world_ids FROM groups
       WHERE deleted_at IS NULL AND world_ids IS NOT NULL AND world_ids != '[]'
@@ -367,9 +262,7 @@ class DatabaseCleanup {
       if (raw == null || raw.isEmpty) continue;
       try {
         final refs = List<String>.from(jsonDecode(raw));
-        if (refs.any(
-          (r) => !valid.ids.contains(r) && !valid.nameToId.containsKey(r),
-        )) {
+        if (refs.any((r) => !valid.ids.contains(r) && !valid.nameToId.containsKey(r))) {
           broken++;
         }
       } catch (e) {
@@ -382,17 +275,9 @@ class DatabaseCleanup {
     return broken;
   }
 
-  // ── Valid ID sets ───────────────────────────────────────────────────
+  static Future<Set<String>> _getValidCharacterIds(AppDatabase db) => _liveCharacterIdentities(db);
 
-  /// Live identities for JSON cross-refs (`memory_sources`, group
-  /// `character_ids`). Must include stableGroupId / embedding basenames —
-  /// the Memory picker stores those, not `characters.id` UUIDs. Reuses
-  /// [_liveCharacterIdentities] so the two scanners cannot drift.
-  static Future<Set<String>> _getValidCharacterIds(AppDatabase db) =>
-      _liveCharacterIdentities(db);
-
-  static Future<({Set<String> ids, Map<String, String> nameToId})>
-  _getValidWorldRefs(AppDatabase db) async {
+  static Future<({Set<String> ids, Map<String, String> nameToId})> _getValidWorldRefs(AppDatabase db) async {
     final rows = await db.customSelect('''
       SELECT id, name FROM worlds WHERE deleted_at IS NULL
     ''').get();

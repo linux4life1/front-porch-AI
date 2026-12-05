@@ -39,11 +39,9 @@ export const TEMPLATE_FIELDS: readonly TemplateField[] = [
   { key: 'generateLorebook', field: 'generateLorebook', kind: 'flag' },
   ...sameList('loreCategories'),
   { key: 'loreDepth', field: 'loreDepth', kind: 'choice', options: LORE_DEPTHS },
-  // Quick and Automated
   ...sameText('quickConcept', 'quickKeywords', 'quickScenario'),
   text('automatedConcept', 'aConcept'),
   text('automatedKeywords', 'aKeywords'),
-  // Guided
   text('guidedVision', 'vision'),
   text('guidedBuild', 'gBuild'),
   text('guidedHair', 'gHair'),
@@ -63,14 +61,12 @@ export const TEMPLATE_FIELDS: readonly TemplateField[] = [
   text('guidedNsfwKinks', 'gnKinks'),
   text('guidedNsfwClothing', 'gnClothing'),
   text('guidedNsfwPersonality', 'gnPersonality'),
-  // Automated's bubbles, 18+ lists and relationships
   ...sameText(
     'race', 'bodyType', 'hairLength', 'hairStyle', 'skinTone', 'absCore', 'thighs', 'hips', 'shoulders',
     'waist', 'chestSize', 'buttSize', 'experience', 'dominance', 'outfitVibe', 'backstoryOrigin',
     'backstoryTone', 'backstoryEra', 'customRace', 'customKinks', 'backstoryNotes', 'customRelationship',
   ),
   ...sameList('notableFeatures', 'kinks', 'relationships'),
-  // The gathered lore text the phone feeds the run.
   text('worldLore', 'worldLore'),
 ];
 

@@ -22,16 +22,8 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 import 'package:front_porch_ai/ui/widgets/synced_text_field.dart';
 
-const _timeOptions = [
-  'dawn',
-  'morning',
-  'late_morning',
-  'afternoon',
-  'evening',
-  'night',
-];
+const _timeOptions = ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'];
 
-/// Time-of-day dropdown and day-number field.
 class RealismTimeDayCard extends StatelessWidget {
   const RealismTimeDayCard({
     super.key,
@@ -55,13 +47,10 @@ class RealismTimeDayCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
-          // Time of Day dropdown
           Expanded(
             flex: 2,
             child: Column(
@@ -72,37 +61,17 @@ class RealismTimeDayCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color:
-                        context.creatorPalette?.fieldFill ??
-                        AppColors.surfaceContainerOf(context),
+                    color: context.creatorPalette?.fieldFill ?? AppColors.surfaceContainerOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color:
-                          context.creatorPalette?.line ??
-                          AppColors.borderOf(context),
-                    ),
+                    border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
                   child: DropdownButton<String>(
                     value: timeOfDay,
                     isExpanded: true,
-                    dropdownColor:
-                        context.creatorPalette?.fieldFill ??
-                        AppColors.surfaceContainerOf(context),
+                    dropdownColor: context.creatorPalette?.fieldFill ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),
-                    style: TextStyle(
-                      color:
-                          context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
-                    items: _timeOptions
-                        .map(
-                          (t) => DropdownMenuItem(
-                            value: t,
-                            child: Text(_formatTimeLabel(t)),
-                          ),
-                        )
-                        .toList(),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
+                    items: _timeOptions.map((t) => DropdownMenuItem(value: t, child: Text(_formatTimeLabel(t)))).toList(),
                     onChanged: (v) {
                       if (v != null) onTimeOfDayChanged(v);
                     },
@@ -112,7 +81,6 @@ class RealismTimeDayCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          // Day Number
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -121,42 +89,20 @@ class RealismTimeDayCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Container(
                   decoration: BoxDecoration(
-                    color:
-                        context.creatorPalette?.fieldFill ??
-                        AppColors.surfaceContainerOf(context),
+                    color: context.creatorPalette?.fieldFill ?? AppColors.surfaceContainerOf(context),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color:
-                          context.creatorPalette?.line ??
-                          AppColors.borderOf(context),
-                    ),
+                    border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
-                  // SyncedTextField, not a TextField with an inline
-                  // controller: every caller rebuilds this section on
-                  // each keystroke, and a controller built in build()
-                  // loses the caret (and any IME composition) every
-                  // frame.
                   child: SyncedTextField(
                     value: dayCount.toString(),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: TextStyle(
-                      color:
-                          context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                     onChanged: (v) {
                       final n = int.tryParse(v);
                       if (n != null && n >= 1) onDayCountChanged(n);
                     },
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                    ),
+                    decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                   ),
                 ),
               ],
@@ -169,8 +115,5 @@ class RealismTimeDayCard extends StatelessWidget {
 }
 
 String _formatTimeLabel(String value) {
-  return value
-      .split('_')
-      .map((w) => w[0].toUpperCase() + w.substring(1))
-      .join(' ');
+  return value.split('_').map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
 }

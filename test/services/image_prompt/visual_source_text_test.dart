@@ -37,55 +37,42 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 
 void main() {
   group('stripThinkForVisual', () {
-    test('a closed block goes, the prose stays', () {
+    test('a closed block goes, an unclosed tail is cut from the LAST open tag, '
+        'strays of any shape go, whitespace collapses and empty stays empty', () {
       expect(
         stripThinkForVisual(
           'She waits.<think>What should I say?</think> Rain.',
-        ),
-        'She waits. Rain.',
+        ), 'She waits. Rain.',
       );
-    });
 
-    test('an unclosed tail goes, and the cut is from the LAST open tag', () {
       expect(
-        stripThinkForVisual('Porch light.<think>one<think>two, still going'),
-        'Porch light.one',
-        reason:
-            'the visual path cuts at the LAST open tag, so "one" survives and '
-            'only its marker is stripped; the shared stripThinkTags would cut '
-            'at the first one and lose it',
+        stripThinkForVisual('Porch light.<think>one<think>two, still going'), 'Porch light.one', reason:
+            'the visual path cuts at the LAST open tag, so "one" survives and ' 'only its marker is stripped; the shared stripThinkTags would cut ' 'at the first one and lose it',
       );
-    });
 
-    test('a stray closer of any shape goes', () {
+      // A stray closer of any shape goes.
       expect(stripThinkForVisual('</think>Wet steps.'), 'Wet steps.');
       expect(stripThinkForVisual('<think id="2">Wet steps.'), 'Wet steps.');
-    });
 
-    test('runs of whitespace collapse to one space', () {
+      // Runs of whitespace collapse to one space.
       expect(stripThinkForVisual('Rain.\n\n\nPorch.'), 'Rain. Porch.');
-    });
 
-    test('empty in, empty out', () {
+      // Empty in, empty out.
       expect(stripThinkForVisual(''), '');
     });
   });
 
   group('cleanVisualSourceText', () {
-    test('drops the card-import line as well as the reasoning', () {
+    test('drops the card-import line as well as the reasoning, and leaves '
+        'ordinary prose alone', () {
       expect(
         cleanVisualSourceText(
-          'Auto-imported from character card: Flora\n'
-          '<think>Describe the porch.</think>A porch at dusk.',
-        ),
-        'A porch at dusk.',
+          'Auto-imported from character card: Flora\n' '<think>Describe the porch.</think>A porch at dusk.',
+        ), 'A porch at dusk.',
       );
-    });
 
-    test('leaves ordinary prose alone', () {
       expect(
-        cleanVisualSourceText('A porch at dusk, one lamp lit.'),
-        'A porch at dusk, one lamp lit.',
+        cleanVisualSourceText('A porch at dusk, one lamp lit.'), 'A porch at dusk, one lamp lit.',
       );
     });
   });
@@ -101,14 +88,10 @@ void main() {
     callers.forEach((path, fn) {
       final source = File(path).readAsStringSync();
       expect(
-        source.contains(fn),
-        isTrue,
-        reason: '$path must clean visual source text through $fn',
+        source.contains(fn), isTrue, reason: '$path must clean visual source text through $fn',
       );
       expect(
-        source.contains("lastIndexOf('<think>')"),
-        isFalse,
-        reason: '$path grew its own think-strip again',
+        source.contains("lastIndexOf('<think>')"), isFalse, reason: '$path grew its own think-strip again',
       );
     });
   });

@@ -21,56 +21,29 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Delete a saved prompt.
-void showDeletePromptDialog(
-  BuildContext context,
-  StorageService storageService,
-) {
-  // The untouched seed is the built-in by another name; it is not the
-  // user's to delete, the same as the slot pickers hide it.
+void showDeletePromptDialog(BuildContext context, StorageService storageService) {
   final saved = userSavedPrompts(storageService.presetSettings.savedPrompts);
   showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
-      title: Text(
-        'Delete Saved Prompt',
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      title: Text('Delete Saved Prompt', style: TextStyle(color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 300,
         child: saved.isEmpty
-            ? Text(
-                'No saved prompts.',
-                style: TextStyle(color: AppColors.textSecondary(context)),
-              )
+            ? Text('No saved prompts.', style: TextStyle(color: AppColors.textSecondary(context)))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: saved
                     .map(
                       (p) => ListTile(
-                        title: Text(
-                          p['name']!,
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                          ),
-                        ),
+                        title: Text(p['name']!, style: TextStyle(color: AppColors.textPrimary(context))),
                         trailing: IconButton(
-                          icon: Icon(
-                            Icons.delete,
-                            color: AppColors.logError,
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.delete, color: AppColors.logError, size: 20),
                           onPressed: () {
-                            storageService.presetSettings.deleteSavedPrompt(
-                              p['name']!,
-                            );
+                            storageService.presetSettings.deleteSavedPrompt(p['name']!);
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Prompt "${p['name']}" deleted.'),
-                              ),
-                            );
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prompt "${p['name']}" deleted.')));
                           },
                         ),
                         dense: true,
@@ -82,10 +55,7 @@ void showDeletePromptDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text(
-            'Close',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Close', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
       ],
     ),

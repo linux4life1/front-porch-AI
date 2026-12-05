@@ -27,17 +27,9 @@ import 'package:front_porch_ai/services/hf_readme.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// Loads one repo's model card.
 typedef HfReadmeLoader = Future<HfReadme> Function(String repoId);
 
-/// The model downloader's "Model card": the repo's README and its facts,
-/// with a way through to the original model's card (a quant repo's own
-/// card is often a list of files).
-Future<void> showHfReadme(
-  BuildContext context, {
-  required String repoId,
-  required HfReadmeLoader load,
-}) {
+Future<void> showHfReadme(BuildContext context, {required String repoId, required HfReadmeLoader load}) {
   return showWarmDialog<void>(
     context,
     title: 'Model card',
@@ -48,7 +40,6 @@ Future<void> showHfReadme(
   );
 }
 
-/// The dialog's body; [load] is asked again for each card the user opens.
 class HfReadmeView extends StatefulWidget {
   const HfReadmeView({super.key, required this.repoId, required this.load});
 
@@ -60,7 +51,6 @@ class HfReadmeView extends StatefulWidget {
 }
 
 class _HfReadmeViewState extends State<HfReadmeView> {
-  /// The cards opened so far; the last is on show, Back pops it.
   late final List<String> _trail = [widget.repoId];
   late Future<HfReadme> _card = widget.load(widget.repoId);
 
@@ -79,8 +69,7 @@ class _HfReadmeViewState extends State<HfReadmeView> {
       'Gated repo — accept its licence on huggingface.co, then add a '
           'HuggingFace token in Settings → Backend to read its card here.',
     HfFilesProblem.notFound => 'This repo is gone or was renamed.',
-    HfFilesProblem.network =>
-      'Could not load the model card — check your connection.',
+    HfFilesProblem.network => 'Could not load the model card — check your connection.',
   };
 
   Future<void> _launch(String href) async {
@@ -107,18 +96,11 @@ class _HfReadmeViewState extends State<HfReadmeView> {
             Row(
               children: [
                 if (_trail.length > 1)
-                  IconButton(
-                    tooltip: 'Back to ${_trail[_trail.length - 2]}',
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    onPressed: _back,
-                  ),
+                  IconButton(tooltip: 'Back to ${_trail[_trail.length - 2]}', icon: const Icon(Icons.arrow_back_rounded, size: 18), onPressed: _back),
                 Expanded(
                   child: SelectableText(
                     repoId,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
                   ),
                 ),
                 TextButton.icon(
@@ -148,18 +130,14 @@ class _HfReadmeViewState extends State<HfReadmeView> {
   }
 
   Widget _facts(BuildContext context, HfReadme card) {
-    final muted = TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 12,
-    );
+    final muted = TextStyle(color: AppColors.textSecondary(context), fontSize: 12);
     final updated = card.lastModified;
     return Wrap(
       spacing: 12,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (card.license != null)
-          Text('Licence: ${card.license}', style: muted),
+        if (card.license != null) Text('Licence: ${card.license}', style: muted),
         if (updated != null)
           Text(
             'Updated ${updated.year}-${'${updated.month}'.padLeft(2, '0')}-'
@@ -179,16 +157,11 @@ class _HfReadmeViewState extends State<HfReadmeView> {
   }
 
   Widget _body(BuildContext context, HfReadme card) {
-    final note = card.problem != null
-        ? _problemText(card.problem!)
-        : (card.markdown.isEmpty ? 'This repo has no model card.' : null);
+    final note = card.problem != null ? _problemText(card.problem!) : (card.markdown.isEmpty ? 'This repo has no model card.' : null);
     if (note != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          note,
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        child: Text(note, style: TextStyle(color: AppColors.textSecondary(context))),
       );
     }
     return DecoratedBox(
@@ -206,44 +179,15 @@ class _HfReadmeViewState extends State<HfReadmeView> {
             if (href != null) _launch(href);
           },
           styleSheet: MarkdownStyleSheet(
-            p: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-              height: 1.4,
-            ),
-            h1: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-            ),
-            h2: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-            h3: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-            a: TextStyle(
-              color: AppColors.porchAmberOf(context),
-              decoration: TextDecoration.underline,
-            ),
-            code: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontFamily: 'monospace',
-              fontSize: 12,
-            ),
-            codeblockDecoration: BoxDecoration(
-              color: AppColors.cardOf(context),
-              borderRadius: BorderRadius.circular(6),
-            ),
+            p: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.4),
+            h1: TextStyle(color: AppColors.textPrimary(context), fontSize: 17, fontWeight: FontWeight.bold),
+            h2: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
+            h3: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
+            a: TextStyle(color: AppColors.porchAmberOf(context), decoration: TextDecoration.underline),
+            code: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
+            codeblockDecoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(6)),
             listBullet: TextStyle(color: AppColors.textSecondary(context)),
-            tableBody: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
+            tableBody: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
           ),
         ),
       ),

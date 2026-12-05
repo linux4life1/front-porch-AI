@@ -21,8 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Mira is running tests…" above the composer while a turn runs. Lives in
-/// the chat column so it shows with the sidebar closed.
 class WaifuStatusLine extends StatelessWidget {
   const WaifuStatusLine({super.key, required this.session});
 
@@ -37,11 +35,7 @@ class WaifuStatusLine extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 6),
       child: Row(
         children: [
-          SizedBox(
-            width: 10,
-            height: 10,
-            child: CircularProgressIndicator(strokeWidth: 1.6, color: amber),
-          ),
+          SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.6, color: amber)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -49,11 +43,7 @@ class WaifuStatusLine extends StatelessWidget {
               key: const Key('waifu-status-line'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontStyle: FontStyle.italic,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
             ),
           ),
         ],

@@ -19,20 +19,8 @@
 import 'backend_settings.dart';
 import 'remote_api_key_vault.dart';
 
-/// First-class generation host in Model Settings / Backend.
-enum RemoteProviderKind {
-  kobold,
-  openRouter,
-  nanoGpt,
-  xai,
-  lmStudio,
-  omlx,
-  custom,
-}
+enum RemoteProviderKind { kobold, openRouter, nanoGpt, xai, lmStudio, omlx, custom }
 
-/// Canonical URL for a named host. Null for KoboldCpp (not a URL) and Custom
-/// (user types one). oMLX has a URL for the model vault slot but switching
-/// to oMLX must not overwrite the saved OpenRouter/Nano URL.
 String? urlForRemoteProvider(RemoteProviderKind kind) => switch (kind) {
   RemoteProviderKind.openRouter => kOpenRouterApiV1,
   RemoteProviderKind.nanoGpt => kNanoGptApiV1,
@@ -42,10 +30,7 @@ String? urlForRemoteProvider(RemoteProviderKind kind) => switch (kind) {
   RemoteProviderKind.kobold || RemoteProviderKind.custom => null,
 };
 
-RemoteProviderKind resolveRemoteProviderKind({
-  required String backendType,
-  required String url,
-}) {
+RemoteProviderKind resolveRemoteProviderKind({required String backendType, required String url}) {
   if (backendType == 'kobold') return RemoteProviderKind.kobold;
   if (backendType == 'omlx') return RemoteProviderKind.omlx;
   if (remoteApiUrlIsOpenRouter(url)) return RemoteProviderKind.openRouter;
@@ -56,19 +41,12 @@ RemoteProviderKind resolveRemoteProviderKind({
 }
 
 bool remoteProviderNeedsApiKey(RemoteProviderKind kind) => switch (kind) {
-  RemoteProviderKind.openRouter ||
-  RemoteProviderKind.nanoGpt ||
-  RemoteProviderKind.xai ||
-  RemoteProviderKind.custom => true,
-  RemoteProviderKind.kobold ||
-  RemoteProviderKind.lmStudio ||
-  RemoteProviderKind.omlx => false,
+  RemoteProviderKind.openRouter || RemoteProviderKind.nanoGpt || RemoteProviderKind.xai || RemoteProviderKind.custom => true,
+  RemoteProviderKind.kobold || RemoteProviderKind.lmStudio || RemoteProviderKind.omlx => false,
 };
 
-bool remoteProviderShowsUrlField(RemoteProviderKind kind) =>
-    kind == RemoteProviderKind.custom;
+bool remoteProviderShowsUrlField(RemoteProviderKind kind) => kind == RemoteProviderKind.custom;
 
-/// Display name, as the provider chips and the story lane labels show it.
 String remoteProviderKindLabel(RemoteProviderKind kind) => switch (kind) {
   RemoteProviderKind.kobold => 'KoboldCpp',
   RemoteProviderKind.openRouter => 'OpenRouter',
@@ -79,7 +57,4 @@ String remoteProviderKindLabel(RemoteProviderKind kind) => switch (kind) {
   RemoteProviderKind.custom => 'Custom',
 };
 
-/// What a key field may show: the saved key for the live host, never a
-/// SuperGrok session token riding [BackendSettings.bearerOverlay].
-String typedRemoteApiKey(BackendSettings b) =>
-    b.bearerOverlay?.call(b.remoteApiUrl) == null ? b.remoteApiKey : '';
+String typedRemoteApiKey(BackendSettings b) => b.bearerOverlay?.call(b.remoteApiUrl) == null ? b.remoteApiKey : '';

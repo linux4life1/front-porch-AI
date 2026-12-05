@@ -61,7 +61,6 @@ export function CreateCharacterPage() {
   const [d, setD] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // "Make a Character" → Manual: start from a persona.
   const [params] = useSearchParams();
   const { seed: personaSeed, error: seedError } = usePersonaSeed(params);
   const withSeed = (base: Draft): Draft =>
@@ -79,7 +78,6 @@ export function CreateCharacterPage() {
     setD(withSeed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
-  // A persona's seed is where the page starts, not an edit.
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
     JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
@@ -101,7 +99,6 @@ export function CreateCharacterPage() {
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
       }));
       leaveWithoutAsking();
-      // Open the new character so creation is verifiable end-to-end.
       try {
         navigate('/chat?opening=1');
         await api.post('/api/chat/select', { characterId: res.id });

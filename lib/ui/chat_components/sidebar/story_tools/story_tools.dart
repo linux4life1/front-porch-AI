@@ -16,12 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Barrel for the chat sidebar's Story Tools leaves (chaos, objectives,
-/// author's note, and the group shell that arranges them).
-///
-/// Added 2026-08-07 under the self-extending barrel rule: sidebar_body.dart
-/// pulled three siblings out of this directory by hand, and chat_components.dart
-/// two more.
 library;
 
 export 'afk_panel.dart';

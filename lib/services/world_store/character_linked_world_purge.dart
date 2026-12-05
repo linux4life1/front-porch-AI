@@ -44,15 +44,11 @@ class CharacterLinkedWorldPurge {
 
   String get _recoveryPath => p.join(_storage.worldsDir.path, _recoveryDirName);
 
-  /// Runs [WorldRepository.purgeCharacterLinkedWorlds] once per library.
   Future<void> maybePurge() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_purgePrefKey) == true) return;
       final result = await _repo.purgeCharacterLinkedWorlds();
-      // Only mark the one-shot done when every clone was exported+deleted —
-      // a skipped world (failed recovery export) must be retried next launch,
-      // not stranded forever behind the pref.
       if (result.skipped == 0) {
         await prefs.setBool(_purgePrefKey, true);
       } else {
@@ -74,16 +70,6 @@ class CharacterLinkedWorldPurge {
     }
   }
 
-  /// Delete every legacy character-world clone and strip references from
-  /// characters / groups / chat_worlds. Character card lorebooks are untouched.
-  ///
-  /// **Safety:** each doomed world is exported as `.fpworld` into
-  /// `worlds/recovered_character_lore_clones/` *before* the hard delete, so
-  /// users who edited "Aerin's Lorebook" in the Worlds tab (edits that never
-  /// flowed back to the card) can re-import those packages. A world whose
-  /// export FAILS is not deleted — it stays in place and the caller retries
-  /// on a later launch. Returns how many worlds were deleted and how many
-  /// were skipped that way.
   Future<({int deleted, int skipped})> purge() async {
     final doomed = _repo.worlds.where(isCharacterLinkedWorld).toList();
     if (doomed.isEmpty) return (deleted: 0, skipped: 0);
@@ -98,8 +84,6 @@ class CharacterLinkedWorldPurge {
     final exportedWorlds = <model.World>[];
     var skipped = 0;
     for (final w in doomed) {
-      // The export may be the user's only copy of world-only lore edits, so
-      // a failed export means this world is NOT touched this launch.
       try {
         final safe = _safeFileStem(w.name);
         final idShort = w.id.length >= 8 ? w.id.substring(0, 8) : w.id;
@@ -125,15 +109,9 @@ class CharacterLinkedWorldPurge {
     final ids = {for (final w in exportedWorlds) w.id};
     final names = {for (final w in exportedWorlds) w.name};
 
-    // Strip refs BEFORE deleting rows: if the strip throws, nothing has been
-    // deleted yet, so the next launch re-dooms the same worlds and retries
-    // the whole purge. Strip-after-delete let a partial run lock the
-    // one-shot pref with dangling character/group refs never stripped.
     await _db().stripWorldRefsFromCharactersAndGroups(ids: ids, names: names);
     await _stripInMemoryRefs(ids, names);
 
-    // Delete only now that refs are gone. A failed delete leaves an
-    // unreferenced clone row that the next launch re-dooms and retries.
     var deleted = 0;
     for (final w in exportedWorlds) {
       await _db().deleteChatWorldLinksForWorld(w.id);
@@ -150,7 +128,6 @@ class CharacterLinkedWorldPurge {
     return (deleted: deleted, skipped: skipped);
   }
 
-  /// Keep in-memory character/group lists in sync without a full restart.
   Future<void> _stripInMemoryRefs(Set<String> ids, Set<String> names) async {
     bool keep(String ref) => !ids.contains(ref) && !names.contains(ref);
 
@@ -170,8 +147,7 @@ class CharacterLinkedWorldPurge {
               if (keep(ref)) ref,
           ];
         }
-        if (c.worldNames.length != before ||
-            c.loreWorldNames?.length != loreBefore) {
+        if (c.worldNames.length != before || c.loreWorldNames?.length != loreBefore) {
           try {
             await charRepo.updateCharacter(c);
           } catch (e) {
@@ -196,8 +172,7 @@ class CharacterLinkedWorldPurge {
               if (keep(ref)) ref,
           ];
         }
-        if (g.worldIds.length != before ||
-            g.loreWorldIds?.length != loreBefore) {
+        if (g.worldIds.length != before || g.loreWorldIds?.length != loreBefore) {
           try {
             await groupRepo.save(g);
           } catch (e) {
@@ -208,12 +183,8 @@ class CharacterLinkedWorldPurge {
     }
   }
 
-  /// Filesystem-safe stem for recovery exports (no path separators).
   static String _safeFileStem(String name) {
-    final cleaned = name
-        .trim()
-        .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
-        .replaceAll(RegExp(r'\s+'), ' ');
+    final cleaned = name.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').replaceAll(RegExp(r'\s+'), ' ');
     if (cleaned.isEmpty) return 'world';
     return cleaned.length > 80 ? cleaned.substring(0, 80) : cleaned;
   }

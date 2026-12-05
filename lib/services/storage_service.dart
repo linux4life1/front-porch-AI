@@ -26,7 +26,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/app_version.dart';
 
-// Stage 7: directories + domain settings. Do not grow this file.
 import 'desktop_spell_check_service.dart';
 import 'kobold/kobold_preset_link_repair.dart';
 import 'reasoning_effort_store.dart';
@@ -37,13 +36,6 @@ class StorageService extends ChangeNotifier {
   final Completer<void> _initCompleter = Completer<void>();
   Future<void> get initialized => _initCompleter.future;
 
-  /// True when one of the data subdirectories could not be created at startup
-  /// (a stray file sitting where a folder belongs, a per-folder ACL, Windows
-  /// Controlled Folder Access). The root itself is deliberately NOT changed —
-  /// see [_init] for why relocating was worse than the failure it "fixed".
-  ///
-  /// Nothing surfaces this to the user yet; a "your data folder had a problem"
-  /// banner reading this flag is still owed.
   bool rootDirectoriesUnavailable = false;
 
   SharedPreferences? _prefs;
@@ -51,10 +43,8 @@ class StorageService extends ChangeNotifier {
   String? _customModelsPath;
   Directory? _binDir;
 
-  // Stage 7: domain settings (plain classes + base mixin; single Storage ChangeNotifier surface)
   late final GenerationSettings _generationSettings = GenerationSettings();
-  late final BackendSettings _backendSettings = BackendSettings()
-    ..engineFolder = () => binDir.path;
+  late final BackendSettings _backendSettings = BackendSettings()..engineFolder = () => binDir.path;
   late final AppearanceSettings _appearance = AppearanceSettings();
   late final UiSettings _uiSettings = UiSettings(_appearance);
   late final TtsSettings _ttsSettings = TtsSettings();
@@ -69,16 +59,9 @@ class StorageService extends ChangeNotifier {
   late final LorebookSettings _lorebookSettings = LorebookSettings();
   late final ToolVerdictSettings _toolVerdictSettings = ToolVerdictSettings();
   late final GenPresetSettings _genPresets = GenPresetSettings();
-  late final GenPresetFollower _genPresetFollower = GenPresetFollower(
-    generation: _generationSettings,
-    backend: _backendSettings,
-    presets: _genPresets,
-  );
+  late final GenPresetFollower _genPresetFollower = GenPresetFollower(generation: _generationSettings, backend: _backendSettings, presets: _genPresets);
 
-  // Directories lifted to directories.dart (Stage 7); thin god owns root state for setRootPath.
-  // Getter ensures live values after setRootPath / setCustomModelsPath.
-  AppDirectories get directories =>
-      AppDirectories(rootPath: _rootPath, customModelsPath: _customModelsPath);
+  AppDirectories get directories => AppDirectories(rootPath: _rootPath, customModelsPath: _customModelsPath);
 
   final rootRelocation = RootRelocationGate();
 
@@ -93,33 +76,20 @@ class StorageService extends ChangeNotifier {
 
   Directory get charactersDir => directories.charactersDir;
 
-  /// Directory for all group-private data (decoupled from singular library characters).
-  /// Each group gets its own subdirectory (by group id) under here to store its
-  /// member avatar PNGs (primary only; no multi-avatar or expressions per spec).
-  /// Group data is NEVER written to or resolved from the global charactersDir or library.
-  /// The only bridge to library is the user's explicit "Separate to my library" action.
   Directory get groupsDir => directories.groupsDir;
 
-  File resolveCharacterImage(String imagePath) =>
-      directories.resolveCharacterImage(imagePath);
+  File resolveCharacterImage(String imagePath) => directories.resolveCharacterImage(imagePath);
 
-  Directory characterAvatarDir(String characterName) =>
-      directories.characterAvatarDir(characterName);
+  Directory characterAvatarDir(String characterName) => directories.characterAvatarDir(characterName);
 
-  /// The character's private base folder (`avatars/` + `looks/` live under it).
-  /// Used to resolve gallery-look files via [AvatarImage.resolveFile].
-  Directory characterBaseDir(String characterName) =>
-      directories.characterBaseDir(characterName);
+  Directory characterBaseDir(String characterName) => directories.characterBaseDir(characterName);
 
   Directory get customBackgroundDir => directories.customBackgroundDir;
   Directory get audioDir => directories.audioDir;
 
-  /// Cache directory for downscaled web-UI avatar thumbnails (derived data).
   Directory get webThumbnailCacheDir => directories.webThumbnailCacheDir;
   Directory get stoopAssetCacheDir => directories.stoopAssetCacheDir;
 
-  // Public accessors to extracted domain settings (post-Stage 7).
-  // Callers use storage.generationSettings.systemPrompt etc.
   GenerationSettings get generationSettings => _generationSettings;
   BackendSettings get backendSettings => _backendSettings;
   UiSettings get uiSettings => _uiSettings;
@@ -137,17 +107,8 @@ class StorageService extends ChangeNotifier {
   ToolVerdictSettings get toolVerdictSettings => _toolVerdictSettings;
   GenPresetSettings get genPresets => _genPresets;
 
-  /// Loads a model's linked preset or recommended values when the chat
-  /// model changes (issue 686).
   GenPresetFollower get genPresetFollower => _genPresetFollower;
 
-  // God-level (not in a *Settings): spell check language.
-  //
-  // Stored as a dictionary tag ('en_US', 'de_DE') or kSpellCheckOff. Defaults
-  // to English, NOT the system locale — a German or Polish desktop says
-  // nothing about the language someone role-plays in, and checking English
-  // prose against a German dictionary underlines every word. See the doc on
-  // DesktopSpellCheckService.activeLanguage.
   String get spellCheckLanguage => DesktopSpellCheckService.activeLanguage;
 
   Future<void> setSpellCheckLanguage(String v) async {
@@ -157,8 +118,6 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
-  // God-level (not in a *Settings): custom models path
-  // (narrower than setRootPath: no relocation dance needed; early return + beta _k + notify for parity with god pattern)
   Future<void> setCustomModelsPath(String? v) async {
     final normalized = (v != null && v.isNotEmpty) ? v : null;
     if (_customModelsPath == normalized) return;
@@ -171,12 +130,8 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [bootPrefs], read in main() before runApp, loads the appearance and UI
-  /// settings now, so the first frame is already in the saved theme.
   StorageService({SharedPreferences? bootPrefs}) {
     if (bootPrefs != null) {
-      // Guarded like _init's loads: a mistyped prefs value keeps the
-      // defaults instead of failing the first build. _init loads again.
       void guarded(void Function() load) {
         try {
           load();
@@ -199,29 +154,14 @@ class StorageService extends ChangeNotifier {
     _init();
   }
 
-  /// Headless agent-test storage: [rootPath] is the only data dir. Never
-  /// calls [SharedPreferences.getInstance] or
-  /// [getApplicationDocumentsDirectory].
   StorageService.sandbox(String rootPath) {
     if (rootPath.contains('FrontPorchAI')) {
-      throw ArgumentError(
-        'StorageService.sandbox refuses a live FrontPorchAI path: $rootPath',
-      );
+      throw ArgumentError('StorageService.sandbox refuses a live FrontPorchAI path: $rootPath');
     }
     _prefs = null;
     _rootPath = rootPath;
     _binDir = Directory(path.join(rootPath, 'koboldcpp_bin'));
-    for (final dir in [
-      chatsDir,
-      modelsDir,
-      worldsDir,
-      charactersDir,
-      groupsDir,
-      customBackgroundDir,
-      audioDir,
-      toolsDir,
-      skillsDir,
-    ]) {
+    for (final dir in [chatsDir, modelsDir, worldsDir, charactersDir, groupsDir, customBackgroundDir, audioDir, toolsDir, skillsDir]) {
       try {
         dir.createSync(recursive: true);
       } catch (e) {
@@ -263,38 +203,19 @@ class StorageService extends ChangeNotifier {
     if (!_initCompleter.isCompleted) _initCompleter.complete();
   }
 
-  // ── Beta / stable isolation ────────────────────────────────────────────────
-  //
-  // ALL of the logic below is driven by [isPreRelease] from app_version.dart.
-  // When a stable tag is built (e.g. v0.9.8 — no "-Beta" suffix),
-  // isPreRelease returns false and every method here behaves exactly as before.
-  // No code needs to be reverted when merging the beta branch into main.
+  static String get _rootPathKey => isPreRelease ? 'root_path_beta' : 'root_path';
 
-  /// SharedPreferences key used to persist the root data directory.
-  /// Beta builds use a separate key so a custom beta path never overwrites
-  /// the user's stable path choice.
-  static String get _rootPathKey =>
-      isPreRelease ? 'root_path_beta' : 'root_path';
-
-  /// Prefix all SharedPreferences keys for beta builds so settings (API keys,
-  /// TTS config, etc.) are completely isolated from the stable installation.
-  /// Returns [key] unchanged for stable builds — zero reversal needed on merge.
   static String _k(String key) => isPreRelease ? 'beta_$key' : key;
 
   Future<void> _init() async {
     _prefs = await SharedPreferences.getInstance();
     final docsDir = await getApplicationDocumentsDirectory();
 
-    // For developers running from source (`flutter run`), allow forcing the
-    // exact same data directory as the packaged app via environment variable.
-    // This makes cloud sync testing from source behave identically to packaged builds.
     String? devOverride;
     if (isPreRelease) {
       devOverride = Platform.environment['FRONT_PORCH_AI_DATA_DIR'];
     }
 
-    // Beta builds default to a completely separate data directory so they
-    // never touch a stable user's characters, chats, or database.
     final defaultRootName = isPreRelease ? 'FrontPorchAI-Beta' : 'FrontPorchAI';
     final defaultRoot = path.join(docsDir.path, defaultRootName);
     _rootPath = devOverride ?? _prefs?.getString(_rootPathKey) ?? defaultRoot;
@@ -303,35 +224,7 @@ class StorageService extends ChangeNotifier {
     }
     _binDir = Directory(path.join(_rootPath!, 'koboldcpp_bin'));
 
-    // Ensure directories exist. A failure here must not escape: _init is
-    // fire-and-forget, so a throw left _initCompleter hanging FOREVER and
-    // anything awaiting `initialized` (the web-server autostart, groups,
-    // worlds) blocked with the app half-booted.
-    //
-    // Swallowing it is the whole recovery — we do NOT relocate to the default
-    // root any more. Relocating split the app in two: AppDatabase.instance()
-    // already opened `<persisted root>/KoboldManager` back in main()'s
-    // openDatabaseGuarded (a failure THERE ends the launch in DbInitErrorApp),
-    // so reaching this line proves the persisted root took the database (the
-    // one exception is a pre-release FRONT_PORCH_AI_DATA_DIR run, where a dev
-    // has deliberately split the two roots already).
-    // Pointing storage at a different root then listed the database's rows
-    // while every portrait, chat file, world and background resolved under a
-    // tree that has none of them. Staying put keeps files and rows on one root.
-    //
-    // Each folder is also created independently: one bad entry (a stray file
-    // named `chats`) used to abort the whole run at the first await, so the
-    // five innocent folders were never created either.
-    for (final dir in [
-      chatsDir,
-      modelsDir,
-      worldsDir,
-      toolsDir,
-      skillsDir,
-      charactersDir,
-      groupsDir,
-      customBackgroundDir,
-    ]) {
+    for (final dir in [chatsDir, modelsDir, worldsDir, toolsDir, skillsDir, charactersDir, groupsDir, customBackgroundDir]) {
       try {
         await dir.create(recursive: true);
       } catch (e) {
@@ -345,8 +238,6 @@ class StorageService extends ChangeNotifier {
       }
     }
 
-    // Stage 7: initialize domain settings (plain classes) + load (moved from god)
-    // Single notify surface preserved (see plan "Why not multiple ChangeNotifiers").
     _generationSettings.initializeBase(_prefs, notifyListeners);
     _backendSettings.initializeBase(_prefs, notifyListeners);
     _appearance.initializeBase(_prefs, notifyListeners);
@@ -364,11 +255,6 @@ class StorageService extends ChangeNotifier {
     _toolVerdictSettings.initializeBase(_prefs, notifyListeners);
     _genPresets.initializeBase(_prefs, notifyListeners);
 
-    // Nothing between here and the completer may escape. _init is
-    // fire-and-forget, so one throw (a corrupt prefs value) would leave
-    // `initialized` unresolved FOREVER — the same wedge the makeDirs fallback
-    // above exists to prevent, and it silently costs the web-server autostart,
-    // groups and worlds. Whatever failed keeps its in-code defaults.
     try {
       _generationSettings.load();
       _backendSettings.load();
@@ -389,19 +275,12 @@ class StorageService extends ChangeNotifier {
       await repairKoboldPresetLinks(_presetSettings, engineDir: binDir.path);
       attachReasoningEffortMenuStore(_prefs);
 
-      if (!_presetSettings.savedPrompts.any(
-        (p) => p['name'] == 'Immersive Roleplay',
-      )) {
-        await _presetSettings.savePrompt(
-          'Immersive Roleplay',
-          PresetSettings.defaultSystemPrompt,
-        );
+      if (!_presetSettings.savedPrompts.any((p) => p['name'] == 'Immersive Roleplay')) {
+        await _presetSettings.savePrompt('Immersive Roleplay', PresetSettings.defaultSystemPrompt);
       }
 
       final loadedCustom = _prefs?.getString(_k('custom_models_path'));
-      _customModelsPath = (loadedCustom != null && loadedCustom.isNotEmpty)
-          ? loadedCustom
-          : null;
+      _customModelsPath = (loadedCustom != null && loadedCustom.isNotEmpty) ? loadedCustom : null;
 
       final loadedSpell = _prefs?.getString(_k('spell_check_language'));
       if (loadedSpell != null && loadedSpell.isNotEmpty) {
@@ -414,7 +293,6 @@ class StorageService extends ChangeNotifier {
       );
     }
 
-    // After every load, so starting the app never counts as a model switch.
     try {
       await _genPresetFollower.start();
       addListener(_genPresetFollower.onSettingsChanged);
@@ -426,13 +304,7 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Change the root installation directory and relocate all data files.
-  /// Returns null on success, or a human-readable reason on refusal.
-  Future<String?> setRootPath(
-    String pathStr, {
-    Future<void> Function()? beforeMove,
-    Future<void> Function()? afterMove,
-  }) => rootRelocation.move(() async {
+  Future<String?> setRootPath(String pathStr, {Future<void> Function()? beforeMove, Future<void> Function()? afterMove}) => rootRelocation.move(() async {
     try {
       await beforeMove?.call();
       return await _relocateRoot(pathStr);

@@ -17,55 +17,27 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show
-        kFeelingsUnscoredLabel,
-        kFeelingsUnscoredMeta,
-        kFeelingsUnscoredTip,
-        kNeedsUnaffectedMeta,
-        MoodBaseline,
-        RealismVerification;
+    show kFeelingsUnscoredLabel, kFeelingsUnscoredMeta, kFeelingsUnscoredTip, kNeedsUnaffectedMeta, MoodBaseline, RealismVerification;
 import 'package:front_porch_ai/services/services.dart';
 
-/// Extract the per-message Realism chip deltas from a message's active-swipe
-/// metadata (the same keys the desktop bubble reads). Bond and trust keep
-/// a recorded 0. Arousal still omits zero. A missing key stays omitted.
-Map<String, dynamic>? webMessageChips(
-  ChatService chat,
-  Map<String, dynamic>? md,
-  int index,
-) {
+Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md, int index) {
   if (md == null) return null;
   final out = <String, dynamic>{};
-  for (final entry in const {
-    'bond_delta': 'bondDelta',
-    'trust_delta': 'trustDelta',
-  }.entries) {
+  for (final entry in const {'bond_delta': 'bondDelta', 'trust_delta': 'trustDelta'}.entries) {
     final v = md[entry.key];
     if (v is int) out[entry.value] = v;
   }
   final arousal = md['arousal_delta'];
   if (arousal is int && arousal != 0) out['arousalDelta'] = arousal;
-  // A scored reply with no stored bond/trust is a dropped zero. The
-  // bubble says "unchanged" instead of looking like the judge never ran.
-  // Same list as the desktop bubble's realismTouched: the clock is not on
-  // it, since Passage of Time runs with the engine off.
   final needs = md['needs_deltas'];
   final verif = md[RealismVerification.kMetaKey];
-  final verifStatus = verif is Map && verif['status'] is String
-      ? (verif['status'] as String).trim()
-      : '';
+  final verifStatus = verif is Map && verif['status'] is String ? (verif['status'] as String).trim() : '';
   final scored =
-      (md['emotion_label'] is String &&
-          (md['emotion_label'] as String).isNotEmpty) ||
+      (md['emotion_label'] is String && (md['emotion_label'] as String).isNotEmpty) ||
       (needs is Map && needs.isNotEmpty) ||
       md[kNeedsUnaffectedMeta] == true ||
       verifStatus.isNotEmpty;
-  // The judge ran and could not be read: one "not scored" chip, never a
-  // made-up "unchanged". Same rule as the desktop bubble.
-  final unscored =
-      md[kFeelingsUnscoredMeta] == true &&
-      !out.containsKey('bondDelta') &&
-      !out.containsKey('trustDelta');
+  final unscored = md[kFeelingsUnscoredMeta] == true && !out.containsKey('bondDelta') && !out.containsKey('trustDelta');
   if (unscored) {
     out['feelingsUnscored'] = true;
     out['feelingsUnscoredLabel'] = kFeelingsUnscoredLabel;
@@ -90,33 +62,19 @@ Map<String, dynamic>? webMessageChips(
   if (needs is Map) {
     final nz = <String, dynamic>{};
     needs.forEach((k, v) {
-      // NeedsSimulation.computeNeedsDeltasWithReasons stores {delta, reason}
-      // per need; tolerate a plain int too. Carry BOTH the signed delta and
-      // the reason so the web chip can show the same hover explanation the
-      // desktop bubble does. (Map-not-int is why needs chips never rendered
-      // on the web before — see the chip parser fix.)
-      final delta = v is int
-          ? v
-          : (v is Map && v['delta'] is int ? v['delta'] as int : 0);
+      final delta = v is int ? v : (v is Map && v['delta'] is int ? v['delta'] as int : 0);
       if (delta == 0) return;
-      final reason = (v is Map && v['reason'] is String)
-          ? (v['reason'] as String)
-          : '';
+      final reason = (v is Map && v['reason'] is String) ? (v['reason'] as String) : '';
       nz[k.toString()] = {'delta': delta, 'reason': reason};
     });
     if (nz.isNotEmpty) out['needsDeltas'] = nz;
   }
-  // Director-redo affordances (mirrors message_bubble.dart): the message can
-  // be reprocessed when the service resolver is non-null (Needs on, at
-  // least one need enabled, group speaker resolved). The client still
-  // gates the button on last + not generating.
   final target = chat.reprocessNeedsTargetFor(index);
   if (target != null) {
     out['needsReprocessable'] = true;
     out['enabledNeeds'] = target.enabled;
     out['needsSpeaker'] = target.speaker;
   }
-  // The other Manual Reprocess choice: score the reply's feelings again.
   final feelingsSpeaker = chat.reprocessFeelingsTargetFor(index);
   if (feelingsSpeaker != null) {
     out['feelingsReprocessable'] = true;
@@ -126,7 +84,6 @@ Map<String, dynamic>? webMessageChips(
     out['needsRevertable'] = true;
   }
   if (md[kNeedsUnaffectedMeta] == true) out['needsUnaffected'] = true;
-  // What they walked in carrying: the desktop mood chip's "Came in …" line.
   final standing = MoodBaseline.fromJson(md['mood_context'])?.summary ?? '';
   if (standing.isNotEmpty) out['moodStanding'] = standing;
   final search = md['search_receipt'];
@@ -146,7 +103,6 @@ Map<String, dynamic>? webMessageChips(
       out['wikiOk'] = wiki['ok'] == true;
     }
   }
-  // Director verifier chip, same fields the desktop bubble reads.
   if (verif is Map && verifStatus.isNotEmpty) {
     out['directorStatus'] = verifStatus;
     final passes = verif['passes'];
@@ -156,8 +112,6 @@ Map<String, dynamic>? webMessageChips(
       out['directorReason'] = reason.trim();
     }
   }
-  // Pockets & Wardrobe receipts. Pockets runs with Realism off, so these can
-  // be the only chips on a reply.
   final pocketChanges = md['pocket_changes'];
   if (pocketChanges is List) {
     final receipts = [
@@ -172,7 +126,6 @@ Map<String, dynamic>? webMessageChips(
     if (tool.isNotEmpty) {
       out['toolName'] = tool;
       out['toolOk'] = toolReceipt['ok'] == true;
-      // Older phone bundles read mcpTool; keep the keys until they age out.
       out['mcpTool'] = tool;
       out['mcpOk'] = toolReceipt['ok'] == true;
     }

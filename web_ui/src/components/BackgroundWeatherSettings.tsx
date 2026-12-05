@@ -29,23 +29,13 @@ const asVolume = (v: unknown): number =>
 
 export function BackgroundWeatherSettings() {
   const [error, setError] = useState('');
-  // Appearance → Ambient scene, the desktop's own setting (null until read).
   const [ambient, setAmbient] = useState<AmbientScene | null>(null);
-  // Appearance → Pause effects while generating (null until read).
   const [pauseGen, setPauseGen] = useState<boolean | null>(null);
-  // Appearance → Scene sound and its volume, 0 to 1 (null until read).
   const [sound, setSound] = useState<boolean | null>(null);
   const [volume, setVolume] = useState<number | null>(null);
-  // Porch Life's Story Weather: with it off this section is not shown
-  // here, as on the desktop (missing reads as on).
   const [weatherOn, setWeatherOn] = useState(true);
-  // A drag of the volume posts once it settles, not on every step; a
-  // value still waiting when the card closes is posted then.
   const volumePost = useRef<{ timer: ReturnType<typeof setTimeout>; value: number } | null>(null);
 
-  // Live: the server broadcasts `settings_changed` whenever a setting is
-  // written (on the desktop or another browser), so the control re-reads on
-  // it and on a reconnect instead of keeping its first read.
   useEffect(() => {
     let alive = true;
     const read = () => {
@@ -76,7 +66,6 @@ export function BackgroundWeatherSettings() {
       if (pending) {
         clearTimeout(pending.timer);
         volumePost.current = null;
-        // Already logged by postVolume; nobody is left to show it.
         postVolume(pending.value).catch(() => undefined);
       }
     };

@@ -18,14 +18,8 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// What a held, picked card carries when it is dragged: every pick, not
-/// just the card under the pointer (library phase 3). Keys are the
-/// selection keys: character stableGroupIds and group ids.
 class LibraryDragPayload {
-  const LibraryDragPayload({
-    required this.characterIds,
-    required this.groupIds,
-  });
+  const LibraryDragPayload({required this.characterIds, required this.groupIds});
 
   final Set<String> characterIds;
   final Set<String> groupIds;
@@ -33,8 +27,6 @@ class LibraryDragPayload {
   int get count => characterIds.length + groupIds.length;
 }
 
-/// How many cards a drag carries: the picks, or the one card of an
-/// ordinary single-card drag. Zero for anything the library cannot move.
 int libraryDragCount(Object? data) => switch (data) {
   LibraryDragPayload(:final count) => count,
   CharacterCard() || GroupChat() => 1,

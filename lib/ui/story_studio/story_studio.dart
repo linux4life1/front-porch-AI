@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the story studio: the shell's sidebar, the sections it hosts,
-// and the small widgets every story screen shares.
-
 export 'cast_section.dart';
 export 'director_section.dart';
 export 'lore_section.dart';

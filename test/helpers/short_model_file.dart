@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A real model file made for less chat than usual: Llama 3.2 3B's own header
-// (test/fixtures/gguf_headers), grown to its real size, with only the length
-// it was made for changed, as an older 4k or 8k role-play model would say.
-// No fixture of a model made for under 16,384 tokens is kept, and the
-// parser, the card and the phone read this one as they read any other.
-
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -17,16 +11,9 @@ import 'grow_model_file.dart';
 
 const String _fixture = 'test/fixtures/gguf_headers/Llama-3.2-3B';
 
-/// Writes the model into [dir] as [name], made for [contextLength] tokens,
-/// and returns its path.
-Future<String> writeShortModel(
-  Directory dir, {
-  required int contextLength,
-  String name = 'Old-RP-8k-Q4_K_M.gguf',
-}) async {
+Future<String> writeShortModel(Directory dir, {required int contextLength, String name = 'Old-RP-8k-Q4_K_M.gguf'}) async {
   final side = jsonDecode(File('$_fixture.json').readAsStringSync()) as Map;
   final header = Uint8List.fromList(File('$_fixture.gguf').readAsBytesSync());
-  // The key, then its type (4: a 32-bit number), then the number.
   final key = utf8.encode('llama.context_length');
   final at = _indexOf(header, key);
   if (at < 0) throw StateError('no context length in $_fixture');

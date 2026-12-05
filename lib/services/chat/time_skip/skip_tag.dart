@@ -9,18 +9,13 @@
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_skip/skip_verdict.dart';
 
-/// Shown when `/skip` has nothing it can read.
 const String kSkipTagUsage =
     'Say how far to skip, like /skip 8h, /skip 2d, /skip morning or '
     '/skip 07:30.';
 
-/// Shown when `/skip` ends a command such as `/narrate`.
-const String kSkipAfterCommand =
-    '/skip goes at the end of a line you send, not after a command.';
+const String kSkipAfterCommand = '/skip goes at the end of a line you send, not after a command.';
 
-/// Shown when `/skip` is used while the story clock is off.
-const String kSkipNeedsClock =
-    'Turn on Passage of Time in Settings → Porch Life to use /skip.';
+const String kSkipNeedsClock = 'Turn on Passage of Time in Settings → Porch Life to use /skip.';
 
 final RegExp _tag = RegExp(r'(?:^|\s)/skip\b(.*)$', caseSensitive: false);
 
@@ -49,21 +44,15 @@ const Map<String, int> _unitMinutes = {
 
 final RegExp _clock = RegExp(r'^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$');
 
-/// A message split from its trailing `/skip`.
 class SkipTag {
   const SkipTag._({required this.body, this.verdict, this.error});
 
-  /// The message with no `/skip` in it.
   const SkipTag.none(String text) : this._(body: text);
 
-  /// The line to send, without the tag. Empty when the message was only
-  /// the tag.
   final String body;
 
-  /// The skip the tag asks for. Null when there is no tag, or it is bad.
   final SkipVerdict? verdict;
 
-  /// Why the tag cannot be read ([kSkipTagUsage]), else null.
   final String? error;
 
   bool get present => verdict != null || error != null;
@@ -73,15 +62,11 @@ class SkipTag {
     if (match == null) return SkipTag.none(text);
     final body = text.substring(0, match.start).trimRight();
     final args = match.group(1)!.trim().toLowerCase();
-    // "I tap /skip on the ad." is prose: a tag is the whole message, or
-    // words that start like an amount or a landing.
     if (args.isEmpty ? body.isNotEmpty : !_tagShaped(args)) {
       return SkipTag.none(text);
     }
     final verdict = _read(args);
-    return verdict == null
-        ? SkipTag._(body: body, error: kSkipTagUsage)
-        : SkipTag._(body: body, verdict: verdict);
+    return verdict == null ? SkipTag._(body: body, error: kSkipTagUsage) : SkipTag._(body: body, verdict: verdict);
   }
 
   static final RegExp _tagStart = RegExp(
@@ -91,11 +76,8 @@ class SkipTag {
 
   static bool _tagShaped(String args) => _tagStart.hasMatch(args);
 
-  /// What `/skip [args]` asks for ("8h", "2 weeks morning", "7:30 pm"),
-  /// or null when it cannot be read. The pop-up's "Other…" answer.
   static SkipVerdict? readArgs(String args) => _read(args.trim().toLowerCase());
 
-  /// "8h", "1d 6h", "90 min", "2 weeks morning", "night", "7:30", "7am".
   static SkipVerdict? _read(String args) {
     if (args.isEmpty) return null;
     final words = args.split(RegExp(r'\s+'));
@@ -103,7 +85,6 @@ class SkipTag {
     var until = '';
     for (var i = 0; i < words.length; i++) {
       var word = words[i];
-      // "8 hours": a number and its unit as two words.
       if (RegExp(r'^\d+(\.\d+)?$').hasMatch(word) && i + 1 < words.length) {
         final joined = '$word${words[i + 1]}';
         if (_span.hasMatch(joined)) {
@@ -129,22 +110,15 @@ class SkipTag {
   }
 
   static String _singular(String unit) {
-    if (unit == 'm' ||
-        unit == 'mins' ||
-        unit == 'minute' ||
-        unit == 'minutes') {
+    if (unit == 'm' || unit == 'mins' || unit == 'minute' || unit == 'minutes') {
       return 'min';
     }
     if (unit == 'hrs') return 'hr';
     if (unit == 'wks') return 'wk';
     if (unit == 'yrs') return 'yr';
-    return unit.endsWith('s') && unit.length > 2
-        ? unit.substring(0, unit.length - 1)
-        : unit;
+    return unit.endsWith('s') && unit.length > 2 ? unit.substring(0, unit.length - 1) : unit;
   }
 
-  /// A landing word (and whether it used [next] too): a period, "late
-  /// morning", "noon", or a clock time.
   static (String, bool)? _landing(String word, String next) {
     if (word == 'late' && next == 'morning') return ('late_morning', true);
     if (word == 'noon' || word == 'midday') return ('12:00', false);

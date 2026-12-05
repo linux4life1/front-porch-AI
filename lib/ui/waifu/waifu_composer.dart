@@ -28,9 +28,6 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_stop_bar.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Bare Enter sends. Shift+Enter (or a held-down repeat) stays a newline.
-/// While an input method is composing, Enter belongs to it: it commits the
-/// candidate rather than sending half a word.
 KeyEventResult waifuComposerKeyEvent(
   KeyEvent event, {
   required bool shiftPressed,
@@ -40,8 +37,7 @@ KeyEventResult waifuComposerKeyEvent(
 }) {
   if (!enabled || composing) return KeyEventResult.ignored;
   if (event is! KeyDownEvent) return KeyEventResult.ignored;
-  if (event.logicalKey != LogicalKeyboardKey.enter &&
-      event.logicalKey != LogicalKeyboardKey.numpadEnter) {
+  if (event.logicalKey != LogicalKeyboardKey.enter && event.logicalKey != LogicalKeyboardKey.numpadEnter) {
     return KeyEventResult.ignored;
   }
   if (shiftPressed) return KeyEventResult.ignored;
@@ -49,7 +45,6 @@ KeyEventResult waifuComposerKeyEvent(
   return KeyEventResult.handled;
 }
 
-/// Stop bar and the growing prompt field.
 class WaifuComposer extends StatelessWidget {
   const WaifuComposer({
     super.key,
@@ -107,27 +102,12 @@ class WaifuComposer extends StatelessWidget {
                   for (var i = 0; i < session.queued.length; i++)
                     InputChip(
                       key: Key('waifu-queued-$i'),
-                      avatar: session.queued[i].imagePng == null
-                          ? null
-                          : Icon(
-                              Icons.photo_outlined,
-                              key: Key('waifu-queued-$i-photo'),
-                              size: 16,
-                              color: amber,
-                            ),
-                      label: Text(
-                        session.queued[i].text,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onDeleted: onRemoveQueued == null
-                          ? null
-                          : () => onRemoveQueued!(i),
+                      avatar: session.queued[i].imagePng == null ? null : Icon(Icons.photo_outlined, key: Key('waifu-queued-$i-photo'), size: 16, color: amber),
+                      label: Text(session.queued[i].text, overflow: TextOverflow.ellipsis),
+                      onDeleted: onRemoveQueued == null ? null : () => onRemoveQueued!(i),
                       backgroundColor: AppColors.surfaceContainerOf(context),
                       side: BorderSide(color: AppColors.borderOf(context)),
-                      labelStyle: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 12,
-                      ),
+                      labelStyle: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
                       deleteIconColor: AppColors.iconSecondary(context),
                     ),
                 ],
@@ -137,20 +117,12 @@ class WaifuComposer extends StatelessWidget {
             Builder(
               builder: (context) {
                 try {
-                  final root = Provider.of<StorageService>(
-                    context,
-                    listen: false,
-                  ).rootPath;
+                  final root = Provider.of<StorageService>(context, listen: false).rootPath;
                   LocalCaptionService.instance.configure(root);
                 } on ProviderNotFoundException {
-                  // No storage in this tree: the chip shows without captions.
+                  /* no-op */
                 }
-                return PendingImageChip(
-                  bytes: pendingImage!,
-                  visionOk: visionOk,
-                  blindReason: blindReason,
-                  onRemove: onRemoveImage ?? () {},
-                );
+                return PendingImageChip(bytes: pendingImage!, visionOk: visionOk, blindReason: blindReason, onRemove: onRemoveImage ?? () {});
               },
             ),
           Padding(
@@ -163,10 +135,7 @@ class WaifuComposer extends StatelessWidget {
                     key: const Key('waifu-attach-photo'),
                     tooltip: 'Attach photo',
                     onPressed: onAttach,
-                    icon: Icon(
-                      Icons.add_photo_alternate_outlined,
-                      color: amber,
-                    ),
+                    icon: Icon(Icons.add_photo_alternate_outlined, color: amber),
                   ),
                 Expanded(
                   child: Focus(
@@ -187,16 +156,12 @@ class WaifuComposer extends StatelessWidget {
                       textInputAction: TextInputAction.newline,
                       style: TextStyle(color: AppColors.textPrimary(context)),
                       decoration: InputDecoration(
-                        hintText: session.running
-                            ? 'Queue a follow-up for ${session.coworker.name}'
-                            : 'A task for ${session.coworker.name}',
+                        hintText: session.running ? 'Queue a follow-up for ${session.coworker.name}' : 'A task for ${session.coworker.name}',
                         filled: true,
                         fillColor: AppColors.surfaceContainerOf(context),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: AppColors.borderOf(context),
-                          ),
+                          borderSide: BorderSide(color: AppColors.borderOf(context)),
                         ),
                       ),
                     ),
@@ -205,17 +170,13 @@ class WaifuComposer extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   key: const Key('waifu-undo'),
-                  tooltip: canUndo
-                      ? 'Undo last OpenCode turn'
-                      : kWaifuUndoNeedsTurn,
+                  tooltip: canUndo ? 'Undo last OpenCode turn' : kWaifuUndoNeedsTurn,
                   onPressed: session.running || !canUndo ? null : onUndo,
                   icon: Icon(Icons.undo, color: amber),
                 ),
                 IconButton(
                   key: const Key('waifu-redo'),
-                  tooltip: canRedo
-                      ? 'Redo last OpenCode revert'
-                      : kWaifuRedoNeedsRevert,
+                  tooltip: canRedo ? 'Redo last OpenCode revert' : kWaifuRedoNeedsRevert,
                   onPressed: session.running || !canRedo ? null : onRedo,
                   icon: Icon(Icons.redo, color: amber),
                 ),

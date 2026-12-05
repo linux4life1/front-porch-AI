@@ -17,18 +17,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// The scene an `/image` prompt is written from, and the writing itself.
-///
-/// Context assembly here intentionally mirrors the Image Studio launch site
-/// (`chat_page._showImageGenDialog`) so a slash-command generation and a
-/// studio generation see the same scene; keep the two collection blocks in
-/// sync. Raw message text is passed as-is: `ImagePromptBuilder` owns
-/// think-block stripping and narrative cleaning.
-///
-/// Parity: 1:1 and group chats share this one path. The only branch is
-/// speaker resolution (active character vs. most recent non-user sender /
-/// named member), exactly like the studio launch site. No Realism or Needs
-/// work happens here.
 class ImagePromptCrafter {
   ImagePromptCrafter({
     required ChatSessionState session,
@@ -57,30 +45,17 @@ class ImagePromptCrafter {
   final String? Function() _expressionLabel;
   final String Function() _timeOfDay;
 
-  /// The character a `/image` request is about: an explicitly named group
-  /// member/guest wins, then the most recent non-user speaker (group), then
-  /// the active 1:1 character.
   CharacterCard? speakerFor(ImageCommandRequest request) {
     final groupCharacters = _session.groupCharacters;
-    final candidates = <CharacterCard>[
-      ?_session.activeCharacter,
-      ...groupCharacters,
-      ..._guestCards(),
-    ];
-    final wanted = request.kind == ImageCommandKind.character
-        ? request.text.trim().toLowerCase()
-        : '';
+    final candidates = <CharacterCard>[?_session.activeCharacter, ...groupCharacters, ..._guestCards()];
+    final wanted = request.kind == ImageCommandKind.character ? request.text.trim().toLowerCase() : '';
     if (wanted.isNotEmpty) {
       for (final c in candidates) {
         if (c.name.toLowerCase() == wanted) return c;
       }
-      final partial = candidates
-          .where((c) => c.name.toLowerCase().contains(wanted))
-          .toList();
+      final partial = candidates.where((c) => c.name.toLowerCase().contains(wanted)).toList();
       if (partial.length == 1) return partial.first;
     }
-    // Most recent AI speaker (matters in groups; in a 1:1 this resolves to
-    // the active character anyway).
     final userName = _personas.persona.name;
     for (final m in _session.messages.reversed) {
       if (m.isUser || m.sender == 'System' || m.sender == userName) continue;
@@ -88,24 +63,10 @@ class ImagePromptCrafter {
         if (c.name == m.sender) return c;
       }
     }
-    return _session.activeCharacter ??
-        (groupCharacters.isNotEmpty ? groupCharacters.first : null);
+    return _session.activeCharacter ?? (groupCharacters.isNotEmpty ? groupCharacters.first : null);
   }
 
-  /// Assemble the live chat context and craft the image prompt through
-  /// `ImageGenService.generateSmartPrompt` (LLM when ready, static fallback
-  /// otherwise).
-  ///
-  /// The Image Studio's "Write it for me" passes what the person typed as
-  /// [instruction], for the builder to parse into the prompt.
-  Future<String?> craft(
-    ImageGenService igs,
-    ImageCommandRequest request, {
-    String? instruction,
-  }) {
-    // scene → customPrompt with no typed text: the builder distills the current
-    // scene from the recent narrative (the former "Visualize Scene" mode). custom
-    // → customPrompt with the user's free description. raw never reaches craft.
+  Future<String?> craft(ImageGenService igs, ImageCommandRequest request, {String? instruction}) {
     final mode = switch (request.kind) {
       ImageCommandKind.me => ImageGenMode.userAvatar,
       ImageCommandKind.character => ImageGenMode.characterPortrait,
@@ -134,10 +95,7 @@ class ImagePromptCrafter {
     final llm = _llm();
     final isGroupNonObserver = _session.groupManager?.isActive ?? false;
 
-    // `/image last` distills just the single most recent turn; `/image [scene]`
-    // distills the recent run (the builder caps how many it actually uses).
-    final effectiveRecent =
-        (request.kind == ImageCommandKind.scene && request.text == 'last')
+    final effectiveRecent = (request.kind == ImageCommandKind.scene && request.text == 'last')
         ? (lastMessage != null ? <String>[lastMessage] : const <String>[])
         : recentMessages;
 
@@ -145,9 +103,7 @@ class ImagePromptCrafter {
       mode: mode,
       style: _storage.imageGenSettings.imageGenStyle,
       llmService: (llm != null && llm.isReady) ? llm : null,
-      customPrompt: request.kind == ImageCommandKind.custom
-          ? request.text
-          : null,
+      customPrompt: request.kind == ImageCommandKind.custom ? request.text : null,
       lastMessage: lastMessage,
       characterName: character?.name,
       characterDescription: character?.description,

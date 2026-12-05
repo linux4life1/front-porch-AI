@@ -8,15 +8,7 @@
 part of 'database.dart';
 
 extension AppDatabaseMemoryRekey on AppDatabase {
-  /// Move this chat's journal, growth, and embedding rows from a
-  /// legacy name/basename key onto the member UUID. Other sessions
-  /// holding the same name are untouched. Safe to repeat: a second
-  /// pass matches zero rows.
-  Future<void> rekeySessionMemoryCharacterId(
-    String fromId,
-    String toId, {
-    required String sessionId,
-  }) async {
+  Future<void> rekeySessionMemoryCharacterId(String fromId, String toId, {required String sessionId}) async {
     if (fromId == toId || fromId.isEmpty || toId.isEmpty || sessionId.isEmpty) {
       return;
     }

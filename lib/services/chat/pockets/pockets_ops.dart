@@ -16,12 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The op grammar: what the eval is allowed to say happened, the report it
-// parses into, and the event the applier emits for item-memory cards.
-
 import 'pockets_limits.dart';
 
-/// What the eval is allowed to say happened.
 enum PocketOpKind {
   wear,
   remove,
@@ -37,9 +33,6 @@ enum PocketOpKind {
     for (final v in PocketOpKind.values) {
       if (v.name == s) return v;
     }
-    // A local model will reach for the obvious synonym; accepting a handful
-    // costs nothing and is the same forgiving-floor posture the Journal's XML
-    // transport takes.
     return const {
       'put_on': PocketOpKind.wear,
       'puton': PocketOpKind.wear,
@@ -66,11 +59,6 @@ enum PocketOpKind {
   }
 }
 
-/// One reported change. [to] names the recipient of a `give`; [state] carries
-/// the new condition for `update`, or what the item BECAME for `transform`;
-/// [where] is an optional short place phrase for `setdown`/`drop`/`give`
-/// ("on the nightstand", "by the door") — never required, purely enrichment
-/// for the item-memory journal cards.
 class PocketOpReport {
   final PocketOpKind kind;
   final String item;
@@ -78,69 +66,33 @@ class PocketOpReport {
   final String state;
   final String where;
 
-  const PocketOpReport({
-    required this.kind,
-    required this.item,
-    this.to = '',
-    this.state = '',
-    this.where = '',
-  });
+  const PocketOpReport({required this.kind, required this.item, this.to = '', this.state = '', this.where = ''});
 
-  /// Forgiving parse of one eval-reported op. Returns null for anything
-  /// unusable — a missing verb, an empty item — rather than throwing, because
-  /// one malformed entry in a list of five must cost that entry and not the
-  /// turn.
   static PocketOpReport? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final kind = PocketOpKind.parse((raw['op'] ?? '').toString());
     if (kind == null) return null;
-    final item = tidyPocketText(
-      (raw['item'] ?? '').toString(),
-      kMaxItemNameChars,
-    );
+    final item = tidyPocketText((raw['item'] ?? '').toString(), kMaxItemNameChars);
     if (item.isEmpty) return null;
     return PocketOpReport(
       kind: kind,
       item: item,
       to: tidyPocketText((raw['to'] ?? '').toString(), kMaxItemNameChars),
-      state: tidyPocketText(
-        (raw['state'] ?? '').toString(),
-        kMaxItemStateChars,
-      ),
-      where: tidyPocketText(
-        (raw['where'] ?? '').toString(),
-        kMaxItemStateChars,
-      ),
+      state: tidyPocketText((raw['state'] ?? '').toString(), kMaxItemStateChars),
+      where: tidyPocketText((raw['where'] ?? '').toString(), kMaxItemStateChars),
     );
   }
 }
 
-/// One change that ACTUALLY applied, with the item's CANONICAL name (the
-/// record's own spelling, not whatever the model typed). This is the feed
-/// for the item-memory journal cards (maintainer design, 2026-08-11):
-/// deterministic, downstream of ops the record already trusted, zero extra
-/// model calls. The applier emits these; it neither knows nor cares what a
-/// journal is.
 class PocketEvent {
   final PocketOpKind kind;
   final String item;
   final String to;
   final String where;
 
-  /// The item was clothing (came from / went onto the worn list).
   final bool clothing;
 
-  /// Part of a generic whole-outfit remove ("they undress") rather than a
-  /// named single-item op — lets the card writer keep routine undressing
-  /// out of the diary.
   final bool bulk;
 
-  const PocketEvent({
-    required this.kind,
-    required this.item,
-    this.to = '',
-    this.where = '',
-    this.clothing = false,
-    this.bulk = false,
-  });
+  const PocketEvent({required this.kind, required this.item, this.to = '', this.where = '', this.clothing = false, this.bulk = false});
 }

@@ -8,11 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// windows_file_picker checks the suggested save name inside its dialog
-// isolate. A name with a character Windows refuses (<>:"/\|?*) throws there,
-// nothing is sent back, and the save window never opens: exporting a
-// character named "Dr. Who: Reborn" hung until the 10-minute timeout.
-
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -30,18 +25,10 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     suggested = null;
-    PickerPrefs.testSaveFileOverride =
-        ({
-          required String category,
-          required Uint8List bytes,
-          String? dialogTitle,
-          String? fileName,
-          FileType? type,
-          List<String>? allowedExtensions,
-        }) async {
-          suggested = fileName;
-          return null;
-        };
+    PickerPrefs.testSaveFileOverride = ({required String category, required Uint8List bytes, String? dialogTitle, String? fileName, FileType? type, List<String>? allowedExtensions}) async {
+      suggested = fileName;
+      return null;
+    };
   });
 
   tearDown(() {
@@ -49,11 +36,7 @@ void main() {
   });
 
   test('saveFile suggests a name Windows accepts', () async {
-    await PickerPrefs.saveFile(
-      category: PickerPrefs.catExport,
-      bytes: Uint8List.fromList(const [1]),
-      fileName: 'Dr. Who: "Reborn"?.png',
-    );
+    await PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List.fromList(const [1]), fileName: 'Dr. Who: "Reborn"?.png');
     expect(suggested, 'Dr. Who_ _Reborn__.png');
   });
 
@@ -72,11 +55,7 @@ void main() {
   });
 
   test('an ordinary name is left alone', () async {
-    await PickerPrefs.saveFile(
-      category: PickerPrefs.catExport,
-      bytes: Uint8List.fromList(const [1]),
-      fileName: "Sera's café (v2).png",
-    );
+    await PickerPrefs.saveFile(category: PickerPrefs.catExport, bytes: Uint8List.fromList(const [1]), fileName: "Sera's café (v2).png");
     expect(suggested, "Sera's café (v2).png");
   });
 }

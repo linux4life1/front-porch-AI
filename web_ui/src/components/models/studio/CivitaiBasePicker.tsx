@@ -29,7 +29,6 @@ export function CivitaiBasePicker(props: {
     props.installedOnly ? props.installedBases ?? [] : null,
   );
   const label = props.base ? civitaiBaseLabel(props.base) : 'Any base';
-  // Keeps the field focused while an option or Clear is pressed.
   const keep = (e: { preventDefault: () => void }) => e.preventDefault();
   const pick = (api: string) => {
     props.onBase(api);

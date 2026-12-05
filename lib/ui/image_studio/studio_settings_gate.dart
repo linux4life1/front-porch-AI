@@ -6,13 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Settings are read for every frame of a pack, so they stay fixed while busy.
 class StudioSettingsGate extends StatelessWidget {
-  const StudioSettingsGate({
-    super.key,
-    required this.busy,
-    required this.child,
-  });
+  const StudioSettingsGate({super.key, required this.busy, required this.child});
 
   final bool busy;
   final Widget child;
@@ -40,5 +35,4 @@ class StudioSettingsGate extends StatelessWidget {
   );
 }
 
-bool studioSettingsLocked(BuildContext context) =>
-    context.read<ImageGenService?>()?.isGenerating ?? false;
+bool studioSettingsLocked(BuildContext context) => context.read<ImageGenService?>()?.isGenerating ?? false;

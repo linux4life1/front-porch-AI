@@ -22,10 +22,6 @@ import 'package:front_porch_ai/services/chat/mood_atmosphere.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/chat_components/mood/needs_pulse.dart';
 
-/// Single-need progress bar with icon, label, band coloring, and optional reason tooltip.
-///
-/// Used both for the full 7-need grid in the expanded speaker view (1:1 parity) and
-/// for the mini urgency strip in compact group member cards.
 class NeedsBar extends StatelessWidget {
   final String need;
   final int value;
@@ -33,19 +29,8 @@ class NeedsBar extends StatelessWidget {
   final bool mini;
   final bool showLabel;
 
-  const NeedsBar({
-    super.key,
-    required this.need,
-    required this.value,
-    this.reason,
-    this.mini = false,
-    this.showLabel = true,
-  });
+  const NeedsBar({super.key, required this.need, required this.value, this.reason, this.mini = false, this.showLabel = true});
 
-  /// The band a need's colour follows, on every bar and chip: red from
-  /// [needCriticalThreshold] down, amber from [needUrgentThreshold] down, and
-  /// null above, where the caller keeps its own colour. The web twin is
-  /// `needTone` in web_ui/src/components/needTone.ts.
   static Color? bandColorOf(BuildContext context, int value) {
     if (value <= needCriticalThreshold) {
       return AppColors.negativeAccentOf(context);
@@ -111,21 +96,13 @@ class NeedsBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: pct,
                 minHeight: 2.5,
-                backgroundColor: AppColors.borderOf(
-                  context,
-                ).withValues(alpha: 0.2),
+                backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.2),
                 valueColor: AlwaysStoppedAnimation<Color>(effectiveColor),
               ),
             ),
           ),
           const SizedBox(width: 2),
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: 8,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text('$value', style: TextStyle(fontSize: 8, color: AppColors.textTertiary(context))),
         ],
       );
     }
@@ -144,10 +121,7 @@ class NeedsBar extends StatelessWidget {
                   Expanded(
                     child: Text(
                       need[0].toUpperCase() + need.substring(1),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -161,9 +135,7 @@ class NeedsBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: pct,
                 minHeight: 5,
-                backgroundColor: AppColors.borderOf(
-                  context,
-                ).withValues(alpha: 0.2),
+                backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.2),
                 valueColor: AlwaysStoppedAnimation<Color>(effectiveColor),
               ),
             ),
@@ -175,9 +147,7 @@ class NeedsBar extends StatelessWidget {
               '$value%',
               style: TextStyle(
                 fontSize: 10,
-                color: isCritical
-                    ? AppColors.negativeAccentOf(context)
-                    : AppColors.textTertiary(context),
+                color: isCritical ? AppColors.negativeAccentOf(context) : AppColors.textTertiary(context),
                 fontWeight: isCritical ? FontWeight.w600 : FontWeight.normal,
               ),
               textAlign: TextAlign.right,
@@ -188,11 +158,7 @@ class NeedsBar extends StatelessWidget {
             Tooltip(
               message: reason,
               preferBelow: false,
-              child: Icon(
-                Icons.info_outline,
-                size: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              child: Icon(Icons.info_outline, size: 11, color: AppColors.textTertiary(context)),
             ),
           ],
         ],
@@ -201,16 +167,12 @@ class NeedsBar extends StatelessWidget {
   }
 }
 
-/// Convenience wrapper that renders a full set of 7 needs bars (or a compact row).
 class NeedsGrid extends StatelessWidget {
   final Map<String, int> needs;
   final Map<String, String>? reasons;
   final bool mini;
   final int crossAxisCount;
 
-  /// Mood on the character: a need in trouble throbs in its own hue
-  /// (`mood_atmosphere.dart`). [enjoysLowHygiene] inverts the hygiene bar.
-  /// Off by default, so every caller without the setting reads as before.
   final bool pulseInTrouble;
   final bool enjoysLowHygiene;
 
@@ -224,14 +186,9 @@ class NeedsGrid extends StatelessWidget {
     this.enjoysLowHygiene = false,
   });
 
-  /// The bar, throbbing when [pulseInTrouble] and the need is in trouble.
   Widget _bar(BuildContext context, String need, int value, Widget bar) {
     if (!pulseInTrouble) return bar;
-    final trouble = needTrouble(
-      need: need,
-      level: value,
-      enjoysLowHygiene: enjoysLowHygiene,
-    );
+    final trouble = needTrouble(need: need, level: value, enjoysLowHygiene: enjoysLowHygiene);
     if (!trouble.low) return bar;
     return NeedsPulse(
       hue: RealismColors.needHueOf(context, need),
@@ -246,20 +203,14 @@ class NeedsGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (needs.isEmpty) return const SizedBox.shrink();
 
-    final entries = needs.entries.toList()
-      ..sort((a, b) => a.value.compareTo(b.value)); // most urgent first
+    final entries = needs.entries.toList()..sort((a, b) => a.value.compareTo(b.value)); // most urgent first
 
     if (mini) {
       return Wrap(
         spacing: 6,
         runSpacing: 2,
         children: entries.map((e) {
-          return _bar(
-            context,
-            e.key,
-            e.value,
-            NeedsBar(need: e.key, value: e.value, mini: true, showLabel: false),
-          );
+          return _bar(context, e.key, e.value, NeedsBar(need: e.key, value: e.value, mini: true, showLabel: false));
         }).toList(),
       );
     }
@@ -267,18 +218,7 @@ class NeedsGrid extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: entries.map((e) {
-        return _bar(
-          context,
-          e.key,
-          e.value,
-          NeedsBar(
-            need: e.key,
-            value: e.value,
-            reason: reasons?[e.key],
-            mini: false,
-            showLabel: true,
-          ),
-        );
+        return _bar(context, e.key, e.value, NeedsBar(need: e.key, value: e.value, reason: reasons?[e.key], mini: false, showLabel: true));
       }).toList(),
     );
   }

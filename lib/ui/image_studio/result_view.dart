@@ -24,9 +24,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'studio_recent_sources.dart' show StudioSourceLine;
 
-/// Result view: large generated image + Variations / Edit+regen / Save / Accept
-/// (+ Send to chat when launched from a conversation).
-/// Context-sensitive Accept (triggers crop for avatar subjects, identical to legacy).
 class ResultView extends StatelessWidget {
   final Uint8List imageBytes;
   final bool hasAccept;
@@ -38,16 +35,11 @@ class ResultView extends StatelessWidget {
   final VoidCallback onEditRegen;
   final VoidCallback? onSendToChat;
 
-  /// Save the result to the character's Avatar Gallery (a gallery look). Null
-  /// when there's no character context (persona / group-shot).
   final VoidCallback? onSaveToGallery;
 
-  /// Star or unstar this picture on the Recent shelf; null hides the button.
   final VoidCallback? onKeep;
   final bool kept;
 
-  /// The picture's Recent entry, for the line saying where it came from;
-  /// null until the shelf knows it.
   final StudioRecentEntry? source;
 
   const ResultView({
@@ -76,17 +68,12 @@ class ResultView extends StatelessWidget {
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.resolve(
-            context,
-            AppColors.formAccentOf(context),
-            AppColors.formAccentOf(context),
-          ).withValues(alpha: 0.25),
+          color: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)).withValues(alpha: 0.25),
           width: 1.5,
         ),
       ),
       child: Column(
         children: [
-          // Large image
           ClipRRect(
             borderRadius: BorderRadius.circular(10),
             child: ConstrainedBox(
@@ -94,13 +81,7 @@ class ResultView extends StatelessWidget {
               child: Stack(
                 children: [
                   Image.memory(imageBytes, fit: BoxFit.contain),
-                  if (source != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: StudioSourceLine(entry: source!),
-                    ),
+                  if (source != null) Positioned(left: 0, right: 0, bottom: 0, child: StudioSourceLine(entry: source!)),
                 ],
               ),
             ),
@@ -108,7 +89,6 @@ class ResultView extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // Actions
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -121,10 +101,7 @@ class ResultView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.surfaceContainerOf(context),
                   foregroundColor: AppColors.textPrimary(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
               ),
               ElevatedButton.icon(
@@ -134,10 +111,7 @@ class ResultView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.surfaceContainerOf(context),
                   foregroundColor: AppColors.textPrimary(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
               ),
               if (onSendToChat != null)
@@ -148,10 +122,7 @@ class ResultView extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     foregroundColor: AppColors.textPrimary(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
               if (onSaveToGallery != null)
@@ -162,10 +133,7 @@ class ResultView extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     foregroundColor: AppColors.textPrimary(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
               if (onKeep != null)
@@ -177,36 +145,19 @@ class ResultView extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     foregroundColor: AppColors.textPrimary(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
               ElevatedButton.icon(
                 onPressed: isSaving ? null : onSave,
                 icon: isSaving
-                    ? SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.textPrimary(context),
-                        ),
-                      )
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)))
                     : const Icon(Icons.save_alt, size: 16),
                 label: const Text('Save'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.resolve(
-                    context,
-                    AppColors.formAccentOf(context),
-                    AppColors.formAccentOf(context),
-                  ),
+                  backgroundColor: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
                   foregroundColor: AppColors.textPrimary(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
               ),
               if (hasAccept)
@@ -215,16 +166,9 @@ class ResultView extends StatelessWidget {
                   icon: const Icon(Icons.person, size: 16),
                   label: Text(acceptLabel),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.resolve(
-                      context,
-                      AppColors.formAccentOf(context),
-                      AppColors.formAccentOf(context),
-                    ),
+                    backgroundColor: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
                     foregroundColor: AppColors.textPrimary(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),
                 ),
             ],

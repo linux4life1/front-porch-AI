@@ -21,10 +21,6 @@ import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The Model Manager's HuggingFace search state: the query field, the
-/// filters, the results with their file lists, and the in-flight / error
-/// flags. Owned by the page so a search survives switching tabs; listeners
-/// rebuild on every change.
 class ModelSearchController extends ChangeNotifier {
   final TextEditingController textController = TextEditingController();
   final FocusNode focusNode = FocusNode();
@@ -36,8 +32,6 @@ class ModelSearchController extends ChangeNotifier {
   String? _error;
   bool _disposed = false;
 
-  /// Bumped by every search; a reply whose number is no longer current was
-  /// overtaken by a newer search and is dropped.
   int _seq = 0;
 
   List<HFModel> get results => _results;
@@ -46,14 +40,12 @@ class ModelSearchController extends ChangeNotifier {
   bool get isSearching => _isSearching;
   String? get error => _error;
 
-  /// Changes the filters and, when there is a query, searches again.
   void setOptions(HfSearchOptions options, ModelManager modelManager) {
     _options = options;
     notifyListeners();
     if (textController.text.trim().isNotEmpty) search(modelManager);
   }
 
-  /// Search HuggingFace for the field's text, then fetch every hit's files.
   Future<void> search(ModelManager modelManager) async {
     final query = textController.text.trim();
     if (query.isEmpty) return;
@@ -68,11 +60,7 @@ class ModelSearchController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // The plain search keeps its long-standing entry point (test doubles
-      // of ModelManager override it); filters take the filtered one.
-      final results = _options.isDefault
-          ? await modelManager.searchHFModels(query)
-          : await modelManager.searchHFModelsFiltered(query, options: _options);
+      final results = _options.isDefault ? await modelManager.searchHFModels(query) : await modelManager.searchHFModelsFiltered(query, options: _options);
       if (!current()) return;
 
       if (results.isEmpty) {

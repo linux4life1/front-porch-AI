@@ -20,20 +20,6 @@ import 'dart:typed_data';
 
 import 'package:flat_buffers/flat_buffers.dart' as fb;
 
-/// Builds the FlatBuffer `GenerationConfiguration` Draw Things expects in
-/// ImageGenerationRequest.configuration — a 1:1 port of
-/// `build_config_flatbuffer` + `_build_generation_config` in the Python
-/// sidecar (tools/dt-grpc-python/client.py, deleted with the sidecar
-/// retirement — see git history). Slot ids AND
-/// per-slot defaults must match the generated GenerationConfiguration.py
-/// exactly: FlatBuffers omits a field whose value equals its schema default,
-/// and the Python side conditionally skips some fields entirely (numFrames,
-/// the teaCache block) — both behaviors are replicated here so the server
-/// sees identical semantics. Verified by cross-language golden tests.
-///
-/// Input is the same JSON-ish config map the Dart service already builds for
-/// the sidecar (`start_width`, `steps`, `guidance_scale`, ... `loras`), so
-/// the native and sidecar paths share one contract.
 Uint8List buildGenerationConfig(Map<String, dynamic> cfg) {
   final b = fb.Builder(initialSize: 1024);
 
@@ -44,11 +30,9 @@ Uint8List buildGenerationConfig(Map<String, dynamic> cfg) {
   final model = (cfg['model'] as String?) ?? '';
   final refinerModel = (cfg['refiner_model'] as String?) ?? '';
 
-  // Strings + child tables must be written before the main table starts.
   final modelOff = model.isNotEmpty ? b.writeString(model) : null;
   final refinerOff = refinerModel.isNotEmpty ? b.writeString(refinerModel) : null;
 
-  // LoRA tables: { file: str@0, weight: f32@1 (def 0.6), mode: i8@2 (def 0) }
   final loraOffsets = <int>[];
   for (final entry in (cfg['loras'] as List?) ?? const []) {
     if (entry is! Map) continue;
@@ -68,7 +52,6 @@ Uint8List buildGenerationConfig(Map<String, dynamic> cfg) {
   final teaCache = bl('tea_cache', false);
   final numFrames = i('num_frames', 0);
 
-  // Main table — highest used slot is 82 (cfgZeroStar).
   b.startTable(83);
   b.addUint16(1, i('start_width', 16), 0);
   b.addUint16(2, i('start_height', 16), 0);
@@ -83,7 +66,6 @@ Uint8List buildGenerationConfig(Map<String, dynamic> cfg) {
   if (refinerOff != null) b.addOffset(28, refinerOff);
   b.addFloat32(38, d('refiner_start', 0.7), 0.7);
   b.addInt8(17, i('seed_mode', 2), 0);
-  // Python: field written only when num_frames > 0 (slot default is 14).
   if (numFrames > 0) b.addUint32(46, numFrames, 14);
   b.addFloat32(49, d('shift', 1.0), 1.0);
   b.addBool(58, bl('preserve_original_after_inpaint', true), true);
@@ -92,7 +74,6 @@ Uint8List buildGenerationConfig(Map<String, dynamic> cfg) {
   b.addFloat32(48, d('sharpness', 0.0), 0.0);
   b.addBool(75, teaCache, false);
   if (teaCache) {
-    // Python writes the teaCache block only when tea_cache is on.
     b.addFloat32(74, d('tea_cache_threshold', 0.15), 0.06);
     b.addInt32(72, i('tea_cache_start', 2), 5);
     b.addInt32(73, i('tea_cache_end', -1), -1);

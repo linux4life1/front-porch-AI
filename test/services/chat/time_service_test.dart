@@ -5,7 +5,7 @@
 // exercised without any LLM (the per-turn eval path is fed canned JSON via
 // oneShotMode / the injected fireLLMEval). Pure StoryClock math is covered
 // separately in story_clock_test.dart.
-// Design: docs/design/story-calendar.md.
+//.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';

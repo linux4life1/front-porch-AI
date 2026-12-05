@@ -28,22 +28,14 @@ Future<ImageGenSettings> _loadedSettings(Map<String, Object> values) async {
 
 void main() {
   group('looksLikeEditModel (create-slot warning heuristic)', () {
-    test('strict local detections hit', () {
+    test('the strict local, remote-allowlist and loose inpaint/instruct tiers '
+        'hit; plain checkpoints and empty names do not', () {
       expect(looksLikeEditModel('qwen_image_edit_2509_f16.ckpt'), isTrue);
       expect(looksLikeEditModel('flux1-kontext-dev'), isTrue);
-    });
-
-    test('remote allowlist ids hit', () {
       expect(looksLikeEditModel('qwen-image-max-edit'), isTrue);
       expect(looksLikeEditModel('nano-banana-edit'), isTrue);
-    });
-
-    test('inpaint/instruct tokens hit (loose tier)', () {
       expect(looksLikeEditModel('sd15_inpainting.safetensors'), isTrue);
       expect(looksLikeEditModel('instruct-pix2pix'), isTrue);
-    });
-
-    test('plain checkpoints and empty names do NOT hit', () {
       expect(looksLikeEditModel('juggernautXL_v9.safetensors'), isFalse);
       expect(looksLikeEditModel('qwen_image_1.0_q6p.ckpt'), isFalse);
       expect(looksLikeEditModel('flux1-dev'), isFalse);
@@ -53,106 +45,89 @@ void main() {
   });
 
   group('ImageGenSettings edit slot', () {
-    test('defaults empty and is independent of the create slot', () async {
-      final s = await _loadedSettings({'image_gen_model': 'sdxl_base'});
-      expect(s.imageGenModel, 'sdxl_base');
-      expect(s.imageGenEditModel, isEmpty);
+    test(
+      'defaults empty and stays independent of the create slot, persists ' 'through a reload, and the one-time migration seeds it from an '
+      'edit-named create model only and never overwrites a set slot', () async {
+        final s = await _loadedSettings({'image_gen_model': 'sdxl_base'});
+        expect(s.imageGenModel, 'sdxl_base');
+        expect(s.imageGenEditModel, isEmpty);
 
-      await s.setImageGenEditModel('qwen_image_edit_2511');
-      expect(s.imageGenEditModel, 'qwen_image_edit_2511');
-      expect(s.imageGenModel, 'sdxl_base', reason: 'slots must not couple');
-    });
+        await s.setImageGenEditModel('qwen_image_edit_2511');
+        expect(s.imageGenEditModel, 'qwen_image_edit_2511');
+        expect(s.imageGenModel, 'sdxl_base', reason: 'slots must not couple');
 
-    test('setImageGenEditModel persists and reloads', () async {
-      final s = await _loadedSettings({});
-      await s.setImageGenEditModel('flux1-kontext-dev');
+        final writing = await _loadedSettings({});
+        await writing.setImageGenEditModel('flux1-kontext-dev');
 
-      final reloaded = ImageGenSettings();
-      reloaded.initializeBase(await SharedPreferences.getInstance(), () {});
-      reloaded.load();
-      expect(reloaded.imageGenEditModel, 'flux1-kontext-dev');
-    });
+        final reloaded = ImageGenSettings();
+        reloaded.initializeBase(await SharedPreferences.getInstance(), () {});
+        reloaded.load();
+        expect(reloaded.imageGenEditModel, 'flux1-kontext-dev');
 
-    test('migration seeds the edit slot when the shared model WAS an edit '
-        'model (pre-split Edit-tab user)', () async {
-      final s = await _loadedSettings({'image_gen_model': 'qwen-image-edit'});
-      expect(s.imageGenEditModel, 'qwen-image-edit');
-      // Create slot keeps the value — the non-blocking warning nudges instead.
-      expect(s.imageGenModel, 'qwen-image-edit');
-      // And the seed was written through, so a reload keeps it.
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString(s.k('image_gen_edit_model')), 'qwen-image-edit');
-    });
+        final seeded = await _loadedSettings({
+          'image_gen_model': 'qwen-image-edit',
+        });
+        expect(seeded.imageGenEditModel, 'qwen-image-edit');
+        // Create slot keeps the value — the non-blocking warning nudges instead.
+        expect(seeded.imageGenModel, 'qwen-image-edit');
+        // And the seed was written through, so a reload keeps it.
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          prefs.getString(seeded.k('image_gen_edit_model')), 'qwen-image-edit',
+        );
 
-    test('migration does NOT seed from a normal create checkpoint', () async {
-      final s = await _loadedSettings({'image_gen_model': 'sd_xl_base_1.0'});
-      expect(s.imageGenEditModel, isEmpty);
-    });
+        final fromPlain = await _loadedSettings({
+          'image_gen_model': 'sd_xl_base_1.0',
+        });
+        expect(fromPlain.imageGenEditModel, isEmpty);
 
-    test('migration never overwrites an already-set edit slot', () async {
-      final s = await _loadedSettings({
-        'image_gen_model': 'qwen-image-edit',
-        'image_gen_edit_model': 'flux1-kontext-dev',
-      });
-      expect(s.imageGenEditModel, 'flux1-kontext-dev');
-    });
+        final kept = await _loadedSettings({
+          'image_gen_model': 'qwen-image-edit', 'image_gen_edit_model': 'flux1-kontext-dev',
+        });
+        expect(kept.imageGenEditModel, 'flux1-kontext-dev');
+      },
+    );
   });
 
   group('ImageReferenceResolver.packEditMode (the ONE shared decision)', () {
-    test('Draw Things + edit model in the EDIT slot → edit-first', () async {
-      final s = await _loadedSettings({
-        'image_gen_backend': 'drawthings',
-        'image_gen_edit_model': 'qwen_image_edit_2509_f16.ckpt',
+    test('the EDIT slot decides for Draw Things and an allowlisted remote id; '
+        'the CREATE slot, A1111 and a ComfyUI with unfilled model slots never ' 'do', () async {
+      final drawThingsEdit = await _loadedSettings({
+        'image_gen_backend': 'drawthings', 'image_gen_edit_model': 'qwen_image_edit_2509_f16.ckpt',
       });
-      expect(ImageReferenceResolver.packEditMode(s), isTrue);
-    });
+      expect(ImageReferenceResolver.packEditMode(drawThingsEdit), isTrue);
 
-    test('Draw Things + plain checkpoint in the EDIT slot → img2img', () async {
-      final s = await _loadedSettings({
-        'image_gen_backend': 'drawthings',
-        'image_gen_edit_model': 'anything_xl_v5.ckpt',
+      final drawThingsPlain = await _loadedSettings({
+        'image_gen_backend': 'drawthings', 'image_gen_edit_model': 'anything_xl_v5.ckpt',
       });
-      expect(ImageReferenceResolver.packEditMode(s), isFalse);
-    });
+      expect(ImageReferenceResolver.packEditMode(drawThingsPlain), isFalse);
 
-    test('the CREATE slot never drives the decision (the split\'s point)',
-        () async {
-      final s = await _loadedSettings({
+      final createSlot = await _loadedSettings({
         'image_gen_backend': 'drawthings',
         'image_gen_model': 'sd_xl_base_1.0', // non-edit create model...
         'image_gen_edit_model': 'flux1-kontext-dev', // ...edit slot decides
       });
-      expect(ImageReferenceResolver.packEditMode(s), isTrue);
-    });
+      expect(ImageReferenceResolver.packEditMode(createSlot), isTrue);
 
-    test('remote + allowlisted edit id → edit-first; non-edit id → not',
-        () async {
-      final yes = await _loadedSettings({
-        'image_gen_backend': 'remote',
-        'image_gen_edit_model': 'qwen-image-max-edit',
+      final remoteEdit = await _loadedSettings({
+        'image_gen_backend': 'remote', 'image_gen_edit_model': 'qwen-image-max-edit',
       });
-      expect(ImageReferenceResolver.packEditMode(yes), isTrue);
+      expect(ImageReferenceResolver.packEditMode(remoteEdit), isTrue);
 
-      final no = await _loadedSettings({
-        'image_gen_backend': 'remote',
-        'image_gen_edit_model': 'dall-e-3',
+      final remotePlain = await _loadedSettings({
+        'image_gen_backend': 'remote', 'image_gen_edit_model': 'dall-e-3',
       });
-      expect(ImageReferenceResolver.packEditMode(no), isFalse);
-    });
+      expect(ImageReferenceResolver.packEditMode(remotePlain), isFalse);
 
-    test('A1111 can never edit-condition, even with an edit-named model',
-        () async {
-      final s = await _loadedSettings({
-        'image_gen_backend': 'a1111',
-        'image_gen_edit_model': 'qwen-image-edit',
+      final a1111 = await _loadedSettings({
+        'image_gen_backend': 'a1111', 'image_gen_edit_model': 'qwen-image-edit',
       });
-      expect(ImageReferenceResolver.packEditMode(s), isFalse);
-    });
+      expect(ImageReferenceResolver.packEditMode(a1111), isFalse);
 
-    test('ComfyUI is gated on the Edit tab\'s workflow readiness (unfilled '
-        'model slots → img2img fallback)', () async {
-      final s = await _loadedSettings({'image_gen_backend': 'comfyui'});
-      expect(ImageReferenceResolver.packEditMode(s), isFalse);
+      final comfyUnfilled = await _loadedSettings({
+        'image_gen_backend': 'comfyui',
+      });
+      expect(ImageReferenceResolver.packEditMode(comfyUnfilled), isFalse);
     });
   });
 }

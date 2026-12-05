@@ -20,23 +20,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Sidebar body text: a fixed line-clamp, then tap-to-expand.
-///
-/// The old 1-line [TextOverflow.ellipsis] in a [Row]/[Expanded] budgeted
-/// trailing margin it did not need, so a wide panel still truncated. A
-/// fixed 3–4 line clamp uses the width it actually has; tap reveals the
-/// rest (and tap again collapses). Short text is never tappable.
 class ExpandableSidebarText extends StatefulWidget {
   final String text;
   final int maxLines;
   final TextStyle? style;
 
-  const ExpandableSidebarText({
-    super.key,
-    required this.text,
-    this.maxLines = 4,
-    this.style,
-  });
+  const ExpandableSidebarText({super.key, required this.text, this.maxLines = 4, this.style});
 
   @override
   State<ExpandableSidebarText> createState() => _ExpandableSidebarTextState();
@@ -53,13 +42,7 @@ class _ExpandableSidebarTextState extends State<ExpandableSidebarText> {
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        widget.style ??
-        TextStyle(
-          fontSize: kSidebarHelpFontSize,
-          color: AppColors.textPrimary(context),
-          height: 1.35,
-        );
+    final style = widget.style ?? TextStyle(fontSize: kSidebarHelpFontSize, color: AppColors.textPrimary(context), height: 1.35);
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
@@ -75,11 +58,7 @@ class _ExpandableSidebarTextState extends State<ExpandableSidebarText> {
           style: style,
         );
         if (!overflows && !_expanded) return body;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: body,
-        );
+        return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _expanded = !_expanded), child: body);
       },
     );
   }

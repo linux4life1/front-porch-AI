@@ -3,8 +3,6 @@
 
 import 'package:flutter/material.dart';
 
-/// Create / Edit on the stove: the one in use is the one that cannot be
-/// pressed.
 class StudioStoveModes extends StatelessWidget {
   const StudioStoveModes({super.key, required this.editing, this.onMode});
 
@@ -18,14 +16,8 @@ class StudioStoveModes extends StatelessWidget {
       child: Wrap(
         spacing: 8,
         children: [
-          TextButton(
-            onPressed: editing ? () => onMode?.call(false) : null,
-            child: const Text('Create'),
-          ),
-          TextButton(
-            onPressed: editing ? null : () => onMode?.call(true),
-            child: const Text('Edit'),
-          ),
+          TextButton(onPressed: editing ? () => onMode?.call(false) : null, child: const Text('Create')),
+          TextButton(onPressed: editing ? null : () => onMode?.call(true), child: const Text('Edit')),
         ],
       ),
     );

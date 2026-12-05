@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Cast (sketch R): one dossier per character. Add, edit and remove are here, so
-// the New Story's Cast step and this screen are the same list. Two columns on
-// wide screens, one under 900px. Web twin of the desktop CastSection.
 
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -30,7 +27,6 @@ export function StoryCastPage() {
   const { voices, art, canPaint } = useCastData();
   const [open, setOpen] = useState<Open | null>(null);
   const [painting, setPainting] = useState<ReadonlySet<string>>(new Set());
-  // When each portrait was last painted: the address changes, so the browser fetches the new one.
   const [painted, setPainted] = useState<Record<string, number>>({});
   const [failure, setFailure] = useState('');
   const { ask, dialog } = useConfirm();

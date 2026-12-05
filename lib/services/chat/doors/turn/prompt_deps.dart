@@ -35,31 +35,16 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// Everything the prompt assembler reads from outside itself.
 class PromptDeps {
-  PromptDeps({
-    required this.session,
-    required this.services,
-    required this.doors,
-    required this.notify,
-  });
+  PromptDeps({required this.session, required this.services, required this.doors, required this.notify});
 
-  /// The open chat: messages, session id, active character, group, and
-  /// the stable ids a card's rows and memory are keyed by
-  /// ([ChatSessionState.characterIdFor], [ChatSessionState.ragCharacterId]).
   final ChatSessionState session;
   final PromptServices services;
   final PromptDoors doors;
 
-  /// The service's own notify, synchronous: the Context Viewer refresh,
-  /// the Author's Note and the prompt picker repaint at once, as the parts
-  /// this replaces did.
   final void Function() notify;
 }
 
-/// The services the assembler uses. Each late one is read through a thunk:
-/// they are wired after the service is built, and the database is
-/// re-pointed after a swap.
 class PromptServices {
   const PromptServices({
     required this.db,
@@ -78,21 +63,15 @@ class PromptServices {
   final UserPersonaService personas;
   final WorldRepository worlds;
 
-  /// KoboldCpp's tokenizer, for the history budget walk.
   final KoboldService kobold;
   final CharacterRepository? Function() characters;
   final LLMProvider? Function() llmProvider;
 
-  /// RAG retrieval; null until main.dart wires it.
   final MemoryService? Function() memory;
 
-  /// The mouth the reply streams from and the worker lane the doorbell
-  /// rings on.
   final LlmLanes lanes;
 }
 
-/// The doors the assembler reads, each through a thunk: they are built on
-/// first use by their owner, and several take the assembler in turn.
 class PromptDoors {
   const PromptDoors({
     required this.graph,
@@ -105,32 +84,19 @@ class PromptDoors {
     required this.turn,
   });
 
-  /// The Realism graph: lore, places, the Journal, Growth, the injections
-  /// and the tool-calling probe.
   final RealismGraph Function() graph;
 
-  /// The chat's switches: Realism, the clock, the call.
   final ControlsDoor Function() controls;
 
-  /// The open chat's row: the recap, the Author's Note, the per-chat
-  /// generation settings and the history window.
   final SessionStore Function() sessions;
 
-  /// Photo turns and web or wiki lookups.
   final MediaDoor Function() media;
 
-  /// Scene Guests, the Away pulse, the director's scene, idle cues, the
-  /// entrance directive and soft members.
   final CastDoor Function() cast;
 
-  /// Director Mode, the group repository and each member's notes, prompts
-  /// and RAG knobs.
   final EntryDoor Function() entry;
 
-  /// Token alternatives: the rewrite seed and the word odds sink.
   final EditsDoor Function() edits;
 
-  /// The turn engine: Stop (the request's `stillWant`) and the prefill
-  /// phase the request enters once it is in flight.
   final TurnEngine Function() turn;
 }

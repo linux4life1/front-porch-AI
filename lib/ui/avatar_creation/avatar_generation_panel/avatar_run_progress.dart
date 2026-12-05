@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import '../avatar_creation_controller.dart';
 
-/// Live progress of a creator run: one line per stage, the pack's count and
-/// bar, and the terminal done/failed note with Cancel while running.
 class AvatarRunProgress extends StatelessWidget {
   const AvatarRunProgress({super.key, required this.controller});
 
@@ -36,32 +34,19 @@ class AvatarRunProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     if (_c.stage == AvatarRunStage.failed) {
-      rows.add(
-        Text(
-          _c.statusDetail,
-          style: const TextStyle(color: AppColors.logError, fontSize: 12.5),
-        ),
-      );
+      rows.add(Text(_c.statusDetail, style: const TextStyle(color: AppColors.logError, fontSize: 12.5)));
       rows.add(const SizedBox(height: 4));
       rows.add(
         Text(
           'Your character is saved — nothing was lost. Fix the engine and '
           'try again, or add images from the Avatar Gallery later.',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
         ),
       );
     } else {
       if (_c.source == PortraitSource.generate) {
         rows.add(
-          _stageRow(
-            context,
-            at: AvatarRunStage.portrait,
-            label: 'Portrait — saved & set as card image (create model)',
-            activeLabel: 'Generating portrait…',
-          ),
+          _stageRow(context, at: AvatarRunStage.portrait, label: 'Portrait — saved & set as card image (create model)', activeLabel: 'Generating portrait…'),
         );
       }
       if (_c.packEnabled && _c.packPossible) {
@@ -71,8 +56,7 @@ class AvatarRunProgress extends StatelessWidget {
               context,
               at: AvatarRunStage.switching,
               label: 'Switched to edit model',
-              activeLabel:
-                  'Switching to edit model (first use can take a minute)…',
+              activeLabel: 'Switching to edit model (first use can take a minute)…',
             ),
           );
         }
@@ -82,9 +66,7 @@ class AvatarRunProgress extends StatelessWidget {
             _stageRow(
               context,
               at: AvatarRunStage.qc,
-              label: _c.flaggedExcluded > 0
-                  ? 'Vision QC — ${_c.flaggedExcluded} flagged, held back'
-                  : 'Vision QC',
+              label: _c.flaggedExcluded > 0 ? 'Vision QC — ${_c.flaggedExcluded} flagged, held back' : 'Vision QC',
               activeLabel: 'Vision QC — checking each face…',
             ),
           );
@@ -98,11 +80,7 @@ class AvatarRunProgress extends StatelessWidget {
                 ? 'Done — ${_c.importedCount} expression'
                       '${_c.importedCount == 1 ? '' : 's'} in the gallery.'
                 : 'Done.',
-            style: const TextStyle(
-              color: AppColors.logReady,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(color: AppColors.logReady, fontSize: 12.5, fontWeight: FontWeight.w600),
           ),
         );
       }
@@ -115,17 +93,12 @@ class AvatarRunProgress extends StatelessWidget {
                 child: Text(
                   'Cancel keeps everything already finished. '
                   '${_c.card?.name ?? 'Your character'} exists either way.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                 ),
               ),
               TextButton(
                 onPressed: _c.cancel,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary(context),
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary(context)),
                 child: const Text('Cancel', style: TextStyle(fontSize: 12)),
               ),
             ],
@@ -141,21 +114,11 @@ class AvatarRunProgress extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         border: Border.all(color: AppColors.borderOf(context)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: rows,
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: rows),
     );
   }
 
-  /// One progress line for [at]: pending (dim), active (amber + spinner-ish),
-  /// or done (green check) based on the controller's current stage order.
-  Widget _stageRow(
-    BuildContext context, {
-    required AvatarRunStage at,
-    required String label,
-    required String activeLabel,
-  }) {
+  Widget _stageRow(BuildContext context, {required AvatarRunStage at, required String label, required String activeLabel}) {
     final done = _c.stage.index > at.index && _c.stage != AvatarRunStage.failed;
     final active = _c.stage == at;
     final color = done
@@ -178,10 +141,7 @@ class AvatarRunProgress extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              active ? activeLabel : label,
-              style: TextStyle(color: color, fontSize: 12.5),
-            ),
+            child: Text(active ? activeLabel : label, style: TextStyle(color: color, fontSize: 12.5)),
           ),
         ],
       ),
@@ -216,13 +176,7 @@ class AvatarRunProgress extends StatelessWidget {
         if (_c.packBaseConverted)
           Padding(
             padding: const EdgeInsets.only(left: 22, top: 2, bottom: 2),
-            child: Text(
-              kPackConvertedNote,
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 11,
-              ),
-            ),
+            child: Text(kPackConvertedNote, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           ),
         if (active && total > 0)
           Padding(

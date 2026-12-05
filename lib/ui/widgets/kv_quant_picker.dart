@@ -21,13 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The five attention-cache types KoboldCpp accepts, with what each saves.
 class KvQuantPicker extends StatelessWidget {
-  const KvQuantPicker({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
+  const KvQuantPicker({super.key, required this.value, required this.onChanged});
 
   final KvQuant value;
   final ValueChanged<KvQuant> onChanged;
@@ -39,19 +34,11 @@ class KvQuantPicker extends StatelessWidget {
       value: value,
       isExpanded: true,
       dropdownColor: AppColors.surfaceContainerOf(context),
-      // Built on the theme's text style: a bare TextStyle here drops the
-      // app's font for the platform default.
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-        color: AppColors.textPrimary(context),
-        fontSize: 13,
-      ),
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.textPrimary(context), fontSize: 13),
       onChanged: (v) {
         if (v != null) onChanged(v);
       },
-      items: [
-        for (final q in KvQuant.values)
-          DropdownMenuItem(value: q, child: Text(q.label)),
-      ],
+      items: [for (final q in KvQuant.values) DropdownMenuItem(value: q, child: Text(q.label))],
     ),
   );
 }

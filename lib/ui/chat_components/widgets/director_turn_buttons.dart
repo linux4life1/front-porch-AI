@@ -20,17 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The group input row's turn buttons: auto-chat Play/Pause (Director Mode
-/// only), Stop for a running or paused run, and Next Character.
-///
-/// The input row is right-aligned behind an expanding text field, so removing
-/// a button slides everything to its left one slot right. Next Character
-/// therefore keeps its slot while auto-chat runs, greyed out, so Pause lands
-/// exactly where Play was and Impersonate never slides under it.
-///
-/// Pause keeps the run's turns, so Play then resumes it; Stop, shown left of
-/// Play while a run is going or paused, ends it. The caller passes the
-/// accent colours so they stay on the input row's palette.
 class DirectorTurnButtons extends StatelessWidget {
   const DirectorTurnButtons({
     super.key,
@@ -47,7 +36,6 @@ class DirectorTurnButtons extends StatelessWidget {
     this.onStopAutoPlay,
   });
 
-  /// Director Mode is on, so the auto-chat toggle is shown.
   final bool showAutoPlay;
   final bool autoPlayActive;
   final String nextTooltip;
@@ -57,13 +45,10 @@ class DirectorTurnButtons extends StatelessWidget {
   final Color pauseColor;
   final Color nextColor;
 
-  /// A paused run waits with turns left: Play resumes it.
   final bool autoPlayPaused;
 
-  /// The run's turns left, or null when it has no limit.
   final int? turnsLeft;
 
-  /// Ends the running or paused run.
   final VoidCallback? onStopAutoPlay;
 
   @override
@@ -71,9 +56,7 @@ class DirectorTurnButtons extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showAutoPlay &&
-            (autoPlayActive || autoPlayPaused) &&
-            onStopAutoPlay != null)
+        if (showAutoPlay && (autoPlayActive || autoPlayPaused) && onStopAutoPlay != null)
           Tooltip(
             message: 'End this auto-chat run',
             child: IconButton(
@@ -90,26 +73,14 @@ class DirectorTurnButtons extends StatelessWidget {
                       '${turnsLeft == null ? '' : ' ($turnsLeft turns left)'}'
                 : 'Start auto-chat',
             child: IconButton(
-              icon: Icon(
-                autoPlayActive
-                    ? Icons.pause_circle_filled
-                    : Icons.play_circle_filled,
-                color: autoPlayActive ? pauseColor : playColor,
-              ),
+              icon: Icon(autoPlayActive ? Icons.pause_circle_filled : Icons.play_circle_filled, color: autoPlayActive ? pauseColor : playColor),
               onPressed: onToggleAutoPlay,
             ),
           ),
         Tooltip(
-          message: autoPlayActive
-              ? 'Auto-chat picks who speaks next'
-              : nextTooltip,
+          message: autoPlayActive ? 'Auto-chat picks who speaks next' : nextTooltip,
           child: IconButton(
-            icon: Icon(
-              Icons.group,
-              color: autoPlayActive
-                  ? AppColors.iconSecondary(context)
-                  : nextColor,
-            ),
+            icon: Icon(Icons.group, color: autoPlayActive ? AppColors.iconSecondary(context) : nextColor),
             onPressed: autoPlayActive ? null : onNextCharacter,
           ),
         ),

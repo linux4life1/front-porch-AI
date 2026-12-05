@@ -23,16 +23,11 @@ import 'package:front_porch_ai/services/character_stats.dart';
 import 'package:front_porch_ai/services/database_rebind.dart' show liveDatabase;
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Your chats together": counts from a character's 1:1 chats.
-///
-/// Shows nothing for a character that has never been chatted with (or has
-/// no library id yet). [wrap] puts the content in the host page's own card.
 class CharacterStatsSection extends StatefulWidget {
   final String? characterId;
   final Widget Function(Widget content) wrap;
   final Future<CharacterStats> Function(String characterId)? load;
 
-  /// The footnote under the tiles. A group says its own.
   final String footnote;
 
   const CharacterStatsSection({
@@ -58,10 +53,6 @@ class _CharacterStatsSectionState extends State<CharacterStatsSection> {
     _stats = (widget.load ?? _loadFromLibrary)(id);
   }
 
-  /// Reads the library the page already has ([liveDatabase]), never by
-  /// opening the startup singleton, whose first open reads SharedPreferences
-  /// and the documents folder on its own. A read that fails is logged and
-  /// leaves the section empty, as for a character never chatted with.
   Future<CharacterStats> _loadFromLibrary(String id) async {
     try {
       return await loadCharacterStats(liveDatabase(context), id);
@@ -113,19 +104,10 @@ class _StatsGrid extends StatelessWidget {
         Wrap(
           spacing: 12,
           runSpacing: 12,
-          children: [
-            for (final (label, value) in tiles)
-              _StatTile(label: label, value: value),
-          ],
+          children: [for (final (label, value) in tiles) _StatTile(label: label, value: value)],
         ),
         const SizedBox(height: 10),
-        Text(
-          footnote,
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11,
-          ),
-        ),
+        Text(footnote, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
       ],
     );
   }
@@ -142,29 +124,16 @@ class _StatTile extends StatelessWidget {
     return Container(
       width: 150,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             value,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text(label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
         ],
       ),
     );

@@ -32,15 +32,6 @@ import 'package:front_porch_ai/ui/dialogs/kcpps_editor/kcpps_editor.dart';
 
 import 'kobold_status_card.dart';
 
-/// Local managed-KoboldCPP section: backend download/version, auto-start,
-/// model selection, vision projector, .kcpps preset selection, config
-/// generation, start/stop, and process logs. Extracted from settings_page's
-/// Backend tab.
-///
-/// The intricate, state-mutating callbacks (model selection, preset wiring,
-/// launch) stay in the page's State and are passed in verbatim — this widget
-/// only renders and forwards, so the launch behavior is unchanged. AppColors +
-/// warm-porch accents.
 class ManagedBackendSection extends StatelessWidget {
   const ManagedBackendSection({
     super.key,
@@ -68,12 +59,9 @@ class ManagedBackendSection extends StatelessWidget {
   final ValueChanged<String> onKcppsBrowsePicked;
   final ValueChanged<bool> onKcppsModelStatusChanged;
 
-  /// A preset was saved, renamed or deleted in the preset editor.
   final VoidCallback onPresetsSaved;
   final VoidCallback onToggleBackend;
 
-  /// Parent-memoized "does the .kcpps model file still exist?" so this
-  /// section (which rebuilds on every Kobold log line) never stats a GGUF.
   final bool kcppsModelExists;
 
   @override
@@ -85,9 +73,7 @@ class ManagedBackendSection extends StatelessWidget {
     final theme = Theme.of(context);
 
     final anyRunning = koboldService.isRunning || koboldService.isStarting;
-    final canStart =
-        (storageService.backendSettings.kcppsHasModel && kcppsModelExists) ||
-        selectedModelPath != null;
+    final canStart = (storageService.backendSettings.kcppsHasModel && kcppsModelExists) || selectedModelPath != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,10 +87,7 @@ class ManagedBackendSection extends StatelessWidget {
             if (backendManager.error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8.0),
-                child: Text(
-                  backendManager.error!,
-                  style: TextStyle(color: AppColors.negativeAccentOf(context)),
-                ),
+                child: Text(backendManager.error!, style: TextStyle(color: AppColors.negativeAccentOf(context))),
               ),
             Row(
               children: [
@@ -117,36 +100,22 @@ class ManagedBackendSection extends StatelessWidget {
                             ? 'Status: Ready${backendManager.localVersionDisplay.isNotEmpty ? ' (${backendManager.localVersionDisplay})' : ''}'
                             : 'Status: Missing',
                         style: TextStyle(
-                          color: backendManager.backendPath != null
-                              ? AppColors.bondHighOf(context)
-                              : AppColors.taskAccentOf(context),
+                          color: backendManager.backendPath != null ? AppColors.bondHighOf(context) : AppColors.taskAccentOf(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       if (backendManager.backendPath != null)
-                        Text(
-                          backendManager.backendPath!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 10,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(backendManager.backendPath!, style: theme.textTheme.bodySmall?.copyWith(fontSize: 10), overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
-                if (backendManager.isDownloading ||
-                    backendManager.isCheckingVersion)
-                  const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                if (backendManager.isDownloading || backendManager.isCheckingVersion)
+                  const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 else
                   ElevatedButton(
                     onPressed: backendManager.backendPath == null
                         ? () => backendManager.downloadBackend()
-                        : backendManager.versionError != null ||
-                              backendManager.remoteVersion == null
+                        : backendManager.versionError != null || backendManager.remoteVersion == null
                         ? () => backendManager.checkForUpdates()
                         : backendManager.isUpdateAvailable
                         ? () => backendManager.downloadBackend()
@@ -168,30 +137,16 @@ class ManagedBackendSection extends StatelessWidget {
             if (backendManager.isDownloading)
               Padding(
                 padding: const EdgeInsets.only(top: 8.0),
-                child: LinearProgressIndicator(
-                  value: backendManager.downloadProgress,
-                ),
+                child: LinearProgressIndicator(value: backendManager.downloadProgress),
               ),
           ],
         ),
         const SizedBox(height: 16),
-        // tileColor + shape, not a decorated wrapper — ListTile ink paints on
-        // the ancestor Material and a colored DecoratedBox above it trips
-        // Flutter's ink-visibility assertion.
         SwitchListTile(
           tileColor: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: const Text(
-            'Auto-start model on launch',
-            style: TextStyle(fontSize: 14),
-          ),
-          subtitle: Text(
-            'Automatically load the last used model when the app starts',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
-          ),
+          title: const Text('Auto-start model on launch', style: TextStyle(fontSize: 14)),
+          subtitle: Text('Automatically load the last used model when the app starts', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           value: storageService.backendSettings.autostartBackend,
           activeTrackColor: AppColors.porchAmberOf(context),
           onChanged: (val) {
@@ -202,17 +157,8 @@ class ManagedBackendSection extends StatelessWidget {
         SwitchListTile(
           tileColor: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          title: const Text(
-            'Auto-start on chat open',
-            style: TextStyle(fontSize: 14),
-          ),
-          subtitle: Text(
-            'Automatically start the backend when entering a chat',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
-          ),
+          title: const Text('Auto-start on chat open', style: TextStyle(fontSize: 14)),
+          subtitle: Text('Automatically start the backend when entering a chat', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           value: storageService.backendSettings.autostartOnChatOpen,
           activeTrackColor: AppColors.porchAmberOf(context),
           onChanged: (val) {
@@ -223,21 +169,11 @@ class ManagedBackendSection extends StatelessWidget {
         _ModelSelection(
           models: modelManager,
           selectedModelPath: selectedModelPath,
-          showManagedByKcpps:
-              storageService.backendSettings.kcppsHasModel && kcppsModelExists,
+          showManagedByKcpps: storageService.backendSettings.kcppsHasModel && kcppsModelExists,
           onChanged: onModelSelected,
         ),
-        // Vision projector (mmproj) for the selected model — the same
-        // field the chat Model Settings dialog shows, surfaced here too
-        // because this page is where users actually pick the model.
-        // Self-hides when a preset owns the model; greys out for
-        // text-only / vision-built-in GGUFs. Applied on next start.
         const SizedBox(height: 12),
-        VisionProjectorField(
-          modelPath: selectedModelPath,
-          storage: storageService,
-          onChanged: onVisionChanged,
-        ),
+        VisionProjectorField(modelPath: selectedModelPath, storage: storageService, onChanged: onVisionChanged),
         const SizedBox(height: 16),
         const KoboldStatusCard(),
         const SizedBox(height: 24),
@@ -268,8 +204,7 @@ class ManagedBackendSection extends StatelessWidget {
           onBrowsePicked: onKcppsBrowsePicked,
           onModelStatusChanged: onKcppsModelStatusChanged,
         ),
-        if (selectedModelPath case final path?)
-          ModelGenPresetPicker(modelKey: ChatModelId.local(path).key),
+        if (selectedModelPath case final path?) ModelGenPresetPicker(modelKey: ChatModelId.local(path).key),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
@@ -287,8 +222,6 @@ class ManagedBackendSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        // Button enabled when: backend path exists AND
-        // (kcpps has valid model OR model selected manually).
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
@@ -300,9 +233,7 @@ class ManagedBackendSection extends StatelessWidget {
             icon: Icon(anyRunning ? Icons.stop : Icons.play_arrow),
             label: Text(anyRunning ? 'Stop Backend' : 'Start Backend'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: anyRunning
-                  ? AppColors.negativeAccentOf(context).withValues(alpha: 0.85)
-                  : AppColors.bondHighOf(context).withValues(alpha: 0.85),
+              backgroundColor: anyRunning ? AppColors.negativeAccentOf(context).withValues(alpha: 0.85) : AppColors.bondHighOf(context).withValues(alpha: 0.85),
               foregroundColor: StatusColors.onFill,
               padding: const EdgeInsets.symmetric(vertical: 20),
             ),
@@ -311,24 +242,14 @@ class ManagedBackendSection extends StatelessWidget {
         const SizedBox(height: 24),
         const SectionHeader('Process Logs'),
         const SizedBox(height: 8),
-        Consumer<KoboldService>(
-          builder: (context, ks, child) => LogView(logs: ks.logs),
-        ),
+        Consumer<KoboldService>(builder: (context, ks, child) => LogView(logs: ks.logs)),
       ],
     );
   }
 }
 
-/// The Model Selection header and list. The models folder is scanned again
-/// each time this appears (opening the Backend tab), and on Rescan, so a GGUF
-/// copied in while the app runs shows up without visiting Manage Models.
 class _ModelSelection extends StatefulWidget {
-  const _ModelSelection({
-    required this.models,
-    required this.selectedModelPath,
-    required this.showManagedByKcpps,
-    required this.onChanged,
-  });
+  const _ModelSelection({required this.models, required this.selectedModelPath, required this.showManagedByKcpps, required this.onChanged});
 
   final ModelManager models;
   final String? selectedModelPath;

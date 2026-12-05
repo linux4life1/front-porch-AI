@@ -20,21 +20,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-/// Needs fragment builder for the words-only state block
-/// (docs/design/prompt-state-injection.md §3).
-///
-/// Emits 0–3 lines — ONLY the needs that are actually biting (effective step
-/// <= 4 after the enjoys-low-hygiene inversion, worst first, selection via
-/// [NeedsSimulation.getLowNeedsForInjection]) — as `Need: <stepped prose>`
-/// lines with NO numbers, NO urgency tags, NO wrapper, and NO collation
-/// paragraph. Sated needs are silent. The composer
-/// (realism_state_injection.dart) owns the block wrapper and the single
-/// guard sentence; raw values never reach the generation prompt (the
-/// simulation and eval prompts keep them).
-///
-/// Group parity: the speaker's OWN enjoys-low-hygiene flag rides both the
-/// selection (so a filthy-loving member can't corrupt which needs the others
-/// surface) and the wording (so the inverted text renders only for them).
 class NeedsInjection {
   final NeedsSimulation needsSimulation;
   final bool Function() getNeedsSimEnabled;
@@ -65,10 +50,6 @@ class NeedsInjection {
   String buildNeedsInjection() {
     if (!getNeedsSimEnabled() || !getRealismEnabled()) return '';
 
-    // Resolve the vector + the speaker's own hygiene flag (group per-speaker,
-    // 1:1 host). In group mode the shared active-character pointer is the
-    // PREVIOUS speaker after the realism dance, so the global flag would
-    // invert every member's hygiene when any one member enjoys being filthy.
     final Map<String, int> vector;
     final bool enjoysLowHygiene;
     final List<String> off;
@@ -76,15 +57,8 @@ class NeedsInjection {
       final id = getCurrentSpeakerIdForRealism();
       vector = getGroupNeeds(id);
       final chars = getGroupCharacters();
-      final speakerCard = chars
-          .where((c) => getCharacterIdFromCard(c) == id)
-          .firstOrNull;
-      // On a lookup miss (or extensions unset) default to FALSE — never the
-      // shared getEnjoysLowHygiene() global, which points at the PREVIOUS
-      // speaker in a group and would leak their inversion into this
-      // speaker's selection and wording (review finding).
-      enjoysLowHygiene =
-          speakerCard?.frontPorchExtensions?.enjoysLowHygiene ?? false;
+      final speakerCard = chars.where((c) => getCharacterIdFromCard(c) == id).firstOrNull;
+      enjoysLowHygiene = speakerCard?.frontPorchExtensions?.enjoysLowHygiene ?? false;
       off = speakerCard?.frontPorchExtensions?.needsOff ?? const [];
     } else {
       vector = needsSimulation.vector;
@@ -94,18 +68,13 @@ class NeedsInjection {
     final scored = visibleNeeds(vector, off);
     if (scored.isEmpty) return '';
 
-    final low = needsSimulation.getLowNeedsForInjection(
-      scored,
-      enjoysLowHygieneOverride: enjoysLowHygiene,
-    );
+    final low = needsSimulation.getLowNeedsForInjection(scored, enjoysLowHygieneOverride: enjoysLowHygiene);
     if (low.isEmpty) return '';
 
     final lines = <String>[];
     for (final need in low) {
       final invertHygiene = need.key == 'hygiene' && enjoysLowHygiene;
-      final steppedList = invertHygiene
-          ? NeedsSimulation.hygieneSteppedTextWhenEnjoysLow
-          : NeedsSimulation.needSteppedText[need.key] ?? const <String>[];
+      final steppedList = invertHygiene ? NeedsSimulation.hygieneSteppedTextWhenEnjoysLow : NeedsSimulation.needSteppedText[need.key] ?? const <String>[];
       if (steppedList.isEmpty) continue;
       final label = need.key[0].toUpperCase() + need.key.substring(1);
       lines.add('$label: ${steppedList[need.effectiveStep.clamp(0, 4)]}');

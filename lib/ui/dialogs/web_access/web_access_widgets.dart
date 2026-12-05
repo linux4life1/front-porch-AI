@@ -24,22 +24,11 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:front_porch_ai/services/web/tunnels/tunnels.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Open [url] in the OS browser/app. Shared by every web-access guide.
-Future<void> launchWebAccessUrl(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+Future<void> launchWebAccessUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
-/// The guides' solid action button: porch amber, with the theme's ink for it
-/// (dark on the bright dark-mode amber, light on the deep light-mode amber).
-ButtonStyle webAccessFilledStyle(
-  BuildContext context, {
-  EdgeInsetsGeometry? padding,
-}) => FilledButton.styleFrom(
-  backgroundColor: AppColors.porchAmberOf(context),
-  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-  padding: padding,
-);
+ButtonStyle webAccessFilledStyle(BuildContext context, {EdgeInsetsGeometry? padding}) =>
+    FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: Theme.of(context).colorScheme.onPrimary, padding: padding);
 
-/// A selectable URL with a one-tap copy button.
 class WebUrlBox extends StatefulWidget {
   const WebUrlBox({super.key, required this.url});
   final String url;
@@ -74,35 +63,18 @@ class _WebUrlBoxState extends State<WebUrlBox> {
           Expanded(
             child: SelectableText(
               widget.url,
-              style: TextStyle(
-                color: AppColors.porchAmberOf(context),
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+              style: TextStyle(color: AppColors.porchAmberOf(context), fontWeight: FontWeight.w600, fontSize: 15),
             ),
           ),
-          TextButton.icon(
-            onPressed: _copy,
-            icon: Icon(_copied ? Icons.check : Icons.copy, size: 16),
-            label: Text(_copied ? 'Copied' : 'Copy'),
-          ),
+          TextButton.icon(onPressed: _copy, icon: Icon(_copied ? Icons.check : Icons.copy, size: 16), label: Text(_copied ? 'Copied' : 'Copy')),
         ],
       ),
     );
   }
 }
 
-/// A scannable QR of [data] for opening the address on a phone. A QR must stay
-/// high-contrast to scan, so it intentionally uses a fixed white background
-/// with dark modules regardless of the app theme — the one place we don't
-/// follow AppColors, because theming it would break scanning.
 class WebQrCode extends StatelessWidget {
-  const WebQrCode({
-    super.key,
-    required this.data,
-    this.size = 168,
-    this.caption,
-  });
+  const WebQrCode({super.key, required this.data, this.size = 168, this.caption});
   final String data;
   final double size;
   final String? caption;
@@ -137,10 +109,7 @@ class WebQrCode extends StatelessWidget {
           Text(
             caption!,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
           ),
         ],
       ],
@@ -148,10 +117,6 @@ class WebQrCode extends StatelessWidget {
   }
 }
 
-/// "Install Tailscale for me" — runs the OS-appropriate official installer
-/// (App Store-free standalone pkg / winget / install.sh) and tells the user the
-/// exact next step. [onInstalled] fires after a package-manager install so the
-/// parent can re-detect automatically.
 class TailscaleInstallButton extends StatefulWidget {
   const TailscaleInstallButton({super.key, this.onInstalled});
   final VoidCallback? onInstalled;
@@ -185,19 +150,10 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
         FilledButton.icon(
           style: webAccessFilledStyle(context),
           onPressed: _busy ? null : _install,
-          icon: _busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.download, size: 18),
+          icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download, size: 18),
           label: Text(_busy ? 'Starting install…' : 'Install Tailscale for me'),
         ),
-        if (_result != null) ...[
-          const SizedBox(height: 8),
-          _feedback(context, _result!),
-        ],
+        if (_result != null) ...[const SizedBox(height: 8), _feedback(context, _result!)],
       ],
     );
   }
@@ -205,11 +161,7 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
   Widget _feedback(BuildContext context, TailscaleInstallResult r) {
     switch (r.outcome) {
       case TailscaleInstallOutcome.installed:
-        return WebDetectRow(
-          ok: true,
-          okText:
-              'Tailscale is installed! Now sign in below (or tap Re-check).',
-        );
+        return WebDetectRow(ok: true, okText: 'Tailscale is installed! Now sign in below (or tap Re-check).');
       case TailscaleInstallOutcome.launchedInstaller:
         return WebDetectRow(
           ok: true,
@@ -230,13 +182,7 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Paste this into a terminal to install Tailscale, then Re-check:',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 13,
-              ),
-            ),
+            Text('Paste this into a terminal to install Tailscale, then Re-check:', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
             const SizedBox(height: 6),
             WebUrlBox(url: r.command ?? TailscaleInstaller.linuxCommand),
           ],
@@ -253,8 +199,6 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
   }
 }
 
-/// Step-by-step guidance to install Tailscale on the user's phone, with direct
-/// App Store / Play Store links and the "same account" reminder.
 class PhoneInstallCard extends StatelessWidget {
   const PhoneInstallCard({super.key});
 
@@ -273,36 +217,22 @@ class PhoneInstallCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.phone_iphone,
-                size: 18,
-                color: AppColors.porchAmberOf(context),
-              ),
+              Icon(Icons.phone_iphone, size: 18, color: AppColors.porchAmberOf(context)),
               const SizedBox(width: 8),
               Text(
                 'Install Tailscale on your phone',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            '1. Get the free Tailscale app:',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
-          ),
+          Text('1. Get the free Tailscale app:', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           const SizedBox(height: 6),
           Row(
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () =>
-                      launchWebAccessUrl(TailscaleProvider.iosAppUrl),
+                  onPressed: () => launchWebAccessUrl(TailscaleProvider.iosAppUrl),
                   icon: const Icon(Icons.apple, size: 18),
                   label: const Text('iPhone / iPad'),
                 ),
@@ -310,8 +240,7 @@ class PhoneInstallCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () =>
-                      launchWebAccessUrl(TailscaleProvider.androidAppUrl),
+                  onPressed: () => launchWebAccessUrl(TailscaleProvider.androidAppUrl),
                   icon: const Icon(Icons.android, size: 18),
                   label: const Text('Android'),
                 ),
@@ -322,10 +251,7 @@ class PhoneInstallCard extends StatelessWidget {
           Text(
             '2. Sign in with the SAME account you used on this computer.\n'
             '3. Scan the code above (or open the address) — and you\'re in.',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
           ),
         ],
       ),
@@ -333,16 +259,8 @@ class PhoneInstallCard extends StatelessWidget {
   }
 }
 
-/// Coloured info/warn banner with an optional action button.
 class WebBanner extends StatelessWidget {
-  const WebBanner({
-    super.key,
-    required this.color,
-    required this.icon,
-    required this.text,
-    this.actionLabel,
-    this.onAction,
-  });
+  const WebBanner({super.key, required this.color, required this.icon, required this.text, this.actionLabel, this.onAction});
   final Color color;
   final IconData icon;
   final String text;
@@ -368,13 +286,7 @@ class WebBanner extends StatelessWidget {
               Icon(icon, color: color, size: 18),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  text,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 13,
-                  ),
-                ),
+                child: Text(text, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
               ),
             ],
           ),
@@ -391,18 +303,8 @@ class WebBanner extends StatelessWidget {
   }
 }
 
-/// A pass/warn/fail status row with optional numbered steps and an action.
 class WebDetectRow extends StatelessWidget {
-  const WebDetectRow({
-    super.key,
-    required this.ok,
-    this.warn = false,
-    this.okText = '',
-    this.badText = '',
-    this.steps,
-    this.actionLabel,
-    this.onAction,
-  });
+  const WebDetectRow({super.key, required this.ok, this.warn = false, this.okText = '', this.badText = '', this.steps, this.actionLabel, this.onAction});
   final bool ok;
   final bool warn;
   final String okText;
@@ -413,29 +315,17 @@ class WebDetectRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = ok
-        ? AppColors.logReady
-        : (warn ? AppColors.logWarn : AppColors.logError);
+    final color = ok ? AppColors.logReady : (warn ? AppColors.logWarn : AppColors.logError);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              ok ? Icons.check_circle : Icons.error_outline,
-              color: color,
-              size: 18,
-            ),
+            Icon(ok ? Icons.check_circle : Icons.error_outline, color: color, size: 18),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                ok ? okText : badText,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 13,
-                ),
-              ),
+              child: Text(ok ? okText : badText, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
             ),
           ],
         ),
@@ -444,23 +334,14 @@ class WebDetectRow extends StatelessWidget {
           for (var i = 0; i < steps!.length; i++)
             Padding(
               padding: const EdgeInsets.only(left: 26, bottom: 4),
-              child: Text(
-                '${i + 1}. ${steps![i]}',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
-              ),
+              child: Text('${i + 1}. ${steps![i]}', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
             ),
         ],
         if (actionLabel != null) ...[
           const SizedBox(height: 6),
           Padding(
             padding: const EdgeInsets.only(left: 26),
-            child: FilledButton.tonal(
-              onPressed: onAction,
-              child: Text(actionLabel!),
-            ),
+            child: FilledButton.tonal(onPressed: onAction, child: Text(actionLabel!)),
           ),
         ],
       ],

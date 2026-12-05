@@ -21,9 +21,6 @@ import 'speaker_resolution.dart';
 import 'story_when.dart';
 import 'package:front_porch_ai/services/chat/promise_debt_service.dart';
 
-/// Words-only fragment: open commitments weighing on the speaker (Train B).
-/// Empty when none. Never lists numbers, statuses, or quest-log chrome —
-/// one short line the model can feel, not a checklist.
 class PromiseDebtInjection with SpeakerCardResolver {
   final PromiseDebtService promiseDebtService;
   final String? Function() getSessionId;
@@ -39,8 +36,6 @@ class PromiseDebtInjection with SpeakerCardResolver {
   final String Function(CharacterCard) getCharacterIdFromCard;
   final String Function() getUserName;
 
-  /// Today's story day, or null when the clock is stopped: promises then
-  /// render undated ("made Day 1 — 2 weeks ago" needs a running clock).
   final int? Function()? getCurrentStoryDay;
 
   PromiseDebtInjection({
@@ -63,8 +58,6 @@ class PromiseDebtInjection with SpeakerCardResolver {
     promiseDebtService.ensureCacheWarm(sessionId, charId);
     final open = promiseDebtService.cachedOpen(sessionId, charId) ?? const [];
     if (open.isEmpty) return '';
-    // Anti-nag cadence: riding EVERY prompt made characters bring promises
-    // up every turn — see PromiseDebtService.shouldInjectNow.
     if (!promiseDebtService.shouldInjectNow(sessionId, charId)) return '';
 
     final user = getUserName();
@@ -72,9 +65,7 @@ class PromiseDebtInjection with SpeakerCardResolver {
     final parts = <String>[];
     for (final p in open.take(2)) {
       final made = p.storyDay;
-      final age = today == null || made == null
-          ? ''
-          : ' (made Day $made — ${storyDaysAgo(today - made)})';
+      final age = today == null || made == null ? '' : ' (made Day $made — ${storyDaysAgo(today - made)})';
       if (p.party == 'user') {
         parts.add('$user still owes them this word: ${p.text}$age');
       } else {

@@ -4,19 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Opt-in "Dynamic macros" toggle, shared across the Quick / Guided / Automated
-/// creator config steps so the choice is a config-time decision in EVERY mode.
-///
-/// Controls whether the generator invites the model to add `{{pick}}`/`{{roll}}`
-/// "living detail" macros to world lore + the opening message. Presentational
-/// only — the parent owns the state field and its save.
 class DynamicMacrosToggle extends StatelessWidget {
-  const DynamicMacrosToggle({
-    super.key,
-    required this.value,
-    required this.accentColor,
-    required this.onChanged,
-  });
+  const DynamicMacrosToggle({super.key, required this.value, required this.accentColor, required this.onChanged});
 
   final bool value;
   final Color accentColor;
@@ -34,11 +23,7 @@ class DynamicMacrosToggle extends StatelessWidget {
               Flexible(
                 child: Text(
                   'Dynamic macros',
-                  style: TextStyle(
-                    color: StudioColors.inkOf(context),
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: 6),
@@ -50,21 +35,12 @@ class DynamicMacrosToggle extends StatelessWidget {
                     'sound, a random count. Off by default: capable models use '
                     'them well; smaller models may place them awkwardly or skip '
                     'them.',
-                child: Icon(
-                  Icons.info_outline,
-                  size: 14,
-                  color: StudioColors.mutedOf(context),
-                ),
+                child: Icon(Icons.info_outline, size: 14, color: StudioColors.mutedOf(context)),
               ),
             ],
           ),
         ),
-        Switch(
-          value: value,
-          // Switches are porch amber app-wide; [accentColor] tints the icon.
-          activeTrackColor: StudioColors.amberOf(context),
-          onChanged: onChanged,
-        ),
+        Switch(value: value, activeTrackColor: StudioColors.amberOf(context), onChanged: onChanged),
       ],
     );
   }

@@ -25,25 +25,10 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// In-process Piper TTS via sherpa-onnx (phase 4b of
-/// docs/design/sidecar-retirement.md). Replaces the one-shot-per-chunk
-/// PyInstaller `piper` binary with a persistent worker isolate holding the
-/// loaded vits voice — strictly faster than a process spawn per chunk.
-///
-/// Models: sherpa cannot load raw piper `.onnx` voices (it needs its own
-/// vits-piper re-exports with embedded metadata), but the re-export naming
-/// is 1:1 with the rhasspy catalog the in-app voice manager uses:
-/// voiceKey `en_US-lessac-medium` → bundle `vits-piper-en_US-lessac-medium`
-/// on sherpa's GitHub releases. The matching bundle downloads on first
-/// native use (~60–100MB incl. its own espeak-ng-data); voices with no
-/// re-export (404) — e.g. hand-made user voices — cannot be played (the
-/// legacy piper binary is gone) and surface a clear error instead.
 class SherpaPiperEngine {
-  static const _bundleBase =
-      'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models';
+  static const _bundleBase = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models';
 
-  static String modelDir(String root, String voiceKey) =>
-      p.join(root, 'system', 'piper_models', 'sherpa', voiceKey);
+  static String modelDir(String root, String voiceKey) => p.join(root, 'system', 'piper_models', 'sherpa', voiceKey);
 
   static bool isModelPresent(String root, String voiceKey) {
     final dir = modelDir(root, voiceKey);
@@ -52,23 +37,10 @@ class SherpaPiperEngine {
         Directory(p.join(dir, 'espeak-ng-data')).existsSync();
   }
 
-  /// Downloads the sherpa re-export for [voiceKey] if absent. Returns true
-  /// when the voice is (now) present; false when no re-export EXISTS (404 —
-  /// hand-made voices, the documented legacy-binary path). A failed
-  /// download of an export that does exist THROWS, so callers can tell the
-  /// expected degradation from a real failure (soak-signal purity).
-  static Future<bool> ensureVoice(
-    String root,
-    String voiceKey, {
-    void Function(double fraction)? onProgress,
-  }) async {
+  static Future<bool> ensureVoice(String root, String voiceKey, {void Function(double fraction)? onProgress}) async {
     if (isModelPresent(root, voiceKey)) return true;
     try {
-      await ModelFetch.fetchAndExtractTarBz2(
-        '$_bundleBase/vits-piper-$voiceKey.tar.bz2',
-        modelDir(root, voiceKey),
-        onProgress: onProgress,
-      );
+      await ModelFetch.fetchAndExtractTarBz2('$_bundleBase/vits-piper-$voiceKey.tar.bz2', modelDir(root, voiceKey), onProgress: onProgress);
       return isModelPresent(root, voiceKey);
     } on HttpException catch (e) {
       if (e.message.startsWith('HTTP 404')) {
@@ -80,24 +52,11 @@ class SherpaPiperEngine {
     }
   }
 
-  // ---- Persistent worker isolate (one loaded voice at a time) ----
-
   SendPort? _worker;
   String? _loadedVoice;
   Future<void> _jobChain = Future.value();
 
-  /// Generates [text] into a WAV at [outputPath] with the vits voice
-  /// [voiceKey] (worker respawns when the voice changes) at [speed]
-  /// (sherpa speaking-rate multiplier, 1.0 = normal — maps to the VITS
-  /// length_scale internally). Throws on failure — the caller owns error
-  /// reporting.
-  Future<File> generate({
-    required String root,
-    required String voiceKey,
-    required String text,
-    required double speed,
-    required String outputPath,
-  }) {
+  Future<File> generate({required String root, required String voiceKey, required String text, required double speed, required String outputPath}) {
     final result = _jobChain.then((_) async {
       if (_worker == null || _loadedVoice != voiceKey) {
         shutdown();
@@ -146,8 +105,6 @@ class SherpaPiperEngine {
               dataDir: p.join(dir, 'espeak-ng-data'),
             ),
             numThreads: cpuWorkerThreads(),
-            // sherpa defaults debug to TRUE, which dumps every sentence's
-            // full text + token ids to the terminal on each generation.
             debug: false,
           ),
         ),
@@ -167,19 +124,9 @@ class SherpaPiperEngine {
       final job = msg as List<Object?>;
       final reply = job[0] as SendPort;
       try {
-        // Speed was hardcoded to 1.0 here for the feature's whole life —
-        // the settings slider was a silent no-op for every Piper voice.
-        final audio = tts.generate(
-          text: job[1] as String,
-          sid: 0,
-          speed: job[3] as double,
-        );
+        final audio = tts.generate(text: job[1] as String, sid: 0, speed: job[3] as double);
         if (audio.samples.isEmpty) throw StateError('empty audio');
-        final ok = sherpa.writeWave(
-          filename: job[2] as String,
-          samples: audio.samples,
-          sampleRate: audio.sampleRate,
-        );
+        final ok = sherpa.writeWave(filename: job[2] as String, samples: audio.samples, sampleRate: audio.sampleRate);
         if (!ok) throw StateError('failed to write wav');
         reply.send(true);
       } catch (e) {

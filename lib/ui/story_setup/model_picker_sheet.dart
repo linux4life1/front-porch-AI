@@ -26,14 +26,7 @@ import 'package:front_porch_ai/ui/story_setup/setup_widgets.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The story-only model picker (sketch L): Same as chat, Worker model, or
-/// any host + model. Never shows a chat setting. Resolves to the choice or
-/// null on cancel.
-Future<StoryLaneChoice?> showModelPickerSheet(
-  BuildContext context, {
-  required String job,
-  required StoryLaneChoice current,
-}) => showDialog<StoryLaneChoice>(
+Future<StoryLaneChoice?> showModelPickerSheet(BuildContext context, {required String job, required StoryLaneChoice current}) => showDialog<StoryLaneChoice>(
   context: context,
   builder: (_) => _ModelPickerSheet(job: job, initial: current.copy()),
 );
@@ -60,10 +53,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
   @override
   void initState() {
     super.initState();
-    _options = storyLaneOptionsFor(
-      context.read<StorageService>(),
-      context.read<LLMProvider>(),
-    );
+    _options = storyLaneOptionsFor(context.read<StorageService>(), context.read<LLMProvider>());
     _url = TextEditingController(text: _choice.apiUrl);
   }
 
@@ -74,14 +64,12 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
     super.dispose();
   }
 
-  List<Map<String, dynamic>> get _hosts =>
-      (_options['hosts'] as List).cast<Map<String, dynamic>>();
+  List<Map<String, dynamic>> get _hosts => (_options['hosts'] as List).cast<Map<String, dynamic>>();
 
   Map<String, dynamic>? get _host {
     if (_choice.lane != StoryModelLane.host) return null;
     for (final h in _hosts) {
-      if (h['type'] == _choice.backendType &&
-          (h['type'] != 'openRouter' || _kindMatches(h))) {
+      if (h['type'] == _choice.backendType && (h['type'] != 'openRouter' || _kindMatches(h))) {
         return h;
       }
     }
@@ -91,14 +79,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
   bool _kindMatches(Map<String, dynamic> h) {
     final url = _choice.apiUrl.trim();
     if (h['kind'] == 'custom') {
-      // Custom is any remote URL no named host owns (KoboldCpp has no URL
-      // and must not count as owning the empty one).
-      return _hosts.every(
-        (o) =>
-            o['type'] != 'openRouter' ||
-            o['kind'] == 'custom' ||
-            o['url'] != url,
-      );
+      return _hosts.every((o) => o['type'] != 'openRouter' || o['kind'] == 'custom' || o['url'] != url);
     }
     return h['url'] == url;
   }
@@ -126,24 +107,16 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
       final storage = context.read<StorageService>();
       final llm = context.read<LLMProvider>();
       _choice.apiUrl = _url.text.trim();
-      final resolved = storyLaneResolvedUrl(
-        _choice.backendType,
-        _choice.apiUrl,
-      );
+      final resolved = storyLaneResolvedUrl(_choice.backendType, _choice.apiUrl);
       if (_key.text.trim().isNotEmpty) {
         await storage.setRemoteApiKeyFor(resolved, _key.text.trim());
         _key.clear();
       }
-      final list = await llm.openRouterService.fetchAvailableModels(
-        apiUrl: resolved,
-        apiKey: storage.remoteApiKeyFor(resolved),
-      );
+      final list = await llm.openRouterService.fetchAvailableModels(apiUrl: resolved, apiKey: storage.remoteApiKeyFor(resolved));
       if (!mounted) return;
       setState(() {
         _models = list;
-        _note = list.isEmpty
-            ? 'This host answered with no models. Check the URL and key.'
-            : '${list.length} models from this host.';
+        _note = list.isEmpty ? 'This host answered with no models. Check the URL and key.' : '${list.length} models from this host.';
       });
     } catch (e) {
       if (mounted) setState(() => _note = 'Could not reach this host: $e');
@@ -172,54 +145,27 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        m.id,
-                        style: StudioType.mono(
-                          context,
-                          color: StudioColors.inkOf(context),
-                        ),
-                      ),
+                      child: Text(m.id, style: StudioType.mono(context, color: StudioColors.inkOf(context))),
                     ),
-                    if (m.name.isNotEmpty && m.name != m.id)
-                      Text(
-                        m.name,
-                        style: StudioType.ui(
-                          context,
-                          size: 12,
-                          color: StudioColors.mutedOf(context),
-                        ),
-                      ),
+                    if (m.name.isNotEmpty && m.name != m.id) Text(m.name, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                   ],
                 ),
               ),
             ),
         ],
       ),
-      actions: (ctx) => [
-        StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-      ],
+      actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
     );
     if (picked != null) setState(() => _choice.model = picked);
   }
 
-  Future<void> _pickFile(
-    String title,
-    List<Map<String, String>> files,
-    ValueChanged<String> onPick,
-  ) async {
+  Future<void> _pickFile(String title, List<Map<String, String>> files, ValueChanged<String> onPick) async {
     final picked = await showStoryDialog<String>(
       context,
       title: title,
       width: 460,
       body: files.isEmpty
-          ? Text(
-              'Nothing found in the models folder.',
-              style: StudioType.ui(
-                context,
-                size: 12.5,
-                color: StudioColors.mutedOf(context),
-              ),
-            )
+          ? Text('Nothing found in the models folder.', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)))
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -230,22 +176,13 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 5),
                       child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              f['name'] ?? '',
-                              style: StudioType.ui(context),
-                            ),
-                          ),
-                        ],
+                        children: [Expanded(child: Text(f['name'] ?? '', style: StudioType.ui(context)))],
                       ),
                     ),
                   ),
               ],
             ),
-      actions: (ctx) => [
-        StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-      ],
+      actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
     );
     if (picked != null) setState(() => onPick(picked));
   }
@@ -275,20 +212,9 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        '${widget.job} model',
-                        style: StudioType.ui(
-                          context,
-                          size: 15,
-                          weight: FontWeight.w700,
-                        ),
-                      ),
+                      child: Text('${widget.job} model', style: StudioType.ui(context, size: 15, weight: FontWeight.w700)),
                     ),
-                    StoryIconButton(
-                      Icons.close,
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(context),
-                    ),
+                    StoryIconButton(Icons.close, tooltip: 'Close', onPressed: () => Navigator.pop(context)),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -300,8 +226,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                         StoryRadioRow(
                           key: const ValueKey('story-lane-chat'),
                           selected: _choice.lane == StoryModelLane.main,
-                          onTap: () =>
-                              setState(() => _choice = StoryLaneChoice.chat()),
+                          onTap: () => setState(() => _choice = StoryLaneChoice.chat()),
                           title: 'Same as chat',
                           detail: chat['detail'] as String,
                         ),
@@ -309,18 +234,11 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                           StoryRadioRow(
                             key: const ValueKey('story-lane-worker'),
                             selected: _choice.lane == StoryModelLane.worker,
-                            onTap: () => setState(
-                              () => _choice = StoryLaneChoice.worker(),
-                            ),
+                            onTap: () => setState(() => _choice = StoryLaneChoice.worker()),
                             title: 'Worker model',
                             detail: worker['detail'] as String,
                           ),
-                        StoryRadioRow(
-                          key: const ValueKey('story-lane-host'),
-                          selected: isHost,
-                          onTap: () => _pickHost(_hosts.first),
-                          title: 'Another host',
-                        ),
+                        StoryRadioRow(key: const ValueKey('story-lane-host'), selected: isHost, onTap: () => _pickHost(_hosts.first), title: 'Another host'),
                         if (isHost)
                           Padding(
                             padding: const EdgeInsets.only(left: 26),
@@ -334,9 +252,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                                     for (final h in _hosts)
                                       StoryChip(
                                         h['label'] as String,
-                                        key: ValueKey(
-                                          'story-host-${h['kind']}',
-                                        ),
+                                        key: ValueKey('story-host-${h['kind']}'),
                                         selected: identical(h, host),
                                         onTap: () => _pickHost(h),
                                       ),
@@ -354,23 +270,14 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    if (isHost && _choice.backendType != 'kobold')
-                      StoryButton.ghost(
-                        'Test',
-                        onPressed: _fetching ? null : _refresh,
-                      ),
+                    if (isHost && _choice.backendType != 'kobold') StoryButton.ghost('Test', onPressed: _fetching ? null : _refresh),
                     const Spacer(),
-                    StoryButton.ghost(
-                      'Cancel',
-                      onPressed: () => Navigator.pop(context),
-                    ),
+                    StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(context)),
                     const SizedBox(width: 8),
                     StoryButton.primary(
                       'Use this model',
                       key: const ValueKey('story-lane-use'),
-                      onPressed: isHost && _choice.model.trim().isEmpty
-                          ? null
-                          : () => Navigator.pop(context, _choice),
+                      onPressed: isHost && _choice.model.trim().isEmpty ? null : () => Navigator.pop(context, _choice),
                     ),
                   ],
                 ),
@@ -391,11 +298,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
       if (host['kind'] == 'custom') ...[
         const SetupNote('API URL'),
         const SizedBox(height: 4),
-        StoryField(
-          controller: _url,
-          hint: 'https://your-server.example/v1',
-          onChanged: (v) => _choice.apiUrl = v.trim(),
-        ),
+        StoryField(controller: _url, hint: 'https://your-server.example/v1', onChanged: (v) => _choice.apiUrl = v.trim()),
         const SizedBox(height: 8),
       ],
       if (kobold) ...[
@@ -404,11 +307,7 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
         StoryPickField(
           value: _choice.model.isEmpty ? '' : path.basename(_choice.model),
           placeholder: 'Choose a .gguf',
-          onTap: () => _pickFile(
-            'Model file',
-            (_options['koboldModels'] as List).cast<Map<String, String>>(),
-            (p) => _choice.model = p,
-          ),
+          onTap: () => _pickFile('Model file', (_options['koboldModels'] as List).cast<Map<String, String>>(), (p) => _choice.model = p),
         ),
         const SizedBox(height: 8),
         const SetupNote('Launch preset'),
@@ -416,39 +315,24 @@ class _ModelPickerSheetState extends State<_ModelPickerSheet> {
         StoryPickField(
           value: _choice.kcpps.isEmpty ? '' : path.basename(_choice.kcpps),
           placeholder: 'Same as chat',
-          onTap: () => _pickFile(
-            'Launch preset',
-            (_options['kcpps'] as List).cast<Map<String, String>>(),
-            (p) => _choice.kcpps = p,
-          ),
+          onTap: () => _pickFile('Launch preset', (_options['kcpps'] as List).cast<Map<String, String>>(), (p) => _choice.kcpps = p),
         ),
       ] else ...[
         Row(
           children: [
             const Expanded(child: SetupNote('Model')),
-            StoryButton.ghost(
-              _fetching ? 'Fetching…' : 'Refresh list',
-              icon: Icons.refresh,
-              onPressed: _fetching ? null : _refresh,
-            ),
+            StoryButton.ghost(_fetching ? 'Fetching…' : 'Refresh list', icon: Icons.refresh, onPressed: _fetching ? null : _refresh),
           ],
         ),
         const SizedBox(height: 4),
-        StoryPickField(
-          key: const ValueKey('story-host-model'),
-          value: _choice.model,
-          placeholder: 'Choose a model',
-          onTap: _pickRemoteModel,
-        ),
+        StoryPickField(key: const ValueKey('story-host-model'), value: _choice.model, placeholder: 'Choose a model', onTap: _pickRemoteModel),
         if (needsKey) ...[
           const SizedBox(height: 8),
           TextField(
             controller: _key,
             obscureText: true,
             style: StudioType.ui(context, size: 13),
-            decoration: const InputDecoration(
-              hintText: 'API key for this host',
-            ),
+            decoration: const InputDecoration(hintText: 'API key for this host'),
           ),
         ] else if (host['needsKey'] == true) ...[
           const SizedBox(height: 6),

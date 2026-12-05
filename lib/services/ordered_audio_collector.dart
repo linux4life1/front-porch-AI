@@ -22,15 +22,9 @@ class OrderedAudioCollector {
 
   OrderedAudioCollector({this.maxLookahead = 6});
 
-  /// Submit a completed audio file for a given original index.
-  ///
-  /// Returns a list of files that are now ready to be played in the correct
-  /// sequential order. The list may be empty if this chunk arrived early.
   List<File> submit(int originalIndex, File audioFile) {
     if (_seen.contains(originalIndex)) {
-      debugPrint(
-        '[OrderedCollector] Duplicate chunk #$originalIndex received and discarded.',
-      );
+      debugPrint('[OrderedCollector] Duplicate chunk #$originalIndex received and discarded.');
       return const [];
     }
     _seen.add(originalIndex);
@@ -41,26 +35,16 @@ class OrderedAudioCollector {
       ready.addAll(_drainBuffer());
       return ready;
     } else if (originalIndex > _nextExpectedIndex) {
-      // Buffer future chunks, but enforce a maximum lookahead to avoid
-      // unbounded memory growth on very long messages.
       if (_buffer.length >= maxLookahead) {
-        // Drop the oldest buffered chunk to make room (oldest = smallest index)
         final oldestIndex = _buffer.keys.reduce((a, b) => a < b ? a : b);
         _buffer.remove(oldestIndex);
-        debugPrint(
-          '[OrderedCollector] Buffer full. Dropped oldest buffered chunk #$oldestIndex.',
-        );
+        debugPrint('[OrderedCollector] Buffer full. Dropped oldest buffered chunk #$oldestIndex.');
       }
       _buffer[originalIndex] = audioFile;
-      debugPrint(
-        '[OrderedCollector] Buffered future chunk #$originalIndex (next expected: $_nextExpectedIndex)',
-      );
+      debugPrint('[OrderedCollector] Buffered future chunk #$originalIndex (next expected: $_nextExpectedIndex)');
       return const [];
     } else {
-      // Late chunk that we already passed — ignore
-      debugPrint(
-        '[OrderedCollector] Late chunk #$originalIndex received (already played past it).',
-      );
+      debugPrint('[OrderedCollector] Late chunk #$originalIndex received (already played past it).');
       return const [];
     }
   }
@@ -75,7 +59,6 @@ class OrderedAudioCollector {
     return ready;
   }
 
-  /// Resets the collector for a new utterance.
   void reset() {
     _nextExpectedIndex = 0;
     _buffer.clear();

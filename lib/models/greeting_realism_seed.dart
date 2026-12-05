@@ -3,15 +3,6 @@
 
 export 'package:front_porch_ai/models/greeting/greeting_opening.dart';
 
-/// Sparse per-alternate-greeting overlay for the Realism Engine + Needs
-/// opening. Parallel to `alternate_greetings` (index 0 = first alt =
-/// `allGreetings[1]`). `first_mes` keeps using the card-level
-/// `realism_engine` fields.
-///
-/// A **missing / null** slot means "no authored seed" — alternate greets
-/// still get reading-the-room. An **empty object** `{}` means "inherit the
-/// card (or group) defaults and do not read the room." Present keys override
-/// that base at chat-open / greeting-commit time.
 class GreetingRealismSeed {
   final String? characterEmotion;
   final String? emotionIntensity;
@@ -53,8 +44,6 @@ class GreetingRealismSeed {
     this.inventory,
   });
 
-  /// True when no field is set. An empty overlay is still an *authored*
-  /// inherit (`{}` in JSON); [isEmpty] only means "no numeric/text overrides."
   bool get isEmpty =>
       characterEmotion == null &&
       emotionIntensity == null &&
@@ -97,8 +86,7 @@ class GreetingRealismSeed {
     Object? needsBaselineComfort = _keep,
     Object? inventory = _keep,
   }) {
-    T? take<T>(Object? incoming, T? current) =>
-        identical(incoming, _keep) ? current : incoming as T?;
+    T? take<T>(Object? incoming, T? current) => identical(incoming, _keep) ? current : incoming as T?;
     return GreetingRealismSeed(
       characterEmotion: take(characterEmotion, this.characterEmotion),
       emotionIntensity: take(emotionIntensity, this.emotionIntensity),
@@ -111,26 +99,16 @@ class GreetingRealismSeed {
       storyStartTime: take(storyStartTime, this.storyStartTime),
       currentTask: take(currentTask, this.currentTask),
       needsBaselineHunger: take(needsBaselineHunger, this.needsBaselineHunger),
-      needsBaselineBladder: take(
-        needsBaselineBladder,
-        this.needsBaselineBladder,
-      ),
+      needsBaselineBladder: take(needsBaselineBladder, this.needsBaselineBladder),
       needsBaselineEnergy: take(needsBaselineEnergy, this.needsBaselineEnergy),
       needsBaselineSocial: take(needsBaselineSocial, this.needsBaselineSocial),
       needsBaselineFun: take(needsBaselineFun, this.needsBaselineFun),
-      needsBaselineHygiene: take(
-        needsBaselineHygiene,
-        this.needsBaselineHygiene,
-      ),
-      needsBaselineComfort: take(
-        needsBaselineComfort,
-        this.needsBaselineComfort,
-      ),
+      needsBaselineHygiene: take(needsBaselineHygiene, this.needsBaselineHygiene),
+      needsBaselineComfort: take(needsBaselineComfort, this.needsBaselineComfort),
       inventory: take(inventory, this.inventory),
     );
   }
 
-  /// Card JSON (snake_case, nested under `realism_engine.greeting_seeds`).
   Map<String, dynamic> toJson() {
     return {
       if (characterEmotion != null) 'character_emotion': characterEmotion,
@@ -143,24 +121,17 @@ class GreetingRealismSeed {
       if (storyStartDate != null) 'story_start_date': storyStartDate,
       if (storyStartTime != null) 'story_start_time': storyStartTime,
       if (currentTask != null) 'current_task': currentTask,
-      if (needsBaselineHunger != null)
-        'needs_baseline_hunger': needsBaselineHunger,
-      if (needsBaselineBladder != null)
-        'needs_baseline_bladder': needsBaselineBladder,
-      if (needsBaselineEnergy != null)
-        'needs_baseline_energy': needsBaselineEnergy,
-      if (needsBaselineSocial != null)
-        'needs_baseline_social': needsBaselineSocial,
+      if (needsBaselineHunger != null) 'needs_baseline_hunger': needsBaselineHunger,
+      if (needsBaselineBladder != null) 'needs_baseline_bladder': needsBaselineBladder,
+      if (needsBaselineEnergy != null) 'needs_baseline_energy': needsBaselineEnergy,
+      if (needsBaselineSocial != null) 'needs_baseline_social': needsBaselineSocial,
       if (needsBaselineFun != null) 'needs_baseline_fun': needsBaselineFun,
-      if (needsBaselineHygiene != null)
-        'needs_baseline_hygiene': needsBaselineHygiene,
-      if (needsBaselineComfort != null)
-        'needs_baseline_comfort': needsBaselineComfort,
+      if (needsBaselineHygiene != null) 'needs_baseline_hygiene': needsBaselineHygiene,
+      if (needsBaselineComfort != null) 'needs_baseline_comfort': needsBaselineComfort,
       if (inventory != null) 'inventory': inventory,
     };
   }
 
-  /// Web-bridge JSON (camelCase, matches the React form).
   Map<String, dynamic> toFields() {
     return {
       if (characterEmotion != null) 'characterEmotion': characterEmotion,
@@ -173,25 +144,17 @@ class GreetingRealismSeed {
       if (storyStartDate != null) 'storyStartDate': storyStartDate,
       if (storyStartTime != null) 'storyStartTime': storyStartTime,
       if (currentTask != null) 'currentTask': currentTask,
-      if (needsBaselineHunger != null)
-        'needsBaselineHunger': needsBaselineHunger,
-      if (needsBaselineBladder != null)
-        'needsBaselineBladder': needsBaselineBladder,
-      if (needsBaselineEnergy != null)
-        'needsBaselineEnergy': needsBaselineEnergy,
-      if (needsBaselineSocial != null)
-        'needsBaselineSocial': needsBaselineSocial,
+      if (needsBaselineHunger != null) 'needsBaselineHunger': needsBaselineHunger,
+      if (needsBaselineBladder != null) 'needsBaselineBladder': needsBaselineBladder,
+      if (needsBaselineEnergy != null) 'needsBaselineEnergy': needsBaselineEnergy,
+      if (needsBaselineSocial != null) 'needsBaselineSocial': needsBaselineSocial,
       if (needsBaselineFun != null) 'needsBaselineFun': needsBaselineFun,
-      if (needsBaselineHygiene != null)
-        'needsBaselineHygiene': needsBaselineHygiene,
-      if (needsBaselineComfort != null)
-        'needsBaselineComfort': needsBaselineComfort,
+      if (needsBaselineHygiene != null) 'needsBaselineHygiene': needsBaselineHygiene,
+      if (needsBaselineComfort != null) 'needsBaselineComfort': needsBaselineComfort,
       if (inventory != null) 'inventory': inventory,
     };
   }
 
-  /// Accepts card snake_case, web camelCase, or a mix. Wrong types are
-  /// skipped rather than throwing — same contract as [FrontPorchExtensions].
   factory GreetingRealismSeed.fromJson(Map<String, dynamic> json) {
     return GreetingRealismSeed(
       characterEmotion: _str(json, 'character_emotion', 'characterEmotion'),
@@ -204,37 +167,13 @@ class GreetingRealismSeed {
       storyStartDate: _str(json, 'story_start_date', 'storyStartDate'),
       storyStartTime: _str(json, 'story_start_time', 'storyStartTime'),
       currentTask: _str(json, 'current_task', 'currentTask'),
-      needsBaselineHunger: _int(
-        json,
-        'needs_baseline_hunger',
-        'needsBaselineHunger',
-      ),
-      needsBaselineBladder: _int(
-        json,
-        'needs_baseline_bladder',
-        'needsBaselineBladder',
-      ),
-      needsBaselineEnergy: _int(
-        json,
-        'needs_baseline_energy',
-        'needsBaselineEnergy',
-      ),
-      needsBaselineSocial: _int(
-        json,
-        'needs_baseline_social',
-        'needsBaselineSocial',
-      ),
+      needsBaselineHunger: _int(json, 'needs_baseline_hunger', 'needsBaselineHunger'),
+      needsBaselineBladder: _int(json, 'needs_baseline_bladder', 'needsBaselineBladder'),
+      needsBaselineEnergy: _int(json, 'needs_baseline_energy', 'needsBaselineEnergy'),
+      needsBaselineSocial: _int(json, 'needs_baseline_social', 'needsBaselineSocial'),
       needsBaselineFun: _int(json, 'needs_baseline_fun', 'needsBaselineFun'),
-      needsBaselineHygiene: _int(
-        json,
-        'needs_baseline_hygiene',
-        'needsBaselineHygiene',
-      ),
-      needsBaselineComfort: _int(
-        json,
-        'needs_baseline_comfort',
-        'needsBaselineComfort',
-      ),
+      needsBaselineHygiene: _int(json, 'needs_baseline_hygiene', 'needsBaselineHygiene'),
+      needsBaselineComfort: _int(json, 'needs_baseline_comfort', 'needsBaselineComfort'),
       inventory: _map(json, 'inventory'),
     );
   }

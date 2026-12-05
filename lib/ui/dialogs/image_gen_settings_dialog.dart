@@ -21,9 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_desk.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Dialog for configuring image generation settings.
-/// The body is the studio desk; its Advanced knobs hold Style and Prompt
-/// format.
 class ImageGenSettingsDialog extends StatelessWidget {
   const ImageGenSettingsDialog({super.key});
 
@@ -41,42 +38,27 @@ class ImageGenSettingsDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.borderOf(context)),
-                ),
+                border: Border(bottom: BorderSide(color: AppColors.borderOf(context))),
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.auto_awesome,
-                    color: AppColors.formAccentOf(context),
-                  ),
+                  Icon(Icons.auto_awesome, color: AppColors.formAccentOf(context)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Image Generation Settings',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.close,
-                      color: AppColors.iconSecondary(context),
-                    ),
+                    icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
             ),
             Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: const StudioDesk(showGenerate: false),
-              ),
+              child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: const StudioDesk(showGenerate: false)),
             ),
           ],
         ),

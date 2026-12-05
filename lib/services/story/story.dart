@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the story-pipeline domain leaves (self-extending barrel rule —
-// this directory now holds 6 files with multi-file importers). Deliberately
-// NOT re-exported from the curated `services.dart` (the chat/-leaf
-// precedent: `services.dart` does not re-export domain leaves either).
 export 'faithful_mode.dart';
 export 'prompts/director_prompts.dart';
 export 'prompts/studio_archive_prompts.dart';

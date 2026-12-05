@@ -5,16 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Paste-a-key box for a Remote host with no key yet. The key goes into the
-/// shared key vault for that host; chat's chosen provider is not changed.
 class StudioRemoteKeyField extends StatefulWidget {
-  const StudioRemoteKeyField({
-    super.key,
-    required this.label,
-    required this.hint,
-    required this.note,
-    required this.onSave,
-  });
+  const StudioRemoteKeyField({super.key, required this.label, required this.hint, required this.note, required this.onSave});
 
   final String label;
   final String hint;
@@ -46,10 +38,7 @@ class _StudioRemoteKeyFieldState extends State<StudioRemoteKeyField> {
     final primary = AppColors.textPrimary(context);
     final secondary = AppColors.textSecondary(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(10),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(10)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -67,11 +56,7 @@ class _StudioRemoteKeyFieldState extends State<StudioRemoteKeyField> {
                     autocorrect: false,
                     enableSuggestions: false,
                     onSubmitted: (_) => _save(),
-                    decoration: InputDecoration(
-                      hintText: widget.hint,
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(hintText: widget.hint, isDense: true, border: const OutlineInputBorder()),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -82,10 +67,7 @@ class _StudioRemoteKeyFieldState extends State<StudioRemoteKeyField> {
                     backgroundColor: AppColors.porchAmberOf(context),
                     foregroundColor: AppColors.onAccentOf(context),
                     shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 10,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     textStyle: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   child: const Text('Save key'),

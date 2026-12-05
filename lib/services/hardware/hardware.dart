@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for hardware detection: the per-OS probes, nvidia-smi, GPU name
-// helpers and the free-memory reader behind HardwareService.
 export 'free_memory.dart';
 export 'gpu_names.dart';
 export 'linux_gpu.dart';

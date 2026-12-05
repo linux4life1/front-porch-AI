@@ -23,11 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Square character portrait used by Chat and Waifu Coder.
-///
-/// ChatPage still decides *which* file (expressions / gallery ring). This
-/// widget is the pixels: cover image, person fallback, optional overlays
-/// (emotion badge, look chevrons).
 class CharacterPortrait extends StatelessWidget {
   const CharacterPortrait({
     super.key,
@@ -45,8 +40,6 @@ class CharacterPortrait extends StatelessWidget {
   final List<Widget> overlays;
   final bool alignEnd;
 
-  /// Chat's expression-off empty path returns nothing. Waifu Coder passes
-  /// false so a card without a portrait still shows a person tile.
   final bool shrinkIfEmpty;
 
   @override
@@ -65,8 +58,6 @@ class CharacterPortrait extends StatelessWidget {
             switchOutCurve: Curves.easeInOut,
             child: display == null
                 ? _fallback(context)
-                // The flat placeholder a character made without a portrait
-                // carries shows the person tile, as a missing picture does.
                 : RealPortrait(
                     key: ValueKey(imageKey),
                     file: display,
@@ -96,13 +87,8 @@ class CharacterPortrait extends StatelessWidget {
       key: const ValueKey('portrait-fallback'),
       width: size,
       height: size,
-      // The Home card's no-portrait look.
       color: AppColors.surfaceContainerOf(context),
-      child: Icon(
-        Icons.person,
-        color: AppColors.iconSecondary(context),
-        size: size * 0.45,
-      ),
+      child: Icon(Icons.person, color: AppColors.iconSecondary(context), size: size * 0.45),
     );
   }
 }

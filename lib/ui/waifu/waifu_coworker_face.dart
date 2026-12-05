@@ -25,25 +25,15 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-/// The library's live copy of [coworker]. Null when the card is gone or
-/// no repository is in the tree. [listen] subscribes the caller so a card
-/// edit rebuilds it.
-CharacterCard? waifuLibraryCard(
-  BuildContext context,
-  CharacterCard coworker, {
-  bool listen = false,
-}) {
+CharacterCard? waifuLibraryCard(BuildContext context, CharacterCard coworker, {bool listen = false}) {
   try {
     final repo = Provider.of<CharacterRepository>(context, listen: listen);
     return waifuFindCard(repo.characters, coworker);
   } on ProviderNotFoundException {
-    // Tests without the repository have no library to follow.
     return null;
   }
 }
 
-/// Same face chat / the home grid show: live library card ★ cover, else
-/// the portrait file. Session JSON is a thin copy and often has no path.
 File? waifuCoworkerFace(BuildContext context, CharacterCard coworker) {
   final card = waifuLibraryCard(context, coworker) ?? coworker;
   try {
@@ -51,15 +41,12 @@ File? waifuCoworkerFace(BuildContext context, CharacterCard coworker) {
     final cover = repo.coverImageFileFor(card);
     if (cover != null) return cover;
   } on ProviderNotFoundException {
-    // Tests without the repository fall through to imagePath.
+    /* no-op */
   }
   final path = card.imagePath ?? coworker.imagePath;
   if (path == null || path.isEmpty) return null;
   try {
-    return Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).resolveCharacterImage(path);
+    return Provider.of<StorageService>(context, listen: false).resolveCharacterImage(path);
   } on ProviderNotFoundException {
     return File(path);
   }

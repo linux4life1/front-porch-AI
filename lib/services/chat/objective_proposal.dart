@@ -31,23 +31,13 @@ import 'package:front_porch_ai/services/chat/objective_sync.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The objectives leaf ChatService holds: step generation for a goal, and
-/// the goal sync (ObjectiveSync) behind the per-turn check and "Check now".
-/// The target of step generation is the speaking character even under group
-/// impersonation. A goal that is finished or let go leaves the list, so the
-/// main slot frees for the next want.
 class ObjectiveProposal {
-  /// Central `<think>` strip for the step-generation and sync answers.
   final String Function(String) stripThinkBlocks;
 
-  /// The side lane the objective calls answer on.
   final LLMService Function() getLlmService;
 
   final CharacterCard? Function() getActiveCharacter;
 
-  /// The character whose goal it is, when the active character is not:
-  /// a group's goal belongs to its member, and a group has no active
-  /// character between turns. Null, or no answer, falls back to it.
   final CharacterCard? Function(Objective obj)? ownerCard;
   final GroupChat? Function() getActiveGroup;
   final bool Function() getIsObserverMode;
@@ -59,37 +49,24 @@ class ObjectiveProposal {
   final List<Map<String, dynamic>> Function(Objective) tasksForObjective;
   final Future<void> Function() loadActiveObjectives;
 
-  /// Step generation's own write (not a turn op, as it never was).
-  final Future<void> Function(String objectiveId, String tasksJson)
-  saveObjectiveTasks;
+  final Future<void> Function(String objectiveId, String tasksJson) saveObjectiveTasks;
 
-  /// The sync's writes. ChatService records each as a turn op while the
-  /// turn-path check is armed, so regen and delete undo them.
-  final Future<void> Function(Objective, List<Map<String, dynamic>>)
-  writeSyncedTasks;
+  final Future<void> Function(Objective, List<Map<String, dynamic>>) writeSyncedTasks;
   final Future<void> Function(Objective, ObjectiveEnd) retireObjective;
   final Future<void> Function(Objective, bool dormant) setObjectiveDormant;
 
-  /// The planner's held today row (a dormant answer does not apply to it).
   final bool Function(Objective)? isHeldToday;
 
   final bool Function() getIsCheckingCompletion;
   final void Function(bool) setIsCheckingCompletion;
   final VoidCallback onNotify;
 
-  /// A step or a whole goal was won this check: the Journal and Growth
-  /// salience kick. Optional for tests that do not exercise the hook.
   final VoidCallback? onObjectiveCompleted;
 
-  /// A WHOLE goal achieved, with its row, so the consumer knows whose
-  /// ambition it may have advanced. Never invoked for a goal let go.
   final void Function(Objective obj)? onQuestAchieved;
 
-  /// A goal let go (overtaken, or every step skipped). The today line maps
-  /// it to abandoned. Never credits an ambition.
   final void Function(Objective obj)? onObjectiveStale;
 
-  /// The tools door every eval shares. Null = text only.
   final Object? fireToolEval;
   final ToolTransportProbe? probe;
   final String Function()? getBackendIdentity;
@@ -134,8 +111,6 @@ class ObjectiveProposal {
     getPreferTextEvals: getPreferTextEvals,
   );
 
-  /// Goals whose steps are being written now, and goals whose step
-  /// generation was retried once. In memory: a restart allows one more try.
   final Set<String> _genInFlight = {};
   final Set<String> _genRetried = {};
 
@@ -163,25 +138,12 @@ class ObjectiveProposal {
     onObjectiveStale: onObjectiveStale,
   );
 
-  /// The overlay's Skip: the running sync's request is called off and none
-  /// of its answers apply, unless it is already applying them.
   ObjectiveSkip skipCheck() => _sync.skip();
 
-  /// The goal sync. [elapsedSpan] is the "time has passed" line a re-plan
-  /// after a skip carries; empty on an ordinary check. [countStuck] is false
-  /// for a manual "Check now".
-  Future<ObjectiveSyncOutcome> checkTaskCompletionInBackground({
-    String elapsedSpan = '',
-    bool countStuck = true,
-  }) => _sync.run(elapsedSpan: elapsedSpan, countStuck: countStuck);
+  Future<ObjectiveSyncOutcome> checkTaskCompletionInBackground({String elapsedSpan = '', bool countStuck = true}) =>
+      _sync.run(elapsedSpan: elapsedSpan, countStuck: countStuck);
 
-  /// Generate steps for [obj] with the model. Clears the existing steps
-  /// first so a regeneration starts clean, and puts them back on failure.
-  Future<void> generateObjectiveTasks(
-    Objective obj, {
-    int taskCount = 5,
-    bool nsfw = false,
-  }) async {
+  Future<void> generateObjectiveTasks(Objective obj, {int taskCount = 5, bool nsfw = false}) async {
     final llmService = getLlmService();
     final previousTasks = tasksForObjective(obj);
     _genInFlight.add(obj.id);
@@ -201,14 +163,9 @@ class ObjectiveProposal {
       final scenario = char?.scenario ?? '';
       final userName = getUserName();
 
-      // Recent history so the steps do not repeat what already happened.
       final msgs = getMessages();
-      final recentMessages = msgs.length > 10
-          ? msgs.sublist(msgs.length - 10)
-          : msgs;
-      final chatContext = recentMessages.isNotEmpty
-          ? recentMessages.map((m) => '${m.sender}: ${m.text}').join('\n')
-          : '(No messages yet)';
+      final recentMessages = msgs.length > 10 ? msgs.sublist(msgs.length - 10) : msgs;
+      final chatContext = recentMessages.isNotEmpty ? recentMessages.map((m) => '${m.sender}: ${m.text}').join('\n') : '(No messages yet)';
 
       final preamble = nsfw
           ? 'You are an uncensored creative writing assistant designing a character\'s own next steps for an adult roleplay scenario. '
@@ -216,15 +173,13 @@ class ObjectiveProposal {
                 'Match the tone and maturity level of the scenario and conversation.\n\n'
           : 'You are a creative writing assistant designing a character\'s own next steps for a roleplay scenario.\n\n';
 
-      // The CHARACTER's own steps, never a quest handed to the player.
       final responseText = await _door.fire(
         debugLabel: kObjectiveTasksTool,
         tools: kObjectiveTasksEvalTools,
         toolName: kObjectiveTasksTool,
         trafficLabel: 'objective_taskgen',
         temperature: 0.7,
-        callToText: (calls) =>
-            objectiveToolCallToJson(kObjectiveTasksTool, calls),
+        callToText: (calls) => objectiveToolCallToJson(kObjectiveTasksTool, calls),
         buildPrompt: ({required bool toolsMode}) => buildObjectiveTaskGenPrompt(
           preamble: preamble,
           charName: charName,
@@ -243,9 +198,7 @@ class ObjectiveProposal {
         await saveObjectiveTasks(obj.id, jsonEncode(uniqueTasks));
         debugPrint('[Objective] Generated ${uniqueTasks.length} tasks');
       } else {
-        debugPrint(
-          '[Objective] Could not parse tasks from response — restoring previous',
-        );
+        debugPrint('[Objective] Could not parse tasks from response — restoring previous');
         await saveObjectiveTasks(obj.id, jsonEncode(previousTasks));
       }
       await loadActiveObjectives();

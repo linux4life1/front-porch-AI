@@ -56,8 +56,6 @@ const lightPaints = {
   flash: 'rgba(255, 255, 255, 0.4)',
 };
 const spec = { kind: 'rain', density: 0.00035, clouds: 6, fog: false, lightning: false, wind: 0.18 };
-// What moves is top-level; each mode's map carries that mode's paints
-// beside its washes (SceneTokens.wireOf).
 const wire = {
   level: 'effects',
   seed: 3682408742,
@@ -140,7 +138,6 @@ describe('scene effects wire', () => {
     expect(hasEffects(parseSceneEffects({ ...wire, level: 'tint' }, 'dark'))).toBe(false);
     const clear = { ...wire, effects: { ...spec, kind: 'none', density: 0, clouds: 0 } };
     expect(hasEffects(parseSceneEffects(clear, 'dark'))).toBe(false);
-    // An older desktop's scene has no effects at all.
     expect(parseSceneEffects({ daypart: 'night', condition: 'rain', temp: 'cold', layers: [], haze: 0 }, 'dark')).toBeNull();
   });
 

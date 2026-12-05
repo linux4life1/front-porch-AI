@@ -22,9 +22,6 @@ const _kScopes = ['currentFolder', 'folderRecursive', 'allCharacters'];
 const _kTopScopeDefault = 'allCharacters';
 const _kFolderScopeDefault = 'currentFolder';
 
-/// The home library's view choices, remembered on this computer: sort, card
-/// size and search scope. A mixin beside [UiSettings] because that file is
-/// near the size limit. The scopes are stored as SearchScope names.
 mixin LibraryViewPrefs on SettingsBase {
   String _sortMode = 'name'; // 'name', 'recent', 'importDate', 'messages'
   double _gridScale = 300.0; // maxCrossAxisExtent in pixels (150-450)
@@ -34,29 +31,17 @@ mixin LibraryViewPrefs on SettingsBase {
   String get sortMode => _sortMode;
   double get gridScale => _gridScale;
 
-  /// Where a search at the top level looks (#346): `allCharacters` is
-  /// Everywhere (the default), `currentFolder` is Top level only.
   String get topSearchScope => _topSearchScope;
 
-  /// Where a search inside a folder looks: `currentFolder` (the default),
-  /// `folderRecursive` or `allCharacters`. The top level and folders keep
-  /// separate choices because they offer different ones.
   String get folderSearchScope => _folderSearchScope;
 
-  static String _scope(String? value, String fallback) =>
-      _kScopes.contains(value) ? value! : fallback;
+  static String _scope(String? value, String fallback) => _kScopes.contains(value) ? value! : fallback;
 
   void loadLibraryViewPrefs() {
     _sortMode = prefs?.getString(k('sort_mode')) ?? 'name';
     _gridScale = prefs?.getDouble(k('grid_scale')) ?? 300.0;
-    _topSearchScope = _scope(
-      prefs?.getString(k('library_scope_top')),
-      _kTopScopeDefault,
-    );
-    _folderSearchScope = _scope(
-      prefs?.getString(k('library_scope_folder')),
-      _kFolderScopeDefault,
-    );
+    _topSearchScope = _scope(prefs?.getString(k('library_scope_top')), _kTopScopeDefault);
+    _folderSearchScope = _scope(prefs?.getString(k('library_scope_folder')), _kFolderScopeDefault);
   }
 
   Future<void> setSortMode(String value) async {

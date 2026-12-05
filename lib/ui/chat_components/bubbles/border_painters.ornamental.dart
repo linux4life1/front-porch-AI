@@ -25,7 +25,6 @@ import 'border_painters.dart';
 class VineBorderPainter extends ThemeBorderPainter {
   VineBorderPainter({required super.color, super.strokeWidth});
 
-  /// Draws a stylized ivy leaf (tip up) into [path] centered at origin.
   void _addIvyLeaf(Path path, double size) {
     final s = size / 2;
     path.moveTo(0, -s);
@@ -40,24 +39,13 @@ class VineBorderPainter extends ThemeBorderPainter {
     path.close();
   }
 
-  /// Draws a random offshoot tendril from [origin], curling outward.
-  /// The tendril is added to [path].
-  void _addTendril(
-    Path path,
-    Offset origin,
-    double dirAngle,
-    double length,
-    Random rng,
-  ) {
+  void _addTendril(Path path, Offset origin, double dirAngle, double length, Random rng) {
     final mid = Offset(
       origin.dx + cos(dirAngle) * length * 0.5 + rng.nextDouble() * 6 - 3,
       origin.dy + sin(dirAngle) * length * 0.5 + rng.nextDouble() * 6 - 3,
     );
     final curlAngle = dirAngle + rng.nextDouble() * 1.5 - 0.75;
-    final end = Offset(
-      origin.dx + cos(dirAngle) * length + cos(curlAngle) * 4,
-      origin.dy + sin(dirAngle) * length + sin(curlAngle) * 4,
-    );
+    final end = Offset(origin.dx + cos(dirAngle) * length + cos(curlAngle) * 4, origin.dy + sin(dirAngle) * length + sin(curlAngle) * 4);
     path.moveTo(origin.dx, origin.dy);
     path.quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy);
   }
@@ -78,16 +66,8 @@ class VineBorderPainter extends ThemeBorderPainter {
     final rng = Random(42);
     final edgeData = [
       (Offset(inset, inset), Offset(size.width - inset, inset), 0.0),
-      (
-        Offset(size.width - inset, inset),
-        Offset(size.width - inset, size.height - inset),
-        -pi / 2,
-      ),
-      (
-        Offset(size.width - inset, size.height - inset),
-        Offset(inset, size.height - inset),
-        pi,
-      ),
+      (Offset(size.width - inset, inset), Offset(size.width - inset, size.height - inset), -pi / 2),
+      (Offset(size.width - inset, size.height - inset), Offset(inset, size.height - inset), pi),
       (Offset(inset, size.height - inset), Offset(inset, inset), pi / 2),
     ];
 
@@ -104,28 +84,16 @@ class VineBorderPainter extends ThemeBorderPainter {
         final p0 = Offset.lerp(start, end, t0)!;
         final p1 = Offset.lerp(start, end, t1)!;
 
-        // Random control point offset perpendicular to edge
         final perpOffset = rng.nextDouble() * 8 - 4;
-        final cpx =
-            (p0.dx + p1.dx) / 2 + cos(outwardAngle + pi / 2) * perpOffset;
-        final cpy =
-            (p0.dy + p1.dy) / 2 + sin(outwardAngle + pi / 2) * perpOffset;
+        final cpx = (p0.dx + p1.dx) / 2 + cos(outwardAngle + pi / 2) * perpOffset;
+        final cpy = (p0.dy + p1.dy) / 2 + sin(outwardAngle + pi / 2) * perpOffset;
 
         path.quadraticBezierTo(cpx, cpy, p1.dx, p1.dy);
 
-        // Random offshoot tendril (~30% chance per segment)
         if (rng.nextDouble() < 0.3 && edgeLen > 40) {
-          final midX =
-              (p0.dx + p1.dx) / 2 + cos(outwardAngle + pi / 2) * perpOffset;
-          final midY =
-              (p0.dy + p1.dy) / 2 + sin(outwardAngle + pi / 2) * perpOffset;
-          _addTendril(
-            offshootPath,
-            Offset(midX, midY),
-            outwardAngle + (rng.nextDouble() - 0.5) * 0.8,
-            8 + rng.nextDouble() * 12,
-            rng,
-          );
+          final midX = (p0.dx + p1.dx) / 2 + cos(outwardAngle + pi / 2) * perpOffset;
+          final midY = (p0.dy + p1.dy) / 2 + sin(outwardAngle + pi / 2) * perpOffset;
+          _addTendril(offshootPath, Offset(midX, midY), outwardAngle + (rng.nextDouble() - 0.5) * 0.8, 8 + rng.nextDouble() * 12, rng);
         }
       }
       canvas.drawPath(path, vinePaint);
@@ -145,9 +113,7 @@ class VineBorderPainter extends ThemeBorderPainter {
         final midT = (t - st) / (en - st);
         final cx = p0.dx + (p1.dx - p0.dx) * midT;
         final cy = p0.dy + (p1.dy - p0.dy) * midT;
-        final perpOff =
-            (rng.nextDouble() - 0.5) *
-            2; // re-sync; actual vine offset unknown here
+        final perpOff = (rng.nextDouble() - 0.5) * 2; // re-sync; actual vine offset unknown here
         final lx = cx + cos(outwardAngle + pi / 2) * perpOff * 4;
         final ly = cy + sin(outwardAngle + pi / 2) * perpOff * 4;
 
@@ -173,22 +139,14 @@ class FloralBorderPainter extends ThemeBorderPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
-    final corners = [
-      Offset(4, 4),
-      Offset(size.width - 4, 4),
-      Offset(size.width - 4, size.height - 4),
-      Offset(4, size.height - 4),
-    ];
+    final corners = [Offset(4, 4), Offset(size.width - 4, 4), Offset(size.width - 4, size.height - 4), Offset(4, size.height - 4)];
     for (final center in corners) {
       for (int r = 0; r < 3; r++) {
         canvas.drawCircle(center, 4.0 + r * 3.0, paint);
       }
       for (int angle = 0; angle < 360; angle += 45) {
         final rad = angle * pi / 180;
-        final petalEnd = Offset(
-          center.dx + cos(rad) * 5,
-          center.dy + sin(rad) * 5,
-        );
+        final petalEnd = Offset(center.dx + cos(rad) * 5, center.dy + sin(rad) * 5);
         canvas.drawLine(center, petalEnd, paint);
       }
       canvas.drawCircle(center, 1.5, paint..style = PaintingStyle.fill);
@@ -213,9 +171,6 @@ class GearBorderPainter extends ThemeBorderPainter {
       ..strokeWidth = strokeWidth;
 
     final center = Offset(size.width / 2, size.height / 2);
-    // All three gears together span ~1/3 of the bubble width.
-    // Cluster width ≈ 2 * (pitchR + outerR) = 2 * 2.16 * pitchR = 4.32 * pitchR.
-    // Solve: 4.32 * pitchR = size.width / 3  →  pitchR ≈ size.width / 13.
     final pitchR = size.width / 13;
     final addendum = pitchR * 0.16;
     final dedendum = pitchR * 0.20;
@@ -225,9 +180,6 @@ class GearBorderPainter extends ThemeBorderPainter {
     final dist = 2 * pitchR;
     final triR = dist / sqrt(3);
     final hubR = pitchR * 0.24;
-    // With 3 identical gears in a triangle, only 2 of 3 pairs can mesh.
-    // A-B and A-C get perfect half-pitch offset. B-C naturally align
-    // but present valleys (not teeth) at the contact region.
     final offset5deg = 10 * pi / 180;
     final offsets = [0.0, pi / teeth + offset5deg, pi / teeth - offset5deg];
     final positions = <Offset>[
@@ -250,41 +202,21 @@ class GearBorderPainter extends ThemeBorderPainter {
         final tipR = seg + tipHW;
         final nextRootL = (i + 1) * 2 * pi / teeth + rot - rootHW;
 
-        // Control point for involute curve (outward bulge at pitch radius)
         final ctrlAngle = (rootL + tipL) * 0.5 + pi * 0.015 / teeth;
         final ctrlR = pitchR * 1.04;
 
         if (i == 0) {
           path.moveTo(pos.dx + cos(rootL) * rootR, pos.dy + sin(rootL) * rootR);
         }
-        // Left involute flank
-        path.quadraticBezierTo(
-          pos.dx + cos(ctrlAngle) * ctrlR,
-          pos.dy + sin(ctrlAngle) * ctrlR,
-          pos.dx + cos(tipL) * outerR,
-          pos.dy + sin(tipL) * outerR,
-        );
-        // Flat tip
+        path.quadraticBezierTo(pos.dx + cos(ctrlAngle) * ctrlR, pos.dy + sin(ctrlAngle) * ctrlR, pos.dx + cos(tipL) * outerR, pos.dy + sin(tipL) * outerR);
         path.lineTo(pos.dx + cos(tipR) * outerR, pos.dy + sin(tipR) * outerR);
-        // Right involute flank
         final ctrlRAngle = (tipR + rootR_) * 0.5 - pi * 0.015 / teeth;
-        path.quadraticBezierTo(
-          pos.dx + cos(ctrlRAngle) * ctrlR,
-          pos.dy + sin(ctrlRAngle) * ctrlR,
-          pos.dx + cos(rootR_) * rootR,
-          pos.dy + sin(rootR_) * rootR,
-        );
-        // Valley floor to next tooth
-        path.lineTo(
-          pos.dx + cos(nextRootL) * rootR,
-          pos.dy + sin(nextRootL) * rootR,
-        );
+        path.quadraticBezierTo(pos.dx + cos(ctrlRAngle) * ctrlR, pos.dy + sin(ctrlRAngle) * ctrlR, pos.dx + cos(rootR_) * rootR, pos.dy + sin(rootR_) * rootR);
+        path.lineTo(pos.dx + cos(nextRootL) * rootR, pos.dy + sin(nextRootL) * rootR);
       }
       path.close();
       canvas.drawPath(path, paint);
-      // Rim ring at dedendum circle
       canvas.drawCircle(pos, rootR, paint);
-      // Hub
       canvas.drawCircle(pos, hubR, paint);
     }
   }
@@ -302,21 +234,10 @@ class GreekKeyBorderPainter extends ThemeBorderPainter {
     const inset = 6.0;
     const keyDepth = 5.0;
     const unit = 10.0;
-    // (start, end, inDX, inDY) — in direction points into the bubble
     final edges = [
       (Offset(inset, inset), Offset(size.width - inset, inset), 0.0, 1.0),
-      (
-        Offset(size.width - inset, inset),
-        Offset(size.width - inset, size.height - inset),
-        -1.0,
-        0.0,
-      ),
-      (
-        Offset(size.width - inset, size.height - inset),
-        Offset(inset, size.height - inset),
-        0.0,
-        -1.0,
-      ),
+      (Offset(size.width - inset, inset), Offset(size.width - inset, size.height - inset), -1.0, 0.0),
+      (Offset(size.width - inset, size.height - inset), Offset(inset, size.height - inset), 0.0, -1.0),
       (Offset(inset, size.height - inset), Offset(inset, inset), 1.0, 0.0),
     ];
 

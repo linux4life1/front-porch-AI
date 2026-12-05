@@ -25,7 +25,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Realism-evals `.kcpps` for the managed Kobold process.
 class WorkerKoboldKcppsPicker extends StatelessWidget {
   const WorkerKoboldKcppsPicker({
     super.key,
@@ -79,33 +78,21 @@ class WorkerKoboldKcppsPicker extends StatelessWidget {
             Expanded(
               child: DropdownButtonFormField<String>(
                 key: ValueKey<String>('side-jobs-kobold-kcpps-$value'),
-                initialValue: paths.contains(value) || value == inheritSentinel
-                    ? value
-                    : inheritSentinel,
+                initialValue: paths.contains(value) || value == inheritSentinel ? value : inheritSentinel,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
                 items: [
                   DropdownMenuItem(
                     value: inheritSentinel,
                     child: Text(
-                      modelsMatch
-                          ? (mouth.isEmpty
-                                ? 'Same as chat speech'
-                                : 'Same as chat speech (${p.basename(mouth)})')
-                          : 'None (model file only)',
+                      modelsMatch ? (mouth.isEmpty ? 'Same as chat speech' : 'Same as chat speech (${p.basename(mouth)})') : 'None (model file only)',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   for (final path in paths)
                     DropdownMenuItem(
                       value: path,
-                      child: Text(
-                        p.basename(path),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(p.basename(path), overflow: TextOverflow.ellipsis),
                     ),
                 ],
                 onChanged: (v) {
@@ -118,11 +105,7 @@ class WorkerKoboldKcppsPicker extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(
-              key: const Key('side-jobs-kobold-kcpps-browse'),
-              onPressed: () => _browse(context),
-              child: const Text('Browse…'),
-            ),
+            TextButton(key: const Key('side-jobs-kobold-kcpps-browse'), onPressed: () => _browse(context), child: const Text('Browse…')),
           ],
         ),
         const SizedBox(height: 6),

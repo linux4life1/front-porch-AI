@@ -23,9 +23,6 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Memory & Heart group card: Journal (+ Dreams, Promises), Pockets (+ Hand
-/// things between characters), Growth Rings, Objectives (+ Ambitions, Planner),
-/// and Standing Mood. Aligned across desktop and web.
 class PorchLifeMemoryGroup extends StatelessWidget {
   const PorchLifeMemoryGroup({
     super.key,
@@ -53,8 +50,6 @@ class PorchLifeMemoryGroup extends StatelessWidget {
     final objectivesOn = realism.objectivesEnabled;
     final pocketsOn = realism.pocketsEnabled;
     final growthOn = memory.characterEvolutionEnabled;
-    // Boons & Bogies genuinely cannot function without Growth — nothing can
-    // advance or be proposed (docs/design/boons-and-bogies.md §8).
     final boonsBogiesOn = growthOn && memory.boonsBogiesEnabled;
 
     return FeatureGroupCard(
@@ -85,15 +80,13 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.nightlight_outlined,
               label: 'Dreams',
-              subtitle:
-                  'Generates a hazy dream scene from memories, mood, and weather overnight.',
+              subtitle: 'Generates a hazy dream scene from memories, mood, and weather overnight.',
               need: FeatureNeed.needs,
               dependsOn: 'Passage of Time',
               satisfied: journalOn && timeOn,
               showDependencyBadge: true,
               expandDetailsSignal: expandDetailsSignal,
-              onDependencyTap: () =>
-                  onJumpTo(journalOn ? 'passage_of_time' : 'journal'),
+              onDependencyTap: () => onJumpTo(journalOn ? 'passage_of_time' : 'journal'),
               blurb:
                   'When a story night passes, the character dreams — a short, '
                   'hazy scene woven from their memories, mood and the weather.',
@@ -103,8 +96,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.handshake_outlined,
               label: 'Promises',
-              subtitle:
-                  'Tracks commitments made in chat so kept or broken promises matter later.',
+              subtitle: 'Tracks commitments made in chat so kept or broken promises matter later.',
               need: FeatureNeed.needs,
               dependsOn: 'the Journal',
               satisfied: journalOn,
@@ -127,8 +119,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             key: rowKeyFor('pockets'),
             icon: Icons.checkroom_outlined,
             label: 'Pockets & Wardrobe',
-            subtitle:
-                'Remembers carried items and worn clothes, including wear and changes.',
+            subtitle: 'Remembers carried items and worn clothes, including wear and changes.',
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'pockets',
             expandDetailsSignal: expandDetailsSignal,
@@ -147,8 +138,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.swap_horiz,
               label: 'Hand things between characters',
-              subtitle:
-                  'Moves handed-over items between pockets in group chats.',
+              subtitle: 'Moves handed-over items between pockets in group chats.',
               need: FeatureNeed.needs,
               dependsOn: 'Pockets & Wardrobe',
               satisfied: pocketsOn,
@@ -177,8 +167,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             key: rowKeyFor('growth'),
             icon: Icons.spa_outlined,
             label: 'Growth Rings',
-            subtitle:
-                'Adds lived experience as slow layers without rewriting who they are.',
+            subtitle: 'Adds lived experience as slow layers without rewriting who they are.',
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'growth',
             expandDetailsSignal: expandDetailsSignal,
@@ -222,8 +211,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
                   key: rowKeyFor('bogey-rolls'),
                   icon: Icons.casino_outlined,
                   label: 'Bogey rolls',
-                  subtitle:
-                      'Let flaws show up now and then. Off keeps progression only.',
+                  subtitle: 'Let flaws show up now and then. Off keeps progression only.',
                   need: FeatureNeed.needs,
                   dependsOn: 'Boons & Bogies',
                   satisfied: boonsBogiesOn,
@@ -243,8 +231,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
                   key: rowKeyFor('milestone-popups'),
                   icon: Icons.celebration_outlined,
                   label: 'Milestone popups',
-                  subtitle:
-                      'Center-screen moments. Off sends proposals to the Growth panel.',
+                  subtitle: 'Center-screen moments. Off sends proposals to the Growth panel.',
                   need: FeatureNeed.needs,
                   dependsOn: 'Boons & Bogies',
                   satisfied: boonsBogiesOn,
@@ -270,8 +257,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             key: rowKeyFor('objectives'),
             icon: Icons.track_changes,
             label: 'Objectives',
-            subtitle:
-                'Short-lived quests checked every few messages and after time skips.',
+            subtitle: 'Short-lived quests checked every few messages and after time skips.',
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'objectives',
             expandDetailsSignal: expandDetailsSignal,
@@ -289,8 +275,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.flag_outlined,
               label: 'Ambitions',
-              subtitle:
-                  'Long-term card goals nudged forward whenever an objective finishes.',
+              subtitle: 'Long-term card goals nudged forward whenever an objective finishes.',
               need: FeatureNeed.needs,
               dependsOn: 'Objectives',
               satisfied: objectivesOn,
@@ -325,8 +310,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.cloud_queue,
           label: 'Standing Mood',
-          subtitle:
-              'Gives characters a baseline mood from their own tracked day, free.',
+          subtitle: 'Gives characters a baseline mood from their own tracked day, free.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:

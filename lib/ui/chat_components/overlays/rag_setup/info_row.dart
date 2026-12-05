@@ -20,17 +20,11 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Small helper widget for the consent dialog info rows.
 class InfoRow extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String text;
-  const InfoRow({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.text,
-  });
+  const InfoRow({super.key, required this.icon, required this.color, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -40,14 +34,7 @@ class InfoRow extends StatelessWidget {
         Icon(icon, size: 16, color: color),
         SizedBox(width: 8),
         Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
+          child: Text(text, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.4)),
         ),
       ],
     );

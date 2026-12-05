@@ -22,8 +22,6 @@ import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// One-row host switcher (KoboldCpp / OpenRouter / Nano-GPT / xAI /
-/// LM Studio / oMLX / Custom). oMLX is omitted unless [showOmlx] is true (macOS).
 class RemoteProviderBar extends StatelessWidget {
   const RemoteProviderBar({
     super.key,
@@ -40,11 +38,8 @@ class RemoteProviderBar extends StatelessWidget {
   final bool showOmlx;
   final bool koboldEnabled;
 
-  /// OpenRouter / Nano-GPT / xAI / LM Studio / Custom only — wizard Setup,
-  /// not Model Settings.
   final bool remoteHostsOnly;
 
-  /// Worker "Off" — no host pill is highlighted.
   final bool noneSelected;
 
   static const _all = <(RemoteProviderKind, String)>[
@@ -81,21 +76,12 @@ class RemoteProviderBar extends StatelessWidget {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Too narrow for every name on one line (Model Settings dialog):
-        // wrap whole pills onto a second row instead of clipping them.
         if (constraints.maxWidth / items.length < _kMinPillWidth) {
-          return Wrap(
-            spacing: 5,
-            runSpacing: 5,
-            children: [for (final e in items) pill(e, wrapped: true)],
-          );
+          return Wrap(spacing: 5, runSpacing: 5, children: [for (final e in items) pill(e, wrapped: true)]);
         }
         return Row(
           children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: 5),
-              Expanded(child: pill(items[i])),
-            ],
+            for (var i = 0; i < items.length; i++) ...[if (i > 0) const SizedBox(width: 5), Expanded(child: pill(items[i]))],
           ],
         );
       },
@@ -103,38 +89,26 @@ class RemoteProviderBar extends StatelessWidget {
   }
 }
 
-/// Below this per-pill width the row wraps instead of ellipsizing names.
 const double _kMinPillWidth = 76;
 
 class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-    this.wrapped = false,
-  });
+  const _Pill({required this.label, required this.selected, required this.enabled, required this.onTap, this.wrapped = false});
 
   final String label;
   final bool selected;
   final bool enabled;
   final VoidCallback onTap;
 
-  /// Sized to its label (in a [Wrap]) rather than filling a row slot.
   final bool wrapped;
 
   @override
   Widget build(BuildContext context) {
-    final accent =
-        context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
+    final accent = context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
     final bg = !enabled
-        ? (context.creatorPalette?.raise ??
-                  AppColors.surfaceContainerOf(context))
-              .withValues(alpha: 0.5)
+        ? (context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context)).withValues(alpha: 0.5)
         : selected
         ? accent
-        : context.creatorPalette?.raise ??
-              AppColors.surfaceContainerOf(context);
+        : context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context);
     final fg = !enabled
         ? context.creatorPalette?.muted ?? AppColors.textTertiary(context)
         : selected
@@ -148,29 +122,16 @@ class _Pill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           alignment: wrapped ? null : Alignment.center,
-          padding: EdgeInsets.symmetric(
-            vertical: 8,
-            horizontal: wrapped ? 12 : 2,
-          ),
+          padding: EdgeInsets.symmetric(vertical: 8, horizontal: wrapped ? 12 : 2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected && enabled
-                  ? accent
-                  : context.creatorPalette?.line ?? AppColors.borderOf(context),
-            ),
+            border: Border.all(color: selected && enabled ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context)),
           ),
           child: Text(
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              height: 1.1,
-              letterSpacing: -0.1,
-              color: fg,
-            ),
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, height: 1.1, letterSpacing: -0.1, color: fg),
           ),
         ),
       ),

@@ -24,10 +24,6 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 5, in all three modes: the first message and the alternates, one
-/// card each (#370). Edit in place, rewrite one (steered by a line of
-/// direction), add one, delete an alternate. One greeting is written at a
-/// time; the rest wait. Each greeting's starting state stays on Review.
 class GreetingsStep extends StatelessWidget {
   const GreetingsStep({super.key, required this.state});
 
@@ -55,8 +51,7 @@ class GreetingsStep extends StatelessWidget {
         writingText: writing ? g.writingText : '',
         locked: g.busy && !writing,
         error: g.errorIndex == index ? g.errorText : null,
-        onRegenerate: () =>
-            state.regenerateGreeting(llmProvider: llm(), index: index),
+        onRegenerate: () => state.regenerateGreeting(llmProvider: llm(), index: index),
         onStop: state.stopGreeting,
         onDelete: index == 0 ? null : () => state.deleteAlternate(index),
       );
@@ -73,8 +68,6 @@ class GreetingsStep extends StatelessWidget {
             spacing: 16,
             children: [
               _intro(context),
-              // The profile was rewritten (or edited) after these greetings
-              // were written: read from the text, never from the action.
               if (state.profile.profileChangedSince(
                 state.descController.text,
                 state.personalityController.text,
@@ -83,19 +76,14 @@ class GreetingsStep extends StatelessWidget {
               ))
                 ProfileHint(
                   rewriting: g.rewritingAll,
-                  onRewrite: () =>
-                      state.rewriteAllGreetings(llmProvider: llm()),
+                  onRewrite: () => state.rewriteAllGreetings(llmProvider: llm()),
                   onKeep: state.keepGreetings,
                 ),
               card(0, state.firstMessageController),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _altHeader(context, alts.length),
-              ),
+              Padding(padding: const EdgeInsets.only(top: 8), child: _altHeader(context, alts.length)),
               for (var i = 0; i < alts.length; i++) card(i + 1, alts[i]),
               if (adding) card(alts.length + 1, null),
-              if (g.errorIndex == alts.length + 1 && !adding)
-                GreetingErrorLine(text: g.errorText!),
+              if (g.errorIndex == alts.length + 1 && !adding) GreetingErrorLine(text: g.errorText!),
               Wrap(
                 spacing: 12,
                 runSpacing: 12,
@@ -103,18 +91,9 @@ class GreetingsStep extends StatelessWidget {
                 children: [
                   GreetingAddButton(
                     key: const ValueKey('greeting-add'),
-                    onPressed: g.busy || atCap
-                        ? null
-                        : () => state.addGreeting(llmProvider: llm()),
+                    onPressed: g.busy || atCap ? null : () => state.addGreeting(llmProvider: llm()),
                   ),
-                  Text(
-                    'Writes a new one right away',
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.5,
-                      color: StudioColors.mutedOf(context),
-                    ),
-                  ),
+                  Text('Writes a new one right away', style: TextStyle(fontSize: 12, height: 1.5, color: StudioColors.mutedOf(context))),
                 ],
               ),
             ],
@@ -131,21 +110,13 @@ class GreetingsStep extends StatelessWidget {
       children: [
         Text(
           'Greetings',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
         ),
         Text(
           'The first message opens every new chat. Alternates are other '
           'openings you can swipe to. Edit any of them, rewrite one, or '
           'steer a rewrite with a line of direction.',
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: StudioColors.mutedOf(context),
-          ),
+          style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.mutedOf(context)),
         ),
       ],
     );
@@ -159,11 +130,7 @@ class GreetingsStep extends StatelessWidget {
       children: [
         Text(
           'Alternate greetings',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
         ),
         Text(
           '$count of ${CreatorGreetings.maxAlternates}',
@@ -174,26 +141,15 @@ class GreetingsStep extends StatelessWidget {
     );
   }
 
-  /// The generation produced nothing: the same retry the next steps offer.
   Widget _failed(BuildContext context) {
     return Center(
       key: const ValueKey('greetings-error'),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.error_outline,
-            size: 64,
-            color: StudioColors.badOf(context),
-          ),
+          Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
           const SizedBox(height: 16),
-          Text(
-            'Generation failed. The LLM did not produce valid output.',
-            style: TextStyle(
-              color: StudioColors.proseOf(context),
-              fontSize: 16,
-            ),
-          ),
+          Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: () {
@@ -202,10 +158,7 @@ class GreetingsStep extends StatelessWidget {
             },
             icon: const Icon(Icons.arrow_back),
             label: const Text('Try Again'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StudioColors.amberOf(context),
-              foregroundColor: StudioColors.amberInkOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
           ),
         ],
       ),

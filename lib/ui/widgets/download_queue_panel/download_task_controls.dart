@@ -20,15 +20,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Per-task pause / resume / retry / cancel buttons for the state [task] is in.
 class DownloadTaskControls extends StatelessWidget {
-  const DownloadTaskControls({
-    super.key,
-    required this.task,
-    required this.onPause,
-    required this.onResume,
-    required this.onCancel,
-  });
+  const DownloadTaskControls({super.key, required this.task, required this.onPause, required this.onResume, required this.onCancel});
 
   final DownloadTask task;
   final ValueChanged<String> onPause;
@@ -43,21 +36,13 @@ class DownloadTaskControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(
-                Icons.pause_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.pause_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onPause(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
             ),
             IconButton(
-              icon: Icon(
-                Icons.close_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.close_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onCancel(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
@@ -69,21 +54,13 @@ class DownloadTaskControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(
-                Icons.play_arrow_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.play_arrow_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onResume(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
             ),
             IconButton(
-              icon: Icon(
-                Icons.close_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.close_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onCancel(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
@@ -92,11 +69,7 @@ class DownloadTaskControls extends StatelessWidget {
         );
       case DownloadTaskState.pending:
         return IconButton(
-          icon: Icon(
-            Icons.close_rounded,
-            color: AppColors.iconSecondary(context),
-            size: 16,
-          ),
+          icon: Icon(Icons.close_rounded, color: AppColors.iconSecondary(context), size: 16),
           onPressed: () => onCancel(task.id),
           constraints: const BoxConstraints(),
           padding: EdgeInsets.zero,
@@ -106,22 +79,14 @@ class DownloadTaskControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(
-                Icons.replay_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.replay_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onResume(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,
               tooltip: 'Retry',
             ),
             IconButton(
-              icon: Icon(
-                Icons.close_rounded,
-                color: AppColors.iconSecondary(context),
-                size: 16,
-              ),
+              icon: Icon(Icons.close_rounded, color: AppColors.iconSecondary(context), size: 16),
               onPressed: () => onCancel(task.id),
               constraints: const BoxConstraints(),
               padding: EdgeInsets.zero,

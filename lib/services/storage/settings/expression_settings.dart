@@ -22,20 +22,13 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 
 import 'settings_base.dart';
 
-/// Expression images / avatar classification + display settings.
-///
-/// Lifted Stage 7.
 class ExpressionSettings with SettingsBase {
   ExpressionPromptRules _promptRules = ExpressionPromptRules();
   ExpressionPromptRules get expressionPromptRules => _promptRules;
   Future<void> setExpressionPromptRules(ExpressionPromptRules value) async {
     final copy = value.copy();
     final preferences = prefs;
-    if (preferences == null ||
-        !await preferences.setString(
-          k('expression_prompt_rules'),
-          jsonEncode(copy.toJson()),
-        )) {
+    if (preferences == null || !await preferences.setString(k('expression_prompt_rules'), jsonEncode(copy.toJson()))) {
       throw StateError('Prompt defaults could not be saved.');
     }
     _promptRules = copy;
@@ -69,21 +62,12 @@ class ExpressionSettings with SettingsBase {
       debugPrint('[ExpressionPack] Invalid saved prompt rules: $e');
     }
     _expressionEnabled = prefs?.getBool(k('expression_enabled')) ?? false;
-    _expressionClassificationMode =
-        prefs?.getString(k('expression_classification_mode')) ?? 'llm';
-    _expressionDisplayMode =
-        prefs?.getString(k('expression_display_mode')) ?? 'sidebar';
-    _expressionRerollSame =
-        prefs?.getBool(k('expression_reroll_same')) ?? false;
-    _expressionFallback =
-        prefs?.getString(k('expression_fallback')) ?? 'neutral';
-    _expressionEmojiBurst =
-        prefs?.getBool(k('expression_emoji_burst')) ?? false;
-    _expressionEmojiBurstSize =
-        (prefs?.getDouble(k('expression_emoji_burst_size')) ?? 28.0).clamp(
-          12.0,
-          60.0,
-        );
+    _expressionClassificationMode = prefs?.getString(k('expression_classification_mode')) ?? 'llm';
+    _expressionDisplayMode = prefs?.getString(k('expression_display_mode')) ?? 'sidebar';
+    _expressionRerollSame = prefs?.getBool(k('expression_reroll_same')) ?? false;
+    _expressionFallback = prefs?.getString(k('expression_fallback')) ?? 'neutral';
+    _expressionEmojiBurst = prefs?.getBool(k('expression_emoji_burst')) ?? false;
+    _expressionEmojiBurstSize = (prefs?.getDouble(k('expression_emoji_burst_size')) ?? 28.0).clamp(12.0, 60.0);
   }
 
   Future<void> setExpressionEnabled(bool value) async {
@@ -124,10 +108,7 @@ class ExpressionSettings with SettingsBase {
 
   Future<void> setExpressionEmojiBurstSize(double value) async {
     _expressionEmojiBurstSize = value.clamp(12.0, 60.0);
-    await prefs?.setDouble(
-      k('expression_emoji_burst_size'),
-      _expressionEmojiBurstSize,
-    );
+    await prefs?.setDouble(k('expression_emoji_burst_size'), _expressionEmojiBurstSize);
     notify();
   }
 }

@@ -12,11 +12,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// Asks before deleting a comment or reply. True only on an explicit Delete.
-Future<bool> confirmStoopCommentDelete(
-  BuildContext context, {
-  required String title,
-}) async {
+Future<bool> confirmStoopCommentDelete(BuildContext context, {required String title}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -26,10 +22,7 @@ Future<bool> confirmStoopCommentDelete(
         side: BorderSide(color: stoopBorderHi(ctx)),
       ),
       title: Text(title, style: stoopDisplay(ctx, size: 19)),
-      content: Text(
-        'The row stays as “deleted”.',
-        style: TextStyle(color: stoopCream2(ctx)),
-      ),
+      content: Text('The row stays as “deleted”.', style: TextStyle(color: stoopCream2(ctx))),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),

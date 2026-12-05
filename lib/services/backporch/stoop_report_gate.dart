@@ -8,17 +8,10 @@
 import 'package:front_porch_ai/services/backporch/backporch_api.dart';
 import 'package:front_porch_ai/services/backporch/backporch_user.dart';
 
-/// True only for a signed-in account whose email is confirmed.
-///
-/// [BackporchUser.emailVerified] defaults **true** when an older server omits
-/// the field — same as the hub. Block only when the live user is present and
-/// the flag is explicitly false.
 bool stoopCanReport(BackporchUser? user) => user != null && user.emailVerified;
 
-/// A written reason is required. Category alone is not a reason.
 bool stoopReportReasonOk(String reason) => reason.trim().isNotEmpty;
 
-/// Map `/reports` failures to a short sentence. Unknown codes stay generic.
 String stoopReportFailureMessage(Object error) {
   if (error is BackporchApiException) {
     switch (error.code) {

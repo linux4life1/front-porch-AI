@@ -15,7 +15,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 
-/// One top-level Discussion comment: avatar, handle, time, Delete / Report.
 class StoopCommentRow extends StatelessWidget {
   final StoopComment comment;
   final BackporchUser? user;
@@ -38,21 +37,12 @@ class StoopCommentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canDelete = stoopCanDeleteComment(
-      comment: comment,
-      user: user,
-      cardOwnerId: cardOwnerId,
-      canModerate: canModerate,
-    );
+    final canDelete = stoopCanDeleteComment(comment: comment, user: user, cardOwnerId: cardOwnerId, canModerate: canModerate);
     final canReport = stoopCanReportComment(comment: comment, user: user);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoopCreatorAvatar(
-          assetId: comment.authorAvatarAssetId,
-          name: comment.displayName,
-          size: 32,
-        ),
+        StoopCreatorAvatar(assetId: comment.authorAvatarAssetId, name: comment.displayName, size: 32),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -65,22 +55,12 @@ class StoopCommentRow extends StatelessWidget {
                       '@${comment.displayName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: stoopTealText(context),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13.5,
-                      ),
+                      style: TextStyle(color: stoopTealText(context), fontWeight: FontWeight.w600, fontSize: 13.5),
                     ),
                   ),
-                  StoopVerifiedBadge(
-                    verification: comment.verification,
-                    size: 13,
-                  ),
+                  StoopVerifiedBadge(verification: comment.verification, size: 13),
                   const SizedBox(width: 8),
-                  Text(
-                    stoopCommentRelativeTime(comment.createdAt, now()),
-                    style: TextStyle(color: stoopFaint(context), fontSize: 12),
-                  ),
+                  Text(stoopCommentRelativeTime(comment.createdAt, now()), style: TextStyle(color: stoopFaint(context), fontSize: 12)),
                   const Spacer(),
                   if (canDelete)
                     TextButton(
@@ -112,21 +92,10 @@ class StoopCommentRow extends StatelessWidget {
               if (comment.deleted)
                 Text(
                   'deleted',
-                  style: TextStyle(
-                    color: stoopMute(context),
-                    fontStyle: FontStyle.italic,
-                    fontSize: 13.5,
-                  ),
+                  style: TextStyle(color: stoopMute(context), fontStyle: FontStyle.italic, fontSize: 13.5),
                 )
               else
-                Text(
-                  comment.body,
-                  style: TextStyle(
-                    color: stoopCream2(context),
-                    height: 1.45,
-                    fontSize: 14,
-                  ),
-                ),
+                Text(comment.body, style: TextStyle(color: stoopCream2(context), height: 1.45, fontSize: 14)),
             ],
           ),
         ),
@@ -135,7 +104,6 @@ class StoopCommentRow extends StatelessWidget {
   }
 }
 
-/// The card creator's reply under [parent], marked "Creator".
 class StoopCommentReplyRow extends StatelessWidget {
   final StoopComment parent;
   final StoopCommentReply reply;
@@ -160,23 +128,14 @@ class StoopCommentReplyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canDelete = stoopCanDeleteReply(
-      reply: reply,
-      user: user,
-      cardOwnerId: cardOwnerId,
-      canModerate: canModerate,
-    );
+    final canDelete = stoopCanDeleteReply(reply: reply, user: user, cardOwnerId: cardOwnerId, canModerate: canModerate);
     final canReport = stoopCanReportReply(reply: reply, user: user);
     return KeyedSubtree(
       key: Key('stoop-comment-reply-row-${parent.id}'),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StoopCreatorAvatar(
-            assetId: reply.authorAvatarAssetId,
-            name: reply.displayName,
-            size: 28,
-          ),
+          StoopCreatorAvatar(assetId: reply.authorAvatarAssetId, name: reply.displayName, size: 28),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -189,27 +148,14 @@ class StoopCommentReplyRow extends StatelessWidget {
                         '@${reply.displayName}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: stoopTealText(context),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: stoopTealText(context), fontWeight: FontWeight.w600, fontSize: 13),
                       ),
                     ),
-                    StoopVerifiedBadge(
-                      verification: reply.verification,
-                      size: 12,
-                    ),
+                    StoopVerifiedBadge(verification: reply.verification, size: 12),
                     const SizedBox(width: 6),
                     _creatorMark(context),
                     const SizedBox(width: 8),
-                    Text(
-                      stoopCommentRelativeTime(reply.createdAt, now()),
-                      style: TextStyle(
-                        color: stoopFaint(context),
-                        fontSize: 12,
-                      ),
-                    ),
+                    Text(stoopCommentRelativeTime(reply.createdAt, now()), style: TextStyle(color: stoopFaint(context), fontSize: 12)),
                     const Spacer(),
                     if (canDelete)
                       TextButton(
@@ -241,21 +187,10 @@ class StoopCommentReplyRow extends StatelessWidget {
                 if (reply.deleted)
                   Text(
                     'deleted',
-                    style: TextStyle(
-                      color: stoopMute(context),
-                      fontStyle: FontStyle.italic,
-                      fontSize: 13.5,
-                    ),
+                    style: TextStyle(color: stoopMute(context), fontStyle: FontStyle.italic, fontSize: 13.5),
                   )
                 else
-                  Text(
-                    reply.body,
-                    style: TextStyle(
-                      color: stoopCream2(context),
-                      height: 1.45,
-                      fontSize: 14,
-                    ),
-                  ),
+                  Text(reply.body, style: TextStyle(color: stoopCream2(context), height: 1.45, fontSize: 14)),
               ],
             ),
           ),
@@ -271,17 +206,11 @@ class StoopCommentReplyRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: stoopTealSoft(context),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: stoopTealText(context).withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: stoopTealText(context).withValues(alpha: 0.35)),
       ),
       child: Text(
         'Creator',
-        style: TextStyle(
-          color: stoopTealText(context),
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: stoopTealText(context), fontSize: 10.5, fontWeight: FontWeight.w600),
       ),
     );
   }

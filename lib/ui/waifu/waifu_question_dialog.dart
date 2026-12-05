@@ -25,12 +25,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_dialog_face.dart';
 
 class WaifuQuestionDialog extends StatefulWidget {
-  const WaifuQuestionDialog({
-    super.key,
-    required this.request,
-    required this.name,
-    this.portrait,
-  });
+  const WaifuQuestionDialog({super.key, required this.request, required this.name, this.portrait});
 
   final WaifuQuestionRequest request;
   final String name;
@@ -61,11 +56,7 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
     final canAnswer = _custom.text.trim().isNotEmpty;
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
-      title: WaifuDialogFace(
-        name: widget.name,
-        portrait: widget.portrait,
-        line: '${widget.name} has a question',
-      ),
+      title: WaifuDialogFace(name: widget.name, portrait: widget.portrait, line: '${widget.name} has a question'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -74,20 +65,13 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
             Text(
               widget.request.prompt,
               key: const Key('waifu-question-prompt'),
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.35,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 15, height: 1.35, color: AppColors.textPrimary(context)),
             ),
             const SizedBox(height: 8),
             for (final choice in widget.request.choices)
               ListTile(
                 key: Key('waifu-question-$choice'),
-                title: Text(
-                  choice,
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
+                title: Text(choice, style: TextStyle(color: AppColors.textPrimary(context))),
                 onTap: () => Navigator.pop(context, choice),
               ),
             if (widget.request.choices.isNotEmpty) const SizedBox(height: 8),
@@ -97,23 +81,16 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
               autofocus: widget.request.choices.isEmpty,
               minLines: 1,
               maxLines: 4,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _submitCustom(),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: widget.request.choices.isEmpty
-                    ? 'Type your answer'
-                    : 'Or type a custom answer',
+                hintText: widget.request.choices.isEmpty ? 'Type your answer' : 'Or type a custom answer',
                 hintStyle: TextStyle(color: AppColors.textTertiary(context)),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(
-                  borderSide: BorderSide(color: amber.withValues(alpha: 0.35)),
-                ),
+                border: OutlineInputBorder(borderSide: BorderSide(color: amber.withValues(alpha: 0.35))),
               ),
             ),
           ],
@@ -122,18 +99,12 @@ class _WaifuQuestionDialogState extends State<WaifuQuestionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, ''),
-          child: Text(
-            'Skip',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Skip', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         FilledButton(
           key: const Key('waifu-question-answer'),
           onPressed: canAnswer ? _submitCustom : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: amber,
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
           child: const Text('Answer'),
         ),
       ],

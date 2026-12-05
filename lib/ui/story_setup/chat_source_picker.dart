@@ -26,16 +26,9 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// "Choose a chat…": every chat the user has written in, 1:1 and group,
-/// newest first, with a search box, as a studio dialog. Resolves to the
-/// chosen chat or null; a group chat comes with its roster's cards
-/// (docs/design/stories-from-group-chats.md §5).
 Future<StoryChatSource?> showChatSourcePicker(BuildContext context) async {
   final pipeline = Provider.of<StoryPipelineService>(context, listen: false);
-  final userName = Provider.of<UserPersonaService>(
-    context,
-    listen: false,
-  ).persona.name;
+  final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
   final groupsDir = _groupsDirOrNull(context);
   final rows = await pipeline.chatSources();
   if (!context.mounted) return null;
@@ -47,17 +40,11 @@ Future<StoryChatSource?> showChatSourcePicker(BuildContext context) async {
         ? Builder(
             builder: (context) => Text(
               'No chats yet. Talk with a character first, then come back.',
-              style: StudioType.ui(
-                context,
-                size: 12.5,
-                color: StudioColors.mutedOf(context),
-              ),
+              style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
             ),
           )
         : _ChatSourceList(rows: rows),
-    actions: (ctx) => [
-      StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-    ],
+    actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
   );
   if (picked == null) return null;
   final groupId = picked.groupId;
@@ -70,15 +57,10 @@ Future<StoryChatSource?> showChatSourcePicker(BuildContext context) async {
     messageCount: picked.messageCount,
     lastAt: picked.createdAt,
     groupId: groupId,
-    // The list carries names only; the cast needs the cards.
-    members: groupId == null
-        ? const []
-        : await pipeline.groupRoster(groupId, groupsDir: groupsDir),
+    members: groupId == null ? const [] : await pipeline.groupRoster(groupId, groupsDir: groupsDir),
   );
 }
 
-/// Where group avatars live, for the roster's portraits; null when no
-/// storage is provided (tests of the step alone).
 String? _groupsDirOrNull(BuildContext context) {
   try {
     return Provider.of<StorageService>(context, listen: false).groupsDir.path;
@@ -124,10 +106,7 @@ class _ChatSourceListState extends State<_ChatSourceList> {
         if (found.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              'No chat matches that search.',
-              style: StudioType.ui(context, size: 12.5, color: muted),
-            ),
+            child: Text('No chat matches that search.', style: StudioType.ui(context, size: 12.5, color: muted)),
           ),
         for (final r in shown)
           InkWell(
@@ -144,13 +123,7 @@ class _ChatSourceListState extends State<_ChatSourceList> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          r.characterName,
-                          style: StudioType.ui(
-                            context,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
+                        Text(r.characterName, style: StudioType.ui(context, weight: FontWeight.w600)),
                         Text(
                           [
                             if (r.isGroup) r.memberLine,
@@ -163,10 +136,7 @@ class _ChatSourceListState extends State<_ChatSourceList> {
                       ],
                     ),
                   ),
-                  if (r.isGroup) ...[
-                    const StoryChip('group', tone: 'amber'),
-                    const SizedBox(width: 6),
-                  ],
+                  if (r.isGroup) ...[const StoryChip('group', tone: 'amber'), const SizedBox(width: 6)],
                   if (r.isShort)
                     const Tooltip(
                       message:

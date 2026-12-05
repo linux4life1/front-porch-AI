@@ -5,18 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Amber-bordered "Quick Start" card of archetype preset chips. Tapping a chip
-/// auto-fills the concept + personality keywords (and name if empty) from the
-/// selected preset. Restored from the pre-refactor automated config step.
 class ArchetypePresetCard extends StatelessWidget {
   final CreatorState state;
   final Color accent;
 
-  const ArchetypePresetCard({
-    super.key,
-    required this.state,
-    required this.accent,
-  });
+  const ArchetypePresetCard({super.key, required this.state, required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -37,22 +30,12 @@ class ArchetypePresetCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Quick Start — Archetype Presets',
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.bold),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            'Tap to auto-fill concept & personality',
-            style: TextStyle(
-              color: StudioColors.mutedOf(context),
-              fontSize: 11,
-            ),
-          ),
+          Text('Tap to auto-fill concept & personality', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -60,26 +43,12 @@ class ArchetypePresetCard extends StatelessWidget {
             children: CreatorOptions.archetypePresets.entries.map((entry) {
               final isSelected = state.selectedArchetype == entry.key;
               return ChoiceChip(
-                label: Text(
-                  entry.key,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isSelected
-                        ? selectedFg
-                        : StudioColors.proseOf(context),
-                  ),
-                ),
-                avatar: Icon(
-                  isSelected ? Icons.check : Icons.auto_awesome,
-                  size: 14,
-                  color: isSelected ? selectedFg : accent,
-                ),
+                label: Text(entry.key, style: TextStyle(fontSize: 12, color: isSelected ? selectedFg : StudioColors.proseOf(context))),
+                avatar: Icon(isSelected ? Icons.check : Icons.auto_awesome, size: 14, color: isSelected ? selectedFg : accent),
                 selected: isSelected,
                 selectedColor: accent,
                 backgroundColor: StudioColors.raiseOf(context),
-                side: BorderSide(
-                  color: isSelected ? accent : StudioColors.lineOf(context),
-                ),
+                side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
                 checkmarkColor: accent,
                 showCheckmark: false,
                 onSelected: (_) {
@@ -88,8 +57,7 @@ class ArchetypePresetCard extends StatelessWidget {
                   } else {
                     state.selectedArchetype = entry.key;
                     state.conceptController.text = entry.value['concept'] ?? '';
-                    state.keywordsController.text =
-                        entry.value['keywords'] ?? '';
+                    state.keywordsController.text = entry.value['keywords'] ?? '';
                     if (state.nameController.text.isEmpty) {
                       state.nameController.text = entry.key;
                     }

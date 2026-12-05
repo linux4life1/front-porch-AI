@@ -16,33 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Industry think wrappers, sniffed from **bytes**, never from a model id.
-///
-/// Hosts that already split `reasoning_content` never hit this. Hosts that
-/// dump thinking inside `content` (NanoGPT Gemma 4, MiniMax, some TC) get
-/// the same `<think>…</think>` the rest of the app already parses.
-///
-/// New wrapper = one row. Not an `if (model.contains(…))`.
 class ReasoningFence {
-  const ReasoningFence(
-    this.open,
-    this.close, {
-    this.startOnly = false,
-    this.identity = false,
-  });
+  const ReasoningFence(this.open, this.close, {this.startOnly = false, this.identity = false});
 
   final String open;
   final String close;
 
-  /// Only legal at the start of the assistant stream (stripped Gemma
-  /// `<|channel>thought` → leftover `thought\n`).
   final bool startOnly;
 
-  /// Already `<think>` — copy through, do not nest.
   final bool identity;
 }
 
-/// Longest open first so `<|channel|>thought` wins over a shorter prefix.
 const List<ReasoningFence> kReasoningFences = [
   ReasoningFence('<｜begin▁of▁thinking｜>', '<｜end▁of▁thinking｜>'),
   ReasoningFence('<|begin_of_thinking|>', '<|end_of_thinking|>'),
@@ -59,41 +43,17 @@ const List<ReasoningFence> kReasoningFences = [
   ReasoningFence('thought\n', '<channel|>', startOnly: true),
 ];
 
-const List<String> _kInnerSpecials = [
-  '<|message|>',
-  '<|end|>',
-  '<|start|>assistant',
-  '<|start|>',
-];
+const List<String> _kInnerSpecials = ['<|message|>', '<|end|>', '<|start|>assistant', '<|start|>'];
 
-/// What a provider that hides the think channel server-side can leave at the
-/// head of the content: the tail of the closing tag it cut mid-token.
-/// Nano-GPT on Kimi K2.6 thinking with `reasoning.exclude`, 2026-10-14:
-/// three live captures opened with `hin` + `k> To impress…`; chat showed
-/// `think>`. No `<` reaches the app, so the fences above cannot see it.
-/// Head of the reply only, and at least three characters ending in `>`,
-/// so a quoted line (`> …`) or a bare `k>` is never eaten.
-const List<String> kStrippedCloseTails = [
-  '</think>',
-  '/think>',
-  'think>',
-  'hink>',
-  'ink>',
-  'nk>',
-];
+const List<String> kStrippedCloseTails = ['</think>', '/think>', 'think>', 'hink>', 'ink>', 'nk>'];
 
-final RegExp _leadingCloseTail = RegExp(
-  r'^\s*(?:</think>|/think>|think>|hink>|ink>|nk>)',
-  caseSensitive: false,
-);
+final RegExp _leadingCloseTail = RegExp(r'^\s*(?:</think>|/think>|think>|hink>|ink>|nk>)', caseSensitive: false);
 
 String _dropLeadingCloseTail(String text) {
   final m = _leadingCloseTail.firstMatch(text);
   return m == null ? text : text.substring(m.end);
 }
 
-/// Whether [head] (whitespace allowed before it) could still grow into one
-/// of [kStrippedCloseTails]: the stream has not shown enough to decide.
 bool _couldBecomeCloseTail(String head) {
   final t = head.trimLeft().toLowerCase();
   if (t.isEmpty) return true;
@@ -111,19 +71,15 @@ int get _maxOpenLen {
   return n;
 }
 
-/// Cheap reject for the ChatMessage fast path (almost every bubble).
 bool reasoningMarkersMayBePresent(String text) {
   if (text.isEmpty) return false;
-  if (text.contains('<think') ||
-      text.contains('<Think') ||
-      text.contains('<THINK')) {
+  if (text.contains('<think') || text.contains('<Think') || text.contains('<THINK')) {
     return true;
   }
   if (text.contains('<|channel') || text.contains('<channel|')) return true;
   if (text.contains('◁think')) return true;
   if (text.contains('<reasoning') || text.contains('<thinking')) return true;
-  if (text.contains('begin▁of▁thinking') ||
-      text.contains('begin_of_thinking')) {
+  if (text.contains('begin▁of▁thinking') || text.contains('begin_of_thinking')) {
     return true;
   }
   if (_leadingCloseTail.hasMatch(text)) return true;
@@ -138,29 +94,19 @@ String _stripInnerSpecials(String s) {
   return out;
 }
 
-({ReasoningFence fence, int index})? _earliestOpen(
-  String text,
-  int from, {
-  required bool allowStartOnly,
-}) {
+({ReasoningFence fence, int index})? _earliestOpen(String text, int from, {required bool allowStartOnly}) {
   ({ReasoningFence fence, int index})? best;
   for (final f in kReasoningFences) {
     if (f.startOnly && !allowStartOnly) continue;
-    final at = f.startOnly
-        ? (from == 0 && text.startsWith(f.open) ? 0 : -1)
-        : text.indexOf(f.open, from);
+    final at = f.startOnly ? (from == 0 && text.startsWith(f.open) ? 0 : -1) : text.indexOf(f.open, from);
     if (at < 0) continue;
-    if (best == null ||
-        at < best.index ||
-        (at == best.index && f.open.length > best.fence.open.length)) {
+    if (best == null || at < best.index || (at == best.index && f.open.length > best.fence.open.length)) {
       best = (fence: f, index: at);
     }
   }
   return best;
 }
 
-/// Full-string convert: any known wrapper → `<think>…</think>`. Idempotent
-/// on already-canonical text. Unclosed open (cut mid-think) stays open.
 String canonicalizeReasoning(String text) {
   if (text.isEmpty || !reasoningMarkersMayBePresent(text)) return text;
   text = _dropLeadingCloseTail(text);
@@ -179,9 +125,7 @@ String canonicalizeReasoning(String text) {
     }
     final innerStart = hit.index + hit.fence.open.length;
     final closeAt = text.indexOf(hit.fence.close, innerStart);
-    final inner = closeAt < 0
-        ? text.substring(innerStart)
-        : text.substring(innerStart, closeAt);
+    final inner = closeAt < 0 ? text.substring(innerStart) : text.substring(innerStart, closeAt);
     if (hit.fence.identity) {
       buf.write(hit.fence.open);
       buf.write(inner);
@@ -198,11 +142,6 @@ String canonicalizeReasoning(String text) {
   return buf.toString();
 }
 
-/// Incremental cousin of [canonicalizeReasoning] for token streams.
-///
-/// Holds back only a suffix that could still complete an open marker, so
-/// ordinary prose is not delayed. [keep] false (thinking requested off)
-/// drops the think body and keeps the spoken tail.
 class ReasoningMarkerRewriter {
   ReasoningMarkerRewriter({this.keep = true});
 
@@ -212,7 +151,6 @@ class ReasoningMarkerRewriter {
   ReasoningFence? _open;
   bool _emitted = false;
 
-  /// The head of the stream has been judged for a stripped close tail.
   bool _headChecked = false;
 
   String push(String delta) {
@@ -304,8 +242,6 @@ class ReasoningMarkerRewriter {
   }
 }
 
-/// How much of [region] can be emitted: drop a suffix that is still a
-/// prefix of one of [markers] (split token). Ordinary prose flushes whole.
 int _flushableLen(String region, List<String> markers) {
   if (region.isEmpty) return 0;
   final maxHold = _maxOpenLen;

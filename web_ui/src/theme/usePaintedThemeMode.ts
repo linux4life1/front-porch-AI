@@ -16,8 +16,6 @@ export function usePaintedThemeMode(): ThemeMode {
     window.addEventListener(THEME_EVENT, sync);
     const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
     media?.addEventListener?.('change', sync);
-    // A wire or choice that landed between the first render and this
-    // subscription fired no event this hook heard.
     sync();
     return () => {
       window.removeEventListener(THEME_EVENT, sync);

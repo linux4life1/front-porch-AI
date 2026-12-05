@@ -26,7 +26,6 @@ describe('New Story draft ↔ project JSON', () => {
       reviewEnabled: false, lensesEnabled: false,
     };
     const p = applyDraft(blank, d, chars, 'Teodor');
-    // The chat is a faithful retelling, so the picked genre and mood are not saved.
     expect(p).toMatchObject({
       title: 'The Salt Road', engine_mode: 'quick', target_words: 120000, story_format: 'audioDrama', act_count: 4,
       prompt_tier: 'smallLocal', pov: 'First Person', selected_genres: [], selected_moods: [],
@@ -77,9 +76,7 @@ describe('New Story draft ↔ project JSON', () => {
     const world = { placeId: 'conservatory', worldName: 'Greenhollow Estate', detail: 'starts at The Conservatory · 3 places', briefLine: 'World brief: 3 places', fromChat: false };
     const p = applyDraft(blank, { ...emptyDraft(), world }, chars, 'User');
     expect(p).toMatchObject({ world_id: 'conservatory', world_name: 'Greenhollow Estate' });
-    // Reopened: the name is known at once, the detail waits for the relay.
     expect(draftFromProject(p, chars).world).toEqual({ placeId: 'conservatory', worldName: 'Greenhollow Estate', detail: '', briefLine: '', fromChat: false });
-    // No world: both fields are cleared on save, and an older project has none.
     expect(applyDraft(blank, emptyDraft(), chars, 'User')).toMatchObject({ world_id: null, world_name: '' });
     expect(draftFromProject(blank, chars).world).toBeNull();
   });
@@ -99,9 +96,6 @@ describe('New Story draft ↔ project JSON', () => {
   });
 });
 
-// Stories from group chats (docs/design/stories-from-group-chats.md §1): the
-// whole roster joins the cast, the first member leads, and the group rides
-// on the project so a reopened draft and the relay know the roster.
 describe('a group chat as the source', () => {
   const crew: ChatSource = {
     characterId: 'm-mira', characterName: 'The Crew', sessionId: 's-crew', messageCount: 40, faithful: true,
@@ -127,7 +121,6 @@ describe('a group chat as the source', () => {
       chat_history_character_ids: ['m-mira', 'm-dov', 'm-ash'],
       character_roles: { 'm-mira': 'Supporting', 'm-dov': 'Protagonist', 'm-ash': 'Supporting' },
     });
-    // The members are in the snapshots by id and name; the relay fills the cards.
     expect(p.character_card_snapshots.map((s) => [s.id, s.name, s.role])).toEqual([
       ['m-mira', 'Mira', 'Supporting'], ['m-dov', 'Dov', 'Protagonist'], ['m-ash', 'Ash', 'Supporting'],
     ]);

@@ -25,15 +25,8 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_dialog_face.dart';
 
-/// Her permission ask. Shows the whole command or path, defaults to
-/// Allow once, and answers Y / N from the keyboard.
 class WaifuAskDialog extends StatelessWidget {
-  const WaifuAskDialog({
-    super.key,
-    required this.request,
-    required this.name,
-    this.portrait,
-  });
+  const WaifuAskDialog({super.key, required this.request, required this.name, this.portrait});
 
   final WaifuAskRequest request;
   final String name;
@@ -45,20 +38,13 @@ class WaifuAskDialog extends StatelessWidget {
     void answer(WaifuAskDecision d) => Navigator.pop(context, d);
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyY): () =>
-            answer(WaifuAskDecision.allowOnce),
-        const SingleActivator(LogicalKeyboardKey.keyN): () =>
-            answer(WaifuAskDecision.deny),
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            answer(WaifuAskDecision.deny),
+        const SingleActivator(LogicalKeyboardKey.keyY): () => answer(WaifuAskDecision.allowOnce),
+        const SingleActivator(LogicalKeyboardKey.keyN): () => answer(WaifuAskDecision.deny),
+        const SingleActivator(LogicalKeyboardKey.escape): () => answer(WaifuAskDecision.deny),
       },
       child: AlertDialog(
         backgroundColor: AppColors.cardOf(context),
-        title: WaifuDialogFace(
-          name: name,
-          portrait: portrait,
-          line: waifuAskHeadline(name, request),
-        ),
+        title: WaifuDialogFace(name: name, portrait: portrait, line: waifuAskHeadline(name, request)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -68,40 +54,22 @@ class WaifuAskDialog extends StatelessWidget {
                 Text(
                   request.why,
                   key: const Key('waifu-ask-why'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.35,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 14, height: 1.35, color: AppColors.textPrimary(context)),
                 ),
                 const SizedBox(height: 10),
               ],
               if (request.summary.trim().isNotEmpty)
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.insetPanelOf(context),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.insetPanelOf(context), borderRadius: BorderRadius.circular(8)),
                   child: SelectableText(
                     request.summary,
                     key: const Key('waifu-ask-detail'),
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12.5,
-                      height: 1.35,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.35, color: AppColors.textPrimary(context)),
                   ),
                 ),
               const SizedBox(height: 8),
-              Text(
-                'Y allows once · N denies',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text('Y allows once · N denies', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
             ],
           ),
         ),
@@ -109,10 +77,7 @@ class WaifuAskDialog extends StatelessWidget {
           TextButton(
             key: const Key('waifu-ask-deny'),
             onPressed: () => answer(WaifuAskDecision.deny),
-            child: Text(
-              'Deny',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Deny', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           TextButton(
             key: const Key('waifu-ask-always'),
@@ -123,10 +88,7 @@ class WaifuAskDialog extends StatelessWidget {
             key: const Key('waifu-ask-once'),
             autofocus: true,
             onPressed: () => answer(WaifuAskDecision.allowOnce),
-            style: FilledButton.styleFrom(
-              backgroundColor: amber,
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
             child: const Text('Allow once'),
           ),
         ],

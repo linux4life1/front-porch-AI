@@ -16,36 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A character's Title is the library label that is not its name: a full name
-// ("Alice Smith" for Alice) or the card's premise ("Misty Meadows, Misguided
-// Meteorologist" for Misty). Backyard calls it the title (`displayName` in a
-// .byaf) and the Stoop shows it as the listing name. Chats still address the
-// character by its name; only the library shows the title.
-
-/// The editor's Title placeholder and the line under it; the web editor shows
-/// the same two strings.
 const kCardTitleHint = 'Optional: a full name, or what the card is about';
-const kCardTitleHelp =
-    'Shown under the name in your library. Chats still use the name.';
+const kCardTitleHelp = 'Shown under the name in your library. Chats still use the name.';
 
-/// [candidate] trimmed, when it says something the [name] does not: null when
-/// it is blank or only the name again (any case), so an import never stores a
-/// title that repeats the name.
 String? distinctTitle(String? candidate, String name) {
   final t = candidate?.trim() ?? '';
   if (t.isEmpty || t.toLowerCase() == name.trim().toLowerCase()) return null;
   return t;
 }
 
-/// Whether a library entry matches the search [lowerTerm] (already lowercase):
-/// its name, its title or any tag contains it. The desktop grid and the web
-/// list both search through this, so a title finds a card on either.
-bool libraryEntryMatches(
-  String lowerTerm, {
-  required String name,
-  required String title,
-  required Iterable<String> tags,
-}) =>
-    name.toLowerCase().contains(lowerTerm) ||
-    title.toLowerCase().contains(lowerTerm) ||
-    tags.any((t) => t.toLowerCase().contains(lowerTerm));
+bool libraryEntryMatches(String lowerTerm, {required String name, required String title, required Iterable<String> tags}) =>
+    name.toLowerCase().contains(lowerTerm) || title.toLowerCase().contains(lowerTerm) || tags.any((t) => t.toLowerCase().contains(lowerTerm));

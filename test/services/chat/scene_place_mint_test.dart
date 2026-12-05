@@ -15,40 +15,22 @@ import 'package:front_porch_ai/services/chat/scene_mint_state.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 
 TimeService makeService({
-  List<({String id, String label})>? Function()? getScenePlaceOffer,
-  void Function(String id)? onScenePlace,
-  void Function(String name, String descriptor)? onNewPlace,
+  List<({String id, String label})>? Function()? getScenePlaceOffer, void Function(String id)? onScenePlace, void Function(String name, String descriptor)? onNewPlace,
 }) => TimeService(
-  onNotify: () {},
-  onSaveChat: () async {},
-  onSetPendingRealismMetadata: (_, _) {},
-  onPatchLastMessageRealismState: (_, _, _) {},
-  getScenePlaceOffer: getScenePlaceOffer,
-  onScenePlace: onScenePlace,
+  onNotify: () {}, onSaveChat: () async {}, onSetPendingRealismMetadata: (_, _) {}, onPatchLastMessageRealismState: (_, _, _) {}, getScenePlaceOffer: getScenePlaceOffer, onScenePlace: onScenePlace,
   onNewPlace: onNewPlace,
 );
 
 Future<String> runTurn(TimeService t, String reply) async {
   String? prompt;
   await t.evaluateTimeProgressAndPostureIfNeeded(
-    charName: 'Nia',
-    recent: 'User: hi\nNia: hello',
-    shortTermTierName: 'Warm',
-    onChunk: null,
-    fireLLMEval: (p, {onChunk}) async {
+    charName: 'Nia', recent: 'User: hi\nNia: hello', shortTermTierName: 'Warm', onChunk: null, fireLLMEval: (p, {onChunk}) async {
       prompt = p;
       return reply;
-    },
-    stripThinkBlocks: (s) => s,
-    extractJsonBool: (text, key) {
+    }, stripThinkBlocks: (s) => s, extractJsonBool: (text, key) {
       final m = RegExp('"$key"\\s*:\\s*(true|false)').firstMatch(text);
       return m == null ? null : m.group(1) == 'true';
-    },
-    setSpatialStance: (_) {},
-    getCurrentSpatialStance: () => 'on the porch',
-    getCharacterEmotion: () => 'content',
-    getEmotionIntensity: () => 'mild',
-    timeOnly: true,
+    }, setSpatialStance: (_) {}, getCurrentSpatialStance: () => 'on the porch', getCharacterEmotion: () => 'content', getEmotionIntensity: () => 'mild', timeOnly: true,
   );
   return prompt ?? '';
 }
@@ -57,83 +39,67 @@ void main() {
   const offer = [(id: 'p-tea', label: 'Tea Rooms')];
 
   group('the new value mints nothing but a flag', () {
-    test('scene_place:"new" with a name+descriptor flags the pair', () async {
+    test('a NAMED new place flags the pair; no name, or a blank one, flags '
+        'nothing', () async {
       String? name, desc;
+      var fired = false;
       final t = makeService(
-        getScenePlaceOffer: () => offer,
-        onNewPlace: (n, d) {
+        getScenePlaceOffer: () => offer, onNewPlace: (n, d) {
           name = n;
           desc = d;
+          fired = true;
         },
       );
       await runTurn(
-        t,
-        '{"minutes_elapsed": 10, "scene_place": "new", '
-        '"new_place_name": "The Salt Garden", '
-        '"new_place_descriptor": "hedged beds beside the tideline"}',
+        t, '{"minutes_elapsed": 10, "scene_place": "new", ' '"new_place_name": "The Salt Garden", ' '"new_place_descriptor": "hedged beds beside the tideline"}',
       );
       expect(name, 'The Salt Garden');
       expect(desc, 'hedged beds beside the tideline');
-    });
 
-    test('a NAMED new place is demanded: no name, no flag', () async {
-      var fired = false;
-      final t = makeService(
-        getScenePlaceOffer: () => offer,
-        onNewPlace: (_, _) => fired = true,
-      );
-      await runTurn(
-        t,
-        '{"minutes_elapsed": 10, "scene_place": "new"}',
-      );
+      // Cleared so the two refusals below cannot pass on the pair this turn
+      // already fired.
+      name = null;
+      desc = null;
+      fired = false;
+
+      await runTurn(t, '{"minutes_elapsed": 10, "scene_place": "new"}');
       expect(fired, isFalse, reason: 'unnamed side streets never qualify');
-    });
 
-    test('a blank name is the same as none', () async {
-      var fired = false;
-      final t = makeService(
-        getScenePlaceOffer: () => offer,
-        onNewPlace: (_, _) => fired = true,
-      );
       await runTurn(
-        t,
-        '{"scene_place": "new", "new_place_name": "  ", '
-        '"new_place_descriptor": "x"}',
+        t, '{"scene_place": "new", "new_place_name": "  ", ' '"new_place_descriptor": "x"}',
       );
       expect(fired, isFalse);
     });
 
-    test('the prompt names "new" among the legal answers', () async {
-      final t = makeService(getScenePlaceOffer: () => offer, onNewPlace: (_, _) {});
-      final prompt = await runTurn(t, '{"minutes_elapsed": 5}');
-      expect(prompt, contains('"new"'));
-      expect(prompt, contains('named'));
-    });
-
-    test('switch-off prompt stays byte-quiet about new places', () async {
+    test('the prompt names "new" among the legal answers, and a switch-off '
+        'prompt stays byte-quiet about new places', () async {
       final t = makeService(
-        getScenePlaceOffer: () => null,
-        onNewPlace: (_, _) => throw StateError('must not fire'),
+        getScenePlaceOffer: () => offer, onNewPlace: (_, _) {},
       );
-      final prompt = await runTurn(t, '{"minutes_elapsed": 5}');
-      expect(prompt, isNot(contains('new_place_name')));
-      expect(prompt, isNot(contains('"new"')));
+      final withOffer = await runTurn(t, '{"minutes_elapsed": 5}');
+      expect(withOffer, contains('"new"'));
+      expect(withOffer, contains('named'));
+
+      final off = makeService(
+        getScenePlaceOffer: () => null, onNewPlace: (_, _) => throw StateError('must not fire'),
+      );
+      final withoutOffer = await runTurn(off, '{"minutes_elapsed": 5}');
+      expect(withoutOffer, isNot(contains('new_place_name')));
+      expect(withoutOffer, isNot(contains('"new"')));
     });
   });
 
   group('ignored mint names', () {
-    test('an ignored name is never re-flagged for this chat', () {
+    test('an ignored name is never re-flagged for this chat, and a session '
+        'reset forgets the ignore list', () {
       final m = SceneMintState();
       m.ignore('The Salt Garden');
-      expect(m.isIgnored('the salt garden'), isTrue, reason: 'case-insensitive');
+      expect(
+        m.isIgnored('the salt garden'), isTrue, reason: 'case-insensitive',
+      );
       expect(m.isIgnored('Gate House'), isFalse);
-    });
-
-    test('session reset forgets the ignore list', () {
-      final m = SceneMintState();
-      m.ignore('X');
       m.reset();
-      expect(m.isIgnored('X'), isFalse);
+      expect(m.isIgnored('The Salt Garden'), isFalse);
       expect(m.pending, isNull);
     });
   });

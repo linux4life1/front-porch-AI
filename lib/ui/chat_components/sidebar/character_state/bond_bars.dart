@@ -26,23 +26,9 @@ import 'package:front_porch_ai/ui/theme/tier_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'bond_reads.dart';
 
-/// The 1:1 relationship bars — Short-Term Bond, Long-Term Bond, Trust, and
-/// (when NSFW enhancements are on) Lust — all rendered through the ONE shared
-/// [RealismProgressRow] geometry, ending the era of three divergent
-/// hand-drawn bar styles. Lust living here IS the nsfw_section merge: one
-/// emotional dashboard, no separate box. The refractory countdown renders as
-/// a small line directly under the Lust bar.
-///
-/// 1:1 bars fill by "progress toward the next tier"
-/// (relationshipService.*ProgressPercent) via the row's `progress` override;
-/// group member cards use the same widget with the absolute ±max fill.
 class BondBars extends StatelessWidget {
   final ChatService chat;
 
-  /// A group member to read instead of the chat's live scalars (which hold
-  /// whoever spoke last in a group). Null = the 1:1 host. A member's Lust
-  /// shows while Afterglow runs for them, and the Afterglow line under Trust
-  /// is their switch for this chat, as it is the 1:1 chat's.
   final CharacterCard? member;
 
   const BondBars({super.key, required this.chat, this.member});
@@ -50,11 +36,8 @@ class BondBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final member = this.member;
-    // '' for the 1:1 host, whose switch is the chat's.
     final memberId = member == null ? '' : chat.characterIdFor(member);
-    final reads = member == null
-        ? BondReads.host(chat)
-        : BondReads.member(chat, member);
+    final reads = member == null ? BondReads.host(chat) : BondReads.member(chat, member);
     final arousalTier = reads.lustTier;
 
     final lustColor = arousalTier >= 6
@@ -87,9 +70,7 @@ class BondBars extends StatelessWidget {
           tier: reads.longTerm.tier,
           tierName: reads.longTerm.tierName,
           color: TierColors.tierColor(context, reads.longTerm.tier),
-          icon: reads.longTerm.tier < 0
-              ? Icons.heart_broken_sharp
-              : Icons.monitor_heart,
+          icon: reads.longTerm.tier < 0 ? Icons.heart_broken_sharp : Icons.monitor_heart,
           maxValue: reads.longTerm.target,
           progress: reads.longTerm.progress,
           tooltip:
@@ -111,19 +92,8 @@ class BondBars extends StatelessWidget {
               'Trust: Paranoia vs absolute faith. Dictates whether the '
               'character questions your motives or readily believes you.',
         ),
-        // Porch Life (with 18+) allows Afterglow: the line and this
-        // character's own switch for this chat show; Lust and recovery show
-        // while the switch is on.
-        if (afterglowEnabledOf(context)) ...[
-          const SizedBox(height: 8),
-          _AfterglowLine(
-            chat: chat,
-            memberId: memberId,
-            on: chat.afterglowSwitchFor(memberId),
-          ),
-        ],
+        if (afterglowEnabledOf(context)) ...[const SizedBox(height: 8), _AfterglowLine(chat: chat, memberId: memberId, on: chat.afterglowSwitchFor(memberId))],
         if (reads.lustOn) ...[
-          // Closer under the Afterglow line; the old gap without it.
           SizedBox(height: afterglowEnabledOf(context) ? 4 : 8),
           RealismProgressRow(
             label: 'Lust',
@@ -142,28 +112,14 @@ class BondBars extends StatelessWidget {
                 'Lust: how much they want it. It shapes how they act, not '
                 'when they finish.',
           ),
-          // Porch Life's Classic Lust bar hides Heat (and keeps it).
-          if (chat.nsfwService.heatOn) ...[
-            const SizedBox(height: 8),
-            HeatRow(heat: reads.heatLevel),
-          ],
-          if (reads.refractoryChip.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            RefractoryLine(
-              chip: reads.refractoryChip,
-              soft: reads.refractorySoft,
-            ),
-          ],
+          if (chat.nsfwService.heatOn) ...[const SizedBox(height: 8), HeatRow(heat: reads.heatLevel)],
+          if (reads.refractoryChip.isNotEmpty) ...[const SizedBox(height: 4), RefractoryLine(chip: reads.refractoryChip, soft: reads.refractorySoft)],
         ],
       ],
     );
   }
 }
 
-/// Heat under Lust (docs/design/heat-meter.md): how close they are to
-/// release. Shown whenever Lust is, at 0 too ("Cool"); the fill runs from
-/// the theme's amber to Lust's deep rose. The 1:1 host's and each group
-/// member's own.
 class HeatRow extends StatelessWidget {
   const HeatRow({super.key, required this.heat, this.compact = false});
 
@@ -180,10 +136,7 @@ class HeatRow extends StatelessWidget {
     icon: Icons.device_thermostat,
     maxValue: HeatMeter.maxHeat,
     progress: (heat / HeatMeter.maxHeat).clamp(0.0, 1.0),
-    fillGradient: [
-      AppColors.porchAmberOf(context),
-      AppColors.lustDeepOf(context),
-    ],
+    fillGradient: [AppColors.porchAmberOf(context), AppColors.lustDeepOf(context)],
     compact: compact,
     tooltip:
         'Heat: how close they are to release. It only builds during '
@@ -191,13 +144,9 @@ class HeatRow extends StatelessWidget {
   );
 }
 
-/// The recovery countdown under a Lust bar: the 1:1 host's, and each group
-/// member's own on their card.
 class RefractoryLine extends StatelessWidget {
   const RefractoryLine({super.key, required this.chip, required this.soft});
 
-  /// Same words as the eval prompt and the phone: story minutes, or replies
-  /// while Passage of Time is off.
   final String chip;
   final bool soft;
 
@@ -205,21 +154,12 @@ class RefractoryLine extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Rose chip with a thermometer while a soft window runs (the
-        // mockup's 🌡️ "Tender for… · peak K"); the hourglass for a hard lock.
-        Icon(
-          soft ? Icons.device_thermostat : Icons.hourglass_bottom,
-          size: 12,
-          color: AppColors.lustAccentOf(context),
-        ),
+        Icon(soft ? Icons.device_thermostat : Icons.hourglass_bottom, size: 12, color: AppColors.lustAccentOf(context)),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
             chip,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.lustAccentOf(context),
-            ),
+            style: TextStyle(fontSize: 11, color: AppColors.lustAccentOf(context)),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -228,14 +168,8 @@ class RefractoryLine extends StatelessWidget {
   }
 }
 
-/// One character's Afterglow switch for this chat, on the line it controls
-/// (no gear).
 class _AfterglowLine extends StatelessWidget {
-  const _AfterglowLine({
-    required this.chat,
-    required this.memberId,
-    required this.on,
-  });
+  const _AfterglowLine({required this.chat, required this.memberId, required this.on});
 
   final ChatService chat;
   final String memberId;
@@ -251,23 +185,13 @@ class _AfterglowLine extends StatelessWidget {
         Expanded(
           child: Text(
             'Afterglow',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
         ),
         SizedBox(
           height: 24,
           child: FittedBox(
-            child: Switch(
-              value: on,
-              activeThumbColor: accent,
-              onChanged: chat.isGenerating
-                  ? null
-                  : (v) => chat.setMemberAfterglowSwitch(memberId, v),
-            ),
+            child: Switch(value: on, activeThumbColor: accent, onChanged: chat.isGenerating ? null : (v) => chat.setMemberAfterglowSwitch(memberId, v)),
           ),
         ),
       ],

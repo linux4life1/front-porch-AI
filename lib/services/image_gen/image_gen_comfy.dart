@@ -26,9 +26,6 @@ import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/image_gen/image_gen.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Edit presets unchanged (pack stays Edit-first). Create / pack img2img
-/// ride Comfy's own template (or a replaceable starter) + the BYO token
-/// adapter. No pack-only graph. No ControlNet.
 Future<Uint8List> generateViaComfy({
   required StorageService storage,
   required ImageGenClients clients,
@@ -45,8 +42,6 @@ Future<Uint8List> generateViaComfy({
 }) async {
   final settings = storage.imageGenSettings;
   var comfy = clients.comfyUi;
-  // An address nobody typed is only a guess: when nothing answers there,
-  // look for ComfyUI before giving up.
   if (!settings.comfyUiUrlExplicit && !await comfy.testConnection()) {
     await redialComfy(settings);
     comfy = clients.comfyUi;
@@ -55,22 +50,14 @@ Future<Uint8List> generateViaComfy({
   final available = await comfy.fetchSamplers();
   final storedSampler = settings.imageGenSampler;
   final storedScheduler = settings.imageGenScheduler;
-  final scheduler =
-      (storedScheduler.isNotEmpty && storedScheduler != 'Automatic')
-      ? storedScheduler
-      : ComfyUiService.schedulerFor(storedSampler);
+  final scheduler = (storedScheduler.isNotEmpty && storedScheduler != 'Automatic') ? storedScheduler : ComfyUiService.schedulerFor(storedSampler);
   final sampler = ComfyUiService.normalizeSampler(storedSampler, available);
   final effectiveSeed = seed ?? settings.imageGenSeed;
 
-  if (refRole == ImageReferenceRole.editConditioning &&
-      referenceImage != null) {
+  if (refRole == ImageReferenceRole.editConditioning && referenceImage != null) {
     status.say('Editing with ComfyUI...');
-    final storedSeed = effectiveSeed == -1
-        ? Random().nextInt(1 << 31)
-        : effectiveSeed;
-    final editTemplate = await comfy.fetchWorkflowTemplate(
-      settings.comfyEditWorkflowId,
-    );
+    final storedSeed = effectiveSeed == -1 ? Random().nextInt(1 << 31) : effectiveSeed;
+    final editTemplate = await comfy.fetchWorkflowTemplate(settings.comfyEditWorkflowId);
     final objectInfo = await comfy.objectInfoForRun();
     final req = resolveComfyEditRequest(
       workflowId: settings.comfyEditWorkflowId,
@@ -110,9 +97,7 @@ Future<Uint8List> generateViaComfy({
     );
   }
 
-  final liveTemplate = await comfy.fetchWorkflowTemplate(
-    settings.comfyCreateWorkflowId,
-  );
+  final liveTemplate = await comfy.fetchWorkflowTemplate(settings.comfyCreateWorkflowId);
   final objectInfo = await comfy.objectInfoForRun();
   final req = resolveComfyCreateRequest(
     workflowId: settings.comfyCreateWorkflowId,
@@ -146,11 +131,7 @@ Future<Uint8List> generateViaComfy({
   if (referenceImage != null && referenceImage.isNotEmpty) {
     final uploaded = await comfy.uploadImage(referenceImage);
     values[ComfyEditTokens.image] = uploaded;
-    template = applyCreateImg2Img(
-      template,
-      vaeNodeId: req.vaeNodeId,
-      vaeOutputIndex: req.vaeOutputIndex,
-    );
+    template = applyCreateImg2Img(template, vaeNodeId: req.vaeNodeId, vaeOutputIndex: req.vaeOutputIndex);
   } else {
     if (detectComfyTokens(template).contains(ComfyEditTokens.image)) {
       throw Exception(
@@ -161,18 +142,9 @@ Future<Uint8List> generateViaComfy({
     }
     values[ComfyEditTokens.denoise] = 1.0;
   }
-  final loraChain = [
-    for (final slot in settings.activeImageGenLoras)
-      (name: slot.file, weight: slot.weight),
-  ];
+  final loraChain = [for (final slot in settings.activeImageGenLoras) (name: slot.file, weight: slot.weight)];
   if (loraChain.isNotEmpty) {
-    template = spliceComfyLoraChain(
-      template,
-      loras: loraChain,
-      modelNodeId: req.modelNodeId,
-      clipNodeId: req.clipNodeId,
-      clipOutputIndex: req.clipOutputIndex,
-    );
+    template = spliceComfyLoraChain(template, loras: loraChain, modelNodeId: req.modelNodeId, clipNodeId: req.clipNodeId, clipOutputIndex: req.clipOutputIndex);
   }
   final graph = substituteComfyWorkflow(template, values);
   final leftover = unresolvedComfyTokens(graph);

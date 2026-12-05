@@ -18,19 +18,13 @@
 
 import 'package:flutter/foundation.dart';
 
-/// The session-scoped today line (Planner V2). Day-clear is on the clock
-/// advance, never in the getter. A mixin so a test harness can carry the
-/// same behaviour the chat's [TodaySentence] does.
 mixin TodayLine on ChangeNotifier {
   String? _todaySentence;
 
-  /// The objective row the today line is held as, if any.
   String? todayObjectiveId;
 
-  /// The text that row was written with (planner resolve compares it).
   String? todayObjectiveText;
 
-  /// Called with the dropped line when the user abandons it.
   void Function(String? held)? onTodayAbandoned;
 
   String? get todaySentence => _todaySentence;
@@ -41,7 +35,6 @@ mixin TodayLine on ChangeNotifier {
     notifyListeners();
   }
 
-  /// User X or empty [today:] tag. Setter stays a plain clear.
   void abandonToday() {
     final held = todaySentence;
     setTodaySentence(null);
@@ -50,7 +43,6 @@ mixin TodayLine on ChangeNotifier {
 
   String? get todayLine => todaySentence;
 
-  /// Drop the RAM hold. Does not touch the DB row.
   void clearTodayPointer() {
     _todaySentence = null;
     todayObjectiveId = null;
@@ -59,7 +51,4 @@ mixin TodayLine on ChangeNotifier {
   }
 }
 
-/// The open chat's today line. The session store owns one; the chat
-/// service forwards its notifies synchronously, as the mixin it replaces
-/// notified the service itself.
 class TodaySentence extends ChangeNotifier with TodayLine {}

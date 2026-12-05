@@ -18,26 +18,9 @@
 
 import 'package:front_porch_ai/services/persona/user_persona.dart';
 
-/// Metadata on a user message: the id of the persona it was sent as.
-///
-/// Persona names are not unique (people keep several "Sam"s with different
-/// looks), so the name in `ChatMessage.sender` cannot say which one spoke.
 const kUserPersonaIdMeta = 'user_persona_id';
 
-/// The persona a user message was written as, or null when none matches.
-///
-/// 1. The id stamped at send ([kUserPersonaIdMeta]), while that persona
-///    still exists.
-/// 2. Unstamped (sent before the stamp existed) or the stamped persona was
-///    deleted: the chat's [current] persona when its name is the sender's,
-///    so a same-named persona never stands in for the one the chat uses.
-/// 3. Otherwise the first persona with the sender's name.
-UserPersona? personaForUserMessage({
-  required List<UserPersona> personas,
-  required UserPersona current,
-  required String sender,
-  Object? stampedId,
-}) {
+UserPersona? personaForUserMessage({required List<UserPersona> personas, required UserPersona current, required String sender, Object? stampedId}) {
   if (stampedId is String && stampedId.isNotEmpty) {
     for (final p in personas) {
       if (p.id == stampedId) return p;

@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the KoboldCpp launch domain: the typed config and its `.kcpps`
-// reader and writer, the preset library, which model and preset a launch
-// loads and how it fails, the memory fit and what the cards say about it,
-// swaps and idle unload, the engine's version record, the line to the
-// engine, and the slot keeper that saves chats in it.
 export 'kcpps_codec.dart';
 export 'kcpps_draft.dart';
 export 'kcpps_launch_map.dart';

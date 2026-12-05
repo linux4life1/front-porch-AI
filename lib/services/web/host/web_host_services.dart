@@ -18,9 +18,6 @@
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// The app services the web server talks to, injected one at a time by
-/// `main.dart` through the host's setters. Any may be missing: the routes that
-/// need a missing one are simply not wired.
 class WebHostServices {
   ChatService? chat;
   CharacterRepository? characters;

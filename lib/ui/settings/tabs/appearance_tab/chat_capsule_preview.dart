@@ -23,14 +23,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// A compact, live WYSIWYG micro-chat preview displaying a two-turn exchange
-/// using the real message renderer, chat bubble colors, typeface, and text scale.
 class ChatCapsulePreview extends StatelessWidget {
-  const ChatCapsulePreview({
-    super.key,
-    this.onTapUserBubble,
-    this.onTapAiBubble,
-  });
+  const ChatCapsulePreview({super.key, this.onTapUserBubble, this.onTapAiBubble});
 
   final VoidCallback? onTapUserBubble;
   final VoidCallback? onTapAiBubble;
@@ -44,9 +38,7 @@ class ChatCapsulePreview extends StatelessWidget {
     final userBg = uiSettings.globalUserBubbleColor;
     final aiBg = uiSettings.globalAiBubbleColor;
 
-    final fontFamily = uiSettings.globalChatFontFamily.isNotEmpty
-        ? uiSettings.globalChatFontFamily
-        : null;
+    final fontFamily = uiSettings.globalChatFontFamily.isNotEmpty ? uiSettings.globalChatFontFamily : null;
 
     return Container(
       width: double.infinity,
@@ -54,10 +46,7 @@ class ChatCapsulePreview extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: corners.circular(12),
-        border: Border.all(
-          color: AppColors.borderOf(context),
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.borderOf(context), width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -72,37 +61,22 @@ class ChatCapsulePreview extends StatelessWidget {
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: BoxDecoration(
-                      color: AppColors.verifiedAccentOf(context),
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: BoxDecoration(color: AppColors.verifiedAccentOf(context), shape: BoxShape.circle),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     'LIVE PREVIEW',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8),
                   ),
                 ],
               ),
               Text(
-                uiSettings.globalChatFontFamily.isEmpty
-                    ? 'Default Font'
-                    : uiSettings.globalChatFontFamily,
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 10,
-                  fontFamily: fontFamily,
-                ),
+                uiSettings.globalChatFontFamily.isEmpty ? 'Default Font' : uiSettings.globalChatFontFamily,
+                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10, fontFamily: fontFamily),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          // AI Character message with avatar halo
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -112,19 +86,12 @@ class ChatCapsulePreview extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.formAccentOf(context),
-                  border: Border.all(
-                    color: AppColors.borderOf(context),
-                    width: 1.5,
-                  ),
+                  border: Border.all(color: AppColors.borderOf(context), width: 1.5),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   'AI',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: inkOn(AppColors.formAccentOf(context)),
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: inkOn(AppColors.formAccentOf(context))),
                 ),
               ),
               const SizedBox(width: 8),
@@ -135,10 +102,7 @@ class ChatCapsulePreview extends StatelessWidget {
                     color: aiBg,
                     shape: RoundedRectangleBorder(
                       borderRadius: corners.circular(10),
-                      side: BorderSide(
-                        color: AppColors.borderOf(context).withValues(alpha: 0.4),
-                        width: 0.8,
-                      ),
+                      side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.4), width: 0.8),
                     ),
                     child: Tooltip(
                       message: 'Customize Character bubble color',
@@ -150,15 +114,8 @@ class ChatCapsulePreview extends StatelessWidget {
                           onTap: onTapAiBubble,
                           borderRadius: corners.circular(10),
                           child: const Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            child: StyledChatMessage(
-                              text:
-                                  '"I found the notes," *she smiles*, right where you left them.',
-                              isUser: false,
-                            ),
+                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: StyledChatMessage(text: '"I found the notes," *she smiles*, right where you left them.', isUser: false),
                           ),
                         ),
                       ),
@@ -169,7 +126,6 @@ class ChatCapsulePreview extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          // User message
           Align(
             alignment: Alignment.centerRight,
             child: ConstrainedBox(
@@ -178,10 +134,7 @@ class ChatCapsulePreview extends StatelessWidget {
                 color: userBg,
                 shape: RoundedRectangleBorder(
                   borderRadius: corners.circular(10),
-                  side: BorderSide(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.4),
-                    width: 0.8,
-                  ),
+                  side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.4), width: 0.8),
                 ),
                 child: Tooltip(
                   message: 'Customize User bubble color',
@@ -193,14 +146,8 @@ class ChatCapsulePreview extends StatelessWidget {
                       onTap: onTapUserBubble,
                       borderRadius: corners.circular(10),
                       child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        child: StyledChatMessage(
-                          text: 'Perfect. Let\'s get to work.',
-                          isUser: true,
-                        ),
+                        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: StyledChatMessage(text: 'Perfect. Let\'s get to work.', isUser: true),
                       ),
                     ),
                   ),

@@ -12,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
 
-/// The Backporch session tokens read back from disk.
 class StoredTokens {
   final String? access;
   final String? refresh;
@@ -21,11 +20,6 @@ class StoredTokens {
   bool get hasRefresh => refresh != null && refresh!.isNotEmpty;
 }
 
-/// Persists the repository session tokens in SharedPreferences.
-///
-/// Consistent with how the app already stores other credentials (API keys),
-/// and beta-isolated via the same `beta_` key prefix used elsewhere so a
-/// pre-release build never shares a session with the stable install.
 class BackporchAuthStore {
   static String _k(String key) => isPreRelease ? 'beta_$key' : key;
 
@@ -34,9 +28,6 @@ class BackporchAuthStore {
   static final String _installIdKey = _k('backporch_install_id');
   static final String _analyticsKey = _k('backporch_analytics_enabled');
 
-  /// A stable, anonymous per-install id, generated once and persisted. Sent on
-  /// signup/login so a banned account's device can be recognised (ban evasion).
-  /// It is not cleared on logout — that's the whole point of the trace.
   Future<String> installId() async {
     final prefs = await SharedPreferences.getInstance();
     var id = prefs.getString(_installIdKey);
@@ -47,9 +38,6 @@ class BackporchAuthStore {
     return id;
   }
 
-  /// Whether anonymous app analytics may be sent. Opt-OUT: defaults to true
-  /// until the user turns it off in the Stoop account sheet. Beta-isolated like
-  /// the rest of the Stoop's local state.
   Future<bool> analyticsEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_analyticsKey) ?? true;
@@ -60,10 +48,7 @@ class BackporchAuthStore {
     await prefs.setBool(_analyticsKey, value);
   }
 
-  Future<void> save({
-    required String accessToken,
-    required String refreshToken,
-  }) async {
+  Future<void> save({required String accessToken, required String refreshToken}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_accessKey, accessToken);
     await prefs.setString(_refreshKey, refreshToken);
@@ -71,10 +56,7 @@ class BackporchAuthStore {
 
   Future<StoredTokens> read() async {
     final prefs = await SharedPreferences.getInstance();
-    return StoredTokens(
-      prefs.getString(_accessKey),
-      prefs.getString(_refreshKey),
-    );
+    return StoredTokens(prefs.getString(_accessKey), prefs.getString(_refreshKey));
   }
 
   Future<void> clear() async {

@@ -22,25 +22,14 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'create_group_chat_page.dart';
 
-/// Page-owned side effects the wizard steps trigger (snackbars, navigation,
-/// LLM generation, persistence). The page holds `context` and `mounted`.
 class GroupWizardActions {
-  const GroupWizardActions({
-    required this.showSnack,
-    required this.createGroup,
-    required this.generateScenario,
-    required this.generateFirstMessage,
-  });
+  const GroupWizardActions({required this.showSnack, required this.createGroup, required this.generateScenario, required this.generateFirstMessage});
 
   final void Function(String message) showSnack;
   final Future<void> Function({bool enterChat}) createGroup;
   final Future<void> Function({String dynamicsContext}) generateScenario;
   final Future<void> Function({String dynamicsContext}) generateFirstMessage;
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  STEP INDICATOR (matches Manual Character Creator style)
-// ═══════════════════════════════════════════════════════════════
 
 class GroupWizardStepIndicator extends StatelessWidget {
   const GroupWizardStepIndicator({super.key, required this.currentStep});
@@ -65,21 +54,13 @@ class GroupWizardStepIndicator extends StatelessWidget {
     final isActive = currentStep >= step;
     final isCurrent = currentStep == step;
 
-    final dotColor = isActive
-        ? AppColors.porchAmberOf(context)
-        : AppColors.surfaceContainerOf(context);
+    final dotColor = isActive ? AppColors.porchAmberOf(context) : AppColors.surfaceContainerOf(context);
 
-    final borderColor = isCurrent
-        ? AppColors.textPrimary(context)
-        : AppColors.borderOf(context);
+    final borderColor = isCurrent ? AppColors.textPrimary(context) : AppColors.borderOf(context);
 
-    final numberOrCheckColor = isActive
-        ? StatusColors.onFill
-        : AppColors.textTertiary(context);
+    final numberOrCheckColor = isActive ? StatusColors.onFill : AppColors.textTertiary(context);
 
-    final labelColor = isActive
-        ? AppColors.textSecondary(context)
-        : AppColors.textTertiary(context);
+    final labelColor = isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -90,19 +71,12 @@ class GroupWizardStepIndicator extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: dotColor,
-            border: isCurrent
-                ? Border.all(color: borderColor, width: 2)
-                : Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                  ),
+            border: isCurrent ? Border.all(color: borderColor, width: 2) : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           child: Center(
             child: isActive && !isCurrent
                 ? const Icon(Icons.check, size: 14, color: StatusColors.onFill)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(fontSize: 11, color: numberOrCheckColor),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 11, color: numberOrCheckColor)),
           ),
         ),
         const SizedBox(height: 2),
@@ -112,26 +86,12 @@ class GroupWizardStepIndicator extends StatelessWidget {
   }
 
   Widget _stepLine(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.borderOf(context).withValues(alpha: 0.35),
-    );
+    return Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35));
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  NAVIGATION BUTTONS (matches Manual Character Creator)
-// ═══════════════════════════════════════════════════════════════
-
 class GroupWizardNavButtons extends StatelessWidget {
-  const GroupWizardNavButtons({
-    super.key,
-    required this.draft,
-    required this.actions,
-    required this.currentStep,
-  });
+  const GroupWizardNavButtons({super.key, required this.draft, required this.actions, required this.currentStep});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -162,14 +122,11 @@ class GroupWizardNavButtons extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textSecondary(context),
                     side: BorderSide(color: AppColors.borderOf(context)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
               ),
             if (currentStep > 0) const SizedBox(width: 16),
-            // Up to 280 wide; narrower when Back and Next share a phone.
             Flexible(
               child: SizedBox(
                 width: 280,
@@ -178,30 +135,22 @@ class GroupWizardNavButtons extends StatelessWidget {
                   onPressed: canGoNext
                       ? () {
                           if (currentStep == 0 && !draft.canLeaveMembersStep) {
-                            actions.showSnack(
-                              'A group needs at least 2 characters.',
-                            );
+                            actions.showSnack('A group needs at least 2 characters.');
                             return;
                           }
                           if (isLastStep) {
-                            actions
-                                .createGroup(); // defaults to enterChat: true (primary action)
+                            actions.createGroup(); // defaults to enterChat: true (primary action)
                           } else {
                             draft.goToStep(effectiveNextStep);
                           }
                         }
                       : null,
-                  icon: Icon(
-                    isLastStep ? Icons.check : Icons.arrow_forward,
-                    size: 20,
-                  ),
+                  icon: Icon(isLastStep ? Icons.check : Icons.arrow_forward, size: 20),
                   label: Text(nextText, style: const TextStyle(fontSize: 16)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.porchAmberOf(context),
                     foregroundColor: AppColors.onAccentOf(context),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     disabledBackgroundColor: AppColors.borderOf(context),
                   ),
                 ),
@@ -228,14 +177,8 @@ class GroupTokenBadge extends StatelessWidget {
         : AppColors.textTertiary(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        '~$estimate tokens',
-        style: TextStyle(color: color, fontSize: 12),
-      ),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+      child: Text('~$estimate tokens', style: TextStyle(color: color, fontSize: 12)),
     );
   }
 }

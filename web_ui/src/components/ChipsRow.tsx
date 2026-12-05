@@ -38,8 +38,6 @@ export function ChipsRow({
   const signed = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 
   const realism: Pill[] = [];
-  // Desktop twin: message_bubble.realism.dart. The text comes from the
-  // desktop's kFeelingsUnscoredLabel/Tip; these copies cover an older server.
   const unscored = !!chips.feelingsUnscored && chips.bondDelta == null && chips.trustDelta == null;
   if (unscored) realism.push({ key: 'unscored', label: chips.feelingsUnscoredLabel || 'Feelings not scored this time', cls: 'time', reason: chips.feelingsUnscoredTip || "The model's answer couldn't be read, so bond and trust stayed where they were. To try again and keep this reply, tap Manual Reprocess and pick Feelings." });
   if (chips.bondDelta != null) realism.push({ key: 'bond', label: chips.bondDelta === 0 ? 'Bond unchanged' : `Bond ${signed(chips.bondDelta)}`, cls: chips.bondDelta > 0 ? 'up stat-bond-up' : chips.bondDelta < 0 ? 'down stat-bond-down' : 'time', reason: chips.bondReason });
@@ -60,7 +58,6 @@ export function ChipsRow({
   const toolName = chips.toolName;
   const toolOk = chips.toolOk;
   if (toolName) realism.push({ key: 'tool', label: toolOk === false ? `${toolName} — nothing` : toolName, cls: 'time', reason: toolName });
-  // Desktop twin: message_bubble.realism_chips.dart (verifier + Pockets chips).
   const director = chips.directorStatus?.trim();
   if (director) {
     const passes = chips.directorPasses ?? 0;
@@ -83,7 +80,6 @@ export function ChipsRow({
     needs.push({ key: 'unaffected', label: 'No needs affected', cls: 'time' });
   }
 
-  // Either Manual Reprocess choice keeps the button: Needs or Feelings.
   const showReprocess = isLast && !busy && (!!chips.needsReprocessable || !!chips.feelingsReprocessable);
   const showRevert = isLast && !busy && !!chips.needsRevertable;
   if (realism.length === 0 && needs.length === 0 && !showReprocess && !showRevert) return null;

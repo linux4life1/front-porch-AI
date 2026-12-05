@@ -21,58 +21,40 @@ import 'package:path/path.dart' as p;
 class _RealHttpOverrides extends HttpOverrides {}
 
 void main() {
-  test('truncated download is rejected', () {
+  test('a truncated or tiny body is rejected; a complete body at or above the '
+      'floor passes', () {
     expect(
       ModelFetch.validateDownload(
-        receivedBytes: 10 * 1024,
-        expectedBytes: 90 * 1024 * 1024,
-      ),
-      contains('truncated'),
+        receivedBytes: 10 * 1024, expectedBytes: 90 * 1024 * 1024,
+      ), contains('truncated'),
+    );
+    expect(
+      ModelFetch.validateDownload(
+        receivedBytes: 5 * 1024, expectedBytes: 5 * 1024, minBytes: 1024 * 1024,
+      ), contains('implausibly small'),
+    );
+    expect(
+      ModelFetch.validateDownload(
+        receivedBytes: 90 * 1024 * 1024, expectedBytes: 90 * 1024 * 1024, minBytes: 1024 * 1024,
+      ), isNull,
+    );
+    expect(
+      ModelFetch.validateDownload(
+        receivedBytes: 90 * 1024 * 1024, expectedBytes: 0, minBytes: 1024 * 1024,
+      ), isNull,
     );
   });
 
-  test('tiny body is rejected when the floor is a real model', () {
-    expect(
-      ModelFetch.validateDownload(
-        receivedBytes: 5 * 1024,
-        expectedBytes: 5 * 1024,
-        minBytes: 1024 * 1024,
-      ),
-      contains('implausibly small'),
-    );
-  });
-
-  test('a complete body at or above the floor passes', () {
-    expect(
-      ModelFetch.validateDownload(
-        receivedBytes: 90 * 1024 * 1024,
-        expectedBytes: 90 * 1024 * 1024,
-        minBytes: 1024 * 1024,
-      ),
-      isNull,
-    );
-    expect(
-      ModelFetch.validateDownload(
-        receivedBytes: 90 * 1024 * 1024,
-        expectedBytes: 0,
-        minBytes: 1024 * 1024,
-      ),
-      isNull,
-    );
-  });
-
-  test('truncated HTTP body is not renamed onto dest', () async {
+  test('a truncated HTTP body is not renamed onto dest, and an undersized dest '
+      'is deleted rather than treated as complete', () async {
     // Dart's HttpServer refuses to write fewer bytes than Content-Length.
     // Speak HTTP on a raw socket so the client sees 10 of 100.
-    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    server.listen((socket) {
+    final truncated = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    truncated.listen((socket) {
       socket.listen((_) {
         socket.add(
           utf8.encode(
-            'HTTP/1.1 200 OK\r\n'
-            'Content-Length: 100\r\n'
-            'Connection: close\r\n'
-            '\r\n',
+            'HTTP/1.1 200 OK\r\n' 'Content-Length: 100\r\n' 'Connection: close\r\n' '\r\n',
           ),
         );
         socket.add(List<int>.filled(10, 7));
@@ -80,107 +62,99 @@ void main() {
       });
     });
 
-    final dir = Directory.systemTemp.createTempSync('fp_model_trunc');
-    final dest = File('${dir.path}/model.bin');
+    final truncatedDir = Directory.systemTemp.createTempSync('fp_model_trunc');
+    final truncatedDest = File('${truncatedDir.path}/model.bin');
     try {
       await expectLater(
         HttpOverrides.runWithHttpOverrides(
           () => ModelFetch.fetch(
-            'http://${server.address.address}:${server.port}/model.bin',
-            dest,
-            minBytes: 1,
-          ),
-          _RealHttpOverrides(),
-        ),
-        throwsA(isA<Exception>()),
+            'http://${truncated.address.address}:${truncated.port}/model.bin',
+            truncatedDest, minBytes: 1,
+          ), _RealHttpOverrides(),
+        ), throwsA(isA<Exception>()),
       );
       expect(
-        dest.existsSync(),
-        isFalse,
-        reason: 'THE BUG: truncated dest stays',
+        truncatedDest.existsSync(), isFalse, reason: 'THE BUG: truncated dest stays',
       );
-      expect(File('${dest.path}.part').existsSync(), isFalse);
+      expect(File('${truncatedDest.path}.part').existsSync(), isFalse);
     } finally {
-      await server.close();
+      await truncated.close();
       try {
-        dir.deleteSync(recursive: true);
+        truncatedDir.deleteSync(recursive: true);
       } catch (_) {}
     }
-  });
 
-  test('an undersized dest is deleted and not treated as complete', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final undersized = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     var hits = 0;
-    server.listen((req) {
+    undersized.listen((req) {
       hits++;
       req.response
-        ..statusCode = 200
-        ..add(List<int>.filled(8, 9));
+        ..statusCode = 200 ..add(List<int>.filled(8, 9));
       req.response.close();
     });
 
-    final dir = Directory.systemTemp.createTempSync('fp_model_poison');
-    final dest = File('${dir.path}/encoder.onnx')
+    final poisonDir = Directory.systemTemp.createTempSync('fp_model_poison');
+    final poisonDest = File('${poisonDir.path}/encoder.onnx')
       ..writeAsBytesSync(List<int>.filled(20, 1));
     try {
       await expectLater(
         HttpOverrides.runWithHttpOverrides(
           () => ModelFetch.fetch(
-            'http://${server.address.address}:${server.port}/encoder.onnx',
-            dest,
-            minBytes: 1024 * 1024,
-          ),
-          _RealHttpOverrides(),
-        ),
-        throwsA(isA<HttpException>()),
+            'http://${undersized.address.address}:${undersized.port}'
+            '/encoder.onnx', poisonDest, minBytes: 1024 * 1024,
+          ), _RealHttpOverrides(),
+        ), throwsA(isA<HttpException>()),
       );
       expect(hits, greaterThan(0), reason: 'must not skip the poisoned dest');
-      expect(dest.existsSync(), isFalse);
+      expect(poisonDest.existsSync(), isFalse);
     } finally {
-      await server.close(force: true);
+      await undersized.close(force: true);
       try {
-        dir.deleteSync(recursive: true);
+        poisonDir.deleteSync(recursive: true);
       } catch (_) {}
     }
   });
 
-  test('whisper purge drops an HTML-sized ONNX, keeps a real-sized one', () {
-    final dir = Directory.systemTemp.createTempSync('fp_whisper_purge');
-    addTearDown(() {
-      try {
-        dir.deleteSync(recursive: true);
-      } catch (_) {}
-    });
-    final modelDir = Directory(
-      p.join(dir.path, 'system', 'whisper_models', 'sherpa', 'tiny.en'),
-    )..createSync(recursive: true);
-    final tinyOnnx = File(p.join(modelDir.path, 'tiny.en-encoder.int8.onnx'))
-      ..writeAsBytesSync(List<int>.filled(200, 1));
-    final okOnnx = File(p.join(modelDir.path, 'tiny.en-decoder.int8.onnx'))
-      ..writeAsBytesSync(List<int>.filled(2 * 1024 * 1024, 1));
-    File(p.join(modelDir.path, 'tiny.en-tokens.txt')).writeAsStringSync('a');
+  test(
+    'purge drops an implausible artifact and keeps a real-sized one, for both ' 'the whisper and the caption model', () {
+      final dir = Directory.systemTemp.createTempSync('fp_whisper_purge');
+      addTearDown(() {
+        try {
+          dir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final modelDir = Directory(
+        p.join(dir.path, 'system', 'whisper_models', 'sherpa', 'tiny.en'),
+      )..createSync(recursive: true);
+      final tinyOnnx = File(p.join(modelDir.path, 'tiny.en-encoder.int8.onnx'))
+        ..writeAsBytesSync(List<int>.filled(200, 1));
+      final okOnnx = File(p.join(modelDir.path, 'tiny.en-decoder.int8.onnx'))
+        ..writeAsBytesSync(List<int>.filled(2 * 1024 * 1024, 1));
+      File(p.join(modelDir.path, 'tiny.en-tokens.txt')).writeAsStringSync('a');
 
-    expect(SherpaWhisperEngine.isModelPresent(dir.path, 'tiny.en'), isFalse);
-    SherpaWhisperEngine.purgeImplausibleFiles(dir.path, 'tiny.en');
-    expect(tinyOnnx.existsSync(), isFalse);
-    expect(okOnnx.existsSync(), isTrue);
-  });
+      expect(SherpaWhisperEngine.isModelPresent(dir.path, 'tiny.en'), isFalse);
+      SherpaWhisperEngine.purgeImplausibleFiles(dir.path, 'tiny.en');
+      expect(tinyOnnx.existsSync(), isFalse);
+      expect(okOnnx.existsSync(), isTrue);
 
-  test('caption purge drops an undersized artifact', () {
-    final dir = Directory.systemTemp.createTempSync('fp_caption_purge');
-    addTearDown(() {
-      try {
-        dir.deleteSync(recursive: true);
-      } catch (_) {}
-    });
-    final caption = LocalCaptionService.instance;
-    caption.configure(dir.path);
-    final poisoned = File(p.join(dir.path, 'caption_model', 'tokenizer.json'))
-      ..createSync(recursive: true);
-    poisoned.writeAsBytesSync(List<int>.filled(20, 1));
+      final captionDir = Directory.systemTemp.createTempSync(
+        'fp_caption_purge',
+      );
+      addTearDown(() {
+        try {
+          captionDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+      final caption = LocalCaptionService.instance;
+      caption.configure(captionDir.path);
+      final poisoned = File(
+        p.join(captionDir.path, 'caption_model', 'tokenizer.json'),
+      )..createSync(recursive: true);
+      poisoned.writeAsBytesSync(List<int>.filled(20, 1));
 
-    expect(caption.isInstalled, isFalse);
-    caption.purgeImplausibleFiles();
-    expect(poisoned.existsSync(), isFalse);
-  });
+      expect(caption.isInstalled, isFalse);
+      caption.purgeImplausibleFiles();
+      expect(poisoned.existsSync(), isFalse);
+    },
+  );
 }

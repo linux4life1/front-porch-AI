@@ -20,16 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A section title + one-line helper, shared by the gallery's two sections. The
-/// helper line is where the tap-semantics difference lives ("tap a look to show
-/// it" vs "tap an expression to set the default emotion") — Grok's clarity fix.
 class AvatarGallerySectionHeader extends StatelessWidget {
-  const AvatarGallerySectionHeader({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    this.trailing,
-  });
+  const AvatarGallerySectionHeader({super.key, required this.title, required this.subtitle, this.trailing});
 
   final String title;
   final String subtitle;
@@ -46,20 +38,10 @@ class AvatarGallerySectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
               ),
               const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text(subtitle, style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context))),
             ],
           ),
         ),
@@ -69,7 +51,6 @@ class AvatarGallerySectionHeader extends StatelessWidget {
   }
 }
 
-/// The dashed "add" cell used in both sections' grids.
 class GalleryAddTile extends StatelessWidget {
   const GalleryAddTile({super.key, required this.label, required this.onTap});
   final String label;
@@ -86,29 +67,18 @@ class GalleryAddTile extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: AppColors.formAccentOf(context).withValues(alpha: 0.45),
-              width: 1.5,
-            ),
+            border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.45), width: 1.5),
           ),
           child: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.add,
-                  color: AppColors.formAccentOf(context),
-                  size: 26,
-                ),
+                Icon(Icons.add, color: AppColors.formAccentOf(context), size: 26),
                 const SizedBox(height: 5),
                 Text(
                   label,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.formAccentOf(context),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11, fontWeight: FontWeight.w700),
                 ),
               ],
             ),

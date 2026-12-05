@@ -41,7 +41,6 @@ function WeatherTag({ world, hasWeatherToInherit }: { world: WorldSummary; hasWe
     );
   }
   if (world.climateEnabled === true) {
-    // The top-level world has weather off: an owned climate is kept, but paused.
     return hasWeatherToInherit ? (
       <span className="wsg-weather-tag wsg-weather-tag--own">Own climate</span>
     ) : (

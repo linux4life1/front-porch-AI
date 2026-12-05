@@ -22,8 +22,6 @@ import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/ui/pages/home/enhance/wizard/enhance_wizard_chrome.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Step 3 of the AI Enhance wizard before the run: which parts of the card
-/// the interview may rewrite, the 18+ switch, and the last run's error.
 class EnhanceInterviewChecklist extends StatelessWidget {
   const EnhanceInterviewChecklist({
     super.key,
@@ -40,36 +38,23 @@ class EnhanceInterviewChecklist extends StatelessWidget {
   final bool nsfw;
   final ValueChanged<bool> onNsfwChanged;
 
-  /// The picked chat's user turns; null before its context has loaded.
   final int? userTurnCount;
   final String? runError;
 
-  EnhanceSelection _with({
-    bool? description,
-    bool? personality,
-    bool? exampleDialogue,
-    bool? scenario,
-    bool? greetings,
-    bool? lorebook,
-    bool? porchLife,
-  }) => EnhanceSelection(
-    description: description ?? selection.description,
-    personality: personality ?? selection.personality,
-    exampleDialogue: exampleDialogue ?? selection.exampleDialogue,
-    scenario: scenario ?? selection.scenario,
-    greetings: greetings ?? selection.greetings,
-    lorebook: lorebook ?? selection.lorebook,
-    porchLife: porchLife ?? selection.porchLife,
-  );
+  EnhanceSelection _with({bool? description, bool? personality, bool? exampleDialogue, bool? scenario, bool? greetings, bool? lorebook, bool? porchLife}) =>
+      EnhanceSelection(
+        description: description ?? selection.description,
+        personality: personality ?? selection.personality,
+        exampleDialogue: exampleDialogue ?? selection.exampleDialogue,
+        scenario: scenario ?? selection.scenario,
+        greetings: greetings ?? selection.greetings,
+        lorebook: lorebook ?? selection.lorebook,
+        porchLife: porchLife ?? selection.porchLife,
+      );
 
   @override
   Widget build(BuildContext context) {
-    Widget row(
-      String label,
-      String hint,
-      bool value,
-      ValueChanged<bool> onChanged,
-    ) {
+    Widget row(String label, String hint, bool value, ValueChanged<bool> onChanged) {
       return CheckboxListTile(
         value: value,
         onChanged: (v) => onChanged(v ?? false),
@@ -78,17 +63,8 @@ class EnhanceInterviewChecklist extends StatelessWidget {
         activeColor: AppColors.porchAmberOf(context),
         checkColor: AppColors.onAccentOf(context),
         contentPadding: EdgeInsets.zero,
-        title: Text(
-          label,
-          style: TextStyle(fontSize: 14, color: AppColors.textPrimary(context)),
-        ),
-        subtitle: Text(
-          hint,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        title: Text(label, style: TextStyle(fontSize: 14, color: AppColors.textPrimary(context))),
+        subtitle: Text(hint, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
       );
     }
 
@@ -116,12 +92,7 @@ class EnhanceInterviewChecklist extends StatelessWidget {
           selection.description,
           (v) => onSelectionChanged(_with(description: v)),
         ),
-        row(
-          'Personality',
-          'Inner traits grounded in how they actually behaved',
-          selection.personality,
-          (v) => onSelectionChanged(_with(personality: v)),
-        ),
+        row('Personality', 'Inner traits grounded in how they actually behaved', selection.personality, (v) => onSelectionChanged(_with(personality: v))),
         row(
           'Example dialogue',
           'Teaching lines mined from their real voice in the chat',
@@ -129,24 +100,14 @@ class EnhanceInterviewChecklist extends StatelessWidget {
           (v) => onSelectionChanged(_with(exampleDialogue: v)),
         ),
         Divider(color: AppColors.borderOf(context)),
-        row(
-          'Scenario',
-          'Re-anchor the opening situation to where the story went',
-          selection.scenario,
-          (v) => onSelectionChanged(_with(scenario: v)),
-        ),
+        row('Scenario', 'Re-anchor the opening situation to where the story went', selection.scenario, (v) => onSelectionChanged(_with(scenario: v))),
         row(
           'First message + alternates',
           'Fresh openings written in the voice from the chat',
           selection.greetings,
           (v) => onSelectionChanged(_with(greetings: v)),
         ),
-        row(
-          'Lorebook',
-          'World entries built from places and facts the story revealed',
-          selection.lorebook,
-          (v) => onSelectionChanged(_with(lorebook: v)),
-        ),
+        row('Lorebook', 'World entries built from places and facts the story revealed', selection.lorebook, (v) => onSelectionChanged(_with(lorebook: v))),
         row(
           'Porch Life (wardrobe, ambitions, likes)',
           'Propose what they wear and carry, long-term goals, and tastes — you keep or accept each list on the next step',
@@ -160,43 +121,20 @@ class EnhanceInterviewChecklist extends StatelessWidget {
           dense: true,
           activeThumbColor: AppColors.porchAmberOf(context),
           contentPadding: EdgeInsets.zero,
-          title: Text(
-            'Allow 18+ themes',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
-          subtitle: Text(
-            'Lets suggestive material from the chat shape the card',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          title: Text('Allow 18+ themes', style: TextStyle(fontSize: 14, color: AppColors.textPrimary(context))),
+          subtitle: Text('Lets suggestive material from the chat shape the card', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         ),
         if (runError != null) ...[
           const SizedBox(height: 8),
-          EnhanceCallout(
-            icon: Icons.error_outline,
-            text: runError!,
-            accent: AppColors.porchTerracottaOf(context),
-          ),
+          EnhanceCallout(icon: Icons.error_outline, text: runError!, accent: AppColors.porchTerracottaOf(context)),
         ],
       ],
     );
   }
 }
 
-/// Step 3 while the interview runs: status line, progress bar, and the
-/// streamed preview.
 class EnhanceInterviewProgress extends StatelessWidget {
-  const EnhanceInterviewProgress({
-    super.key,
-    required this.characterName,
-    required this.statusText,
-    required this.previewText,
-  });
+  const EnhanceInterviewProgress({super.key, required this.characterName, required this.statusText, required this.previewText});
 
   final String characterName;
   final String statusText;
@@ -212,38 +150,21 @@ class EnhanceInterviewProgress extends StatelessWidget {
               'The AI is studying the chat and rewriting the card. This takes a '
               'few minutes on local models.',
         ),
-        Text(
-          statusText,
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text(statusText, style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
         const SizedBox(height: 10),
         LinearProgressIndicator(
           backgroundColor: AppColors.surfaceContainerOf(context),
-          valueColor: AlwaysStoppedAnimation<Color>(
-            AppColors.porchAmberOf(context),
-          ),
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.porchAmberOf(context)),
         ),
         const SizedBox(height: 10),
         if (previewText.isNotEmpty)
           Container(
             constraints: const BoxConstraints(maxHeight: 240),
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerOf(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
             child: SingleChildScrollView(
               reverse: true,
-              child: Text(
-                previewText,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              child: Text(previewText, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ),
           ),
       ],

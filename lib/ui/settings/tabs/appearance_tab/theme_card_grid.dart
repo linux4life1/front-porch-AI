@@ -23,9 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'theme_preview_card.dart';
 
-/// The eight built-in themes as preview cards: four across on a wide window,
-/// fewer as it narrows. Each card shows the user's custom accent, if any, so
-/// the grid previews what picking it would look like.
 class ThemeCardGrid extends StatelessWidget {
   const ThemeCardGrid({super.key});
 
@@ -48,9 +45,7 @@ class ThemeCardGrid extends StatelessWidget {
                 child: ThemePreviewCard(
                   key: ValueKey('theme-card-${theme.key}'),
                   theme: theme,
-                  palette: appearance.isDark
-                      ? appearance.palettesFor(theme).dark
-                      : appearance.palettesFor(theme).light,
+                  palette: appearance.isDark ? appearance.palettesFor(theme).dark : appearance.palettesFor(theme).light,
                   selected: theme == appearance.theme,
                   onTap: () => appearance.setTheme(theme),
                 ),

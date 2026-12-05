@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The new-group wizard's per-member Starts away, the phone's twin of the
-// switch on each desktop Members row (docs/design/group-initial-presence.md).
-// A member whose switch was touched rides: true lands them Away in every
-// chat the group creates, false keeps them present even on a card that asks
-// to start away. No pick keeps the card's own switch, shown unless the card
-// could not be read. Each row is the tool-toggle idiom (label left, control
-// right) so the checkbox rides beside the name, not on a line of its own.
 
 export function MemberStartsAwayPicks({
   members,

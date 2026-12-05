@@ -16,14 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Extract the option list for one node input from a GET /object_info
-/// payload, e.g. node 'CheckpointLoaderSimple' input 'ckpt_name'. ComfyUI
-/// encodes enum inputs as `[ [options...], {meta} ]`. Pure — unit-tested.
-List<String> comfyOptionsFromObjectInfo(
-  Map<String, dynamic> objectInfo,
-  String nodeType,
-  String inputName,
-) {
+List<String> comfyOptionsFromObjectInfo(Map<String, dynamic> objectInfo, String nodeType, String inputName) {
   final node = objectInfo[nodeType];
   if (node is! Map) return const [];
   final input = node['input'];

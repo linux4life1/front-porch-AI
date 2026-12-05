@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A setting in Advanced Launch Options picked from a few chips, like the
-/// Prefill Batch Size row: its name and what it does on the left, the
-/// choices on the right, the chosen one filled with [accent].
 class LaunchChoiceRow extends StatelessWidget {
   const LaunchChoiceRow({
     super.key,
@@ -36,29 +33,14 @@ class LaunchChoiceRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary(context),
-                ),
-              ),
+              Text(title, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
               const SizedBox(height: 2),
-              Text(
-                blurb,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text(blurb, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ],
           ),
         ),
         const SizedBox(width: 12),
-        Wrap(
-          spacing: 6,
-          children: [for (final c in choices) _chip(context, c)],
-        ),
+        Wrap(spacing: 6, children: [for (final c in choices) _chip(context, c)]),
       ],
     );
   }
@@ -74,23 +56,13 @@ class LaunchChoiceRow extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: selected
-                ? accent
-                : AppColors.textPrimary(context).withValues(alpha: 0.06),
+            color: selected ? accent : AppColors.textPrimary(context).withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected ? accent : AppColors.borderOf(context),
-            ),
+            border: Border.all(color: selected ? accent : AppColors.borderOf(context)),
           ),
           child: Text(
             label(choice),
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: selected
-                  ? AppColors.onAccentOf(context)
-                  : AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: selected ? AppColors.onAccentOf(context) : AppColors.textTertiary(context)),
           ),
         ),
       ),

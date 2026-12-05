@@ -106,12 +106,7 @@ export function buildEnhancePayload(
     sessionId,
     fields: selection,
     nsfwEnabled,
-    // Remote backends only: which model runs THIS enhance (the server resolves
-    // it ad-hoc; the app's active model is never switched). '' = active model.
     ...(modelId ? { modelId } : {}),
-    // Same voice Create used. Omitted → server reads the card stamp, then
-    // first-person present. Only spread set keys so the default payload
-    // shape (and its existing test) stays unchanged.
     ...(voice?.narrativePerspective
       ? { narrativePerspective: voice.narrativePerspective }
       : {}),

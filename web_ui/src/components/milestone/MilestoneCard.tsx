@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The milestone card — the web twin of lib/ui/widgets/milestone/milestone_card.dart,
-// transcribed from the approved mockup
-// (docs/design/mockups/boons-and-bogies-milestones.html): the sparkle mark, the
-// kind line (naming the member in a group), the ring box (pill, tier line,
-// sentence, meter), the receipt, the ask, and Reject / Accept on one row.
-// Chrome follows the theme tokens; the accents are the fixed milestone palette.
 
 import type { CSSProperties } from 'react';
 

@@ -19,22 +19,10 @@ import 'package:front_porch_ai/services/backporch/backporch_api.dart';
 import 'package:front_porch_ai/services/backporch/backporch_auth_store.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Sends one anonymous device ping per app launch — but only when the user is
-/// signed in to The Stoop AND has analytics enabled (opt-out, default on).
-///
-/// It listens to [AuthState] so the ping fires as soon as a saved session is
-/// restored or a fresh login completes. Every field is coarse (platform, OS,
-/// app version, locale, GPU name + VRAM); the server buckets the GPU into a
-/// tier and never stores an IP. Failures are swallowed — analytics must never
-/// disrupt the app.
 class StoopAnalytics {
-  StoopAnalytics(
-    this._auth,
-    this._hardware, {
-    BackporchApi? api,
-    BackporchAuthStore? store,
-  })  : _api = api ?? BackporchApi(),
-        _store = store ?? BackporchAuthStore() {
+  StoopAnalytics(this._auth, this._hardware, {BackporchApi? api, BackporchAuthStore? store})
+    : _api = api ?? BackporchApi(),
+      _store = store ?? BackporchAuthStore() {
     _auth.addListener(_maybePing);
     unawaited(_maybePing()); // in case we're already signed in at startup
   }
@@ -48,19 +36,12 @@ class StoopAnalytics {
 
   Future<void> _maybePing() async {
     if (_pinged) return;
-    // Only ping once the user is fully past the AUP gate. The gate carries its
-    // own analytics toggle, so by the time this fires the choice is already made
-    // — and we never send a doomed pre-acceptance request the server would 403.
-    if (!_auth.isLoggedIn ||
-        _auth.needsPolicyAcceptance ||
-        !_auth.analyticsEnabled) {
+    if (!_auth.isLoggedIn || _auth.needsPolicyAcceptance || !_auth.analyticsEnabled) {
       return;
     }
     final token = _auth.accessToken;
     if (token == null || token.isEmpty) return;
 
-    // Set the guard before awaiting so a burst of notifyListeners (e.g. a token
-    // refresh right after login) can't fire a second ping.
     _pinged = true;
     try {
       await _api.sendAppPing(accessToken: token, payload: await _payload());
@@ -76,10 +57,10 @@ class StoopAnalytics {
       'platform': Platform.isMacOS
           ? 'macos'
           : Platform.isWindows
-              ? 'windows'
-              : Platform.isLinux
-                  ? 'linux'
-                  : 'other',
+          ? 'windows'
+          : Platform.isLinux
+          ? 'linux'
+          : 'other',
       'osVersion': _osVersion(),
       'appVersion': appVersion,
       'locale': _locale(),
@@ -88,8 +69,6 @@ class StoopAnalytics {
     };
   }
 
-  // A coarse OS label with the noisy build suffix stripped so buckets stay broad
-  // (e.g. "macOS 15.5", "Windows 10.0", "Linux 6.8.0-...").
   String _osVersion() {
     var v = Platform.operatingSystemVersion;
     final paren = v.indexOf('(');

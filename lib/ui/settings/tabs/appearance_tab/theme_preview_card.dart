@@ -20,16 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// One theme in the Appearance grid: a miniature chat drawn in that theme's
-/// own colors at the current brightness, with its name underneath.
 class ThemePreviewCard extends StatelessWidget {
-  const ThemePreviewCard({
-    super.key,
-    required this.theme,
-    required this.palette,
-    required this.selected,
-    required this.onTap,
-  });
+  const ThemePreviewCard({super.key, required this.theme, required this.palette, required this.selected, required this.onTap});
 
   final AppThemeId theme;
   final AppPalette palette;
@@ -49,12 +41,7 @@ class ThemePreviewCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: corners.circular(10),
-          side: BorderSide(
-            color: selected
-                ? AppColors.porchAmberOf(context)
-                : AppColors.borderOf(context),
-            width: selected ? 2 : 1,
-          ),
+          side: BorderSide(color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: selected ? 2 : 1),
         ),
         child: InkWell(
           onTap: onTap,
@@ -63,34 +50,20 @@ class ThemePreviewCard extends StatelessWidget {
             children: [
               SizedBox(height: 64, child: _MiniChat(palette: palette)),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                 child: LayoutBuilder(
                   builder: (context, constraints) => Row(
                     children: [
                       Expanded(
                         child: Text(
                           theme.label,
-                          style: TextStyle(
-                            color: palette.textPrimary,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: palette.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
                         ),
                       ),
                       if (selected)
                         Icon(Icons.check_circle, size: 16, color: palette.amber)
-                      // The name needs the room on a narrow card.
                       else if (constraints.maxWidth >= 120)
-                        Text(
-                          theme.tag,
-                          style: TextStyle(
-                            color: palette.textSecondary,
-                            fontSize: 11,
-                          ),
-                        ),
+                        Text(theme.tag, style: TextStyle(color: palette.textSecondary, fontSize: 11)),
                     ],
                   ),
                 ),
@@ -103,7 +76,6 @@ class ThemePreviewCard extends StatelessWidget {
   }
 }
 
-/// A rail, two bubbles and an accent bar, in [palette]'s colors.
 class _MiniChat extends StatelessWidget {
   const _MiniChat({required this.palette});
 
@@ -117,10 +89,7 @@ class _MiniChat extends StatelessWidget {
         widthFactor: widthFactor,
         child: Container(
           height: 9,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(5),
-          ),
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
         ),
       ),
     );

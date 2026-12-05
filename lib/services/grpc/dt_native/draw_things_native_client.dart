@@ -27,13 +27,6 @@ import 'dt_config_fb.dart';
 import 'dt_proto.dart';
 import 'dt_tensor.dart';
 
-/// Draw Things' self-signed cert chain (public root material shipped by
-/// Draw Things itself, embedded so the pure-Dart path needs no asset
-/// plumbing). The server cert is issued to `localhost`, so like the old
-/// Python client (grpc.ssl_target_name_override) we pin the TLS authority
-/// to `localhost` regardless of the host actually dialed. Exposed via
-/// [DrawThingsNativeClient.caChainPemForTest] so the golden suite can
-/// guard the constant against accidental corruption.
 const String _dtCaChainPem = '''
 -----BEGIN CERTIFICATE-----
 MIIFJzCCAw+gAwIBAgIUKkid2GhFrc7rFSbYgYimGr9/39swDQYJKoZIhvcNAQEL
@@ -67,12 +60,6 @@ f2enYU9onGERV75o7YsCl7n4qFHdPgdp/Dum
 -----END CERTIFICATE-----
 ''';
 
-/// Pure-Dart Draw Things gRPC client — replaces the PyInstaller sidecar for
-/// test/models/generate. Wire behavior mirrors tools/dt-grpc-python/client.py
-/// 1:1 (TLS with the bundled CA + `localhost` authority, Echo("models") model
-/// listing, FlatBuffer config, NNC tensor CAS for img2img, server-streamed
-/// signpost progress). Throws on any failure; DrawThingsGrpcService catches
-/// and falls back to the sidecar path.
 class DrawThingsNativeClient {
   final String host;
   final int port;
@@ -80,32 +67,18 @@ class DrawThingsNativeClient {
 
   DrawThingsNativeClient({required this.host, required this.port});
 
-  static final _echoMethod = ClientMethod<Uint8List, EchoReply>(
-    '/ImageGenerationService/Echo',
-    (r) => r,
-    EchoReply.decode,
+  static final _echoMethod = ClientMethod<Uint8List, EchoReply>('/ImageGenerationService/Echo', (r) => r, EchoReply.decode);
+  static final _generateMethod = ClientMethod<ImageGenerationRequest, ImageGenerationResponse>(
+    '/ImageGenerationService/GenerateImage',
+    (r) => r.encode().toList(),
+    ImageGenerationResponse.decode,
   );
-  static final _generateMethod =
-      ClientMethod<ImageGenerationRequest, ImageGenerationResponse>(
-        '/ImageGenerationService/GenerateImage',
-        (r) => r.encode().toList(),
-        ImageGenerationResponse.decode,
-      );
 
-  /// The embedded cert chain, exposed for the golden suite's sanity check
-  /// (its former source file left with the deleted Python sidecar).
   @visibleForTesting
   static String get caChainPemForTest => _dtCaChainPem;
 
-  /// SHA-256 of the pinned cert's DER, for exact-match pinning below.
   static final String _pinnedDerSha256 = sha256
-      .convert(
-        base64.decode(
-          _dtCaChainPem
-              .replaceAll(RegExp(r'-----[A-Z ]+-----'), '')
-              .replaceAll(RegExp(r'\s'), ''),
-        ),
-      )
+      .convert(base64.decode(_dtCaChainPem.replaceAll(RegExp(r'-----[A-Z ]+-----'), '').replaceAll(RegExp(r'\s'), '')))
       .toString();
 
   ClientChannel _connect() {
@@ -116,25 +89,9 @@ class DrawThingsNativeClient {
         credentials: ChannelCredentials.secure(
           certificates: utf8.encode(_dtCaChainPem),
           authority: 'localhost',
-          // The pinned PEM is Draw Things' LEAF cert (issued BY "Draw Things
-          // Root CA", whose root is not distributed). Python gRPC accepts a
-          // leaf as a trust anchor (partial-chain verification); dart:io does
-          // NOT — it walks to the absent root and fails the handshake, so
-          // chain verification alone can never succeed against a real DT
-          // server. Exact-match pinning of the presented cert is the correct
-          // (and stricter) equivalent: accept exactly the cert we ship.
-          onBadCertificate: (cert, host) =>
-              sha256.convert(cert.der).toString() == _pinnedDerSha256,
+          onBadCertificate: (cert, host) => sha256.convert(cert.der).toString() == _pinnedDerSha256,
         ),
-        // Draw Things gzip-compresses responses. Python gRPC negotiates that
-        // automatically; grpc-dart only accepts compressed messages when a
-        // codec registry says so — without this, every reply died as
-        // DATA_LOSS 'Error parsing response' (field report from the first
-        // signed nightly, reproduced + verified fixed with tool-probe
-        // against a live server).
-        codecRegistry: CodecRegistry(
-          codecs: const [GzipCodec(), IdentityCodec()],
-        ),
+        codecRegistry: CodecRegistry(codecs: const [GzipCodec(), IdentityCodec()]),
       ),
     );
   }
@@ -150,27 +107,17 @@ class DrawThingsNativeClient {
     return reply.message;
   }
 
-  /// The raw Echo("models") file list — the caller applies the same
-  /// checkpoint/LoRA filtering the sidecar did.
-  Future<List<String>> listFiles({
-    Duration timeout = const Duration(seconds: 20),
-  }) async {
+  Future<List<String>> listFiles({Duration timeout = const Duration(seconds: 20)}) async {
     final reply = await _rawEcho('models', timeout);
     return reply.files;
   }
 
   Future<EchoReply> _rawEcho(String name, Duration timeout) {
     final ch = _connect();
-    final call = ch.createCall(
-      _echoMethod,
-      Stream.value(encodeEchoRequest(name)),
-      CallOptions(timeout: timeout),
-    );
+    final call = ch.createCall(_echoMethod, Stream.value(encodeEchoRequest(name)), CallOptions(timeout: timeout));
     return call.response.single.whenComplete(() => call.cancel());
   }
 
-  /// Run one generation. [cfg] is the same config map the service builds for
-  /// the sidecar. Returns decoded PNG bytes of the first generated image.
   Future<Uint8List> generate({
     required String prompt,
     required String negativePrompt,
@@ -184,8 +131,6 @@ class DrawThingsNativeClient {
     Uint8List? imageHash;
     final contents = <Uint8List>[];
     if (referenceImageBytes != null && referenceImageBytes.isNotEmpty) {
-      // Content-addressable storage: tensor payload in `contents`, its
-      // sha256 in `image` — resolution is latent size * 64 (Python parity).
       final tensor = imageToNncTensor(
         referenceImageBytes,
         targetWidth: ((cfg['start_width'] as num?)?.toInt() ?? 16) * 64,
@@ -205,11 +150,7 @@ class DrawThingsNativeClient {
     );
 
     final ch = _connect();
-    final call = ch.createCall(
-      _generateMethod,
-      Stream.value(request),
-      CallOptions(timeout: timeout),
-    );
+    final call = ch.createCall(_generateMethod, Stream.value(request), CallOptions(timeout: timeout));
     final images = <Uint8List>[];
     try {
       await for (final resp in call.response) {

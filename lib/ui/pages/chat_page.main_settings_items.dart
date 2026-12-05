@@ -20,9 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
-/// The Main Settings popup's rows. The same rows open a 1:1 and a group;
-/// Group Settings… joins them in a group only, where it replaced the pinned
-/// Group Settings button.
 List<PopupMenuEntry<String>> mainSettingsItems({required bool isGroup}) => [
   const PopupMenuItem(
     value: 'edit_character',
@@ -30,10 +27,7 @@ List<PopupMenuEntry<String>> mainSettingsItems({required bool isGroup}) => [
   ),
   const PopupMenuItem(
     value: 'expressions',
-    child: SettingsMenuItem(
-      icon: Icons.photo_library_outlined,
-      label: 'Avatar Gallery',
-    ),
+    child: SettingsMenuItem(icon: Icons.photo_library_outlined, label: 'Avatar Gallery'),
   ),
   const PopupMenuItem(
     value: 'ui',
@@ -42,24 +36,15 @@ List<PopupMenuEntry<String>> mainSettingsItems({required bool isGroup}) => [
   const PopupMenuDivider(height: 1),
   const PopupMenuItem(
     value: 'chat',
-    child: SettingsMenuItem(
-      icon: Icons.chat_bubble_outline,
-      label: 'Chat Settings',
-    ),
+    child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
   ),
   const PopupMenuItem(
     value: 'model',
-    child: SettingsMenuItem(
-      icon: Icons.memory_outlined,
-      label: 'Model Settings',
-    ),
+    child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Model Settings'),
   ),
   const PopupMenuItem(
     value: 'tts',
-    child: SettingsMenuItem(
-      icon: Icons.volume_up_outlined,
-      label: 'TTS Settings',
-    ),
+    child: SettingsMenuItem(icon: Icons.volume_up_outlined, label: 'TTS Settings'),
   ),
   if (isGroup) ...const [
     PopupMenuDivider(height: 1),

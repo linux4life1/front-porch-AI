@@ -32,8 +32,7 @@ class UserPersonaPage extends StatefulWidget {
   State<UserPersonaPage> createState() => _UserPersonaPageState();
 }
 
-class _UserPersonaPageState extends State<UserPersonaPage>
-    with SingleTickerProviderStateMixin {
+class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProviderStateMixin {
   bool _isEditing = false;
   UserPersona? _editingPersona;
 
@@ -54,13 +53,8 @@ class _UserPersonaPageState extends State<UserPersonaPage>
     _nameController = TextEditingController();
     _personaController = TextEditingController();
 
-    _headerAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
-    _headerGlowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut),
-    );
+    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
+    _headerGlowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
   }
 
   @override
@@ -86,8 +80,6 @@ class _UserPersonaPageState extends State<UserPersonaPage>
 
   void _setBirthday(String v) => setState(() => _birthday = v);
 
-  /// The form differs from the persona it opened with (or a new one has
-  /// anything in it).
   bool _isDirty() {
     if (!_isEditing) return false;
     final p = _editingPersona;
@@ -116,12 +108,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
   }
 
   Future<void> _pickAvatar() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImage,
-      type: FileType.image,
-      allowMultiple: false,
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, type: FileType.image, allowMultiple: false);
 
     if (result != null && result.files.isNotEmpty) {
       final path = await PickerPrefs.localPathOrTemp(result.files.single);
@@ -147,13 +134,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
         );
         await service.updatePersona(updated);
       } else {
-        await service.createPersona(
-          _titleController.text,
-          _nameController.text,
-          personaText,
-          _avatarPath,
-          birthday: _birthday,
-        );
+        await service.createPersona(_titleController.text, _nameController.text, personaText, _avatarPath, birthday: _birthday);
       }
 
       _cancelEditing();
@@ -162,16 +143,9 @@ class _UserPersonaPageState extends State<UserPersonaPage>
           SnackBar(
             content: Row(
               children: [
-                Icon(
-                  Icons.check_circle,
-                  color: StatusColors.successOf(context),
-                  size: 18,
-                ),
+                Icon(Icons.check_circle, color: StatusColors.successOf(context), size: 18),
                 const SizedBox(width: 8),
-                Text(
-                  'Persona saved successfully',
-                  style: TextStyle(color: AppColors.textPrimary(context)),
-                ),
+                Text('Persona saved successfully', style: TextStyle(color: AppColors.textPrimary(context))),
               ],
             ),
             backgroundColor: AppColors.surfaceContainerOf(context),
@@ -183,26 +157,16 @@ class _UserPersonaPageState extends State<UserPersonaPage>
   }
 
   Future<void> _importPersona() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
 
     if (result != null && result.files.isNotEmpty) {
       final jsonPath = await PickerPrefs.localPathOrTemp(result.files.single);
       if (jsonPath == null) return;
       final service = Provider.of<UserPersonaService>(context, listen: false);
       final storage = Provider.of<StorageService>(context, listen: false);
-      final avatarDir = storage.rootPath != null
-          ? '${storage.rootPath}/persona_avatars'
-          : null;
+      final avatarDir = storage.rootPath != null ? '${storage.rootPath}/persona_avatars' : null;
 
-      final imported = await service.importFromJsonFile(
-        jsonPath,
-        avatarSaveDir: avatarDir,
-      );
+      final imported = await service.importFromJsonFile(jsonPath, avatarSaveDir: avatarDir);
 
       if (mounted) {
         if (imported != null) {
@@ -210,16 +174,9 @@ class _UserPersonaPageState extends State<UserPersonaPage>
             SnackBar(
               content: Row(
                 children: [
-                  Icon(
-                    Icons.download_done,
-                    color: StatusColors.successOf(context),
-                    size: 18,
-                  ),
+                  Icon(Icons.download_done, color: StatusColors.successOf(context), size: 18),
                   const SizedBox(width: 8),
-                  Text(
-                    'Imported "${imported.name}" successfully',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  Text('Imported "${imported.name}" successfully', style: TextStyle(color: AppColors.textPrimary(context))),
                 ],
               ),
               backgroundColor: AppColors.surfaceContainerOf(context),
@@ -231,16 +188,9 @@ class _UserPersonaPageState extends State<UserPersonaPage>
             SnackBar(
               content: Row(
                 children: [
-                  Icon(
-                    Icons.error_outline,
-                    color: StatusColors.dangerOf(context),
-                    size: 18,
-                  ),
+                  Icon(Icons.error_outline, color: StatusColors.dangerOf(context), size: 18),
                   const SizedBox(width: 8),
-                  Text(
-                    'Import failed — unrecognized format',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  Text('Import failed — unrecognized format', style: TextStyle(color: AppColors.textPrimary(context))),
                 ],
               ),
               backgroundColor: AppColors.surfaceContainerOf(context),
@@ -258,8 +208,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
       context,
       category: PickerPrefs.catExport,
       dialogTitle: 'Export Persona',
-      fileName:
-          '${persona.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}_FPAIpersona.json',
+      fileName: '${persona.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}_FPAIpersona.json',
       type: FileType.custom,
       allowedExtensions: ['json'],
       writeTemp: (path) => service.exportPersonasToSTFormat([persona.id], path),
@@ -269,10 +218,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Exported to $outputFile',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            content: Text('Exported to $outputFile', style: TextStyle(color: AppColors.textPrimary(context))),
             backgroundColor: AppColors.surfaceContainerOf(context),
             behavior: SnackBarBehavior.floating,
           ),
@@ -290,43 +236,29 @@ class _UserPersonaPageState extends State<UserPersonaPage>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      UnsavedChangesGuard(isDirty: _isDirty, child: _scaffold(context));
+  Widget build(BuildContext context) => UnsavedChangesGuard(isDirty: _isDirty, child: _scaffold(context));
 
   Widget _scaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         title: Text(
-          _isEditing
-              ? (_editingPersona == null ? 'Create Persona' : 'Edit Persona')
-              : 'User Personas',
+          _isEditing ? (_editingPersona == null ? 'Create Persona' : 'Edit Persona') : 'User Personas',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: _isEditing
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: _requestCancel,
-              )
-            : null,
+        leading: _isEditing ? IconButton(icon: const Icon(Icons.arrow_back), onPressed: _requestCancel) : null,
         actions: _isEditing
             ? null
             : [
                 IconButton(
-                  icon: Icon(
-                    Icons.download,
-                    color: AppColors.porchAmberOf(context),
-                  ),
+                  icon: Icon(Icons.download, color: AppColors.porchAmberOf(context)),
                   tooltip: 'Import Persona (JSON)',
                   onPressed: _importPersona,
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.upload,
-                    color: AccentColors.amberOf(context),
-                  ),
+                  icon: Icon(Icons.upload, color: AccentColors.amberOf(context)),
                   tooltip: 'Export Personas (JSON)',
                   onPressed: _showExportDialog,
                 ),
@@ -338,10 +270,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.porchAmberOf(context),
                     foregroundColor: AppColors.onAccentOf(context),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -355,10 +284,7 @@ class _UserPersonaPageState extends State<UserPersonaPage>
           return FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.03, 0),
-                end: Offset.zero,
-              ).animate(animation),
+              position: Tween<Offset>(begin: const Offset(0.03, 0), end: Offset.zero).animate(animation),
               child: child,
             ),
           );
@@ -385,14 +311,11 @@ class _UserPersonaPageState extends State<UserPersonaPage>
                 onDelete: _showDeleteConfirmation,
                 onCreate: () => _startEditing(null),
                 onImport: _importPersona,
-                onMakeCharacter: (persona) =>
-                    makeCharacterFromPersona(context, persona),
+                onMakeCharacter: (persona) => makeCharacterFromPersona(context, persona),
               ),
       ),
     );
   }
-
-  // ── Dialogs ───────────────────────────────────────────────────────────
 
   void _showDeleteConfirmation(BuildContext context, UserPersona persona) {
     showDialog(
@@ -402,25 +325,16 @@ class _UserPersonaPageState extends State<UserPersonaPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Delete Persona',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         content: RichText(
           text: TextSpan(
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              height: 1.5,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), height: 1.5),
             children: [
               TextSpan(text: 'Are you sure you want to delete '),
               TextSpan(
                 text: '"${persona.name}"',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
               ),
               TextSpan(text: '? This cannot be undone.'),
             ],
@@ -429,23 +343,14 @@ class _UserPersonaPageState extends State<UserPersonaPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           ElevatedButton(
             onPressed: () {
-              Provider.of<UserPersonaService>(
-                context,
-                listen: false,
-              ).deletePersona(persona.id);
+              Provider.of<UserPersonaService>(context, listen: false).deletePersona(persona.id);
               Navigator.of(context).pop();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StatusColors.alertFill,
-              foregroundColor: StatusColors.onFill,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StatusColors.alertFill, foregroundColor: StatusColors.onFill),
             child: const Text('Delete'),
           ),
         ],

@@ -65,19 +65,14 @@ class ClimateSeasonStrip extends StatelessWidget {
               startDay: startDay[season]!,
               clash: clash(season),
               onStart: (m, d) => onStart(season, m, d),
-              onRemove: ids.length > kMinSeasons
-                  ? () => onRemove(season)
-                  : null,
+              onRemove: ids.length > kMinSeasons ? () => onRemove(season) : null,
             ),
           ),
         if (ids.length < kMaxSeasons)
           SizedBox(
             width: 120,
             height: 88,
-            child: OutlinedButton(
-              onPressed: onAdd,
-              child: const Text('+ Season'),
-            ),
+            child: OutlinedButton(onPressed: onAdd, child: const Text('+ Season')),
           ),
       ],
     );

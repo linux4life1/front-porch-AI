@@ -21,23 +21,15 @@ import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/models/character/front_porch_extensions.dart';
 import 'package:front_porch_ai/models/greeting_realism_seed.dart';
 
-/// Identity and opening projections off [FrontPorchExtensions], kept out of
-/// the model class itself so it stays under the 500-line god-file bar
-/// (docs/design/boons-and-bogies.md phase 4 needed a field's worth of room).
 extension FrontPorchOpeningProjection on FrontPorchExtensions {
   static final Uuid _uuid = Uuid();
 
-  /// Ensures this extensions object has a non-empty stableId.
-  /// Generates a fresh v4 UUID only if missing or empty.
-  /// Call this on any FP object right before a saveCardAsPng / persist that will embed it
-  /// (creation, realism edits, import collision update-in-place, duplicate gets fresh instead).
   void ensureStableId() {
     if (stableId == null || stableId!.isEmpty) {
       stableId = _uuid.v4();
     }
   }
 
-  /// Card-level opening used as the merge base for greeting overlays.
   GreetingOpeningBase get openingBase => GreetingOpeningBase(
     shortTermBond: shortTermBond,
     longTermBond: longTermBond,

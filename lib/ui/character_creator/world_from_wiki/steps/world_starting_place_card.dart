@@ -37,22 +37,14 @@ class WorldStartingPlaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: StudioColors.raiseOf(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: problem == null
-              ? StudioColors.lineOf(context)
-              : StudioColors.honeyOf(context),
-        ),
+        border: Border.all(color: problem == null ? StudioColors.lineOf(context) : StudioColors.honeyOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.star_rounded,
-                size: 18,
-                color: StudioColors.amberOf(context),
-              ),
+              Icon(Icons.star_rounded, size: 18, color: StudioColors.amberOf(context)),
               const SizedBox(width: 8),
               Text(
                 'Where chats start',
@@ -88,10 +80,7 @@ class WorldStartingPlaceCard extends StatelessWidget {
                   ),
                 DropdownMenuItem(
                   value: '',
-                  child: Text(
-                    'A new place…',
-                    style: TextStyle(color: StudioColors.amberOf(context)),
-                  ),
+                  child: Text('A new place…', style: TextStyle(color: StudioColors.amberOf(context))),
                 ),
               ],
               onChanged: (v) {

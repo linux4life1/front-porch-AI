@@ -271,9 +271,6 @@ export interface RealismValues {
    * model or an old card's next save turns every day off.
    */
   workDays: number[] | null;
-  // Likes & Dislikes, and the 18+ pair. Flat over this bridge (the Dart side's
-  // frontPorchFromFields expects camelCase keys); the CARD nests the intimate
-  // pair under intimate_preferences, which is the Dart model's business.
   likes: string[];
   dislikes: string[];
   intimateInto: string[];
@@ -319,7 +316,6 @@ export interface RealismValues {
    * creation seeder reads it once. Missing reads false — present.
    */
   startsAway: boolean;
-  // Needs Simulation
   needsSimEnabled: boolean;
   enjoysLowHygiene: boolean;
   /** sloth | normal | fast. Scales drops only. */
@@ -396,8 +392,6 @@ export const REALISM_DEFAULTS: RealismValues = {
   realismVerificationMaxReprocesses: 1,
   realismVerificationStrictness: 3,
   realismNeedsDirectorAuthority: false,
-  // AND-gated with the Porch Life global (default on). A new card that
-  // writes false silently vetoes Needs even after the engine is turned on.
   pocketsEnabled: true,
   afterglowEnabled: true,
   startsAway: false,
@@ -415,15 +409,6 @@ export const REALISM_DEFAULTS: RealismValues = {
   greetingSeeds: [],
 };
 
-// ── Pockets & Wardrobe chip text ───────────────────────────────────────────
-// Mirrors PocketItem.display / PocketItem.parseDisplay / Pockets.cardJsonFrom
-// in lib/services/chat/pockets.dart, which is the source of truth — same
-// precedent as the tier-name helpers below, and for the same reason: the
-// browser cannot call Dart, and the desktop and web editors must put the
-// identical map on the card.
-//
-// The chip text is the item as it READS — "sundress (rain-soaked)" — because
-// that is already the string the sidebar, the receipts and the prompt all show.
 
 const MAX_ITEM_CHARS = 60;
 const MAX_PER_LIST = 8;
@@ -510,7 +495,6 @@ export function titleCase(value: string): string {
     .join(' ');
 }
 
-// ── Boons & Bogies card kit (docs/design/boons-and-bogies.md §4) ──────────
 
 export const MAX_KIT_ENTRIES = 6;
 export const MAX_KIT_TEXT_CHARS = 160;
@@ -534,25 +518,13 @@ export function traitKitFromDetail(raw: unknown): TraitKitEntry[] {
     const e = v as Record<string, unknown>;
     const kind = String(e.kind ?? '').trim().toLowerCase();
     if (kind !== 'boon' && kind !== 'bogey') continue;
-    // Non-string text DROPS, exactly as the Dart reader does
-    // (`v['text'] is String`): a coercion here would show a web editor an
-    // entry that a card import discards, and saving would materialize it.
     const rawText = typeof e.text === 'string' ? e.text.trim() : '';
     if (!rawText) continue;
     const tier = String(e.tier ?? '').trim().toLowerCase();
     kit.push({
       kind,
       text: rawText.slice(0, MAX_KIT_TEXT_CHARS),
-      // Seed cap (ruling 8, amended 2026-11-21), mirroring the Dart
-      // factory clamp: `established` is a pre-cap card spelling and
-      // steps down to `developing`. A kit seeds at Skilled at most —
-      // Master is where the story asks, never where a card asserts.
       tier: tier === 'developing' || tier === 'established' ? 'developing' : 'emerging',
-      // Default pin is tier-aware (ruling, 2026-11-21), mirroring the
-      // Dart parse: a Skilled bogey arrives pinned unless the author
-      // unticks it (§4); a Novice bogey arrives unpinned, as authored.
-      // `tier` here is pre-clamp, so `established` (Skilled's pre-cap
-      // spelling) counts as Skilled, exactly as on desktop.
       pinned:
         typeof e.pinned === 'boolean'
           ? e.pinned
@@ -572,8 +544,6 @@ export function realismFromDetail(raw: Partial<RealismValues> | null | undefined
   const present = raw != null && Object.prototype.hasOwnProperty.call(raw, 'workDays');
   merged.workDays = parseWorkDaysField(raw?.workDays, present);
   merged.traitKit = traitKitFromDetail(raw?.traitKit);
-  // The wire key is the desktop codec's (boons_bogies_enabled flattened);
-  // absent or null means the card made no choice, so Porch Life decides.
   const rawBb = (raw as { boonsBogiesEnabled?: unknown } | null | undefined)
     ?.boonsBogiesEnabled;
   merged.boonsBogiesChoice = rawBb === true ? true : rawBb === false ? false : null;
@@ -582,7 +552,6 @@ export function realismFromDetail(raw: Partial<RealismValues> | null | undefined
   return merged;
 }
 
-// ── Kit seed-tier display names (mirror trait_kit.dart `seedTierName`) ──────
 /** Ruling 2 vocabulary under the seed cap (ruling 8, amended 2026-11-21):
  *  a kit starts at Novice or Skilled and nothing else — Master is never
  *  seeded, it is earned at a milestone. `established` is the pre-cap wire
@@ -626,7 +595,6 @@ export function withBoonsBogiesWire<T extends { boonsBogiesChoice?: boolean | nu
   return { ...rest, boonsBogiesEnabled: boonsBogiesChoice };
 }
 
-// ── Relationship tier names (mirror realism_form_section.dart) ──────────────
 export function shortTermTier(score: number): string {
   if (score >= 80) return 'Devoted';
   if (score >= 50) return 'Affectionate';

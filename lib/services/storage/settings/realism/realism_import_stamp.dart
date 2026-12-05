@@ -18,13 +18,8 @@
 
 import 'package:front_porch_ai/services/storage/settings/realism_settings.dart';
 
-/// The once-only flag for the imported-card Needs clean-up
-/// (`imported_needs_cleanup.dart`). Read live, not cached in
-/// [RealismSettings.load]: it is read once per launch, after the settings
-/// have loaded. Uses only the public prefs seam of [RealismSettings].
 extension RealismSettingsImportStamp on RealismSettings {
-  bool get importedNeedsStampCleared =>
-      prefs?.getBool(k('imported_needs_stamp_cleared')) ?? false;
+  bool get importedNeedsStampCleared => prefs?.getBool(k('imported_needs_stamp_cleared')) ?? false;
 
   Future<void> markImportedNeedsStampCleared() async {
     await prefs?.setBool(k('imported_needs_stamp_cleared'), true);

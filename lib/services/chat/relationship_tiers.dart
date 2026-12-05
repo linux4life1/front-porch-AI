@@ -16,23 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Pure bond/trust tier + progress-bar scale math, extracted verbatim out of
-/// [RelationshipService] in the 2026-08 god-file split. Zero field access —
-/// every member is a static function of a raw score/tier index, which is why
-/// this is a standalone leaf rather than another `part` of the shell: it is
-/// also the read-only surface read-only per-member consumers reach for
-/// directly (the web group-stats panel, `ui/widgets/group_member_card.dart`).
-/// `RelationshipService` still exposes six one-line delegating statics with
-/// the original names so no existing call site needed to change.
 class RelationshipTiers {
-  /// 0..1 progress within the current bond / long-term tier band (±300 scale).
   static double bondScalePercent(int score) {
     final abs = score.abs();
     final base = bondScaleBase(abs);
     final total = bondScaleTarget(abs) - base;
-    // At the TOP band there is no next tier to fill toward, so base == target
-    // and this used to return 0.0 — the bar read EMPTY at a maxed-out score,
-    // which looks like the relationship reset. Maxed means full.
     return total <= 0 ? 1.0 : ((abs - base) / total).clamp(0.0, 1.0);
   }
 
@@ -60,14 +48,10 @@ class RelationshipTiers {
     return 300; // max for ±300 range
   }
 
-  /// 0..1 progress within the current trust tier band (±100 scale).
   static double trustScalePercent(int level) {
     final abs = level.abs();
     final base = trustScaleBase(abs);
     final total = trustScaleTarget(abs) - base;
-    // At the TOP band there is no next tier to fill toward, so base == target
-    // and this used to return 0.0 — the bar read EMPTY at a maxed-out score,
-    // which looks like the relationship reset. Maxed means full.
     return total <= 0 ? 1.0 : ((abs - base) / total).clamp(0.0, 1.0);
   }
 
@@ -88,8 +72,6 @@ class RelationshipTiers {
     return 100;
   }
 
-  /// Pure bond/short-term tier name for a tier index (-10..10). Shared by the
-  /// live getter and read-only per-member consumers (web group stats panel).
   static String bondTierLabel(int tier) {
     switch (tier) {
       case 10:
@@ -97,10 +79,6 @@ class RelationshipTiers {
       case 9:
         return 'Enamored';
       case 8:
-        // Was 'Devoted', which tier 10 also returns — so a bond of 200 and a
-        // bond of 300 printed the same word and the top of the ladder read as
-        // broken. 'Inseparable' sits between Intimate (7) and Enamored (9) and
-        // does not presume romance, which bond does not either.
         return 'Inseparable';
       case 7:
         return 'Intimate';
@@ -143,7 +121,6 @@ class RelationshipTiers {
     }
   }
 
-  /// Pure long-term tier name for a tier index (-10..10).
   static String longTermTierLabel(int tier) {
     switch (tier) {
       case 10:
@@ -193,7 +170,6 @@ class RelationshipTiers {
     }
   }
 
-  /// Pure trust tier name for a trust tier index.
   static String trustTierLabel(int tier) {
     switch (tier) {
       case 7:
@@ -231,11 +207,6 @@ class RelationshipTiers {
     }
   }
 
-  /// The canonical bond tier ladder. THE one definition — `TierColors.calcTier`
-  /// used to carry a second, hand-copied version of this that had drifted at
-  /// three rungs (75/110/150 instead of 80/120/160), so a bond of 76 was tier 4
-  /// to the engine and tier 5 on the group member card. Anything that needs a
-  /// tier from a bond score calls this.
   static int bondTierFor(int score) {
     final absScore = score.abs();
     if (absScore < 5) return 0;

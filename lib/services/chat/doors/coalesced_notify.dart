@@ -18,9 +18,6 @@
 
 import 'dart:async';
 
-/// Calls [_notify] at most once per microtask, however often it is called:
-/// one turn that moves several doors rebuilds its listeners once. The call
-/// lands in a microtask, after the change that asked for it.
 class CoalescedNotify {
   CoalescedNotify(this._notify);
 

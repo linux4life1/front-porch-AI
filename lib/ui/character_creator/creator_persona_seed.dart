@@ -20,10 +20,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import 'creator_state.dart';
 
-/// "Make a Character" → AI Assist: the persona becomes Quick mode's brief.
 extension CreatorPersonaSeed on CreatorState {
-  /// Starts from a blank form and stays off the saved draft: nothing from
-  /// an unfinished character leaks in, and nothing here overwrites it.
   void applyPersonaSeed(PersonaCharacterSeed seed) {
     persistDraft = false;
     resetAllFields();
@@ -31,8 +28,6 @@ extension CreatorPersonaSeed on CreatorState {
     nameController.text = seed.name;
     conceptController.text = seed.aiConcept;
     quickScenarioController.clear();
-    // The persona dropdown is who the character will MEET; the persona this
-    // character came from would have it meeting itself.
     selectedPersonaId = '';
     realismBirthday = seed.birthday;
     portraitSourcePath = seed.portraitPath;

@@ -20,29 +20,11 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'chat_tools_memory.dart';
 
-/// The Boons & Bogies line's rings for [ownerId]: boons then bogies (the
-/// desktop line lists them the same way), through the same serializer the
-/// Growth panel's endpoint uses, so the sidebar renders the identical card —
-/// meter, receipts, pin, undo.
-List<Map<String, dynamic>> bbRingsJson(
-  ChatService chat,
-  String ownerId, {
-  required bool allowed,
-}) {
-  // Porch Life off hides the line, and no owner (no chat open, no active
-  // character) owns no rings: the store is keyed by real ids either way, so
-  // asking is a guaranteed miss.
+List<Map<String, dynamic>> bbRingsJson(ChatService chat, String ownerId, {required bool allowed}) {
   if (!allowed || ownerId.isEmpty) return const [];
-  // allRingsFor hands back an unmodifiable list: copy before sorting.
-  final rings = [...chat.growthRingsForOwner(ownerId)]
-    ..sort(
-      (a, b) => (a.category == 'bogey' ? 1 : 0).compareTo(
-        b.category == 'bogey' ? 1 : 0,
-      ),
-    );
+  final rings = [...chat.growthRingsForOwner(ownerId)]..sort((a, b) => (a.category == 'bogey' ? 1 : 0).compareTo(b.category == 'bogey' ? 1 : 0));
   return [
     for (final r in rings)
-      if (BoonsBogies.isBoonOrBogey(r) && !r.retired)
-        growthRingToJson(r, ownerRings: rings),
+      if (BoonsBogies.isBoonOrBogey(r) && !r.retired) growthRingToJson(r, ownerRings: rings),
   ];
 }

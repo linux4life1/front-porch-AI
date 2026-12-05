@@ -64,8 +64,6 @@ export function EnhanceReviewModal({
   const [edits, setEdits] = useState<EnhanceEdits>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  // Post-apply "bring your chats along" offer (web twin of the desktop
-  // wizard's last step): applied = the saved duplicate's id.
   const [applied, setApplied] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
@@ -99,7 +97,6 @@ export function EnhanceReviewModal({
           inventory: old?.realism?.inventory,
         }),
       );
-      // Don't leave yet — offer to bring the base character's chats along.
       setBusy(false);
       setApplied(dup.id);
     } catch (e) {
@@ -125,7 +122,6 @@ export function EnhanceReviewModal({
     }
   };
 
-  // Once the copy is saved, leaving the modal by any door lands on it.
   const leave = () => (applied ? onApplied(applied) : onClose());
 
   const section = (

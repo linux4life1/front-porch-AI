@@ -30,8 +30,6 @@ describe('traitKitFromDetail — one reader, two ends', () => {
       { kind: 'bogey', text: 'bad temper', tier: 'developing', pinned: false },
     ]);
     expect(kit).toHaveLength(2);
-    // Seed cap (ruling 8, amended 2026-11-21), mirroring the Dart factory:
-    // a pre-cap `established` card entry reads back as `developing`.
     expect(kit[0].tier).toBe('developing');
     expect(kit[0].pinned).toBe(false); // boons default unpinned
     expect(kit[1].pinned).toBe(false); // explicit false beats the bogey default
@@ -44,8 +42,6 @@ describe('traitKitFromDetail — one reader, two ends', () => {
       { kind: 'bogey', text: 'old grudge', tier: 'established' },
       { kind: 'boon', text: 'steady hands', tier: 'developing' },
     ]);
-    // Tier-aware default (ruling 2026-11-21), mirroring the Dart parse:
-    // Novice fragile, Skilled pinned, pre-cap established counts Skilled.
     expect(kit.map((e) => e.pinned)).toEqual([false, true, true, false]);
     expect(kit[2].tier).toBe('developing');
   });
@@ -117,8 +113,6 @@ describe('SEED_TIER_NAMES — ruling 2 vocabulary, never the wire value', () => 
   it('names seeds Novice / Skilled, and never Master', () => {
     expect(SEED_TIER_NAMES.emerging).toBe('Novice');
     expect(SEED_TIER_NAMES.developing).toBe('Skilled');
-    // Seed cap (ruling 8, amended 2026-11-21): `established` is a pre-cap
-    // wire spelling; no surface may offer or print "Master" for a seed.
     expect(SEED_TIER_NAMES.established).toBe('Skilled');
   });
 

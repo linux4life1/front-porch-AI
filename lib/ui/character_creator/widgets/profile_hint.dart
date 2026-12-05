@@ -20,19 +20,9 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_hint_box.dart';
 
-/// The Greetings step's note when the profile reads differently from the
-/// one the greetings were written from (docs/design/creator-ui-spec.md,
-/// "Greetings step hint"). Nothing is changed until asked. The twin of
-/// `OutfitHint`; both are a [CreatorHintBox].
 class ProfileHint extends StatelessWidget {
-  const ProfileHint({
-    super.key,
-    required this.rewriting,
-    required this.onRewrite,
-    required this.onKeep,
-  });
+  const ProfileHint({super.key, required this.rewriting, required this.onRewrite, required this.onKeep});
 
-  /// "Rewrite the greetings from it" is going through the greetings.
   final bool rewriting;
   final VoidCallback onRewrite;
   final VoidCallback onKeep;

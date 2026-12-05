@@ -7,32 +7,14 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 
-/// How close a birthday is to the story's current date.
-enum BirthdayPhase {
-  /// Cold identity. Not in the always-injected hot set.
-  far,
+enum BirthdayPhase { far, upcoming, today, justPast }
 
-  /// Inside two weeks. Background thought; no wishlist.
-  upcoming,
-
-  /// The story day itself.
-  today,
-
-  /// One or two story days after. Still a little warm, then cold.
-  justPast,
-}
-
-/// A stored calendar date. Feb 29 is never valid.
 class BirthdayDate {
   final int year;
   final int month;
   final int day;
 
-  const BirthdayDate({
-    required this.year,
-    required this.month,
-    required this.day,
-  });
+  const BirthdayDate({required this.year, required this.month, required this.day});
 
   String get iso =>
       '${year.toString().padLeft(4, '0')}-'
@@ -44,7 +26,6 @@ class BirthdayDate {
   DateTime get asUtc => DateTime.utc(year, month, day);
 }
 
-/// Reading against a story "now".
 class BirthdayReading {
   final BirthdayDate birth;
   final int age;
@@ -53,17 +34,9 @@ class BirthdayReading {
   final double heat;
   final BirthdayPhase phase;
 
-  const BirthdayReading({
-    required this.birth,
-    required this.age,
-    required this.daysUntil,
-    required this.daysSince,
-    required this.heat,
-    required this.phase,
-  });
+  const BirthdayReading({required this.birth, required this.age, required this.daysUntil, required this.daysSince, required this.heat, required this.phase});
 }
 
-/// Pure calendar math. No I/O.
 class BirthdayMath {
   BirthdayMath._();
 
@@ -85,10 +58,8 @@ class BirthdayMath {
     'December',
   ];
 
-  static String monthName(int month) =>
-      (month >= 1 && month <= 12) ? _months[month - 1] : '';
+  static String monthName(int month) => (month >= 1 && month <= 12) ? _months[month - 1] : '';
 
-  /// Days in [month] for birthday authoring. February is always 28.
   static int daysInMonth(int month) {
     if (month == 2) return 28;
     if (month == 4 || month == 6 || month == 9 || month == 11) return 30;
@@ -96,7 +67,6 @@ class BirthdayMath {
     return 0;
   }
 
-  /// Parse `YYYY-MM-DD`. Rejects Feb 29, junk, and out-of-range days.
   static BirthdayDate? parse(String? raw) {
     final s = (raw ?? '').trim();
     if (s.isEmpty) return null;
@@ -118,9 +88,7 @@ class BirthdayMath {
     if (birth.asUtc.isAfter(now)) return null;
 
     var age = now.year - birth.year;
-    final occurred =
-        now.month > birth.month ||
-        (now.month == birth.month && now.day >= birth.day);
+    final occurred = now.month > birth.month || (now.month == birth.month && now.day >= birth.day);
     if (!occurred) age--;
     if (age < 0) return null;
 
@@ -130,13 +98,7 @@ class BirthdayMath {
     }
     final daysUntil = next.difference(now).inDays;
 
-    final last = daysUntil == 0
-        ? now
-        : DateTime.utc(
-            occurred ? now.year : now.year - 1,
-            birth.month,
-            birth.day,
-          );
+    final last = daysUntil == 0 ? now : DateTime.utc(occurred ? now.year : now.year - 1, birth.month, birth.day);
     final daysSince = now.difference(last).inDays;
 
     final phase = daysUntil == 0
@@ -147,22 +109,9 @@ class BirthdayMath {
         ? BirthdayPhase.justPast
         : BirthdayPhase.far;
 
-    return BirthdayReading(
-      birth: birth,
-      age: age,
-      daysUntil: daysUntil,
-      daysSince: daysSince,
-      heat: heatFor(daysUntil, daysSince),
-      phase: phase,
-    );
+    return BirthdayReading(birth: birth, age: age, daysUntil: daysUntil, daysSince: daysSince, heat: heatFor(daysUntil, daysSince), phase: phase);
   }
 
-  /// Whether diary cards need a rewrite for this clock.
-  ///
-  /// Same story day → no. Far from every birthday → no, even across days.
-  /// Heat and the diary line only move once a date is inside the two-week
-  /// window, on the day, or in the two-day afterglow — or when age/phase
-  /// would change (time skip into the window, birthday happening).
   static bool needsRefresh({
     required DateTime? lastSyncDay,
     required String lastIdentityKey,
@@ -183,9 +132,7 @@ class BirthdayMath {
       if (before.phase != after.phase || before.age != after.age) {
         return true;
       }
-      if (after.phase == BirthdayPhase.upcoming ||
-          after.phase == BirthdayPhase.today ||
-          after.phase == BirthdayPhase.justPast) {
+      if (after.phase == BirthdayPhase.upcoming || after.phase == BirthdayPhase.today || after.phase == BirthdayPhase.justPast) {
         return true;
       }
     }
@@ -203,42 +150,24 @@ class BirthdayMath {
     return 0.12;
   }
 
-  /// First-person diary line. No wishlist. No "ask for presents".
-  static String diaryLine({
-    required BirthdayReading reading,
-    required bool self,
-    required String userName,
-  }) {
+  static String diaryLine({required BirthdayReading reading, required bool self, required String userName}) {
     final date = reading.birth.monthDay;
     final they = userName.trim().isEmpty ? '{{user}}' : userName.trim();
     switch (reading.phase) {
       case BirthdayPhase.today:
-        return self
-            ? 'Today I turn ${reading.age}.'
-            : "Today is $they's birthday. They turn ${reading.age}.";
+        return self ? 'Today I turn ${reading.age}.' : "Today is $they's birthday. They turn ${reading.age}.";
       case BirthdayPhase.upcoming:
         final nextAge = reading.age + 1;
-        return self
-            ? 'My birthday is $date. I\'ll be $nextAge.'
-            : "$they's birthday is $date. They'll be $nextAge.";
+        return self ? 'My birthday is $date. I\'ll be $nextAge.' : "$they's birthday is $date. They'll be $nextAge.";
       case BirthdayPhase.justPast:
       case BirthdayPhase.far:
-        return self
-            ? 'I am ${reading.age}. Birthday $date.'
-            : '$they is ${reading.age}. Birthday $date.';
+        return self ? 'I am ${reading.age}. Birthday $date.' : '$they is ${reading.age}. Birthday $date.';
     }
   }
 
-  static String objectiveTitleFor({
-    required String monthDay,
-    required int year,
-    required bool self,
-    required String userName,
-  }) {
+  static String objectiveTitleFor({required String monthDay, required int year, required bool self, required String userName}) {
     final they = userName.trim().isEmpty ? '{{user}}' : userName.trim();
-    final goal = self
-        ? 'have a good birthday with $they'
-        : "make $they's birthday special";
+    final goal = self ? 'have a good birthday with $they' : "make $they's birthday special";
     return 'Birthday ($monthDay, $year): $goal';
   }
 
@@ -252,16 +181,7 @@ class BirthdayMath {
     return true;
   }
 
-  /// Last year's outing occupies the cap of 4 until we retire it.
-  /// Afterglow keeps this year. Far retires any leftover. Upcoming
-  /// and today retire other years only. Plant-guard still uses
-  /// [isBirthdayObjective] with [year] and does not evict others.
-  static bool outingShouldRetire(
-    String text, {
-    required BirthdayPhase phase,
-    required int occurrenceYear,
-    required String monthDay,
-  }) {
+  static bool outingShouldRetire(String text, {required BirthdayPhase phase, required int occurrenceYear, required String monthDay}) {
     if (!isBirthdayObjective(text, monthDay: monthDay)) return false;
     switch (phase) {
       case BirthdayPhase.justPast:
@@ -270,16 +190,10 @@ class BirthdayMath {
         return true;
       case BirthdayPhase.upcoming:
       case BirthdayPhase.today:
-        return !isBirthdayObjective(
-          text,
-          year: occurrenceYear,
-          monthDay: monthDay,
-        );
+        return !isBirthdayObjective(text, year: occurrenceYear, monthDay: monthDay);
     }
   }
 
-  /// Editor age line. Authored ISO story date, else the calendar
-  /// day the chat starts.
   static DateTime ageAsOfStory(String? iso) {
     final s = (iso ?? '').trim();
     if (s.isEmpty) return StoryClock.todayAnchor();
@@ -288,7 +202,6 @@ class BirthdayMath {
     return StoryClock.dateOnly(parsed);
   }
 
-  /// Year of the upcoming (or today's) birthday against [storyNow].
   static int occurrenceYear(BirthdayReading reading, DateTime storyNow) {
     final now = StoryClock.dateOnly(storyNow);
     if (reading.daysUntil == 0) return now.year;
@@ -299,23 +212,14 @@ class BirthdayMath {
     return next.year;
   }
 
-  static List<String> outingTasks({
-    required CharacterCard card,
-    required bool self,
-    required String userName,
-  }) {
+  static List<String> outingTasks({required CharacterCard card, required bool self, required String userName}) {
     final they = userName.trim().isEmpty ? '{{user}}' : userName.trim();
     final likes = card.frontPorchExtensions?.likes ?? const <String>[];
     final fromLikes = [
       for (final like in likes.take(3))
-        if (like.trim().isNotEmpty)
-          self
-              ? 'Do something involving ${like.trim()} with $they'
-              : 'Share ${like.trim()} with $they',
+        if (like.trim().isNotEmpty) self ? 'Do something involving ${like.trim()} with $they' : 'Share ${like.trim()} with $they',
     ];
     if (fromLikes.isNotEmpty) return fromLikes;
-    return self
-        ? ['Spend the day with $they', 'Eat something special']
-        : ['Plan something $they would like', 'Spend the day together'];
+    return self ? ['Spend the day with $they', 'Eat something special'] : ['Plan something $they would like', 'Spend the day together'];
   }
 }

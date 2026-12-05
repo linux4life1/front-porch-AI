@@ -23,19 +23,9 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import '../sidebar_tokens.dart';
 
-/// Dynamic Responses (AFK) panel — enable switch + a compact gear flyout
-/// (mirrors the Journal recap's settings gear) holding the two knobs: how
-/// often an idle auto-response fires and how many fire before it stops.
-///
-/// All three values live in the shared persisted generation settings
-/// (`dynamicResponses`, `dynamicResponseInterval`, `dynamicResponseMaxMessages`)
-/// so this panel, the `/afk` command, and the web settings stay in lockstep —
-/// no parallel AFK state. Enabling/disabling routes through the ChatService's
-/// existing resume/pause so the idle timer arms immediately when appropriate.
 class AfkPanel extends StatefulWidget {
   final ChatService chat;
 
-  /// The reorder grip when this leaf sits in the reorderable accordion body.
   final Widget? dragHandle;
 
   const AfkPanel({super.key, required this.chat, this.dragHandle});
@@ -49,8 +39,7 @@ class _AfkPanelState extends State<AfkPanel> {
   double? _dragInterval; // live value while dragging (before persist)
   double? _dragMessages;
 
-  String _fmtInterval(int seconds) =>
-      seconds % 60 == 0 ? '${seconds ~/ 60} min' : '${seconds}s';
+  String _fmtInterval(int seconds) => seconds % 60 == 0 ? '${seconds ~/ 60} min' : '${seconds}s';
 
   @override
   Widget build(BuildContext context) {
@@ -71,22 +60,12 @@ class _AfkPanelState extends State<AfkPanel> {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Settings gear (mirrors the Journal recap gear)
               InkWell(
                 onTap: () => setState(() => _showSettings = !_showSettings),
                 borderRadius: BorderRadius.circular(4),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Icon(
-                    Icons.tune,
-                    size: 14,
-                    color: _showSettings
-                        ? accent
-                        : AppColors.iconSecondary(context),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Icon(Icons.tune, size: 14, color: _showSettings ? accent : AppColors.iconSecondary(context)),
                 ),
               ),
               const SizedBox(width: 2),
@@ -94,8 +73,6 @@ class _AfkPanelState extends State<AfkPanel> {
                 value: enabled,
                 onChanged: (v) {
                   storage.generationSettings.setDynamicResponses(v);
-                  // Reuse the existing lifecycle so the idle timer arms/cancels
-                  // right away rather than waiting for the next page entry.
                   if (v) {
                     widget.chat.resumeDynamicResponses();
                   } else {
@@ -109,8 +86,6 @@ class _AfkPanelState extends State<AfkPanel> {
             ],
           ),
         ),
-        // Collapsed summary when on (so the values are visible without opening
-        // the gear); hidden while the settings flyout is showing them anyway.
         if (enabled && !_showSettings) ...[
           const SizedBox(height: 2),
           Padding(
@@ -118,14 +93,10 @@ class _AfkPanelState extends State<AfkPanel> {
             child: Text(
               'Up to $maxMessages ${maxMessages == 1 ? 'scene' : 'scenes'} · '
               'one every ${_fmtInterval(interval)}',
-              style: TextStyle(
-                fontSize: 10,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
             ),
           ),
         ],
-        // Gear flyout: the two AFK knobs.
         if (_showSettings) ...[
           const SizedBox(height: 10),
           Padding(
@@ -140,36 +111,18 @@ class _AfkPanelState extends State<AfkPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Reply interval
                   Row(
                     children: [
-                      Text(
-                        'Reply every',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text('Reply every', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                       const Spacer(),
                       Text(
-                        _fmtInterval(
-                          (_dragInterval ?? interval.toDouble()).round(),
-                        ),
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: accent,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        _fmtInterval((_dragInterval ?? interval.toDouble()).round()),
+                        style: TextStyle(fontSize: 11, color: accent, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                   SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 6,
-                      ),
-                    ),
+                    data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                     child: Slider(
                       value: _dragInterval ?? interval.toDouble(),
                       min: 30,
@@ -180,41 +133,23 @@ class _AfkPanelState extends State<AfkPanel> {
                       onChanged: (val) => setState(() => _dragInterval = val),
                       onChangeEnd: (val) {
                         _dragInterval = null;
-                        storage.generationSettings.setDynamicResponseInterval(
-                          val.toInt(),
-                        );
+                        storage.generationSettings.setDynamicResponseInterval(val.toInt());
                       },
                     ),
                   ),
                   const SizedBox(height: 4),
-                  // Message count
                   Row(
                     children: [
-                      Text(
-                        'Messages before stopping',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text('Messages before stopping', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                       const Spacer(),
                       Text(
                         '${(_dragMessages ?? maxMessages.toDouble()).round()}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: accent,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(fontSize: 11, color: accent, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
                   SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 3,
-                      thumbShape: const RoundSliderThumbShape(
-                        enabledThumbRadius: 6,
-                      ),
-                    ),
+                    data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                     child: Slider(
                       value: _dragMessages ?? maxMessages.toDouble(),
                       min: 1,
@@ -225,54 +160,31 @@ class _AfkPanelState extends State<AfkPanel> {
                       onChanged: (val) => setState(() => _dragMessages = val),
                       onChangeEnd: (val) {
                         _dragMessages = null;
-                        storage.generationSettings
-                            .setDynamicResponseMaxMessages(val.toInt());
+                        storage.generationSettings.setDynamicResponseMaxMessages(val.toInt());
                       },
                     ),
                   ),
                   const SizedBox(height: 4),
-                  // Away pace (Living Time): story time per snapshot —
-                  // deterministic; the model never chooses the span.
                   Row(
                     children: [
-                      Text(
-                        'Story time per scene',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text('Story time per scene', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                       const Spacer(),
                       DropdownButton<int>(
-                        value:
-                            const [1, 3, 6].contains(
-                              storage
-                                  .generationSettings
-                                  .dynamicResponsePacePeriods,
-                            )
-                            ? storage
-                                  .generationSettings
-                                  .dynamicResponsePacePeriods
+                        value: const [1, 3, 6].contains(storage.generationSettings.dynamicResponsePacePeriods)
+                            ? storage.generationSettings.dynamicResponsePacePeriods
                             : 1,
                         isDense: true,
                         dropdownColor: AppColors.cardOf(context),
                         style: TextStyle(fontSize: 11, color: accent),
                         underline: const SizedBox.shrink(),
                         items: const [
-                          DropdownMenuItem(
-                            value: 1,
-                            child: Text('a few hours'),
-                          ),
-                          DropdownMenuItem(
-                            value: 3,
-                            child: Text('half the day'),
-                          ),
+                          DropdownMenuItem(value: 1, child: Text('a few hours')),
+                          DropdownMenuItem(value: 3, child: Text('half the day')),
                           DropdownMenuItem(value: 6, child: Text('a full day')),
                         ],
                         onChanged: (v) {
                           if (v != null) {
-                            storage.generationSettings
-                                .setDynamicResponsePacePeriods(v);
+                            storage.generationSettings.setDynamicResponsePacePeriods(v);
                           }
                         },
                       ),
@@ -283,11 +195,7 @@ class _AfkPanelState extends State<AfkPanel> {
                     'While you step away, the character keeps living their day '
                     '— a few short solitary scenes so the world feels alive. '
                     'Type anything to stop. Also available as /afk.',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: AppColors.textTertiary(context),
-                      height: 1.4,
-                    ),
+                    style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context), height: 1.4),
                   ),
                 ],
               ),

@@ -22,12 +22,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-// The small pieces every story screen is built from, each exactly as the
-// spec draws it (docs/design/porch-stories-ui-spec.md § Components). The web
-// twins are the .s-* classes in web_ui/src/styles/studio.css.
-
-/// Accent for a chip tone: '' (muted), 'amber', 'honey', 'teal', 'bad',
-/// 'terra'. Quality chips map good → teal, warn → honey.
 Color storyToneColor(BuildContext context, String tone) => switch (tone) {
   'amber' => StudioColors.amberOf(context),
   'honey' || 'warn' => StudioColors.honeyOf(context),
@@ -37,8 +31,6 @@ Color storyToneColor(BuildContext context, String tone) => switch (tone) {
   _ => StudioColors.mutedOf(context),
 };
 
-/// A pill: "412 words", "Written", "14 beats planned". With [onTap] it is a
-/// pick chip (raised fill; [selected] = amber fill, ink text).
 class StoryChip extends StatelessWidget {
   final String label;
   final String tone;
@@ -46,14 +38,7 @@ class StoryChip extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
-  const StoryChip(
-    this.label, {
-    super.key,
-    this.tone = '',
-    this.icon,
-    this.selected = false,
-    this.onTap,
-  });
+  const StoryChip(this.label, {super.key, this.tone = '', this.icon, this.selected = false, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -80,34 +65,19 @@ class StoryChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
-          ],
+          if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
           Text(
             label,
-            style: StudioType.ui(
-              context,
-              size: 11.5,
-              color: fg,
-              weight: selected || tone.isNotEmpty
-                  ? FontWeight.w600
-                  : FontWeight.w500,
-            ),
+            style: StudioType.ui(context, size: 11.5, color: fg, weight: selected || tone.isNotEmpty ? FontWeight.w600 : FontWeight.w500),
           ),
         ],
       ),
     );
     if (!pick) return chip;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: chip,
-    );
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(999), child: chip);
   }
 }
 
-/// The lens mark: a 22px raised square with the lens glyph in amber.
 class StoryLensMark extends StatelessWidget {
   final String lensId;
   final double size;
@@ -116,32 +86,23 @@ class StoryLensMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lens = StoryLenses.builtIn
-        .where((l) => l.id == StoryLenses.normalizeId(lensId))
-        .firstOrNull;
+    final lens = StoryLenses.builtIn.where((l) => l.id == StoryLenses.normalizeId(lensId)).firstOrNull;
     return Tooltip(
       message: lens?.name ?? 'Balanced',
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          color: StudioColors.raiseOf(context),
-          borderRadius: BorderRadius.circular(6),
-        ),
+        decoration: BoxDecoration(color: StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(6)),
         alignment: Alignment.center,
         child: Text(
           StoryLenses.glyph(lensId),
-          style: TextStyle(
-            color: StudioColors.amberOf(context),
-            fontSize: size * 0.55,
-          ),
+          style: TextStyle(color: StudioColors.amberOf(context), fontSize: size * 0.55),
         ),
       ),
     );
   }
 }
 
-/// Four 4px bars, terracotta when filled, rising 5→14px.
 class StoryTensionBars extends StatelessWidget {
   final int tension;
 
@@ -162,9 +123,7 @@ class StoryTensionBars extends StatelessWidget {
               height: 5.0 + i * 3,
               margin: const EdgeInsets.only(right: 2),
               decoration: BoxDecoration(
-                color: i < filled
-                    ? StudioColors.terraOf(context)
-                    : StudioColors.lineOf(context),
+                color: i < filled ? StudioColors.terraOf(context) : StudioColors.lineOf(context),
                 borderRadius: BorderRadius.circular(1),
               ),
             ),
@@ -174,29 +133,21 @@ class StoryTensionBars extends StatelessWidget {
   }
 }
 
-/// 11px uppercase label above a group of controls.
 class StoryKeyLabel extends StatelessWidget {
   final String text;
 
   const StoryKeyLabel(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: StudioType.label(context));
+  Widget build(BuildContext context) => Text(text.toUpperCase(), style: StudioType.label(context));
 }
 
-/// Segmented control: hairline frame, selected segment amber with ink text.
 class StorySegmented extends StatelessWidget {
   final Map<String, String> options;
   final String selected;
   final ValueChanged<String> onSelect;
 
-  const StorySegmented({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.onSelect,
-  });
+  const StorySegmented({super.key, required this.options, required this.selected, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +158,6 @@ class StorySegmented extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       clipBehavior: Clip.antiAlias,
-      // A narrow card shrinks the control to fit; it never overflows.
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
@@ -219,22 +169,15 @@ class StorySegmented extends StatelessWidget {
                 key: ValueKey('story-seg-${e.key}'),
                 onTap: () => onSelect(e.key),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   color: selected == e.key ? amber : null,
                   child: Text(
                     e.value,
                     style: StudioType.ui(
                       context,
                       size: 12.5,
-                      weight: selected == e.key
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: selected == e.key
-                          ? StudioColors.amberInkOf(context)
-                          : StudioColors.mutedOf(context),
+                      weight: selected == e.key ? FontWeight.w600 : FontWeight.w400,
+                      color: selected == e.key ? StudioColors.amberInkOf(context) : StudioColors.mutedOf(context),
                     ),
                   ),
                 ),
@@ -246,7 +189,6 @@ class StorySegmented extends StatelessWidget {
   }
 }
 
-/// Multi-line field: page-background fill, hairline, radius 8.
 class StoryTextArea extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
@@ -254,14 +196,7 @@ class StoryTextArea extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool prose;
 
-  const StoryTextArea({
-    super.key,
-    required this.controller,
-    this.hint = '',
-    this.minLines = 2,
-    this.onChanged,
-    this.prose = false,
-  });
+  const StoryTextArea({super.key, required this.controller, this.hint = '', this.minLines = 2, this.onChanged, this.prose = false});
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -269,17 +204,11 @@ class StoryTextArea extends StatelessWidget {
     minLines: minLines,
     maxLines: minLines + 8,
     onChanged: onChanged,
-    style: prose
-        ? StudioType.prose(context, size: 14)
-        : StudioType.ui(context, size: 13.5),
-    decoration: InputDecoration(
-      hintText: hint,
-      contentPadding: const EdgeInsets.all(10),
-    ),
+    style: prose ? StudioType.prose(context, size: 14) : StudioType.ui(context, size: 13.5),
+    decoration: InputDecoration(hintText: hint, contentPadding: const EdgeInsets.all(10)),
   );
 }
 
-/// Single-line field with the same face.
 class StoryField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
@@ -287,14 +216,7 @@ class StoryField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
-  const StoryField({
-    super.key,
-    required this.controller,
-    this.hint = '',
-    this.label,
-    this.onChanged,
-    this.onSubmitted,
-  });
+  const StoryField({super.key, required this.controller, this.hint = '', this.label, this.onChanged, this.onSubmitted});
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -306,18 +228,12 @@ class StoryField extends StatelessWidget {
   );
 }
 
-/// A field that opens a picker on tap and ends with ▾.
 class StoryPickField extends StatelessWidget {
   final String value;
   final String? placeholder;
   final VoidCallback? onTap;
 
-  const StoryPickField({
-    super.key,
-    required this.value,
-    this.placeholder,
-    required this.onTap,
-  });
+  const StoryPickField({super.key, required this.value, this.placeholder, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -338,13 +254,7 @@ class StoryPickField extends StatelessWidget {
               child: Text(
                 empty ? (placeholder ?? '') : value,
                 overflow: TextOverflow.ellipsis,
-                style: StudioType.ui(
-                  context,
-                  size: 13,
-                  color: empty
-                      ? StudioColors.faintOf(context)
-                      : StudioColors.inkOf(context),
-                ),
+                style: StudioType.ui(context, size: 13, color: empty ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
               ),
             ),
             const SizedBox(width: 8),
@@ -356,7 +266,6 @@ class StoryPickField extends StatelessWidget {
   }
 }
 
-/// A toggle row: switch, label, optional trailing hint ("Off is faster").
 class StoryToggleRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -364,14 +273,7 @@ class StoryToggleRow extends StatelessWidget {
   final String? detail;
   final String? trailing;
 
-  const StoryToggleRow({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.label,
-    this.detail,
-    this.trailing,
-  });
+  const StoryToggleRow({super.key, required this.value, required this.onChanged, required this.label, this.detail, this.trailing});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -393,47 +295,24 @@ class StoryToggleRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: StudioType.ui(context)),
-                if (detail != null)
-                  Text(
-                    detail!,
-                    style: StudioType.ui(
-                      context,
-                      size: 12,
-                      color: StudioColors.mutedOf(context),
-                    ),
-                  ),
+                if (detail != null) Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
               ],
             ),
           ),
-          if (trailing != null)
-            Text(
-              trailing!,
-              style: StudioType.ui(
-                context,
-                size: 12,
-                color: StudioColors.mutedOf(context),
-              ),
-            ),
+          if (trailing != null) Text(trailing!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
         ],
       ),
     ),
   );
 }
 
-/// A radio row: 16px ring, title, muted detail.
 class StoryRadioRow extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final String title;
   final String? detail;
 
-  const StoryRadioRow({
-    super.key,
-    required this.selected,
-    required this.onTap,
-    required this.title,
-    this.detail,
-  });
+  const StoryRadioRow({super.key, required this.selected, required this.onTap, required this.title, this.detail});
 
   @override
   Widget build(BuildContext context) {
@@ -452,10 +331,7 @@ class StoryRadioRow extends StatelessWidget {
               margin: const EdgeInsets.only(top: 2),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? amber : StudioColors.lineOf(context),
-                  width: selected ? 5 : 2,
-                ),
+                border: Border.all(color: selected ? amber : StudioColors.lineOf(context), width: selected ? 5 : 2),
               ),
             ),
             const SizedBox(width: 10),
@@ -463,19 +339,8 @@ class StoryRadioRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: StudioType.ui(context, weight: FontWeight.w600),
-                  ),
-                  if (detail != null)
-                    Text(
-                      detail!,
-                      style: StudioType.ui(
-                        context,
-                        size: 12,
-                        color: StudioColors.mutedOf(context),
-                      ),
-                    ),
+                  Text(title, style: StudioType.ui(context, weight: FontWeight.w600)),
+                  if (detail != null) Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                 ],
               ),
             ),

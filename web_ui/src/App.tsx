@@ -43,9 +43,6 @@ restoreSpellCheckLang();
 export function App() {
   const { loading, setupRequired, authenticated, unreachable } = useAuth();
 
-  // Pull the desktop's spell check language once we can actually reach it.
-  // The cached value from restoreSpellCheckLang() is already applied, so this
-  // only corrects a change made on the desktop since the last visit.
   useEffect(() => {
     if (authenticated) void syncSpellCheckLang();
   }, [authenticated]);
@@ -58,9 +55,6 @@ export function App() {
       </div>
     );
   }
-  // Before the login branch: a dead server used to render as a working-looking
-  // login form (the service worker serves the shell from cache) — say so
-  // honestly instead.
   if (unreachable) return <UnreachablePage />;
   if (setupRequired) return <SetupPage />;
   if (!authenticated) return <LoginPage />;

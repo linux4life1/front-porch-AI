@@ -23,8 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The "Speak as…" create / edit form: avatar, title, name, birthday and
-/// persona text, with Cancel and Save.
 class PersonaEditForm extends StatelessWidget {
   final GlobalKey<FormState> formKey;
   final bool isNew;
@@ -65,17 +63,10 @@ class PersonaEditForm extends StatelessWidget {
             children: [
               Text(
                 isNew ? 'Create Persona' : 'Edit Persona',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
               ),
               IconButton(
-                icon: Icon(
-                  Icons.close,
-                  color: AppColors.textSecondary(context),
-                ),
+                icon: Icon(Icons.close, color: AppColors.textSecondary(context)),
                 onPressed: onCancel,
               ),
             ],
@@ -97,23 +88,10 @@ class PersonaEditForm extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: InkColors.washOf(context, 0.05, 0.04),
                             shape: BoxShape.circle,
-                            image: avatarPath != null
-                                ? DecorationImage(
-                                    image: FileImage(File(avatarPath!)),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
-                            border: Border.all(
-                              color: InkColors.fieldEdgeOf(context),
-                            ),
+                            image: avatarPath != null ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover) : null,
+                            border: Border.all(color: InkColors.fieldEdgeOf(context)),
                           ),
-                          child: avatarPath == null
-                              ? Icon(
-                                  Icons.add_a_photo,
-                                  size: 32,
-                                  color: AppColors.textSecondary(context),
-                                )
-                              : null,
+                          child: avatarPath == null ? Icon(Icons.add_a_photo, size: 32, color: AppColors.textSecondary(context)) : null,
                         ),
                       ),
                       const SizedBox(width: 24),
@@ -122,49 +100,31 @@ class PersonaEditForm extends StatelessWidget {
                           children: [
                             TextFormField(
                               controller: titleController,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context)),
                               decoration: InputDecoration(
                                 labelText: 'Title (optional)',
                                 hintText: 'Label to distinguish this persona',
-                                hintStyle: TextStyle(
-                                  color: AppColors.textTertiary(context),
-                                ),
-                                labelStyle: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                                labelStyle: TextStyle(color: AppColors.textSecondary(context)),
                                 filled: true,
-                                fillColor: AppColors.surfaceContainerOf(
-                                  context,
-                                ),
+                                fillColor: AppColors.surfaceContainerOf(context),
                                 border: OutlineInputBorder(),
                               ),
                             ),
                             const SizedBox(height: 16),
                             TextFormField(
                               controller: nameController,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context)),
                               decoration: InputDecoration(
                                 labelText: 'Name',
                                 hintText: 'Name sent to the AI',
-                                hintStyle: TextStyle(
-                                  color: AppColors.textTertiary(context),
-                                ),
-                                labelStyle: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                                labelStyle: TextStyle(color: AppColors.textSecondary(context)),
                                 filled: true,
-                                fillColor: AppColors.surfaceContainerOf(
-                                  context,
-                                ),
+                                fillColor: AppColors.surfaceContainerOf(context),
                                 border: OutlineInputBorder(),
                               ),
-                              validator: (value) => value?.isEmpty ?? true
-                                  ? 'Name is required'
-                                  : null,
+                              validator: (value) => value?.isEmpty ?? true ? 'Name is required' : null,
                             ),
                           ],
                         ),
@@ -189,14 +149,9 @@ class PersonaEditForm extends StatelessWidget {
                         style: TextStyle(color: AppColors.textPrimary(context)),
                         decoration: InputDecoration(
                           labelText: 'Persona Text',
-                          hintText:
-                              'Describe who you are — appearance, personality, background...',
-                          hintStyle: TextStyle(
-                            color: AppColors.textTertiary(context),
-                          ),
-                          labelStyle: TextStyle(
-                            color: AppColors.textSecondary(context),
-                          ),
+                          hintText: 'Describe who you are — appearance, personality, background...',
+                          hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                          labelStyle: TextStyle(color: AppColors.textSecondary(context)),
                           filled: true,
                           fillColor: AppColors.surfaceContainerOf(context),
                           border: OutlineInputBorder(),
@@ -209,24 +164,12 @@ class PersonaEditForm extends StatelessWidget {
                         child: Material(
                           color: Colors.transparent,
                           child: InkWell(
-                            onTap: () => showExpandPersonaTextDialog(
-                              context,
-                              personaController,
-                            ),
+                            onTap: () => showExpandPersonaTextDialog(context, personaController),
                             borderRadius: BorderRadius.circular(6),
                             child: Container(
                               padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColors.formAccentOf(
-                                  context,
-                                ).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Icon(
-                                Icons.open_in_full,
-                                size: 16,
-                                color: AppColors.formAccentOf(context),
-                              ),
+                              decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
+                              child: Icon(Icons.open_in_full, size: 16, color: AppColors.formAccentOf(context)),
                             ),
                           ),
                         ),
@@ -243,10 +186,7 @@ class PersonaEditForm extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: onCancel,
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
               ),
               const SizedBox(width: 16),
               ElevatedButton(
@@ -254,10 +194,7 @@ class PersonaEditForm extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.formAccentOf(context),
                   foregroundColor: AppColors.onAccentOf(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 ),
                 child: const Text('Save'),
               ),
@@ -269,12 +206,7 @@ class PersonaEditForm extends StatelessWidget {
   }
 }
 
-/// Full-size editor for the persona text; Save writes back into
-/// [personaController].
-void showExpandPersonaTextDialog(
-  BuildContext context,
-  TextEditingController personaController,
-) {
+void showExpandPersonaTextDialog(BuildContext context, TextEditingController personaController) {
   final tempController = TextEditingController(text: personaController.text);
   showDialog(
     context: context,
@@ -291,18 +223,11 @@ void showExpandPersonaTextDialog(
               children: [
                 Text(
                   'Edit Persona Text',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(dialogContext),
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(dialogContext)),
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.textSecondary(dialogContext),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.textSecondary(dialogContext)),
                   onPressed: () => Navigator.of(dialogContext).pop(),
                 ),
               ],
@@ -315,9 +240,7 @@ void showExpandPersonaTextDialog(
                 maxLines: null,
                 decoration: InputDecoration(
                   hintText: 'Enter detailed persona info...',
-                  hintStyle: TextStyle(
-                    color: AppColors.textTertiary(dialogContext),
-                  ),
+                  hintStyle: TextStyle(color: AppColors.textTertiary(dialogContext)),
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(dialogContext),
                   border: OutlineInputBorder(),
@@ -331,12 +254,7 @@ void showExpandPersonaTextDialog(
               children: [
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(dialogContext),
-                    ),
-                  ),
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(dialogContext))),
                 ),
                 const SizedBox(width: 12),
                 ElevatedButton(
@@ -344,10 +262,7 @@ void showExpandPersonaTextDialog(
                     personaController.text = tempController.text;
                     Navigator.of(dialogContext).pop();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.formAccentOf(context),
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
                   child: const Text('Save'),
                 ),
               ],

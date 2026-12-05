@@ -49,10 +49,6 @@ import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// The services the chat is handed after it is built: main.dart wires them
-/// once the provider tree has them, and the database is re-pointed after a
-/// swap. Every door reads them through a thunk over this holder, so a late
-/// or swapped service is seen on the next read.
 class BoundServices {
   late AppDatabase db;
   LLMProvider? llmProvider;
@@ -67,26 +63,13 @@ class BoundServices {
     m?.chatGate = () => chatMemoryGate?.call();
   }
 
-  /// The open chat's own memory switch: the group's in a group, null in a
-  /// 1:1 (the global Memory setting rules there). Set by [ChatWiring].
   bool? Function()? chatMemoryGate;
 
-  /// Test-only overrides for driving the real LLM paths (realism evals and
-  /// chat generation) with canned responses without building a full
-  /// LLMProvider: the mouth, the worker lane and the mouth's locality.
   LLMService? testMouth;
   LLMService? testWorker;
   bool testIsLocal = false;
 }
 
-/// Builds every door of the chat, and the Realism graph, once each and on
-/// first use, from explicit inputs: the four services the chat is built
-/// with, the [bound] services it is handed later, the open chat
-/// ([session]), its [life], and the chat's own [notify].
-///
-/// The doors read each other through thunks over the fields below, so the
-/// build order is whatever order they are first read in. The builders live
-/// in chat_wiring_turn.dart and chat_wiring_doors.dart.
 class ChatWiring {
   ChatWiring({
     required this.kobold,
@@ -99,8 +82,7 @@ class ChatWiring {
     required this.service,
     required this.notify,
   }) {
-    bound.chatMemoryGate = () =>
-        session.activeGroup != null ? entryDoor.members.groupRagEnabled : null;
+    bound.chatMemoryGate = () => session.activeGroup != null ? entryDoor.members.groupRagEnabled : null;
   }
 
   final KoboldService kobold;
@@ -111,23 +93,15 @@ class ChatWiring {
   final ChatSessionState session;
   final ChatLifetime life;
 
-  /// Notifies as the chat changes (the chat itself): the controls door and
-  /// the send spine wait on it for a turn to settle or a chat to switch.
   final Listenable service;
 
-  /// The chat's own notify, synchronous; a door that coalesces is
-  /// registered through [forwardDoorNotify] instead.
   final void Function() notify;
 
   late final _doorNotify = CoalescedNotify(notify);
 
-  /// Re-emits [door]'s changes as the chat's, once per microtask.
-  void forwardDoorNotify(ChangeNotifier door) =>
-      door.addListener(_doorNotify.call);
+  void forwardDoorNotify(ChangeNotifier door) => door.addListener(_doorNotify.call);
 
-  /// Saves the open chat (the session store's save chain).
-  Future<void> saveChat({bool replaceAll = false}) =>
-      sessionStore.save(replaceAll: replaceAll);
+  Future<void> saveChat({bool replaceAll = false}) => sessionStore.save(replaceAll: replaceAll);
 
   late final MediaDoor mediaDoor = buildMediaDoor(this);
   late final CastDoor castDoor = buildCastDoor(this);

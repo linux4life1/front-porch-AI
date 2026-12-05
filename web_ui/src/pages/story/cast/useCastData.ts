@@ -15,9 +15,7 @@ export function useCastData(): { voices: StoryVoice[]; art: Record<string, strin
   const [canPaint, setCanPaint] = useState(false);
 
   useEffect(() => {
-    // Each of these is an extra: without it the card shows less, never breaks.
     api.get<{ voices: StoryVoice[] }>('/api/stories/voices').then((r) => setVoices(r.voices ?? [])).catch(() => setVoices([]));
-    // Every card, not just the folder the library shows.
     api.get<{ id: string; name: string }[]>('/api/characters?scope=allCharacters')
       .then((r) => setArt(Object.fromEntries(r.map((c) => [c.name, `/api/characters/${c.id}/avatar?w=128`]))))
       .catch(() => setArt({}));

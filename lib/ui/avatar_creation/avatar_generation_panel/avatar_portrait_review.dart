@@ -24,18 +24,11 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import '../avatar_creation_controller.dart';
 
-/// The veto gate's own card, sitting above the expressions section so the
-/// portrait can be reviewed/regenerated before dealing with the pack.
 class AvatarPortraitReviewCard extends StatelessWidget {
-  const AvatarPortraitReviewCard({
-    super.key,
-    required this.controller,
-    required this.onZoom,
-  });
+  const AvatarPortraitReviewCard({super.key, required this.controller, required this.onZoom});
 
   final AvatarCreationController controller;
 
-  /// Opens the full-size viewer on the portrait's bytes.
   final void Function(BuildContext context, Uint8List bytes) onZoom;
 
   AvatarCreationController get _c => controller;
@@ -54,8 +47,6 @@ class AvatarPortraitReviewCard extends StatelessWidget {
     );
   }
 
-  /// The veto gate: the generated portrait plus Regenerate / Continue actions,
-  /// shown while the run is paused at [AvatarRunStage.portraitReview].
   Widget _portraitReview(BuildContext context) {
     final n = _c.missingEmotions.length;
     final bytes = _c.portraitBytes;
@@ -68,18 +59,12 @@ class AvatarPortraitReviewCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               'Portrait ready — review it',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600),
             ),
           ],
         ),
         const SizedBox(height: 10),
         if (bytes != null) ...[
-          // Large, tappable preview → the zoomable full viewer. (A 72px
-          // thumbnail was useless for actually judging the portrait.)
           Center(
             child: GestureDetector(
               onTap: () => onZoom(context, bytes),
@@ -96,19 +81,9 @@ class AvatarPortraitReviewCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.zoom_in,
-                size: 14,
-                color: AppColors.textTertiary(context),
-              ),
+              Icon(Icons.zoom_in, size: 14, color: AppColors.textTertiary(context)),
               const SizedBox(width: 4),
-              Text(
-                'Click to zoom in',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 11,
-                ),
-              ),
+              Text('Click to zoom in', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
             ],
           ),
           const SizedBox(height: 12),
@@ -116,31 +91,20 @@ class AvatarPortraitReviewCard extends StatelessWidget {
         Text(
           'Happy with this portrait? It\'s saved as the card image. Tweak the '
           'prompt above and regenerate, or use it to build the expression pack.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-            height: 1.35,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.35),
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             OutlinedButton.icon(
-              onPressed: _c.canRegeneratePortrait
-                  ? _c.regeneratePortrait
-                  : null,
+              onPressed: _c.canRegeneratePortrait ? _c.regeneratePortrait : null,
               icon: const Icon(Icons.autorenew, size: 16),
               label: const Text('Regenerate'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.porchAmberOf(context),
                 side: BorderSide(color: AppColors.porchAmberOf(context)),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
             const SizedBox(width: 10),
@@ -153,9 +117,7 @@ class AvatarPortraitReviewCard extends StatelessWidget {
                   backgroundColor: AppColors.formAccentOf(context),
                   foregroundColor: AppColors.onAccentOf(context),
                   padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
             ),
@@ -165,13 +127,8 @@ class AvatarPortraitReviewCard extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => _c.continueFromReview(withPack: false),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textTertiary(context),
-            ),
-            child: const Text(
-              'Use the portrait, skip expressions',
-              style: TextStyle(fontSize: 11.5),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textTertiary(context)),
+            child: const Text('Use the portrait, skip expressions', style: TextStyle(fontSize: 11.5)),
           ),
         ),
       ],

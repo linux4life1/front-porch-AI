@@ -24,26 +24,12 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/chat/chat_command_handler.dart';
 
-/// Mints Scene Guests (Lite NPCs): generates a character from a name + concept,
-/// tags it `tier == 'lite'` (no Realism/Needs state), and persists it via the
-/// canonical path (PNG with embedded extensions, then repo insert).
-///
-/// Extracted from `ChatService` so the god file stays thin; it depends only on
-/// standalone services. Returns a [GuestMintResult] for the caller to report.
 class SceneGuestFactory {
   const SceneGuestFactory(this._repository, this._storage);
 
   final CharacterRepository _repository;
   final StorageService _storage;
 
-  /// Generate + mark-lite + persist a guest. [host] supplies scene context
-  /// (scenario / NSFW intent). [llm] must already be ready.
-  ///
-  /// [sceneGrounding] is the actual in-chat narration about this character
-  /// (the lines where the host portrayed them). It is the single most important
-  /// input: without it the generator invents a generic character with nothing
-  /// in common with how they appeared in the scene. When present it becomes the
-  /// dominant part of the build concept so the card matches the portrayal.
   Future<GuestMintResult> mint({
     required String name,
     required String concept,
@@ -61,28 +47,10 @@ class SceneGuestFactory {
       card = await CharacterGenService(llm).generateCharacter(
         name: name,
         concept: groundedConceptFor(name, concept, sceneGrounding),
-        // Surface generation sub-steps (profile → interview → dialogue → …) so
-        // the chat banner can show progress instead of a single static spinner.
         onStatus: onStatus,
-        // IMPORTANT: do NOT pass the host's scenario as `scenario` — that field
-        // is written onto the card VERBATIM (character_gen_service: "use it
-        // verbatim"), which made the guest's own card literally describe the
-        // host's story (the "model thinks Vanessa IS Rachel" confusion). Pass it
-        // only as ephemeral `worldLore` so the guest fits the setting without
-        // adopting the host's identity. The guest's scenario is cleared below.
         worldLore: host?.scenario,
-        // Inherit the host's NSFW cooldown intent as the best available signal
-        // that this scene allows mature content.
         nsfwEnabled: host?.frontPorchExtensions?.nsfwCooldownEnabled ?? false,
-        // The mint runs inside a live chat: a background pass (journal/growth/
-        // realism) is often mid-request on the shared backend when creation
-        // starts. The generator's default "clear stuck state" abort killed
-        // that in-flight call, which used to brand the backend "tool calling
-        // not supported" for the whole run. Nothing of the mint's own needs
-        // clearing (_addGuestWithStatus already guards against a busy chat).
         abortInFlight: false,
-        // A passing NPC: no identity facts call; the Porch Life pass still
-        // seeds its lists.
         includeIdentityFacts: false,
       );
     } catch (e) {
@@ -90,25 +58,15 @@ class SceneGuestFactory {
       return GuestMintResult.failure('$e');
     }
     if (card == null) {
-      return const GuestMintResult.failure(
-        'the LLM did not produce a valid card',
-      );
+      return const GuestMintResult.failure('the LLM did not produce a valid card');
     }
     if (card.description.isEmpty && concept.isNotEmpty) {
       card.description = concept;
     }
 
-    // A Scene Guest is a drop-in visitor — it has NO standalone scenario of its
-    // own; it joins whatever scene the host is running at turn time. Clearing
-    // this guarantees the guest's prompt can never frame it as the protagonist
-    // of someone else's story (see the worldLore note above). Identity comes
-    // from description + personality only.
     card.scenario = '';
 
-    // Mark as a lite Scene Guest (no Realism/Needs state).
-    final ext = (card.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-      tier: 'lite',
-    );
+    final ext = (card.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(tier: 'lite');
     card.frontPorchExtensions = ext;
 
     try {
@@ -116,9 +74,6 @@ class SceneGuestFactory {
       if (!charDir.existsSync()) charDir.createSync(recursive: true);
       final epoch = DateTime.now().millisecondsSinceEpoch;
       var safeName = name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
-      // Dart's \w is ASCII-only, so a purely non-Latin or symbol name (e.g.
-      // "美咲" or "***") strips to empty → a nameless "_<epoch>.png". Fall back
-      // to a stable prefix so the filename is never degenerate.
       if (safeName.replaceAll('_', '').isEmpty) safeName = 'guest';
       final imagePath = p.join(charDir.path, '${safeName}_$epoch.png');
       card.imagePath = imagePath;
@@ -127,9 +82,7 @@ class SceneGuestFactory {
       await _repository.addCharacter(card);
     } catch (e) {
       debugPrint('[SceneGuest:mint] persist failed: $e');
-      return GuestMintResult.failure(
-        'saved generation but failed to store: $e',
-      );
+      return GuestMintResult.failure('saved generation but failed to store: $e');
     }
     if (card.dbId == null) {
       return const GuestMintResult.failure('created card has no id');

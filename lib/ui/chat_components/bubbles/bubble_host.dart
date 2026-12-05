@@ -19,9 +19,4 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The host your bubbles and the expression picture take their colours,
-/// font and face from: the 1:1 character. A group has none. Mid-turn its
-/// passes lend the active character to whoever speaks, and nothing on
-/// screen follows that loan.
-CharacterCard? bubbleHost(ChatService? chat) =>
-    chat == null || chat.isGroupMode ? null : chat.activeCharacter;
+CharacterCard? bubbleHost(ChatService? chat) => chat == null || chat.isGroupMode ? null : chat.activeCharacter;

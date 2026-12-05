@@ -19,7 +19,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_adult_lock_banner.dart'
 import 'package:front_porch_ai/ui/pages/repository/stoop_world_share.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// User-facing text for a Stoop share failure [code].
 String stoopUploadErrorMessage(String code, {String? detail}) {
   switch (code) {
     case 'policy_not_accepted':
@@ -46,11 +45,6 @@ String stoopUploadErrorMessage(String code, {String? detail}) {
   }
 }
 
-/// Publishes the Stoop upload wizard's pick (character, group, or place).
-///
-/// The wizard owns busy/error display; this reports through [onStart]
-/// (busy on, error cleared), [onError], [onAdultForced] and [onIdle] (busy
-/// off), and pops [context] with `true` once a card is submitted.
 class StoopUploadPublisher {
   final BuildContext context;
   final TextEditingController name;
@@ -82,11 +76,7 @@ class StoopUploadPublisher {
     required this.onIdle,
   });
 
-  Future<void> publish({
-    required CharacterCard? card,
-    required GroupChat? group,
-    required World? world,
-  }) async {
+  Future<void> publish({required CharacterCard? card, required GroupChat? group, required World? world}) async {
     if (world != null) {
       await _publishWorld(world);
       return;
@@ -96,9 +86,7 @@ class StoopUploadPublisher {
       return;
     }
     if (card == null) return;
-    // Cover = the ★ starred avatar (a look/expression) when set, else the
     // library portrait. Gate on the resolved cover (not imagePath) so a
-    // portrait-less card that has a starred look can still upload.
     final cover = context.read<CharacterRepository>().coverImageFileFor(card);
     final noCover = cover == null || !cover.existsSync(); // io-ok: share
     if (noCover) {
@@ -115,26 +103,18 @@ class StoopUploadPublisher {
     try {
       final bytes = await cover.readAsBytes();
       final ext = cover.path.split('.').last.toLowerCase();
-      // Content is edited in the full character editor before this step (update
-      // flow), so the card is already current — publish it as-is.
       final payload = {
         'name': name.text.trim(),
         'summary': summary.text.trim(),
         'type': 'SOLO',
-        // Belt-and-braces: the switch is forced too, but a card with intimate
-        // preferences must never leave here with the flag off. Solo reads the
-        // rule off `card` — the very object being published.
         'nsfw': adult.value || stoopForcesAdult(card, null),
-        // Client-side / future hub field. Default false. Not deployed to API.
         'commentsEnabled': commentsEnabled,
         'tags': tags,
         'card': card.toJson(),
         'changelog': isUpdate ? 'Updated' : 'Initial upload',
-        // Attribution ('' = own work; on update, '' clears an old credit).
         'originalCreator': originalCreator.text.trim(),
       };
       if (isUpdate) {
-        // In-place new version of the existing post (keeps id/downloads/score).
         final result = await BackporchApi().publishVersion(
           accessToken: auth.accessToken!,
           characterId: updateStoopId!,
@@ -142,9 +122,7 @@ class StoopUploadPublisher {
           avatarBytes: bytes,
           avatarFilename: 'avatar.$ext',
         );
-        _rememberCommentsOptIn(
-          result.id.isNotEmpty ? result.id : updateStoopId!,
-        );
+        _rememberCommentsOptIn(result.id.isNotEmpty ? result.id : updateStoopId!);
       } else {
         final result = await BackporchApi().uploadCharacter(
           accessToken: auth.accessToken!,
@@ -172,11 +150,7 @@ class StoopUploadPublisher {
     onStart();
     final auth = context.read<AuthState>();
     try {
-      final exporter = GroupCardExporter(
-        context.read<GroupChatRepository>(),
-        context.read<StorageService>(),
-        liveDatabase(context),
-      );
+      final exporter = GroupCardExporter(context.read<GroupChatRepository>(), context.read<StorageService>(), liveDatabase(context));
       final groupCard = await exporter.buildGroupCard(group);
       if (groupCard == null) {
         if (context.mounted) {
@@ -184,28 +158,16 @@ class StoopUploadPublisher {
         }
         return;
       }
-      final completeness = StoopCardCompleteness.assess(
-        groupCard.toJson(),
-        'GROUP',
-      );
+      final completeness = StoopCardCompleteness.assess(groupCard.toJson(), 'GROUP');
       if (completeness.incomplete) {
         if (context.mounted) onError(completeness.message);
         return;
       }
-      // Decide 18+ from the bytes we are about to upload, not from the wizard's
-      // advisory cast read. If the two disagree the screen is corrected too, so
-      // a failed upload can't leave Review contradicting the payload.
       final forcedAdult = stoopGroupCardForcesAdult(groupCard);
       if (forcedAdult && !adult.value && context.mounted) {
         onAdultForced();
       }
-      // A member-avatar collage is the Stoop cover; full member avatars still
-      // travel inside the card JSON for a faithful download.
-      final avatarPaths = groupCard.members
-          .map((c) => c.imagePath)
-          .whereType<String>()
-          .where((p) => p.isNotEmpty)
-          .toList();
+      final avatarPaths = groupCard.members.map((c) => c.imagePath).whereType<String>().where((p) => p.isNotEmpty).toList();
       if (avatarPaths.isEmpty) {
         if (context.mounted) {
           onError('This group’s members need avatars before it can be shared.');
@@ -222,13 +184,9 @@ class StoopUploadPublisher {
         'tags': tags,
         'card': groupCard.toJson(),
         'changelog': isUpdate ? 'Updated' : 'Initial upload',
-        // Attribution ('' = own work; on update, '' clears an old credit).
         'originalCreator': originalCreator.text.trim(),
       };
       if (isUpdate) {
-        // In-place new version of the existing group post (keeps id/downloads/
-        // score). The group card now carries a stable id, so this is the same
-        // in-place path solo characters use.
         final result = await BackporchApi().publishVersion(
           accessToken: auth.accessToken!,
           characterId: updateStoopId!,
@@ -236,9 +194,7 @@ class StoopUploadPublisher {
           avatarBytes: collage,
           avatarFilename: 'cover.png',
         );
-        _rememberCommentsOptIn(
-          result.id.isNotEmpty ? result.id : updateStoopId!,
-        );
+        _rememberCommentsOptIn(result.id.isNotEmpty ? result.id : updateStoopId!);
       } else {
         final result = await BackporchApi().uploadCharacter(
           accessToken: auth.accessToken!,
@@ -262,9 +218,6 @@ class StoopUploadPublisher {
     }
   }
 
-  // Publish a place as a WORLD card (same moderation queue as characters).
-  // The payload/cover work lives in publishStoopWorld (stoop_world_share.dart);
-  // this is just the wizard's busy/error scaffolding, mirroring _publishGroup.
   Future<void> _publishWorld(World world) async {
     onStart();
     final auth = context.read<AuthState>();

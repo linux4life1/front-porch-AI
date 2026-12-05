@@ -24,13 +24,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Maintenance-only settings row for the Photo Understanding vision helper.
-/// The feature is a LAST-RESORT workaround offered exclusively in chat (the
-/// attach chip, when a photo hits a model that can't see) — so this card
-/// renders NOTHING until the helper is installed or mid-download; its only
-/// jobs are showing a running download and freeing the disk space later.
-/// Includes its own section header so the section disappears entirely with
-/// it (no empty header, no promotional surface).
 class PhotoUnderstandingCard extends StatelessWidget {
   const PhotoUnderstandingCard({super.key});
 
@@ -52,29 +45,19 @@ class PhotoUnderstandingCard extends StatelessWidget {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.cardOf(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
+              decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.image_search,
-                        color: AppColors.relationshipAccent,
-                        size: 20,
-                      ),
+                      Icon(Icons.image_search, color: AppColors.relationshipAccent, size: 20),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Offline vision helper',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
+                            const Text('Offline vision helper', style: TextStyle(fontWeight: FontWeight.bold)),
                             Text(
                               service.isDownloading
                                   ? 'Downloading…'
@@ -85,30 +68,20 @@ class PhotoUnderstandingCard extends StatelessWidget {
                                         'Removing frees the space; chat will '
                                         'offer the download again if it\'s '
                                         'ever needed.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary(context),
-                              ),
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: 12),
                       if (service.isDownloading)
-                        TextButton(
-                          onPressed: service.cancelDownload,
-                          child: const Text('Cancel'),
-                        )
+                        TextButton(onPressed: service.cancelDownload, child: const Text('Cancel'))
                       else
                         TextButton.icon(
-                          onPressed: service.isCaptioning
-                              ? null
-                              : () => service.deleteModel(),
+                          onPressed: service.isCaptioning ? null : () => service.deleteModel(),
                           icon: const Icon(Icons.delete_outline, size: 16),
                           label: const Text('Remove'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: StatusColors.dangerOf(context),
-                          ),
+                          style: TextButton.styleFrom(foregroundColor: StatusColors.dangerOf(context)),
                         ),
                     ],
                   ),

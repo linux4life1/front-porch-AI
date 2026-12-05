@@ -20,10 +20,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'portrait_image_cache.dart';
 
-/// Generates consistent, distinct colors for personas based on their ID.
-/// Used for personas without avatars to provide visual distinction.
 class PersonaColors {
-  // Palette of distinct, vibrant colors
   static const List<Color> _palette = [
     Color(0xFF3B82F6), // Blue
     Color(0xFF64748B), // Slate
@@ -39,14 +36,11 @@ class PersonaColors {
     Color(0xFF059669), // Emerald
   ];
 
-  /// Get a consistent color for a given persona ID
   static Color getColorForPersona(String personaId) {
-    // Use hash of ID to deterministically select a color
     final hash = personaId.hashCode.abs();
     return _palette[hash % _palette.length];
   }
 
-  /// Get a CircleAvatar for a persona with color-coding when no avatar exists
   static Widget buildPersonaAvatar({
     required String? avatarPath,
     required String personaId,
@@ -55,11 +49,7 @@ class PersonaColors {
     double? iconSize,
   }) {
     if (avatarPath != null) {
-      return CircleAvatar(
-        radius: radius,
-        // Up to the persona page's radius 44, 256 px is enough.
-        backgroundImage: portraitAvatarImage(File(avatarPath)),
-      );
+      return CircleAvatar(radius: radius, backgroundImage: portraitAvatarImage(File(avatarPath)));
     }
 
     return CircleAvatar(

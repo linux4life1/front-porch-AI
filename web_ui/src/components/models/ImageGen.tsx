@@ -34,7 +34,6 @@ export function ImageGen({
   const [progress, setProgress] = useState<number | null>(null);
   const [genError, setGenError] = useState('');
   const [totpEnabled, setTotpEnabled] = useState(false);
-  // The Recent shelf picture on show (the computer keeps every result there).
   const [recent, setRecent] = useState<ShownRecent | null>(null);
   const [recentKey, setRecentKey] = useState(0);
   const [editPicture, setEditPicture] = useState<{ name: string; url: string; seq: number } | null>(null);
@@ -55,7 +54,6 @@ export function ImageGen({
     };
   }, []);
 
-  // While a picture is being made, ask how far it is. Reading only.
   useEffect(() => {
     if (!busy) {
       setProgress(null);
@@ -66,7 +64,6 @@ export function ImageGen({
       api
         .get<ImageConfig>('/api/image/config')
         .then((c) => !stop && setProgress(typeof c.genProgress === 'number' ? c.genProgress : null))
-        // Best-effort progress: the next tick asks again, so a miss is not logged.
         .catch(() => {});
     }, progressMs);
     return () => {
@@ -78,8 +75,6 @@ export function ImageGen({
   if (!cfg) return null;
 
   const save = (patch: Record<string, unknown>) => {
-    // A change is shown at once, except one that needs the password: that one
-    // is a draft on the desk until the computer accepts it.
     if (!('currentPassword' in patch)) {
       setCfg((prev) => (prev ? { ...prev, ...(patch as Partial<ImageConfig>) } : prev));
     }
@@ -128,8 +123,6 @@ export function ImageGen({
 
   const insertIntoChat = () => {
     if (!filename) return;
-    // prompt rides along so the chat image carries the same hover/copyable
-    // prompt the desktop attaches (older servers ignore the extra field).
     api
       .post('/api/chat/insert-image', { filename, prompt })
       .then(() => setInserted(true))

@@ -22,8 +22,6 @@ export function PackBanner() {
       });
   }, []);
 
-  // Looked at once, and again when this phone changes the pack. Only a pack
-  // that is running is asked about again and again.
   useEffect(() => {
     live.current = true;
     load();

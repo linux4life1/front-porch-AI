@@ -37,135 +37,131 @@ import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/inventory_injection.dart';
 
 InventoryInjection make({
-  CharacterCard? active,
-  List<CharacterCard> group = const [],
-  String speakerId = '',
-  Map<String, Pockets> records = const {},
-  int day = 0,
+  CharacterCard? active, List<CharacterCard> group = const [], String speakerId = '', Map<String, Pockets> records = const {}, int day = 0,
 }) => InventoryInjection(
-  getActiveCharacter: () => active,
-  getIsGroupNonObserverMode: () => group.isNotEmpty,
-  getCurrentSpeakerIdForRealism: () => speakerId,
-  getGroupCharacters: () => group,
-  getCharacterIdFromCard: (c) => c.name,
-  getCurrentDay: () => day,
-  getPockets: (id) => records[id],
+  getActiveCharacter: () => active, getIsGroupNonObserverMode: () => group.isNotEmpty, getCurrentSpeakerIdForRealism: () => speakerId, getGroupCharacters: () => group,
+  getCharacterIdFromCard: (c) => c.name, getCurrentDay: () => day, getPockets: (id) => records[id],
 );
 
 void main() {
   final alice = CharacterCard(name: 'Alice');
 
-  test('it names what she is wearing and carrying', () {
-    final txt = make(
-      active: alice,
-      records: {
-        'Alice': Pockets(
-          worn: [const PocketItem('sundress')],
-          carrying: [const PocketItem('car keys')],
-        ),
-      },
-    ).buildInventoryInjection();
+  test(
+    'it names what she is wearing and carrying, and says it as fact within budget', () {
+      final txt = make(
+        active: alice, records: {
+          'Alice': Pockets(
+            worn: [const PocketItem('sundress')], carrying: [const PocketItem('car keys')],
+          ),
+        },
+      ).buildInventoryInjection();
 
-    expect(txt, contains('Alice is wearing sundress'));
-    expect(txt, contains('carrying car keys'));
-  });
+      expect(txt, contains('Alice is wearing sundress'));
+      expect(txt, contains('carrying car keys'));
 
-  test('a condition rides along with its item', () {
-    final txt = make(
-      active: alice,
-      records: {
-        'Alice': Pockets(
-          carrying: [const PocketItem('iron sword', state: 'notched')],
-        ),
-      },
-    ).buildInventoryInjection();
-    expect(txt, contains('iron sword (notched)'));
-  });
+      // A condition rides along with its item.
+      final notched = make(
+        active: alice, records: {
+          'Alice': Pockets(
+            carrying: [const PocketItem('iron sword', state: 'notched')],
+          ),
+        },
+      ).buildInventoryInjection();
+      expect(notched, contains('iron sword (notched)'));
+
+      // One empty list omits its clause rather than saying "nothing".
+      final wornOnly = make(
+        active: alice, records: {
+          'Alice': Pockets(worn: [const PocketItem('coat')]),
+        },
+      ).buildInventoryInjection();
+      expect(wornOnly, contains('wearing coat'));
+      expect(wornOnly, isNot(contains('carrying')));
+
+      // "Keep this consistent" invites a model to narrate an inventory check.
+      // Naming what she has lets it simply be true, which is the point.
+      final stated = make(
+        active: alice, records: {
+          'Alice': Pockets(carrying: [const PocketItem('car keys')]),
+        },
+      ).buildInventoryInjection();
+      expect(stated, isNot(contains('consistent')));
+      expect(stated, isNot(contains('remember')));
+      expect(stated, endsWith('.'));
+
+      // A cluttered scene cannot eat the context budget.
+      final cluttered = make(
+        active: alice, records: {
+          'Alice': Pockets(
+            worn: [
+              for (var i = 0; i < 8; i++) PocketItem('w' * 55, state: 's' * 55),
+            ], carrying: [for (var i = 0; i < 8; i++) PocketItem('c' * 55)],
+          ),
+        },
+      ).buildInventoryInjection();
+      expect(
+        cluttered.length, lessThanOrEqualTo(InventoryInjection.maxChars + 1),
+      );
+    },
+  );
 
   test('set-aside things get their own factual sentence — same day only', () {
     // The shower case: her clothes are right there, stated as fact ("set
     // aside nearby"), never as an instruction to re-dress in them.
-    final p = Pockets(carrying: [const PocketItem('phone')]);
-    applyPocketOps(p, [PocketOpReport(kind: PocketOpKind.remove, item: 'her clothes')], day: 3);
+    final phone = Pockets(carrying: [const PocketItem('phone')]);
+    applyPocketOps(phone, [
+      PocketOpReport(kind: PocketOpKind.remove, item: 'her clothes'),
+    ], day: 3);
 
-    final sameDay = make(
-      active: alice,
-      records: {'Alice': p},
-      day: 3,
-    ).buildInventoryInjection();
-    expect(sameDay, contains("Set aside nearby, still Alice's: phone"));
+    expect(
+      make(
+        active: alice, records: {'Alice': phone}, day: 3,
+      ).buildInventoryInjection(),
+      contains("Set aside nearby, still Alice's: phone"),
+    );
 
     // Next story morning the possessions remain; expired clothing would
     // not (none here — the record had no worn items — but the filter path
     // is the same one setAsideOn pins in pockets_test).
-    final nextDay = make(
-      active: alice,
-      records: {'Alice': p},
-      day: 4,
-    ).buildInventoryInjection();
-    expect(nextDay, contains('phone'));
-  });
+    expect(
+      make(
+        active: alice, records: {'Alice': phone}, day: 4,
+      ).buildInventoryInjection(), contains('phone'),
+    );
 
-  test('yesterday\'s set-aside clothes never reach the prompt', () {
-    final p = Pockets(worn: [const PocketItem('red sundress')]);
-    applyPocketOps(p, [PocketOpReport(kind: PocketOpKind.remove, item: 'sundress')], day: 3);
+    // Yesterday's set-aside clothes are the opposite case: the same day she
+    // can put them back on, a night later the model must not be told.
+    final sundress = Pockets(worn: [const PocketItem('red sundress')]);
+    applyPocketOps(sundress, [
+      PocketOpReport(kind: PocketOpKind.remove, item: 'sundress'),
+    ], day: 3);
 
     expect(
-      make(active: alice, records: {'Alice': p}, day: 3)
-          .buildInventoryInjection(),
-      contains('red sundress'),
-      reason: 'same day: the shower case, she can put it back on',
+      make(
+        active: alice, records: {'Alice': sundress}, day: 3,
+      ).buildInventoryInjection(), contains('red sundress'), reason: 'same day: the shower case, she can put it back on',
     );
     expect(
-      make(active: alice, records: {'Alice': p}, day: 4)
-          .buildInventoryInjection(),
-      isNot(contains('red sundress')),
-      reason: 'a night passed — telling the model would re-dress her in it',
+      make(
+        active: alice, records: {'Alice': sundress}, day: 4,
+      ).buildInventoryInjection(), isNot(contains('red sundress')), reason: 'a night passed — telling the model would re-dress her in it',
     );
-  });
-
-  test('one empty list omits its clause rather than saying "nothing"', () {
-    final worn = make(
-      active: alice,
-      records: {
-        'Alice': Pockets(worn: [const PocketItem('coat')]),
-      },
-    ).buildInventoryInjection();
-    expect(worn, contains('wearing coat'));
-    expect(worn, isNot(contains('carrying')));
-  });
-
-  test('it states the fact instead of instructing the model', () {
-    // "Keep this consistent" invites a model to narrate an inventory check.
-    // Naming what she has lets it simply be true, which is the point.
-    final txt = make(
-      active: alice,
-      records: {
-        'Alice': Pockets(carrying: [const PocketItem('car keys')]),
-      },
-    ).buildInventoryInjection();
-    expect(txt, isNot(contains('consistent')));
-    expect(txt, isNot(contains('remember')));
-    expect(txt, endsWith('.'));
   });
 
   group('off means off', () {
-    test('no record at all means no fragment', () {
+    test('no record, an empty record and no speaker all hand back nothing', () {
       // This is the shape the switch produces: the caller returns null when
       // Pockets is off, so the line is ABSENT rather than frozen at whatever
       // it last said.
       expect(make(active: alice).buildInventoryInjection(), isEmpty);
-    });
 
-    test('an empty record is silent too', () {
-      final txt = make(
-        active: alice,
-        records: {'Alice': Pockets()},
-      ).buildInventoryInjection();
-      expect(txt, isEmpty);
-    });
+      expect(
+        make(
+          active: alice, records: {'Alice': Pockets()},
+        ).buildInventoryInjection(), isEmpty,
+      );
 
-    test('no speaker at all is empty, not a throw', () {
+      // No speaker at all is empty, not a throw.
       expect(make().buildInventoryInjection(), isEmpty);
     });
   });
@@ -173,57 +169,38 @@ void main() {
   group('group parity', () {
     final bob = CharacterCard(name: 'Bob');
 
-    test('it describes the SPEAKER, not whoever is active', () {
-      final txt = make(
-        active: alice,
-        group: [alice, bob],
-        speakerId: 'Bob',
-        records: {
-          'Alice': Pockets(carrying: [const PocketItem('car keys')]),
-          'Bob': Pockets(carrying: [const PocketItem('a lantern')]),
-        },
-      ).buildInventoryInjection();
+    test(
+      'it describes the SPEAKER, never whoever is active or a member without a record', () {
+        final txt = make(
+          active: alice, group: [alice, bob], speakerId: 'Bob', records: {
+            'Alice': Pockets(carrying: [const PocketItem('car keys')]), 'Bob': Pockets(carrying: [const PocketItem('a lantern')]),
+          },
+        ).buildInventoryInjection();
 
-      expect(txt, contains('Bob is'));
-      expect(txt, contains('a lantern'));
-      expect(txt, isNot(contains('car keys')));
-    });
+        expect(txt, contains('Bob is'));
+        expect(txt, contains('a lantern'));
+        expect(txt, isNot(contains('car keys')));
 
-    test('a member with no record of their own stays silent', () {
-      final txt = make(
-        active: alice,
-        group: [alice, bob],
-        speakerId: 'Bob',
-        records: {
-          'Alice': Pockets(carrying: [const PocketItem('car keys')]),
-        },
-      ).buildInventoryInjection();
-      expect(txt, isEmpty, reason: 'must not borrow the other member\'s');
-    });
+        // A member with no record of their own stays silent rather than
+        // borrowing the other member's.
+        expect(
+          make(
+            active: alice, group: [alice, bob], speakerId: 'Bob', records: {
+              'Alice': Pockets(carrying: [const PocketItem('car keys')]),
+            },
+          ).buildInventoryInjection(), isEmpty,
+          reason: "must not borrow the other member's",
+        );
 
-    test('a speaker id matching no member renders nothing', () {
-      final txt = make(
-        active: alice,
-        group: [alice],
-        speakerId: 'Nobody',
-        records: {
-          'Alice': Pockets(carrying: [const PocketItem('car keys')]),
-        },
-      ).buildInventoryInjection();
-      expect(txt, isEmpty);
-    });
-  });
-
-  test('a cluttered scene cannot eat the context budget', () {
-    final txt = make(
-      active: alice,
-      records: {
-        'Alice': Pockets(
-          worn: [for (var i = 0; i < 8; i++) PocketItem('w' * 55, state: 's' * 55)],
-          carrying: [for (var i = 0; i < 8; i++) PocketItem('c' * 55)],
-        ),
+        // A speaker id matching no member renders nothing.
+        expect(
+          make(
+            active: alice, group: [alice], speakerId: 'Nobody', records: {
+              'Alice': Pockets(carrying: [const PocketItem('car keys')]),
+            },
+          ).buildInventoryInjection(), isEmpty,
+        );
       },
-    ).buildInventoryInjection();
-    expect(txt.length, lessThanOrEqualTo(InventoryInjection.maxChars + 1));
+    );
   });
 }

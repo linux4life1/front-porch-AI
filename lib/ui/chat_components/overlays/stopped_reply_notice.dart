@@ -21,9 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The line above the composer after the user stopped a reply from the
-/// Realism overlay: says no reply came, offers Try again, and stays until
-/// the chat moves on or the user dismisses it. Nothing when there is none.
 class StoppedReplyNotice extends StatelessWidget {
   const StoppedReplyNotice({super.key, required this.chatService});
 
@@ -49,28 +46,18 @@ class StoppedReplyNotice extends StatelessWidget {
           Expanded(
             child: Text(
               notice,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
           if (chatService.canRetryStoppedReply)
             TextButton(
-              onPressed: chatService.isGenerating
-                  ? null
-                  : () => chatService.regenerateLastMessage(),
+              onPressed: chatService.isGenerating ? null : () => chatService.regenerateLastMessage(),
               style: TextButton.styleFrom(foregroundColor: accent),
               child: const Text('Try again'),
             ),
           IconButton(
             tooltip: 'Dismiss',
-            icon: Icon(
-              Icons.close,
-              size: 16,
-              color: AppColors.textSecondary(context),
-            ),
+            icon: Icon(Icons.close, size: 16, color: AppColors.textSecondary(context)),
             onPressed: chatService.dismissStoppedReplyNotice,
           ),
         ],

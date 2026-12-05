@@ -25,27 +25,13 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The start-up box about the managed KoboldCpp. An engine below the floor
-/// gets the red box: it cannot be put off, since every launch would refuse
-/// the engine anyway, so the choices are the update or removing it (the app
-/// downloads a current one again from Settings when asked). A newer release
-/// gets the amber box with a "Not now" that holds a few days. The download
-/// runs inside the box, through the same manager the Settings page uses.
 class KoboldUpdateDialog extends StatefulWidget {
-  const KoboldUpdateDialog({
-    super.key,
-    required this.manager,
-    required this.gate,
-  });
+  const KoboldUpdateDialog({super.key, required this.manager, required this.gate});
 
   final BackendManager manager;
   final KoboldUpdateGate gate;
 
-  static Future<void> show(
-    BuildContext context,
-    BackendManager manager,
-    KoboldUpdateGate gate,
-  ) => showWarmDialogOf<void>(
+  static Future<void> show(BuildContext context, BackendManager manager, KoboldUpdateGate gate) => showWarmDialogOf<void>(
     context,
     barrierDismissible: false,
     builder: (_) => KoboldUpdateDialog(manager: manager, gate: gate),
@@ -75,8 +61,6 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
     if (_updating) return;
     _updating = true;
     setState(() => _phase = _Phase.downloading);
-    // A download already running (from Settings, or a second press) is
-    // waited for, not reported done.
     if (_manager.isDownloading) {
       await _manager.awaitDownload();
     } else {
@@ -118,8 +102,6 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
   Widget build(BuildContext context) {
     final busy = _phase == _Phase.downloading;
     return PopScope(
-      // Esc and the back gesture are the same as the missing X: the red box
-      // only leaves by one of its buttons, the amber one by "Not now".
       canPop: false,
       child: WarmDialog(
         title: _title,
@@ -127,10 +109,7 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
         destructive: _tooOld,
         accent: _tooOld ? null : AppColors.porchAmberOf(context),
         width: 460,
-        content: ListenableBuilder(
-          listenable: _manager,
-          builder: (context, _) => _body(context),
-        ),
+        content: ListenableBuilder(listenable: _manager, builder: (context, _) => _body(context)),
         actions: busy ? null : _actions(context),
       ),
     );
@@ -161,11 +140,7 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
         );
       case _Phase.done:
         final v = _manager.localVersion;
-        return WarmDialogText(
-          v == null
-              ? 'The new KoboldCpp is installed and ready.'
-              : 'KoboldCpp $v is installed and ready.',
-        );
+        return WarmDialogText(v == null ? 'The new KoboldCpp is installed and ready.' : 'KoboldCpp $v is installed and ready.');
       case _Phase.failed:
         return WarmDialogText(
           'The download did not finish: $_problem\n\n'
@@ -178,8 +153,6 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
     }
   }
 
-  /// Windows keeps a running program's file locked, so an engine left
-  /// running by an earlier session blocks both the update and the removal.
   String get _lockHint => Platform.isWindows
       ? ' If KoboldCpp is still running from an earlier session, close it '
             'first.'
@@ -203,13 +176,7 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
   List<Widget> _actions(BuildContext context) {
     switch (_phase) {
       case _Phase.done:
-        return [
-          warmDialogConfirm(
-            context,
-            label: 'Done',
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ];
+        return [warmDialogConfirm(context, label: 'Done', onPressed: () => Navigator.of(context).pop())];
       case _Phase.downloading:
         return const [];
       case _Phase.asking:
@@ -217,28 +184,14 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
       case _Phase.removeFailed:
         final retry = _phase != _Phase.asking;
         return [
-          _secondary(
-            context,
-            _tooOld ? 'Remove it, I use something else' : 'Not now',
-            _tooOld ? _remove : _notNow,
-          ),
-          warmDialogConfirm(
-            context,
-            label: retry ? 'Try again' : 'Update now',
-            onPressed: _update,
-          ),
+          _secondary(context, _tooOld ? 'Remove it, I use something else' : 'Not now', _tooOld ? _remove : _notNow),
+          warmDialogConfirm(context, label: retry ? 'Try again' : 'Update now', onPressed: _update),
         ];
     }
   }
 
-  /// The quiet second choice, in the cancel button's colour; it does more
-  /// than pop, which is why it is not [warmDialogCancel].
-  Widget _secondary(BuildContext context, String label, VoidCallback onTap) =>
-      TextButton(
-        onPressed: onTap,
-        child: Text(
-          label,
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
-      );
+  Widget _secondary(BuildContext context, String label, VoidCallback onTap) => TextButton(
+    onPressed: onTap,
+    child: Text(label, style: TextStyle(color: AppColors.textSecondary(context))),
+  );
 }

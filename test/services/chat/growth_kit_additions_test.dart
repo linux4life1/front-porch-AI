@@ -32,6 +32,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../integration_test/support/fake_backend.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_storage.dart';
+import '../../helpers/chat_service_harness.dart';
 
 class _RepoWithCover extends FakeCharacterRepository {
   @override
@@ -60,19 +61,10 @@ void main() {
     storage = StorageService();
     await storage.initialized;
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = OpenRouterService(
+    chat = buildTestChatService(db, storage, repository: repo, llm: OpenRouterService(
             apiUrl: '${backend.baseUrl}/v1',
             modelName: 'smoke-model',
-          );
+          ));
     await storage.memorySettings.setCharacterEvolutionEnabled(true);
     await storage.memorySettings.setBoonsBogiesEnabled(true);
   });

@@ -22,16 +22,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
-/// Single multiplexed WebSocket fan-out for the web server.
-///
-/// One authenticated socket with a typed event envelope carries everything the
-/// old per-feature SSE channels used to (chat tokens, chargen progress,
-/// story-pipeline progress). The browser sends the HttpOnly session cookie on
-/// the upgrade, so there is no `?token=` in the URL.
-///
-/// Depends only on a token [Stream] + an `isGenerating` probe (not the whole
-/// ChatService) so it stays unit-testable. Chargen/story progress are pushed
-/// via [broadcast] from their facades.
 class StreamHub {
   StreamHub(Stream<String> tokenStream, this._isGenerating) {
     _tokenSub = tokenStream.listen(_onToken);
@@ -40,36 +30,17 @@ class StreamHub {
   final bool Function() _isGenerating;
   final Set<WebSocketChannel> _clients = {};
 
-  /// Whether any web client is connected (someone may be there to answer
-  /// a question the chat asks).
   bool get hasClients => _clients.isNotEmpty;
   StreamSubscription<String>? _tokenSub;
 
-  // Token coalescing: the generation loop pushes one event PER TOKEN, and
-  // relaying each as its own WS frame melted iPad Safari during fast local
-  // generation (a full client re-render per frame — the same failure the
-  // desktop's _notifyStreamListeners coalescer fixed). Buffer and flush at
-  // the SAME ~33ms cadence the desktop paints at (parity — web streaming
-  // must look identical), with a synchronous flush before done/error so no
-  // tail is lost and ordering is preserved. Clients already concatenate
-  // token frames, so batching is transparent to them.
   final StringBuffer _pendingTokens = StringBuffer();
   Timer? _tokenFlushTimer;
 
-  // Impersonate sends the FULL accumulated composer text each tick (not a
-  // delta). Keep the latest snapshot and flush on the same 33ms cadence so
-  // a fast local model does not melt the composer the way per-token
-  // `token` frames melted iPad Safari.
   String? _pendingImpersonate;
   Timer? _impersonateFlush;
 
-  // `processing` is edge-triggered, so a socket that opens mid-eval (a page
-  // reload, a phone waking) would never see the overlay. Keep the latest
-  // active frame and replay it on register.
   Map<String, dynamic>? _activeProcessing;
 
-  /// Register a freshly-upgraded socket. The auth middleware has already
-  /// validated the session cookie before the upgrade reaches here.
   void register(WebSocketChannel channel) {
     _clients.add(channel);
     _send(channel, {'event': 'connected'});
@@ -85,20 +56,13 @@ class StreamHub {
     debugPrint('[StreamHub] client connected (${_clients.length} total)');
   }
 
-  /// Broadcast a chat-state-changed signal (after send/stop/select/etc.).
   void broadcastChatUpdate() => broadcast({'event': 'chat_updated'});
 
-  /// Live composer fill for Impersonate. [accumulated] is the whole draft
-  /// so far — clients REPLACE, they do not append.
   void broadcastImpersonate(String accumulated) {
     _pendingImpersonate = accumulated;
-    _impersonateFlush ??= Timer(
-      const Duration(milliseconds: 33),
-      _flushImpersonate,
-    );
+    _impersonateFlush ??= Timer(const Duration(milliseconds: 33), _flushImpersonate);
   }
 
-  /// Flush any parked snapshot, then tell clients the wand is done.
   void broadcastImpersonateDone() {
     _flushImpersonate();
     broadcast({'event': 'impersonate_done'});
@@ -113,14 +77,11 @@ class StreamHub {
     broadcast({'event': 'impersonate', 'data': data});
   }
 
-  /// Broadcast a Realism / Objective `processing` frame and remember it for
-  /// clients that connect while the engines are still busy.
   void broadcastProcessing(Map<String, dynamic> event) {
     _activeProcessing = event['active'] == true ? Map.of(event) : null;
     broadcast(event);
   }
 
-  /// Broadcast an arbitrary typed event to every connected client.
   void broadcast(Map<String, dynamic> event) {
     if (_clients.isEmpty) return;
     final encoded = jsonEncode(event);
@@ -146,10 +107,7 @@ class StreamHub {
       broadcast({'event': 'error'});
     } else {
       _pendingTokens.write(token);
-      _tokenFlushTimer ??= Timer(
-        const Duration(milliseconds: 33),
-        _flushPendingTokens,
-      );
+      _tokenFlushTimer ??= Timer(const Duration(milliseconds: 33), _flushPendingTokens);
     }
   }
 
@@ -169,31 +127,30 @@ class StreamHub {
       if (data is Map && data['type'] == 'ping') {
         _send(channel, {'event': 'pong'});
       }
-      // Other inbound control messages (subscribe/stop) are added in Phase 3
-      // alongside the chat facade.
     } catch (_) {
-      // Ignore malformed client frames.
+      /* no-op */
     }
   }
 
   void _send(WebSocketChannel channel, Map<String, dynamic> event) {
     try {
       channel.sink.add(jsonEncode(event));
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> dispose() async {
     await _tokenSub?.cancel();
     _tokenSub = null;
-    // Flush (not drop) any buffered tail so a server stop mid-generation
-    // still delivers everything the clients were owed (Grok review finding).
     _flushPendingTokens();
     _flushImpersonate();
-    // Copy first: closing a sink fires its onDone, which mutates _clients.
     for (final c in _clients.toList()) {
       try {
         await c.sink.close();
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     }
     _clients.clear();
   }

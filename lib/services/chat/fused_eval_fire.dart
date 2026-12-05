@@ -20,12 +20,8 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/eval_stream_guards.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/tool_eval_spec.dart';
-import 'package:front_porch_ai/services/services.dart'
-    show LlmToolResponse, isToolTransportFailure;
+import 'package:front_porch_ai/services/services.dart' show LlmToolResponse, isToolTransportFailure;
 
-/// Result of one tight text stream. [aborted] is think-dump / wall-clock
-/// (recovery-text may still run). Honest empty / backend-down is not
-/// aborted — do not fire a second LLM text call.
 class FusedTextAttempt {
   const FusedTextAttempt._(this.text, this.aborted);
   const FusedTextAttempt.ok(String text) : this._(text, false);
@@ -44,14 +40,7 @@ FusedTextAttempt fusedTextFromRaw(String? raw, {bool aborted = false}) {
   return FusedTextAttempt.ok(raw);
 }
 
-/// Tight text attempt used by [fireFusedRealismEval]. [wallClockTimeout]
-/// is the remaining fused budget — not a second 20k think hose.
-typedef FusedTightTextEval =
-    Future<FusedTextAttempt> Function(
-      String prompt, {
-      void Function(String)? onChunk,
-      Duration? wallClockTimeout,
-    });
+typedef FusedTightTextEval = Future<FusedTextAttempt> Function(String prompt, {void Function(String)? onChunk, Duration? wallClockTimeout});
 
 Future<String?> fireFusedRealismEval({
   required ToolTransportProbe probe,
@@ -76,26 +65,14 @@ Future<String?> fireFusedRealismEval({
   String? salvage(LlmToolResponse resp) {
     final text = callToText(resp);
     if (text != null) return text;
-    return usableEvalJsonText(
-          resp.text,
-          tools: tools,
-          toolChoice: toolChoice,
-          callToText: callToText,
-        ) ??
-        usableEvalJsonText(
-          resp.reasoning,
-          tools: tools,
-          toolChoice: toolChoice,
-          callToText: callToText,
-        );
+    return usableEvalJsonText(resp.text, tools: tools, toolChoice: toolChoice, callToText: callToText) ??
+        usableEvalJsonText(resp.reasoning, tools: tools, toolChoice: toolChoice, callToText: callToText);
   }
 
   Future<LlmToolResponse?> toolsOnce(String why) async {
     final wait = remainingBudget(sw, budget);
     if (wait == Duration.zero) {
-      debugPrint(
-        '[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)',
-      );
+      debugPrint('[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)');
       return null;
     }
     debugPrint('[Eval:Tools] $debugLabel $why');
@@ -113,9 +90,7 @@ Future<String?> fireFusedRealismEval({
         ),
       ).timeout(wait);
     } on TimeoutException {
-      debugPrint(
-        '[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)',
-      );
+      debugPrint('[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)');
       return null;
     } catch (e) {
       debugPrint('[Eval:Tools] $debugLabel $why failed: $e');
@@ -139,9 +114,7 @@ Future<String?> fireFusedRealismEval({
       return got;
     }
     if (resp.isUnusableNativeToolCall) {
-      debugPrint(
-        '[Eval:Tools] $debugLabel empty tool_calls — unusable, retry tools',
-      );
+      debugPrint('[Eval:Tools] $debugLabel empty tool_calls — unusable, retry tools');
       probe.noteInconclusive(backendIdentity);
       return null;
     }
@@ -158,21 +131,17 @@ Future<String?> fireFusedRealismEval({
   Future<FusedTextAttempt> tightText(String prompt, String why) async {
     final wait = remainingBudget(sw, budget);
     if (wait == Duration.zero) {
-      debugPrint(
-        '[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)',
-      );
+      debugPrint('[Realism] wall-clock abort ${sw.elapsedMilliseconds} ms ($why)');
       return const FusedTextAttempt.aborted();
     }
     debugPrint('[Eval:Tools] $debugLabel tight text ($why)');
     return fireTightText(prompt, onChunk: onChunk, wallClockTimeout: wait);
   }
 
-  if (!preferText &&
-      probe.shouldFireTools(backendIdentity, preferTextEvals: preferText)) {
+  if (!preferText && probe.shouldFireTools(backendIdentity, preferTextEvals: preferText)) {
     final first = take(await toolsOnce('tools'));
     if (first != null) return first;
     if (isCancelled?.call() ?? false) return null;
-    // Harder tools: one forced retry before any text stream.
     final retry = take(await toolsOnce('tools-retry'));
     if (retry != null) return retry;
     if (isCancelled?.call() ?? false) return null;
@@ -193,15 +162,9 @@ Future<String?> fireFusedRealismEval({
   if (recovered != null) return recovered;
   if (isCancelled?.call() ?? false) return null;
 
-  // Honest completed-null (backend down / empty reply): the first text
-  // call already finished. A second fireLLMEval would invent a second
-  // fused evaluation (one_shot_parity pins length == 1). Think-dump /
-  // wall-clock abort still gets a JSON-only follow-up so the turn is
-  // not left without deltas.
   if (!streamed.aborted) return null;
 
-  final jsonOnly =
-      '$textPrompt\n\nReply with ONLY the JSON object. No analysis.';
+  final jsonOnly = '$textPrompt\n\nReply with ONLY the JSON object. No analysis.';
   final last = await tightText(jsonOnly, 'recovery-text');
   return last.hasJson ? last.text : null;
 }

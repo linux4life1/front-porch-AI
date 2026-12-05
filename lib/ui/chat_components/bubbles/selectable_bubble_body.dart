@@ -18,7 +18,6 @@
 
 import 'package:flutter/material.dart';
 
-/// In-scope bubble body (speech + visible thought/raw). One area per bubble.
 class SelectableBubbleBody extends StatelessWidget {
   const SelectableBubbleBody({super.key, required this.child});
 
@@ -28,7 +27,6 @@ class SelectableBubbleBody extends StatelessWidget {
   Widget build(BuildContext context) => SelectionArea(child: child);
 }
 
-/// Header, thought chip, swipe/action rows, chips — not bubble content.
 class Unselectable extends StatelessWidget {
   const Unselectable({super.key, required this.child});
 

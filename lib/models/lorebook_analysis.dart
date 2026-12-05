@@ -19,9 +19,6 @@
 import 'package:front_porch_ai/models/lorebook.dart';
 import 'package:front_porch_ai/models/lorebook_codec.dart';
 
-/// Pure analysis of a decoded lorebook for the import wizard's review step:
-/// what format it is, what features it uses, roughly how big it is, and
-/// anything worth warning about. No widgets, fully unit-testable.
 class LorebookImportSummary {
   final LorebookFormat format;
   final String suggestedName;
@@ -30,7 +27,6 @@ class LorebookImportSummary {
   final int enabledCount;
   final int approxTokens;
 
-  /// Feature label → count of entries using it. Only non-zero features.
   final Map<String, int> features;
 
   final List<String> warnings;
@@ -46,19 +42,15 @@ class LorebookImportSummary {
     required this.warnings,
   });
 
-  /// Friendly format label for the review banner.
   String get formatLabel => switch (format) {
-        LorebookFormat.novelAi => 'NovelAI lorebook',
-        LorebookFormat.agnai => 'AgnAI memory book',
-        LorebookFormat.risu => 'RisuAI lorebook',
-        LorebookFormat.v3Lorebook => 'Character Card V3 lorebook',
-        LorebookFormat.fpaiOrSt => 'SillyTavern / Chub / Front Porch',
-      };
+    LorebookFormat.novelAi => 'NovelAI lorebook',
+    LorebookFormat.agnai => 'AgnAI memory book',
+    LorebookFormat.risu => 'RisuAI lorebook',
+    LorebookFormat.v3Lorebook => 'Character Card V3 lorebook',
+    LorebookFormat.fpaiOrSt => 'SillyTavern / Chub / Front Porch',
+  };
 
-  static LorebookImportSummary analyze(
-    Map<String, dynamic> rawJson,
-    Lorebook book,
-  ) {
+  static LorebookImportSummary analyze(Map<String, dynamic> rawJson, Lorebook book) {
     var chars = 0;
     var secondary = 0;
     var chance = 0;
@@ -114,9 +106,7 @@ class LorebookImportSummary {
         'active yet — they import intact and behave as keyword entries.',
       );
     }
-    if (book.scanDepth != null ||
-        book.tokenBudget != null ||
-        book.recursiveScanning != null) {
+    if (book.scanDepth != null || book.tokenBudget != null || book.recursiveScanning != null) {
       warnings.add(
         'This book carries its own scan/budget settings — they override the '
         'global defaults for its entries.',
@@ -125,9 +115,7 @@ class LorebookImportSummary {
 
     return LorebookImportSummary(
       format: detectLorebookFormat(rawJson),
-      suggestedName: rawJson['name']?.toString().trim().isNotEmpty == true
-          ? rawJson['name'].toString().trim()
-          : 'Imported Lorebook',
+      suggestedName: rawJson['name']?.toString().trim().isNotEmpty == true ? rawJson['name'].toString().trim() : 'Imported Lorebook',
       suggestedDescription: rawJson['description']?.toString() ?? '',
       entryCount: book.entries.length,
       enabledCount: enabled,

@@ -18,13 +18,9 @@
 
 import 'package:flutter/foundation.dart';
 
-/// A scene action on the board, addressed by act and scene index.
 typedef StructureSceneAction = void Function(int act, int scene);
 
-/// What the Structure board asks its page to do. The page runs the
-/// pipeline, the dialogs and the saves; the board only draws and taps.
 class StructureBoardActions {
-  /// Opens or closes an act; [open] is whether it was open when drawn.
   final void Function(int act, bool open) onToggleAct;
   final ValueChanged<int> onEditAct;
   final ValueChanged<int> onGenerateAct;

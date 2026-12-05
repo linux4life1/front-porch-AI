@@ -20,12 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// How a [GroupChoiceTile] marks itself: one of a set, or one of many.
 enum GroupChoiceKind { radio, checkbox }
 
-/// A selectable row of the group Setting picker: a world, a place or a
-/// lore-only world. Painted from the theme palette only, so it follows the
-/// app theme in light and dark.
 class GroupChoiceTile extends StatelessWidget {
   const GroupChoiceTile({
     super.key,
@@ -46,16 +42,12 @@ class GroupChoiceTile extends StatelessWidget {
   final VoidCallback onTap;
   final GroupChoiceKind kind;
 
-  /// Short labels after the title, e.g. "Default" or "Linked by Juniper".
   final List<String> chips;
 
-  /// Drawn before the title, after the selection mark (a place's star).
   final Widget? leading;
 
-  /// Nesting depth of a place inside its world.
   final int indent;
 
-  /// A card with its own border (worlds) or a flat row (places in a panel).
   final bool framed;
 
   @override
@@ -63,17 +55,12 @@ class GroupChoiceTile extends StatelessWidget {
     final accent = AppColors.formAccentOf(context);
     final border = selected ? accent : AppColors.borderOf(context);
     final mark = switch (kind) {
-      GroupChoiceKind.radio =>
-        selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-      GroupChoiceKind.checkbox =>
-        selected ? Icons.check_box : Icons.check_box_outline_blank,
+      GroupChoiceKind.radio => selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+      GroupChoiceKind.checkbox => selected ? Icons.check_box : Icons.check_box_outline_blank,
     };
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(framed ? 10 : 8),
-      side: BorderSide(
-        color: framed || selected ? border : Colors.transparent,
-        width: 1.5,
-      ),
+      side: BorderSide(color: framed || selected ? border : Colors.transparent, width: 1.5),
     );
     return Semantics(
       button: true,
@@ -83,40 +70,21 @@ class GroupChoiceTile extends StatelessWidget {
       label: subtitle == null ? title : '$title, $subtitle',
       excludeSemantics: true,
       child: Material(
-        color: framed
-            ? AppColors.cardOf(context)
-            : (selected
-                  ? AppColors.surfaceContainerOf(context)
-                  : Colors.transparent),
+        color: framed ? AppColors.cardOf(context) : (selected ? AppColors.surfaceContainerOf(context) : Colors.transparent),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              12 + 20.0 * indent,
-              framed ? 11 : 8,
-              12,
-              framed ? 11 : 8,
-            ),
+            padding: EdgeInsets.fromLTRB(12 + 20.0 * indent, framed ? 11 : 8, 12, framed ? 11 : 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Icon(
-                    mark,
-                    size: 18,
-                    color: selected ? accent : AppColors.textTertiary(context),
-                  ),
+                  child: Icon(mark, size: 18, color: selected ? accent : AppColors.textTertiary(context)),
                 ),
-                if (leading != null) ...[
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: leading!,
-                  ),
-                ],
+                if (leading != null) ...[const SizedBox(width: 8), Padding(padding: const EdgeInsets.only(top: 1), child: leading!)],
                 const SizedBox(width: 10),
                 Expanded(child: _texts(context)),
               ],
@@ -138,10 +106,7 @@ class GroupChoiceTile extends StatelessWidget {
           children: [
             Text(
               title,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
             ),
             for (final c in chips) GroupChoiceChip(label: c),
           ],
@@ -149,20 +114,13 @@ class GroupChoiceTile extends StatelessWidget {
         if (subtitle != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              subtitle!,
-              style: TextStyle(
-                fontSize: 12.5,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            child: Text(subtitle!, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context))),
           ),
       ],
     );
   }
 }
 
-/// A small accent-outlined label inside a picker row.
 class GroupChoiceChip extends StatelessWidget {
   const GroupChoiceChip({super.key, required this.label});
 
@@ -182,7 +140,6 @@ class GroupChoiceChip extends StatelessWidget {
   }
 }
 
-/// The small upper-case heading over a picker column.
 class GroupPickerHeading extends StatelessWidget {
   const GroupPickerHeading(this.text, {super.key});
 
@@ -194,12 +151,7 @@ class GroupPickerHeading extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11,
-          letterSpacing: 0.8,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textTertiary(context),
-        ),
+        style: TextStyle(fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context)),
       ),
     );
   }

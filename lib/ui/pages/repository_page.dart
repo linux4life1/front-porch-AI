@@ -15,24 +15,14 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/repository.dart';
 
-/// The Front Porch repository — a full page (opened from the sidebar, like the
-/// AI Character Creator). An account is required only here; the rest of the app
-/// stays local/offline. Logged out → login/signup; signed in but hasn't agreed
-/// to the live AUP → policy gate; fully in → the repository (currently a "signed
-/// in" placeholder until the browse UI lands).
 class RepositoryPage extends StatelessWidget {
   const RepositoryPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Bring the (lazy) analytics listener to life now that the hub is open. It
-    // self-gates on sign-in + the opt-out flag, so this is a no-op for signed-out
-    // or opted-out users; constructing it here keeps non-hub launches network-free.
     context.read<StoopAnalytics>();
     return Consumer<AuthState>(
       builder: (context, auth, _) {
-        // The account menu is offered only once the user is fully in (past the
-        // gate); the gate carries its own decline/sign-out action.
         final showAccount = auth.isLoggedIn && !auth.needsPolicyAcceptance;
         return Scaffold(
           backgroundColor: stoopBg0(context),
@@ -41,7 +31,6 @@ class RepositoryPage extends StatelessWidget {
             titleSpacing: 4,
             elevation: 0,
             shape: Border(bottom: BorderSide(color: stoopBorder(context))),
-            // Hub nav: lantern glyph + serif wordmark in cream, amber accent.
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -54,12 +43,7 @@ class RepositoryPage extends StatelessWidget {
             foregroundColor: stoopCream(context),
             actions: [
               if (showAccount) const StoopInboxBell(),
-              if (showAccount)
-                IconButton(
-                  tooltip: 'Account',
-                  icon: const Icon(Icons.account_circle_outlined),
-                  onPressed: () => showStoopAccountSheet(context),
-                ),
+              if (showAccount) IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined), onPressed: () => showStoopAccountSheet(context)),
             ],
           ),
           body: _body(auth),

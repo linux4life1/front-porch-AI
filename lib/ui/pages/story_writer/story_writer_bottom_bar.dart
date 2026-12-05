@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Write bottom bar: rewrite the last written beat with a note, change
-/// lens, and write the next beat.
 class StoryWriterBottomBar extends StatelessWidget {
   final StoryProject project;
   final List<StoryBeat> beats;
@@ -64,17 +62,10 @@ class StoryWriterBottomBar extends StatelessWidget {
           StoryButton(
             'Rewrite beat ${written.clamp(1, beats.isEmpty ? 1 : beats.length)} with a note…',
             key: const ValueKey('story-rewrite-beat'),
-            onPressed: busy || written == 0
-                ? null
-                : () => onRewriteWithNote(written - 1),
+            onPressed: busy || written == 0 ? null : () => onRewriteWithNote(written - 1),
           ),
           const SizedBox(width: 10),
-          if (studio && project.lensesEnabled)
-            StoryButton(
-              'Change lens',
-              key: const ValueKey('story-change-lens'),
-              onPressed: onChangeLens,
-            ),
+          if (studio && project.lensesEnabled) StoryButton('Change lens', key: const ValueKey('story-change-lens'), onPressed: onChangeLens),
           const Spacer(),
           StoryButton.primary(
             done ? 'Scene written' : 'Write next beat',

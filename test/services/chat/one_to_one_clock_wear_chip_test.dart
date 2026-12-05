@@ -22,6 +22,7 @@ import 'package:front_porch_ai/services/chat/chat.dart'
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 import '../../helpers/skip_reader_answers.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -200,16 +201,7 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm ?? _ScriptedLlm();
+    chat = buildTestChatService(db!, storage!, repository: repo!, llm: llm ?? _ScriptedLlm());
     await storage!.initialized;
 
     final carmen = CharacterCard(

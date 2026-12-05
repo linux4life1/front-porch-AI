@@ -21,14 +21,8 @@ import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-// The desktop's side of the template form (docs/design/creator-templates.md,
-// "What a template holds"): which `CreatorState` field each canonical key
-// is. Read and write share these tables, so a key cannot be saved and
-// never loaded.
-
 typedef _Field<T> = (String key, T Function() read, void Function(T) write);
 
-/// The text boxes, by key.
 Map<String, TextEditingController> _boxes(CreatorState s) => {
   'age': s.ageController,
   'sex': s.sexController,
@@ -56,20 +50,13 @@ Map<String, TextEditingController> _boxes(CreatorState s) => {
   'customRace': s.customRaceController,
   'customKinks': s.customKinksController,
   'backstoryNotes': s.backstoryNotesController,
-  // The desktop's custom relationship box. `CreatorState.customRelationship`
-  // is a field nothing shows.
   'customRelationship': s.relationshipController,
 };
 
-/// The single-choice pickers and settings held as text.
 List<_Field<String>> _choices(CreatorState s) => [
   ('greetingLength', () => s.greetingLength, (v) => s.greetingLength = v),
   ('generationDetail', () => s.generationDetail, (v) => s.generationDetail = v),
-  (
-    'narrativePerspective',
-    () => s.narrativePerspective,
-    (v) => s.narrativePerspective = v,
-  ),
+  ('narrativePerspective', () => s.narrativePerspective, (v) => s.narrativePerspective = v),
   ('narrativeTense', () => s.narrativeTense, (v) => s.narrativeTense = v),
   ('loreDepth', () => s.loreDepth, (v) => s.loreDepth = v),
   ('race', () => s.race, (v) => s.race = v),
@@ -96,57 +83,33 @@ List<_Field<String>> _choices(CreatorState s) => [
 ];
 
 List<_Field<bool>> _flags(CreatorState s) => [
-  (
-    'includeDynamicMacros',
-    () => s.includeDynamicMacros,
-    (v) => s.includeDynamicMacros = v,
-  ),
+  ('includeDynamicMacros', () => s.includeDynamicMacros, (v) => s.includeDynamicMacros = v),
   ('generateLorebook', () => s.generateLorebook, (v) => s.generateLorebook = v),
   ('reasoningEnabled', () => s.reasoningEnabled, (v) => s.reasoningEnabled = v),
   ('conceptWritten', () => s.conceptGenerated, (v) => s.conceptGenerated = v),
 ];
 
-/// The multi-choice chip rows, in the order they were picked.
 List<_Field<Set<String>>> _sets(CreatorState s) => [
-  (
-    'loreCategories',
-    () => s.selectedLoreCategories,
-    (v) => s.selectedLoreCategories = v,
-  ),
+  ('loreCategories', () => s.selectedLoreCategories, (v) => s.selectedLoreCategories = v),
   ('notableFeatures', () => s.notableFeatures, (v) => s.notableFeatures = v),
   ('kinks', () => s.selectedKinks, (v) => s.selectedKinks = v),
-  (
-    'relationships',
-    () => s.selectedRelationships,
-    (v) => s.selectedRelationships = v,
-  ),
+  ('relationships', () => s.selectedRelationships, (v) => s.selectedRelationships = v),
 ];
 
-/// The lore URL box as the engine reads it: comma-separated.
 List<String> _urls(String text) => [
   for (final u in text.split(','))
     if (u.trim().isNotEmpty) u.trim(),
 ];
 
-/// The form [s] holds as a template, every key the desktop shows. The one
-/// concept box is both Quick's and Automated's; Quick's own tones, count
-/// and 18+ stand in for the shared ones while Quick is the mode. The name,
-/// the Setup step, lore files and the Realism step on are not in it.
 Map<String, Object?> creatorTemplateForm(CreatorState s) {
   final quick = s.creatorMode == CreatorMode.quick;
-  // The rows as the card holds them, not as the run takes them: a skipped
-  // card saves its rows beside the switch, not an empty list.
   final questions = s.interview.forTemplate;
   return {
     'mode': s.creatorMode.name,
     'nsfw': quick ? s.quickNsfwEnabled : s.nsfwEnabled,
     'altGreetingCount': quick ? s.quickGreetingCount : s.altGreetingCount,
-    'greetingTones': quick
-        ? List<String>.of(s.quickSelectedTones)
-        : s.selectedTones.toList(),
-    'interviewQuestions': questions == null
-        ? null
-        : InterviewQuestion.listToJson(questions),
+    'greetingTones': quick ? List<String>.of(s.quickSelectedTones) : s.selectedTones.toList(),
+    'interviewQuestions': questions == null ? null : InterviewQuestion.listToJson(questions),
     'skipInterview': s.interview.skipped,
     'quickConcept': s.conceptController.text,
     'automatedConcept': s.conceptController.text,
@@ -158,27 +121,15 @@ Map<String, Object?> creatorTemplateForm(CreatorState s) {
   };
 }
 
-/// Fills every desktop field of [s] from [form]; a key it lacks gets its
-/// default. Returns the form's mode for the caller to set: the state owns
-/// that field, and its setter notifies. The concept box takes the mode's
-/// own concept; both sets of tones, count and 18+ are filled. Leaves the
-/// name and the Setup step alone, clears the lore files (they belong to one
-/// machine) and does not notify.
-CreatorMode applyCreatorTemplateForm(
-  CreatorState s,
-  Map<String, Object?> form,
-) {
+CreatorMode applyCreatorTemplateForm(CreatorState s, Map<String, Object?> form) {
   final mode = CreatorMode.values.byName(form.text('mode'));
-  s.conceptController.text = form.text(
-    mode == CreatorMode.quick ? 'quickConcept' : 'automatedConcept',
-  );
+  s.conceptController.text = form.text(mode == CreatorMode.quick ? 'quickConcept' : 'automatedConcept');
   final nsfw = form.flag('nsfw');
   s.nsfwEnabled = nsfw;
   s.quickNsfwEnabled = nsfw;
   final count = form.count('altGreetingCount');
   s.altGreetingCount = count;
   s.quickGreetingCount = count;
-  // One tone per greeting at most, as the tone picker keeps it.
   var tones = form.words('greetingTones').take(count + 1).toList();
   if (tones.isEmpty) tones = ['Neutral'];
   s.selectedTones = tones.toSet();

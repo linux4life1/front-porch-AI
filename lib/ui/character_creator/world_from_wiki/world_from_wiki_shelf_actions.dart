@@ -11,7 +11,6 @@
 import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 
-/// The filter chips in order: label, and the kinds each gathers.
 const List<({String label, List<String> kinds})> kWorldShelfFilters = [
   (label: 'Places', kinds: ['place']),
   (label: 'Factions', kinds: ['faction']),
@@ -20,13 +19,9 @@ const List<({String label, List<String> kinds})> kWorldShelfFilters = [
   (label: 'People', kinds: ['person']),
 ];
 
-/// The kinds that make a world's backbone: what "Only the backbone" keeps.
 const Set<String> kWorldBackboneKinds = {'place', 'faction', 'event'};
 
 extension WorldFromWikiShelfActions on WorldFromWikiState {
-  /// Takes the scout's [result] as the shelf: the catalog counts, the
-  /// cards, the places, the reviewer's word, every card signed, and the
-  /// places with a weather hint on their own sky.
   void takeShelf(WorldScoutResult result) {
     catalogTitleCount = result.catalog.titles.length;
     catalogArticleCount = result.catalog.articleCount;
@@ -47,15 +42,10 @@ extension WorldFromWikiShelfActions on WorldFromWikiState {
       ]);
   }
 
-  /// A card's kind, with the role standing in when the scout gave none.
-  String kindOf(WorldProposedCard c) =>
-      c.kind.isNotEmpty ? c.kind : c.role.name;
+  String kindOf(WorldProposedCard c) => c.kind.isNotEmpty ? c.kind : c.role.name;
 
-  /// How many cards each filter chip gathers.
-  int countFor(List<String> kinds) =>
-      proposed.where((c) => kinds.contains(kindOf(c))).length;
+  int countFor(List<String> kinds) => proposed.where((c) => kinds.contains(kindOf(c))).length;
 
-  /// Whether [i] shows under the current filter.
   bool passesFilter(int i) {
     if (shelfFilter.isEmpty) return true;
     final f = kWorldShelfFilters.where((x) => x.label == shelfFilter);
@@ -68,21 +58,17 @@ extension WorldFromWikiShelfActions on WorldFromWikiState {
     notify();
   }
 
-  /// Leaves exactly the era card and every place, faction and event card
-  /// signed: the short write.
   void keepBackbone() {
     signed.clear();
     for (var i = 0; i < proposed.length; i++) {
       final c = proposed[i];
-      if (c.role == WorldCraftRole.era ||
-          kWorldBackboneKinds.contains(kindOf(c))) {
+      if (c.role == WorldCraftRole.era || kWorldBackboneKinds.contains(kindOf(c))) {
         signed.add(i);
       }
     }
     notify();
   }
 
-  /// Signs, or unsigns, every card that lives in [placeKey] ('' = root).
   void signAllIn(String placeKey, {required bool on}) {
     final indices = indicesByPlace[placeKey] ?? const <int>[];
     for (final i in indices) {
@@ -95,21 +81,14 @@ extension WorldFromWikiShelfActions on WorldFromWikiState {
     notify();
   }
 
-  /// How many of a place's cards are signed.
-  int signedIn(String placeKey) =>
-      (indicesByPlace[placeKey] ?? const <int>[]).where(signed.contains).length;
+  int signedIn(String placeKey) => (indicesByPlace[placeKey] ?? const <int>[]).where(signed.contains).length;
 
-  /// The one-line word on the shelf review for the banner.
   String get shelfReviewLine {
     final parts = <String>[];
     if (shelfNotes.isNotEmpty) {
       final first = shelfNotes.first;
       final short = first.contains(';') ? first.split(';').first : first;
-      parts.add(
-        shelfRevised
-            ? 'The reviewer sent this shelf back once and passed the revise: $short.'
-            : 'The reviewer noted: $short.',
-      );
+      parts.add(shelfRevised ? 'The reviewer sent this shelf back once and passed the revise: $short.' : 'The reviewer noted: $short.');
     } else if (proposed.isNotEmpty) {
       parts.add('The reviewer passed this shelf first time.');
     }

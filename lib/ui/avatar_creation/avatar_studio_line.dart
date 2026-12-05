@@ -10,7 +10,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// The Comfy file the desk will actually run. Not a leftover checkpoint name.
 class AvatarStudioLine extends StatelessWidget {
   const AvatarStudioLine({super.key, this.edit = false});
 
@@ -23,32 +22,21 @@ class AvatarStudioLine extends StatelessWidget {
     final legacy = settings.imageGenBackend == 'remote'
         ? (pickRemoteImageModelId(
                 slotModel: slot,
-                hostModel: settings.remoteImageModelFor(
-                  settings.imageRemoteApiUrl,
-                  edit: edit,
-                ),
+                hostModel: settings.remoteImageModelFor(settings.imageRemoteApiUrl, edit: edit),
               ) ??
               '')
         : slot;
     final file = deskPrimaryFile(
       backend: settings.imageGenBackend,
       edit: edit,
-      workflowId: edit
-          ? settings.comfyEditWorkflowId
-          : settings.comfyCreateWorkflowId,
-      choices: edit
-          ? settings.comfyEditModelChoices
-          : settings.comfyCreateModelChoices,
+      workflowId: edit ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId,
+      choices: edit ? settings.comfyEditModelChoices : settings.comfyCreateModelChoices,
       legacyModel: legacy,
     );
     final shown = file.isEmpty ? 'Choose a model on the desk' : file;
     return Text(
       edit ? 'Edit model: $shown' : 'Create model: $shown',
-      style: TextStyle(
-        color:
-            context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-        fontSize: 12,
-      ),
+      style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 12),
     );
   }
 }

@@ -21,9 +21,6 @@ import 'dart:async';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 
-/// The relationship service's wiring: bond, trust, fixation, stance and the
-/// cast's feelings for each other, each read from the loaded speaker's group
-/// slot in a group, plus the "Our Story" card a tier crossing plants.
 extension RealismRelationshipWiring on RealismGraph {
   RelationshipService buildRelationship() {
     final entry = deps.doors.entry;
@@ -33,17 +30,11 @@ extension RealismRelationshipWiring on RealismGraph {
       onSaveChat: () => deps.doors.sessions().save(),
       getIsGroupActive: () => session.activeGroup != null,
       getObserverMode: () => entry().director.observerMode,
-      getGroupCharacterCount: () =>
-          fullGroupCharacters(session.groupCharacters).length,
-      getShouldTrackInterCharacterRelationships: () =>
-          entry().reads.shouldTrackInterCharacterRelationships,
+      getGroupCharacterCount: () => fullGroupCharacters(session.groupCharacters).length,
+      getShouldTrackInterCharacterRelationships: () => entry().reads.shouldTrackInterCharacterRelationships,
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
-      getCurrentGroupMemberIds: () => fullGroupCharacters(
-        session.groupCharacters,
-      ).map(session.characterIdFor).toSet(),
-      getOtherGroupMemberIds: (selfId) => fullGroupCharacters(
-        session.groupCharacters,
-      ).map(session.characterIdFor).where((id) => id != selfId).toList(),
+      getCurrentGroupMemberIds: () => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).toSet(),
+      getOtherGroupMemberIds: (selfId) => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).where((id) => id != selfId).toList(),
       getOtherGroupMemberIdToLowerName: (selfId) {
         final m = <String, String>{};
         for (final other in fullGroupCharacters(session.groupCharacters)) {
@@ -55,60 +46,33 @@ extension RealismRelationshipWiring on RealismGraph {
       },
       getRecentExchangeLowerText: () {
         if (session.messages.length < 2) return '';
-        return session.messages.reversed
-            .take(2)
-            .map((m) => m.displayText.toLowerCase())
-            .join(' ');
+        return session.messages.reversed.take(2).map((m) => m.displayText.toLowerCase()).join(' ');
       },
       getMessageCount: () => session.messages.length,
       getIsGroupRealismActive: () => entry().reads.isGroupRealismActive,
-      getGroupAffectionScore: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.affection ?? defaultValue,
-      setGroupAffectionScore: (charId, v) =>
-          groups.memberForWrite(charId).affection = v,
-      getGroupLongTermScore: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.longTermScore ?? defaultValue,
-      setGroupLongTermScore: (charId, v) =>
-          groups.memberForWrite(charId).longTermScore = v,
-      getGroupTrustLevel: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.trust ?? defaultValue,
-      setGroupTrustLevel: (charId, v) =>
-          groups.memberForWrite(charId).trust = v,
-      getGroupFixation: (charId, {String defaultValue = ''}) =>
-          slots()[charId]?.fixation ?? defaultValue,
-      setGroupFixation: (charId, v) =>
-          groups.memberForWrite(charId).fixation = v,
-      getGroupFixationLifespan: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.fixationLifespan ?? defaultValue,
-      setGroupFixationLifespan: (charId, v) =>
-          groups.memberForWrite(charId).fixationLifespan = v,
-      getGroupRelationshipTier: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.relationshipTier ?? defaultValue,
-      setGroupRelationshipTier: (charId, v) =>
-          groups.memberForWrite(charId).relationshipTier = v,
-      getGroupLongTermTier: (charId, {int defaultValue = 0}) =>
-          slots()[charId]?.longTermTier ?? defaultValue,
-      setGroupLongTermTier: (charId, v) =>
-          groups.memberForWrite(charId).longTermTier = v,
-      getGroupSpatialStance: (charId, {String defaultValue = ''}) =>
-          slots()[charId]?.spatialStance ?? defaultValue,
-      setGroupSpatialStance: (charId, v) =>
-          groups.memberForWrite(charId).spatialStance = v,
+      getGroupAffectionScore: (charId, {int defaultValue = 0}) => slots()[charId]?.affection ?? defaultValue,
+      setGroupAffectionScore: (charId, v) => groups.memberForWrite(charId).affection = v,
+      getGroupLongTermScore: (charId, {int defaultValue = 0}) => slots()[charId]?.longTermScore ?? defaultValue,
+      setGroupLongTermScore: (charId, v) => groups.memberForWrite(charId).longTermScore = v,
+      getGroupTrustLevel: (charId, {int defaultValue = 0}) => slots()[charId]?.trust ?? defaultValue,
+      setGroupTrustLevel: (charId, v) => groups.memberForWrite(charId).trust = v,
+      getGroupFixation: (charId, {String defaultValue = ''}) => slots()[charId]?.fixation ?? defaultValue,
+      setGroupFixation: (charId, v) => groups.memberForWrite(charId).fixation = v,
+      getGroupFixationLifespan: (charId, {int defaultValue = 0}) => slots()[charId]?.fixationLifespan ?? defaultValue,
+      setGroupFixationLifespan: (charId, v) => groups.memberForWrite(charId).fixationLifespan = v,
+      getGroupRelationshipTier: (charId, {int defaultValue = 0}) => slots()[charId]?.relationshipTier ?? defaultValue,
+      setGroupRelationshipTier: (charId, v) => groups.memberForWrite(charId).relationshipTier = v,
+      getGroupLongTermTier: (charId, {int defaultValue = 0}) => slots()[charId]?.longTermTier ?? defaultValue,
+      setGroupLongTermTier: (charId, v) => groups.memberForWrite(charId).longTermTier = v,
+      getGroupSpatialStance: (charId, {String defaultValue = ''}) => slots()[charId]?.spatialStance ?? defaultValue,
+      setGroupSpatialStance: (charId, v) => groups.memberForWrite(charId).spatialStance = v,
       getGroupWithUser: (charId) => slots()[charId]?.withUser,
-      setGroupWithUser: (charId, v) =>
-          groups.memberForWrite(charId).withUser = v,
-      getGroupInterCharacterRelationships: (charId) =>
-          slots()[charId]?.relationships ?? const <String, int>{},
-      setGroupInterCharacterRelationships: (charId, rels) =>
-          groups.memberForWrite(charId).relationships = rels,
-      getGroupCounter: (charId, key, {int defaultValue = 0}) =>
-          groups.intOr(charId, key, defaultValue),
-      setGroupCounter: (charId, key, v) =>
-          groups.memberForWrite(charId).setValue(key, v),
-      // Living Time §7 v1.5: bond/trust tier crossings → "Our Story" cards.
-      // Fire-and-forget; plant never throws. Owner is the current speaker.
+      setGroupWithUser: (charId, v) => groups.memberForWrite(charId).withUser = v,
+      getGroupInterCharacterRelationships: (charId) => slots()[charId]?.relationships ?? const <String, int>{},
+      setGroupInterCharacterRelationships: (charId, rels) => groups.memberForWrite(charId).relationships = rels,
+      getGroupCounter: (charId, key, {int defaultValue = 0}) => groups.intOr(charId, key, defaultValue),
+      setGroupCounter: (charId, key, v) => groups.memberForWrite(charId).setValue(key, v),
       onTierCrossing: (crossing) {
-        // A Feelings re-score holds its crossings until its score is kept.
         final reprocess = deps.doors.edits().reprocess;
         if (reprocess.rescoringFeelings) {
           reprocess.rescoreCrossings.add(crossing);
@@ -119,8 +83,6 @@ extension RealismRelationshipWiring on RealismGraph {
     );
   }
 
-  /// Plants an Our Story card for a tier the score crossed. [citeLength] is
-  /// the transcript length the reply being scored lands at.
   void plantTierCrossing(TierCrossing crossing, {required int citeLength}) {
     final sessionId = session.currentSessionId;
     if (sessionId == null) return;
@@ -132,10 +94,7 @@ extension RealismRelationshipWiring on RealismGraph {
         sessionId: sessionId,
         characterId: charId,
         crossing: crossing,
-        sourcePositions: persistTipCite(
-          base: deps.doors.sessions().history.basePosition,
-          length: citeLength,
-        ),
+        sourcePositions: persistTipCite(base: deps.doors.sessions().history.basePosition, length: citeLength),
         storyDay: time.dayCount,
         storyClock: time.storyClockIso,
         maxCards: deps.services.storage.memorySettings.journalMaxCards,

@@ -4,12 +4,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/ui/widgets/realism_form_section.dart';
 
-/// Compile-time launch hook (`--dart-define=OPEN_SECTION=timestrip`).
-///
-/// Empty (the product default) is a no-op. After OPEN_CHAT has landed the
-/// 1:1 ChatPage, a known token expands/scrolls a sidebar section or opens
-/// Edit Character Details (no Save). Tests inject [section] into [apply]
-/// so they do not need dart-define.
 class OpenSectionEnv {
   OpenSectionEnv._();
 
@@ -34,7 +28,6 @@ class OpenSectionEnv {
     }
   }
 
-  /// Apply [section]. Empty is a no-op. Unknown tokens debugPrint and return.
   static void apply({
     required String section,
     required bool isGroup,
@@ -62,13 +55,9 @@ class OpenSectionEnv {
         afterExpanded(() => ensureKeyVisible(journalKey));
         return;
       case objectives:
-        // Apply does not early-return when the feature flag is off: the
-        // accordion is still built for OPEN_SECTION=objectives.
         if (isGroup || isLite) return;
         collapseCharacterState?.call();
         collapseJournal?.call();
-        // Stay collapsed: PASS is the title in the pane. Do not call
-        // expandObjectives (kept on the signature for call-site stability).
         afterExpanded(() => ensureKeyVisible(objectivesKey));
         return;
       case timestrip:
@@ -83,9 +72,6 @@ class OpenSectionEnv {
     }
   }
 
-  /// Two nested post-frame callbacks so an expanded accordion body (TimeStrip
-  /// at the bottom of Character State, journal/objectives headers) is laid
-  /// out before [ensureKeyVisible].
   static void afterExpanded(VoidCallback fn) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       WidgetsBinding.instance.addPostFrameCallback((_) => fn());
@@ -98,10 +84,6 @@ class OpenSectionEnv {
     Scrollable.ensureVisible(ctx, alignment: 0.0, duration: Duration.zero);
   }
 
-  /// Scroll [RealismFormSection.relationshipHeaderBlockKey] into view via
-  /// the overlay (the Edit Character dialog), not a ChatPage-only walk.
-  /// Alignment 0.0 parks the 20px gap at the top of the Details body,
-  /// below the TabBar.
   static void ensureRelationshipHeaderVisible(BuildContext context) {
     ensureKeyedVisible(context, RealismFormSection.relationshipHeaderBlockKey);
   }

@@ -24,9 +24,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/chat_tools_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// The Memory section's Sources picker and Data Bank (`?participant=<id>`
-/// scopes them to the focused cast member). Additive routes: nothing an older
-/// PWA calls changes.
 class WebMemoryBankRoutes {
   WebMemoryBankRoutes(this._facade, Router router) {
     router.get('/api/chat/tools/memory/sources', _sources);
@@ -39,8 +36,7 @@ class WebMemoryBankRoutes {
 
   String? _who(shelf.Request r) => r.url.queryParameters['participant'];
 
-  Future<shelf.Response> _sources(shelf.Request r) async =>
-      JsonResponse.ok(await _facade.memoryBank.sources(_who(r)));
+  Future<shelf.Response> _sources(shelf.Request r) async => JsonResponse.ok(await _facade.memoryBank.sources(_who(r)));
 
   Future<shelf.Response> _setSource(shelf.Request r) async {
     final body = await _json(r);
@@ -56,14 +52,10 @@ class WebMemoryBankRoutes {
     return JsonResponse.ok(out);
   }
 
-  Future<shelf.Response> _bank(shelf.Request r) async =>
-      JsonResponse.ok(await _facade.memoryBank.dataBank(_who(r)));
+  Future<shelf.Response> _bank(shelf.Request r) async => JsonResponse.ok(await _facade.memoryBank.dataBank(_who(r)));
 
   Future<shelf.Response> _bankAction(shelf.Request r) async {
-    final out = await _facade.memoryBank.dataBankAction(
-      _who(r),
-      await _json(r),
-    );
+    final out = await _facade.memoryBank.dataBankAction(_who(r), await _json(r));
     if (out == null) {
       return JsonResponse.badRequest('Not a valid Data Bank edit');
     }

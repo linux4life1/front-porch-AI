@@ -21,17 +21,8 @@ import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
-/// The relay's `source` field on a scout or write body: a character and,
-/// optionally, one of their chats. Absent means the wiki, as before
-/// (docs/design/world-from-character.md §5). Additive: an older PWA
-/// never sends it.
 class WorldSourcePick {
-  const WorldSourcePick({
-    required this.characterId,
-    this.sessionId = '',
-    this.mode = WorldBuildMode.factsOnly,
-    this.copyCardLore = false,
-  });
+  const WorldSourcePick({required this.characterId, this.sessionId = '', this.mode = WorldBuildMode.factsOnly, this.copyCardLore = false});
 
   final String characterId;
   final String sessionId;
@@ -40,7 +31,6 @@ class WorldSourcePick {
 
   String get key => '$characterId/$sessionId';
 
-  /// Null when [body] names no character source.
   static WorldSourcePick? fromBody(Map<String, dynamic> body) {
     final raw = body['source'];
     if (raw is! Map) return null;
@@ -51,19 +41,12 @@ class WorldSourcePick {
     return WorldSourcePick(
       characterId: characterId,
       sessionId: sessionId,
-      mode: WorldBuildModeX.fromName(
-        raw['mode']?.toString(),
-        fallback: sessionId.isEmpty
-            ? WorldBuildMode.creative
-            : WorldBuildMode.factsOnly,
-      ),
+      mode: WorldBuildModeX.fromName(raw['mode']?.toString(), fallback: sessionId.isEmpty ? WorldBuildMode.creative : WorldBuildMode.factsOnly),
       copyCardLore: raw['copyCardLore'] == true,
     );
   }
 }
 
-/// Builds and keeps the character sources the relay's wizard reads, one
-/// per pick, so the chat is skimmed once between scout and write.
 class WorldCharacterSources {
   WorldCharacterSources({required this.db, required this.characters});
 
@@ -73,7 +56,6 @@ class WorldCharacterSources {
   CharacterChatWorldSource? _source;
   String _key = '';
 
-  /// Plain words when the pick cannot be read, else null.
   Future<String?> pickError(WorldSourcePick pick) async {
     final card = await characters.getCharacterCardById(pick.characterId);
     if (card == null) return 'that character is not in the library';
@@ -86,25 +68,15 @@ class WorldCharacterSources {
     if (card == null) {
       throw StateError('that character is not in the library');
     }
-    final record = await loadWorldChatRecord(
-      db,
-      card: card,
-      sessionId: pick.sessionId,
-    );
+    final record = await loadWorldChatRecord(db, card: card, sessionId: pick.sessionId);
     _key = pick.key;
     return _source = CharacterChatWorldSource(card: card, record: record);
   }
 
-  /// The minted world's provenance for the PWA's save: `sourceId` and the
-  /// `source` place trait the desktop stamps (design §3.3).
-  Map<String, dynamic> provenance(
-    CharacterChatWorldSource source,
-    WorldSourcePick pick,
-  ) {
+  Map<String, dynamic> provenance(CharacterChatWorldSource source, WorldSourcePick pick) {
     final stableId = stableGroupIdFrom(source.card.imagePath, source.card.name);
     return {
-      'sourceId':
-          'character:$stableId${pick.sessionId.isEmpty ? '' : '/${pick.sessionId}'}',
+      'sourceId': 'character:$stableId${pick.sessionId.isEmpty ? '' : '/${pick.sessionId}'}',
       'placeTraits': {
         'source': {
           'kind': 'character',

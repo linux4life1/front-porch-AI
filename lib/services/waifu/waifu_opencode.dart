@@ -29,27 +29,18 @@ import 'package:front_porch_ai/services/waifu/waifu_sit_down.dart';
 import 'package:front_porch_ai/services/waifu/waifu_skills.dart';
 
 class OpenCodePorchBackend {
-  const OpenCodePorchBackend({
-    required this.baseUrl,
-    required this.apiKey,
-    required this.modelId,
-  });
+  const OpenCodePorchBackend({required this.baseUrl, required this.apiKey, required this.modelId});
 
   final String baseUrl;
   final String apiKey;
   final String modelId;
 }
 
-bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) =>
-    a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
+bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) => a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
 
 OpenCodePorchBackend openCodeBackendFromProvider(LLMService svc) {
   if (svc is OpenRouterService) {
-    return OpenCodePorchBackend(
-      baseUrl: svc.apiUrl,
-      apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey,
-      modelId: svc.modelName.isEmpty ? 'current' : svc.modelName,
-    );
+    return OpenCodePorchBackend(baseUrl: svc.apiUrl, apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey, modelId: svc.modelName.isEmpty ? 'current' : svc.modelName);
   }
   if (svc is KoboldService) {
     var url = svc.baseUrl;
@@ -59,22 +50,12 @@ OpenCodePorchBackend openCodeBackendFromProvider(LLMService svc) {
   throw StateError('No OpenAI-compatible backend for OpenCode');
 }
 
-String openCodeAgentForMode(WaifuMode mode) =>
-    mode == WaifuMode.plan ? 'plan' : 'waifu';
+String openCodeAgentForMode(WaifuMode mode) => mode == WaifuMode.plan ? 'plan' : 'waifu';
 
-List<Map<String, dynamic>> openCodePromptParts({
-  required String text,
-  Uint8List? imagePng,
-}) {
+List<Map<String, dynamic>> openCodePromptParts({required String text, Uint8List? imagePng}) {
   return [
     {'type': 'text', 'text': text},
-    if (imagePng != null)
-      {
-        'type': 'file',
-        'mime': 'image/png',
-        'filename': 'photo.png',
-        'url': 'data:image/png;base64,${base64Encode(imagePng)}',
-      },
+    if (imagePng != null) {'type': 'file', 'mime': 'image/png', 'filename': 'photo.png', 'url': 'data:image/png;base64,${base64Encode(imagePng)}'},
   ];
 }
 
@@ -90,20 +71,10 @@ Future<void> writeWaifuOpenCodeConfig({
   await writeOpenCodeVoicePluginFile(closet);
   return writeOpenCodeConfigFile(
     closet,
-    buildWaifuOpenCodeConfigMap(
-      closet: closet,
-      coworker: coworker,
-      backend: backend,
-      pathMode: pathMode,
-      mode: mode,
-      mcp: mcp,
-      skillsDir: skillsDir,
-    ),
+    buildWaifuOpenCodeConfigMap(closet: closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir),
   );
 }
 
-/// Both coding agents are written every time; the prompt names the agent,
-/// so a Plan/Build switch needs no restart. Yolo is answered in Dart.
 Map<String, dynamic> buildWaifuOpenCodeConfigMap({
   required OpenCodeCloset closet,
   required CharacterCard coworker,
@@ -130,8 +101,6 @@ Map<String, dynamic> buildWaifuOpenCodeConfigMap({
   );
 }
 
-/// Sit-down handshake: write isolated config, start our serve, then resume
-/// [resumeSessionId] when this serve still has it, else open a new session.
 Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
   required OpenCodeManager manager,
   required OpenCodeClient Function(Uri base, String directory) clientOf,
@@ -144,17 +113,7 @@ Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
   Directory? skillsDir,
   String? resumeSessionId,
 }) async {
-  await writeWaifuOpenCodeConfig(
-    closet: manager.closet,
-    coworker: coworker,
-    backend: backend,
-    pathMode: pathMode,
-    mode: mode,
-    mcp: mcp,
-    skillsDir: skillsDir,
-  );
-  // Plugins load at serve start. Reuse of a healthy process would keep
-  // the previous waifu-voice.js in memory.
+  await writeWaifuOpenCodeConfig(closet: manager.closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir);
   await manager.stop();
   await manager.start(workingDirectory: folderRoot);
   final client = clientOf(manager.baseUri, folderRoot);
@@ -167,15 +126,9 @@ Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
       debugPrint('[waifu] could not resume OpenCode session $resume: $e');
     }
   }
-  return client.createSession(
-    title: coworker.name,
-    agent: openCodeAgentForMode(mode),
-  );
+  return client.createSession(title: coworker.name, agent: openCodeAgentForMode(mode));
 }
 
-/// First assistant message of the last coding turn in [messages] (oldest
-/// first). The voice wrap-up and the plugin's prompt for it are skipped, so
-/// a revert removes the coding work, not only the wrap-up.
 String? waifuTurnStartAssistantId(List<OpenCodeMessageInfo> messages) {
   String? start;
   for (final m in messages.reversed) {

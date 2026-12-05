@@ -19,20 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
 
-/// Bound on what a model may say one scene did to a need. Both the normal
-/// pass and the reprocess pass call this once.
-///
-/// An off need is dropped. Pace scales drops only. A scene drop cannot empty
-/// a bar by itself. Pluses stay as the model wrote them. This stays here,
-/// not in [NeedsSimulation.applySceneImpact], so a test can still arrange a
-/// vector without the scene bound.
-///
-/// [ext] is the active card's extensions; [vector] is the live needs vector.
-void boundSceneNeedDeltas(
-  Map<String, int> deltas, {
-  required FrontPorchExtensions? ext,
-  required Map<String, int> vector,
-}) {
+void boundSceneNeedDeltas(Map<String, int> deltas, {required FrontPorchExtensions? ext, required Map<String, int> vector}) {
   final off = ext?.needsOff ?? const <String>[];
   if (off.isNotEmpty) deltas.removeWhere((key, _) => off.contains(key));
   final pace = BodyPace.parse(ext?.needsPace);
@@ -40,9 +27,6 @@ void boundSceneNeedDeltas(
   for (final k in deltas.keys.toList()) {
     final v = deltas[k];
     if (v == null) continue;
-    deltas[k] = clampSceneDrop(
-      current: vector[k] ?? 0,
-      delta: v,
-    ).clamp(-100, 100);
+    deltas[k] = clampSceneDrop(current: vector[k] ?? 0, delta: v).clamp(-100, 100);
   }
 }

@@ -47,67 +47,41 @@ class ImageBatchPreparation {
     if (!strength.isFinite || strength < 0 || strength > 1) {
       throw ArgumentError('Strength must be between 0 and 1.');
     }
-    final rules =
-        (promptRules ?? store.storage.expressionSettings.expressionPromptRules)
-            .copy();
+    final rules = (promptRules ?? store.storage.expressionSettings.expressionPromptRules).copy();
     final config = store.snapshot();
     store.working = true;
     store.changed();
     final prepared = <ImageBatchJob>[];
     try {
-      final plan = kind == 'expressions'
-          ? await planExpressionPack(store.storage)
-          : null;
+      final plan = kind == 'expressions' ? await planExpressionPack(store.storage) : null;
       if (plan != null && !plan.canStart) {
         throw StateError(plan.refusal ?? 'Edit configuration is not ready.');
       }
       final useEdit = plan?.edit ?? edit;
-      final report = await checkStudioReady(
-        settings: store.storage.imageGenSettings,
-        edit: useEdit,
-      );
+      final report = await checkStudioReady(settings: store.storage.imageGenSettings, edit: useEdit);
       if (!report.ready) {
-        throw StateError(
-          packNotReadyMessage(
-            report.readiness,
-            store.storage.imageGenSettings.comfyUiUrl,
-          ),
-        );
+        throw StateError(packNotReadyMessage(report.readiness, store.storage.imageGenSettings.comfyUiUrl));
       }
       if (jsonEncode(config) != jsonEncode(store.snapshot())) {
-        throw StateError(
-          'Settings changed during readiness checks. Prepare again.',
-        );
+        throw StateError('Settings changed during readiness checks. Prepare again.');
       }
       for (final id in characterIds.toSet()) {
-        final sharedSeed = store.storage.imageGenSettings.imageGenSeed < 0
-            ? Random.secure().nextInt(0x7fffffff)
-            : store.storage.imageGenSettings.imageGenSeed;
+        final sharedSeed = store.storage.imageGenSettings.imageGenSeed < 0 ? Random.secure().nextInt(0x7fffffff) : store.storage.imageGenSettings.imageGenSeed;
         final card = await repository.getActiveCharacterCardById(id);
         if (card == null) {
           throw StateError('A selected character no longer exists.');
         }
-        final existing = missingOnly && kind == 'expressions'
-            ? (await repository.getAvatarImages(id)).map((a) => a.label).toSet()
-            : <String?>{};
+        final existing = missingOnly && kind == 'expressions' ? (await repository.getAvatarImages(id)).map((a) => a.label).toSet() : <String?>{};
         final labels =
             (kind == 'expressions'
                     ? (fullSet ? kFullExpressionSet : kCuratedExpressionSet)
-                    : [
-                        kind == 'additional'
-                            ? 'Additional portrait'
-                            : 'Primary portrait',
-                      ])
+                    : [kind == 'additional' ? 'Additional portrait' : 'Primary portrait'])
                 .where((label) => !existing.contains(label))
                 .toList();
         if (labels.isEmpty) continue;
         String? source;
         if (useEdit || kind == 'expressions') {
-          final base = await packCurrentPortraitImage(
-            repository,
-            store.storage,
-            id,
-          );
+          final base = await packCurrentPortraitImage(repository, store.storage, id);
           if (base == null) {
             throw StateError('${card.name} needs a source portrait.');
           }
@@ -120,21 +94,11 @@ class ImageBatchPreparation {
           await store.file(source).writeAsBytes(normalized.bytes, flush: true);
         }
         for (final label in labels) {
-          final basePrompt = imageBatchBasePrompt(
-            prompt,
-            card.name,
-            card.description,
-          );
+          final basePrompt = imageBatchBasePrompt(prompt, card.name, card.description);
           final effective = kind == 'expressions'
-              ? composeExpressionPrompt(
-                  emotion: label,
-                  basePrompt: basePrompt,
-                  editMode: useEdit,
-                  rules: rules,
-                )
+              ? composeExpressionPrompt(emotion: label, basePrompt: basePrompt, editMode: useEdit, rules: rules)
               : basePrompt;
-          final negative =
-              store.storage.imageGenSettings.imageGenNegativePrompt;
+          final negative = store.storage.imageGenSettings.imageGenNegativePrompt;
           if (prepared.length + store.jobs.length >= 1024) {
             throw StateError('Prepare up to 1024 queued requests at a time.');
           }
@@ -146,10 +110,7 @@ class ImageBatchPreparation {
               'kind': kind,
               'label': label,
               'prompt': effective,
-              'negativePrompt': imageBatchNegativePrompt(
-                negative,
-                kind == 'expressions' ? label : null,
-              ),
+              'negativePrompt': imageBatchNegativePrompt(negative, kind == 'expressions' ? label : null),
               'seed': sharedSeed,
               'denoise': strength,
               'denoiseOverride': denoise,

@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/settings/widgets/feature_row.dart';
 
-/// Settings row. [value] default false. [satisfied] is the three real flags.
 class PlannerFeatureRow extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -37,8 +36,7 @@ class PlannerFeatureRow extends StatelessWidget {
     return FeatureRow(
       icon: Icons.event_note_outlined,
       label: 'Planner',
-      subtitle:
-          'Characters plan ahead from personality and recall what got done.',
+      subtitle: 'Characters plan ahead from personality and recall what got done.',
       need: FeatureNeed.needs,
       dependsOn: 'Passage of Time and the Journal',
       satisfied: timeOn && objectivesOn && journalOn,

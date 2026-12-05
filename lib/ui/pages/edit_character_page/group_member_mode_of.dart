@@ -24,22 +24,14 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/group_member_mode.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Porch Life's Realism permission as the editor opens (allowed without a
-/// StorageService above, as in widget goldens).
 bool _realismAllowed(BuildContext context) {
   try {
-    return Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).realismSettings.realismAllowed;
+    return Provider.of<StorageService>(context, listen: false).realismSettings.realismAllowed;
   } on ProviderNotFoundException {
     return true;
   }
 }
 
-/// Member mode of the editor for [member] of [group]: the group's name and
-/// scene, the other members of [cast], and the group's values for them. The
-/// values are stored by [saveValues].
 GroupMemberMode groupMemberModeOf(
   BuildContext context, {
   required GroupChat group,
@@ -53,8 +45,7 @@ GroupMemberMode groupMemberModeOf(
     memberId: mid,
     others: [
       for (final c in cast)
-        if (groupMemberStoreId(c) != mid)
-          GroupMemberRef(groupMemberStoreId(c), c.name),
+        if (groupMemberStoreId(c) != mid) GroupMemberRef(groupMemberStoreId(c), c.name),
     ],
     scene: groupSceneOf(group),
     values: groupMemberValuesOf(group, mid),
@@ -63,14 +54,7 @@ GroupMemberMode groupMemberModeOf(
   );
 }
 
-/// Member mode for [member] opened from the chat sidebar: the open group's
-/// values are stored on its row (the chat's own per-member settings are not
-/// touched; they are this chat's, these are the new-chat defaults).
-GroupMemberMode? groupMemberModeOfChat(
-  BuildContext context,
-  ChatService chat,
-  CharacterCard member,
-) {
+GroupMemberMode? groupMemberModeOfChat(BuildContext context, ChatService chat, CharacterCard member) {
   final group = chat.activeGroup;
   if (group == null) return null;
   final mid = groupMemberStoreId(member);
@@ -81,11 +65,7 @@ GroupMemberMode? groupMemberModeOfChat(
     cast: chat.groupCharacters,
     saveValues: (values) async {
       applyGroupMemberValues(group, mid, values);
-      // Read when there is something to store.
-      await Provider.of<GroupChatRepository>(
-        context,
-        listen: false,
-      ).save(group);
+      await Provider.of<GroupChatRepository>(context, listen: false).save(group);
     },
   );
 }

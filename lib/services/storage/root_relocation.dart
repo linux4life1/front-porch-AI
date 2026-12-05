@@ -22,10 +22,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
-/// Everything that hangs directly off the storage root. `groups` and
-/// `custom_backgrounds` are resolved LIVE from the root at render time (group
-/// member portraits store a bare filename), so leaving them behind blanks
-/// every group avatar and chat background the instant the root moves.
 const kRootDirsToMove = [
   'KoboldManager',
   'chats',
@@ -40,30 +36,6 @@ const kRootDirsToMove = [
   'ImageBatches',
 ];
 
-/// The MOVE half of a storage-root change: refuse-check, copy-everything,
-/// roll back on failure, delete sources last. Pure directory work — the
-/// commit half (prefs key, background repointing, notify) stays in
-/// StorageService.setRootPath.
-///
-/// ALL OR NOTHING, and it reports. Every copy runs BEFORE any source is
-/// deleted. A half-move the app then points at is indistinguishable from "my
-/// whole library vanished": the DB path is `root/KoboldManager/front_porch.db`,
-/// so committing a root whose data never arrived opens an empty database
-/// while the real one sits under a folder the app no longer names.
-///
-/// A destination inside (or equal to) the current root is refused before
-/// anything is copied. GTK on Linux sometimes returns a subdirectory of
-/// the folder the picker is already sitting in; copying the library into
-/// a child of itself and then deleting the sources splits the data.
-///
-/// No [oldRoot] (a root asked for before the settings finished loading)
-/// means there is nothing to move. It must not mean "move whatever sits in
-/// the working directory": `Directory('tools')` there is the process's cwd,
-/// the repo under `flutter test` or a home folder on a desktop launch, and
-/// every source is deleted once copied.
-///
-/// Returns null on success, or a human-readable refusal — nothing was moved
-/// and the old root still stands in that case.
 Future<String?> relocateRootDirectories(String? oldRoot, String newRoot) async {
   if (oldRoot == null) return null;
   if (path.equals(oldRoot, newRoot) || path.isWithin(oldRoot, newRoot)) {
@@ -81,10 +53,6 @@ Future<String?> relocateRootDirectories(String? oldRoot, String newRoot) async {
     final oldDir = Directory(path.join(oldRoot, dirName));
     if (!await oldDir.exists()) continue;
     final newDir = Directory(path.join(newRoot, dirName));
-    // An EMPTY leftover at the destination is fine (the app creates these
-    // dirs on any root it has ever been pointed at). Data already sitting
-    // there is another install's — merging or clobbering it are both ways to
-    // lose a library, so refuse the move instead.
     if (await newDir.exists() && !await newDir.list().isEmpty) {
       final reason =
           'The folder you picked already contains data in "$dirName". '
@@ -103,9 +71,6 @@ Future<String?> relocateRootDirectories(String? oldRoot, String newRoot) async {
     } catch (e) {
       final name = path.basename(sources[i].path);
       debugPrint('[Storage] copying "$name" to $newRoot failed: $e');
-      // Roll the partial copy back so a retry isn't blocked by the debris we
-      // just made. The sources are all untouched — nothing is deleted until
-      // every copy has landed.
       for (var j = 0; j <= i; j++) {
         try {
           if (await targets[j].exists()) {
@@ -126,12 +91,8 @@ Future<String?> relocateRootDirectories(String? oldRoot, String newRoot) async {
   for (final source in sources) {
     try {
       await source.delete(recursive: true);
-      debugPrint(
-        'Relocated ${path.basename(source.path)} to $newRoot (old deleted)',
-      );
+      debugPrint('Relocated ${path.basename(source.path)} to $newRoot (old deleted)');
     } catch (e) {
-      // Copied fine, just couldn't remove the original (a file still open,
-      // a locked folder). Harmless — the new root has everything.
       debugPrint(
         '[Storage] copied ${path.basename(source.path)} but could not '
         'delete the old copy: $e',
@@ -141,11 +102,7 @@ Future<String?> relocateRootDirectories(String? oldRoot, String newRoot) async {
   return null;
 }
 
-/// Recursively copy a directory and its contents.
-Future<void> copyDirectoryRecursive(
-  Directory source,
-  Directory destination,
-) async {
+Future<void> copyDirectoryRecursive(Directory source, Directory destination) async {
   await destination.create(recursive: true);
   await for (final entity in source.list(recursive: false)) {
     final baseName = path.basename(entity.path);
@@ -158,8 +115,6 @@ Future<void> copyDirectoryRecursive(
   }
 }
 
-/// Custom chat backgrounds store an absolute path in prefs. After the root
-/// moves, repoint those that lived under [oldRoot].
 Future<void> repointCustomBackgroundsAfterRootMove({
   required String oldRoot,
   required String newRoot,
@@ -167,22 +122,14 @@ Future<void> repointCustomBackgroundsAfterRootMove({
   required Future<void> Function(String id) remove,
   required Future<void> Function(String id, String name, String filePath) add,
 }) async {
-  final moved = backgrounds
-      .where((bg) => path.isWithin(oldRoot, bg['filePath'] ?? ''))
-      .isNotEmpty;
+  final moved = backgrounds.where((bg) => path.isWithin(oldRoot, bg['filePath'] ?? '')).isNotEmpty;
   if (!moved) return;
   for (final bg in backgrounds) {
     await remove(bg['id'] ?? '');
   }
   for (final bg in backgrounds) {
     final filePath = bg['filePath'] ?? '';
-    await add(
-      bg['id'] ?? '',
-      bg['name'] ?? '',
-      path.isWithin(oldRoot, filePath)
-          ? path.join(newRoot, path.relative(filePath, from: oldRoot))
-          : filePath,
-    );
+    await add(bg['id'] ?? '', bg['name'] ?? '', path.isWithin(oldRoot, filePath) ? path.join(newRoot, path.relative(filePath, from: oldRoot)) : filePath);
   }
 }
 

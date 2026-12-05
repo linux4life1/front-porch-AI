@@ -47,58 +47,44 @@ void main() {
   group('display round-trips exactly — the property the design rests on', () {
     // If any of these ever fails, the editor is silently rewriting what the
     // author typed, which is the one thing it must never do.
-    const cases = [
-      'car keys',
-      'sundress (rain-soaked)',
-      'iron sword (notched, needs sharpening)',
-      'pepper spray (small)', // brackets that are arguably part of the name
-      'a candy bar (half-eaten)',
-      '(nothing)', // no name half
-      'keys ()', // no state half
-      'a (b) c', // brackets, but not trailing
-    ];
-
-    for (final text in cases) {
-      test('"$text"', () {
+    test('every chip text an author could type comes back unchanged', () {
+      for (final text in const [
+        'car keys', 'sundress (rain-soaked)', 'iron sword (notched, needs sharpening)',
+        'pepper spray (small)', // brackets that are arguably part of the name
+        'a candy bar (half-eaten)',
+        '(nothing)', // no name half
+        'keys ()', // no state half
+        'a (b) c', // brackets, but not trailing
+      ]) {
         expect(
-          PocketItem.parseDisplay(text).display,
-          text,
-          reason: 'the author typed this and must get this back',
+          PocketItem.parseDisplay(text).display, text, reason: 'the author typed this and must get this back',
         );
-      });
-    }
+      }
+    });
   });
 
   group('the split itself', () {
-    test('a trailing bracket becomes the condition', () {
-      final i = PocketItem.parseDisplay('sundress (rain-soaked)');
-      expect(i.name, 'sundress');
-      expect(i.state, 'rain-soaked');
-    });
+    test('a bracket becomes the condition, and nothing else moves', () {
+      final trailing = PocketItem.parseDisplay('sundress (rain-soaked)');
+      expect(trailing.name, 'sundress');
+      expect(trailing.state, 'rain-soaked');
 
-    test('no brackets means no condition', () {
-      final i = PocketItem.parseDisplay('car keys');
-      expect(i.name, 'car keys');
-      expect(i.state, isEmpty);
-    });
+      final bare = PocketItem.parseDisplay('car keys');
+      expect(bare.name, 'car keys');
+      expect(bare.state, isEmpty);
 
-    test('an empty half on either side is part of the name', () {
       // "(nothing)" has no name; "keys ()" has no condition. Splitting either
       // would produce an item that renders differently from what was typed.
       expect(PocketItem.parseDisplay('(nothing)').name, '(nothing)');
       expect(PocketItem.parseDisplay('(nothing)').state, isEmpty);
       expect(PocketItem.parseDisplay('keys ()').name, 'keys ()');
       expect(PocketItem.parseDisplay('keys ()').state, isEmpty);
-    });
 
-    test('only the LAST bracket group is considered', () {
-      final i = PocketItem.parseDisplay('flask (dented) (empty)');
-      expect(i.name, 'flask (dented)');
-      expect(i.state, 'empty');
-      expect(i.display, 'flask (dented) (empty)');
-    });
+      final two = PocketItem.parseDisplay('flask (dented) (empty)');
+      expect(two.name, 'flask (dented)');
+      expect(two.state, 'empty');
+      expect(two.display, 'flask (dented) (empty)');
 
-    test('whitespace is collapsed, as everywhere else items are cleaned', () {
       // Not cosmetic: these strings land inside a prompt, so a newline would
       // let an item name open what looks like a new section.
       expect(PocketItem.parseDisplay('  car   keys \n').name, 'car keys');
@@ -106,61 +92,50 @@ void main() {
   });
 
   group('cardJsonFrom is the ONE normalization for all three editors', () {
-    test('builds the card map both editors and the runtime read', () {
-      final json = Pockets.cardJsonFrom(
-        worn: ['flour-dusted apron (well-worn)'],
-        carrying: ['shop keys'],
-      );
+    test(
+      'every rule it applies on the way in, and the round trip it enables', () {
+        final json = Pockets.cardJsonFrom(
+          worn: ['flour-dusted apron (well-worn)'], carrying: ['shop keys'],
+        );
 
-      final back = Pockets.fromJson(json);
-      expect(back.worn.single.name, 'flour-dusted apron');
-      expect(back.worn.single.state, 'well-worn');
-      expect(back.carrying.single.name, 'shop keys');
-    });
+        final back = Pockets.fromJson(json);
+        expect(back.worn.single.name, 'flour-dusted apron');
+        expect(back.worn.single.state, 'well-worn');
+        expect(back.carrying.single.name, 'shop keys');
 
-    test('blank and whitespace-only chips are dropped', () {
-      final json = Pockets.cardJsonFrom(
-        worn: ['', '   ', 'apron'],
-        carrying: const [],
-      );
-      expect((json['worn'] as List), hasLength(1));
-    });
+        final blanks = Pockets.cardJsonFrom(
+          worn: ['', '   ', 'apron'], carrying: const [],
+        );
+        expect((blanks['worn'] as List), hasLength(1));
 
-    test('over-long text is capped rather than rejected', () {
-      final json = Pockets.cardJsonFrom(
-        worn: ['${'x' * 200} (${'y' * 200})'],
-        carrying: const [],
-      );
-      final i = Pockets.fromJson(json).worn.single;
-      expect(i.name.length, lessThanOrEqualTo(60));
-      expect(i.state.length, lessThanOrEqualTo(60));
-    });
+        final long = Pockets.cardJsonFrom(
+          worn: ['${'x' * 200} (${'y' * 200})'], carrying: const [],
+        );
+        final capped = Pockets.fromJson(long).worn.single;
+        expect(capped.name.length, lessThanOrEqualTo(60));
+        expect(capped.state.length, lessThanOrEqualTo(60));
 
-    test('more items than the cap keeps the cap, not the extras', () {
-      final json = Pockets.cardJsonFrom(
-        worn: [for (var i = 0; i < kMaxWorn + 5; i++) 'thing $i'],
-        carrying: const [],
-      );
-      expect((json['worn'] as List), hasLength(kMaxWorn));
-    });
+        final many = Pockets.cardJsonFrom(
+          worn: [for (var i = 0; i < kMaxWorn + 5; i++) 'thing $i'], carrying: const [],
+        );
+        expect((many['worn'] as List), hasLength(kMaxWorn));
 
-    test('a full editor round trip is stable', () {
-      // Type it, save it, reopen the editor, save again — the second save must
-      // produce the same card as the first or the field creeps on every edit.
-      const worn = ['sundress (rain-soaked)'];
-      const carrying = ['car keys', 'a candy bar (half-eaten)'];
+        // Type it, save it, reopen the editor, save again — the second save must
+        // produce the same card as the first or the field creeps on every edit.
+        const worn = ['sundress (rain-soaked)'];
+        const carrying = ['car keys', 'a candy bar (half-eaten)'];
 
-      final first = Pockets.cardJsonFrom(worn: worn, carrying: carrying);
-      final reopened = Pockets.fromJson(first);
-      final second = Pockets.cardJsonFrom(
-        worn: reopened.wornDisplay,
-        carrying: reopened.carryingDisplay,
-      );
+        final first = Pockets.cardJsonFrom(worn: worn, carrying: carrying);
+        final reopened = Pockets.fromJson(first);
+        final second = Pockets.cardJsonFrom(
+          worn: reopened.wornDisplay, carrying: reopened.carryingDisplay,
+        );
 
-      expect(second, first);
-      expect(reopened.wornDisplay, worn);
-      expect(reopened.carryingDisplay, carrying);
-    });
+        expect(second, first);
+        expect(reopened.wornDisplay, worn);
+        expect(reopened.carryingDisplay, carrying);
+      },
+    );
   });
 
   group('an empty wardrobe must stay ABSENT from the card', () {
@@ -172,54 +147,40 @@ void main() {
     // `{"worn": [], "carrying": []}`, every card written by every surface would
     // gain a key, both goldens would change, and test-integrity.yml blocks a PR
     // that modifies a golden without a maintainer's label.
-    test('no chips at all produces an empty map', () {
+    test('the map stays empty until a real chip is there', () {
       expect(Pockets.cardJsonFrom(worn: const [], carrying: const []), isEmpty);
-    });
-
-    test('only blank chips also produces an empty map', () {
       expect(
-        Pockets.cardJsonFrom(worn: const ['', '  '], carrying: const ['']),
-        isEmpty,
+        Pockets.cardJsonFrom(worn: const ['', '  '], carrying: const ['']), isEmpty,
       );
-    });
-
-    test('one real item is enough to produce a map', () {
       expect(
-        Pockets.cardJsonFrom(worn: const ['apron'], carrying: const []),
-        isNotEmpty,
+        Pockets.cardJsonFrom(worn: const ['apron'], carrying: const []), isNotEmpty,
       );
     });
   });
 
   group('seeding the editor from a card', () {
-    test('reads the rich shape an app-authored card stores', () {
-      final p = Pockets.fromJson({
+    test('the chip lists come from whichever shape the card holds', () {
+      final rich = Pockets.fromJson({
         'worn': [
           {'name': 'sundress', 'state': 'rain-soaked'},
-        ],
-        'carrying': [
+        ], 'carrying': [
           {'name': 'car keys'},
         ],
       });
-      expect(p.wornDisplay, ['sundress (rain-soaked)']);
-      expect(p.carryingDisplay, ['car keys']);
-    });
+      expect(rich.wornDisplay, ['sundress (rain-soaked)']);
+      expect(rich.carryingDisplay, ['car keys']);
 
-    test('reads the plain-string shape a hand-written card may use', () {
-      final p = Pockets.fromJson({
-        'worn': ['sundress'],
-        'carrying': ['car keys'],
+      // The plain-string shape a hand-written card may use.
+      final plain = Pockets.fromJson({
+        'worn': ['sundress'], 'carrying': ['car keys'],
       });
-      expect(p.wornDisplay, ['sundress']);
-    });
+      expect(plain.wornDisplay, ['sundress']);
 
-    test('a card with no inventory seeds empty chip lists', () {
-      final p = Pockets.fromJson(null);
-      expect(p.wornDisplay, isEmpty);
-      expect(p.carryingDisplay, isEmpty);
-    });
+      final none = Pockets.fromJson(null);
+      expect(none.wornDisplay, isEmpty);
+      expect(none.carryingDisplay, isEmpty);
 
-    test('a downloaded card with junk in the field does not break the editor', () {
+      // A downloaded card with junk in the field does not break the editor.
       for (final junk in <Object?>['apron', 7, <String>[], null]) {
         expect(() => Pockets.fromJson(junk).wornDisplay, returnsNormally);
       }

@@ -39,8 +39,6 @@ function ActiveProcessingOverlay({
   saving?: boolean;
   p: Processing;
   onCancel: () => void;
-  // Stops only the goal check; the reply still comes (desktop twin:
-  // objective_check_overlay.dart).
   onSkipObjective: () => void;
 }) {
   const [elapsed, setElapsed] = useState(0);
@@ -51,7 +49,6 @@ function ActiveProcessingOverlay({
     return () => window.clearInterval(timer);
   }, [p.active]);
   const streamRef = useRef<HTMLPreElement>(null);
-  // Keep the live stream scrolled to the newest text.
   useEffect(() => {
     if (streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight;
   }, [p.text, minimized]);

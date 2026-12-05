@@ -29,8 +29,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 export 'package:front_porch_ai/ui/pages/story_home/story_home.dart';
 
-/// The stories shelf (sketch H): every story as a book, "New story" and
-/// "From a chat" as the only ways in. The web twin is StoriesPage.tsx.
 class StoryHomeView extends StatelessWidget {
   const StoryHomeView({super.key});
 
@@ -38,8 +36,7 @@ class StoryHomeView extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = context.watch<StoryRepository>();
     final narrow = MediaQuery.of(context).size.width < 760;
-    final projects = [...repo.projects]
-      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final projects = [...repo.projects]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return StudioTheme(
       child: Container(
         color: StudioColors.bgOf(context),
@@ -50,47 +47,26 @@ class StoryHomeView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
               decoration: BoxDecoration(
                 color: StudioColors.sideOf(context),
-                border: Border(
-                  bottom: BorderSide(color: StudioColors.lineOf(context)),
-                ),
+                border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
               ),
               child: Row(
                 children: [
-                  Text(
-                    'Porch Stories',
-                    style: StudioType.ui(
-                      context,
-                      size: 15,
-                      weight: FontWeight.w700,
-                    ),
-                  ),
+                  Text('Porch Stories', style: StudioType.ui(context, size: 15, weight: FontWeight.w700)),
                   const SizedBox(width: 10),
                   Text(
-                    projects.isEmpty
-                        ? 'no stories yet'
-                        : '${projects.length} ${projects.length == 1 ? 'story' : 'stories'}',
-                    style: StudioType.ui(
-                      context,
-                      size: 12.5,
-                      color: StudioColors.mutedOf(context),
-                    ),
+                    projects.isEmpty ? 'no stories yet' : '${projects.length} ${projects.length == 1 ? 'story' : 'stories'}',
+                    style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
                   ),
                   const Spacer(),
                   if (!narrow) ...[
-                    StoryButton(
-                      'From a chat',
-                      key: const ValueKey('story-from-chat'),
-                      onPressed: () => _fromChat(context),
-                    ),
+                    StoryButton('From a chat', key: const ValueKey('story-from-chat'), onPressed: () => _fromChat(context)),
                     const SizedBox(width: 10),
                   ],
                   StoryButton.primary(
                     narrow ? 'New' : 'New story',
                     key: const ValueKey('story-new'),
                     icon: Icons.add,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const StorySetupPage()),
-                    ),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StorySetupPage())),
                   ),
                 ],
               ),
@@ -108,20 +84,11 @@ class StoryHomeView extends StatelessWidget {
                           narrow
                               ? Column(
                                   children: [
-                                    for (final p in projects) ...[
-                                      StoryShelfRow(project: p),
-                                      const SizedBox(height: 10),
-                                    ],
+                                    for (final p in projects) ...[StoryShelfRow(project: p), const SizedBox(height: 10)],
                                   ],
                                 )
                               : _grid(context, projects),
-                          if (narrow) ...[
-                            const SizedBox(height: 4),
-                            StoryButton.ghost(
-                              'From a chat…',
-                              onPressed: () => _fromChat(context),
-                            ),
-                          ],
+                          if (narrow) ...[const SizedBox(height: 4), StoryButton.ghost('From a chat…', onPressed: () => _fromChat(context))],
                         ],
                       ),
                     ),
@@ -132,23 +99,22 @@ class StoryHomeView extends StatelessWidget {
     );
   }
 
-  Widget _grid(BuildContext context, List<StoryProject> projects) =>
-      LayoutBuilder(
-        builder: (context, c) {
-          final cols = (c.maxWidth / 222).floor().clamp(1, 6);
-          return Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (final p in projects)
-                SizedBox(
-                  width: (c.maxWidth - 12 * (cols - 1)) / cols,
-                  child: StoryShelfCard(project: p),
-                ),
-            ],
-          );
-        },
+  Widget _grid(BuildContext context, List<StoryProject> projects) => LayoutBuilder(
+    builder: (context, c) {
+      final cols = (c.maxWidth / 222).floor().clamp(1, 6);
+      return Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (final p in projects)
+            SizedBox(
+              width: (c.maxWidth - 12 * (cols - 1)) / cols,
+              child: StoryShelfCard(project: p),
+            ),
+        ],
       );
+    },
+  );
 
   Widget _empty(BuildContext context) => Center(
     child: ConstrainedBox(
@@ -159,9 +125,7 @@ class StoryHomeView extends StatelessWidget {
             'Start with an idea, or turn a chat you\'ve had into a book. '
             'The bible, the structure and the prose follow.',
         action: 'New story',
-        onAction: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const StorySetupPage())),
+        onAction: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StorySetupPage())),
       ),
     ),
   );
@@ -169,8 +133,6 @@ class StoryHomeView extends StatelessWidget {
   Future<void> _fromChat(BuildContext context) async {
     final source = await showChatSourcePicker(context);
     if (source == null || !context.mounted) return;
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => StorySetupPage(fromChat: source)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorySetupPage(fromChat: source)));
   }
 }

@@ -23,9 +23,6 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/gen_presets/sampler_values.dart';
 import 'package:front_porch_ai/utils/gguf_reader.dart';
 
-/// The model author's samplers that llama.cpp's converter writes into a GGUF
-/// under `general.sampling.*`, from the model's `generation_config.json`
-/// (llama.cpp #17120). Older files carry none.
 SamplerValues samplingFromGgufMeta(Map<String, dynamic>? meta) {
   if (meta == null) return const SamplerValues();
   double? d(String k) {
@@ -47,20 +44,16 @@ SamplerValues samplingFromGgufMeta(Map<String, dynamic>? meta) {
     xtcProbability: d('xtc_probability'),
     xtcThreshold: d('xtc_threshold'),
     repeatPenalty: d('penalty_repeat'),
-    // -1 means "the whole context" in llama.cpp, which the app cannot say.
     repeatPenaltyTokens: lastN != null && lastN > 0 ? lastN : null,
   );
 }
 
-/// Reads [samplingFromGgufMeta] from the header of the file at [path]. Empty
-/// when the file is missing or unreadable.
 Future<SamplerValues> readGgufSampling(String path) async {
   final file = File(path);
   if (!await file.exists()) return const SamplerValues();
   RandomAccessFile? raf;
   try {
     raf = await file.open(mode: FileMode.read);
-    // general.* keys come before the tokenizer, well inside this window.
     final bytes = await raf.read(4 * 1024 * 1024);
     return samplingFromGgufMeta(GGUFFileReader.parseMetadataBytes(bytes));
   } catch (e) {

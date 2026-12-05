@@ -40,11 +40,7 @@ export function reshape(
 }
 
 const KINDS = ['boon', 'bogey'] as const;
-// Seed cap (ruling 8, amended 2026-11-21): the editor offers Novice and
-// Skilled only. Master is milestone ground; a card that claims it (the old
-// `established` wire value) reads back as Skilled after the reader clamps.
 const TIERS = ['emerging', 'developing'] as const;
-// Ladder name (SEED_TIER_NAMES, ruling 2) + what the seed buys the trait.
 const TIER_SUFFIX: Record<string, string> = {
   emerging: 'starts faint',
   developing: 'a known habit',
@@ -128,7 +124,6 @@ export function TraitKitEditor({
           </button>
         </div>
         {e.kind === 'bogey' && boons.length > 0 && (
-          // A bogey's boon link (#763; phase 7's roll bias reads it).
           <label className="trait-kit-link">
             <span>Pushes against</span>
             <select

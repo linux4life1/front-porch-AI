@@ -25,15 +25,12 @@ import 'package:front_porch_ai/ui/pages/home/cards/cards.dart';
 import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
 import 'package:front_porch_ai/ui/pages/home/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
-import 'package:front_porch_ai/ui/widgets/character_card_grid.dart'
-    show FolderDialogAction;
+import 'package:front_porch_ai/ui/widgets/character_card_grid.dart' show FolderDialogAction;
 import 'package:front_porch_ai/ui/widgets/library_view.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Folder / group / character cells of the home library grid, plus the box
-/// select and pick-click wiring when a [LibrarySelection] is present.
 class CharacterLibraryGrid extends StatelessWidget {
   const CharacterLibraryGrid({
     super.key,
@@ -80,16 +77,10 @@ class CharacterLibraryGrid extends StatelessWidget {
   final Future<void> Function(GroupChat group) onTapGroup;
   final void Function(CharacterCard character) onToggleSelect;
   final void Function(GroupChat group) onToggleSelectGroup;
-  final void Function(String action, CharacterCard character)
-  onContextMenuAction;
+  final void Function(String action, CharacterCard character) onContextMenuAction;
   final void Function(String action, GroupChat group)? onGroupContextMenuAction;
   final void Function(Object item, CharacterFolder folder) onAcceptFolderDrop;
-  final void Function(
-    FolderDialogAction action, {
-    CharacterFolder? folder,
-    String? parentId,
-  })
-  onFolderDialogAction;
+  final void Function(FolderDialogAction action, {CharacterFolder? folder, String? parentId}) onFolderDialogAction;
   final void Function(CharacterFolder folder) onFolderTap;
   final File Function(CharacterCard card) onResolveCharImage;
 
@@ -98,32 +89,20 @@ class CharacterLibraryGrid extends StatelessWidget {
     final folders = view.folders;
     final groups = view.groups;
     final displayCharacters = view.characters;
-    final totalItems =
-        folders.length + groups.length + displayCharacters.length;
+    final totalItems = folders.length + groups.length + displayCharacters.length;
     if (totalItems == 0) {
       return Center(
         child: Text(
-          searchQuery.isNotEmpty
-              ? 'No characters match "$searchQuery"'
-              : 'This folder is empty',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 16,
-          ),
+          searchQuery.isNotEmpty ? 'No characters match "$searchQuery"' : 'This folder is empty',
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 16),
         ),
       );
     }
 
     final picking = isSelecting || isOrganizing;
     final padding = EdgeInsets.fromLTRB(24, 24, 24, picking ? 80 : 24);
-    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: gridScale,
-      childAspectRatio: 0.7,
-      crossAxisSpacing: 24,
-      mainAxisSpacing: 24,
-    );
+    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: gridScale, childAspectRatio: 0.7, crossAxisSpacing: 24, mainAxisSpacing: 24);
     final sel = selection;
-    // What a held, picked card drags: every pick (library phase 3).
     final payload = sel != null && picking && !sel.isEmpty ? sel.payload : null;
 
     final grid = Scrollbar(
@@ -138,7 +117,6 @@ class CharacterLibraryGrid extends StatelessWidget {
           if (index < folders.length) {
             return FolderGridCard(
               folder: folders[index],
-              // Esc called the drag off: the tile stops offering to take it.
               acceptsDrops: !(sel?.dragCalledOff ?? false),
               onAcceptFolderDrop: onAcceptFolderDrop,
               onFolderTap: onFolderTap,
@@ -166,15 +144,11 @@ class CharacterLibraryGrid extends StatelessWidget {
                       }
                       await onTapGroup(g);
                     },
-              onToggleSelectGroup: sel == null
-                  ? onToggleSelectGroup
-                  : (g) => _pick(sel, view, g.id, group: true),
+              onToggleSelectGroup: sel == null ? onToggleSelectGroup : (g) => _pick(sel, view, g.id, group: true),
               onGroupContextMenuAction: onGroupContextMenuAction,
               dragSelection: picked ? payload : null,
               dimmed: picked && (sel?.dragsPicks ?? false),
-              onDragStarted: sel == null
-                  ? null
-                  : () => _dragStarted(sel, picked ? payload : null),
+              onDragStarted: sel == null ? null : () => _dragStarted(sel, picked ? payload : null),
               onDragEnded: sel?.endDrag,
             );
           }
@@ -197,24 +171,19 @@ class CharacterLibraryGrid extends StatelessWidget {
                     }
                     await onTapCharacter(c);
                   },
-            onToggleSelect: sel == null
-                ? onToggleSelect
-                : (_) => _pick(sel, view, key, group: false),
+            onToggleSelect: sel == null ? onToggleSelect : (_) => _pick(sel, view, key, group: false),
             onContextMenuAction: onContextMenuAction,
             onResolveCharImage: onResolveCharImage,
             imageCacheEpoch: imageCacheEpoch,
             dragSelection: picked ? payload : null,
             dimmed: picked && (sel?.dragsPicks ?? false),
-            onDragStarted: sel == null
-                ? null
-                : () => _dragStarted(sel, picked ? payload : null),
+            onDragStarted: sel == null ? null : () => _dragStarted(sel, picked ? payload : null),
             onDragEnded: sel?.endDrag,
           );
         },
       ),
     );
     if (sel == null) return grid;
-    // A quick mouse drag draws a box over the grid (library phase 2).
     return LibraryBoxSelect(
       scrollController: gridScrollController,
       geometry: LibraryGridGeometry(delegate: delegate, padding: padding),
@@ -227,32 +196,18 @@ class CharacterLibraryGrid extends StatelessWidget {
     );
   }
 
-  /// Shift or Ctrl/Cmd held: a click picks instead of opening the card.
   bool get _pickModifier {
     final keys = HardwareKeyboard.instance;
     return keys.isShiftPressed || keys.isControlPressed || keys.isMetaPressed;
   }
 
-  /// A pick click (library phase 2): Shift ranges from the last clicked
-  /// card, anything else toggles this one.
-  void _pick(
-    LibrarySelection sel,
-    LibraryView view,
-    String key, {
-    required bool group,
-  }) {
+  void _pick(LibrarySelection sel, LibraryView view, String key, {required bool group}) {
     if (HardwareKeyboard.instance.isShiftPressed) {
-      sel.addRange(
-        key,
-        group: group,
-        order: view.selectionOrder,
-        groupKeys: view.groupIds,
-      );
+      sel.addRange(key, group: group, order: view.selectionOrder, groupKeys: view.groupIds);
     } else {
       sel.toggle(key, group: group);
     }
   }
 
-  void _dragStarted(LibrarySelection sel, LibraryDragPayload? picks) =>
-      sel.beginDrag(picks?.count ?? 1, picks: picks != null);
+  void _dragStarted(LibrarySelection sel, LibraryDragPayload? picks) => sel.beginDrag(picks?.count ?? 1, picks: picks != null);
 }

@@ -22,27 +22,19 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:provider/provider.dart';
 
-/// Post-first-frame chores MyApp starts once its home has built. Each takes
-/// a [BuildContext] below the provider graph.
-
 Future<void> checkForAppUpdates(BuildContext context) async {
   final updateService = Provider.of<UpdateService>(context, listen: false);
   await updateService.initialize();
 
-  // Only check for updates on platforms that support self-update
   if (!UpdateService.isSupported) return;
   if (!updateService.autoCheckEnabled) return;
 
   final hasUpdate = await updateService.checkForUpdate();
   if (hasUpdate && context.mounted) {
-    // Awaited so the engine's box below never lands on top of this one.
     await UpdateDialog.show(context);
   }
 }
 
-/// After the app's own update check: an engine below the floor, or a
-/// newer release not put off, gets its box. Nothing when KoboldCpp is not
-/// installed; it is optional.
 Future<void> checkKoboldEngine(BuildContext context) async {
   final manager = Provider.of<BackendManager>(context, listen: false);
   final gate = await manager.updateGate();
@@ -56,10 +48,5 @@ Future<void> autoStartWebServer(BuildContext context) async {
   if (!storage.webServerSettings.webServerEnabled) return;
 
   final webServer = Provider.of<WebServerHost>(context, listen: false);
-  // Crash-loop-safe: a hung or crashing start disables the server instead of
-  // re-crashing on every launch and locking the user out (see startSafely).
-  await webServer.startSafely(
-    storage.webServerSettings.webServerPort,
-    isAutoStart: true,
-  );
+  await webServer.startSafely(storage.webServerSettings.webServerPort, isAutoStart: true);
 }

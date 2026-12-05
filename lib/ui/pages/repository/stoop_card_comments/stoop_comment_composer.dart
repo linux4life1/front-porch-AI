@@ -14,8 +14,6 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 
-/// Top-level Discussion composer: a sign-in / confirm-email nudge when the
-/// viewer cannot write, else avatar + field + Post.
 class StoopCommentComposer extends StatelessWidget {
   final BackporchUser? user;
   final bool canWrite;
@@ -25,7 +23,6 @@ class StoopCommentComposer extends StatelessWidget {
   final VoidCallback onNudgeVerify;
   final VoidCallback onPost;
 
-  /// Fired on every keystroke so the owner rebuilds (counter + Post enable).
   final VoidCallback onDraftChanged;
 
   const StoopCommentComposer({
@@ -49,10 +46,7 @@ class StoopCommentComposer extends StatelessWidget {
         child: TextButton(
           key: const Key('stoop-comment-signin'),
           onPressed: onNudgeSignIn,
-          style: TextButton.styleFrom(
-            foregroundColor: stoopEmberText(context),
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-          ),
+          style: TextButton.styleFrom(foregroundColor: stoopEmberText(context), padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4)),
           child: const Text('Sign in to comment.'),
         ),
       );
@@ -62,10 +56,7 @@ class StoopCommentComposer extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: onNudgeVerify,
-          style: TextButton.styleFrom(
-            foregroundColor: stoopEmberText(context),
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-          ),
+          style: TextButton.styleFrom(foregroundColor: stoopEmberText(context), padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4)),
           child: const Text('Confirm email to comment.'),
         ),
       );
@@ -74,11 +65,7 @@ class StoopCommentComposer extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        StoopCreatorAvatar(
-          assetId: user.avatarAssetId,
-          name: user.displayName,
-          size: 36,
-        ),
+        StoopCreatorAvatar(assetId: user.avatarAssetId, name: user.displayName, size: 36),
         const SizedBox(width: 10),
         Expanded(
           child: TextField(
@@ -88,13 +75,7 @@ class StoopCommentComposer extends StatelessWidget {
             minLines: 2,
             maxLength: kStoopCommentMaxLength,
             style: TextStyle(color: stoopCream(context), fontSize: 14),
-            decoration: stoopInput(
-              context,
-              'Write a comment',
-              counterText: draft.text.length >= 900
-                  ? '${draft.text.length}/$kStoopCommentMaxLength'
-                  : '',
-            ),
+            decoration: stoopInput(context, 'Write a comment', counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : ''),
             onChanged: (_) => onDraftChanged(),
           ),
         ),

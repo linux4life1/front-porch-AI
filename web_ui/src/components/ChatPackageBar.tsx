@@ -54,7 +54,6 @@ export function ChatPackageBar({
     setBusy(true);
     setErr('');
     setMsg('');
-    // 409 then Full/Dialogue re-posts the same File (browser still has it).
     const q = mismatchChoice ? `?mismatch=${mismatchChoice}` : '';
     try {
       const r = await api.upload<ImportOutcome>(`/api/chat/import${q}`, file);

@@ -187,7 +187,6 @@ export function ChatSidebar({
    *  way the desktop app's do. Absent = the pill shows but does not act. */
   onJumpToMessage?: (index: number) => void;
 }) {
-  // ── Tools snapshot (same plumbing as ChatTools.tsx) ──────────────────
   const [t, setT] = useState<ToolsState | null>(null);
   const [showCalendar, setShowCalendar] = useState(false);
   const q = focusedId ? `?participant=${encodeURIComponent(focusedId)}` : '';
@@ -201,19 +200,12 @@ export function ChatSidebar({
   useEffect(() => {
     void load();
   }, [load, toolsKey]);
-  // A select can still be settling when this sidebar's first snapshot lands
-  // (the tools fetch and /api/chat/select are separate requests), and a kit
-  // seeds at message 0 inside that select. One delayed re-fetch when the
-  // line reads empty covers that window. The line still will not repaint
-  // while the PWA sits idle — that is the missing push, tracked separately.
   const bbEmpty = t?.boonsBogiesEnabled === true && (t.boonsBogiesRings?.length ?? 0) === 0;
   useEffect(() => {
     if (!bbEmpty) return;
     const id = window.setTimeout(() => void load(), 2500);
     return () => window.clearTimeout(id);
   }, [bbEmpty, load]);
-  // While the host downloads the embedding model, poll so the bar moves
-  // (same 1s rule ChatTools uses).
   const embeddingBusy = Boolean(t?.memory?.ragEnabled && t?.memory?.embedding?.settingUp);
   useEffect(() => {
     if (!embeddingBusy) return;
@@ -229,8 +221,6 @@ export function ChatSidebar({
     apply(api.post<ToolsState>(`/api/chat/tools/settings${q}`, fields));
   const toggle = (name: string, value: boolean, extra?: Record<string, unknown>) =>
     apply(api.post<ToolsState>(`/api/chat/tools/toggle${q}`, { name, value, ...extra }));
-  // Growth-ring actions from the Boons & Bogies line: same endpoint the
-  // Growth panel posts to, then reload the snapshot so the row repaints.
   const growthAct = (action: string, body: Record<string, unknown> = {}) =>
     void api
       .post(`/api/chat/tools/growth${q}`, { action, ...body })
@@ -241,11 +231,6 @@ export function ChatSidebar({
   const pocketAdd = (section: string, name: string, gift: boolean, correction = false) =>
     apply(api.post<ToolsState>(`/api/chat/tools/pocket-add${q}`, { section, name, gift, correction }));
   const clockRunning = t?.time.clockRunning ?? false;
-  // The Pockets line's stored switch (the chat's own choice; Porch Life's
-  // veto greys it without changing it) and its "name (state)" item label.
-  // In a group the Realism, Needs and Afterglow switches are the focused
-  // member's own, for this chat: they route at the member toggles with
-  // their id. A 1:1 (or a guest) has the chat's one switch.
   const memberId = t?.memberId ?? null;
   const switchToggle = (
     kind: 'Realism' | 'Needs' | 'Afterglow' | 'BoonsBogies',
@@ -254,26 +239,17 @@ export function ChatSidebar({
   ) =>
     memberId ? toggle(`member${kind}`, v, { id: memberId }) : toggle(fallback, v);
   const pocketsOn = typeof t?.pocketsSwitch === 'boolean' ? t.pocketsSwitch : true;
-  // Boons then bogies under the labels the desktop line prints, with the
-  // bogey cap on its own header — the two sidebars list the same rings in the
-  // same order, and each group disappears when it has nothing to show.
-  // Porch Life off means no rings to list, whatever an older snapshot sent.
   const bbRings = t?.boonsBogiesAllowed === false ? [] : t?.boonsBogiesRings ?? [];
   const bbBoons = bbRings.filter((r) => r.kind !== 'bogey');
   const bbBogeys = bbRings.filter((r) => r.kind === 'bogey');
   const bbCap = t?.boonsBogiesBogeyCap;
-  // Moments (phase 5, §7): same gate as the traits; one read feeds the
-  // header dot and the section, re-read after each reply (toolsKey).
   const bbOn = t?.boonsBogiesEnabled === true && t.boonsBogiesAllowed !== false;
   const bbMoments = useMoments(q, toolsKey, bbOn);
   const pocketLabel = (i: { name: string; state?: string }) =>
     i.state ? `${i.name} (${i.state})` : i.name;
 
-  // Realism off for this chat (a group member comes back with no scores at
-  // all, so nothing below may read them).
   const realismOff = realism.realismEnabled === false;
 
-  // ── Portrait mood (same computation as ChatInsight) ──────────────────
   const moodOn =
     (moodLook?.level ?? 'off') !== 'off' && !!moodPaints && realism.realismEnabled !== false;
   const enjoysLowHygiene = realism.enjoysLowHygiene === true;
@@ -297,19 +273,15 @@ export function ChatSidebar({
     ? `mood-portrait on${atmosphere.tone ? ` tone-${atmosphere.tone}` : ''}${needHue ? ' need' : ''}`
     : 'mood-portrait';
 
-  // ── Author's note (same controls and copy as ChatInsight) ────────────
   const [note, setNote] = useState(authorNote);
-  // The window keeps Character State open; a wide card starts open too.
   const [stateOpen, setStateOpen] = useState(true);
   useEffect(() => setNote(authorNote), [authorNote]);
   const [strength, setStrength] = useState(authorNoteDepth);
   useEffect(() => setStrength(authorNoteDepth), [authorNoteDepth]);
   const [noteOn, setNoteOn] = useState(authorNoteEnabled);
   useEffect(() => setNoteOn(authorNoteEnabled), [authorNoteEnabled]);
-  // The window's subtitle: off, nothing for a blank note, else its strength.
   const noteSub = !noteOn ? 'off' : note.trim() ? `active · strength ${strength}` : '';
 
-  // ── Lorebook preview + modals (same as ChatInsight's lorebook case) ──
   const [wouldTrigger, setWouldTrigger] = useState<string[]>([]);
   useEffect(() => {
     const text = (draft ?? '').trim();
@@ -329,16 +301,10 @@ export function ChatSidebar({
   const [showImportBook, setShowImportBook] = useState(false);
   const [importMsg, setImportMsg] = useState('');
 
-  // ── Main Settings menu ────────────────────────────────────────────────
   const [gallery, setGallery] = useState<{ id: string; name: string } | null>(null);
   const [settingsMenu, setSettingsMenu] = useState<{ x: number; y: number; items: CardMenuItem[] } | null>(null);
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
 
-  // ── Reorder (one order for every width) ──────────────────────────────
-  // The host 'insight' surface still carries the OLD flat-panel ids, and
-  // POSTing this tree's order there would drag that legacy list with it. So
-  // the card tree persists its arrangement locally; phone and PC in one
-  // browser profile share it (PR 1b), and the pills keep the same names.
   const ORDER_KEY = 'fpai.wideSidebarOrder';
   const LOCK_KEY = 'fpai.wideSidebarLocked';
   const [storedWide, setStoredWide] = useState<string[]>(() => {
@@ -405,7 +371,6 @@ export function ChatSidebar({
             setGallery({ id: characterId, name: focusedName ?? '' });
             return;
           }
-          // A group member's gallery is its library character's, as on the desktop.
           api
             .get<{ id: string; name: string }>(
               `/api/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(focusedId ?? '')}/library`,
@@ -444,7 +409,6 @@ export function ChatSidebar({
   const section = (id: string) => {
     switch (id) {
       case 'director':
-        // Always open, as the desktop's Director card is.
         return director ? <div className="tool-section director-card">{director}</div> : null;
       case 'one_shot_eval':
         return <OneShotEvalControl reloadKey={toolsKey} />;
@@ -519,8 +483,6 @@ export function ChatSidebar({
           </details>
         ) : null;
       case 'character_state':
-        // Group Dynamics rides under Character State, as on the window: it
-        // moves with it, so it always sits directly below.
         return (
           <>
           <details
@@ -604,7 +566,6 @@ export function ChatSidebar({
                     value={`${realism.trust.tier} · ${realism.trust.level}`}
                     percent={realism.trust.percent}
                     tone={realism.trust.level < 0 ? 'danger' : ''}
-                    // The window paints Trust amber (trustAccentOf).
                     fill={realism.trust.level < 0 ? undefined : 'var(--accent-amber)'}
                   />
                   {t && t.realismEnabled && (t.nsfw.afterglowAllowed || t.nsfw.cooldownEnabled) && (
@@ -627,8 +588,6 @@ export function ChatSidebar({
                           value={`${t.nsfw.arousalLevel}/100`}
                           percent={Math.abs(t.nsfw.arousalLevel) / 100}
                           className="lust-bar"
-                          // The desktop's three Lust hues (bond_bars.dart):
-                          // frost below 0, deep rose from tier 6, rose between.
                           fill={
                             t.nsfw.arousalLevel < 0
                               ? 'var(--frost-accent)'
@@ -661,7 +620,6 @@ export function ChatSidebar({
                   {(isGroup || t?.needsEnabled) && (
                     <>
                       {isGroup && !memberId ? (
-                        // A guest carries no Needs of its own: the heading alone.
                         <div className="state-line">
                           <span>💗 Needs</span>
                         </div>
@@ -1177,8 +1135,6 @@ export function ChatSidebar({
       <div className="insight-section" data-id="portrait">
         <div className={moodClass} style={moodStyle as React.CSSProperties | undefined} data-testid="mood-portrait" data-tone={atmosphere.tone ?? ''}>
           {isGroup ? (
-            // Before any chip is tapped the portrait is the member the page
-            // shows by default (as the desktop does), not a bare initial.
             (portraitMemberId ?? focusedId) ? (
               <Portrait
                 primary={`/api/chat/expression-avatar?participant=${encodeURIComponent((portraitMemberId ?? focusedId)!)}&v=${encodeURIComponent(realism.expressionLabel ?? '')}`}
@@ -1209,7 +1165,6 @@ export function ChatSidebar({
               initial={portraitName ?? focusedName}
             />
           ) : (
-            // No picture anywhere for this participant: the window's square.
             <div className="portrait-initial" aria-hidden>
               {(portraitName ?? focusedName ?? '?').charAt(0).toUpperCase()}
             </div>
@@ -1234,10 +1189,6 @@ export function ChatSidebar({
         <SidebarLockPill locked={locked} onToggle={() => setLocked(!locked)} />
       </div>
       {castBar && (
-        // The cast roster is fixed above the reorderable body, as on the
-        // desktop (chat_page.sidebar.dart renders the roster outside the
-        // ReorderableListView): it never carries a drag grip and never
-        // takes part in ordering. `data-id="cast"` stays for probes.
         <div className="insight-section sidebar-cast-fixed" data-id="cast">
           {castBar}
         </div>

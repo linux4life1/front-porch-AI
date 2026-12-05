@@ -24,53 +24,37 @@ import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.da
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Worker fields without growing [StorageService] past the 500-line ratchet.
 extension WorkerBackendStorage on StorageService {
   String get workerBackendType => backendSettings.workerBackendType;
-  Future<void> setWorkerBackendType(String v) =>
-      backendSettings.setWorkerBackendType(v);
+  Future<void> setWorkerBackendType(String v) => backendSettings.setWorkerBackendType(v);
   String get workerRemoteApiUrl => backendSettings.workerRemoteApiUrl;
-  Future<void> setWorkerRemoteApiUrl(String v) =>
-      backendSettings.setWorkerRemoteApiUrl(v);
+  Future<void> setWorkerRemoteApiUrl(String v) => backendSettings.setWorkerRemoteApiUrl(v);
   String get workerRemoteModelName => backendSettings.workerRemoteModelName;
-  Future<void> setWorkerRemoteModelName(String v) =>
-      backendSettings.setWorkerRemoteModelName(v);
+  Future<void> setWorkerRemoteModelName(String v) => backendSettings.setWorkerRemoteModelName(v);
   String? get workerKoboldModelPath => backendSettings.workerKoboldModelPath;
-  Future<void> setWorkerKoboldModelPath(String? v) =>
-      backendSettings.setWorkerKoboldModelPath(v);
+  Future<void> setWorkerKoboldModelPath(String? v) => backendSettings.setWorkerKoboldModelPath(v);
   String? get workerKoboldKcppsPath => backendSettings.workerKoboldKcppsPath;
-  Future<void> setWorkerKoboldKcppsPath(String? v) =>
-      backendSettings.setWorkerKoboldKcppsPath(v);
+  Future<void> setWorkerKoboldKcppsPath(String? v) => backendSettings.setWorkerKoboldKcppsPath(v);
 
-  /// Realism-evals GGUF, or the Models-tab file when the worker slot is empty.
-  String resolvedWorkerKoboldModelPath() => resolvedKoboldWorkerModelPath(
-    workerPath: workerKoboldModelPath,
-    mouthPath: backendSettings.lastUsedModelPath,
-  );
+  String resolvedWorkerKoboldModelPath() => resolvedKoboldWorkerModelPath(workerPath: workerKoboldModelPath, mouthPath: backendSettings.lastUsedModelPath);
 
-  /// Realism-evals .kcpps. Empty inherits mouth only when the GGUFs match.
   String resolvedWorkerKoboldKcppsPath() => resolvedKoboldWorkerKcppsPath(
     workerKcpps: workerKoboldKcppsPath,
     mouthKcpps: backendSettings.activeKcppsPath,
     workerModel: resolvedWorkerKoboldModelPath(),
     mouthModel: backendSettings.lastUsedModelPath,
   );
-  Future<void> setRemoteApiKeyFor(String url, String v) =>
-      backendSettings.setRemoteApiKeyFor(url, v);
+  Future<void> setRemoteApiKeyFor(String url, String v) => backendSettings.setRemoteApiKeyFor(url, v);
   String remoteApiKeyFor(String url) => backendSettings.remoteApiKeyFor(url);
 }
 
-/// Dual-local is refused when this pair has no unload/swap lever.
 const kWorkerDualLocalMessage =
     'Chat speech and Realism evals can\'t both use a local engine at the same '
     'time — they would fight over the GPU. Use a cloud/API host for one of '
     'them, or turn the worker off.';
 
-/// Empty [workerBackendType] means today's single-backend behavior.
-bool workerBackendIsOff(String workerBackendType) =>
-    workerBackendType.trim().isEmpty;
+bool workerBackendIsOff(String workerBackendType) => workerBackendType.trim().isEmpty;
 
-/// Slash-normalize a local GGUF / .kcpps path so mouth/worker compare is honest.
 String normalizeLocalModelPath(String path) {
   var p = path.trim().replaceAll('\\', '/');
   while (p.contains('//')) {
@@ -82,79 +66,42 @@ String normalizeLocalModelPath(String path) {
   return p;
 }
 
-/// Worker GGUF, or the mouth/Models-tab file when the worker slot is empty.
-String resolvedKoboldWorkerModelPath({
-  required String? workerPath,
-  required String? mouthPath,
-}) {
+String resolvedKoboldWorkerModelPath({required String? workerPath, required String? mouthPath}) {
   final worker = workerPath?.trim() ?? '';
   if (worker.isNotEmpty) return worker;
   return mouthPath?.trim() ?? '';
 }
 
-/// Worker .kcpps, or the mouth preset only when both slots name the same GGUF.
-/// A different worker GGUF never inherits mouth `--config`.
-String resolvedKoboldWorkerKcppsPath({
-  required String? workerKcpps,
-  required String? mouthKcpps,
-  required String? workerModel,
-  required String? mouthModel,
-}) {
+String resolvedKoboldWorkerKcppsPath({required String? workerKcpps, required String? mouthKcpps, required String? workerModel, required String? mouthModel}) {
   final worker = workerKcpps?.trim() ?? '';
   if (worker.isNotEmpty) return worker;
-  if (normalizeLocalModelPath(workerModel ?? '') ==
-      normalizeLocalModelPath(mouthModel ?? '')) {
+  if (normalizeLocalModelPath(workerModel ?? '') == normalizeLocalModelPath(mouthModel ?? '')) {
     return mouthKcpps?.trim() ?? '';
   }
   return '';
 }
 
-/// Same provider/URL family as chat speech. Empty worker inherits the mouth.
-bool workerHostMatchesChat({
-  required String mouthType,
-  required String mouthUrl,
-  required String workerType,
-  required String workerUrl,
-}) {
+bool workerHostMatchesChat({required String mouthType, required String mouthUrl, required String workerType, required String workerUrl}) {
   if (workerBackendIsOff(workerType)) return true;
-  final mouthKind = resolveRemoteProviderKind(
-    backendType: mouthType,
-    url: mouthUrl,
-  );
-  final workerKind = resolveRemoteProviderKind(
-    backendType: workerType,
-    url: workerUrl,
-  );
+  final mouthKind = resolveRemoteProviderKind(backendType: mouthType, url: mouthUrl);
+  final workerKind = resolveRemoteProviderKind(backendType: workerType, url: workerUrl);
   if (mouthKind != workerKind) return false;
   if (mouthKind == RemoteProviderKind.kobold) return true;
-  return resolvedLaneApiUrl(workerType, workerUrl) ==
-      resolvedLaneApiUrl(mouthType, mouthUrl);
+  return resolvedLaneApiUrl(workerType, workerUrl) == resolvedLaneApiUrl(mouthType, mouthUrl);
 }
 
-/// Second API key only when the worker host differs and that host has no vault
-/// key yet. Same-host reuses the chat key.
-bool workerShowsApiKeyField({
-  required bool sameHost,
-  required RemoteProviderKind workerKind,
-  required bool vaultHasKey,
-}) {
+bool workerShowsApiKeyField({required bool sameHost, required RemoteProviderKind workerKind, required bool vaultHasKey}) {
   if (sameHost) return false;
   if (!remoteProviderNeedsApiKey(workerKind)) return false;
   return !vaultHasKey;
 }
 
-/// URL used for locality and identity. oMLX is a fixed localhost host;
-/// Kobold is not a URL backend.
 String resolvedLaneApiUrl(String backendType, String storedUrl) {
   if (backendType == 'omlx') return kOmlxApiV1;
   if (backendType == 'kobold') return '';
   return storedUrl.trim();
 }
 
-/// This machine only: `localhost`, 127.0.0.0/8, `::1`, `0.0.0.0`.
-///
-/// A LAN address, Tailscale address, or `.local` name is another computer.
-/// The wider home-network check used by thinking probes is unchanged.
 bool _openAiUrlIsThisMachine(String url) {
   final host = (Uri.tryParse(url)?.host ?? '').toLowerCase();
   if (host.isEmpty) return false;
@@ -163,8 +110,6 @@ bool _openAiUrlIsThisMachine(String url) {
   return ip != null && ip.isLoopback;
 }
 
-/// Kobold and oMLX are always local. An OpenAI-compatible URL is this
-/// machine only on loopback (LM Studio, llama.cpp on localhost).
 bool backendLaneIsLocal(String backendType, String apiUrl) {
   switch (backendType.trim()) {
     case 'kobold':
@@ -177,9 +122,6 @@ bool backendLaneIsLocal(String backendType, String apiUrl) {
   }
 }
 
-/// Home network for One-Shot Auto. Kobold and oMLX always. An
-/// OpenAI-compatible URL uses [isLocalRemoteUrl], so a LAN or `.local`
-/// helper stays multi-call. The pair gate is [backendLaneIsLocal].
 bool evalLaneIsHomeNetwork(String backendType, String apiUrl) {
   switch (backendType.trim()) {
     case 'kobold':
@@ -192,9 +134,6 @@ bool evalLaneIsHomeNetwork(String backendType, String apiUrl) {
   }
 }
 
-/// Allowed pairs: API+API, API+local, local+API. Off is always allowed.
-/// Local+local is allowed only when [gpuSwapAvailable] is true (V2
-/// unload/swap). Existing callers that omit the flag stay fail-closed.
 bool workerPairAllowed({
   required String mouthType,
   required String mouthUrl,
@@ -203,19 +142,12 @@ bool workerPairAllowed({
   bool gpuSwapAvailable = false,
 }) {
   if (workerBackendIsOff(workerType)) return true;
-  final mouthLocal = backendLaneIsLocal(
-    mouthType,
-    resolvedLaneApiUrl(mouthType, mouthUrl),
-  );
-  final workerLocal = backendLaneIsLocal(
-    workerType,
-    resolvedLaneApiUrl(workerType, workerUrl),
-  );
+  final mouthLocal = backendLaneIsLocal(mouthType, resolvedLaneApiUrl(mouthType, mouthUrl));
+  final workerLocal = backendLaneIsLocal(workerType, resolvedLaneApiUrl(workerType, workerUrl));
   if (!(mouthLocal && workerLocal)) return true;
   return gpuSwapAvailable;
 }
 
-/// Plain-English reason a picked worker host is not ready yet.
 String? workerLaneUnreadyMessage(String workerType) {
   return switch (workerType.trim()) {
     'kobold' =>
@@ -224,43 +156,21 @@ String? workerLaneUnreadyMessage(String workerType) {
     'omlx' =>
       'Realism evals need oMLX running (omlx serve). Chat speech stays '
           'on your main model.',
-    'openRouter' =>
-      'Realism evals need a working URL and key for the worker host.',
+    'openRouter' => 'Realism evals need a working URL and key for the worker host.',
     _ => null,
   };
 }
 
-/// Start Kobold when the mouth is Kobold, or when an allowed worker is.
-/// A local mouth + Kobold worker must not launch at chat entry — that
-/// would load both engines before the swap window. The occupancy starts
-/// the worker after the mouth unloads.
-bool shouldEnsureKoboldProcess({
-  required String mouthType,
-  required String workerType,
-  required bool pairAllowed,
-  bool mouthIsLocal = false,
-}) {
+bool shouldEnsureKoboldProcess({required String mouthType, required String workerType, required bool pairAllowed, bool mouthIsLocal = false}) {
   if (mouthType == 'kobold') return true;
   if (!pairAllowed || workerType != 'kobold') return false;
   return !mouthIsLocal;
 }
 
-/// Poll oMLX when the mouth is oMLX, or when an allowed worker is.
-bool shouldRunOmlxPoller({
-  required String mouthType,
-  required String workerType,
-  required bool pairAllowed,
-}) {
+bool shouldRunOmlxPoller({required String mouthType, required String workerType, required bool pairAllowed}) {
   if (mouthType == 'omlx') return true;
   return pairAllowed && workerType == 'omlx';
 }
 
-/// Probe / tool-pill key for the worker lane. Prefixed so an oMLX (or
-/// Nano) verdict can never land in the mouth model's slot.
-String workerEvalIdentityFor({
-  required String backendName,
-  required String remoteApiUrl,
-  required String remoteModelName,
-  required String? modelPath,
-}) =>
+String workerEvalIdentityFor({required String backendName, required String remoteApiUrl, required String remoteModelName, required String? modelPath}) =>
     'worker|${evalBackendIdentityFor(backendName: backendName, remoteApiUrl: remoteApiUrl, remoteModelName: remoteModelName, modelPath: modelPath)}';

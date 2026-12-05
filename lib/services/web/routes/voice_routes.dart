@@ -22,9 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Voice endpoints: text-to-speech synthesis (played on the *client* device) and
-/// speech-to-text over an uploaded mic recording. The host never plays or
-/// records — synthesis returns bytes, transcription consumes uploaded bytes.
 class WebVoiceRoutes {
   WebVoiceRoutes(this._facade, Router router) {
     router.get('/api/voice/status', _status);
@@ -50,8 +47,6 @@ class WebVoiceRoutes {
     return JsonResponse.ok(await _facade.apply(body));
   }
 
-  /// The Expression Images ONNX download button: starts the download and
-  /// answers at once with the status (the page polls it for progress).
   shelf.Response _onnxDownload(shelf.Request r) {
     if (!_facade.media.startOnnxDownload()) {
       return JsonResponse.error(503, 'The expression model is not available');
@@ -88,31 +83,18 @@ class WebVoiceRoutes {
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
     final voiceKey = body['voiceKey']?.toString();
     final index = body['messageIndex'];
-    final audio = await _facade.speak(
-      text,
-      voiceKey: voiceKey,
-      messageIndex: index is int ? index : null,
-    );
+    final audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: index is int ? index : null);
     if (audio == null) {
       return JsonResponse.error(503, 'TTS is off or produced no audio');
     }
-    return shelf.Response.ok(
-      audio.bytes,
-      headers: {'Content-Type': audio.contentType, 'Cache-Control': 'no-store'},
-    );
+    return shelf.Response.ok(audio.bytes, headers: {'Content-Type': audio.contentType, 'Cache-Control': 'no-store'});
   }
 
   Future<shelf.Response> _transcribe(shelf.Request r) async {
     final List<int> bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        r,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(r, maxBytes: RequestBody.uploadMaxBytes);
     } on BodyTooLarge {
-      // ONLY the oversize case → 413. Other read failures (truncated body,
-      // client disconnect) must not masquerade as "too large"; let them fall
-      // through to the generic 500 rather than mislead the caller.
       return JsonResponse.error(413, 'Audio file too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('audio body is required');

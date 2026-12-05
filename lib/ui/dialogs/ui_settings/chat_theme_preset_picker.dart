@@ -20,18 +20,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Horizontal Chat Theme preset picker: "None" plus every
-/// [ChatThemePreset], with chevrons that page the strip. Owns its scroll
-/// position; a tap reports the fresh overrides through [onSelected].
 class ChatThemePresetPicker extends StatefulWidget {
   final ChatThemeOverrides overrides;
   final ValueChanged<ChatThemeOverrides> onSelected;
 
-  const ChatThemePresetPicker({
-    super.key,
-    required this.overrides,
-    required this.onSelected,
-  });
+  const ChatThemePresetPicker({super.key, required this.overrides, required this.onSelected});
 
   @override
   State<ChatThemePresetPicker> createState() => _ChatThemePresetPickerState();
@@ -53,19 +46,13 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
     return Row(
       children: [
         IconButton(
-          icon: Icon(
-            Icons.chevron_left,
-            color: AppColors.textTertiary(context),
-          ),
+          icon: Icon(Icons.chevron_left, color: AppColors.textTertiary(context)),
           constraints: const BoxConstraints(minWidth: 28, minHeight: 72),
           padding: EdgeInsets.zero,
           onPressed: () {
             final offset = _scrollController.offset;
             _scrollController.animateTo(
-              (offset - 144).clamp(
-                0,
-                _scrollController.position.maxScrollExtent,
-              ),
+              (offset - 144).clamp(0, _scrollController.position.maxScrollExtent),
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
             );
@@ -89,26 +76,12 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                     child: Container(
                       width: 64,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.porchAmberOf(
-                                context,
-                              ).withValues(alpha: 0.15)
-                            : AppColors.surfaceContainerOf(context),
+                        color: isSelected ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : AppColors.surfaceContainerOf(context),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.formAccentOf(context)
-                              : AppColors.borderOf(context),
-                        ),
+                        border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
                       ),
                       child: Center(
-                        child: Text(
-                          'None',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 12,
-                          ),
-                        ),
+                        child: Text('None', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                       ),
                     ),
                   );
@@ -124,11 +97,7 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerOf(context),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.formAccentOf(context)
-                            : AppColors.borderOf(context),
-                      ),
+                      border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -139,39 +108,24 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                             Container(
                               width: 16,
                               height: 16,
-                              decoration: BoxDecoration(
-                                color: preset.defaultUserBubbleColor,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                              decoration: BoxDecoration(color: preset.defaultUserBubbleColor, borderRadius: BorderRadius.circular(3)),
                             ),
                             const SizedBox(width: 3),
                             Container(
                               width: 16,
                               height: 16,
-                              decoration: BoxDecoration(
-                                color: preset.defaultAiBubbleColor,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                              decoration: BoxDecoration(color: preset.defaultAiBubbleColor, borderRadius: BorderRadius.circular(3)),
                             ),
                           ],
                         ),
                         const SizedBox(height: 4),
                         Text(
                           preset.displayName,
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                            fontSize: 10,
-                          ),
+                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 10),
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          preset.defaultBorderStyle,
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 8,
-                          ),
-                        ),
+                        Text(preset.defaultBorderStyle, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 8)),
                       ],
                     ),
                   ),
@@ -181,19 +135,13 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
           ),
         ),
         IconButton(
-          icon: Icon(
-            Icons.chevron_right,
-            color: AppColors.textTertiary(context),
-          ),
+          icon: Icon(Icons.chevron_right, color: AppColors.textTertiary(context)),
           constraints: const BoxConstraints(minWidth: 28, minHeight: 72),
           padding: EdgeInsets.zero,
           onPressed: () {
             final offset = _scrollController.offset;
             _scrollController.animateTo(
-              (offset + 144).clamp(
-                0,
-                _scrollController.position.maxScrollExtent,
-              ),
+              (offset + 144).clamp(0, _scrollController.position.maxScrollExtent),
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
             );

@@ -6,15 +6,11 @@
 
 import 'dart:io';
 
-/// Extend [path] to [bytes] without allocating the unread hole.
 Future<void> growModelFile(String path, int bytes) async {
   if (Platform.isWindows) {
     final flag = await Process.run('fsutil', ['sparse', 'setflag', path]);
     if (flag.exitCode != 0) {
-      throw FileSystemException(
-        'could not mark the model file sparse: ${flag.stderr}',
-        path,
-      );
+      throw FileSystemException('could not mark the model file sparse: ${flag.stderr}', path);
     }
   }
   final raf = await File(path).open(mode: FileMode.append);

@@ -101,20 +101,13 @@ export function MessageActions({
   const [inspecting, setInspecting] = useState(false);
   const [otherWords, setOtherWords] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(false);
-  // Which ⟳ opened the dialog: the note and lookup ride either path, so the
-  // submit must remember. Always set on open — a stale main-character target
-  // must not ride a later plain regen.
   const [regenMain, setRegenMain] = useState(false);
   const [draft, setDraft] = useState('');
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupIsWiki, setLookupIsWiki] = useState(false);
   const showLookup = lookupWeb || lookupWiki;
-  // Generated-image messages carry no regenerable text — hide the text-gen
-  // actions for them (desktop bubble parity).
   const isImage = !!m.image;
   const hasSwipeVariants = !m.isUser && !isImage && count > 1;
-  // Pre-existing regen swipes on the opening message are variants, not
-  // card greets — same rule as desktop usesGreetingPicker.
   const isGreet =
     !m.isUser &&
     m.index === 0 &&
@@ -146,9 +139,6 @@ export function MessageActions({
     const query = lookupQuery.trim();
     const target = regenMain ? ('mainCharacter' as const) : undefined;
     setCritiqueOpen(false);
-    // The plain path keeps its exact call shape — the buried-host target is
-    // only ever added as the third argument, never as an explicit undefined
-    // that would change what every existing caller observes.
     if (query && lookupIsWiki && lookupWiki) {
       const lookup = { source: 'wiki' as const, query };
       if (target) onRegenerate(draft, lookup, target);
@@ -164,8 +154,6 @@ export function MessageActions({
     if (target) onRegenerate(draft, undefined, target);
     else onRegenerate(draft);
   };
-  // Plain Enter stays a new line in the note; Ctrl/⌘+Enter regenerates
-  // (desktop dialog parity). Numpad Enter also reports key 'Enter'.
   const critiqueKey = (e: KeyboardEvent<HTMLFormElement>) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
@@ -419,8 +407,6 @@ export function ReplyActions({
   const idx = (m.swipeIndex ?? 0) + 1;
   const [picker, setPicker] = useState(false);
   const [critiqueOpen, setCritiqueOpen] = useState(false);
-  // Which ⟳ opened the dialog — always set on open, so a stale
-  // main-character target never rides a later plain regen.
   const [regenMain, setRegenMain] = useState(false);
   const [draft, setDraft] = useState('');
   const [lookupQuery, setLookupQuery] = useState('');
@@ -447,9 +433,6 @@ export function ReplyActions({
     const query = lookupQuery.trim();
     const target = regenMain ? ('mainCharacter' as const) : undefined;
     setCritiqueOpen(false);
-    // The plain path keeps its exact call shape — the buried-host target is
-    // only ever added as the third argument, never as an explicit undefined
-    // that would change what every existing caller observes.
     if (query && lookupIsWiki && lookupWiki) {
       const lookup = { source: 'wiki' as const, query };
       if (target) onRegenerate(draft, lookup, target);
@@ -549,8 +532,6 @@ export function ReplyActions({
   );
 }
 
-// The regen-critique dialog, same fields and copy as the phone surface's
-// inline one (that one stays put — its tests render MessageActions).
 function RegenCritiqueModal({
   draft,
   setDraft,

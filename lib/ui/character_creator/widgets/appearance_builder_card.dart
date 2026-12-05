@@ -6,18 +6,11 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/chip_select_row.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Blue-bordered "Character Appearance" card. Restored from the pre-refactor
-/// automated config step: race (+ custom), body/hair/skin, notable features,
-/// proportion chips, and NSFW-gated chest/butt rows.
 class AppearanceBuilderCard extends StatelessWidget {
   final CreatorState state;
   final Color accent;
 
-  const AppearanceBuilderCard({
-    super.key,
-    required this.state,
-    required this.accent,
-  });
+  const AppearanceBuilderCard({super.key, required this.state, required this.accent});
 
   void _set(VoidCallback apply) {
     apply();
@@ -44,20 +37,10 @@ class AppearanceBuilderCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Character Appearance',
-                style: TextStyle(
-                  color: StudioColors.inkOf(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(
-                'All optional',
-                style: TextStyle(
-                  color: StudioColors.mutedOf(context),
-                  fontSize: 10,
-                ),
-              ),
+              Text('All optional', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 10)),
             ],
           ),
           const SizedBox(height: 12),
@@ -169,32 +152,17 @@ class AppearanceBuilderCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Text(
-            'Custom: ',
-            style: TextStyle(
-              color: StudioColors.mutedOf(context),
-              fontSize: 12,
-            ),
-          ),
+          Text('Custom: ', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 12)),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
               controller: state.customRaceController,
-              style: TextStyle(
-                color: StudioColors.inkOf(context),
-                fontSize: 13,
-              ),
+              style: TextStyle(color: StudioColors.inkOf(context), fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'e.g. Kitsune, Arachnid, Void-born...',
-                hintStyle: TextStyle(
-                  color: StudioColors.faintOf(context),
-                  fontSize: 12,
-                ),
+                hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 12),
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 filled: true,
                 fillColor: StudioColors.bgOf(context),
                 border: OutlineInputBorder(
@@ -211,8 +179,7 @@ class AppearanceBuilderCard extends StatelessWidget {
                 ),
               ),
               onChanged: (_) {
-                if (state.customRaceController.text.trim().isNotEmpty &&
-                    state.race.isNotEmpty) {
+                if (state.customRaceController.text.trim().isNotEmpty && state.race.isNotEmpty) {
                   state.race = '';
                   state.notify();
                 }

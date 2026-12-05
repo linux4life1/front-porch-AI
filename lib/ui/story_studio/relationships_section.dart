@@ -28,9 +28,6 @@ import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Relationships (sketch S): the matrix stays the size of its cells; read a
-/// row as "how this person sees that one"; a tapped cell shows its history.
-/// Phones get a list of pairs instead of the grid.
 class RelationshipsSection extends StatefulWidget {
   final StoryProject project;
 
@@ -61,10 +58,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
     final wide = MediaQuery.of(context).size.width >= 760;
     final sel = _selected ?? _firstPair();
     final rel = sel == null ? null : p.relationship(sel.$1, sel.$2);
-    final latest = p.relationships
-        .expand((r) => r.history)
-        .where((h) => h.sceneId.isNotEmpty)
-        .lastOrNull;
+    final latest = p.relationships.expand((r) => r.history).where((h) => h.sceneId.isNotEmpty).lastOrNull;
     return ListView(
       key: const ValueKey('studio-relationships'),
       padding: const EdgeInsets.all(16),
@@ -73,18 +67,11 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
           children: [
             Expanded(
               child: Text(
-                latest == null
-                    ? 'Nothing recorded yet'
-                    : 'After scene ${p.sceneLabelById(latest.sceneId)}',
+                latest == null ? 'Nothing recorded yet' : 'After scene ${p.sceneLabelById(latest.sceneId)}',
                 style: StudioType.ui(context, size: 12.5, color: muted),
               ),
             ),
-            StoryButton(
-              'Add pair',
-              key: const ValueKey('rel-add'),
-              icon: Icons.add,
-              onPressed: names.length < 2 ? null : () => _edit(null),
-            ),
+            StoryButton('Add pair', key: const ValueKey('rel-add'), icon: Icons.add, onPressed: names.length < 2 ? null : () => _edit(null)),
           ],
         ),
         const SizedBox(height: 12),
@@ -101,19 +88,13 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StoryCard(
-                padding: const EdgeInsets.all(10),
-                children: [_matrix(names)],
-              ),
+              StoryCard(padding: const EdgeInsets.all(10), children: [_matrix(names)]),
               const SizedBox(width: 12),
               if (rel != null) Expanded(child: _detail(rel)),
             ],
           )
         else ...[
-          for (final r in p.relationships) ...[
-            _pairRow(r),
-            const SizedBox(height: 6),
-          ],
+          for (final r in p.relationships) ...[_pairRow(r), const SizedBox(height: 6)],
           if (rel != null) ...[const SizedBox(height: 6), _detail(rel)],
         ],
       ],
@@ -133,12 +114,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
         s,
         textAlign: TextAlign.center,
         overflow: TextOverflow.ellipsis,
-        style: StudioType.ui(
-          context,
-          size: 11.5,
-          weight: FontWeight.w600,
-          color: muted,
-        ),
+        style: StudioType.ui(context, size: 11.5, weight: FontWeight.w600, color: muted),
       ),
     );
     return SingleChildScrollView(
@@ -157,10 +133,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
             Row(
               children: [
                 head(a),
-                for (final b in names) ...[
-                  const SizedBox(width: 4),
-                  _cell(a, b),
-                ],
+                for (final b in names) ...[const SizedBox(width: 4), _cell(a, b)],
               ],
             ),
           ],
@@ -201,12 +174,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
         decoration: BoxDecoration(
           color: StudioColors.cardOf(context),
           borderRadius: BorderRadius.circular(7),
-          border: Border.all(
-            color: on
-                ? StudioColors.amberOf(context)
-                : StudioColors.lineOf(context),
-            width: on ? 2 : 1,
-          ),
+          border: Border.all(color: on ? StudioColors.amberOf(context) : StudioColors.lineOf(context), width: on ? 2 : 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -215,23 +183,14 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
               r == null || r.feeling.isEmpty ? '—' : r.feeling,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: StudioType.ui(
-                context,
-                size: 11.5,
-                weight: FontWeight.w600,
-                color: color,
-              ),
+              style: StudioType.ui(context, size: 11.5, weight: FontWeight.w600, color: color),
             ),
             if (r != null && r.note.isNotEmpty)
               Text(
                 r.note,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: StudioType.ui(
-                  context,
-                  size: 10.5,
-                  color: StudioColors.mutedOf(context),
-                ),
+                style: StudioType.ui(context, size: 10.5, color: StudioColors.mutedOf(context)),
               ),
           ],
         ),
@@ -247,10 +206,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                '${r.from} → ${r.to}',
-                style: StudioType.ui(context, weight: FontWeight.w600),
-              ),
+              child: Text('${r.from} → ${r.to}', style: StudioType.ui(context, weight: FontWeight.w600)),
             ),
             StoryChip(
               r.feeling.isEmpty ? '—' : r.feeling,
@@ -274,10 +230,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
       children: [
         Row(
           children: [
-            Text(
-              '${r.from} → ${r.to}',
-              style: StudioType.ui(context, weight: FontWeight.w700),
-            ),
+            Text('${r.from} → ${r.to}', style: StudioType.ui(context, weight: FontWeight.w700)),
             const SizedBox(width: 8),
             StoryChip(
               r.feeling.isEmpty ? '—' : r.feeling,
@@ -291,48 +244,20 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
             StoryChip('trust ${r.trust}/10'),
             const Spacer(),
             StoryButton.ghost('Edit', onPressed: () => _edit(r)),
-            StoryMenuButton(
-              entries: [
-                StoryMenuEntry(
-                  'Remove pair…',
-                  danger: true,
-                  onSelect: () => _remove(r),
-                ),
-              ],
-            ),
+            StoryMenuButton(entries: [StoryMenuEntry('Remove pair…', danger: true, onSelect: () => _remove(r))]),
           ],
         ),
-        if (r.subtext.isNotEmpty)
-          Text(
-            'Unspoken: ${r.subtext}',
-            style: StudioType.ui(context, size: 12, color: muted),
-          ),
-        if (r.history.isEmpty)
-          Text(
-            'No history yet.',
-            style: StudioType.ui(context, size: 12, color: muted),
-          ),
+        if (r.subtext.isNotEmpty) Text('Unspoken: ${r.subtext}', style: StudioType.ui(context, size: 12, color: muted)),
+        if (r.history.isEmpty) Text('No history yet.', style: StudioType.ui(context, size: 12, color: muted)),
         for (final h in r.history)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 40,
-                child: Text(
-                  h.sceneId.isEmpty ? '—' : p.sceneLabelById(h.sceneId),
-                  style: StudioType.mono(context),
-                ),
-              ),
+              SizedBox(width: 40, child: Text(h.sceneId.isEmpty ? '—' : p.sceneLabelById(h.sceneId), style: StudioType.mono(context))),
               Expanded(
                 child: Text(
                   '${h.from} → ${h.to}${h.reason.isEmpty ? '' : ' · ${h.reason}'}',
-                  style: StudioType.ui(
-                    context,
-                    size: 12,
-                    color: identical(h, r.history.last)
-                        ? StudioColors.inkOf(context)
-                        : muted,
-                  ),
+                  style: StudioType.ui(context, size: 12, color: identical(h, r.history.last) ? StudioColors.inkOf(context) : muted),
                 ),
               ),
             ],
@@ -355,11 +280,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
       context,
       title: r == null ? 'Add pair' : '${r.from} → ${r.to}',
       width: 460,
-      isDirty: () =>
-          textChanged() ||
-          from != startFrom ||
-          to != startTo ||
-          trust != startTrust,
+      isDirty: () => textChanged() || from != startFrom || to != startTo || trust != startTrust,
       body: StatefulBuilder(
         builder: (ctx, setLocal) => Column(
           mainAxisSize: MainAxisSize.min,
@@ -371,14 +292,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: [
-                  for (final n in names)
-                    StoryChip(
-                      n,
-                      selected: n == from,
-                      onTap: () => setLocal(() => from = n),
-                    ),
-                ],
+                children: [for (final n in names) StoryChip(n, selected: n == from, onTap: () => setLocal(() => from = n))],
               ),
               const SizedBox(height: 8),
               const StoryKeyLabel('Sees'),
@@ -388,12 +302,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
                 runSpacing: 6,
                 children: [
                   for (final n in names)
-                    if (n != from)
-                      StoryChip(
-                        n,
-                        selected: n == to,
-                        onTap: () => setLocal(() => to = n),
-                      ),
+                    if (n != from) StoryChip(n, selected: n == to, onTap: () => setLocal(() => to = n)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -408,13 +317,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
               children: [
                 Text('Trust $trust/10', style: StudioType.ui(ctx, size: 12)),
                 Expanded(
-                  child: Slider(
-                    value: trust.toDouble(),
-                    min: 0,
-                    max: 10,
-                    divisions: 10,
-                    onChanged: (v) => setLocal(() => trust = v.round()),
-                  ),
+                  child: Slider(value: trust.toDouble(), min: 0, max: 10, divisions: 10, onChanged: (v) => setLocal(() => trust = v.round())),
                 ),
               ],
             ),
@@ -422,29 +325,14 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
         ),
       ),
       actions: (ctx) => [
-        StoryButton.ghost(
-          'Cancel',
-          onPressed: () => Navigator.maybePop(ctx, false),
-        ),
-        StoryButton.primary(
-          r == null ? 'Add' : 'Save',
-          onPressed: () => Navigator.pop(ctx, true),
-        ),
+        StoryButton.ghost('Cancel', onPressed: () => Navigator.maybePop(ctx, false)),
+        StoryButton.primary(r == null ? 'Add' : 'Save', onPressed: () => Navigator.pop(ctx, true)),
       ],
     );
     if (ok != true || !mounted || feeling.text.trim().isEmpty || from == to) {
       return;
     }
-    StoryContinuity.shift(
-      p,
-      from: from,
-      to: to,
-      feeling: feeling.text,
-      note: note.text,
-      subtext: subtext.text,
-      trust: trust,
-      reason: 'Edited by hand.',
-    );
+    StoryContinuity.shift(p, from: from, to: to, feeling: feeling.text, note: note.text, subtext: subtext.text, trust: trust, reason: 'Edited by hand.');
     await Provider.of<StoryRepository>(context, listen: false).saveProject(p);
     setState(() => _selected = (from, to));
   }

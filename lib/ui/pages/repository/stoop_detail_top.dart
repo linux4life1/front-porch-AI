@@ -16,16 +16,8 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Hub `.hub-detail-top`: the whole card image beside name, creator, and the **full**
-/// listing summary — not a 260px banner with the blurb painted onto the image.
 class StoopDetailTop extends StatelessWidget {
-  const StoopDetailTop({
-    super.key,
-    required this.detail,
-    required this.downloadCount,
-    required this.onClose,
-    this.onCreatorTap,
-  });
+  const StoopDetailTop({super.key, required this.detail, required this.downloadCount, required this.onClose, this.onCreatorTap});
 
   final StoopCardDetail detail;
   final int downloadCount;
@@ -94,22 +86,12 @@ class StoopDetailTop extends StatelessWidget {
     );
   }
 
-  // Whole card image at its own height, like the hub's .hub-detail-img
-  // (width-fitted, nothing cropped). The avatar's placeholder keeps a
-  // portrait box while loading.
   Widget _art(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border.all(color: stoopBorderHi(context)),
-        ),
-        child: StoopAvatar(
-          assetId: detail.primaryAssetId,
-          width: double.infinity,
-          fit: BoxFit.fitWidth,
-          thumb: false,
-        ),
+        decoration: BoxDecoration(border: Border.all(color: stoopBorderHi(context))),
+        child: StoopAvatar(assetId: detail.primaryAssetId, width: double.infinity, fit: BoxFit.fitWidth, thumb: false),
       ),
     );
   }
@@ -124,10 +106,7 @@ class StoopDetailTop extends StatelessWidget {
           spacing: 6,
           runSpacing: 4,
           children: [
-            if (d.isWorld)
-              ...stoopWorldKindBadges(
-                climateEnabled: stoopWorldClimateEnabled(d.card),
-              ),
+            if (d.isWorld) ...stoopWorldKindBadges(climateEnabled: stoopWorldClimateEnabled(d.card)),
             if (d.isGroup) const StoopBadge(StoopBadgeKind.group),
             if (d.nsfw) const StoopBadge(StoopBadgeKind.nsfw),
           ],
@@ -143,10 +122,7 @@ class StoopDetailTop extends StatelessWidget {
               children: [
                 Text(
                   'by ${d.creator!.displayName}',
-                  style: TextStyle(
-                    color: stoopTealText(context),
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: stoopTealText(context), fontWeight: FontWeight.w600),
                 ),
                 StoopVerifiedBadge(verification: d.creator!.verification),
               ],
@@ -157,11 +133,7 @@ class StoopDetailTop extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             'created by ${d.originalCreator}',
-            style: TextStyle(
-              color: stoopFaint(context),
-              fontStyle: FontStyle.italic,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: stoopFaint(context), fontStyle: FontStyle.italic, fontSize: 13),
           ),
         ],
         if (summary.isNotEmpty) ...[
@@ -180,24 +152,13 @@ class StoopDetailTop extends StatelessWidget {
             children: [
               for (final t in d.tags)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 3,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
                   decoration: BoxDecoration(
                     color: stoopTealSoft(context),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AppColors.stoopTeal.withValues(alpha: 0.35),
-                    ),
+                    border: Border.all(color: AppColors.stoopTeal.withValues(alpha: 0.35)),
                   ),
-                  child: Text(
-                    '#$t',
-                    style: TextStyle(
-                      color: stoopTealText(context),
-                      fontSize: 12.5,
-                    ),
-                  ),
+                  child: Text('#$t', style: TextStyle(color: stoopTealText(context), fontSize: 12.5)),
                 ),
             ],
           ),
@@ -208,17 +169,9 @@ class StoopDetailTop extends StatelessWidget {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(
-              '⬇ $downloadCount',
-              style: TextStyle(color: stoopMute(context)),
-            ),
-            if (d.version >= 2)
-              Text(
-                'v${d.version}',
-                style: TextStyle(color: stoopMute(context)),
-              ),
-            if (stoopTokenLabel(d.tokenCount) case final tl?)
-              Text('~$tl tokens', style: TextStyle(color: stoopMute(context))),
+            Text('⬇ $downloadCount', style: TextStyle(color: stoopMute(context))),
+            if (d.version >= 2) Text('v${d.version}', style: TextStyle(color: stoopMute(context))),
+            if (stoopTokenLabel(d.tokenCount) case final tl?) Text('~$tl tokens', style: TextStyle(color: stoopMute(context))),
           ],
         ),
       ],

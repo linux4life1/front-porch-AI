@@ -8,18 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-// GroupCard.fromJson against a HOSTILE card.
-//
-// Both Stoop download paths — stoop_card_detail_page and the web facade's
-// stoop relay — hand a stranger's downloaded card straight to this factory.
-// Every `as` cast in it is therefore a crash waiting for one wrong-typed
-// field: `"turn_order": []` threw
-//   type 'List<dynamic>' is not a subtype of type 'String'
-// out of the factory and took the whole download down with it, on a card the
-// user had merely tapped "Add to my library" on.
-//
-// The rule these guard: ONE BAD FIELD COSTS THAT FIELD. Never the download.
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -43,7 +31,6 @@ void main() {
     });
 
     test('a list turn_order falls back instead of throwing', () {
-      // The reported crash, verbatim.
       final g = GroupCard.fromJson(card(const {'turn_order': []}));
       expect(g.turnOrder, 'roundRobin');
     });
@@ -54,11 +41,7 @@ void main() {
         true,
         <String, dynamic>{'a': 'b'},
       ]) {
-        expect(
-          GroupCard.fromJson(card({'turn_order': bad})).turnOrder,
-          'roundRobin',
-          reason: 'turn_order: $bad',
-        );
+        expect(GroupCard.fromJson(card({'turn_order': bad})).turnOrder, 'roundRobin', reason: 'turn_order: $bad');
       }
     });
 
@@ -78,15 +61,7 @@ void main() {
     });
 
     test('wrong-typed switches fall back to their defaults', () {
-      final g = GroupCard.fromJson(
-        card(const {
-          'auto_advance': 'yes',
-          'director_mode': 1,
-          'inherit_character_lorebooks': 'no',
-          'chaos_mode_enabled': [],
-          'chaos_nsfw_enabled': 'true',
-        }),
-      );
+      final g = GroupCard.fromJson(card(const {'auto_advance': 'yes', 'director_mode': 1, 'inherit_character_lorebooks': 'no', 'chaos_mode_enabled': [], 'chaos_nsfw_enabled': 'true'}));
       expect(g.autoAdvance, isFalse);
       expect(g.directorMode, isFalse);
       expect(g.inheritCharacterLorebooks, isFalse, reason: 'default is off');

@@ -23,11 +23,6 @@ import 'package:front_porch_ai/services/web/tunnels/tunnels.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Remote-access (Tailscale / ngrok / port-forward) status + control endpoints.
-///
-/// Enabling a tunnel publishes the full web surface (chat, library, settings)
-/// beyond the host. That is a credential-grade action: session cookie alone
-/// is not enough — same password step-up as 2FA disable (audit P0.6).
 class WebRemoteRoutes {
   WebRemoteRoutes(this._deps, this._tunnels, Router router) {
     router.get('/api/remote/status', _status);
@@ -39,30 +34,20 @@ class WebRemoteRoutes {
   final WebServerDeps _deps;
   final TunnelManager _tunnels;
 
-  Future<shelf.Response> _status(shelf.Request request) async =>
-      JsonResponse.ok(await _statusMap());
+  Future<shelf.Response> _status(shelf.Request request) async => JsonResponse.ok(await _statusMap());
 
-  /// Tunnel status enriched with whether an ngrok authtoken is already saved
-  /// (so the UI can pre-skip the token step).
   Future<Map<String, dynamic>> _statusMap() async {
     final status = await _tunnels.status();
     final ngrok = status['ngrok'];
     if (ngrok is Map) {
-      ngrok['hasAuthToken'] =
-          _deps.storage.webServerSettings.webServerNgrokAuthToken.isNotEmpty;
+      ngrok['hasAuthToken'] = _deps.storage.webServerSettings.webServerNgrokAuthToken.isNotEmpty;
     }
     return status;
   }
 
   Future<shelf.Response> _tailscaleLogin(shelf.Request request) async {
-    // Same step-up as enable-serve: a stolen session must not bind this
-    // machine to an attacker's tailnet (audit P1.6).
     final body = await _json(request);
-    final denied = await denyUnlessSteppedUp(
-      auth: _deps.auth,
-      body: body,
-      request: request,
-    );
+    final denied = await denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
     if (denied != null) return denied;
     final url = await _tunnels.tailscaleLogin();
     if (url == null) {
@@ -78,11 +63,7 @@ class WebRemoteRoutes {
   Future<shelf.Response> _tailscale(shelf.Request request) async {
     final body = await _json(request);
     if (body['enable'] == true) {
-      final denied = await denyUnlessSteppedUp(
-        auth: _deps.auth,
-        body: body,
-        request: request,
-      );
+      final denied = await denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
       if (denied != null) return denied;
       final result = await _tunnels.enableTailscale();
       if (result.outcome != TailscaleServeOutcome.ok) {
@@ -101,12 +82,7 @@ class WebRemoteRoutes {
   Future<shelf.Response> _ngrok(shelf.Request request) async {
     final body = await _json(request);
     if (body['enable'] == true) {
-      // Step-up first — never persist an authtoken on session-only auth.
-      final denied = await denyUnlessSteppedUp(
-        auth: _deps.auth,
-        body: body,
-        request: request,
-      );
+      final denied = await denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
       if (denied != null) return denied;
 
       final settings = _deps.storage.webServerSettings;
@@ -115,14 +91,9 @@ class WebRemoteRoutes {
         await settings.setWebServerNgrokAuthToken(provided);
       }
       final token = settings.webServerNgrokAuthToken;
-      final url = await _tunnels.enableNgrok(
-        authToken: token.isEmpty ? null : token,
-      );
+      final url = await _tunnels.enableNgrok(authToken: token.isEmpty ? null : token);
       if (url == null) {
-        return JsonResponse.error(
-          502,
-          'Could not start ngrok (check the authtoken and your plan limits)',
-        );
+        return JsonResponse.error(502, 'Could not start ngrok (check the authtoken and your plan limits)');
       }
     } else {
       await _tunnels.disableNgrok();

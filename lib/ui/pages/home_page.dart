@@ -46,56 +46,38 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   String _searchQuery = '';
   String? _activeFolderId; // null = top level view
-  // The top level and folders remember separate search scopes (#346): they
-  // offer different choices, and the top level defaults to Everywhere.
   SearchScope _topSearchScope = SearchScope.allCharacters;
   SearchScope _folderSearchScope = SearchScope.currentFolder;
-  SearchScope get _searchScope =>
-      _activeFolderId == null ? _topSearchScope : _folderSearchScope;
+  SearchScope get _searchScope => _activeFolderId == null ? _topSearchScope : _folderSearchScope;
   final _searchController = TextEditingController();
 
-  // Multi-select / Organize into folders: mode, picks, Shift anchor, drag.
   final LibrarySelection _selection = LibrarySelection();
 
-  // Sorting
   String _sortMode = 'name'; // 'name', 'recent', 'importDate', 'messages'
   final Map<String, DateTime> _lastActivityCache = {};
   final Map<String, int> _messageCountCache = {};
 
-  // Grid scale
   double _gridScale = 300.0;
 
-  // Chats / Porch Stories / Waifu Coder
   HomeMode _homeMode = HomeMode.chats;
 
-  /// Every way into a chat (taps, menus, Manage Chats, OPEN_CHAT) and the
-  /// busy guard that stops stacked open-chat taps.
   late final HomeChatOpener _chats;
 
-  // Scroll controller for the character grid (visible scrollbar)
   final ScrollController _gridScrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _chats = HomeChatOpener(
-      context: context,
-      isMounted: () => mounted,
-      onChatClosed: _refreshLastActivityCache,
-    );
+    _chats = HomeChatOpener(context: context, isMounted: () => mounted, onChatClosed: _refreshLastActivityCache);
     final storage = Provider.of<StorageService>(context, listen: false);
     _readViewPrefs(storage);
-    // StorageService._init() is async — settings may not be loaded yet.
-    // Wait for init to complete so persisted values are reflected.
     storage.initialized.then((_) {
       if (!mounted) return;
       setState(() => _readViewPrefs(storage));
     });
     _selection.addListener(_onSelectionChanged);
     Future.microtask(() => _refreshLastActivityCache());
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _chats.maybeOpenChatFromEnv(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _chats.maybeOpenChatFromEnv());
   }
 
   void _readViewPrefs(StorageService storage) {
@@ -104,14 +86,9 @@ class _HomePageState extends State<HomePage> {
     _sortMode = prefs.sortMode;
     _gridScale = prefs.gridScale;
     _topSearchScope = scopes[prefs.topSearchScope] ?? SearchScope.allCharacters;
-    _folderSearchScope =
-        scopes[prefs.folderSearchScope] ?? SearchScope.currentFolder;
+    _folderSearchScope = scopes[prefs.folderSearchScope] ?? SearchScope.currentFolder;
   }
 
-  // The notifiers we subscribed to, held so dispose() can unsubscribe: they
-  // are app-scoped providers, MainLayout swaps HomePage out of the tree on
-  // every sidebar navigation, and a Provider.of lookup is no longer legal
-  // once the element is defunct — so the reference has to be captured here.
   KoboldService? _koboldListened;
   CharacterRepository? _charRepoListened;
   AppState? _appStateListened;
@@ -119,7 +96,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Listen for model-ready events from KoboldService
     try {
       final kobold = Provider.of<KoboldService>(context, listen: false);
       _koboldListened?.removeListener(_onKoboldUpdate);
@@ -127,18 +103,17 @@ class _HomePageState extends State<HomePage> {
       kobold.addListener(_onKoboldUpdate);
       _koboldListened = kobold;
     } catch (_) {
-      // KoboldService might not be in the provider tree
+      /* no-op */
     }
-    // Listen for CharacterRepository changes to refresh cache after characters load
     try {
       final charRepo = Provider.of<CharacterRepository>(context, listen: false);
       _charRepoListened?.removeListener(_onCharactersChanged);
       charRepo.removeListener(_onCharactersChanged);
       charRepo.addListener(_onCharactersChanged);
       _charRepoListened = charRepo;
-    } catch (_) {}
-    // Re-tapping the sidebar's Home entry bumps AppState.homeResetTick —
-    // treat it as "take me back to the main screen" (library top level).
+    } catch (_) {
+      /* no-op */
+    }
     try {
       final appState = Provider.of<AppState>(context, listen: false);
       _lastHomeResetTick ??= appState.homeResetTick;
@@ -146,7 +121,9 @@ class _HomePageState extends State<HomePage> {
       appState.removeListener(_onAppStateChanged);
       appState.addListener(_onAppStateChanged);
       _appStateListened = appState;
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   int? _lastHomeResetTick;
@@ -164,7 +141,6 @@ class _HomePageState extends State<HomePage> {
     _koboldListened?.removeListener(_onKoboldUpdate);
     _charRepoListened?.removeListener(_onCharactersChanged);
     _appStateListened?.removeListener(_onAppStateChanged);
-    // A remounted Home opens on Chats, so the sidebar comes back with it.
     _appStateListened?.setSidebarHidden(false, notify: false);
     super.dispose();
   }
@@ -182,10 +158,7 @@ class _HomePageState extends State<HomePage> {
 
   void _setHomeMode(HomeMode mode) {
     setState(() => _homeMode = mode);
-    Provider.of<AppState>(
-      context,
-      listen: false,
-    ).setSidebarHidden(mode != HomeMode.chats);
+    Provider.of<AppState>(context, listen: false).setSidebarHidden(mode != HomeMode.chats);
   }
 
   void _onAppStateChanged() {
@@ -196,7 +169,9 @@ class _HomePageState extends State<HomePage> {
         _lastHomeResetTick = appState.homeResetTick;
         setState(() => _activeFolderId = null);
       }
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _onCharactersChanged() {
@@ -206,15 +181,9 @@ class _HomePageState extends State<HomePage> {
       _activityRefreshDebounce = null;
       if (mounted) _refreshLastActivityCache();
     });
-    // Characters often land after Home's first frame — retry the launch hook.
     _chats.maybeOpenChatFromEnv();
   }
 
-  // No toast when a model finishes loading: dual-local mouth/worker swaps
-  // mark ready on every GGUF load, and the success SnackBars stacked.
-  // Kobold notifies per console burst. While the chat route covers Home the
-  // Overlay turns its tickers off; build depends on that, so Home redraws
-  // fresh once it is uncovered and skips every update until then.
   void _onKoboldUpdate() {
     if (!mounted || !TickerMode.getValuesNotifier(context).value.enabled) {
       return;
@@ -222,7 +191,6 @@ class _HomePageState extends State<HomePage> {
     setState(() {}); // Rebuild to update status bar
   }
 
-  /// Picks changed (any gesture, see [LibrarySelection]): redraw the grid.
   void _onSelectionChanged() {
     if (mounted) setState(() {});
   }
@@ -248,66 +216,39 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// A drop on a folder tile or on a level of the path (null: the top
-  /// level). A dragged selection moves in one go and says so; a single
-  /// card moves quietly, as it always has.
   Future<void> _handleDropOnLevel(Object item, String? folderId) async {
     final moved = await _selection.drop(
       item,
       folderId,
       folders: Provider.of<FolderService>(context, listen: false),
-      library: Provider.of<CharacterRepository>(
-        context,
-        listen: false,
-      ).characters,
+      library: Provider.of<CharacterRepository>(context, listen: false).characters,
     );
     if (moved != null && item is LibraryDragPayload && mounted) {
       snackHomeMoved(context, moved, folderId);
     }
   }
 
-  /// If the user is standing inside the folder being deleted, step back out
-  /// to its parent (top level when the folder was top-level).
   void _leaveDeletedFolder(CharacterFolder folder) {
     if (_activeFolderId != folder.id) return;
     setState(() => _activeFolderId = folder.parentId);
   }
 
-  /// Up one level. Subfolder cards only render inside their parent, so the
-  /// parent chain IS the navigation history — no stack needed (and the
-  /// breadcrumb trail can jump to any ancestor directly).
   void _handleFolderNavigateBack() {
     final folderService = Provider.of<FolderService>(context, listen: false);
-    final current = folderService.folders
-        .where((f) => f.id == _activeFolderId)
-        .firstOrNull;
+    final current = folderService.folders.where((f) => f.id == _activeFolderId).firstOrNull;
     setState(() => _activeFolderId = current?.parentId);
   }
 
-  SelectionTally _selectionTally() => tallyHomeSelection(
-    context,
-    _selection,
-    activeFolderId: _activeFolderId,
-    query: _searchQuery,
-    scope: _searchScope,
-    sortMode: _sortMode,
-  );
+  SelectionTally _selectionTally() =>
+      tallyHomeSelection(context, _selection, activeFolderId: _activeFolderId, query: _searchQuery, scope: _searchScope, sortMode: _sortMode);
 
   void _handleSortChanged(String mode) {
     setState(() => _sortMode = mode);
-    Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).uiSettings.setSortMode(mode);
+    Provider.of<StorageService>(context, listen: false).uiSettings.setSortMode(mode);
   }
 
-  /// Remembered per level, like the sort: the top level offers Everywhere
-  /// and Top level only, a folder its three choices.
   void _handleSearchScopeChanged(SearchScope scope) {
-    final prefs = Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).uiSettings;
+    final prefs = Provider.of<StorageService>(context, listen: false).uiSettings;
     if (_activeFolderId == null) {
       setState(() => _topSearchScope = scope);
       prefs.setTopSearchScope(scope.name);
@@ -317,14 +258,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Desktop PNG/BYAF/.porch drop on the chats library. [context] is the
-  /// library view's, which survives the empty → populated switch.
   Widget _wrapChatsWithDrop(BuildContext context, Widget child) {
     return HomeDropZone(
-      onDrop: (sources) => HomeDropImport(
-        context,
-        importPorchPaths: (paths) => importHomePorchPaths(this.context, paths),
-      ).importDroppedFiles(sources),
+      onDrop: (sources) => HomeDropImport(context, importPorchPaths: (paths) => importHomePorchPaths(this.context, paths)).importDroppedFiles(sources),
       child: child,
     );
   }
@@ -338,36 +274,20 @@ class _HomePageState extends State<HomePage> {
           return const Center(child: CircularProgressIndicator());
         }
 
-        // Porch Stories BEFORE the empty-library check: a story needs no
-        // characters, so stories mode has to win over the "create your first
-        // character" panel. Checked after it, tapping the toggle on a fresh
-        // install set stories mode but still fell into the empty branch, so
-        // the view never opened.
         if (_homeMode != HomeMode.chats) {
           final stories = _homeMode == HomeMode.stories;
           final bar = HomeModeToggleBar(toggle: _buildModeToggle());
           return HomeStatusFrame(
             content: Column(
               children: [
-                if (stories)
-                  ColoredBox(color: StudioColors.sideOf(context), child: bar)
-                else
-                  bar,
-                Expanded(
-                  child: stories
-                      ? const StoryHomeView()
-                      : const WaifuHomeView(),
-                ),
+                if (stories) ColoredBox(color: StudioColors.sideOf(context), child: bar) else bar,
+                Expanded(child: stories ? const StoryHomeView() : const WaifuHomeView()),
               ],
             ),
           );
         }
 
         if (repo.characters.isEmpty && groupRepo.groups.isEmpty) {
-          // The mode toggle rides ABOVE the empty state: Porch Stories needs
-          // no characters, so a brand-new library must still be able to reach
-          // it. Without this the toggle simply did not exist on a fresh
-          // install and Stories was unreachable (found by the E2E suite).
           return _wrapChatsWithDrop(
             context,
             Column(
@@ -408,34 +328,17 @@ class _HomePageState extends State<HomePage> {
               modeToggle: _buildModeToggle(),
               onTapCharacter: _chats.tapCharacter,
               onTapGroup: _chats.tapGroup,
-              onToggleSelect: (c) =>
-                  _selection.toggle(c.stableGroupId, group: false),
+              onToggleSelect: (c) => _selection.toggle(c.stableGroupId, group: false),
               onToggleSelectGroup: (g) => _selection.toggle(g.id, group: true),
               onToggleSelectMode: _selection.toggleSelectMode,
               onToggleOrganizeMode: _selection.toggleOrganizeMode,
               onContextMenuAction: (action, character) =>
-                  runHomeCharacterMenuAction(
-                    this.context,
-                    action,
-                    character,
-                    chats: _chats,
-                    activeFolderId: _activeFolderId,
-                  ),
+                  runHomeCharacterMenuAction(this.context, action, character, chats: _chats, activeFolderId: _activeFolderId),
               onImport: (source) => runHomeImportMenu(this.context, source),
-              // Both draggable kinds: characters keyed by image filename, group
-              // casts by their group id (see FolderService).
-              onAcceptFolderDrop: (item, folder) =>
-                  _handleDropOnLevel(item, folder.id),
+              onAcceptFolderDrop: (item, folder) => _handleDropOnLevel(item, folder.id),
               onFolderDialogAction: (action, {folder, parentId}) =>
-                  runHomeFolderDialogAction(
-                    this.context,
-                    action,
-                    folder: folder,
-                    parentId: parentId,
-                    onLeaveFolder: _leaveDeletedFolder,
-                  ),
-              onFolderTap: (folder) =>
-                  setState(() => _activeFolderId = folder.id),
+                  runHomeFolderDialogAction(this.context, action, folder: folder, parentId: parentId, onLeaveFolder: _leaveDeletedFolder),
+              onFolderTap: (folder) => setState(() => _activeFolderId = folder.id),
               onFolderNavigateBack: _handleFolderNavigateBack,
               onFolderJump: (id) => setState(() => _activeFolderId = id),
               onCancelSelection: _selection.cancel,
@@ -446,39 +349,17 @@ class _HomePageState extends State<HomePage> {
                 hiddenCount: () => _selectionTally().hidden,
                 onDeleted: _selection.cancel,
               ),
-              // onCreateGroup no longer wired — old select-for-group path deprecated.
-              onMoveToFolder: (_) => showHomeMoveSelectionDialog(
-                this.context,
-                picks: _selectionTally(),
-                selection: _selection,
-              ),
-              onExportSelected: (ids) => exportHomeSelectionPorch(
-                this.context,
-                ids,
-                groupsLeftOut: _selection.groupIds.isNotEmpty,
-                onSaved: _selection.cancel,
-              ),
+              onMoveToFolder: (_) => showHomeMoveSelectionDialog(this.context, picks: _selectionTally(), selection: _selection),
+              onExportSelected: (ids) => exportHomeSelectionPorch(this.context, ids, groupsLeftOut: _selection.groupIds.isNotEmpty, onSaved: _selection.cancel),
               onSortChanged: _handleSortChanged,
               onGridScaleChanged: (scale) => setState(() => _gridScale = scale),
-              onGridScaleChangeEnd: (scale) => Provider.of<StorageService>(
-                this.context,
-                listen: false,
-              ).uiSettings.setGridScale(scale),
+              onGridScaleChangeEnd: (scale) => Provider.of<StorageService>(this.context, listen: false).uiSettings.setGridScale(scale),
               onSearchScopeChanged: _handleSearchScopeChanged,
-              onSearchQueryChanged: (query) =>
-                  setState(() => _searchQuery = query),
+              onSearchQueryChanged: (query) => setState(() => _searchQuery = query),
               onResolveCharImage: (c) => resolveHomeCardImage(this.context, c),
-              onDeleteGroup: (group) =>
-                  confirmDeleteHomeGroup(this.context, group),
+              onDeleteGroup: (group) => confirmDeleteHomeGroup(this.context, group),
               onAfterNavigateBack: _refreshLastActivityCache,
-              onGroupContextMenuAction: (action, group) =>
-                  runHomeGroupMenuAction(
-                    this.context,
-                    action,
-                    group,
-                    chats: _chats,
-                    activeFolderId: _activeFolderId,
-                  ),
+              onGroupContextMenuAction: (action, group) => runHomeGroupMenuAction(this.context, action, group, chats: _chats, activeFolderId: _activeFolderId),
               onSelectAll: _selection.selectAll,
               onSelectNone: _selection.selectNone,
               selection: _selection,

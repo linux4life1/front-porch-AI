@@ -6,11 +6,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// True when [world] is a legacy character-lore clone, not a real place.
-///
-/// Signals (any one is enough):
-/// - linked character id/name set
-/// - description is the auto-import boilerplate
 bool isCharacterLinkedWorld(World world) {
   final linkedId = world.linkedCharacterId?.trim() ?? '';
   if (linkedId.isNotEmpty) return true;

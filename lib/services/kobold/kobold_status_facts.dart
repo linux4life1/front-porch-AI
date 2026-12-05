@@ -12,35 +12,18 @@ import 'kobold_fit.dart';
 import 'kobold_keeper_budget.dart';
 import 'kobold_speed_plan.dart';
 
-/// What the local model card says in auto mode, worked out once for each
-/// change of model, settings or machine: never on a rebuild.
 class KoboldStatusFacts {
-  const KoboldStatusFacts({
-    required this.lines,
-    required this.choices,
-    required this.verdicts,
-    required this.largestGood,
-    required this.batch,
-    this.warning,
-  });
+  const KoboldStatusFacts({required this.lines, required this.choices, required this.verdicts, required this.largestGood, required this.batch, this.warning});
 
-  /// The plain sentences: how it is set up, long chats, other chats.
   final List<String> lines;
   final List<int> choices;
   final Map<int, KoboldContextVerdict> verdicts;
   final int? largestGood;
 
-  /// The model was made for less chat than the app needs
-  /// ([koboldShortModelWarning]); null when it was not.
   final String? warning;
 
-  /// The physical batch the verdicts judge, as a launch runs it here. Never
-  /// shown: auto mode names no settings.
   final int batch;
 
-  /// For the app's own settings, the model at [model] read as [info] of
-  /// [bytes], on this machine. [measured]: what the speed test found for
-  /// this model here, which a launch runs (see [koboldMeasuredKnobs]).
   static KoboldStatusFacts? of({
     required StorageService storage,
     required HardwareInfo? hardware,
@@ -52,7 +35,6 @@ class KoboldStatusFacts {
   }) {
     if (info == null || bytes == null || hardware == null) return null;
     final b = storage.backendSettings;
-    // The backend a launch runs here, so the verdicts are about it.
     final gpu = koboldBackendFor(
       hardware: hardware,
       cublas: b.useCublas,
@@ -62,8 +44,6 @@ class KoboldStatusFacts {
       gpuId: b.gpuId,
       unified: unified,
     );
-    // The config a launch from these settings writes, layers set by hand
-    // included.
     final config = koboldAppConfig(
       modelPath: '',
       settings: KoboldAppSettings(
@@ -80,13 +60,8 @@ class KoboldStatusFacts {
         rocmFlashAttentionFailed: b.rocmFlashAttentionFailed,
         flashAttentionRiskAccepted: b.gemma4VulkanFlashAttention,
       ),
-      model: KoboldModelFacts(
-        isMoe: info.isMoe,
-        expertsShareGpuMemory: gpu.unified,
-        architecture: info.architecture,
-      ),
+      model: KoboldModelFacts(isMoe: info.isMoe, expertsShareGpuMemory: gpu.unified, architecture: info.architecture),
     );
-    // Layers set by hand are placed as written, not fitted by KoboldCpp.
     final byHand = !config.layersAreAutomatic;
     final gpuLayers = byHand ? config.gpuLayers : null;
     final moeCpuBlocks = config.moeExpertsOnCpu ? info.nLayers : 0;
@@ -100,21 +75,9 @@ class KoboldStatusFacts {
       flashAttention: config.flashAttention,
     );
     final machine = gpu.machineFor(hardware, free);
-    // The batch the launch runs: the user's, when one was chosen.
-    final batch = gpu.fixedBatch(
-      automatic: b.batchAutomatic,
-      chosen: b.blasBatchSize,
-    );
-    final tuning = koboldAutoTuning(
-      fit,
-      machine,
-      batchSize: batch,
-      measured: measured?.batch,
-    );
-    final choices = koboldContextChoices(
-      current: b.contextSize,
-      modelMax: info.contextLength,
-    );
+    final batch = gpu.fixedBatch(automatic: b.batchAutomatic, chosen: b.blasBatchSize);
+    final tuning = koboldAutoTuning(fit, machine, batchSize: batch, measured: measured?.batch);
+    final choices = koboldContextChoices(current: b.contextSize, modelMax: info.contextLength);
     final verdicts = koboldContextVerdicts(
       fit: fit,
       machine: machine,
@@ -124,36 +87,19 @@ class KoboldStatusFacts {
       gpuLayers: gpuLayers,
       moeCpuBlocks: moeCpuBlocks,
     );
-    final load = koboldPlacedLoad(
-      fit,
-      tuning,
-      gpuLayers: gpuLayers,
-      moeCpuBlocks: moeCpuBlocks,
-    );
+    final load = koboldPlacedLoad(fit, tuning, gpuLayers: gpuLayers, moeCpuBlocks: moeCpuBlocks);
     final slots = koboldSmartCacheSlots(
       asked: tuning.smartCache.asked,
       recurrent: fit.recurrent,
       fastForward: true,
       contextShift: tuning.smartCache.contextShift,
     );
-    // No layer numbers: auto mode shows no knobs.
-    final setUp = byHand
-        ? 'Set up by hand in Advanced settings.'
-        : 'Set up for this computer automatically.';
+    final setUp = byHand ? 'Set up by hand in Advanced settings.' : 'Set up for this computer automatically.';
     return KoboldStatusFacts(
       lines: [
         '$setUp ${_pace(load, machine, gpu.onCard, byHand: byHand)}',
         'Replies on long chats start fast.',
-        // The keeper's chats for an ordinary model (the open one, and the
-        // recent ones Settings asks for), KoboldCpp's own slots for a
-        // hybrid one.
-        (!tuning.recurrent
-                ? koboldKeeperChats(
-                        recent: b.keepRecentChats,
-                        room: tuning.chats,
-                      ) >=
-                      2
-                : slots > 0)
+        (!tuning.recurrent ? koboldKeeperChats(recent: b.keepRecentChats, room: tuning.chats) >= 2 : slots > 0)
             ? 'Going back to another chat is quick.'
             : 'Going back to another chat takes a moment to catch up.',
       ],
@@ -165,46 +111,26 @@ class KoboldStatusFacts {
     );
   }
 
-  /// For the web card: the lines, the choices and, for each, its verdict in
-  /// words, against the context in use ([current]).
   Map<String, dynamic> toJson(int current) => {
     'lines': lines,
     'context': current,
     'choices': choices,
     'largestGood': largestGood,
-    // Additive: null unless the model was made for too little chat.
     'warning': warning,
     'verdicts': {
       for (final c in choices)
         if (verdicts[c] case final v?)
           '$c': () {
-            final words = koboldContextWords(
-              v,
-              largestGood: largestGood,
-              isCurrent: c == current,
-            );
-            return {
-              'outcome': v.outcome.name,
-              'title': words.title,
-              'text': words.text,
-            };
+            final words = koboldContextWords(v, largestGood: largestGood, isCurrent: c == current);
+            return {'outcome': v.outcome.name, 'title': words.title, 'text': words.text};
           }(),
     },
   };
 
-  /// How fast replies come, in plain words. [byHand]: the layers were set by
-  /// hand, so what is not on the card is the user's choice, not the card's
-  /// size.
-  static String _pace(
-    KoboldLoad l,
-    KoboldMachine m,
-    bool onCard, {
-    bool byHand = false,
-  }) {
+  static String _pace(KoboldLoad l, KoboldMachine m, bool onCard, {bool byHand = false}) {
     if (!onCard) {
       return 'There is no graphics card it can use, so replies come slowly.';
     }
-    // A card of unknown size: every model would read "much bigger" than 0.
     if (m.totalGraphicsMb <= 0) {
       return "Your graphics card's memory could not be read, so how fast "
           'replies come is unknown.';
@@ -215,7 +141,6 @@ class KoboldStatusFacts {
           : "The model barely fits in this Mac's memory, so replies may be "
                 'slow.';
     }
-    // KoboldCpp does not fit layers set by hand: they may not fit at all.
     if (byHand && l.cardMb > m.graphicsMb) {
       return 'As set, it does not fit on your graphics card, so it may not '
           'load.';

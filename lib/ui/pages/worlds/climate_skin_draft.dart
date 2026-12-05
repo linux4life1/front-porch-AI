@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show WeatherStance;
 
-/// One weather condition's rename while the climate editor is open.
 class SkinDraft {
   String label = '';
   String emoji = '';
@@ -31,9 +30,6 @@ class SkinDraft {
   bool get active => label.trim().isNotEmpty;
 }
 
-/// What the climate editor holds: Save's output plus the typed input Save
-/// drops while it is unfinished (a weather renamed before its danger level is
-/// picked), so closing over either asks first.
 String climateEditState(
   String draftJson,
   Map<String, SkinDraft> skins,

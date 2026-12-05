@@ -75,7 +75,6 @@ export function EngineCard({ p, onChange }: { p: StoryProject; onChange: () => v
     review: laneFromJson(p.model_lanes?.review, workerLane()),
   };
   const labels = useLaneLabels(lanes);
-  // "Same as chat · Kimi K2.6" reads as just the model here.
   const short = (job: StoryJob) => (labels[job] ?? fallbackLaneLabel(lanes[job])).split(' · ').pop();
   return (
     <section className="s-card" data-testid="studio-engine-card">

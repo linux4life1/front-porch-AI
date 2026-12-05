@@ -26,14 +26,8 @@ import 'home_drop_import.dart';
 
 export 'home_drop_import.dart';
 
-/// Desktop file drop onto the character library. Picker import still works.
 class HomeDropZone extends StatefulWidget {
-  const HomeDropZone({
-    super.key,
-    required this.child,
-    required this.onDrop,
-    this.enabled = true,
-  });
+  const HomeDropZone({super.key, required this.child, required this.onDrop, this.enabled = true});
 
   final Widget child;
   final Future<void> Function(List<HomeDropSource> sources) onDrop;
@@ -69,7 +63,6 @@ class HomeDropZoneState extends State<HomeDropZone> {
     );
   }
 
-  /// Widget tests fire this instead of a real OS drop.
   @visibleForTesting
   Future<void> debugDrop(List<HomeDropSource> sources) => _handle(sources);
 
@@ -80,9 +73,7 @@ class HomeDropZoneState extends State<HomeDropZone> {
         final mark = file.extraAppleBookmark;
         if (mark != null && mark.isNotEmpty) {
           try {
-            await DesktopDrop.instance.startAccessingSecurityScopedResource(
-              bookmark: mark,
-            );
+            await DesktopDrop.instance.startAccessingSecurityScopedResource(bookmark: mark);
             marks.add(mark);
           } catch (e) {
             debugPrint('[HomeDrop] bookmark access failed: $e');
@@ -91,17 +82,11 @@ class HomeDropZoneState extends State<HomeDropZone> {
       }
       await _handle([
         for (final file in files)
-          HomeDropSource(
-            label: file.name.isEmpty ? homeDropFileName(file.path) : file.name,
-            path: file.path,
-            isDirectory: file is DropItemDirectory,
-          ),
+          HomeDropSource(label: file.name.isEmpty ? homeDropFileName(file.path) : file.name, path: file.path, isDirectory: file is DropItemDirectory),
       ]);
     } finally {
       for (final mark in marks) {
-        await DesktopDrop.instance.stopAccessingSecurityScopedResource(
-          bookmark: mark,
-        );
+        await DesktopDrop.instance.stopAccessingSecurityScopedResource(bookmark: mark);
       }
     }
   }
@@ -117,7 +102,6 @@ class HomeDropZoneState extends State<HomeDropZone> {
   }
 }
 
-/// Amber wash shown while a desktop drag hovers the home library.
 class HomeDropHighlight extends StatelessWidget {
   const HomeDropHighlight({super.key});
 
@@ -133,8 +117,6 @@ class HomeDropHighlight extends StatelessWidget {
             border: Border.all(color: amber, width: 2),
             borderRadius: BorderRadius.circular(12),
           ),
-          // The label sits on its own card: over a full library the wash
-          // alone left it crossing the character names.
           child: Center(
             child: DecoratedBox(
               key: const ValueKey('home-drop-label'),
@@ -144,18 +126,11 @@ class HomeDropHighlight extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 12,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 child: Text(
                   kHomeDropOverlayLabel,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 20,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w800, fontSize: 20),
                 ),
               ),
             ),

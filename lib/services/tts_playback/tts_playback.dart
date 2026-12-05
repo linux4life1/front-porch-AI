@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for TtsService's collaborators: the observable playback state and
-// shared context, the buffered / streaming / headless pipelines, the player,
-// the replay cache and the text helpers.
 export 'tts_context.dart';
 export 'tts_headless.dart';
 export 'tts_replay_cache.dart';

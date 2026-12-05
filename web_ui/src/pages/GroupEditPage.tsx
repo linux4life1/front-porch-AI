@@ -80,8 +80,6 @@ export function GroupEditPage() {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  // Opened first (a link, a fresh tab): nothing behind it, so go Home
-  // instead of leaving the app.
   const leave = () => (location.key === 'default' ? navigate('/') : navigate(-1));
   const clockOn = usePassageOfTime();
   const [g, setG] = useState<GroupDetail | null>(null);
@@ -96,7 +94,6 @@ export function GroupEditPage() {
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [candidates, setCandidates] = useState<{ id: string; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
-  // A second tap before the first save returns writes nothing.
   const savingNow = useRef(false);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState<string | null>(null);

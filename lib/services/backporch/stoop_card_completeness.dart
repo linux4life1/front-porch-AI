@@ -9,7 +9,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// One field on the completeness checklist.
 class StoopFieldStatus {
   final String key;
   final String label;
@@ -17,16 +16,9 @@ class StoopFieldStatus {
   final int chars;
   final bool critical;
 
-  const StoopFieldStatus({
-    required this.key,
-    required this.label,
-    required this.present,
-    required this.chars,
-    required this.critical,
-  });
+  const StoopFieldStatus({required this.key, required this.label, required this.present, required this.chars, required this.critical});
 }
 
-/// Result of [StoopCardCompleteness.assess].
 class StoopCompleteness {
   final bool incomplete;
   final List<String> missingCritical;
@@ -44,7 +36,6 @@ class StoopCompleteness {
     required this.notes,
   });
 
-  /// Short user-facing error for snackbars / wizard banners.
   String get message {
     if (!incomplete) return '';
     final miss = missingCritical.join(', ');
@@ -53,7 +44,6 @@ class StoopCompleteness {
   }
 }
 
-/// Pure completeness assessor for Stoop upload payloads (`type` + card JSON).
 class StoopCardCompleteness {
   StoopCardCompleteness._();
 
@@ -87,38 +77,18 @@ class StoopCardCompleteness {
     final data = cardJson['data'];
     if (data is Map) {
       final d = Map<String, dynamic>.from(data);
-      if (_present(d['first_mes']) ||
-          _present(d['description']) ||
-          _present(d['personality']) ||
-          _present(d['system_prompt'])) {
-        return {
-          ...cardJson,
-          ...d,
-          'extensions': d['extensions'] ?? cardJson['extensions'],
-        };
+      if (_present(d['first_mes']) || _present(d['description']) || _present(d['personality']) || _present(d['system_prompt'])) {
+        return {...cardJson, ...d, 'extensions': d['extensions'] ?? cardJson['extensions']};
       }
     }
     return cardJson;
   }
 
-  static StoopFieldStatus _field(
-    String key,
-    String label,
-    dynamic value, {
-    required bool critical,
-  }) {
-    return StoopFieldStatus(
-      key: key,
-      label: label,
-      present: _present(value),
-      chars: _chars(value),
-      critical: critical,
-    );
+  static StoopFieldStatus _field(String key, String label, dynamic value, {required bool critical}) {
+    return StoopFieldStatus(key: key, label: label, present: _present(value), chars: _chars(value), critical: critical);
   }
 
-  static ({int entries, int filled, int placeholder, int totalChars}) _lorebook(
-    dynamic book,
-  ) {
+  static ({int entries, int filled, int placeholder, int totalChars}) _lorebook(dynamic book) {
     if (book is! Map) {
       return (entries: 0, filled: 0, placeholder: 0, totalChars: 0);
     }
@@ -143,12 +113,7 @@ class StoopCardCompleteness {
         filled += 1;
       }
     }
-    return (
-      entries: entries.length,
-      filled: filled,
-      placeholder: placeholder,
-      totalChars: totalChars,
-    );
+    return (entries: entries.length, filled: filled, placeholder: placeholder, totalChars: totalChars);
   }
 
   static StoopCompleteness assess(Map<String, dynamic>? cardJson, String type) {
@@ -170,40 +135,14 @@ class StoopCardCompleteness {
       _field('description', 'Description', card['description'], critical: true),
       _field('personality', 'Personality', card['personality'], critical: true),
       _field('scenario', 'Scenario', card['scenario'], critical: true),
-      _field(
-        'mes_example',
-        'Example messages',
-        card['mes_example'],
-        critical: false,
-      ),
-      _field(
-        'system_prompt',
-        'System prompt',
-        card['system_prompt'],
-        critical: false,
-      ),
-      _field(
-        'post_history_instructions',
-        'Post-history instructions',
-        card['post_history_instructions'],
-        critical: false,
-      ),
-      _field(
-        'creator_notes',
-        'Creator notes',
-        card['creator_notes'],
-        critical: false,
-      ),
-      _field(
-        'alternate_greetings',
-        'Alternate greetings',
-        card['alternate_greetings'],
-        critical: false,
-      ),
+      _field('mes_example', 'Example messages', card['mes_example'], critical: false),
+      _field('system_prompt', 'System prompt', card['system_prompt'], critical: false),
+      _field('post_history_instructions', 'Post-history instructions', card['post_history_instructions'], critical: false),
+      _field('creator_notes', 'Creator notes', card['creator_notes'], critical: false),
+      _field('alternate_greetings', 'Alternate greetings', card['alternate_greetings'], critical: false),
     ];
 
-    final hasIdentity =
-        _present(card['description']) || _present(card['personality']);
+    final hasIdentity = _present(card['description']) || _present(card['personality']);
     final hasFirst = _present(first);
     final hasScenario = _present(card['scenario']);
     final missingCritical = <String>[];
@@ -219,23 +158,15 @@ class StoopCardCompleteness {
         '${book.placeholder > 0 ? ' · ${book.placeholder} empty/placeholder' : ''}',
       );
     }
-    if (!hasFirst &&
-        !hasIdentity &&
-        _present(card['system_prompt']) &&
-        _chars(card['system_prompt']) > 500) {
-      notes.add(
-        'Looks like a template/shell: system prompt present, character fields empty',
-      );
+    if (!hasFirst && !hasIdentity && _present(card['system_prompt']) && _chars(card['system_prompt']) > 500) {
+      notes.add('Looks like a template/shell: system prompt present, character fields empty');
     }
 
     final name = _str(card['name']).trim();
     return StoopCompleteness(
       incomplete: missingCritical.isNotEmpty,
       missingCritical: missingCritical,
-      missingOptional: fields
-          .where((f) => !f.critical && !f.present)
-          .map((f) => f.label)
-          .toList(),
+      missingOptional: fields.where((f) => !f.critical && !f.present).map((f) => f.label).toList(),
       fields: fields,
       cardName: name.isEmpty ? null : name,
       notes: notes,
@@ -252,12 +183,7 @@ class StoopCardCompleteness {
     final fields = <StoopFieldStatus>[
       _field('first_mes', 'Group first message', first, critical: true),
       _field('scenario', 'Group scenario', card['scenario'], critical: true),
-      _field(
-        'system_prompt',
-        'System prompt',
-        card['system_prompt'],
-        critical: false,
-      ),
+      _field('system_prompt', 'System prompt', card['system_prompt'], critical: false),
     ];
     final missingCritical = <String>[];
     if (!_present(first)) missingCritical.add('Group first message');
@@ -266,24 +192,11 @@ class StoopCardCompleteness {
 
     for (var i = 0; i < members.length; i++) {
       final raw = members[i];
-      final m = raw is Map
-          ? Map<String, dynamic>.from(raw)
-          : <String, dynamic>{};
-      final label = _str(m['name']).trim().isEmpty
-          ? 'Member ${i + 1}'
-          : _str(m['name']).trim();
+      final m = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+      final label = _str(m['name']).trim().isEmpty ? 'Member ${i + 1}' : _str(m['name']).trim();
       final idOk = _present(m['description']) || _present(m['personality']);
-      fields.add(
-        _field('member_${i}_name', '$label · name', m['name'], critical: true),
-      );
-      fields.add(
-        _field(
-          'member_${i}_identity',
-          '$label · description/personality',
-          idOk ? 'ok' : '',
-          critical: true,
-        ),
-      );
+      fields.add(_field('member_${i}_name', '$label · name', m['name'], critical: true));
+      fields.add(_field('member_${i}_identity', '$label · description/personality', idOk ? 'ok' : '', critical: true));
       if (_str(m['name']).trim().isEmpty) missingCritical.add('$label: name');
       if (!idOk) {
         missingCritical.add('$label: description or personality');
@@ -293,44 +206,22 @@ class StoopCardCompleteness {
     return StoopCompleteness(
       incomplete: missingCritical.toSet().isNotEmpty,
       missingCritical: missingCritical.toSet().toList(),
-      missingOptional: fields
-          .where((f) => !f.critical && !f.present)
-          .map((f) => f.label)
-          .toList(),
+      missingOptional: fields.where((f) => !f.critical && !f.present).map((f) => f.label).toList(),
       fields: fields,
-      cardName: _str(card['name']).trim().isEmpty
-          ? null
-          : _str(card['name']).trim(),
+      cardName: _str(card['name']).trim().isEmpty ? null : _str(card['name']).trim(),
       notes: ['${members.length} member(s)'],
     );
   }
 
   static StoopCompleteness _world(Map<String, dynamic> card) {
     final biomeRaw = card['biome'];
-    final biome = biomeRaw is Map
-        ? Map<String, dynamic>.from(biomeRaw)
-        : <String, dynamic>{};
-    final climateEnabled =
-        readWorldClimateEnabled(card) ?? card.containsKey('biome');
+    final biome = biomeRaw is Map ? Map<String, dynamic>.from(biomeRaw) : <String, dynamic>{};
+    final climateEnabled = readWorldClimateEnabled(card) ?? card.containsKey('biome');
     final book = _lorebook(card['lorebook']);
-    final climatePresent =
-        _present(biome['displayName']) ||
-        _present(biome['description']) ||
-        _present(biome['feel']);
+    final climatePresent = _present(biome['displayName']) || _present(biome['description']) || _present(biome['feel']);
     final fields = <StoopFieldStatus>[
-      _field(
-        'biome',
-        'Biome / climate',
-        climatePresent ? 'ok' : '',
-        critical: climateEnabled,
-      ),
-      // Lore content remains optional in both climate and lore-only modes.
-      _field(
-        'lorebook',
-        'Lorebook content',
-        book.totalChars > 0 ? 'ok' : '',
-        critical: false,
-      ),
+      _field('biome', 'Biome / climate', climatePresent ? 'ok' : '', critical: climateEnabled),
+      _field('lorebook', 'Lorebook content', book.totalChars > 0 ? 'ok' : '', critical: false),
     ];
     final missingCritical = <String>[];
     if (climateEnabled && !climatePresent) {
@@ -340,14 +231,9 @@ class StoopCardCompleteness {
     return StoopCompleteness(
       incomplete: missingCritical.isNotEmpty,
       missingCritical: missingCritical,
-      missingOptional: fields
-          .where((f) => !f.critical && !f.present)
-          .map((f) => f.label)
-          .toList(),
+      missingOptional: fields.where((f) => !f.critical && !f.present).map((f) => f.label).toList(),
       fields: fields,
-      cardName: _str(card['name']).trim().isEmpty
-          ? null
-          : _str(card['name']).trim(),
+      cardName: _str(card['name']).trim().isEmpty ? null : _str(card['name']).trim(),
       notes: [
         'Lorebook: ${book.filled}/${book.entries} filled'
             '${book.placeholder > 0 ? ' · ${book.placeholder} empty/placeholder' : ''}'

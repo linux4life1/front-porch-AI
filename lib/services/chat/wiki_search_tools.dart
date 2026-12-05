@@ -18,8 +18,6 @@
 
 import 'package:front_porch_ai/services/chat/web_search_tools.dart';
 
-/// OpenAI-shaped `wiki_search`. Advertised only when this chat has a wiki
-/// URL and the turn is a direct user send (same window as `web_search`).
 const String kWikiSearchToolName = 'wiki_search';
 
 const List<Map<String, dynamic>> kWikiSearchTools = [
@@ -51,8 +49,6 @@ const List<Map<String, dynamic>> kWikiSearchTools = [
   },
 ];
 
-/// OpenAI-shaped `wiki_page` (get_article). Same catalog window as
-/// `wiki_search`. One tool, MediaWiki or Tiddly backend.
 const String kWikiPageToolName = 'wiki_page';
 
 const List<Map<String, dynamic>> kWikiPageTools = [
@@ -68,16 +64,8 @@ const List<Map<String, dynamic>> kWikiPageTools = [
       'parameters': {
         'type': 'object',
         'properties': {
-          'title': {
-            'type': 'string',
-            'maxLength': kWebSearchQueryMaxChars,
-            'description': 'Exact article / tiddler title to open.',
-          },
-          'page': {
-            'type': 'string',
-            'maxLength': kWebSearchQueryMaxChars,
-            'description': 'Alias for title.',
-          },
+          'title': {'type': 'string', 'maxLength': kWebSearchQueryMaxChars, 'description': 'Exact article / tiddler title to open.'},
+          'page': {'type': 'string', 'maxLength': kWebSearchQueryMaxChars, 'description': 'Alias for title.'},
         },
       },
     },

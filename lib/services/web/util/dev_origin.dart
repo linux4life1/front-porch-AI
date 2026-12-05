@@ -16,14 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Vite ports the desktop web server will reflect as credentialed CORS /
-/// WebSocket origins. Production SPA is same-origin (no CORS). Arbitrary
-/// localhost ports must not be reflected — a page on `:9999` would otherwise
-/// ride the session cookie.
 const Set<int> kViteDevPorts = {5173, 5174, 4173};
 
-/// True when [origin] is the Vite dev server on loopback (`localhost` or
-/// `127.0.0.1`) at a known Vite port. Scheme may be http or https.
 bool isAllowedViteDevOrigin(String origin) {
   final uri = Uri.tryParse(origin);
   if (uri == null) return false;

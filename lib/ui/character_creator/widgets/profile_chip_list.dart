@@ -21,17 +21,8 @@ import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// A chip list on the facts card (docs/design/creator-ui-spec.md, "Chip"):
-/// 34px chips, `raise` fill, radius 10, 13px ink, a 14px muted remove ×,
-/// and a "+ add" chip (1px amber, amber 13 / 700) that opens a one-line box
-/// in its place. Enter adds; an empty Enter or Escape closes it.
 class ProfileChipList extends StatefulWidget {
-  const ProfileChipList({
-    super.key,
-    required this.values,
-    required this.onChanged,
-    this.enabled = true,
-  });
+  const ProfileChipList({super.key, required this.values, required this.onChanged, this.enabled = true});
 
   final List<String> values;
   final ValueChanged<List<String>> onChanged;
@@ -49,14 +40,12 @@ class _ProfileChipListState extends State<ProfileChipList> {
   @override
   void didUpdateWidget(ProfileChipList old) {
     super.didUpdateWidget(old);
-    // Locked while it was open: close it, nothing typed is added.
     if (!widget.enabled && _adding) {
       _box.clear();
       _adding = false;
     }
   }
 
-  /// Escape closes the add box without adding.
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
     if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
@@ -102,24 +91,15 @@ class _ProfileChipListState extends State<ProfileChipList> {
                 controller: _box,
                 focusNode: _focus,
                 autofocus: true,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontSize: 13, color: StudioColors.inkOf(context)),
                 onSubmitted: _submit,
                 onTapOutside: (_) => _submit(_box.text),
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
                   fillColor: StudioColors.raiseOf(context),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 9,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide.none,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                 ),
               ),
             ),
@@ -139,11 +119,7 @@ class _ProfileChipListState extends State<ProfileChipList> {
                 widthFactor: 1,
                 child: Text(
                   '+ add',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: amber,
-                  ),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: amber),
                 ),
               ),
             ),
@@ -155,10 +131,7 @@ class _ProfileChipListState extends State<ProfileChipList> {
   Widget _chip(BuildContext context, String value) => Container(
     height: 34,
     padding: const EdgeInsets.only(left: 10, right: 4),
-    decoration: BoxDecoration(
-      color: StudioColors.raiseOf(context),
-      borderRadius: BorderRadius.circular(10),
-    ),
+    decoration: BoxDecoration(color: StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(10)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -171,9 +144,7 @@ class _ProfileChipListState extends State<ProfileChipList> {
         ),
         IconButton(
           tooltip: 'Remove $value',
-          onPressed: widget.enabled
-              ? () => widget.onChanged([...widget.values]..remove(value))
-              : null,
+          onPressed: widget.enabled ? () => widget.onChanged([...widget.values]..remove(value)) : null,
           icon: const Icon(Icons.close, size: 14),
           color: StudioColors.mutedOf(context),
           disabledColor: StudioColors.mutedOf(context),

@@ -64,10 +64,7 @@ class _WaifuTodoRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Semantics(
-              label: waifuTodoSpoken(mark),
-              child: _markIcon(mark, amber, color),
-            ),
+            child: Semantics(label: waifuTodoSpoken(mark), child: _markIcon(mark, amber, color)),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -90,24 +87,9 @@ class _WaifuTodoRow extends StatelessWidget {
 
   Widget _markIcon(String mark, Color amber, Color color) {
     return switch (mark) {
-      'completed' => Icon(
-        Icons.check_box,
-        key: Key('waifu-todo-mark-${todo.id}'),
-        size: 18,
-        color: color,
-      ),
-      'in_progress' => Icon(
-        Icons.play_circle_fill,
-        key: Key('waifu-todo-mark-${todo.id}'),
-        size: 18,
-        color: amber,
-      ),
-      _ => Icon(
-        Icons.check_box_outline_blank,
-        key: Key('waifu-todo-mark-${todo.id}'),
-        size: 18,
-        color: color,
-      ),
+      'completed' => Icon(Icons.check_box, key: Key('waifu-todo-mark-${todo.id}'), size: 18, color: color),
+      'in_progress' => Icon(Icons.play_circle_fill, key: Key('waifu-todo-mark-${todo.id}'), size: 18, color: amber),
+      _ => Icon(Icons.check_box_outline_blank, key: Key('waifu-todo-mark-${todo.id}'), size: 18, color: color),
     };
   }
 }

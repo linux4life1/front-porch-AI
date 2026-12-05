@@ -48,35 +48,24 @@ part 'kobold_service_process.dart';
 part 'kobold_service_requests.dart';
 part 'kobold_service_speed.dart';
 
-class KoboldService extends ChangeNotifier
-    with WidgetsBindingObserver
-    implements LLMService {
+class KoboldService extends ChangeNotifier with WidgetsBindingObserver implements LLMService {
   final StorageService _storageService;
 
-  /// See [KoboldSystemRole]: resolved once per model load, read once per
-  /// generation, forgotten on stop.
   final KoboldSystemRole _systemRole;
 
   Process? _process;
   bool _isRunning = false;
   bool _isStarting = false;
 
-  /// Goes up when Stop is pressed while a start is still being prepared. That
-  /// start sees a different number just before it spawns and gives up.
   int _startGeneration = 0;
 
-  /// True while a start stops the engine it replaces: that stop is not a
-  /// Stop press and must not call off the start that made it.
   bool _stoppingForRestart = false;
 
-  /// Why the engine last stopped on its own, or null.
   KoboldFailure? get lastFailure => _lastFailure;
   KoboldFailure? _lastFailure;
   Process? _stoppingProcess;
   bool _rocmFlashAttentionLaunch = false;
 
-  /// A reply has finished since this process started (its first "CtxLimit:"
-  /// line). Only a crash before that falls back to no flash attention.
   bool _replyFinished = false;
   final List<String> _logs = [];
   String _modelLoadingStatus = '';
@@ -84,77 +73,45 @@ class KoboldService extends ChangeNotifier
   String? _loadedModelPath;
   String? _loadedKcppsPath;
 
-  /// Goes up every time what this process has loaded changes: a start, a
-  /// stop, an exit, an admin unload or reload. A caller that loaded a model
-  /// can tell later whether it is still the one in memory.
   int _loadGeneration = 0;
 
-  /// Goes up when a load is CONFIRMED: a start, or a swap read back as
-  /// running what it was asked for. A reload that was only asked for does not
-  /// raise it: it can still fail, and the engine then goes back to the model
-  /// it had. What a model is called is read from its file against this.
   int _residentGeneration = 0;
 
   String? _executablePath;
 
-  /// The detected graphics hardware, when the app has it. A launch with no
-  /// backend ever chosen uses it instead of falling back to the CPU.
   HardwareInfo? Function()? hardwareInfo;
 
-  /// The same, waiting for a first detection that is still running. Only
-  /// asked when no graphics backend was ever chosen.
   Future<HardwareInfo?> Function()? hardwareWhenKnown;
 
-  /// Reads the free graphics and system memory, before a launch.
   Future<FreeMemoryMb?> Function()? readFreeMemory;
 
-  /// What [readFreeMemory] said before the running engine started: what
-  /// the model loaded into. Swaps tune with it too, so a swap back to the
-  /// chat model stages the same config as the launch did.
   FreeMemoryMb? freeBeforeLaunch;
   Timer? _readinessProbe;
 
-  /// Ground-truth per-request progress parsed from the managed process's own
-  /// console output (see live_gen_progress.dart) — what the status bar
-  /// shows instead of a black box. Covers WHATEVER request Kobold is working
-  /// on, including queued background passes.
   final LiveGenProgress liveProgress = LiveGenProgress();
   DateTime _lastLiveNotify = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// Trailing notify for console chunks that only rewrote the progress line.
   Timer? _progressNotify;
 
   bool get isRunning => _isRunning;
   bool get isStarting => _isStarting;
   List<String> get logs => List.unmodifiable(_logs);
 
-  /// The status line: what a start or a load is doing, a note such as why a
-  /// model change was not made, or, while stopped, why KoboldCpp stopped on
-  /// its own ([lastFailure]), until the next Start or Stop.
   String get modelLoadingStatus => _modelLoadingStatus;
   bool get modelReady => _modelReady;
 
-  /// See [_loadGeneration].
   int get loadGeneration => _loadGeneration;
 
-  /// See [_residentGeneration].
   int get residentGeneration => _residentGeneration;
 
-  /// The content of the config the engine was last given, by launch or by
-  /// swap. Null when nothing is loaded. See `isResident`.
   String? _residentKey;
 
-  /// GGUF last started or last admin-reloaded onto this process.
   String? get loadedModelPath => _loadedModelPath;
 
-  /// `.kcpps` last started or last admin-reloaded. Empty = UI-flag launch.
   String? get loadedKcppsPath => _loadedKcppsPath;
 
-  /// Mouth + worker hosts share this so nested reload_config cannot overlap.
   final KoboldAdminSwapLock adminSwapLock = KoboldAdminSwapLock();
 
-  /// Feed a console chunk to [liveProgress]; notify at most every 150ms
-  /// (Generating lines arrive once per token).
   void _ingestLiveProgress(String data) {
     if (!liveProgress.ingest(data)) return;
     final now = DateTime.now();
@@ -167,79 +124,39 @@ class KoboldService extends ChangeNotifier
   String _baseUrl = 'http://$kKoboldHost:5001';
   String get baseUrl => _baseUrl;
 
-  /// The port the app talks to the engine on. A start that names no port
-  /// uses it, so a restart comes back where the app is listening.
   int get port {
     final url = Uri.tryParse(_baseUrl);
     return url != null && url.hasPort ? url.port : 5001;
   }
 
-  /// The measurement armed by the last [_markModelReady]. Production never
-  /// waits on it (see [KoboldSystemRole.arm]); [debugMarkModelReady] does,
-  /// because the alternative for a test is guessing when the probe finished —
-  /// by sleeping, or by watching requests ARRIVE at a fake server. Arrival is
-  /// the wrong event: the verdict is written after the last RESPONSE is
-  /// parsed, so that guess is a race that passes alone and reddens CI at
-  /// `--concurrency=4`.
   Future<void> _armedProbe = Future<void>.value();
 
-  // LLMService interface
   @override
-  /// The process runs and its model is loaded, or was unloaded for being idle
-  /// and comes back with the next request. See [isProcessRunning].
   bool get isReady => _isRunning && (_modelReady || _idle.unloaded != null);
 
-  /// True if the KoboldCPP process has been started (model may still be loading).
   bool get isProcessRunning => _isRunning;
   @override
   String get backendName => 'KoboldCPP';
 
-  /// The `--jinja` system-message workaround's wiring (arm / read / forget).
-  /// [systemRoleProbe] is a test seam: production takes the app-wide probe.
-  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe})
-    : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
+  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe}) : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
     _purgeLogs();
     WidgetsBinding.instance.addObserver(this);
-    // Best-effort fast path: probe on construction so hot restarts pick up
-    // existing KoboldCPP instances before the first eval call.
     reconnectIfAlive();
   }
 
-  /// Probe the KoboldCPP server. If it responds, mark the service as running
-  /// and model-ready so hot restarts and app reconnections don't silently skip evals.
-  /// Uses /api/extra/version which is always present in KoboldCPP.
-  ///
-  /// IMPORTANT: This deliberately does NOT reconnect if we have no _process
-  /// reference, because that means the server was started by a previous app
-  /// instance (zombie after update). In that case it kills the orphan instead.
   Future<void> reconnectIfAlive() async {
     if (_isRunning) return; // Already known-good — skip.
     final client = http.Client();
     try {
       final uri = Uri.parse('$_baseUrl/api/extra/version');
-      final response = await client
-          .get(uri)
-          .timeout(const Duration(seconds: 5));
+      final response = await client.get(uri).timeout(const Duration(seconds: 5));
       if (response.statusCode == 200) {
         if (_process != null) {
-          // We started this process — safe to reconnect (hot restart path).
-          debugPrint(
-            '[KoboldService] Reconnected to existing KoboldCPP instance.',
-          );
+          debugPrint('[KoboldService] Reconnected to existing KoboldCPP instance.');
           _isRunning = true;
           _markModelReady();
           await _syncVersionFromResponse(response);
         } else {
-          // Orphaned zombie from a previous app instance (e.g. after update).
-          // Kill it so we can start fresh on the same port — but ONLY when the
-          // managed local backend is the selected one. This probe runs from
-          // the constructor on every launch, so on Remote API / oMLX
-          // (pointing at 127.0.0.1:5001 without an API key is a supported
-          // setup) the kill could take down a server the app neither started
-          // nor is about to replace (on Windows, any KoboldCpp by name; on
-          // Mac and Linux, any started from the app's own engine folder).
-          // Same gate the other backend-owning paths use (backend_manager.dart,
-          // setup_service.dart).
           await _storageService.initialized;
           final backendType = _storageService.backendSettings.backendType;
           if (backendType == 'openRouter' || backendType == 'omlx') {
@@ -249,17 +166,12 @@ class KoboldService extends ChangeNotifier
             );
             return;
           }
-          debugPrint(
-            '[KoboldService] Found orphaned KoboldCPP on $_baseUrl — killing it.',
-          );
-          await killOrphanedKoboldProcesses(
-            _addLog,
-            binDir: _storageService.binDir.path,
-          );
+          debugPrint('[KoboldService] Found orphaned KoboldCPP on $_baseUrl — killing it.');
+          await killOrphanedKoboldProcesses(_addLog, binDir: _storageService.binDir.path);
         }
       }
     } catch (_) {
-      // Not running — normal on first launch, ignore silently.
+      /* no-op */
     } finally {
       client.close();
     }
@@ -284,12 +196,10 @@ class KoboldService extends ChangeNotifier
 
   KoboldToolCrashGuard get toolCrashGuard => _requests.toolCrashGuard;
 
-  String get toolConfigurationKey =>
-      '$_baseUrl|${_executablePath ?? ''}|${_residentKey ?? requestModel}';
+  String get toolConfigurationKey => '$_baseUrl|${_executablePath ?? ''}|${_residentKey ?? requestModel}';
 
   void setBaseUrl(String url) {
     final previousUrl = _baseUrl;
-    // Force IPv4 for consistency
     String cleanUrl = url.replaceAll('localhost', '127.0.0.1');
     if (cleanUrl.endsWith('/')) {
       _baseUrl = cleanUrl.substring(0, cleanUrl.length - 1);
@@ -300,16 +210,11 @@ class KoboldService extends ChangeNotifier
     notifyListeners();
   }
 
-  // Public notify for same-library extensions (avoids protected member warnings).
-  // A stop that dispose() started finishes later, and its last log lines must
-  // not notify a disposed service (dispose leaves no listeners).
   void notify() {
     if (hasListeners) notifyListeners();
   }
 
-  File get _logFile => File(
-    path.join(_storageService.rootPath!, 'characters', 'session_log.txt'),
-  );
+  File get _logFile => File(path.join(_storageService.rootPath!, 'characters', 'session_log.txt'));
 
   void _purgeLogs() {
     try {
@@ -327,21 +232,15 @@ class KoboldService extends ChangeNotifier
         _logFile.writeAsStringSync(data, mode: FileMode.append);
       }
     } catch (e) {
-      // Don't let logging errors crash the app
+      /* no-op */
     }
   }
 
-  // The request bodies live in kobold_service_requests.dart. They stay class
-  // members so test doubles can override them.
   @override
-  Future<LlmToolResponse?> generateWithTools(
-    GenerationParams params,
-    List<Map<String, dynamic>> tools,
-  ) => _generateWithTools(params, tools);
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) => _generateWithTools(params, tools);
 
   @override
-  Stream<String> generateStream(GenerationParams params) =>
-      _generateStream(params);
+  Stream<String> generateStream(GenerationParams params) => _generateStream(params);
 
   @override
   void abortGeneration() => _abortGeneration();
@@ -349,69 +248,37 @@ class KoboldService extends ChangeNotifier
   @override
   bool dropStoppedReplies() => _dropStoppedReplies();
 
-  /// A chat was deleted: the keeper lets go of its saved cache.
   void forgetChat(String chat) => _forgetChat(chat);
 
-  /// The chat the user has open changed (null: none, back in the library).
-  /// The keeper keeps it and the recent chats Settings asks for.
   void openChat(String? chat) => _openChat(chat);
 
-  /// One speed test prompt, sent in the line: the engine's own speeds for it.
   Future<KoboldSpeed?> timeTurn(int round) => _timeTurn(round);
 
-  /// The editor's speed test is about to load its own preset: the app's own
-  /// requests wait for chat's model until the function this returns is
-  /// called. Completes once what was already in the line is done.
   Future<void Function()> holdForSpeedTest() => _holdForSpeedTest();
 
-  /// POST /api/extra/abort — KoboldCPP blocks until the active generation
-  /// is fully stopped, then returns HTTP 200. Call this (and await it) before
-  /// starting any new generation to guarantee the server is idle.
   Future<void> ensureServerIdle() async {
     if (!_isRunning) return;
     try {
       final client = http.Client();
       try {
-        await client
-            .post(
-              Uri.parse('$_baseUrl/api/extra/abort'),
-              headers: {'Content-Type': 'application/json'},
-            )
-            .timeout(const Duration(seconds: 30));
+        await client.post(Uri.parse('$_baseUrl/api/extra/abort'), headers: {'Content-Type': 'application/json'}).timeout(const Duration(seconds: 30));
       } finally {
         client.close();
       }
     } catch (_) {
-      // If the abort endpoint isn't available (older KoboldCPP build) or
-      // the server isn't running, swallow the error — the generation request
-      // will simply fail naturally.
+      /* no-op */
     }
   }
 
-  /// Wait for any in-flight generation to complete naturally.
-  /// Unlike [ensureServerIdle], this does NOT abort the active request —
-  /// it simply awaits the stream to close. Returns immediately if idle.
   Future<void> waitForIdle() => _waitForIdle();
 
-  /// Fire-and-forget server-side abort (used by abortGeneration).
   void _postAbort() {
     ensureServerIdle().catchError((_) {});
   }
 
-  /// The one way to start the engine for chat. See [resolveKoboldLaunch]
-  /// for which model and preset load. Nothing is started, and the result
-  /// says why, when no model is chosen or the model or preset cannot be
-  /// read.
-  Future<KoboldLaunchResult> launch(
-    String executablePath, {
-    String? pickedModel,
-    int port = 5001,
-  }) => _launch(executablePath, pickedModel: pickedModel, port: port);
+  Future<KoboldLaunchResult> launch(String executablePath, {String? pickedModel, int port = 5001}) =>
+      _launch(executablePath, pickedModel: pickedModel, port: port);
 
-  /// Starts the engine for [modelPath] (empty when [kcppsPath] owns the
-  /// model). The result says why nothing was started. A class member, so
-  /// `import … show KoboldService` still resolves it and test doubles can
-  /// override it.
   Future<KoboldLaunchResult> startKobold(
     String executablePath,
     String modelPath, {
