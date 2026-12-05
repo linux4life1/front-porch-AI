@@ -213,6 +213,7 @@ class TurnEngine {
       t.userName = userName;
 
       // Determine the speaking character first (needed for system prompt priority)
+      _send.speakers.discardUnavailableScenarioHold();
       final pickedScenarioExplicitly =
           forceSpeaker != null ||
           (_session.groupManager?.hasForcedSpeaker ?? false) ||

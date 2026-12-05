@@ -278,7 +278,9 @@ class ChatScenePrompts {
     final selected = await showDialog<CharacterCard>(
       context: context,
       builder: (_) => SceneGuestPickerDialog(
-        characters: characters,
+        characters: full
+            ? characters
+            : characters.where((card) => !card.isScenarioCard).toList(),
         initialFilter: initial,
         resolveImage: (card) => coverFor(chat, card),
       ),

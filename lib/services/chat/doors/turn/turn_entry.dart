@@ -268,13 +268,13 @@ class TurnEntry {
         return _cast.roster.exitGroupMember(member, repo);
       },
       speakGroupMember: (member) async {
-        // /speak <name> in a full group: force that member to take their turn
-        // now (jump the rotation), including Away/at-work (forceSpeaker).
         if (_activeGroup == null) return;
         if (_e.isTurnBusy) {
           _setGuestStatus('Busy — try again in a moment.', isError: true);
           return;
         }
+        final speakers = _d.doors.send().speakers;
+        if (speakers.rejectUnavailableScenarioSpeaker(member)) return;
         _releaseHeldAway(member);
         _session.groupManager?.setNextSpeaker(member);
         final tipBefore = _session.messages.lastOrNull;

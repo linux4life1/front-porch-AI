@@ -68,6 +68,15 @@ class GenTurn {
   ScenarioCardSnapshot? scenarioCard;
   bool get facilitatesScenario => scenarioCard != null;
 
+  /// Continue can reuse an imported assistant message with no presentation.
+  void stampScenarioContinuation() {
+    if (!facilitatesScenario || mode != GenerationMode.continue_) return;
+    streamTarget.activeMetadata = {
+      ...?streamTarget.activeMetadata,
+      'presentation': scenarioPresentation,
+    };
+  }
+
   /// The group rotation before this turn picked its speaker. Put back when
   /// the turn ends before its reply bubble lands ([replyLanded]).
   TurnRotation? rotationBeforePick;

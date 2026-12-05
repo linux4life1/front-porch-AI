@@ -221,6 +221,7 @@ class PostGen {
       if (finalResponse.isNotEmpty || t.mode == GenerationMode.continue_) {
         t.streamTarget.text = finalResponse;
       }
+      t.stampScenarioContinuation();
       if (deferredScenario) {
         final fullVisible = t.streamTarget.displayText;
         final visiblePrefix = stripThinkTags(prefix);

@@ -45,6 +45,27 @@ class GroupSpeakers {
   String _getCharacterIdFromCard(CharacterCard card) => _s.characterIdFor(card);
   void notifyListeners() => _s.notify();
 
+  bool _scenarioUnavailable(CharacterCard? card) =>
+      card != null &&
+      (_session.groupManager?.observerMode ?? false) &&
+      _isScenario(card);
+
+  bool rejectUnavailableScenarioSpeaker(CharacterCard card) {
+    if (!_scenarioUnavailable(card)) return false;
+    _s.cast.guests.setStatus(
+      'Switch to Player mode to address a Scenario facilitator.',
+      isError: true,
+    );
+    return true;
+  }
+
+  void discardUnavailableScenarioHold() {
+    final manager = _session.groupManager;
+    if (manager == null || !_scenarioUnavailable(queuedSpeaker)) return;
+    manager.clearQueuedSpeaker();
+    manager.clearForcedSpeaker();
+  }
+
   /// Trigger the next character to speak in group mode.
   Future<void> triggerNextCharacter() async {
     if (_activeGroup == null || _groupCharacters.isEmpty || _isTurnBusy) {
@@ -58,6 +79,7 @@ class GroupSpeakers {
   /// Manually select which character speaks next in group mode.
   /// Delegated to GroupTurnManager.
   void setNextCharacter(CharacterCard character) {
+    if (rejectUnavailableScenarioSpeaker(character)) return;
     _session.groupManager?.setNextSpeaker(character);
     notifyListeners(); // ensure UI updates even if manager didn't notify
 
@@ -79,6 +101,7 @@ class GroupSpeakers {
   /// queueing the host releases the hold.
   void queueSpeaker(CharacterCard character) {
     if (_activeGroup != null) {
+      if (rejectUnavailableScenarioSpeaker(character)) return;
       _s.cast.away.releaseHeldAway(character);
       _session.groupManager?.queueSpeaker(character);
     } else if (character.dbId != null &&
@@ -144,6 +167,7 @@ class GroupSpeakers {
   /// turn order must not re-roll the same At-work member and miss the
   /// only free one — walk the roster once.
   CharacterCard pickPresentGroupSpeaker() {
+    discardUnavailableScenarioHold();
     // Forced / @ of a present member wins over a quiet Away return — and
     // so does a chip queue: the user named them, At work speaks anyway
     // (same rule as a forced @). Serving pendingReturnSpeakId first stole
@@ -187,7 +211,10 @@ class GroupSpeakers {
     // present-walk must not skip an At-work member who was explicitly
     // queued (the pick speaks them anyway — same rule, or the tooltip
     // and the turn disagree).
-    if (manager.hasForcedSpeaker || manager.hasQueuedSpeaker) return head;
+    if ((manager.hasForcedSpeaker || manager.hasQueuedSpeaker) &&
+        !_scenarioUnavailable(head)) {
+      return head;
+    }
     final returnId = _awayPulse.pendingReturnSpeakId;
     if (returnId != null) {
       for (final card in _groupCharacters) {
