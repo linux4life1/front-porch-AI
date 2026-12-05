@@ -126,8 +126,9 @@ void main() {
       );
       print('Synthetic observatory prompt:');
       for (final entry in chat.lastPromptSections.entries) {
-        if (entry.value.trim().isNotEmpty)
+        if (entry.value.trim().isNotEmpty) {
           print('[${entry.key}] ${entry.value}');
+        }
       }
       print('Synthetic observatory reply: $firstBody');
 
