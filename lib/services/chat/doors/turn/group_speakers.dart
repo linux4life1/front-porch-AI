@@ -40,7 +40,7 @@ class GroupSpeakers {
   TimeService get _timeService => _s.graph.time;
   Map<String, GroupMemberRealism> get _groupRealism => _s.graph.groups.members;
   bool get _isTurnBusy => turnEngine.isTurnBusy;
-  bool _isScenario(CharacterCard card) =>
+  bool isScenarioFacilitator(CharacterCard card) =>
       _s.deps.doors.sessions().scenarioFor(card) != null;
   String _getCharacterIdFromCard(CharacterCard card) => _s.characterIdFor(card);
   void notifyListeners() => _s.notify();
@@ -48,7 +48,7 @@ class GroupSpeakers {
   bool _scenarioUnavailable(CharacterCard? card) =>
       card != null &&
       (_session.groupManager?.observerMode ?? false) &&
-      _isScenario(card);
+      isScenarioFacilitator(card);
 
   bool rejectUnavailableScenarioSpeaker(CharacterCard card) {
     if (!_scenarioUnavailable(card)) return false;
@@ -64,9 +64,16 @@ class GroupSpeakers {
     return forced != null || queuedSpeaker != null;
   }
 
-  void discardUnavailableScenarioHold() {
+  /// A stage entrance or exit uses Character dialogue in either group mode.
+  void discardUnavailableScenarioHold({bool stageBeat = false}) {
     final manager = _session.groupManager;
-    if (manager == null || !_scenarioUnavailable(queuedSpeaker)) return;
+    final held = queuedSpeaker;
+    if (manager == null ||
+        held == null ||
+        (!stageBeat && !manager.observerMode) ||
+        !isScenarioFacilitator(held)) {
+      return;
+    }
     manager.clearQueuedSpeaker();
     manager.clearForcedSpeaker();
   }
@@ -186,7 +193,8 @@ class GroupSpeakers {
     final returnId = _awayPulse.pendingReturnSpeakId;
     if (returnId != null) {
       for (final card in _groupCharacters) {
-        if (!_isScenario(card) && _getCharacterIdFromCard(card) == returnId) {
+        if (!isScenarioFacilitator(card) &&
+            _getCharacterIdFromCard(card) == returnId) {
           _awayPulse.consumingReturnSpeak = true;
           _session.groupManager?.advanceAfterRegeneration(card);
           return card;
@@ -195,9 +203,9 @@ class GroupSpeakers {
     }
     final first = _pickNextGroupCharacter();
     var present = _presentFrom(first);
-    if (present == null && _isScenario(first)) {
+    if (present == null && isScenarioFacilitator(first)) {
       present = _groupCharacters
-          .where((card) => !_isScenario(card))
+          .where((card) => !isScenarioFacilitator(card))
           .firstOrNull;
     }
     if (present == null || identical(present, first)) return first;
@@ -223,15 +231,18 @@ class GroupSpeakers {
     final returnId = _awayPulse.pendingReturnSpeakId;
     if (returnId != null) {
       for (final card in _groupCharacters) {
-        if (!_isScenario(card) && _getCharacterIdFromCard(card) == returnId) {
+        if (!isScenarioFacilitator(card) &&
+            _getCharacterIdFromCard(card) == returnId) {
           return card;
         }
       }
     }
     if (head == null) return null;
     return _presentFrom(head) ??
-        (_isScenario(head)
-            ? _groupCharacters.where((card) => !_isScenario(card)).firstOrNull
+        (isScenarioFacilitator(head)
+            ? _groupCharacters
+                  .where((card) => !isScenarioFacilitator(card))
+                  .firstOrNull
             : head);
   }
 
@@ -243,11 +254,13 @@ class GroupSpeakers {
     final cast = _groupCharacters;
     final start = cast.indexWhere((c) => identical(c, head));
     if (start < 0) {
-      return _isScenario(head) || groupSpeakerSkips(head) ? null : head;
+      return isScenarioFacilitator(head) || groupSpeakerSkips(head)
+          ? null
+          : head;
     }
     for (var i = 0; i < cast.length; i++) {
       final card = cast[(start + i) % cast.length];
-      if (!_isScenario(card) && !groupSpeakerSkips(card)) return card;
+      if (!isScenarioFacilitator(card) && !groupSpeakerSkips(card)) return card;
     }
     return null;
   }

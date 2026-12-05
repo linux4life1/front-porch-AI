@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:front_porch_ai/services/group_chat_repository.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
@@ -67,7 +66,12 @@ void main() {
 
     h.chat.queueSpeaker(facilitator);
     expect(h.chat.queuedSpeaker?.name, scenario.name);
-    h.chat.setObserverMode(true);
+    final beforeExitBeat = h.chat.messages.length;
+    expect(await h.chat.stepUserOffStage(), isTrue);
+    await h.settleTurn();
+    expect(h.chat.messages, hasLength(beforeExitBeat + 1));
+    expect(h.chat.messages.last.sender, anyOf('Ayla', 'Bram'));
+    expect(h.chat.messages.last.isScenarioProse, isFalse);
     expect(h.chat.queuedSpeaker, isNull);
     h.chat.queueSpeaker(facilitator);
     expect(h.chat.queuedSpeaker, isNull);
@@ -88,6 +92,19 @@ void main() {
     await h.settleTurn();
     expect(h.chat.messages.last.sender, scenario.name);
     expect(h.chat.messages.last.isScenarioProse, isTrue);
+
+    h.chat.setObserverMode(true);
+    final prior = List<ChatMessage>.of(h.chat.messages);
+    await h.chat.sendMessage('/exit Night Depot');
+    await h.settleTurn();
+    expect(h.chat.groupCharacters, isNot(contains(facilitator)));
+    expect(h.chat.messages, orderedEquals(prior));
+    await h.chat.undoLastExit();
+    expect(
+      h.chat.groupCharacters.map((card) => card.name),
+      contains(scenario.name),
+    );
+    expect(h.chat.messages, orderedEquals(prior));
   });
 
   test(
