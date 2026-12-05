@@ -20,62 +20,50 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
 void main() {
-  test('paired block is removed, prose kept', () {
+  test('a paired block is removed, an unclosed one strips to the end, and prose survives', () {
     expect(stripThinkTags('<think>reasoning</think>Hello there.'), 'Hello there.');
-  });
 
-  test('unclosed opening tag strips to end (mid-stream text)', () {
+    // Mid-stream text: everything after the opening tag is still thinking.
     expect(stripThinkTags('<think>unclosed reasoning to end'), '');
     expect(stripThinkTags('Prose first. <think>then reasoning'), 'Prose first.');
-  });
 
-  test('orphan closing tag: only the tag is removed, prose survives', () {
+    // An orphan closing tag costs only the tag.
     expect(stripThinkTags('</think> The glass of the stern window is cool.'), 'The glass of the stern window is cool.');
     expect(stripThinkTags('Real prose stays.</think>And this too.'), 'Real prose stays.And this too.');
-  });
 
-  test('case-insensitive', () {
+    // Matching is case-insensitive, and plain text is untouched modulo trim.
     expect(stripThinkTags('<THINK>upper</THINK>Kept.'), 'Kept.');
-  });
-
-  test('plain text untouched (modulo trim)', () {
     expect(stripThinkTags('No tags at all.'), 'No tags at all.');
-  });
 
-  test('multiple pairs and stray tags in one message', () {
+    // Several pairs and a stray closing tag in one message.
     expect(stripThinkTags('<think>a</think>One. <think>b</think>Two.</think>'), 'One. Two.');
   });
 
   group('splitMessageForEdit / joinMessageEdit', () {
-    test('splits paired think from body without tags in either field', () {
+    test('the split keeps thinking and body apart, and the join round-trips them', () {
       final parts = splitMessageForEdit('<think>Let me analyze this.</think>\n"Hello," she said.');
       expect(parts.thinking, 'Let me analyze this.');
       expect(parts.body, '"Hello," she said.');
-    });
 
-    test('plain message has empty thinking', () {
-      final parts = splitMessageForEdit('Just a reply.');
-      expect(parts.thinking, isEmpty);
-      expect(parts.body, 'Just a reply.');
-    });
+      // A plain message has no thinking.
+      final plain = splitMessageForEdit('Just a reply.');
+      expect(plain.thinking, isEmpty);
+      expect(plain.body, 'Just a reply.');
 
-    test('unclosed think treats rest as thinking', () {
-      final parts = splitMessageForEdit('<think>still going');
-      expect(parts.thinking, 'still going');
-      expect(parts.body, isEmpty);
-    });
+      // An unclosed tag treats the rest as thinking.
+      final unclosed = splitMessageForEdit('<think>still going');
+      expect(unclosed.thinking, 'still going');
+      expect(unclosed.body, isEmpty);
 
-    test('join with thinking wraps tags; empty thinking is body only', () {
+      // Joining wraps the tags; blank or whitespace thinking is body only.
       expect(joinMessageEdit(thinking: 'reason', body: 'Body text'), '<think>\nreason\n</think>\nBody text');
       expect(joinMessageEdit(thinking: '  ', body: 'Body only'), 'Body only');
       expect(joinMessageEdit(thinking: '', body: ''), '');
-    });
 
-    test('round-trip preserves thinking + body', () {
+      // The round trip survives a second split.
       const raw = '<think>\nCareful analysis.\n</think>\n*She waves.* "Hi."';
-      final parts = splitMessageForEdit(raw);
-      final joined = joinMessageEdit(thinking: parts.thinking, body: parts.body);
-      final again = splitMessageForEdit(joined);
+      final split = splitMessageForEdit(raw);
+      final again = splitMessageForEdit(joinMessageEdit(thinking: split.thinking, body: split.body));
       expect(again.thinking, 'Careful analysis.');
       expect(again.body, '*She waves.* "Hi."');
     });
