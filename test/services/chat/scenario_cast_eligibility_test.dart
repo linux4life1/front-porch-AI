@@ -31,7 +31,7 @@ void main() {
   }
 
   test('Scenario cannot silently join as a Scene Guest', () async {
-    final scenario = await addFacilitator();
+    await addFacilitator();
     final host = needsCard('Ayla');
     await h.repo.addCharacter(host);
     await h.chat.setActiveCharacter(host);
