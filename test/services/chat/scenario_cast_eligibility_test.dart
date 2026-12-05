@@ -3,6 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -29,10 +30,11 @@ void main() {
   setupReprocessPathProviderMock();
 
   late ReprocessHarness h;
+  late KoboldService kobold;
   setUp(() async {
     h = ReprocessHarness();
     addTearDown(h.dispose);
-    await h.boot();
+    await h.boot(buildKobold: (storage) => kobold = KoboldService(storage));
   });
 
   Future<CharacterCard> addFacilitator() async {
@@ -44,6 +46,51 @@ void main() {
     await h.repo.addCharacter(card);
     return card;
   }
+
+  test(
+    'Scenario edit survives Continue prompt preparation and reopen',
+    () async {
+      final scenario = await addFacilitator();
+      await h.chat.setActiveCharacter(scenario);
+      final reply = h.chat.messages.last;
+      final index = h.chat.messages.length - 1;
+      final session = h.chat.currentSessionId!;
+      final preparing = Completer<void>();
+      final finish = Completer<void>();
+      final tokenizer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => tokenizer.close(force: true));
+      tokenizer.listen((request) async {
+        final body = await utf8.decoder.bind(request).join();
+        if (request.uri.path == '/api/extra/tokencount') {
+          if (!preparing.isCompleted &&
+              body.contains('Extend the preceding narrator reply')) {
+            preparing.complete();
+            await finish.future;
+          }
+          request.response.write(
+            jsonEncode({'value': (body.length / 4).ceil()}),
+          );
+        } else {
+          request.response.statusCode = HttpStatus.notFound;
+        }
+        await request.response.close();
+      });
+      kobold.setBaseUrl('http://127.0.0.1:${tokenizer.port}');
+      final turn = h.chat.continueGeneration();
+      const edit = 'The platform lights are switched off.';
+      try {
+        await preparing.future.timeout(const Duration(seconds: 3));
+        h.chat.editMessage(index, edit);
+      } finally {
+        finish.complete();
+        await turn;
+      }
+      expect(reply.displayText, edit);
+      await h.chat.startNewChat();
+      await h.chat.loadSession(session);
+      expect(h.chat.messages.last.displayText, edit);
+    },
+  );
 
   for (final editDuring in [1, 2]) {
     test(

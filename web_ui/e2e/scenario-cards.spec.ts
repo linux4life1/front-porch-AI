@@ -158,6 +158,10 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
     .locator('button[title="Continue"]').click();
   await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
   expect((await readChat()).messages.at(-1)?.text).toBe(closedPlatform);
+  await info.attach('Group Continue rejection notice', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
 
   await openSidebar();
   await queue.click();
