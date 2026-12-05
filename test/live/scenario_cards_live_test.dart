@@ -120,6 +120,7 @@ void main() {
         expect(reply.isScenarioProse, isTrue);
         expect(reply.displayText.trim(), startsWith(prefix));
         final added = reply.displayText.trim().substring(prefix.length).trim();
+        expect(added, isNot(startsWith(prefix)));
         if (added.isNotEmpty) extended++;
         print('Synthetic $label Continue draft: $draft');
         print('Synthetic $label Continue committed: $added');

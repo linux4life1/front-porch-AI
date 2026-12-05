@@ -35,7 +35,8 @@ const scenarioReplyCue =
 
 const scenarioContinueRequest =
     'Extend the preceding narrator reply with only new scene prose. Keep its '
-    'style. Continue an unfinished world event or make a nearby object, '
+    'style. Resume an unfinished sentence at the next word. Continue a world '
+    'event or make a nearby object, '
     'sound, or incidental NPC the subject of the next sentence. Only the '
     'world and NPCs act in this continuation. If an NPC asked a question, '
     'describe what else happens while they wait for the player to reply.';

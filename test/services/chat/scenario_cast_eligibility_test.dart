@@ -287,6 +287,16 @@ void main() {
         h.chat.guestActivityStatus,
         'Continue stopped at the player’s turn.',
       );
+
+      const unfinished = 'A glow seeps through the crack, and the gallery door';
+      const combined = '$unfinished creaks open.';
+      h.chat.editMessage(h.chat.messages.length - 1, unfinished);
+      transport.mouth = '$combined You walk inside.';
+      stream.clear();
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      expect(h.chat.messages.last.displayText, combined);
+      expect(stream.join(), isNot(contains('You walk inside.')));
     },
   );
 }

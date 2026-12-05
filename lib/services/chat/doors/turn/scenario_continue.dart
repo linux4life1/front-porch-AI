@@ -7,6 +7,8 @@ final _dialogue = RegExp(
   r'''"[^"\n]*(?:"|$)|“[^”\n]*(?:”|$)|‘[^’\n]*(?:’|$)|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w)''',
 );
 final _sentenceEnd = RegExp(r'[.!?]+(?=\s|$)|\n|$');
+final _lastUnfinishedClause = RegExp(r'(?:^|[.!?]\s+|\n)([^.!?\n]+)$');
+final _echoBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
 final _playerReference = RegExp(
   r'\b(?:you|your|yours|yourself|the player)\b',
   caseSensitive: false,
@@ -17,6 +19,21 @@ final _questionStart = RegExp(
   r'do|does|did|can|could|will|would|should|is|are|was|were)\b',
   caseSensitive: false,
 );
+
+/// A chat model may restart the unfinished sentence before extending it.
+/// Drop an exact echo so the remaining text joins at the existing boundary.
+String stripScenarioContinueEcho(String visiblePrefix, String addition) {
+  final clause = _lastUnfinishedClause
+      .firstMatch(visiblePrefix.trimRight())
+      ?.group(1)
+      ?.trim();
+  final text = addition.trimLeft();
+  if (clause == null || !clause.contains(' ') || !text.startsWith(clause)) {
+    return addition;
+  }
+  final remainder = text.substring(clause.length);
+  return _echoBoundary.hasMatch(remainder) ? remainder : addition;
+}
 
 /// Keep the narrator's text up to the first beat that takes the player's turn.
 /// Check across the join when the previous reply ended mid-sentence.

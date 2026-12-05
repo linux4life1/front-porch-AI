@@ -143,7 +143,6 @@ class PostGen {
 
     // Only finalize if this generation is still current
     if (t.epoch == _p.generationEpoch) {
-      // Continue commits the original reply plus the new fragment.
       String newPart = t.accumulatedResponse;
 
       // Some providers emit reasoning in Continue and voice calls. Only strip the new fragment.
@@ -153,17 +152,18 @@ class PostGen {
             : stripEvalThinkBlocks(newPart);
       }
 
-      // Close the prefix's thoughts before adding visible prose.
       final prefix = t.mode == GenerationMode.continue_
           ? closeOpenThink(t.continuePrefix)
           : '';
       final scenarioRules = t.scenarioSanitizerRules;
       if (t.continuesScenario) {
+        final visiblePrefix = stripThinkTags(prefix);
+        newPart = stripScenarioContinueEcho(visiblePrefix, newPart);
         final proposed = scenarioRules == null
             ? newPart
             : sanitizeScenarioReply(newPart, scenarioRules);
         newPart = preserveScenarioContinueAgency(
-          stripThinkTags(prefix),
+          visiblePrefix,
           proposed,
           playerName: t.userName,
         );
