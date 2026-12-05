@@ -36,7 +36,8 @@ void main() {
         ('{\n"key": "value"\n}', '{\n"key": "value"\n}'), ('', ''), ('{"key": "value"}', '{"key": "value"}'), (
           '```json\n{"outer": {"inner": "value"}}\n```', '{"outer": {"inner": "value"}}',
         ), (r'{"key": "He said \"hello\""}', r'{"key": "He said \"hello\""}'),
-      ]; for (final (input, expected) in cases) {
+      ];
+      for (final (input, expected) in cases) {
         expect(
           JsonSanitizer.sanitize(input), expected, reason: 'input: $input',
         );
@@ -46,20 +47,27 @@ void main() {
 
   group('JsonSanitizer.tryParse()', () {
     test('parses every shape it accepts and rejects everything else', () {
-      expect(JsonSanitizer.tryParse('{"key": "value"}'), {'key': 'value'}); expect(JsonSanitizer.tryParse('```json\n{"key": "value"}\n```'), {
+      expect(JsonSanitizer.tryParse('{"key": "value"}'), {'key': 'value'});
+      expect(JsonSanitizer.tryParse('```json\n{"key": "value"}\n```'), {
         'key': 'value',
-      }); expect(JsonSanitizer.tryParse('{"key": "value",}'), {'key': 'value'}); expect(
+      });
+      expect(JsonSanitizer.tryParse('{"key": "value",}'), {'key': 'value'});
+      expect(
         JsonSanitizer.tryParse(
           '<thinking>Let me think...</thinking>\n{"answer": 42}',
         ), {'answer': 42},
-      ); expect(JsonSanitizer.tryParse('{"outer": {"inner": {"deep": true}}}'), {
+      );
+      expect(JsonSanitizer.tryParse('{"outer": {"inner": {"deep": true}}}'), {
         'outer': {
           'inner': {'deep': true},
         },
       });
 
       // Rejections: not an object, or nothing to parse.
-      expect(JsonSanitizer.tryParse('not json at all'), isNull); expect(JsonSanitizer.tryParse(''), isNull); expect(JsonSanitizer.tryParse('hello world'), isNull); expect(
+      expect(JsonSanitizer.tryParse('not json at all'), isNull);
+      expect(JsonSanitizer.tryParse(''), isNull);
+      expect(JsonSanitizer.tryParse('hello world'), isNull);
+      expect(
         JsonSanitizer.tryParse('[1, 2, 3]'), isNull,
       ); // arrays are refused, Map only
     });
@@ -68,12 +76,17 @@ void main() {
       'mixed types, escaped quotes and escaped newlines survive the round trip', () {
         final mixed = JsonSanitizer.tryParse(
           '{"name": "test", "count": 5, "active": true, "tags": ["a", "b"]}',
-        ); expect(mixed?['name'], 'test'); expect(mixed?['count'], 5); expect(mixed?['active'], true); expect(mixed?['tags'], ['a', 'b']);
+        );
+        expect(mixed?['name'], 'test');
+        expect(mixed?['count'], 5);
+        expect(mixed?['active'], true);
+        expect(mixed?['tags'], ['a', 'b']);
 
         // The sanitizer escapes the literal quote, json.decode unescapes it back.
         expect(
           JsonSanitizer.tryParse(r'{"quote": "She said \"hello\""}')?['quote'], 'She said "hello"',
-        ); expect(
+        );
+        expect(
           JsonSanitizer.tryParse('{"text": "line1\nline2"}')?['text'], 'line1\nline2',
         );
       },

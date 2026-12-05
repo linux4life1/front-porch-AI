@@ -29,6 +29,11 @@ function joinable(prev, next) {
   const firstChar = n[0];
   const idChar = /[A-Za-z0-9_$]/;
   if (idChar.test(lastChar) && idChar.test(firstChar)) return false;
+  // Only join a wrapped continuation. Joining at a statement or block boundary
+  // (`;`, `}`, `{`) is syntactically legal but reads as two statements on one
+  // line, so refuse it and leave the file legible.
+  if (/[;{}]\s*$/.test(p)) return false;
+  if (/^[;})\]]/.test(n)) return false;
   return true;
 }
 
