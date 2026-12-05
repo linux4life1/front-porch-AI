@@ -30,180 +30,123 @@ import 'package:front_porch_ai/services/chat/pocket_journal_cards.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 
 PocketOpReport op(
-  PocketOpKind kind,
-  String item, {
-  String to = '',
-  String where = '',
+  PocketOpKind kind, String item, {
+  String to = '', String where = '',
 }) => PocketOpReport(kind: kind, item: item, to: to, where: where);
 
 void main() {
   group('the applier emits events with canonical names', () {
-    test('an applied setdown carries the RECORD\'s spelling, not the model\'s',
-        () {
+    test('setdown, no-ops and a bulk undress all come out right', () {
       final p = Pockets(carrying: [const PocketItem('canvas bag')]);
       final events = <PocketEvent>[];
-      applyPocketOps(
-        p,
-        [op(PocketOpKind.setdown, 'the bag', where: 'by the door')],
-        events: events,
-      );
+      applyPocketOps(p, [
+        op(PocketOpKind.setdown, 'the bag', where: 'by the door'),
+      ], events: events);
       expect(events.single.kind, PocketOpKind.setdown);
       expect(
-        events.single.item,
-        'canvas bag',
-        reason: 'cards must name what the record holds, not what was typed',
+        events.single.item, 'canvas bag', reason: 'cards must name what the record holds, not what was typed',
       );
       expect(events.single.where, 'by the door');
-    });
 
-    test('a no-op emits nothing', () {
-      final events = <PocketEvent>[];
-      applyPocketOps(
-        Pockets(),
-        [op(PocketOpKind.setdown, 'a lantern'), op(PocketOpKind.drop, 'keys')],
-        events: events,
-      );
-      expect(events, isEmpty);
-    });
+      final none = <PocketEvent>[];
+      applyPocketOps(Pockets(), [
+        op(PocketOpKind.setdown, 'a lantern'), op(PocketOpKind.drop, 'keys'),
+      ], events: none);
+      expect(none, isEmpty);
 
-    test('a bulk undress marks every event bulk', () {
-      final p = Pockets(
-        worn: [const PocketItem('sundress')],
-        carrying: [const PocketItem('phone')],
+      final undress = Pockets(
+        worn: [const PocketItem('sundress')], carrying: [const PocketItem('phone')],
       );
-      final events = <PocketEvent>[];
-      applyPocketOps(p, [op(PocketOpKind.remove, 'her clothes')],
-          events: events);
-      expect(events, hasLength(2));
-      expect(events.every((e) => e.bulk), isTrue);
-      expect(events.first.clothing, isTrue, reason: 'the sundress');
-      expect(events.last.clothing, isFalse, reason: 'the phone');
+      final bulk = <PocketEvent>[];
+      applyPocketOps(undress, [
+        op(PocketOpKind.remove, 'her clothes'),
+      ], events: bulk);
+      expect(bulk, hasLength(2));
+      expect(bulk.every((e) => e.bulk), isTrue);
+      expect(bulk.first.clothing, isTrue, reason: 'the sundress');
+      expect(bulk.last.clothing, isFalse, reason: 'the phone');
     });
   });
 
   group('the editorial desk (itemCardsFrom)', () {
-    test('setdown, give, and drop each earn a diary line', () {
+    test('diary-worthy events, the silent ones, and a change of clothes', () {
       final drafts = itemCardsFrom(const [
         PocketEvent(
-          kind: PocketOpKind.setdown,
-          item: 'car keys',
-          where: 'on the hallway table',
-        ),
-        PocketEvent(kind: PocketOpKind.give, item: 'letter', to: 'Sam'),
-        PocketEvent(kind: PocketOpKind.drop, item: 'candy wrapper'),
+          kind: PocketOpKind.setdown, item: 'car keys', where: 'on the hallway table',
+        ), PocketEvent(kind: PocketOpKind.give, item: 'letter', to: 'Sam'), PocketEvent(kind: PocketOpKind.drop, item: 'candy wrapper'),
       ]);
       expect(drafts.map((d) => d.content), [
-        'I set my car keys down — on the hallway table.',
-        'I gave my letter to Sam.',
-        'I parted with my candy wrapper.',
+        'I set my car keys down — on the hallway table.', 'I gave my letter to Sam.', 'I parted with my candy wrapper.',
       ]);
-      expect(drafts.map((d) => d.item), ['car keys', 'letter', 'candy wrapper']);
-    });
-
-    test('a give with no resolvable recipient still reads honestly', () {
-      final drafts = itemCardsFrom(const [
-        PocketEvent(kind: PocketOpKind.give, item: 'coin'),
+      expect(drafts.map((d) => d.item), [
+        'car keys', 'letter', 'candy wrapper',
       ]);
-      expect(drafts.single.content, 'I handed my coin over.');
-    });
 
-    test('undressing alone is SILENT — bedtime is not diary material', () {
+      // A give with no resolvable recipient still reads honestly.
+      expect(
+        itemCardsFrom(const [
+          PocketEvent(kind: PocketOpKind.give, item: 'coin'),
+        ]).single.content, 'I handed my coin over.',
+      );
+
+      // Undressing and dressing on their own are not diary material.
       expect(
         itemCardsFrom(const [
           PocketEvent(
-            kind: PocketOpKind.remove,
-            item: 'sundress',
-            clothing: true,
-            bulk: true,
-          ),
-          PocketEvent(kind: PocketOpKind.remove, item: 'boots', clothing: true),
-        ]),
-        isEmpty,
+            kind: PocketOpKind.remove, item: 'sundress', clothing: true, bulk: true,
+          ), PocketEvent(kind: PocketOpKind.remove, item: 'boots', clothing: true),
+        ]), isEmpty,
       );
-    });
-
-    test('dressing alone is silent too', () {
       expect(
         itemCardsFrom(const [
           PocketEvent(kind: PocketOpKind.wear, item: 'jeans', clothing: true),
-        ]),
-        isEmpty,
+        ]), isEmpty,
       );
-    });
 
-    test('a change of clothes earns ONE combined card', () {
-      final drafts = itemCardsFrom(const [
+      // A change of clothes earns ONE combined card.
+      final changed = itemCardsFrom(const [
         PocketEvent(
-          kind: PocketOpKind.remove,
-          item: 'white blouse',
-          clothing: true,
-        ),
-        PocketEvent(
-          kind: PocketOpKind.wear,
-          item: 'green flannel shirt',
-          clothing: true,
+          kind: PocketOpKind.remove, item: 'white blouse', clothing: true,
+        ), PocketEvent(
+          kind: PocketOpKind.wear, item: 'green flannel shirt', clothing: true,
         ),
       ]);
       expect(
-        drafts.single.content,
-        'I changed into green flannel shirt (out of white blouse).',
+        changed.single.content, 'I changed into green flannel shirt (out of white blouse).',
       );
-      expect(drafts.single.item, 'green flannel shirt');
+      expect(changed.single.item, 'green flannel shirt');
     });
   });
 
   group('the keyword re-warm matcher', () {
-    JournalMemoryData card({String? kind, String? item, String category = 'item'})
-        => JournalMemoryData(
-          id: 'x',
-          sessionId: 's1',
-          characterId: 'mara',
-          content: 'I set my car keys down — on the hallway table.',
-          category: category,
-          heat: 0.1,
-          accessCount: 0,
-          pinned: false,
-          dimensions: 0,
-          metadata: kind == null
-              ? null
-              : '{"kind":"$kind"${item == null ? '' : ',"item":"$item"'}}',
-          createdAt: DateTime(2026),
-          lastAccessedAt: DateTime(2026),
-          updatedAt: DateTime(2026),
-        );
+    JournalMemoryData card({
+      String? kind, String? item, String category = 'item',
+    }) => JournalMemoryData(
+      id: 'x', sessionId: 's1', characterId: 'mara', content: 'I set my car keys down — on the hallway table.', category: category, heat: 0.1, accessCount: 0, pinned: false, dimensions: 0,
+      metadata: kind == null
+          ? null : '{"kind":"$kind"${item == null ? '' : ',"item":"$item"'}}',
+      createdAt: DateTime(2026), lastAccessedAt: DateTime(2026), updatedAt: DateTime(2026),
+    );
 
-    test('naming the item resurfaces its card — no embeddings anywhere', () {
-      final tokens = itemNameTokens('Where did I leave my keys?');
+    test('a named item resurfaces its card; nothing else rides the path', () {
+      final namedTokens = itemNameTokens('Where did I leave my keys?');
       expect(
         JournalPhysics.itemCardMentioned(
-          card(kind: 'item', item: 'car keys'),
-          tokens,
-        ),
-        isTrue,
-        reason: '"keys" intersects {car, keys} — the no-RAG floor',
+          card(kind: 'item', item: 'car keys'), namedTokens,
+        ), isTrue, reason: '"keys" intersects {car, keys} — the no-RAG floor',
       );
-    });
 
-    test('emotional cards never ride the keyword path', () {
-      final tokens = itemNameTokens('remember the keys?');
+      final rememberTokens = itemNameTokens('remember the keys?');
       expect(
-        JournalPhysics.itemCardMentioned(card(kind: null), tokens),
-        isFalse,
-        reason: 'feelings have no trigger words — that is what cosine is for',
+        JournalPhysics.itemCardMentioned(card(kind: null), rememberTokens), isFalse, reason: 'feelings have no trigger words — that is what cosine is for',
       );
-    });
 
-    test('an unrelated turn matches nothing', () {
       expect(
         JournalPhysics.itemCardMentioned(
-          card(kind: 'item', item: 'car keys'),
-          itemNameTokens('the porch light hums in the dusk'),
-        ),
-        isFalse,
+          card(kind: 'item', item: 'car keys'), itemNameTokens('the porch light hums in the dusk'),
+        ), isFalse,
       );
-    });
 
-    test('filler and short noise never count as a mention', () {
       // "my", "the", "of" are filler; "it" is under the length floor — a
       // greedy tokenizer here would make every turn mention everything.
       expect(itemNameTokens('my the of it an'), isEmpty);
