@@ -41,4 +41,21 @@ void main() {
       expect(h.chat.messages.length, length);
     },
   );
+  test('idle can pick a speaker in a Random legacy Character group', () async {
+    final h = ReprocessHarness();
+    addTearDown(h.dispose);
+    await h.boot();
+    await h.groupWithTwoReplies();
+    h.chat.activeGroup!.turnOrder = TurnOrder.random;
+    expect(h.chat.nextCharacter, isNull);
+    await h.storage.generationSettings.setDynamicResponses(true);
+    await h.storage.generationSettings.setDynamicResponseInterval(3600);
+
+    final before = h.chat.messages.length;
+    h.chat.debugFireIdleTimerForTest();
+    await h.settleTurn();
+
+    expect(h.chat.messages.length, before + 1);
+    expect(h.chat.messages.last.sender, anyOf('Ayla', 'Bram'));
+  });
 }

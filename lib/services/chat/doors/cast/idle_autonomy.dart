@@ -58,7 +58,12 @@ class IdleAutonomy {
     final speaker = session.activeGroup == null
         ? session.activeCharacter
         : send.speakers.upcomingGroupSpeaker;
-    return speaker != null && sessions.scenarioFor(speaker) == null;
+    if (speaker != null) return sessions.scenarioFor(speaker) == null;
+    // Random turn order may have no preview until the speaker is picked.
+    return session.activeGroup != null &&
+        session.groupCharacters.any(
+          (card) => sessions.scenarioFor(card) == null,
+        );
   }
 
   /// Called when the user leaves the chat page.
