@@ -103,7 +103,7 @@ void main() {
       );
       await chat.setActiveCharacter(observatory);
       chat.sessionGenSettings = ChatGenerationSettings(
-        maxLength: 110,
+        maxLength: 150,
         temperature: 0.2,
       );
       expect(chat.messages.last.isScenarioProse, isTrue);
@@ -126,7 +126,8 @@ void main() {
       );
       print('Synthetic observatory prompt:');
       for (final entry in chat.lastPromptSections.entries) {
-        if (entry.value.trim().isNotEmpty) print('[${entry.key}] ${entry.value}');
+        if (entry.value.trim().isNotEmpty)
+          print('[${entry.key}] ${entry.value}');
       }
       print('Synthetic observatory reply: $firstBody');
 
@@ -177,7 +178,7 @@ void main() {
       );
       await chat.setActiveCharacter(blankSetting);
       chat.sessionGenSettings = ChatGenerationSettings(
-        maxLength: 110,
+        maxLength: 150,
         temperature: 0.2,
       );
       await chat.sendMessage('Start at a snowy mountain station, after dark.');
@@ -209,7 +210,7 @@ void main() {
         (member) => member.name == lookout.name,
       );
       chat.sessionGenSettings = ChatGenerationSettings(
-        maxLength: 80,
+        maxLength: 150,
         temperature: 0.2,
       );
       chat.queueSpeaker(host);
@@ -246,7 +247,7 @@ void main() {
       expect(await persistCharacterCard(library, storage, museum), isNotNull);
       await chat.setActiveCharacter(museum);
       chat.sessionGenSettings = ChatGenerationSettings(
-        maxLength: 110,
+        maxLength: 150,
         temperature: 0.2,
       );
       await chat.sendMessage('I stay by the map and call out for the guard.');

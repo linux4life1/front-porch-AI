@@ -54,7 +54,7 @@ export function ChatPage() {
   const session = useChatSession();
   const send = useChatSend(session.refresh);
   const {
-    opening, switching, state, loadError, streaming, chance, imageProg, genStatus,
+    opening, switching, state, loadError, streaming, streamingScenarioProse, chance, imageProg, genStatus,
     processing, showSessions, setShowSessions, sessions, loadingSessions,
     toolsBump, voice, impersonateFill, scrollRef, onTranscriptScroll, refresh, stop, revealFate,
     acceptFate, cancelRealism, dismissStoppedReply, skipObjectiveCheck, openSessions, loadSession, newChat,
@@ -352,16 +352,12 @@ export function ChatPage() {
       director={state.director}
       busy={state.isGenerating}
       onCommand={sendMessage}
-      // The desktop's cue list is groupCharacters: the host (you) never
-      // queues, so neither does the web's.
-      memberNames={cast.filter((c) => !c.isHost && c.canQueue !== false).map((c) => c.name)}
+      cueMembers={cast.filter((c) => !c.isHost && c.canQueue !== false)}
       hasUnavailableFacilitators={cast.some((c) => c.canQueue === false)}
-      queuedName={cast.find((c) => c.queued)?.name ?? null}
-      onCueQueue={(name, queue) => {
-        const member = cast.find((c) => c.name === name);
-        if (!member) return;
+      queuedMemberId={cast.find((c) => c.queued)?.id ?? null}
+      onCueQueue={(id, queue) => {
         api
-          .post('/api/chat/cast/queue', { id: member.id, queue })
+          .post('/api/chat/cast/queue', { id, queue })
           .then(() => refresh())
           .catch((e) => reportActionFailure(queue ? 'queue them next' : 'cancel the queue', e));
       }}
@@ -522,6 +518,7 @@ export function ChatPage() {
               settling={!!state.isSettlingTurn}
               regenerableHostBelowGuests={state.regenerableHostBelowGuests ?? null}
               streaming={streaming}
+              streamingScenarioProse={streamingScenarioProse}
               followStreamingReplies={followStreamingReplies}
               genStatus={state.isGenerating ? genStatus : null}
               scrollRef={scrollRef}

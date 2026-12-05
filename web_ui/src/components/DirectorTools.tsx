@@ -25,8 +25,13 @@ export interface DirectorWhisper {
 /** The auto-chat run lengths offered (0 = no limit), as on the desktop. */
 export const TURN_BUDGET_CHOICES = [0, 3, 6, 10, 20];
 
+export interface DirectorCueMember {
+  id: string;
+  name: string;
+}
+
 export function DirectorTools({
-  memberNames,
+  members,
   hasUnavailableFacilitators = false,
   beats,
   goal,
@@ -34,14 +39,14 @@ export function DirectorTools({
   turnBudget,
   turnsLeft,
   busy,
-  queuedName = null,
+  queuedMemberId = null,
   onCommand,
   onCueQueue,
   onGoal,
   onClearWhisper,
   onTurnBudget,
 }: {
-  memberNames: string[];
+  members: DirectorCueMember[];
   hasUnavailableFacilitators?: boolean;
   beats: DirectorBeat[];
   goal: string;
@@ -51,16 +56,17 @@ export function DirectorTools({
   busy: boolean;
   /** The member held for the next turn — their cue chip wears the filled
    *  state, and clicking it cancels. Null when nobody is held. */
-  queuedName?: string | null;
+  queuedMemberId?: string | null;
   onCommand: (text: string) => void;
   /** Hold (or release) a member for the next turn — the desktop's cue and
    *  the cast chip's Next pill, same slot. Absent = old `/speak` fallback. */
-  onCueQueue?: (name: string, queue: boolean) => void;
+  onCueQueue?: (id: string, queue: boolean) => void;
   onGoal: (text: string) => void;
   onClearWhisper: (id: string) => void;
   onTurnBudget: (turns: number) => void;
 }) {
   const [goalDraft, setGoalDraft] = useState('');
+  const queuedName = members.find((member) => member.id === queuedMemberId)?.name;
   const pinGoal = () => {
     const text = goalDraft.trim();
     if (!text) return;
@@ -74,16 +80,16 @@ export function DirectorTools({
         aria-label={queuedName ? `Cue who speaks next — ${queuedName} is held` : 'Cue who speaks next'}
       >
         <span className="director-label">Cue</span>
-        {memberNames.map((name) => {
-          const held = queuedName === name;
+        {members.map(({ id, name }) => {
+          const held = queuedMemberId === id;
           return (
             <button
-              key={name}
+              key={id}
               className={`chip${held ? ' on' : ''}`}
               disabled={busy}
               title={held ? `Queued to speak next — click to cancel` : `Hold ${name} for the next turn`}
               onClick={() =>
-                onCueQueue ? onCueQueue(name, !held) : onCommand(`/speak ${name}`)
+                onCueQueue ? onCueQueue(id, !held) : onCommand(`/speak ${name}`)
               }
             >
               {held ? `✓ ${name}` : name}

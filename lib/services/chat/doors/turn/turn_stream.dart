@@ -188,6 +188,7 @@ class TurnStream {
       );
     }
     final streamTarget = t.streamTarget;
+    _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
     // Helper to update the visible message from buffer. Incremental: only
     // tokens newly admitted to display are appended to the running buffer

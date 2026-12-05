@@ -130,6 +130,9 @@ class TurnProgress {
   /// Cached KoboldCPP perf data from the last /api/extra/perf poll.
   Map<String, dynamic>? lastPerfData;
 
+  /// Presentation of the reply currently publishing live tokens.
+  bool streamingScenarioProse = false;
+
   final List<String> tokenBuffer = [];
   Timer? drainTimer;
   int displayedTokenCount = 0;

@@ -169,7 +169,7 @@ class MessageBubbleHeader extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            chatService.queuedSpeaker?.name == ch.name
+                            identical(chatService.queuedSpeaker, ch)
                                 ? '${message.sender} will respond next'
                                 : '${message.sender} left the cast mid-turn',
                           ),

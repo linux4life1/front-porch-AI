@@ -8,7 +8,7 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { StepIndicator } from '../components/StepIndicator';
@@ -241,14 +241,24 @@ export function CreateCharacterPage() {
         {step === 5 && (
           <div className="review">
             <p><strong>{d.name || '(unnamed)'}</strong>{d.tags && <span className="muted"> · {d.tags}</span>}</p>
-            <ReviewRow label={d.cardType === 'scenario' ? 'Scene notes' : 'Description'} value={d.description} />
-            <ReviewRow label={d.cardType === 'scenario' ? 'Narration style' : 'Personality'} value={d.personality} />
             <ReviewRow label="Card type" value={d.cardType === 'scenario' ? 'Scenario' : 'Character'} />
-            <ReviewRow label={d.cardType === 'scenario' ? 'Setting' : 'Scenario'}
-              value={d.cardType === 'scenario' && !d.scenario.trim() ? 'Chosen in chat' : d.scenario} />
-            {d.cardType === 'scenario' && <ReviewRow label="Facilitation rules" value={d.facilitationRules} />}
-            <ReviewRow label={d.cardType === 'scenario' ? 'Opening message' : 'First message'}
-              value={d.cardType === 'scenario' && !d.firstMessage.trim() ? (d.alternateGreetings.some((g) => g.trim()) ? 'Uses the first alternate' : 'Player speaks first') : d.firstMessage} />
+            {d.cardType === 'scenario' ? (
+              <>
+                <ReviewField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
+                <ReviewField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ReviewField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
+                <ReviewField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
+                <ReviewField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+                {d.mesExample && <ReviewField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />}
+              </>
+            ) : (
+              <>
+                <ReviewRow label="Description" value={d.description} />
+                <ReviewRow label="Personality" value={d.personality} />
+                <ReviewRow label="Scenario" value={d.scenario} />
+                <ReviewRow label="First message" value={d.firstMessage} />
+              </>
+            )}
             <ReviewRow label="Lorebook" value={d.lorebook.length ? `${d.lorebook.length} entr${d.lorebook.length === 1 ? 'y' : 'ies'}` : 'None'} />
             <ReviewRow
               label="Porch Life"
@@ -298,5 +308,33 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       <span className="muted">{label}</span>
       <span className="review-val">{value.length > 60 ? `${value.slice(0, 60)}…` : value}</span>
     </div>
+  );
+}
+
+function ReviewField({
+  label,
+  value,
+  help,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  help?: string;
+  onChange: (text: string) => void;
+}) {
+  const helpId = useId();
+  return (
+    <>
+      <label>
+        {label}
+        <textarea
+          rows={3}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-describedby={help ? helpId : undefined}
+        />
+      </label>
+      {help && <p id={helpId} className="muted small">{help}</p>}
+    </>
   );
 }

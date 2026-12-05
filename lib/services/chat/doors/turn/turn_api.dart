@@ -34,6 +34,8 @@ extension ChatServiceTurn on ChatService {
   /// real-time token streaming.
   Stream<String> get tokenStream => turnEngine.progress.tokenBroadcast.stream;
 
+  bool get streamingScenarioProse => turnEngine.progress.streamingScenarioProse;
+
   /// Emits complete sentences as they're detected during LLM token streaming.
   /// Used by call mode to start TTS on the first sentence immediately.
   Stream<String> get sentenceStream =>

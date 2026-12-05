@@ -17,10 +17,17 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const opening = 'Station lights blink above the platform. “Last train,” calls the keeper.';
   const rules = 'Leave the player’s next move open.';
   const next = page.getByRole('button', { name: 'Next →' });
+  const tokenStyles: boolean[] = [];
+  page.on('websocket', (socket) => {
+    socket.on('framereceived', ({ payload }) => {
+      const frame = JSON.parse(payload.toString());
+      if (frame.event === 'token') tokenStyles.push(frame.scenarioProse === true);
+    });
+  });
   const readChat = async () => (await page.request.get('/api/chat/state')).json() as Promise<{
     character: { id: string };
     messages: Reply[];
-    cast: { name: string; queued: boolean }[];
+    cast: { id: string; name: string; queued: boolean }[];
   }>;
 
   await openRoute(page, '/create');
@@ -36,8 +43,13 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await page.getByLabel('Facilitation rules', { exact: true }).fill(rules);
   await next.click();
   await page.getByLabel('Opening message', { exact: true }).fill(opening);
+  const example = 'The dispatcher waves from the far platform.';
+  await page.getByLabel('Reply examples', { exact: true }).fill(example);
   for (let step = 0; step < 3; step++) await next.click();
-  await expect(page.locator('.review')).toContainText(rules);
+  const review = page.locator('.review');
+  await expect(review.getByLabel('Facilitation rules')).toHaveValue(rules);
+  await expect(review.getByLabel('Reply examples')).toHaveValue(example);
+  await review.getByLabel('Facilitation rules').fill(`${rules} Describe the station.`);
   await page.getByRole('button', { name: 'Create character', exact: true }).press('Enter');
   await page.waitForURL(/#\/chat$/);
   await expect(page.locator('.chat-messages')).toContainText(opening);
@@ -55,12 +67,13 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   };
   const group = groups.groups.find((entry) => entry.name === groupName)!;
   const facilitator = group.members.find((member) => member.name === name)!;
+  const ordinary = group.members.find((member) => member.name === companion.name)!;
   expect(facilitator.id).not.toBe(solo.character.id);
 
   await openRoute(page, `/groups/${group.id}/edit`);
   await page.getByRole('button', { name: `Edit ${name}'s card` }).click();
   const field = page.getByRole('textbox', { name: 'Facilitation rules', exact: true });
-  await expect(field).toHaveValue(rules);
+  await expect(field).toHaveValue(`${rules} Describe the station.`);
   const groupRules = 'Ask where the player wants to wait.';
   await field.fill(groupRules);
   const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -78,7 +91,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const saved = await (await page.request.get(`${memberPath}/detail`)).json();
   expect(saved).toMatchObject({ cardType: 'scenario', facilitationRules: groupRules });
   const library = await (await page.request.get(`/api/characters/${solo.character.id}/detail`)).json();
-  expect(library).toMatchObject({ facilitationRules: rules });
+  expect(library).toMatchObject({ facilitationRules: `${rules} Describe the station.` });
 
   expect((await page.request.post('/api/chat/select-group', { data: { groupId: group.id } })).ok()).toBe(true);
   await openRoute(page, '/chat');
@@ -105,10 +118,12 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect.poll(async () => (await readChat()).messages.at(-1)).toMatchObject({
     sender: name, isUser: false, scenarioProse: true,
   });
+  await expect.poll(() => tokenStyles).toContain(true);
 
   await openSidebar();
   await queue.click();
   await expectFacilitatorHeld();
+  tokenStyles.length = 0;
   await sidebar.getByRole('button', { name: 'Step out to direct' }).click();
   await expect(sidebar.getByText('Scenario facilitators take turns in Player mode.')).toBeVisible();
   await expect(queue).toHaveCount(0);
@@ -118,4 +133,23 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect.poll(async () => (await readChat()).messages.at(-1)).toMatchObject({
     sender: companion.name, isUser: false,
   });
+  await expect.poll(() => tokenStyles).toContain(false);
+  expect(tokenStyles).not.toContain(true);
+
+  expect((await page.request.post(`/api/groups/${group.id}/members/${ordinary.id}`, {
+    data: { name },
+  })).ok()).toBe(true);
+  await page.reload();
+  await openSidebar();
+  const sameNameCue = cues.filter({ hasText: name });
+  await expect(sameNameCue).toHaveCount(1);
+  await sameNameCue.click();
+  await expect.poll(async () => (await readChat()).cast
+    .filter((member) => member.queued).map((member) => member.id)).toEqual([ordinary.id]);
+  const rejected = await page.request.post('/api/chat/cast/queue', {
+    data: { id: facilitator.id, queue: true },
+  });
+  expect(rejected.status()).toBe(409);
+  expect((await readChat()).cast.filter((member) => member.queued).map((member) => member.id))
+    .toEqual([ordinary.id]);
 });

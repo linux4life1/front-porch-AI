@@ -135,7 +135,10 @@ void main() {
       expect(chat.messages.last.sender, 'Night Depot');
 
       final groups = layout.read<GroupChatRepository>();
-      final keeper = CharacterCard(name: 'Station Keeper');
+      final keeper = CharacterCard(
+        name: scenario.name,
+        description: 'The station keeper.',
+      );
       await tester.runAsync(() async {
         await library.addCharacter(keeper);
         final group = await chat.forkToGroupChat(
@@ -146,7 +149,11 @@ void main() {
         expect(group, isNotNull);
       });
       await driver.waitSendable();
-      final queue = find.byTooltip('Queue Night Depot to answer the next turn');
+      final facilitator = chat.cast.first;
+      final ordinary = chat.cast.last;
+      final queue = find
+          .byTooltip('Queue Night Depot to answer the next turn')
+          .first;
       await driver.waitForWidget(queue);
       await driver.revealInSidebar(queue);
       final queuePill = find.descendant(
@@ -159,7 +166,7 @@ void main() {
       expect(queueFocus.hasFocus, isTrue);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(chat.queuedSpeaker?.name, 'Night Depot');
+      expect(chat.queuedSpeaker?.dbId, facilitator.id);
       await driver.sendMessage('I wait by the station clock.');
       await driver.waitFor(
         () => !chat.messages.last.isUser && !chat.isGenerating,
@@ -176,17 +183,20 @@ void main() {
       await press(stepOut);
       await driver.waitFor(() => chat.observerMode, () => 'Director mode');
       await driver.waitSendable();
-      expect(chat.messages.last.sender, 'Station Keeper');
+      expect(chat.messages.last.characterId, ordinary.id);
       expect(chat.queuedSpeaker, isNull);
-      expect(queue, findsNothing);
       expect(
-        find.byKey(const ValueKey('director-cue-Night Depot')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const ValueKey('director-cue-Station Keeper')),
+        find.byTooltip('Queue Night Depot to answer the next turn'),
         findsOneWidget,
       );
+      expect(
+        find.byKey(ValueKey('director-cue-${facilitator.id}')),
+        findsNothing,
+      );
+      final ordinaryCue = find.byKey(ValueKey('director-cue-${ordinary.id}'));
+      await driver.revealInSidebar(ordinaryCue);
+      await press(ordinaryCue);
+      expect(chat.queuedSpeaker?.dbId, ordinary.id);
       expect(
         find.text('Scenario facilitators take turns in Player mode.'),
         findsOneWidget,
