@@ -112,7 +112,7 @@ class CreatorReviewStep extends StatelessWidget {
                   help: d.isScenario ? scenarioOpeningHelp : null,
                   maxLines: 5,
                 ),
-                if (d.exampleDialogueController.text.isNotEmpty)
+                if (d.isScenario || d.exampleDialogueController.text.isNotEmpty)
                   CreatorReviewField(
                     d.isScenario ? 'Reply examples' : 'Example Dialogue',
                     d.exampleDialogueController,

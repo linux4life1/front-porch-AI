@@ -40,7 +40,11 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(cardType).toHaveValue('scenario');
   await next.click();
   await page.getByLabel('Setting', { exact: true }).fill('A station at the end of the line.');
-  await page.getByLabel('Facilitation rules', { exact: true }).fill(rules);
+  await page.getByRole('button', { name: 'Expand Facilitation rules' }).click();
+  const expandedRules = page.locator('.macro-modal');
+  await expandedRules.getByRole('textbox').fill(rules);
+  await expandedRules.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByLabel('Facilitation rules', { exact: true })).toHaveValue(rules);
   await next.click();
   await page.getByLabel('Opening message', { exact: true }).fill(opening);
   const example = 'The dispatcher waves from the far platform.';
@@ -49,6 +53,9 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const review = page.locator('.review');
   await expect(review.getByLabel('Facilitation rules')).toHaveValue(rules);
   await expect(review.getByLabel('Reply examples')).toHaveValue(example);
+  await review.getByLabel('Reply examples').fill('');
+  await expect(review.getByLabel('Reply examples')).toBeFocused();
+  await review.getByLabel('Reply examples').fill(example);
   await review.getByLabel('Facilitation rules').fill(`${rules} Describe the station.`);
   await page.getByRole('button', { name: 'Create character', exact: true }).press('Enter');
   await page.waitForURL(/#\/chat$/);

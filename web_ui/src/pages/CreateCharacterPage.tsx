@@ -15,6 +15,7 @@ import { StepIndicator } from '../components/StepIndicator';
 import { PersonaSeedNote, usePersonaSeed } from '../components/library/PersonaConvertDialogs';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
 import { AltGreetingsEditor } from '../components/AltGreetingsEditor';
+import { MacroField } from '../components/MacroField';
 import { RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
 import { usePassageOfTime } from '../components/realism/usePassageOfTime';
@@ -153,28 +154,25 @@ export function CreateCharacterPage() {
 
         {step === 1 && (
           <>
-            {d.cardType === 'scenario' && <label>
-              Scene notes
-              <textarea rows={6} value={d.description} onChange={(e) => set('description', e.target.value)} />
-            </label>}
-            <label>
-              {d.cardType === 'scenario' ? 'Narration style' : 'Personality'}
-              <textarea rows={6} value={d.personality} onChange={(e) => set('personality', e.target.value)} />
-            </label>
-            <label>
-              {d.cardType === 'scenario' ? 'Setting' : 'Scenario'}
-              <textarea rows={6} aria-describedby={d.cardType === 'scenario' ? 'create-scenario-setting-help' : undefined} value={d.scenario} onChange={(e) => set('scenario', e.target.value)} />
-            </label>
-            {d.cardType === 'scenario' && <p id="create-scenario-setting-help" className="muted small">{scenarioSettingHelp}</p>}
-            {d.cardType === 'scenario' && <>
-              <label>
-              Facilitation rules
-              <textarea rows={3} aria-describedby="create-scenario-rules-help" value={d.facilitationRules}
-                placeholder="How to run the scene..."
-                onChange={(e) => set('facilitationRules', e.target.value)} />
-              </label>
-              <p id="create-scenario-rules-help" className="muted small">{scenarioRulesHelp}</p>
-            </>}
+            {d.cardType === 'scenario' ? (
+              <>
+                <ScenarioWritingField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
+                <ScenarioWritingField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ScenarioWritingField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
+                <ScenarioWritingField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
+              </>
+            ) : (
+              <>
+                <label>
+                  Personality
+                  <textarea rows={6} value={d.personality} onChange={(e) => set('personality', e.target.value)} />
+                </label>
+                <label>
+                  Scenario
+                  <textarea rows={6} value={d.scenario} onChange={(e) => set('scenario', e.target.value)} />
+                </label>
+              </>
+            )}
             {d.cardType === 'scenario' && <details>
               <summary>Advanced Prompts</summary>
               <label>
@@ -191,11 +189,14 @@ export function CreateCharacterPage() {
 
         {step === 2 && (
           <>
-            <label>
-              {d.cardType === 'scenario' ? 'Opening message' : 'First message (greeting)'}
-              <textarea rows={5} aria-describedby={d.cardType === 'scenario' ? 'create-scenario-opening-help' : undefined} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
-            </label>
-            {d.cardType === 'scenario' && <p id="create-scenario-opening-help" className="muted small">{scenarioOpeningHelp}</p>}
+            {d.cardType === 'scenario' ? (
+              <ScenarioWritingField label="Opening message" value={d.firstMessage} rows={5} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+            ) : (
+              <label>
+                First message (greeting)
+                <textarea rows={5} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
+              </label>
+            )}
             <AltGreetingsEditor
               showOpeningState={d.cardType !== 'scenario'}
               greetings={d.alternateGreetings}
@@ -205,10 +206,14 @@ export function CreateCharacterPage() {
               clockOn={clockOn}
               onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
             />
-            <label>
-              {d.cardType === 'scenario' ? 'Reply examples' : 'Example dialogue'}
-              <textarea rows={4} value={d.mesExample} onChange={(e) => set('mesExample', e.target.value)} />
-            </label>
+            {d.cardType === 'scenario' ? (
+              <ScenarioWritingField label="Reply examples" value={d.mesExample} rows={4} onChange={(text) => set('mesExample', text)} />
+            ) : (
+              <label>
+                Example dialogue
+                <textarea rows={4} value={d.mesExample} onChange={(e) => set('mesExample', e.target.value)} />
+              </label>
+            )}
             {d.cardType !== 'scenario' && <><label>
               System prompt (optional)
               <textarea rows={3} value={d.systemPrompt} onChange={(e) => set('systemPrompt', e.target.value)} />
@@ -249,7 +254,15 @@ export function CreateCharacterPage() {
                 <ReviewField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
                 <ReviewField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
                 <ReviewField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
-                {d.mesExample && <ReviewField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />}
+                <ReviewField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />
+                {d.alternateGreetings.map((greeting, index) => (
+                  <ReviewField
+                    key={index}
+                    label={`Alt Greeting ${index + 1}`}
+                    value={greeting}
+                    onChange={(text) => set('alternateGreetings', d.alternateGreetings.map((value, at) => at === index ? text : value))}
+                  />
+                ))}
               </>
             ) : (
               <>
@@ -334,6 +347,29 @@ function ReviewField({
           aria-describedby={help ? helpId : undefined}
         />
       </label>
+      {help && <p id={helpId} className="muted small">{help}</p>}
+    </>
+  );
+}
+
+function ScenarioWritingField({
+  label,
+  value,
+  help,
+  onChange,
+  rows,
+}: {
+  label: string;
+  value: string;
+  help?: string;
+  onChange: (text: string) => void;
+  rows?: number;
+}) {
+  const helpId = useId();
+  return (
+    <>
+      <MacroField label={label} ariaLabel={label} value={value} rows={rows}
+        describedBy={help ? helpId : undefined} onChange={onChange} />
       {help && <p id={helpId} className="muted small">{help}</p>}
     </>
   );
