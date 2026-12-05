@@ -23,6 +23,8 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
+import 'package:front_porch_ai/services/image/image.dart'
+    show StudioRecentEntry;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'studio_widgets.dart';
@@ -55,6 +57,7 @@ class StudioView extends StatelessWidget {
     required this.onSelectSubject,
     required this.onPickReference,
     required this.onClearReference,
+    this.onUseLastAsReference,
     required this.onPromptChanged,
     required this.onCraftLlm,
     this.onExpressionPack,
@@ -67,6 +70,7 @@ class StudioView extends StatelessWidget {
     this.onSaveToGallery,
     this.onKeep,
     this.kept = false,
+    this.shown,
     this.modeTabs,
     this.editBody,
     this.showEdit = false,
@@ -103,6 +107,10 @@ class StudioView extends StatelessWidget {
   final ValueChanged<ImageGenMode> onSelectSubject;
   final VoidCallback onPickReference;
   final VoidCallback onClearReference;
+
+  /// Make the last Studio picture (made here or brought back from Recent) the
+  /// reference; null while there is none.
+  final VoidCallback? onUseLastAsReference;
   final ValueChanged<String> onPromptChanged;
 
   /// The LLM prompt writer behind "Write it for me".
@@ -122,6 +130,9 @@ class StudioView extends StatelessWidget {
   /// Star the shown result on the Recent shelf; null hides the button.
   final VoidCallback? onKeep;
   final bool kept;
+
+  /// The shown result's Recent entry (where it came from); null for none.
+  final StudioRecentEntry? shown;
 
   /// The Create | Edit tab bar, rendered under the header (null = no tabs).
   final Widget? modeTabs;
@@ -240,6 +251,7 @@ class StudioView extends StatelessWidget {
         isBusy: draftBusy,
         onPick: onPickReference,
         onClear: onClearReference,
+        onUseLast: onUseLastAsReference,
       ),
       output: _result(context),
       stove: StudioDesk(
@@ -274,6 +286,7 @@ class StudioView extends StatelessWidget {
                   onSaveToGallery: onSaveToGallery,
                   onKeep: onKeep,
                   kept: kept,
+                  source: shown,
                 )
               : const SizedBox.shrink(),
         ),

@@ -19,7 +19,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
@@ -255,7 +254,7 @@ class SherpaKokoroEngine {
                   '${p.join(dir, 'lexicon-us-en.txt')},'
                   '${p.join(dir, 'lexicon-zh.txt')}',
             ),
-            numThreads: math.max(1, Platform.numberOfProcessors ~/ 2),
+            numThreads: cpuWorkerThreads(),
             // sherpa defaults debug to TRUE, which dumps every sentence's
             // full text + token ids to the terminal on each generation.
             debug: false,

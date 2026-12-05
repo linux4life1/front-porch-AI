@@ -22,6 +22,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/services/cpu_topology.dart';
 import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 
 import '../onnx_runtime.dart';
@@ -97,7 +98,7 @@ class OnnxEmotionEngine {
 
     OrtEnv.instance.init();
     final opts = OrtSessionOptions()
-      ..setIntraOpNumThreads(math.max(1, Platform.numberOfProcessors ~/ 2));
+      ..setIntraOpNumThreads(cpuWorkerThreads());
     OrtSession? session;
     OrtValueTensor? idsT, maskT;
     final ro = OrtRunOptions();

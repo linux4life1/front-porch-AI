@@ -25,6 +25,8 @@ import { ToolCallingPill, type ToolSupport } from './ToolCallingPill';
 import { ChatLorebookModal } from './ChatLorebookModal';
 import { ImportLorebookWizard } from './ImportLorebookWizard';
 import { ChatPlacesSection } from './ChatPlacesSection';
+import { GrowthRingRow } from './GrowthPanel';
+import { MomentsSection, MomentsUnreadDot, useMoments } from './milestone/Moments';
 import { LookSwiper, Portrait } from './ChatAvatar';
 import { CardMenu, type CardMenuItem } from './library/CardMenu';
 import { BelongingsPanel } from './BelongingsPanel';
@@ -102,6 +104,7 @@ export function ChatSidebar({
   groupLorebookUnreadable,
   authorNote,
   authorNoteDepth,
+  authorNoteEnabled = true,
   onSaveAuthorNote,
   characterId,
   expressionLabel,
@@ -125,6 +128,7 @@ export function ChatSidebar({
   onEditCharacter,
   onChatSettings,
   onOpenOverlay,
+  onJumpToMessage,
   onModelSettings,
 }: {
   realism: Realism;
@@ -135,7 +139,9 @@ export function ChatSidebar({
   groupLorebookUnreadable?: boolean;
   authorNote: string;
   authorNoteDepth: number;
-  onSaveAuthorNote: (note: string, strength: number) => void;
+  /** The chat's Author's Note switch: off keeps the note and sends none. */
+  authorNoteEnabled?: boolean;
+  onSaveAuthorNote: (note: string, strength: number, enabled?: boolean) => void;
   characterId: string;
   expressionLabel?: string;
   isGroup: boolean;
@@ -176,6 +182,10 @@ export function ChatSidebar({
   /** Opens the page-level Change model sheet (it lives outside the drawer so
    *  closing the drawer cannot hide it). */
   onModelSettings?: () => void;
+  /** Receipt tap-to-jump, handed to the Growth timeline, the Boons & Bogies
+   *  line and the Journal cards so their `#74` chips seek the transcript the
+   *  way the desktop app's do. Absent = the pill shows but does not act. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   // ── Tools snapshot (same plumbing as ChatTools.tsx) ──────────────────
   const [t, setT] = useState<ToolsState | null>(null);
@@ -191,6 +201,17 @@ export function ChatSidebar({
   useEffect(() => {
     void load();
   }, [load, toolsKey]);
+  // A select can still be settling when this sidebar's first snapshot lands
+  // (the tools fetch and /api/chat/select are separate requests), and a kit
+  // seeds at message 0 inside that select. One delayed re-fetch when the
+  // line reads empty covers that window. The line still will not repaint
+  // while the PWA sits idle — that is the missing push, tracked separately.
+  const bbEmpty = t?.boonsBogiesEnabled === true && (t.boonsBogiesRings?.length ?? 0) === 0;
+  useEffect(() => {
+    if (!bbEmpty) return;
+    const id = window.setTimeout(() => void load(), 2500);
+    return () => window.clearTimeout(id);
+  }, [bbEmpty, load]);
   // While the host downloads the embedding model, poll so the bar moves
   // (same 1s rule ChatTools uses).
   const embeddingBusy = Boolean(t?.memory?.ragEnabled && t?.memory?.embedding?.settingUp);
@@ -208,6 +229,13 @@ export function ChatSidebar({
     apply(api.post<ToolsState>(`/api/chat/tools/settings${q}`, fields));
   const toggle = (name: string, value: boolean, extra?: Record<string, unknown>) =>
     apply(api.post<ToolsState>(`/api/chat/tools/toggle${q}`, { name, value, ...extra }));
+  // Growth-ring actions from the Boons & Bogies line: same endpoint the
+  // Growth panel posts to, then reload the snapshot so the row repaints.
+  const growthAct = (action: string, body: Record<string, unknown> = {}) =>
+    void api
+      .post(`/api/chat/tools/growth${q}`, { action, ...body })
+      .then(() => load())
+      .catch(() => {});
   const pocketRemove = (section: string, index: number) =>
     apply(api.post<ToolsState>(`/api/chat/tools/pocket-remove${q}`, { section, index }));
   const pocketAdd = (section: string, name: string, gift: boolean, correction = false) =>
@@ -219,9 +247,25 @@ export function ChatSidebar({
   // member's own, for this chat: they route at the member toggles with
   // their id. A 1:1 (or a guest) has the chat's one switch.
   const memberId = t?.memberId ?? null;
-  const switchToggle = (kind: 'Realism' | 'Needs' | 'Afterglow', fallback: string, v: boolean) =>
+  const switchToggle = (
+    kind: 'Realism' | 'Needs' | 'Afterglow' | 'BoonsBogies',
+    fallback: string,
+    v: boolean,
+  ) =>
     memberId ? toggle(`member${kind}`, v, { id: memberId }) : toggle(fallback, v);
   const pocketsOn = typeof t?.pocketsSwitch === 'boolean' ? t.pocketsSwitch : true;
+  // Boons then bogies under the labels the desktop line prints, with the
+  // bogey cap on its own header — the two sidebars list the same rings in the
+  // same order, and each group disappears when it has nothing to show.
+  // Porch Life off means no rings to list, whatever an older snapshot sent.
+  const bbRings = t?.boonsBogiesAllowed === false ? [] : t?.boonsBogiesRings ?? [];
+  const bbBoons = bbRings.filter((r) => r.kind !== 'bogey');
+  const bbBogeys = bbRings.filter((r) => r.kind === 'bogey');
+  const bbCap = t?.boonsBogiesBogeyCap;
+  // Moments (phase 5, §7): same gate as the traits; one read feeds the
+  // header dot and the section, re-read after each reply (toolsKey).
+  const bbOn = t?.boonsBogiesEnabled === true && t.boonsBogiesAllowed !== false;
+  const bbMoments = useMoments(q, toolsKey, bbOn);
   const pocketLabel = (i: { name: string; state?: string }) =>
     i.state ? `${i.name} (${i.state})` : i.name;
 
@@ -260,6 +304,10 @@ export function ChatSidebar({
   useEffect(() => setNote(authorNote), [authorNote]);
   const [strength, setStrength] = useState(authorNoteDepth);
   useEffect(() => setStrength(authorNoteDepth), [authorNoteDepth]);
+  const [noteOn, setNoteOn] = useState(authorNoteEnabled);
+  useEffect(() => setNoteOn(authorNoteEnabled), [authorNoteEnabled]);
+  // The window's subtitle: off, nothing for a blank note, else its strength.
+  const noteSub = !noteOn ? 'off' : note.trim() ? `active · strength ${strength}` : '';
 
   // ── Lorebook preview + modals (same as ChatInsight's lorebook case) ──
   const [wouldTrigger, setWouldTrigger] = useState<string[]>([]);
@@ -342,7 +390,7 @@ export function ChatSidebar({
     !locked,
   );
   const grip = (id: string) => (
-    <SidebarGrip wide locked={locked} onDown={(e) => startDrag(e, id)} />
+    <SidebarGrip locked={locked} onDown={(e) => startDrag(e, id)} />
   );
 
   const openSettingsMenu = () => {
@@ -404,10 +452,35 @@ export function ChatSidebar({
         return <ToolCallingPill support={toolSupport} />;
       case 'author_note':
         return (
-          <details className="tool-section">
-            <summary><span className="card-chev" aria-hidden>❯</span>📝 Author's Note{' '}
-              <span className="card-sub">strength {strength}</span></summary>
+          <details className="tool-section note-card">
+            <summary><span className="card-chev" aria-hidden>❯</span>
+              {/* Title over its subtitle, two lines whatever the subtitle
+                  says, so switching never moves the card. */}
+              <span className="card-head-text">
+                <span className="card-title">📝 Author's Note</span>
+                <span className="card-sub" data-testid="author-note-sub">{noteSub || ' '}</span>
+              </span>
+              {/* Off keeps the note and sends none of it, as the window's
+                  switch. Stopping the click/key keeps it from toggling the card. */}
+              <label
+                className="card-switch"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                <input
+                  type="checkbox"
+                  aria-label="Author's Note"
+                  data-testid="author-note-switch"
+                  checked={noteOn}
+                  onChange={(e) => {
+                    setNoteOn(e.target.checked);
+                    onSaveAuthorNote(note, strength, e.target.checked);
+                  }}
+                />
+              </label>
+            </summary>
             <div className="tool-body">
+              <div className={noteOn ? 'note-dim' : 'note-dim note-off'} data-testid="author-note-body">
               <textarea
                 className="note-input"
                 value={note}
@@ -423,9 +496,11 @@ export function ChatSidebar({
                   max={10}
                   step={1}
                   value={strength}
+                  disabled={!noteOn}
                   onChange={(e) => setStrength(Number(e.target.value))}
                 />
               </label>
+              </div>
               <button className="primary note-save" onClick={() => onSaveAuthorNote(note, strength)}>
                 Save note
               </button>
@@ -552,6 +627,23 @@ export function ChatSidebar({
                           value={`${t.nsfw.arousalLevel}/100`}
                           percent={Math.abs(t.nsfw.arousalLevel) / 100}
                           className="lust-bar"
+                          // The desktop's three Lust hues (bond_bars.dart):
+                          // frost below 0, deep rose from tier 6, rose between.
+                          fill={
+                            t.nsfw.arousalLevel < 0
+                              ? 'var(--frost-accent)'
+                              : t.nsfw.arousalLevel >= 60
+                                ? 'var(--lust-deep)'
+                                : 'var(--lust-accent)'
+                          }
+                        />
+                      )}
+                      {t.nsfw.cooldownEnabled && t.nsfw.heatLevel !== undefined && (
+                        <StatBar
+                          label={`Heat: ${t.nsfw.heatTier}`}
+                          value={`${t.nsfw.heatLevel}/100`}
+                          percent={t.nsfw.heatLevel / 100}
+                          className="heat-bar"
                         />
                       )}
                       {t.nsfw.cooldownEnabled && t.nsfw.refractoryMinutesRemaining > 0 && (
@@ -604,6 +696,87 @@ export function ChatSidebar({
                             fill={NEED_TOKENS[k]}
                           />
                         ))}
+                    </>
+                  )}
+                  {/* Its own section, as the desktop's movable 'boons_bogies'
+                      entry is: the line does not ride the Needs switch. */}
+                  {t?.boonsBogiesEnabled !== undefined && (
+                    <>
+                      <label className="state-line bb-line-head">
+                        <span>✨ Boons &amp; Bogies</span>
+                        <MomentsUnreadDot moments={bbMoments.moments} />
+                        <input
+                          type="checkbox"
+                          aria-label="Boons & Bogies"
+                          className="state-switch"
+                          checked={t.boonsBogiesEnabled !== false}
+                          disabled={t.boonsBogiesAllowed === false}
+                          onChange={(e) =>
+                            switchToggle('BoonsBogies', 'boonsBogies', e.target.checked)
+                          }
+                        />
+                      </label>
+                      {t.boonsBogiesAllowed === false && (
+                        <p className="muted small">
+                          Off in Porch Life, so no chat runs Boons &amp; Bogies. This chat&apos;s
+                          choice is kept.
+                        </p>
+                      )}
+                      {t.boonsBogiesEnabled &&
+                        t.boonsBogiesAllowed !== false &&
+                        bbRings.length === 0 && (
+                          <p className="muted small">
+                            No boons or bogies yet — a card kit seeds when a chat opens.
+                          </p>
+                        )}
+                      {bbRings.length > 0 && (
+                        <div className="bb-groups">
+                          {bbBoons.length > 0 && (
+                            <div className="bb-group">
+                              <div className="bb-group-head">
+                                <span>Boons</span>
+                              </div>
+                              {bbBoons.map((r) => (
+                                <GrowthRingRow
+                                  key={r.id}
+                                  ring={r}
+                                  isPast={false}
+                                  act={growthAct}
+                                  onJumpToMessage={onJumpToMessage}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          {bbBogeys.length > 0 && (
+                            <div className="bb-group">
+                              <div className="bb-group-head">
+                                <span>Bogies</span>
+                                {bbCap ? <em>{`${bbBogeys.length} of ${bbCap}`}</em> : null}
+                              </div>
+                              {bbBogeys.map((r) => (
+                                <GrowthRingRow
+                                  key={r.id}
+                                  ring={r}
+                                  isPast={false}
+                                  act={growthAct}
+                                  boons={bbBoons}
+                                  onJumpToMessage={onJumpToMessage}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      {bbOn && (
+                        <MomentsSection
+                          moments={bbMoments.moments}
+                          query={q}
+                          onChanged={() => {
+                            void bbMoments.reload();
+                            void load();
+                          }}
+                        />
+                      )}
                     </>
                   )}
                   </>
@@ -874,6 +1047,7 @@ export function ChatSidebar({
                 focusedId={focusedId}
                 reloadKey={toolsKey}
                 settings={settings}
+                onJumpToMessage={onJumpToMessage}
               />
               <details className="tool-section">
                 <summary>Promises 🤝</summary>

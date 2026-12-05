@@ -28,6 +28,9 @@ import 'package:front_porch_ai/services/expression_classifier.dart'
     show ExpressionClassifierService;
 import 'package:front_porch_ai/services/chat_service.dart';
 
+export 'kit_additions_api.dart';
+export 'milestones_api.dart';
+
 /// The group lore in play (bodies in [ChatLore]).
 extension ChatServiceRealismLore on ChatService {
   /// The post-group-filter active entries of the open group, deduplicated
@@ -353,6 +356,24 @@ extension ChatServiceMemoryDoors on ChatService {
   }) =>
       realism.growthDesk.plantGrowthRingFor(ownerId, text, category: category);
 
+  /// Pending retroactive kit offer for the current chat (ruling 13), or
+  /// null when there is nothing to offer.
+  KitOffer? get growthKitOffer => realism.growthDesk.growthKitOffer;
+
+  /// Seed the offered kits into the chat now (panel accept).
+  Future<void> acceptGrowthKit() => realism.growthDesk.acceptGrowthKit();
+
+  /// Settle the offer without writing anything (panel decline).
+  Future<void> declineGrowthKit() => realism.growthDesk.declineGrowthKit();
+
+  /// Give the cast's kits another first touch (panel re-run).
+  Future<void> offerGrowthKitAgain() =>
+      realism.growthDesk.offerGrowthKitAgain();
+
+  /// Whether the re-run button earns its seat in the action row.
+  bool get growthKitReplayAvailable =>
+      realism.growthDesk.growthKitReplayAvailable;
+
   /// Edit a ring's wording/category in place.
   Future<void> editGrowthRing(
     GrowthRingData ring, {
@@ -371,13 +392,13 @@ extension ChatServiceMemoryDoors on ChatService {
   Future<void> unretireGrowthRing(GrowthRingData ring) =>
       realism.growthDesk.unretireGrowthRing(ring);
 
-  /// Hard-delete one ring.
-  Future<void> deleteGrowthRing(String ringId) =>
-      realism.growthDesk.deleteGrowthRing(ringId);
+  /// Hard-delete one ring; [caller] is stamped into its tombstone row.
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) =>
+      realism.growthDesk.deleteGrowthRing(ringId, caller: caller);
 
   /// Reset one owner's growth in this chat (rings and legacy blob).
-  Future<void> resetGrowthFor(String ownerId) =>
-      realism.growthDesk.resetGrowthFor(ownerId);
+  Future<void> resetGrowthFor(String ownerId, {required String caller}) =>
+      realism.growthDesk.resetGrowthFor(ownerId, caller: caller);
 
   /// Manual "Check now". Force-runs even on an empty window.
   Future<void> forceGrowthPass() => realism.growthDesk.forceGrowthPass();

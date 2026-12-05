@@ -18,12 +18,24 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'package:front_porch_ai/database/database.dart';
+
+import 'growth_bb_expiry.dart';
+import 'growth_boons_bogies.dart';
+import 'growth_milestones.dart';
 import 'growth_ops.dart';
 import 'growth_physics.dart';
 import 'growth_store.dart';
 
-/// Growth Rings — proposals + the ONE applier (docs/design/growth-rings.md
-/// §4.3; the journal_review.dart pattern).
+/// Default for callers that predate Boons & Bogies (tests, fakes): off.
+bool boonsBogiesOff() => false;
+
+/// Default for callers that predate ruling 18 (tests, fakes): every owner
+/// participates, exactly as before the per-member switch existed.
+bool bbEnabledAlways(String id) => true;
+
+/// Growth Rings — proposals + the ONE applier
+/// (docs/design/boons-and-bogies.md; the journal_review.dart pattern).
 ///
 /// The growth pass resolves every parsed [GrowthOp] into a
 /// [GrowthProposedOp] — handles become ring ids — at pass time, while the
@@ -55,6 +67,10 @@ class GrowthProposedOp {
   /// GrowthPhysics.kDistillSeedStrength).
   final double seedStrength;
 
+  /// A bogey add's linked boon (its ring id), resolved from the pass's
+  /// `against` handle — phase 7. Null when the model named none.
+  final String? linkedBoonId;
+
   /// Review checkbox state; every op ships accepted.
   bool accepted = true;
 
@@ -66,6 +82,7 @@ class GrowthProposedOp {
     this.category = 'trait',
     this.sourcePositions = const [],
     this.seedStrength = GrowthPhysics.kNewRingStrength,
+    this.linkedBoonId,
   });
 }
 
@@ -79,11 +96,16 @@ class GrowthOwnerProposals {
   /// a successful apply (design §8).
   final bool distilled;
 
+  /// The owner's own Boons & Bogies switch (ruling 18). Off: a new skill
+  /// lands as a plain skill, never a boon, even with the feature on.
+  final bool boonsBogies;
+
   GrowthOwnerProposals({
     required this.ownerId,
     required this.ownerName,
     required this.ops,
     this.distilled = false,
+    this.boonsBogies = true,
   });
 }
 
@@ -108,17 +130,31 @@ class GrowthReview {
   final String? Function() getSessionId;
   final bool Function() getIsGroup;
 
+  /// Whether Boons & Bogies is on. Off leaves new skills untagged (ordinary
+  /// rings) and the prompt never asks for bogeys; already-tagged rings keep
+  /// their physics either way (off is never destructive).
+  final bool Function() getBoonsBogiesEnabled;
+
   /// Re-syncs the injection cache after any apply (both modes).
   final Future<void> Function() onApplied;
   final VoidCallback onNotify;
+
+  /// Phase-5 milestones (ruling 1): new boons and bogies, Master crossings
+  /// and overcome become moments here instead of applying. Null only in a
+  /// host without milestones (older unit tests), where adds apply directly.
+  final GrowthMilestones? Function() getMilestones;
 
   GrowthReview({
     required this.store,
     required this.getSessionId,
     required this.getIsGroup,
+    this.getBoonsBogiesEnabled = boonsBogiesOff,
+    this.getMilestones = _noMilestones,
     required this.onApplied,
     required this.onNotify,
   });
+
+  static GrowthMilestones? _noMilestones() => null;
 
   GrowthReviewBatch? _pending;
   GrowthReviewBatch? get pending => _pending;
@@ -145,6 +181,13 @@ class GrowthReview {
     final addCap = owner.distilled
         ? kDistillApplyCap
         : GrowthPhysics.kMaxNewRingsPerPass;
+    final boonsBogiesOn = getBoonsBogiesEnabled() && owner.boonsBogies;
+    // One advance per ring per pass: a pass that reinforces the same boon
+    // twice counts once (docs/design/boons-and-bogies.md §3.2).
+    final advancedThisPass = <String>{};
+    var activeBogeys = rings
+        .where((r) => !r.retired && BoonsBogies.isBogey(r))
+        .length;
     var adds = 0;
     var reinforced = 0;
     var revised = 0;
@@ -159,7 +202,45 @@ class GrowthReview {
             );
             continue;
           }
+          // The three-bogey cap is shared with card-seeded flaws. An add
+          // over the cap is dropped, not trimmed — existing flaws are the
+          // user's story.
+          if (op.category == BoonsBogies.kCategoryBogey &&
+              activeBogeys >= BoonsBogies.kMaxActiveBogies) {
+            debugPrint(
+              '[Growth] bogey cap (${BoonsBogies.kMaxActiveBogies}) reached '
+              '— dropping: ${op.text}',
+            );
+            continue;
+          }
+          final bogey = op.category == BoonsBogies.kCategoryBogey;
+          // Off proposes nothing new (§8); a model that emits a bogey
+          // anyway is ignored.
+          if (bogey && !boonsBogiesOn) continue;
+          final milestones = getMilestones();
+          final asks =
+              milestones != null &&
+              (bogey || (op.category == 'skill' && boonsBogiesOn));
+          // A boon or bogey already on the card is not new: asking again
+          // would pop a second "New boon" for the same words.
+          if (asks && _alreadyOnCard(rings, op.text)) {
+            debugPrint('[Growth] already on the card — dropping: ${op.text}');
+            continue;
+          }
           adds++;
+          if (bogey) activeBogeys++;
+          if (asks) {
+            // Ruling 1: a new boon or bogey always asks first.
+            await milestones.proposeAdd(
+              sessionId: sessionId,
+              characterId: owner.ownerId,
+              text: op.text,
+              bogey: bogey,
+              sourcePositions: op.sourcePositions,
+              linkedBoon: op.linkedBoonId,
+            );
+            break;
+          }
           await store.addRing(
             sessionId: sessionId,
             characterId: owner.ownerId,
@@ -167,22 +248,99 @@ class GrowthReview {
             category: op.category,
             sourcePositions: op.sourcePositions,
             strength: op.seedStrength,
+            metadata: switch (op.category) {
+              // A new skill is a boon when the feature is on; a bogey is
+              // always tagged so the panel and the roll agree on the kind.
+              'skill' when boonsBogiesOn => BoonsBogies.boonMetadata(),
+              BoonsBogies.kCategoryBogey => BoonsBogies.bogeyMetadata(
+                linkedBoon: op.linkedBoonId,
+              ),
+              _ => null,
+            },
           );
           break;
         case GrowthOpAction.reinforce:
           final ring = byId[op.ringId];
           if (ring == null || ring.retired) continue;
-          await store.reinforceRing(ring, sourcePositions: op.sourcePositions);
+          if (BoonsBogies.isBoon(ring)) {
+            // One step per ring per pass: a pass that reinforces the same
+            // boon twice counts (and advances) once.
+            if (advancedThisPass.contains(ring.id)) continue;
+            // The 8th used pass at Master strength asks (ruling 8); the
+            // silent step below still lands, held one short of Master.
+            await getMilestones()?.proposeMasterIfCrossing(
+              ring,
+              strengthAfter: GrowthPhysics.reinforced(ring.strength),
+            );
+            await store.reinforceBoon(
+              ring,
+              advanceCount: BoonsBogies.nextBoonAdvance(ring.advanceCount),
+              metadata: BoonsBogies.metadataWithUndo(
+                ring,
+                at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last,
+              ),
+              sourcePositions: op.sourcePositions,
+            );
+            advancedThisPass.add(ring.id);
+          } else if (BoonsBogies.isBogey(ring)) {
+            // A second reinforce for the same bogey in one pass adds no
+            // evidence — the roll is the only other writer.
+            if (advancedThisPass.contains(ring.id)) continue;
+            // Master for a bogey is the beat's three-falter run, not a
+            // growth-pass fire count. The pass must not ask from the count.
+            await store.reinforceBogey(
+              ring,
+              advanceCount: BoonsBogies.nextBogeyAdvance(ring.advanceCount),
+              metadata: BoonsBogies.metadataWithUndo(
+                ring,
+                at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last,
+              ),
+              sourcePositions: op.sourcePositions,
+            );
+            advancedThisPass.add(ring.id);
+          } else {
+            await store.reinforceRing(
+              ring,
+              sourcePositions: op.sourcePositions,
+            );
+          }
           reinforced++;
           break;
         case GrowthOpAction.revise:
           final ring = byId[op.ringId];
           if (ring == null) continue;
-          await store.reviseRing(ring, content: op.text);
+          await store.reviseRing(
+            ring,
+            content: op.text,
+            metadata: BoonsBogies.isBoonOrBogey(ring)
+                ? BoonsBogies.metadataWithUndo(ring)
+                : null,
+          );
           revised++;
           break;
         case GrowthOpAction.retire:
-          if (op.ringId == null || !byId.containsKey(op.ringId)) continue;
+          if (op.ringId == null) continue;
+          final ring = byId[op.ringId];
+          if (ring == null) continue;
+          // A bogey is only retired by the accepted overcome milestone
+          // (§3.2) — a model "outgrown" retire would silently take a flaw
+          // away, which is the one thing the approval rule exists to stop.
+          // It becomes that milestone's proposal instead.
+          if (BoonsBogies.isBogey(ring)) {
+            await getMilestones()?.proposeOvercome(ring);
+            continue;
+          }
+          if (BoonsBogies.isBoon(ring)) {
+            final milestones = getMilestones();
+            if (milestones != null) {
+              await GrowthBbExpiry.offer(
+                milestones,
+                ring,
+                reason: GrowthBbExpiry.request,
+              );
+              continue;
+            }
+          }
           await store.retireRing(op.ringId!);
           retired++;
           break;
@@ -203,6 +361,33 @@ class GrowthReview {
       revised: revised,
       retired: retired,
     );
+  }
+
+  /// Restore one boon/bogey ring from its stored one-step snapshot (the
+  /// reply chip and the panel row). Content still moves through this class,
+  /// not the UI, so the single-write-path invariant holds. False when the
+  /// ring or its snapshot is gone (a second tap, or a chat switch).
+  Future<bool> undoBoonBogey(
+    String sessionId,
+    String characterId,
+    String ringId,
+  ) async {
+    final rings = await store.ringsFor(sessionId, characterId);
+    GrowthRingData? target;
+    for (final ring in rings) {
+      if (ring.id == ringId) {
+        target = ring;
+        break;
+      }
+    }
+    if (target == null) return false;
+    final undo = BoonsBogies.undoOf(target);
+    if (undo == null) return false;
+    await store.restoreUndo(target, undo);
+    await onApplied();
+    onNotify();
+    debugPrint('[Growth] ↶ Undo applied to ${target.content}');
+    return true;
   }
 
   /// Commit the pending batch: accepted ops, cursor past the reviewed
@@ -258,3 +443,15 @@ class GrowthReview {
 /// Add cap when the pass ran in distill mode (kDistillMaxRings starter rings
 /// from the legacy blob + the normal per-pass allowance from the window).
 const int kDistillApplyCap = 8;
+
+/// Whether a live ring already says [text] (case, spacing and a closing
+/// full stop ignored).
+bool _alreadyOnCard(List<GrowthRingData> rings, String text) {
+  String norm(String s) => s
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .replaceAll(RegExp(r'[.!]+$'), '');
+  final want = norm(text);
+  return rings.any((r) => !r.retired && norm(r.content) == want);
+}

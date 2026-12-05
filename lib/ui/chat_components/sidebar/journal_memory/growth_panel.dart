@@ -24,12 +24,14 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/growth_review_dialog.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/theme/chat_colors.dart';
 
 import '../sidebar_tokens.dart';
 import 'growth_panel.actions.dart';
+import 'growth_panel.bb.dart';
 import 'growth_panel.card.dart';
 
-/// Growth Rings sidebar panel (docs/design/growth-rings.md; replaced the
+/// Growth Rings sidebar panel (docs/design/boons-and-bogies.md; replaced the
 /// Character Evolution panel) — the focused character's growth timeline for
 /// this chat: rings grouped by tier (Established / Developing / Emerging),
 /// a collapsible Past growth section, receipt pills that jump to the message
@@ -63,6 +65,7 @@ class GrowthPanel extends StatelessWidget {
     'habit' => 'habit',
     'skill' => 'skill',
     'scar' => 'scar',
+    BoonsBogies.kCategoryBogey => 'bogey',
     GrowthPhysics.kArchiveCategory => 'archive',
     _ => 'trait',
   };
@@ -73,6 +76,7 @@ class GrowthPanel extends StatelessWidget {
         'habit' => AppColors.trustHighOf(context),
         'skill' => AppColors.porchAmberOf(context),
         'scar' => AppColors.fixationAccentOf(context),
+        BoonsBogies.kCategoryBogey => ChatColors.bogeyOf(context),
         GrowthPhysics.kArchiveCategory => AppColors.textTertiary(context),
         _ => AppColors.porchHoneyOf(context),
       };
@@ -91,6 +95,9 @@ class GrowthPanel extends StatelessWidget {
         final rings = chatService.growthRingsForOwner(characterId);
         final active = rings.where((r) => !r.retired).toList();
         final past = rings.where((r) => r.retired).toList();
+        final ordinary = active
+            .where((r) => !BoonsBogies.isBoonOrBogey(r))
+            .toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,6 +154,8 @@ class GrowthPanel extends StatelessWidget {
                 chatService.currentSessionId,
               ))
                 _reviewBanner(context),
+              if (chatService.growthKitOffer case final KitOffer kit)
+                GrowthKitOfferBanner(chatService: chatService, offer: kit),
               _cadenceSlider(context, storage, accent),
               if (chatService.hasLegacyGrowthBlobFor(characterId))
                 Padding(
@@ -175,12 +184,15 @@ class GrowthPanel extends StatelessWidget {
                     ),
                   ),
                 ),
+              // Boons and bogies live on the Character State line now
+              // (maintainer, 2026-11-23): one home, not two. This panel
+              // keeps the ordinary rings, the banners and the cadence.
               for (final tier in const [
                 'established',
                 'developing',
                 'emerging',
               ])
-                ..._tierSection(context, tier, active),
+                ..._tierSection(context, tier, ordinary),
               if (past.isNotEmpty)
                 GrowthPastSection(
                   past: past,

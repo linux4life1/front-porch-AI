@@ -66,6 +66,7 @@ IdentityFacts identityFactsOfCard(CharacterCard card) {
     shortTermBond: e.shortTermBond,
     trustLevel: e.trustLevel,
     ambitions: e.ambitions,
+    traitKit: List<TraitKitEntry>.unmodifiable(e.traitKit),
     planLines: e.planLines,
     likes: e.likes,
     dislikes: e.dislikes,

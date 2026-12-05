@@ -214,6 +214,8 @@ extension CreatorEngine on CreatorState {
         pocketsEnabled: realismPocketsEnabled,
         enjoysLowHygiene: realismEnjoysLowHygiene,
         ambitions: realismAmbitions,
+        traitKit: realismTraitKit,
+        boonsBogiesChoice: realismBoonsBogiesChoice,
         planLines: realismPlanLines,
         currentTask: realismCurrentTask,
         occupation: realismOccupation,

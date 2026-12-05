@@ -24,34 +24,18 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
-import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/database/database.dart';
+import '../growth_boons_bogies.dart';
 import '../growth_physics.dart';
-
-/// Decodes a session's groupEvolved* JSON column into charId → text
-/// (empty on null/garbage).
-Map<String, String> parseEvolvedJsonMap(String? json) {
-  if (json == null || json.isEmpty) return {};
-  try {
-    return (jsonDecode(json) as Map<String, dynamic>).map(
-      (k, v) => MapEntry(k, v?.toString() ?? ''),
-    );
-  } catch (_) {
-    return {};
-  }
-}
-
-/// Merged, deduplicated receipt positions for a ring + new citations.
-List<int> mergedGrowthReceipts(GrowthRingData ring, List<int> extra) {
-  final merged = <int>{
-    ...decodeReceiptIds(ring.sourceMessageIds),
-    ...extra,
-  }.toList()..sort();
-  return merged;
-}
+import 'growth_bb_writer.dart';
+import 'growth_ring_codec.dart';
 
 /// The DB half of [GrowthStore]: every ring write and the legacy-blob column
 /// edits. Holds no cache — the store does.
+/// Told when the 12-ring cap's victim is a Boon or a Bogey. The insert
+/// does not land and the victim is not retired; the listener queues the ask.
+typedef BbCapHold = Future<void> Function(GrowthRingData victim);
+
 class GrowthRingWriter {
   final AppDatabase? Function() getDb;
 
@@ -63,8 +47,15 @@ class GrowthRingWriter {
     required String Function(String characterId, String text) resolve,
   }) : _resolve = resolve;
 
+  late final GrowthBbWriter _bb = GrowthBbWriter(
+    getDb: getDb,
+    resolve: _resolve,
+  );
+
   /// Insert a new ring, enforcing the active-ring cap by retiring the
   /// weakest unpinned, non-established ring (GrowthPhysics.capVictim).
+  /// Kit-seeded rings (bb.seeded) sit on a separate budget: they never
+  /// count against the 12 story rings and are never the victim (§4).
   Future<void> addRing({
     required String sessionId,
     required String characterId,
@@ -74,6 +65,9 @@ class GrowthRingWriter {
     double strength = GrowthPhysics.kNewRingStrength,
     bool pinned = false,
     bool retired = false,
+    String? metadata,
+    int advanceCount = 0,
+    BbCapHold? onBbCap,
   }) async {
     final db = getDb();
     if (db == null) return;
@@ -82,8 +76,18 @@ class GrowthRingWriter {
         sessionId,
         characterId,
       )).where((r) => !r.retired).toList();
-      if (active.length >= GrowthPhysics.kMaxActiveRings) {
-        final victim = GrowthPhysics.capVictim(active);
+      final story = active.where((r) => !BoonsBogies.isKitSeeded(r)).toList();
+      if (story.length >= GrowthPhysics.kMaxActiveRings) {
+        final victim = GrowthPhysics.capVictim(story);
+        // A Boon or Bogey is not the silent victim. The caller asks first
+        // and the new ring waits. No listener (older tests) keeps the
+        // old retire so those tests still trim.
+        if (victim != null &&
+            onBbCap != null &&
+            BoonsBogies.isBoonOrBogey(victim)) {
+          await onBbCap(victim);
+          return;
+        }
         if (victim != null) await _retire(db, victim.id);
       }
     }
@@ -98,6 +102,7 @@ class GrowthRingWriter {
         content: Value(_resolve(characterId, content)),
         category: Value(category),
         strength: Value(strength),
+        advanceCount: Value(advanceCount),
         pinned: Value(pinned),
         retired: Value(retired),
         sourceMessageIds: Value(
@@ -106,9 +111,43 @@ class GrowthRingWriter {
         createdAt: Value(now),
         lastReinforcedAt: Value(now),
         updatedAt: Value(now),
+        metadata: Value(metadata),
       ),
     );
   }
+
+  /// See [GrowthBbWriter.reinforceBoon].
+  Future<void> reinforceBoon(
+    GrowthRingData ring, {
+    required int advanceCount,
+    required String metadata,
+    List<int> sourcePositions = const [],
+  }) => _bb.reinforceBoon(
+    ring,
+    advanceCount: advanceCount,
+    metadata: metadata,
+    sourcePositions: sourcePositions,
+  );
+
+  /// See [GrowthBbWriter.reinforceBogey].
+  Future<void> reinforceBogey(
+    GrowthRingData ring, {
+    required int advanceCount,
+    required String metadata,
+    List<int> sourcePositions = const [],
+  }) => _bb.reinforceBogey(
+    ring,
+    advanceCount: advanceCount,
+    metadata: metadata,
+    sourcePositions: sourcePositions,
+  );
+
+  /// See [GrowthBbWriter.restoreUndo].
+  Future<void> restoreUndo(GrowthRingData ring, BbUndo undo) =>
+      _bb.restoreUndo(ring, undo);
+
+  /// The bogey writers (gauges, parking), for [GrowthStore]'s delegations.
+  GrowthBbWriter get bb => _bb;
 
   /// Strengthen a ring one step and append the new receipts.
   Future<void> reinforceRing(
@@ -135,6 +174,7 @@ class GrowthRingWriter {
     GrowthRingData ring, {
     required String content,
     String? category,
+    String? metadata,
   }) async {
     final db = getDb();
     if (db == null) return;
@@ -143,6 +183,7 @@ class GrowthRingWriter {
       GrowthRingsCompanion(
         content: Value(_resolve(ring.characterId, content)),
         category: category == null ? const Value.absent() : Value(category),
+        metadata: metadata == null ? const Value.absent() : Value(metadata),
         updatedAt: Value(DateTime.now()),
       ),
     );
@@ -186,61 +227,47 @@ class GrowthRingWriter {
     );
   }
 
-  /// Hard-delete a single ring (user action in the timeline).
-  Future<void> deleteRing(String id) async {
-    await getDb()?.deleteGrowthRing(id);
-  }
-
-  /// Timeline integrity (Journal twin, audit P1.9): content at/after
-  /// [fromPosition] was rewritten, so every ring CITING that region describes
-  /// discarded plot — delete them (pinned included). Rings with no receipts
-  /// (manual plants) are never touched. Sweeps all owners for the session.
-  Future<int> invalidateRingsCitingFrom(
-    String sessionId,
-    int fromPosition,
-  ) async {
-    final db = getDb();
-    if (db == null) return 0;
-    var removed = 0;
-    for (final ring in await db.getGrowthRingsForSession(sessionId)) {
-      final raw = ring.sourceMessageIds;
-      if (raw == null || raw.isEmpty) continue;
-      List<dynamic> positions;
-      try {
-        positions = jsonDecode(raw) as List<dynamic>;
-      } catch (_) {
-        continue;
-      }
-      final cites = positions.whereType<num>().any(
-        (p) => p.toInt() >= fromPosition,
-      );
-      if (cites) {
-        await db.deleteGrowthRing(ring.id);
-        removed++;
-      }
-    }
-    return removed;
-  }
-
-  /// Delete every ring for one owner in one chat (user Reset, or hard cast
-  /// removal). The original card was never touched, so this fully restores
-  /// the pre-growth character.
-  Future<void> deleteAllFor(String sessionId, String characterId) async {
-    await getDb()?.deleteGrowthRingsForCharacter(sessionId, characterId);
-  }
+  // The three ways a ring stops existing live in GrowthRingDeleter, which
+  // makes a caller name required so every delete leaves a named tombstone.
 
   /// Fade every active ring that was NOT reinforced this pass one step
   /// (established/pinned never fade — GrowthPhysics owns the numbers).
-  /// A ring faded to 0 retires to Past growth.
-  Future<void> fadeUnreinforced(
+  /// An ordinary ring faded to 0 retires to Past growth.
+  ///
+  /// A Boon is the exception: only a crowned Master or a pin is permanent.
+  /// Strength at or above 0.80 still steps down, and the step that would
+  /// hit 0 does not retire. Those rings are returned so the caller can
+  /// queue the fade card. The row stays at its last strength above 0.
+  Future<List<GrowthRingData>> fadeUnreinforced(
     String sessionId,
     String characterId,
     Set<String> reinforcedIds,
   ) async {
     final db = getDb();
-    if (db == null) return;
+    if (db == null) return const [];
+    final held = <GrowthRingData>[];
     for (final ring in await db.getGrowthRings(sessionId, characterId)) {
       if (ring.retired || reinforcedIds.contains(ring.id)) continue;
+      // Silence is "not offered" for a flaw and holds it (§3 absence
+      // amendment): only a cited coping verdict wears one down
+      // (GrowthBogeyStore.cope), and never the ordinary fade-to-retire.
+      if (BoonsBogies.isBogey(ring)) continue;
+      if (BoonsBogies.isBoon(ring)) {
+        if (ring.pinned || BoonsBogies.tierOf(ring) == 'master') continue;
+        final next = (ring.strength - GrowthPhysics.kFadePerPass).clamp(
+          0.0,
+          1.0,
+        );
+        if (next <= 0.0) {
+          held.add(ring);
+          continue;
+        }
+        await db.updateGrowthRing(
+          ring.id,
+          GrowthRingsCompanion(strength: Value(next)),
+        );
+        continue;
+      }
       final faded = GrowthPhysics.fadedStrength(ring);
       if (faded == ring.strength) continue; // established or pinned
       if (faded <= 0.0) {
@@ -252,6 +279,7 @@ class GrowthRingWriter {
         );
       }
     }
+    return held;
   }
 
   /// Clear one owner's legacy evolved fields WITHOUT archiving (user Reset).
@@ -323,6 +351,13 @@ class GrowthRingWriter {
           sourceMessageIds: Value(ring.sourceMessageIds),
           createdAt: Value(ring.createdAt),
           lastReinforcedAt: Value(ring.lastReinforcedAt),
+          advanceCount: Value(ring.advanceCount),
+          bogeyPressure: Value(ring.bogeyPressure),
+          bogeyCooldown: Value(ring.bogeyCooldown),
+          bogeyPending: Value(ring.bogeyPending),
+          bogeyDelivered: Value(ring.bogeyDelivered),
+          masterDeclined: Value(ring.masterDeclined),
+          metadata: Value(ring.metadata),
         ),
       );
     }
@@ -380,6 +415,13 @@ class GrowthRingWriter {
           sourceMessageIds: Value(ring.sourceMessageIds),
           createdAt: Value(ring.createdAt),
           lastReinforcedAt: Value(ring.lastReinforcedAt),
+          advanceCount: Value(ring.advanceCount),
+          bogeyPressure: Value(ring.bogeyPressure),
+          bogeyCooldown: Value(ring.bogeyCooldown),
+          bogeyPending: Value(ring.bogeyPending),
+          bogeyDelivered: Value(ring.bogeyDelivered),
+          masterDeclined: Value(ring.masterDeclined),
+          metadata: Value(ring.metadata),
         ),
       );
     }

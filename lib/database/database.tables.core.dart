@@ -77,6 +77,9 @@ class Sessions extends Table {
   TextColumn get description => text().nullable()();
   TextColumn get authorNote => text().withDefault(const Constant(''))();
   IntColumn get authorNoteDepth => integer().withDefault(const Constant(4))();
+  // v73 — the Author's Note switch: off keeps the text and sends none of it.
+  BoolColumn get authorNoteEnabled =>
+      boolean().withDefault(const Constant(true))();
   TextColumn get summary => text().nullable()(); // rolling chat summary
   IntColumn get summaryLastIndex =>
       integer().nullable()(); // message index at last summary update
@@ -103,6 +106,11 @@ class Sessions extends Table {
       integer().withDefault(const Constant(0))(); // trends over the LT window
   BoolColumn get realismEnabled =>
       boolean().withDefault(const Constant(false))(); // master realism toggle
+  // v70 — Boons & Bogies participation for this chat (spec ruling 18's chat
+  // layer; groups keep it on the member bag). Defaults true: the global
+  // switch still gates, so an upgraded chat behaves exactly as before.
+  BoolColumn get bbEnabled =>
+      boolean().withDefault(const Constant(true))(); // B&B participation
   IntColumn get shortTermMood =>
       integer().withDefault(const Constant(0))(); // -5 to +5
   IntColumn get moodDecayCounter =>
@@ -139,6 +147,9 @@ class Sessions extends Table {
       boolean().withDefault(const Constant(false))();
   IntColumn get arousalLevel =>
       integer().withDefault(const Constant(0))(); // 0 to 10 scale
+
+  /// Heat, closeness to release, 0–100 (docs/design/heat-meter.md). v74.
+  IntColumn get heatLevel => integer().withDefault(const Constant(0))();
   IntColumn get cooldownTurnsRemaining =>
       integer().withDefault(const Constant(0))(); // 0 = no cooldown
   IntColumn get cooldownTurnsTotal => integer().withDefault(

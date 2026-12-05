@@ -179,7 +179,7 @@ class JournalMemories extends Table {
 }
 
 /// Growth Rings — per-chat, per-character personality growth entries
-/// (design: docs/design/growth-rings.md). Replaces the monolithic evolved
+/// (design: docs/design/boons-and-bogies.md). Replaces the monolithic evolved
 /// personality/scenario blobs. Strictly session-scoped: rings never cross
 /// chats and die with the chat (same invariant as JournalMemories).
 @TableIndex(
@@ -213,6 +213,73 @@ class GrowthRings extends Table {
   TextColumn get metadata =>
       text().nullable()(); // JSON pouch (additive future)
 
+  // ── Boons & Bogies (v68, docs/design/boons-and-bogies.md §3.3) ────────
+  //
+  // Roll state lives in columns, not metadata: the roll writer and the
+  // content applier touch disjoint column sets, and the gauge survives
+  // restarts. Metadata holds only the undo snapshot and the seed/link
+  // identity (`metadata.bb`).
+
+  /// Advancement evidence. A boon counts growth passes that used it (3 →
+  /// Skilled, 8 → Master); a bogey counts the times it actually fired
+  /// (4 → Skilled, 12 → Master).
+  IntColumn get advanceCount => integer().withDefault(const Constant(0))();
+
+  /// Bogey roll gauge, 0..100. Written ONLY by the roll gauge writer —
+  /// never by the content applier.
+  IntColumn get bogeyPressure => integer().withDefault(const Constant(0))();
+
+  /// Replies left before this bogey can roll again.
+  IntColumn get bogeyCooldown => integer().withDefault(const Constant(0))();
+
+  /// The injected sentence for the reply being generated. A soft nudge, not
+  /// an event; cleared on the next user turn.
+  TextColumn get bogeyPending => text().nullable()();
+
+  /// True once [bogeyPending] reached a generation. Regen and swipe re-inject
+  /// the same bogey until the slot clears (the chaos delivered-flag pattern).
+  BoolColumn get bogeyDelivered =>
+      boolean().withDefault(const Constant(false))();
+
+  /// A Master proposal the user rejected never nags again. A boon latches
+  /// permanently; a bogey may re-raise only after its count falls below 4
+  /// and climbs back to 12.
+  BoolColumn get masterDeclined =>
+      boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Boons & Bogies — milestone moments that exceeded the one-per-8-messages
+/// popup budget (docs/design/boons-and-bogies.md §7). Written when the budget
+/// is spent; listed unread in the Growth panel's Moments list and replayable
+/// with their celebration, so nothing is lost and nothing bombards.
+@DataClassName('GrowthMomentData')
+class GrowthMoments extends Table {
+  TextColumn get id => text()(); // UUID
+  TextColumn get sessionId => text()();
+  TextColumn get characterId => text()();
+
+  /// The ring the moment is about; kept even if the ring is later deleted.
+  TextColumn get ringId => text().nullable()();
+
+  /// new_boon / new_bogey / master_boon / master_bogey / overcome.
+  TextColumn get kind => text()();
+
+  /// The tier reached (novice / skilled / master) when the moment is a
+  /// crossing; null for a plain add or overcome.
+  TextColumn get tier => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  BoolColumn get seen => boolean().withDefault(const Constant(false))();
+
+  /// v71 (phase 5): pending / accepted / rejected; the proposal as JSON
+  /// (text, category, receipts, owner name); the user-message count it
+  /// popped at — null never popped, the max is the 8-message budget's clock.
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+  TextColumn get payload => text().nullable()();
+  IntColumn get shownAt => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -223,6 +290,18 @@ class GrowthRings extends Table {
 class GrowthState extends Table {
   TextColumn get sessionId => text()();
   IntColumn get cursor => integer().withDefault(const Constant(0))();
+
+  /// v69 — Boons & Bogies kit seeding (docs/design/boons-and-bogies.md §4):
+  /// 0 = the chat has never been touched while the feature was on; 1 =
+  /// settled — seeded silently, offered and accepted, or declined. Decline
+  /// writes no ring, so this row is the only trace it exists.
+  IntColumn get kitSeedState => integer().withDefault(const Constant(0))();
+
+  /// v72 — the kit entries this chat has taken, per owner (JSON
+  /// `{ownerId: [textKey]}`): an entry the author adds later lands on the
+  /// next refresh; one the user removed from this chat stays removed. Null
+  /// on a chat from before v72 (its rings stand in).
+  TextColumn get kitSeen => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {sessionId};

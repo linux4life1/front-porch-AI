@@ -8,7 +8,8 @@
 // in-chat slash commands (which route through ChatService), so behavior matches
 // the desktop exactly.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { placeInSafeArea } from '../utils/safeArea';
 
 export interface CastMember {
   id: string;
@@ -64,22 +65,31 @@ function ChipMenu({
       window.removeEventListener('keydown', off);
     };
   }, [onClose]);
+  // Opened at the finger; moved once it has a size so it never runs off an
+  // edge or under the notch or home bar.
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box) setPos(placeInSafeArea(x, y, box.width, box.height));
+  }, [x, y]);
   return (
     <div
+      ref={ref}
       className="cast-menu"
-      style={{ left: x, top: y }}
+      style={pos}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="cast-menu-head">{member.name}</div>
       <button onClick={onQueue} disabled={busy}>
         {member.queued ? 'Cancel queued turn' : 'Queue to speak next'}
       </button>
-      {member.presence === 'withYou' && !member.isLite && (
+      {member.presence === 'withYou' && (
         <button onClick={() => onAway(true)} disabled={busy}>
           Send away
         </button>
       )}
-      {member.presence === 'away' && !member.isLite && (
+      {member.presence === 'away' && (
         <button onClick={() => onAway(false)} disabled={busy}>
           Bring back
         </button>
@@ -156,7 +166,9 @@ export function CastBar({
         {cast.map((c) => {
           const isFocused = c.id === focused;
           const showPicture = c.hasAvatar && !c.placeholderPortrait && !!c.avatarUrl;
-          const showWord = !c.isLite && !!c.presence && onSetAway !== undefined;
+          // Full and lite group members alike: a lite member's turn skips
+          // on the same Away hold (desktop chip's rule).
+          const showWord = !!c.presence && onSetAway !== undefined;
           const canQueue = !!onQueue;
           return (
             <div

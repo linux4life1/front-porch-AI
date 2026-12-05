@@ -30,6 +30,7 @@
 
 export 'character_stats_section.dart';
 export 'chip_list_editor.dart';
+export 'trait_kit_editor.dart';
 export 'gpu_layers_field.dart';
 export 'identity_chip_lists.dart';
 export 'kv_quant_picker.dart';
@@ -62,6 +63,7 @@ export 'character_card_grid.dart';
 export 'library_view.dart';
 export 'call_overlay.dart';
 export 'chance_time_overlay.dart';
+export 'milestone/milestone.dart';
 export 'warm_card.dart';
 export 'warm_dialog.dart';
 export 'unsaved_changes_guard.dart';

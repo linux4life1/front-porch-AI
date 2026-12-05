@@ -142,6 +142,7 @@ class GroupMemberEdit {
             'systemPrompt': v.systemPrompt,
             'note': v.note,
             'strength': v.strength,
+            'noteEnabled': v.noteEnabled,
             'feelings': v.feelings,
           };
         }(),
@@ -163,6 +164,7 @@ class GroupMemberEdit {
     final c = await _card(groupId, memberId);
     if (c == null) return false;
     final afterglowBefore = c.frontPorchExtensions?.afterglowEnabled ?? true;
+    final kitBefore = [...?c.frontPorchExtensions?.traitKit];
     // The page always posts its Realism fields. Over extensions the app could
     // not read they are only defaults; the save keeps what is stored.
     applyCharacterFields(
@@ -177,6 +179,8 @@ class GroupMemberEdit {
       chat.refreshActiveCharacterCard(c);
       await settleMemberAfterglow(chat, c, afterglowBefore);
     }
+    // Kit entries added here land in the group's chats now, as on desktop.
+    await spreadNewKitEntries(chat, c, kitBefore, groupMemberId: memberId);
     await _saveGroupValues(groupId, memberId, fields['groupValues']);
     return true;
   }
@@ -206,6 +210,9 @@ class GroupMemberEdit {
       strength: json['strength'] is num
           ? (json['strength'] as num).toInt().clamp(1, 10)
           : now.strength,
+      noteEnabled: json['noteEnabled'] is bool
+          ? json['noteEnabled'] as bool
+          : now.noteEnabled,
       feelings: feelings,
     );
     if (next == now) return;

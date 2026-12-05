@@ -1460,6 +1460,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(4),
   );
+  static const VerificationMeta _authorNoteEnabledMeta = const VerificationMeta(
+    'authorNoteEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> authorNoteEnabled = GeneratedColumn<bool>(
+    'author_note_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("author_note_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _summaryMeta = const VerificationMeta(
     'summary',
   );
@@ -1604,6 +1619,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       'CHECK ("realism_enabled" IN (0, 1))',
     ),
     defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _bbEnabledMeta = const VerificationMeta(
+    'bbEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> bbEnabled = GeneratedColumn<bool>(
+    'bb_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("bb_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
   );
   static const VerificationMeta _shortTermMoodMeta = const VerificationMeta(
     'shortTermMood',
@@ -1784,6 +1814,18 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   @override
   late final GeneratedColumn<int> arousalLevel = GeneratedColumn<int>(
     'arousal_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _heatLevelMeta = const VerificationMeta(
+    'heatLevel',
+  );
+  @override
+  late final GeneratedColumn<int> heatLevel = GeneratedColumn<int>(
+    'heat_level',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -2271,6 +2313,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     description,
     authorNote,
     authorNoteDepth,
+    authorNoteEnabled,
     summary,
     summaryLastIndex,
     worldsInitialized,
@@ -2283,6 +2326,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     turnsSinceLongTermCheck,
     shortTermDeltasSummary,
     realismEnabled,
+    bbEnabled,
     shortTermMood,
     moodDecayCounter,
     characterEmotion,
@@ -2298,6 +2342,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     passageOfTimeEnabled,
     passageOfTimeGateMigrated,
     arousalLevel,
+    heatLevel,
     cooldownTurnsRemaining,
     cooldownTurnsTotal,
     refractoryMinutesRemaining,
@@ -2397,6 +2442,15 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         authorNoteDepth.isAcceptableOrUnknown(
           data['author_note_depth']!,
           _authorNoteDepthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('author_note_enabled')) {
+      context.handle(
+        _authorNoteEnabledMeta,
+        authorNoteEnabled.isAcceptableOrUnknown(
+          data['author_note_enabled']!,
+          _authorNoteEnabledMeta,
         ),
       );
     }
@@ -2500,6 +2554,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
           data['realism_enabled']!,
           _realismEnabledMeta,
         ),
+      );
+    }
+    if (data.containsKey('bb_enabled')) {
+      context.handle(
+        _bbEnabledMeta,
+        bbEnabled.isAcceptableOrUnknown(data['bb_enabled']!, _bbEnabledMeta),
       );
     }
     if (data.containsKey('short_term_mood')) {
@@ -2626,6 +2686,12 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
           data['arousal_level']!,
           _arousalLevelMeta,
         ),
+      );
+    }
+    if (data.containsKey('heat_level')) {
+      context.handle(
+        _heatLevelMeta,
+        heatLevel.isAcceptableOrUnknown(data['heat_level']!, _heatLevelMeta),
       );
     }
     if (data.containsKey('cooldown_turns_remaining')) {
@@ -2998,6 +3064,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.int,
         data['${effectivePrefix}author_note_depth'],
       )!,
+      authorNoteEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}author_note_enabled'],
+      )!,
       summary: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}summary'],
@@ -3045,6 +3115,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       realismEnabled: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}realism_enabled'],
+      )!,
+      bbEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}bb_enabled'],
       )!,
       shortTermMood: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -3105,6 +3179,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       arousalLevel: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}arousal_level'],
+      )!,
+      heatLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}heat_level'],
       )!,
       cooldownTurnsRemaining: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -3279,6 +3357,7 @@ class Session extends DataClass implements Insertable<Session> {
   final String? description;
   final String authorNote;
   final int authorNoteDepth;
+  final bool authorNoteEnabled;
   final String? summary;
   final int? summaryLastIndex;
 
@@ -3297,6 +3376,7 @@ class Session extends DataClass implements Insertable<Session> {
   final int turnsSinceLongTermCheck;
   final int shortTermDeltasSummary;
   final bool realismEnabled;
+  final bool bbEnabled;
   final int shortTermMood;
   final int moodDecayCounter;
   final String characterEmotion;
@@ -3317,6 +3397,9 @@ class Session extends DataClass implements Insertable<Session> {
   /// we stop rewriting it as if it were a gate.
   final bool passageOfTimeGateMigrated;
   final int arousalLevel;
+
+  /// Heat, closeness to release, 0–100 (docs/design/heat-meter.md). v74.
+  final int heatLevel;
   final int cooldownTurnsRemaining;
   final int cooldownTurnsTotal;
 
@@ -3439,6 +3522,7 @@ class Session extends DataClass implements Insertable<Session> {
     this.description,
     required this.authorNote,
     required this.authorNoteDepth,
+    required this.authorNoteEnabled,
     this.summary,
     this.summaryLastIndex,
     required this.worldsInitialized,
@@ -3451,6 +3535,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.turnsSinceLongTermCheck,
     required this.shortTermDeltasSummary,
     required this.realismEnabled,
+    required this.bbEnabled,
     required this.shortTermMood,
     required this.moodDecayCounter,
     required this.characterEmotion,
@@ -3466,6 +3551,7 @@ class Session extends DataClass implements Insertable<Session> {
     required this.passageOfTimeEnabled,
     required this.passageOfTimeGateMigrated,
     required this.arousalLevel,
+    required this.heatLevel,
     required this.cooldownTurnsRemaining,
     required this.cooldownTurnsTotal,
     this.refractoryMinutesRemaining,
@@ -3524,6 +3610,7 @@ class Session extends DataClass implements Insertable<Session> {
     }
     map['author_note'] = Variable<String>(authorNote);
     map['author_note_depth'] = Variable<int>(authorNoteDepth);
+    map['author_note_enabled'] = Variable<bool>(authorNoteEnabled);
     if (!nullToAbsent || summary != null) {
       map['summary'] = Variable<String>(summary);
     }
@@ -3544,6 +3631,7 @@ class Session extends DataClass implements Insertable<Session> {
     map['turns_since_long_term_check'] = Variable<int>(turnsSinceLongTermCheck);
     map['short_term_deltas_summary'] = Variable<int>(shortTermDeltasSummary);
     map['realism_enabled'] = Variable<bool>(realismEnabled);
+    map['bb_enabled'] = Variable<bool>(bbEnabled);
     map['short_term_mood'] = Variable<int>(shortTermMood);
     map['mood_decay_counter'] = Variable<int>(moodDecayCounter);
     map['character_emotion'] = Variable<String>(characterEmotion);
@@ -3565,6 +3653,7 @@ class Session extends DataClass implements Insertable<Session> {
       passageOfTimeGateMigrated,
     );
     map['arousal_level'] = Variable<int>(arousalLevel);
+    map['heat_level'] = Variable<int>(heatLevel);
     map['cooldown_turns_remaining'] = Variable<int>(cooldownTurnsRemaining);
     map['cooldown_turns_total'] = Variable<int>(cooldownTurnsTotal);
     if (!nullToAbsent || refractoryMinutesRemaining != null) {
@@ -3664,6 +3753,7 @@ class Session extends DataClass implements Insertable<Session> {
           : Value(description),
       authorNote: Value(authorNote),
       authorNoteDepth: Value(authorNoteDepth),
+      authorNoteEnabled: Value(authorNoteEnabled),
       summary: summary == null && nullToAbsent
           ? const Value.absent()
           : Value(summary),
@@ -3684,6 +3774,7 @@ class Session extends DataClass implements Insertable<Session> {
       turnsSinceLongTermCheck: Value(turnsSinceLongTermCheck),
       shortTermDeltasSummary: Value(shortTermDeltasSummary),
       realismEnabled: Value(realismEnabled),
+      bbEnabled: Value(bbEnabled),
       shortTermMood: Value(shortTermMood),
       moodDecayCounter: Value(moodDecayCounter),
       characterEmotion: Value(characterEmotion),
@@ -3703,6 +3794,7 @@ class Session extends DataClass implements Insertable<Session> {
       passageOfTimeEnabled: Value(passageOfTimeEnabled),
       passageOfTimeGateMigrated: Value(passageOfTimeGateMigrated),
       arousalLevel: Value(arousalLevel),
+      heatLevel: Value(heatLevel),
       cooldownTurnsRemaining: Value(cooldownTurnsRemaining),
       cooldownTurnsTotal: Value(cooldownTurnsTotal),
       refractoryMinutesRemaining:
@@ -3797,6 +3889,7 @@ class Session extends DataClass implements Insertable<Session> {
       description: serializer.fromJson<String?>(json['description']),
       authorNote: serializer.fromJson<String>(json['authorNote']),
       authorNoteDepth: serializer.fromJson<int>(json['authorNoteDepth']),
+      authorNoteEnabled: serializer.fromJson<bool>(json['authorNoteEnabled']),
       summary: serializer.fromJson<String?>(json['summary']),
       summaryLastIndex: serializer.fromJson<int?>(json['summaryLastIndex']),
       worldsInitialized: serializer.fromJson<bool>(json['worldsInitialized']),
@@ -3813,6 +3906,7 @@ class Session extends DataClass implements Insertable<Session> {
         json['shortTermDeltasSummary'],
       ),
       realismEnabled: serializer.fromJson<bool>(json['realismEnabled']),
+      bbEnabled: serializer.fromJson<bool>(json['bbEnabled']),
       shortTermMood: serializer.fromJson<int>(json['shortTermMood']),
       moodDecayCounter: serializer.fromJson<int>(json['moodDecayCounter']),
       characterEmotion: serializer.fromJson<String>(json['characterEmotion']),
@@ -3834,6 +3928,7 @@ class Session extends DataClass implements Insertable<Session> {
         json['passageOfTimeGateMigrated'],
       ),
       arousalLevel: serializer.fromJson<int>(json['arousalLevel']),
+      heatLevel: serializer.fromJson<int>(json['heatLevel']),
       cooldownTurnsRemaining: serializer.fromJson<int>(
         json['cooldownTurnsRemaining'],
       ),
@@ -3908,6 +4003,7 @@ class Session extends DataClass implements Insertable<Session> {
       'description': serializer.toJson<String?>(description),
       'authorNote': serializer.toJson<String>(authorNote),
       'authorNoteDepth': serializer.toJson<int>(authorNoteDepth),
+      'authorNoteEnabled': serializer.toJson<bool>(authorNoteEnabled),
       'summary': serializer.toJson<String?>(summary),
       'summaryLastIndex': serializer.toJson<int?>(summaryLastIndex),
       'worldsInitialized': serializer.toJson<bool>(worldsInitialized),
@@ -3922,6 +4018,7 @@ class Session extends DataClass implements Insertable<Session> {
       ),
       'shortTermDeltasSummary': serializer.toJson<int>(shortTermDeltasSummary),
       'realismEnabled': serializer.toJson<bool>(realismEnabled),
+      'bbEnabled': serializer.toJson<bool>(bbEnabled),
       'shortTermMood': serializer.toJson<int>(shortTermMood),
       'moodDecayCounter': serializer.toJson<int>(moodDecayCounter),
       'characterEmotion': serializer.toJson<String>(characterEmotion),
@@ -3939,6 +4036,7 @@ class Session extends DataClass implements Insertable<Session> {
         passageOfTimeGateMigrated,
       ),
       'arousalLevel': serializer.toJson<int>(arousalLevel),
+      'heatLevel': serializer.toJson<int>(heatLevel),
       'cooldownTurnsRemaining': serializer.toJson<int>(cooldownTurnsRemaining),
       'cooldownTurnsTotal': serializer.toJson<int>(cooldownTurnsTotal),
       'refractoryMinutesRemaining': serializer.toJson<int?>(
@@ -3993,6 +4091,7 @@ class Session extends DataClass implements Insertable<Session> {
     Value<String?> description = const Value.absent(),
     String? authorNote,
     int? authorNoteDepth,
+    bool? authorNoteEnabled,
     Value<String?> summary = const Value.absent(),
     Value<int?> summaryLastIndex = const Value.absent(),
     bool? worldsInitialized,
@@ -4005,6 +4104,7 @@ class Session extends DataClass implements Insertable<Session> {
     int? turnsSinceLongTermCheck,
     int? shortTermDeltasSummary,
     bool? realismEnabled,
+    bool? bbEnabled,
     int? shortTermMood,
     int? moodDecayCounter,
     String? characterEmotion,
@@ -4020,6 +4120,7 @@ class Session extends DataClass implements Insertable<Session> {
     bool? passageOfTimeEnabled,
     bool? passageOfTimeGateMigrated,
     int? arousalLevel,
+    int? heatLevel,
     int? cooldownTurnsRemaining,
     int? cooldownTurnsTotal,
     Value<int?> refractoryMinutesRemaining = const Value.absent(),
@@ -4067,6 +4168,7 @@ class Session extends DataClass implements Insertable<Session> {
     description: description.present ? description.value : this.description,
     authorNote: authorNote ?? this.authorNote,
     authorNoteDepth: authorNoteDepth ?? this.authorNoteDepth,
+    authorNoteEnabled: authorNoteEnabled ?? this.authorNoteEnabled,
     summary: summary.present ? summary.value : this.summary,
     summaryLastIndex: summaryLastIndex.present
         ? summaryLastIndex.value
@@ -4085,6 +4187,7 @@ class Session extends DataClass implements Insertable<Session> {
     shortTermDeltasSummary:
         shortTermDeltasSummary ?? this.shortTermDeltasSummary,
     realismEnabled: realismEnabled ?? this.realismEnabled,
+    bbEnabled: bbEnabled ?? this.bbEnabled,
     shortTermMood: shortTermMood ?? this.shortTermMood,
     moodDecayCounter: moodDecayCounter ?? this.moodDecayCounter,
     characterEmotion: characterEmotion ?? this.characterEmotion,
@@ -4103,6 +4206,7 @@ class Session extends DataClass implements Insertable<Session> {
     passageOfTimeGateMigrated:
         passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
     arousalLevel: arousalLevel ?? this.arousalLevel,
+    heatLevel: heatLevel ?? this.heatLevel,
     cooldownTurnsRemaining:
         cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
     cooldownTurnsTotal: cooldownTurnsTotal ?? this.cooldownTurnsTotal,
@@ -4192,6 +4296,9 @@ class Session extends DataClass implements Insertable<Session> {
       authorNoteDepth: data.authorNoteDepth.present
           ? data.authorNoteDepth.value
           : this.authorNoteDepth,
+      authorNoteEnabled: data.authorNoteEnabled.present
+          ? data.authorNoteEnabled.value
+          : this.authorNoteEnabled,
       summary: data.summary.present ? data.summary.value : this.summary,
       summaryLastIndex: data.summaryLastIndex.present
           ? data.summaryLastIndex.value
@@ -4224,6 +4331,7 @@ class Session extends DataClass implements Insertable<Session> {
       realismEnabled: data.realismEnabled.present
           ? data.realismEnabled.value
           : this.realismEnabled,
+      bbEnabled: data.bbEnabled.present ? data.bbEnabled.value : this.bbEnabled,
       shortTermMood: data.shortTermMood.present
           ? data.shortTermMood.value
           : this.shortTermMood,
@@ -4265,6 +4373,7 @@ class Session extends DataClass implements Insertable<Session> {
       arousalLevel: data.arousalLevel.present
           ? data.arousalLevel.value
           : this.arousalLevel,
+      heatLevel: data.heatLevel.present ? data.heatLevel.value : this.heatLevel,
       cooldownTurnsRemaining: data.cooldownTurnsRemaining.present
           ? data.cooldownTurnsRemaining.value
           : this.cooldownTurnsRemaining,
@@ -4385,6 +4494,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('description: $description, ')
           ..write('authorNote: $authorNote, ')
           ..write('authorNoteDepth: $authorNoteDepth, ')
+          ..write('authorNoteEnabled: $authorNoteEnabled, ')
           ..write('summary: $summary, ')
           ..write('summaryLastIndex: $summaryLastIndex, ')
           ..write('worldsInitialized: $worldsInitialized, ')
@@ -4397,6 +4507,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('turnsSinceLongTermCheck: $turnsSinceLongTermCheck, ')
           ..write('shortTermDeltasSummary: $shortTermDeltasSummary, ')
           ..write('realismEnabled: $realismEnabled, ')
+          ..write('bbEnabled: $bbEnabled, ')
           ..write('shortTermMood: $shortTermMood, ')
           ..write('moodDecayCounter: $moodDecayCounter, ')
           ..write('characterEmotion: $characterEmotion, ')
@@ -4412,6 +4523,7 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('passageOfTimeEnabled: $passageOfTimeEnabled, ')
           ..write('passageOfTimeGateMigrated: $passageOfTimeGateMigrated, ')
           ..write('arousalLevel: $arousalLevel, ')
+          ..write('heatLevel: $heatLevel, ')
           ..write('cooldownTurnsRemaining: $cooldownTurnsRemaining, ')
           ..write('cooldownTurnsTotal: $cooldownTurnsTotal, ')
           ..write('refractoryMinutesRemaining: $refractoryMinutesRemaining, ')
@@ -4464,6 +4576,7 @@ class Session extends DataClass implements Insertable<Session> {
     description,
     authorNote,
     authorNoteDepth,
+    authorNoteEnabled,
     summary,
     summaryLastIndex,
     worldsInitialized,
@@ -4476,6 +4589,7 @@ class Session extends DataClass implements Insertable<Session> {
     turnsSinceLongTermCheck,
     shortTermDeltasSummary,
     realismEnabled,
+    bbEnabled,
     shortTermMood,
     moodDecayCounter,
     characterEmotion,
@@ -4491,6 +4605,7 @@ class Session extends DataClass implements Insertable<Session> {
     passageOfTimeEnabled,
     passageOfTimeGateMigrated,
     arousalLevel,
+    heatLevel,
     cooldownTurnsRemaining,
     cooldownTurnsTotal,
     refractoryMinutesRemaining,
@@ -4542,6 +4657,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.description == this.description &&
           other.authorNote == this.authorNote &&
           other.authorNoteDepth == this.authorNoteDepth &&
+          other.authorNoteEnabled == this.authorNoteEnabled &&
           other.summary == this.summary &&
           other.summaryLastIndex == this.summaryLastIndex &&
           other.worldsInitialized == this.worldsInitialized &&
@@ -4554,6 +4670,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.turnsSinceLongTermCheck == this.turnsSinceLongTermCheck &&
           other.shortTermDeltasSummary == this.shortTermDeltasSummary &&
           other.realismEnabled == this.realismEnabled &&
+          other.bbEnabled == this.bbEnabled &&
           other.shortTermMood == this.shortTermMood &&
           other.moodDecayCounter == this.moodDecayCounter &&
           other.characterEmotion == this.characterEmotion &&
@@ -4569,6 +4686,7 @@ class Session extends DataClass implements Insertable<Session> {
           other.passageOfTimeEnabled == this.passageOfTimeEnabled &&
           other.passageOfTimeGateMigrated == this.passageOfTimeGateMigrated &&
           other.arousalLevel == this.arousalLevel &&
+          other.heatLevel == this.heatLevel &&
           other.cooldownTurnsRemaining == this.cooldownTurnsRemaining &&
           other.cooldownTurnsTotal == this.cooldownTurnsTotal &&
           other.refractoryMinutesRemaining == this.refractoryMinutesRemaining &&
@@ -4618,6 +4736,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String?> description;
   final Value<String> authorNote;
   final Value<int> authorNoteDepth;
+  final Value<bool> authorNoteEnabled;
   final Value<String?> summary;
   final Value<int?> summaryLastIndex;
   final Value<bool> worldsInitialized;
@@ -4630,6 +4749,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<int> turnsSinceLongTermCheck;
   final Value<int> shortTermDeltasSummary;
   final Value<bool> realismEnabled;
+  final Value<bool> bbEnabled;
   final Value<int> shortTermMood;
   final Value<int> moodDecayCounter;
   final Value<String> characterEmotion;
@@ -4645,6 +4765,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<bool> passageOfTimeEnabled;
   final Value<bool> passageOfTimeGateMigrated;
   final Value<int> arousalLevel;
+  final Value<int> heatLevel;
   final Value<int> cooldownTurnsRemaining;
   final Value<int> cooldownTurnsTotal;
   final Value<int?> refractoryMinutesRemaining;
@@ -4693,6 +4814,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.description = const Value.absent(),
     this.authorNote = const Value.absent(),
     this.authorNoteDepth = const Value.absent(),
+    this.authorNoteEnabled = const Value.absent(),
     this.summary = const Value.absent(),
     this.summaryLastIndex = const Value.absent(),
     this.worldsInitialized = const Value.absent(),
@@ -4705,6 +4827,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.turnsSinceLongTermCheck = const Value.absent(),
     this.shortTermDeltasSummary = const Value.absent(),
     this.realismEnabled = const Value.absent(),
+    this.bbEnabled = const Value.absent(),
     this.shortTermMood = const Value.absent(),
     this.moodDecayCounter = const Value.absent(),
     this.characterEmotion = const Value.absent(),
@@ -4720,6 +4843,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.passageOfTimeEnabled = const Value.absent(),
     this.passageOfTimeGateMigrated = const Value.absent(),
     this.arousalLevel = const Value.absent(),
+    this.heatLevel = const Value.absent(),
     this.cooldownTurnsRemaining = const Value.absent(),
     this.cooldownTurnsTotal = const Value.absent(),
     this.refractoryMinutesRemaining = const Value.absent(),
@@ -4769,6 +4893,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.description = const Value.absent(),
     this.authorNote = const Value.absent(),
     this.authorNoteDepth = const Value.absent(),
+    this.authorNoteEnabled = const Value.absent(),
     this.summary = const Value.absent(),
     this.summaryLastIndex = const Value.absent(),
     this.worldsInitialized = const Value.absent(),
@@ -4781,6 +4906,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.turnsSinceLongTermCheck = const Value.absent(),
     this.shortTermDeltasSummary = const Value.absent(),
     this.realismEnabled = const Value.absent(),
+    this.bbEnabled = const Value.absent(),
     this.shortTermMood = const Value.absent(),
     this.moodDecayCounter = const Value.absent(),
     this.characterEmotion = const Value.absent(),
@@ -4796,6 +4922,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     this.passageOfTimeEnabled = const Value.absent(),
     this.passageOfTimeGateMigrated = const Value.absent(),
     this.arousalLevel = const Value.absent(),
+    this.heatLevel = const Value.absent(),
     this.cooldownTurnsRemaining = const Value.absent(),
     this.cooldownTurnsTotal = const Value.absent(),
     this.refractoryMinutesRemaining = const Value.absent(),
@@ -4845,6 +4972,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? description,
     Expression<String>? authorNote,
     Expression<int>? authorNoteDepth,
+    Expression<bool>? authorNoteEnabled,
     Expression<String>? summary,
     Expression<int>? summaryLastIndex,
     Expression<bool>? worldsInitialized,
@@ -4857,6 +4985,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<int>? turnsSinceLongTermCheck,
     Expression<int>? shortTermDeltasSummary,
     Expression<bool>? realismEnabled,
+    Expression<bool>? bbEnabled,
     Expression<int>? shortTermMood,
     Expression<int>? moodDecayCounter,
     Expression<String>? characterEmotion,
@@ -4872,6 +5001,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<bool>? passageOfTimeEnabled,
     Expression<bool>? passageOfTimeGateMigrated,
     Expression<int>? arousalLevel,
+    Expression<int>? heatLevel,
     Expression<int>? cooldownTurnsRemaining,
     Expression<int>? cooldownTurnsTotal,
     Expression<int>? refractoryMinutesRemaining,
@@ -4921,6 +5051,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (description != null) 'description': description,
       if (authorNote != null) 'author_note': authorNote,
       if (authorNoteDepth != null) 'author_note_depth': authorNoteDepth,
+      if (authorNoteEnabled != null) 'author_note_enabled': authorNoteEnabled,
       if (summary != null) 'summary': summary,
       if (summaryLastIndex != null) 'summary_last_index': summaryLastIndex,
       if (worldsInitialized != null) 'worlds_initialized': worldsInitialized,
@@ -4935,6 +5066,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (shortTermDeltasSummary != null)
         'short_term_deltas_summary': shortTermDeltasSummary,
       if (realismEnabled != null) 'realism_enabled': realismEnabled,
+      if (bbEnabled != null) 'bb_enabled': bbEnabled,
       if (shortTermMood != null) 'short_term_mood': shortTermMood,
       if (moodDecayCounter != null) 'mood_decay_counter': moodDecayCounter,
       if (characterEmotion != null) 'character_emotion': characterEmotion,
@@ -4953,6 +5085,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (passageOfTimeGateMigrated != null)
         'passage_of_time_gate_migrated': passageOfTimeGateMigrated,
       if (arousalLevel != null) 'arousal_level': arousalLevel,
+      if (heatLevel != null) 'heat_level': heatLevel,
       if (cooldownTurnsRemaining != null)
         'cooldown_turns_remaining': cooldownTurnsRemaining,
       if (cooldownTurnsTotal != null)
@@ -5014,6 +5147,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String?>? description,
     Value<String>? authorNote,
     Value<int>? authorNoteDepth,
+    Value<bool>? authorNoteEnabled,
     Value<String?>? summary,
     Value<int?>? summaryLastIndex,
     Value<bool>? worldsInitialized,
@@ -5026,6 +5160,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<int>? turnsSinceLongTermCheck,
     Value<int>? shortTermDeltasSummary,
     Value<bool>? realismEnabled,
+    Value<bool>? bbEnabled,
     Value<int>? shortTermMood,
     Value<int>? moodDecayCounter,
     Value<String>? characterEmotion,
@@ -5041,6 +5176,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<bool>? passageOfTimeEnabled,
     Value<bool>? passageOfTimeGateMigrated,
     Value<int>? arousalLevel,
+    Value<int>? heatLevel,
     Value<int>? cooldownTurnsRemaining,
     Value<int>? cooldownTurnsTotal,
     Value<int?>? refractoryMinutesRemaining,
@@ -5090,6 +5226,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       description: description ?? this.description,
       authorNote: authorNote ?? this.authorNote,
       authorNoteDepth: authorNoteDepth ?? this.authorNoteDepth,
+      authorNoteEnabled: authorNoteEnabled ?? this.authorNoteEnabled,
       summary: summary ?? this.summary,
       summaryLastIndex: summaryLastIndex ?? this.summaryLastIndex,
       worldsInitialized: worldsInitialized ?? this.worldsInitialized,
@@ -5104,6 +5241,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       shortTermDeltasSummary:
           shortTermDeltasSummary ?? this.shortTermDeltasSummary,
       realismEnabled: realismEnabled ?? this.realismEnabled,
+      bbEnabled: bbEnabled ?? this.bbEnabled,
       shortTermMood: shortTermMood ?? this.shortTermMood,
       moodDecayCounter: moodDecayCounter ?? this.moodDecayCounter,
       characterEmotion: characterEmotion ?? this.characterEmotion,
@@ -5120,6 +5258,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       passageOfTimeGateMigrated:
           passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
       arousalLevel: arousalLevel ?? this.arousalLevel,
+      heatLevel: heatLevel ?? this.heatLevel,
       cooldownTurnsRemaining:
           cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
       cooldownTurnsTotal: cooldownTurnsTotal ?? this.cooldownTurnsTotal,
@@ -5193,6 +5332,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (authorNoteDepth.present) {
       map['author_note_depth'] = Variable<int>(authorNoteDepth.value);
     }
+    if (authorNoteEnabled.present) {
+      map['author_note_enabled'] = Variable<bool>(authorNoteEnabled.value);
+    }
     if (summary.present) {
       map['summary'] = Variable<String>(summary.value);
     }
@@ -5232,6 +5374,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     }
     if (realismEnabled.present) {
       map['realism_enabled'] = Variable<bool>(realismEnabled.value);
+    }
+    if (bbEnabled.present) {
+      map['bb_enabled'] = Variable<bool>(bbEnabled.value);
     }
     if (shortTermMood.present) {
       map['short_term_mood'] = Variable<int>(shortTermMood.value);
@@ -5281,6 +5426,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     }
     if (arousalLevel.present) {
       map['arousal_level'] = Variable<int>(arousalLevel.value);
+    }
+    if (heatLevel.present) {
+      map['heat_level'] = Variable<int>(heatLevel.value);
     }
     if (cooldownTurnsRemaining.present) {
       map['cooldown_turns_remaining'] = Variable<int>(
@@ -5429,6 +5577,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('description: $description, ')
           ..write('authorNote: $authorNote, ')
           ..write('authorNoteDepth: $authorNoteDepth, ')
+          ..write('authorNoteEnabled: $authorNoteEnabled, ')
           ..write('summary: $summary, ')
           ..write('summaryLastIndex: $summaryLastIndex, ')
           ..write('worldsInitialized: $worldsInitialized, ')
@@ -5441,6 +5590,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('turnsSinceLongTermCheck: $turnsSinceLongTermCheck, ')
           ..write('shortTermDeltasSummary: $shortTermDeltasSummary, ')
           ..write('realismEnabled: $realismEnabled, ')
+          ..write('bbEnabled: $bbEnabled, ')
           ..write('shortTermMood: $shortTermMood, ')
           ..write('moodDecayCounter: $moodDecayCounter, ')
           ..write('characterEmotion: $characterEmotion, ')
@@ -5456,6 +5606,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('passageOfTimeEnabled: $passageOfTimeEnabled, ')
           ..write('passageOfTimeGateMigrated: $passageOfTimeGateMigrated, ')
           ..write('arousalLevel: $arousalLevel, ')
+          ..write('heatLevel: $heatLevel, ')
           ..write('cooldownTurnsRemaining: $cooldownTurnsRemaining, ')
           ..write('cooldownTurnsTotal: $cooldownTurnsTotal, ')
           ..write('refractoryMinutesRemaining: $refractoryMinutesRemaining, ')
@@ -13312,6 +13463,83 @@ class $GrowthRingsTable extends GrowthRings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _advanceCountMeta = const VerificationMeta(
+    'advanceCount',
+  );
+  @override
+  late final GeneratedColumn<int> advanceCount = GeneratedColumn<int>(
+    'advance_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bogeyPressureMeta = const VerificationMeta(
+    'bogeyPressure',
+  );
+  @override
+  late final GeneratedColumn<int> bogeyPressure = GeneratedColumn<int>(
+    'bogey_pressure',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bogeyCooldownMeta = const VerificationMeta(
+    'bogeyCooldown',
+  );
+  @override
+  late final GeneratedColumn<int> bogeyCooldown = GeneratedColumn<int>(
+    'bogey_cooldown',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bogeyPendingMeta = const VerificationMeta(
+    'bogeyPending',
+  );
+  @override
+  late final GeneratedColumn<String> bogeyPending = GeneratedColumn<String>(
+    'bogey_pending',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bogeyDeliveredMeta = const VerificationMeta(
+    'bogeyDelivered',
+  );
+  @override
+  late final GeneratedColumn<bool> bogeyDelivered = GeneratedColumn<bool>(
+    'bogey_delivered',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("bogey_delivered" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _masterDeclinedMeta = const VerificationMeta(
+    'masterDeclined',
+  );
+  @override
+  late final GeneratedColumn<bool> masterDeclined = GeneratedColumn<bool>(
+    'master_declined',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("master_declined" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13327,6 +13555,12 @@ class $GrowthRingsTable extends GrowthRings
     lastReinforcedAt,
     updatedAt,
     metadata,
+    advanceCount,
+    bogeyPressure,
+    bogeyCooldown,
+    bogeyPending,
+    bogeyDelivered,
+    masterDeclined,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13432,6 +13666,60 @@ class $GrowthRingsTable extends GrowthRings
         metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
       );
     }
+    if (data.containsKey('advance_count')) {
+      context.handle(
+        _advanceCountMeta,
+        advanceCount.isAcceptableOrUnknown(
+          data['advance_count']!,
+          _advanceCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bogey_pressure')) {
+      context.handle(
+        _bogeyPressureMeta,
+        bogeyPressure.isAcceptableOrUnknown(
+          data['bogey_pressure']!,
+          _bogeyPressureMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bogey_cooldown')) {
+      context.handle(
+        _bogeyCooldownMeta,
+        bogeyCooldown.isAcceptableOrUnknown(
+          data['bogey_cooldown']!,
+          _bogeyCooldownMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bogey_pending')) {
+      context.handle(
+        _bogeyPendingMeta,
+        bogeyPending.isAcceptableOrUnknown(
+          data['bogey_pending']!,
+          _bogeyPendingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('bogey_delivered')) {
+      context.handle(
+        _bogeyDeliveredMeta,
+        bogeyDelivered.isAcceptableOrUnknown(
+          data['bogey_delivered']!,
+          _bogeyDeliveredMeta,
+        ),
+      );
+    }
+    if (data.containsKey('master_declined')) {
+      context.handle(
+        _masterDeclinedMeta,
+        masterDeclined.isAcceptableOrUnknown(
+          data['master_declined']!,
+          _masterDeclinedMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -13493,6 +13781,30 @@ class $GrowthRingsTable extends GrowthRings
         DriftSqlType.string,
         data['${effectivePrefix}metadata'],
       ),
+      advanceCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}advance_count'],
+      )!,
+      bogeyPressure: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bogey_pressure'],
+      )!,
+      bogeyCooldown: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bogey_cooldown'],
+      )!,
+      bogeyPending: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bogey_pending'],
+      ),
+      bogeyDelivered: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}bogey_delivered'],
+      )!,
+      masterDeclined: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}master_declined'],
+      )!,
     );
   }
 
@@ -13519,6 +13831,31 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
   final DateTime lastReinforcedAt;
   final DateTime updatedAt;
   final String? metadata;
+
+  /// Advancement evidence. A boon counts growth passes that used it (3 →
+  /// Skilled, 8 → Master); a bogey counts the times it actually fired
+  /// (4 → Skilled, 12 → Master).
+  final int advanceCount;
+
+  /// Bogey roll gauge, 0..100. Written ONLY by the roll gauge writer —
+  /// never by the content applier.
+  final int bogeyPressure;
+
+  /// Replies left before this bogey can roll again.
+  final int bogeyCooldown;
+
+  /// The injected sentence for the reply being generated. A soft nudge, not
+  /// an event; cleared on the next user turn.
+  final String? bogeyPending;
+
+  /// True once [bogeyPending] reached a generation. Regen and swipe re-inject
+  /// the same bogey until the slot clears (the chaos delivered-flag pattern).
+  final bool bogeyDelivered;
+
+  /// A Master proposal the user rejected never nags again. A boon latches
+  /// permanently; a bogey may re-raise only after its count falls below 4
+  /// and climbs back to 12.
+  final bool masterDeclined;
   const GrowthRingData({
     required this.id,
     required this.sessionId,
@@ -13533,6 +13870,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     required this.lastReinforcedAt,
     required this.updatedAt,
     this.metadata,
+    required this.advanceCount,
+    required this.bogeyPressure,
+    required this.bogeyCooldown,
+    this.bogeyPending,
+    required this.bogeyDelivered,
+    required this.masterDeclined,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13554,6 +13897,14 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     if (!nullToAbsent || metadata != null) {
       map['metadata'] = Variable<String>(metadata);
     }
+    map['advance_count'] = Variable<int>(advanceCount);
+    map['bogey_pressure'] = Variable<int>(bogeyPressure);
+    map['bogey_cooldown'] = Variable<int>(bogeyCooldown);
+    if (!nullToAbsent || bogeyPending != null) {
+      map['bogey_pending'] = Variable<String>(bogeyPending);
+    }
+    map['bogey_delivered'] = Variable<bool>(bogeyDelivered);
+    map['master_declined'] = Variable<bool>(masterDeclined);
     return map;
   }
 
@@ -13576,6 +13927,14 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
       metadata: metadata == null && nullToAbsent
           ? const Value.absent()
           : Value(metadata),
+      advanceCount: Value(advanceCount),
+      bogeyPressure: Value(bogeyPressure),
+      bogeyCooldown: Value(bogeyCooldown),
+      bogeyPending: bogeyPending == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bogeyPending),
+      bogeyDelivered: Value(bogeyDelivered),
+      masterDeclined: Value(masterDeclined),
     );
   }
 
@@ -13598,6 +13957,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
       lastReinforcedAt: serializer.fromJson<DateTime>(json['lastReinforcedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       metadata: serializer.fromJson<String?>(json['metadata']),
+      advanceCount: serializer.fromJson<int>(json['advanceCount']),
+      bogeyPressure: serializer.fromJson<int>(json['bogeyPressure']),
+      bogeyCooldown: serializer.fromJson<int>(json['bogeyCooldown']),
+      bogeyPending: serializer.fromJson<String?>(json['bogeyPending']),
+      bogeyDelivered: serializer.fromJson<bool>(json['bogeyDelivered']),
+      masterDeclined: serializer.fromJson<bool>(json['masterDeclined']),
     );
   }
   @override
@@ -13617,6 +13982,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
       'lastReinforcedAt': serializer.toJson<DateTime>(lastReinforcedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'metadata': serializer.toJson<String?>(metadata),
+      'advanceCount': serializer.toJson<int>(advanceCount),
+      'bogeyPressure': serializer.toJson<int>(bogeyPressure),
+      'bogeyCooldown': serializer.toJson<int>(bogeyCooldown),
+      'bogeyPending': serializer.toJson<String?>(bogeyPending),
+      'bogeyDelivered': serializer.toJson<bool>(bogeyDelivered),
+      'masterDeclined': serializer.toJson<bool>(masterDeclined),
     };
   }
 
@@ -13634,6 +14005,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     DateTime? lastReinforcedAt,
     DateTime? updatedAt,
     Value<String?> metadata = const Value.absent(),
+    int? advanceCount,
+    int? bogeyPressure,
+    int? bogeyCooldown,
+    Value<String?> bogeyPending = const Value.absent(),
+    bool? bogeyDelivered,
+    bool? masterDeclined,
   }) => GrowthRingData(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -13650,6 +14027,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     lastReinforcedAt: lastReinforcedAt ?? this.lastReinforcedAt,
     updatedAt: updatedAt ?? this.updatedAt,
     metadata: metadata.present ? metadata.value : this.metadata,
+    advanceCount: advanceCount ?? this.advanceCount,
+    bogeyPressure: bogeyPressure ?? this.bogeyPressure,
+    bogeyCooldown: bogeyCooldown ?? this.bogeyCooldown,
+    bogeyPending: bogeyPending.present ? bogeyPending.value : this.bogeyPending,
+    bogeyDelivered: bogeyDelivered ?? this.bogeyDelivered,
+    masterDeclined: masterDeclined ?? this.masterDeclined,
   );
   GrowthRingData copyWithCompanion(GrowthRingsCompanion data) {
     return GrowthRingData(
@@ -13672,6 +14055,24 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
           : this.lastReinforcedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       metadata: data.metadata.present ? data.metadata.value : this.metadata,
+      advanceCount: data.advanceCount.present
+          ? data.advanceCount.value
+          : this.advanceCount,
+      bogeyPressure: data.bogeyPressure.present
+          ? data.bogeyPressure.value
+          : this.bogeyPressure,
+      bogeyCooldown: data.bogeyCooldown.present
+          ? data.bogeyCooldown.value
+          : this.bogeyCooldown,
+      bogeyPending: data.bogeyPending.present
+          ? data.bogeyPending.value
+          : this.bogeyPending,
+      bogeyDelivered: data.bogeyDelivered.present
+          ? data.bogeyDelivered.value
+          : this.bogeyDelivered,
+      masterDeclined: data.masterDeclined.present
+          ? data.masterDeclined.value
+          : this.masterDeclined,
     );
   }
 
@@ -13690,7 +14091,13 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
           ..write('createdAt: $createdAt, ')
           ..write('lastReinforcedAt: $lastReinforcedAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('metadata: $metadata')
+          ..write('metadata: $metadata, ')
+          ..write('advanceCount: $advanceCount, ')
+          ..write('bogeyPressure: $bogeyPressure, ')
+          ..write('bogeyCooldown: $bogeyCooldown, ')
+          ..write('bogeyPending: $bogeyPending, ')
+          ..write('bogeyDelivered: $bogeyDelivered, ')
+          ..write('masterDeclined: $masterDeclined')
           ..write(')'))
         .toString();
   }
@@ -13710,6 +14117,12 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     lastReinforcedAt,
     updatedAt,
     metadata,
+    advanceCount,
+    bogeyPressure,
+    bogeyCooldown,
+    bogeyPending,
+    bogeyDelivered,
+    masterDeclined,
   );
   @override
   bool operator ==(Object other) =>
@@ -13727,7 +14140,13 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
           other.createdAt == this.createdAt &&
           other.lastReinforcedAt == this.lastReinforcedAt &&
           other.updatedAt == this.updatedAt &&
-          other.metadata == this.metadata);
+          other.metadata == this.metadata &&
+          other.advanceCount == this.advanceCount &&
+          other.bogeyPressure == this.bogeyPressure &&
+          other.bogeyCooldown == this.bogeyCooldown &&
+          other.bogeyPending == this.bogeyPending &&
+          other.bogeyDelivered == this.bogeyDelivered &&
+          other.masterDeclined == this.masterDeclined);
 }
 
 class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
@@ -13744,6 +14163,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
   final Value<DateTime> lastReinforcedAt;
   final Value<DateTime> updatedAt;
   final Value<String?> metadata;
+  final Value<int> advanceCount;
+  final Value<int> bogeyPressure;
+  final Value<int> bogeyCooldown;
+  final Value<String?> bogeyPending;
+  final Value<bool> bogeyDelivered;
+  final Value<bool> masterDeclined;
   final Value<int> rowid;
   const GrowthRingsCompanion({
     this.id = const Value.absent(),
@@ -13759,6 +14184,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
     this.lastReinforcedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.metadata = const Value.absent(),
+    this.advanceCount = const Value.absent(),
+    this.bogeyPressure = const Value.absent(),
+    this.bogeyCooldown = const Value.absent(),
+    this.bogeyPending = const Value.absent(),
+    this.bogeyDelivered = const Value.absent(),
+    this.masterDeclined = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GrowthRingsCompanion.insert({
@@ -13775,6 +14206,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
     this.lastReinforcedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.metadata = const Value.absent(),
+    this.advanceCount = const Value.absent(),
+    this.bogeyPressure = const Value.absent(),
+    this.bogeyCooldown = const Value.absent(),
+    this.bogeyPending = const Value.absent(),
+    this.bogeyDelivered = const Value.absent(),
+    this.masterDeclined = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -13794,6 +14231,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
     Expression<DateTime>? lastReinforcedAt,
     Expression<DateTime>? updatedAt,
     Expression<String>? metadata,
+    Expression<int>? advanceCount,
+    Expression<int>? bogeyPressure,
+    Expression<int>? bogeyCooldown,
+    Expression<String>? bogeyPending,
+    Expression<bool>? bogeyDelivered,
+    Expression<bool>? masterDeclined,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13810,6 +14253,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
       if (lastReinforcedAt != null) 'last_reinforced_at': lastReinforcedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (metadata != null) 'metadata': metadata,
+      if (advanceCount != null) 'advance_count': advanceCount,
+      if (bogeyPressure != null) 'bogey_pressure': bogeyPressure,
+      if (bogeyCooldown != null) 'bogey_cooldown': bogeyCooldown,
+      if (bogeyPending != null) 'bogey_pending': bogeyPending,
+      if (bogeyDelivered != null) 'bogey_delivered': bogeyDelivered,
+      if (masterDeclined != null) 'master_declined': masterDeclined,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13828,6 +14277,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
     Value<DateTime>? lastReinforcedAt,
     Value<DateTime>? updatedAt,
     Value<String?>? metadata,
+    Value<int>? advanceCount,
+    Value<int>? bogeyPressure,
+    Value<int>? bogeyCooldown,
+    Value<String?>? bogeyPending,
+    Value<bool>? bogeyDelivered,
+    Value<bool>? masterDeclined,
     Value<int>? rowid,
   }) {
     return GrowthRingsCompanion(
@@ -13844,6 +14299,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
       lastReinforcedAt: lastReinforcedAt ?? this.lastReinforcedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       metadata: metadata ?? this.metadata,
+      advanceCount: advanceCount ?? this.advanceCount,
+      bogeyPressure: bogeyPressure ?? this.bogeyPressure,
+      bogeyCooldown: bogeyCooldown ?? this.bogeyCooldown,
+      bogeyPending: bogeyPending ?? this.bogeyPending,
+      bogeyDelivered: bogeyDelivered ?? this.bogeyDelivered,
+      masterDeclined: masterDeclined ?? this.masterDeclined,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13890,6 +14351,24 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
     if (metadata.present) {
       map['metadata'] = Variable<String>(metadata.value);
     }
+    if (advanceCount.present) {
+      map['advance_count'] = Variable<int>(advanceCount.value);
+    }
+    if (bogeyPressure.present) {
+      map['bogey_pressure'] = Variable<int>(bogeyPressure.value);
+    }
+    if (bogeyCooldown.present) {
+      map['bogey_cooldown'] = Variable<int>(bogeyCooldown.value);
+    }
+    if (bogeyPending.present) {
+      map['bogey_pending'] = Variable<String>(bogeyPending.value);
+    }
+    if (bogeyDelivered.present) {
+      map['bogey_delivered'] = Variable<bool>(bogeyDelivered.value);
+    }
+    if (masterDeclined.present) {
+      map['master_declined'] = Variable<bool>(masterDeclined.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13912,6 +14391,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
           ..write('lastReinforcedAt: $lastReinforcedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('metadata: $metadata, ')
+          ..write('advanceCount: $advanceCount, ')
+          ..write('bogeyPressure: $bogeyPressure, ')
+          ..write('bogeyCooldown: $bogeyCooldown, ')
+          ..write('bogeyPending: $bogeyPending, ')
+          ..write('bogeyDelivered: $bogeyDelivered, ')
+          ..write('masterDeclined: $masterDeclined, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13945,8 +14430,36 @@ class $GrowthStateTable extends GrowthState
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _kitSeedStateMeta = const VerificationMeta(
+    'kitSeedState',
+  );
   @override
-  List<GeneratedColumn> get $columns => [sessionId, cursor];
+  late final GeneratedColumn<int> kitSeedState = GeneratedColumn<int>(
+    'kit_seed_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _kitSeenMeta = const VerificationMeta(
+    'kitSeen',
+  );
+  @override
+  late final GeneratedColumn<String> kitSeen = GeneratedColumn<String>(
+    'kit_seen',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessionId,
+    cursor,
+    kitSeedState,
+    kitSeen,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -13973,6 +14486,21 @@ class $GrowthStateTable extends GrowthState
         cursor.isAcceptableOrUnknown(data['cursor']!, _cursorMeta),
       );
     }
+    if (data.containsKey('kit_seed_state')) {
+      context.handle(
+        _kitSeedStateMeta,
+        kitSeedState.isAcceptableOrUnknown(
+          data['kit_seed_state']!,
+          _kitSeedStateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kit_seen')) {
+      context.handle(
+        _kitSeenMeta,
+        kitSeen.isAcceptableOrUnknown(data['kit_seen']!, _kitSeenMeta),
+      );
+    }
     return context;
   }
 
@@ -13990,6 +14518,14 @@ class $GrowthStateTable extends GrowthState
         DriftSqlType.int,
         data['${effectivePrefix}cursor'],
       )!,
+      kitSeedState: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kit_seed_state'],
+      )!,
+      kitSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kit_seen'],
+      ),
     );
   }
 
@@ -14002,12 +14538,33 @@ class $GrowthStateTable extends GrowthState
 class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
   final String sessionId;
   final int cursor;
-  const GrowthStateData({required this.sessionId, required this.cursor});
+
+  /// v69 — Boons & Bogies kit seeding (docs/design/boons-and-bogies.md §4):
+  /// 0 = the chat has never been touched while the feature was on; 1 =
+  /// settled — seeded silently, offered and accepted, or declined. Decline
+  /// writes no ring, so this row is the only trace it exists.
+  final int kitSeedState;
+
+  /// v72 — the kit entries this chat has taken, per owner (JSON
+  /// `{ownerId: [textKey]}`): an entry the author adds later lands on the
+  /// next refresh; one the user removed from this chat stays removed. Null
+  /// on a chat from before v72 (its rings stand in).
+  final String? kitSeen;
+  const GrowthStateData({
+    required this.sessionId,
+    required this.cursor,
+    required this.kitSeedState,
+    this.kitSeen,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['session_id'] = Variable<String>(sessionId);
     map['cursor'] = Variable<int>(cursor);
+    map['kit_seed_state'] = Variable<int>(kitSeedState);
+    if (!nullToAbsent || kitSeen != null) {
+      map['kit_seen'] = Variable<String>(kitSeen);
+    }
     return map;
   }
 
@@ -14015,6 +14572,10 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
     return GrowthStateCompanion(
       sessionId: Value(sessionId),
       cursor: Value(cursor),
+      kitSeedState: Value(kitSeedState),
+      kitSeen: kitSeen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(kitSeen),
     );
   }
 
@@ -14026,6 +14587,8 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
     return GrowthStateData(
       sessionId: serializer.fromJson<String>(json['sessionId']),
       cursor: serializer.fromJson<int>(json['cursor']),
+      kitSeedState: serializer.fromJson<int>(json['kitSeedState']),
+      kitSeen: serializer.fromJson<String?>(json['kitSeen']),
     );
   }
   @override
@@ -14034,17 +14597,30 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
     return <String, dynamic>{
       'sessionId': serializer.toJson<String>(sessionId),
       'cursor': serializer.toJson<int>(cursor),
+      'kitSeedState': serializer.toJson<int>(kitSeedState),
+      'kitSeen': serializer.toJson<String?>(kitSeen),
     };
   }
 
-  GrowthStateData copyWith({String? sessionId, int? cursor}) => GrowthStateData(
+  GrowthStateData copyWith({
+    String? sessionId,
+    int? cursor,
+    int? kitSeedState,
+    Value<String?> kitSeen = const Value.absent(),
+  }) => GrowthStateData(
     sessionId: sessionId ?? this.sessionId,
     cursor: cursor ?? this.cursor,
+    kitSeedState: kitSeedState ?? this.kitSeedState,
+    kitSeen: kitSeen.present ? kitSeen.value : this.kitSeen,
   );
   GrowthStateData copyWithCompanion(GrowthStateCompanion data) {
     return GrowthStateData(
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       cursor: data.cursor.present ? data.cursor.value : this.cursor,
+      kitSeedState: data.kitSeedState.present
+          ? data.kitSeedState.value
+          : this.kitSeedState,
+      kitSeen: data.kitSeen.present ? data.kitSeen.value : this.kitSeen,
     );
   }
 
@@ -14052,43 +14628,57 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
   String toString() {
     return (StringBuffer('GrowthStateData(')
           ..write('sessionId: $sessionId, ')
-          ..write('cursor: $cursor')
+          ..write('cursor: $cursor, ')
+          ..write('kitSeedState: $kitSeedState, ')
+          ..write('kitSeen: $kitSeen')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(sessionId, cursor);
+  int get hashCode => Object.hash(sessionId, cursor, kitSeedState, kitSeen);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is GrowthStateData &&
           other.sessionId == this.sessionId &&
-          other.cursor == this.cursor);
+          other.cursor == this.cursor &&
+          other.kitSeedState == this.kitSeedState &&
+          other.kitSeen == this.kitSeen);
 }
 
 class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
   final Value<String> sessionId;
   final Value<int> cursor;
+  final Value<int> kitSeedState;
+  final Value<String?> kitSeen;
   final Value<int> rowid;
   const GrowthStateCompanion({
     this.sessionId = const Value.absent(),
     this.cursor = const Value.absent(),
+    this.kitSeedState = const Value.absent(),
+    this.kitSeen = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   GrowthStateCompanion.insert({
     required String sessionId,
     this.cursor = const Value.absent(),
+    this.kitSeedState = const Value.absent(),
+    this.kitSeen = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : sessionId = Value(sessionId);
   static Insertable<GrowthStateData> custom({
     Expression<String>? sessionId,
     Expression<int>? cursor,
+    Expression<int>? kitSeedState,
+    Expression<String>? kitSeen,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (sessionId != null) 'session_id': sessionId,
       if (cursor != null) 'cursor': cursor,
+      if (kitSeedState != null) 'kit_seed_state': kitSeedState,
+      if (kitSeen != null) 'kit_seen': kitSeen,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14096,11 +14686,15 @@ class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
   GrowthStateCompanion copyWith({
     Value<String>? sessionId,
     Value<int>? cursor,
+    Value<int>? kitSeedState,
+    Value<String?>? kitSeen,
     Value<int>? rowid,
   }) {
     return GrowthStateCompanion(
       sessionId: sessionId ?? this.sessionId,
       cursor: cursor ?? this.cursor,
+      kitSeedState: kitSeedState ?? this.kitSeedState,
+      kitSeen: kitSeen ?? this.kitSeen,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14114,6 +14708,12 @@ class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
     if (cursor.present) {
       map['cursor'] = Variable<int>(cursor.value);
     }
+    if (kitSeedState.present) {
+      map['kit_seed_state'] = Variable<int>(kitSeedState.value);
+    }
+    if (kitSeen.present) {
+      map['kit_seen'] = Variable<String>(kitSeen.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14125,6 +14725,670 @@ class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
     return (StringBuffer('GrowthStateCompanion(')
           ..write('sessionId: $sessionId, ')
           ..write('cursor: $cursor, ')
+          ..write('kitSeedState: $kitSeedState, ')
+          ..write('kitSeen: $kitSeen, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GrowthMomentsTable extends GrowthMoments
+    with TableInfo<$GrowthMomentsTable, GrowthMomentData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GrowthMomentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta(
+    'characterId',
+  );
+  @override
+  late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
+    'character_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ringIdMeta = const VerificationMeta('ringId');
+  @override
+  late final GeneratedColumn<String> ringId = GeneratedColumn<String>(
+    'ring_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tierMeta = const VerificationMeta('tier');
+  @override
+  late final GeneratedColumn<String> tier = GeneratedColumn<String>(
+    'tier',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _seenMeta = const VerificationMeta('seen');
+  @override
+  late final GeneratedColumn<bool> seen = GeneratedColumn<bool>(
+    'seen',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("seen" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shownAtMeta = const VerificationMeta(
+    'shownAt',
+  );
+  @override
+  late final GeneratedColumn<int> shownAt = GeneratedColumn<int>(
+    'shown_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionId,
+    characterId,
+    ringId,
+    kind,
+    tier,
+    createdAt,
+    seen,
+    status,
+    payload,
+    shownAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'growth_moments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GrowthMomentData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('character_id')) {
+      context.handle(
+        _characterIdMeta,
+        characterId.isAcceptableOrUnknown(
+          data['character_id']!,
+          _characterIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_characterIdMeta);
+    }
+    if (data.containsKey('ring_id')) {
+      context.handle(
+        _ringIdMeta,
+        ringId.isAcceptableOrUnknown(data['ring_id']!, _ringIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('tier')) {
+      context.handle(
+        _tierMeta,
+        tier.isAcceptableOrUnknown(data['tier']!, _tierMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('seen')) {
+      context.handle(
+        _seenMeta,
+        seen.isAcceptableOrUnknown(data['seen']!, _seenMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    }
+    if (data.containsKey('shown_at')) {
+      context.handle(
+        _shownAtMeta,
+        shownAt.isAcceptableOrUnknown(data['shown_at']!, _shownAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GrowthMomentData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GrowthMomentData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      characterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}character_id'],
+      )!,
+      ringId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ring_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      tier: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tier'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      seen: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}seen'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      ),
+      shownAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shown_at'],
+      ),
+    );
+  }
+
+  @override
+  $GrowthMomentsTable createAlias(String alias) {
+    return $GrowthMomentsTable(attachedDatabase, alias);
+  }
+}
+
+class GrowthMomentData extends DataClass
+    implements Insertable<GrowthMomentData> {
+  final String id;
+  final String sessionId;
+  final String characterId;
+
+  /// The ring the moment is about; kept even if the ring is later deleted.
+  final String? ringId;
+
+  /// new_boon / new_bogey / master_boon / master_bogey / overcome.
+  final String kind;
+
+  /// The tier reached (novice / skilled / master) when the moment is a
+  /// crossing; null for a plain add or overcome.
+  final String? tier;
+  final DateTime createdAt;
+  final bool seen;
+
+  /// v71 (phase 5): pending / accepted / rejected; the proposal as JSON
+  /// (text, category, receipts, owner name); the user-message count it
+  /// popped at — null never popped, the max is the 8-message budget's clock.
+  final String status;
+  final String? payload;
+  final int? shownAt;
+  const GrowthMomentData({
+    required this.id,
+    required this.sessionId,
+    required this.characterId,
+    this.ringId,
+    required this.kind,
+    this.tier,
+    required this.createdAt,
+    required this.seen,
+    required this.status,
+    this.payload,
+    this.shownAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['character_id'] = Variable<String>(characterId);
+    if (!nullToAbsent || ringId != null) {
+      map['ring_id'] = Variable<String>(ringId);
+    }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || tier != null) {
+      map['tier'] = Variable<String>(tier);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['seen'] = Variable<bool>(seen);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || payload != null) {
+      map['payload'] = Variable<String>(payload);
+    }
+    if (!nullToAbsent || shownAt != null) {
+      map['shown_at'] = Variable<int>(shownAt);
+    }
+    return map;
+  }
+
+  GrowthMomentsCompanion toCompanion(bool nullToAbsent) {
+    return GrowthMomentsCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      characterId: Value(characterId),
+      ringId: ringId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ringId),
+      kind: Value(kind),
+      tier: tier == null && nullToAbsent ? const Value.absent() : Value(tier),
+      createdAt: Value(createdAt),
+      seen: Value(seen),
+      status: Value(status),
+      payload: payload == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payload),
+      shownAt: shownAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shownAt),
+    );
+  }
+
+  factory GrowthMomentData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GrowthMomentData(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      characterId: serializer.fromJson<String>(json['characterId']),
+      ringId: serializer.fromJson<String?>(json['ringId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      tier: serializer.fromJson<String?>(json['tier']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      seen: serializer.fromJson<bool>(json['seen']),
+      status: serializer.fromJson<String>(json['status']),
+      payload: serializer.fromJson<String?>(json['payload']),
+      shownAt: serializer.fromJson<int?>(json['shownAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'characterId': serializer.toJson<String>(characterId),
+      'ringId': serializer.toJson<String?>(ringId),
+      'kind': serializer.toJson<String>(kind),
+      'tier': serializer.toJson<String?>(tier),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'seen': serializer.toJson<bool>(seen),
+      'status': serializer.toJson<String>(status),
+      'payload': serializer.toJson<String?>(payload),
+      'shownAt': serializer.toJson<int?>(shownAt),
+    };
+  }
+
+  GrowthMomentData copyWith({
+    String? id,
+    String? sessionId,
+    String? characterId,
+    Value<String?> ringId = const Value.absent(),
+    String? kind,
+    Value<String?> tier = const Value.absent(),
+    DateTime? createdAt,
+    bool? seen,
+    String? status,
+    Value<String?> payload = const Value.absent(),
+    Value<int?> shownAt = const Value.absent(),
+  }) => GrowthMomentData(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    characterId: characterId ?? this.characterId,
+    ringId: ringId.present ? ringId.value : this.ringId,
+    kind: kind ?? this.kind,
+    tier: tier.present ? tier.value : this.tier,
+    createdAt: createdAt ?? this.createdAt,
+    seen: seen ?? this.seen,
+    status: status ?? this.status,
+    payload: payload.present ? payload.value : this.payload,
+    shownAt: shownAt.present ? shownAt.value : this.shownAt,
+  );
+  GrowthMomentData copyWithCompanion(GrowthMomentsCompanion data) {
+    return GrowthMomentData(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      characterId: data.characterId.present
+          ? data.characterId.value
+          : this.characterId,
+      ringId: data.ringId.present ? data.ringId.value : this.ringId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      tier: data.tier.present ? data.tier.value : this.tier,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      seen: data.seen.present ? data.seen.value : this.seen,
+      status: data.status.present ? data.status.value : this.status,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      shownAt: data.shownAt.present ? data.shownAt.value : this.shownAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GrowthMomentData(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('characterId: $characterId, ')
+          ..write('ringId: $ringId, ')
+          ..write('kind: $kind, ')
+          ..write('tier: $tier, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('seen: $seen, ')
+          ..write('status: $status, ')
+          ..write('payload: $payload, ')
+          ..write('shownAt: $shownAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionId,
+    characterId,
+    ringId,
+    kind,
+    tier,
+    createdAt,
+    seen,
+    status,
+    payload,
+    shownAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GrowthMomentData &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.characterId == this.characterId &&
+          other.ringId == this.ringId &&
+          other.kind == this.kind &&
+          other.tier == this.tier &&
+          other.createdAt == this.createdAt &&
+          other.seen == this.seen &&
+          other.status == this.status &&
+          other.payload == this.payload &&
+          other.shownAt == this.shownAt);
+}
+
+class GrowthMomentsCompanion extends UpdateCompanion<GrowthMomentData> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String> characterId;
+  final Value<String?> ringId;
+  final Value<String> kind;
+  final Value<String?> tier;
+  final Value<DateTime> createdAt;
+  final Value<bool> seen;
+  final Value<String> status;
+  final Value<String?> payload;
+  final Value<int?> shownAt;
+  final Value<int> rowid;
+  const GrowthMomentsCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.characterId = const Value.absent(),
+    this.ringId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.tier = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.seen = const Value.absent(),
+    this.status = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.shownAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GrowthMomentsCompanion.insert({
+    required String id,
+    required String sessionId,
+    required String characterId,
+    this.ringId = const Value.absent(),
+    required String kind,
+    this.tier = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.seen = const Value.absent(),
+    this.status = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.shownAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       characterId = Value(characterId),
+       kind = Value(kind);
+  static Insertable<GrowthMomentData> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? characterId,
+    Expression<String>? ringId,
+    Expression<String>? kind,
+    Expression<String>? tier,
+    Expression<DateTime>? createdAt,
+    Expression<bool>? seen,
+    Expression<String>? status,
+    Expression<String>? payload,
+    Expression<int>? shownAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (characterId != null) 'character_id': characterId,
+      if (ringId != null) 'ring_id': ringId,
+      if (kind != null) 'kind': kind,
+      if (tier != null) 'tier': tier,
+      if (createdAt != null) 'created_at': createdAt,
+      if (seen != null) 'seen': seen,
+      if (status != null) 'status': status,
+      if (payload != null) 'payload': payload,
+      if (shownAt != null) 'shown_at': shownAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GrowthMomentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String>? characterId,
+    Value<String?>? ringId,
+    Value<String>? kind,
+    Value<String?>? tier,
+    Value<DateTime>? createdAt,
+    Value<bool>? seen,
+    Value<String>? status,
+    Value<String?>? payload,
+    Value<int?>? shownAt,
+    Value<int>? rowid,
+  }) {
+    return GrowthMomentsCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      characterId: characterId ?? this.characterId,
+      ringId: ringId ?? this.ringId,
+      kind: kind ?? this.kind,
+      tier: tier ?? this.tier,
+      createdAt: createdAt ?? this.createdAt,
+      seen: seen ?? this.seen,
+      status: status ?? this.status,
+      payload: payload ?? this.payload,
+      shownAt: shownAt ?? this.shownAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (characterId.present) {
+      map['character_id'] = Variable<String>(characterId.value);
+    }
+    if (ringId.present) {
+      map['ring_id'] = Variable<String>(ringId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (tier.present) {
+      map['tier'] = Variable<String>(tier.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (seen.present) {
+      map['seen'] = Variable<bool>(seen.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (shownAt.present) {
+      map['shown_at'] = Variable<int>(shownAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GrowthMomentsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('characterId: $characterId, ')
+          ..write('ringId: $ringId, ')
+          ..write('kind: $kind, ')
+          ..write('tier: $tier, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('seen: $seen, ')
+          ..write('status: $status, ')
+          ..write('payload: $payload, ')
+          ..write('shownAt: $shownAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -18344,6 +19608,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $GrowthRingsTable growthRings = $GrowthRingsTable(this);
   late final $GrowthStateTable growthState = $GrowthStateTable(this);
+  late final $GrowthMomentsTable growthMoments = $GrowthMomentsTable(this);
   late final $ObjectivesTable objectives = $ObjectivesTable(this);
   late final $StoryProjectsTable storyProjects = $StoryProjectsTable(this);
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
@@ -18381,6 +19646,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     journalMemories,
     growthRings,
     growthState,
+    growthMoments,
     objectives,
     storyProjects,
     syncMeta,

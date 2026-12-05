@@ -346,6 +346,15 @@ class EditCharacterDetailsTab extends StatelessWidget {
               IdentityChipLists(
                 ambitions: d.ambitions,
                 onAmbitionsChanged: (v) => _edit(() => d.ambitions = v),
+                traitKitEditor: TraitKitEditor(
+                  values: d.traitKit,
+                  onChanged: (v) => _edit(() => d.traitKit = v),
+                  // Ruling 18's card layer: what NEW chats start with
+                  // (null follows Porch Life, which is the default).
+                  newChatEnabled: d.boonsBogiesChoice ?? true,
+                  onNewChatEnabledChanged: (on) =>
+                      _edit(() => d.boonsBogiesChoice = on),
+                ),
                 planLines: d.planLines,
                 onPlanLinesChanged: (v) => _edit(() => d.planLines = v),
                 occupation: d.occupation,

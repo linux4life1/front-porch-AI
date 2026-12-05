@@ -122,10 +122,19 @@ void main() {
             'FROM sessions ORDER BY id',
           )
           .get();
+      // v75: the ring receipt must be live after a v14 ladder, not only on a
+      // fresh create — the trigger is what names a delete's caller.
+      final receipt = await db
+          .customSelect(
+            "SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' "
+            "AND name = 'growth_rings_tombstone'",
+          )
+          .get();
       await db.close();
       out['_meta'] = {
         'user_version': ver.first.data.values.first,
         'has_gate': names.contains('passage_of_time_gate_migrated'),
+        'has_tombstones': (receipt.first.data['n'] as int) > 0,
         'gates': [for (final r in gates) Map<String, Object?>.from(r.data)],
       };
       return out;
@@ -148,8 +157,20 @@ void main() {
     // 2026-11-07: v65 adds sessions.composer_draft (the half-typed message
     // left in the box survives a chat close).
     // 2026-11-11: v66 adds the group editor's columns on groups; v67 moves each
-    // group's stored member start onto the member copies. The ladder ends at 67.
-    expect(first['_meta']!['user_version'], 67);
+    // group's stored member start onto the member copies. 2026-11-20: v68 adds
+    // the Boons & Bogies roll/advance columns on growth_rings and the
+    // growth_moments queue. 2026-11-21: v69 adds growth_state.kit_seed_state
+    // (the retroactive card-kit offer, ruling 13). 2026-11-21: v70 adds
+    // sessions.bb_enabled (Boons & Bogies participation, ruling 18).
+    // 2026-11-23: v71 adds growth_moments status/payload/shown_at (phase-5
+    // milestones). 2026-11-24: v72 adds growth_state.kit_seen (kit entries
+    // added mid-chat). 2026-11-25: v73 adds sessions.author_note_enabled
+    // (the Author's Note switch). 2026-11-26: v74 adds sessions.heat_level
+    // (Heat, closeness to release). 2026-11-29: v75 adds growth_tombstones and
+    // its AFTER DELETE trigger on growth_rings — a delete now leaves a receipt
+    // naming its caller. The ladder ends at 75.
+    expect(first['_meta']!['user_version'], 75);
+    expect(first['_meta']!['has_tombstones'], isTrue);
     expect(first['_meta']!['has_gate'], isTrue);
     for (final spec in chats) {
       final label = spec['label'] as String;
@@ -174,7 +195,7 @@ void main() {
     }
 
     final second = await hydrateOnce();
-    expect(second['_meta']!['user_version'], 67);
+    expect(second['_meta']!['user_version'], 75);
     for (final spec in chats) {
       final label = spec['label'] as String;
       expect(second[label]!['clock'], first[label]!['clock']);

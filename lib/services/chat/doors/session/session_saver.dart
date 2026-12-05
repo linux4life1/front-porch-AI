@@ -184,6 +184,7 @@ class SessionSaver {
         userPersonaId: drift.Value(personaId),
         authorNote: drift.Value(_store.authorNote),
         authorNoteDepth: drift.Value(_store.authorNoteStrength),
+        authorNoteEnabled: drift.Value(_store.authorNoteEnabled),
         summary: drift.Value(summaryText.isEmpty ? null : summaryText),
         summaryLastIndex: drift.Value(summaryIndex > 0 ? summaryIndex : null),
         parentSession: drift.Value(_store.parentSessionId),
@@ -199,6 +200,11 @@ class SessionSaver {
           _relationshipService.shortTermDeltasSummary,
         ),
         realismEnabled: drift.Value(_realismChatSwitch),
+        // v70 — Boons & Bogies participation (spec ruling 18). Groups keep
+        // true: their switches are per member and ride group_realism_state.
+        bbEnabled: drift.Value(
+          _activeGroup == null ? _s.controls().bbChatSwitch : true,
+        ),
         // v64 (docs/design/pockets-wardrobe-chat-toggle.md): the 1:1 chat's
         // own Pockets switch. Groups keep NULL — their switches are
         // per-member and ride group_realism_state below.
@@ -248,6 +254,7 @@ class SessionSaver {
         ),
         groupRealismState: drift.Value(groupRealismJson),
         arousalLevel: drift.Value(_nsfwService.arousalLevel),
+        heatLevel: drift.Value(_nsfwService.heatLevel), // v74
         // v55 — story minutes. The old cooldown_turns_* columns are no longer
         // written; a row that never had minutes reads them once on load.
         refractoryMinutesRemaining: drift.Value(body.minutes),

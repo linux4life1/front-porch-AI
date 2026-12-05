@@ -181,6 +181,7 @@ extension RealismCoreWiring on RealismGraph {
     chatRealism: () => controls.chatRealism,
     chatNeeds: () => controls.needsSimEnabled,
     chatObjectives: () => controls.objectivesEnabled,
+    chatBb: () => controls.bbChatSwitch,
   );
 
   /// A member's occupation and hours, read from their library card.
@@ -286,6 +287,8 @@ extension RealismCoreWiring on RealismGraph {
           _storageService.realismSettings.afterglowEnabled &&
           controls.afterglowSwitchForLoaded,
       chatSwitchOn: () => controls.afterglowSwitchForLoaded,
+      // Porch Life's Classic Lust bar off (the default) runs Heat.
+      heatOn: () => _storageService.realismSettings.heatEnabled,
     );
   }
 

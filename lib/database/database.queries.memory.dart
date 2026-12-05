@@ -166,7 +166,7 @@ extension AppDatabaseMemoryQueries on AppDatabase {
 
   // ── Growth Ring Queries ────────────────────────────────────────────────
   // Growth Rings: per-chat, per-character growth entries + per-session pass
-  // cursor (docs/design/growth-rings.md). No bumpSyncVersion, matching the
+  // cursor (docs/design/boons-and-bogies.md). No bumpSyncVersion, matching the
   // JournalMemories precedent (derived, session-local data).
 
   /// All rings (active AND retired) for one owner in one chat — active first
@@ -234,13 +234,25 @@ extension AppDatabaseMemoryQueries on AppDatabase {
           ))
           .go();
 
+  Future<GrowthStateData?> _growthStateRow(String sessionId) => (select(
+    growthState,
+  )..where((g) => g.sessionId.equals(sessionId))).getSingleOrNull();
+
   /// The growth pass cursor for a session (0 when no pass has run yet).
-  Future<int> getGrowthCursor(String sessionId) async {
-    final row = await (select(
-      growthState,
-    )..where((g) => g.sessionId.equals(sessionId))).getSingleOrNull();
-    return row?.cursor ?? 0;
-  }
+  Future<int> getGrowthCursor(String sessionId) async =>
+      (await _growthStateRow(sessionId))?.cursor ?? 0;
+
+  /// v69 kit seeding settle state: 0 = untouched, 1 = settled (§4).
+  Future<int> getKitSeedState(String sessionId) async =>
+      (await _growthStateRow(sessionId))?.kitSeedState ?? 0;
+
+  Future<void> setKitSeedState(String sessionId, int state) =>
+      into(growthState).insertOnConflictUpdate(
+        GrowthStateCompanion(
+          sessionId: Value(sessionId),
+          kitSeedState: Value(state),
+        ),
+      );
 
   Future<void> setGrowthCursor(String sessionId, int cursor) =>
       into(growthState).insertOnConflictUpdate(
@@ -249,6 +261,10 @@ extension AppDatabaseMemoryQueries on AppDatabase {
           cursor: Value(cursor),
         ),
       );
+
+  // Boons & Bogies milestone moments: the table lands with phase 2; the
+  // read/list API lands with the Moments panel (phase 5), where it has a
+  // consumer. Cascade deletes live with the ring deletes and chat delete.
 
   // ── Data Bank Queries ────────────────────────────────────────────────────────
 

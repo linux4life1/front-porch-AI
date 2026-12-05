@@ -100,6 +100,8 @@ class WebThemeTokens {
       'narration-ink': pick(AppColors.action, AppColors.actionLight),
       'growth-habit': pick(const Color(0xFF9EC97F), const Color(0xFF3F6212)),
       'growth-archive': pick(const Color(0xFF7E8798), const Color(0xFF5F6675)),
+      // Boons & Bogies — the flaw accent (desktop ChatColors.bogeyOf twin).
+      'bogey': pick(const Color(0xFFB79BE0), const Color(0xFF7B4FB8)),
       'chip-well': pick(Colors.transparent, p.card),
       'growth-scar': pick(const Color(0xFFD99AA6), const Color(0xFF9D174D)),
       ..._realism(pick),
@@ -125,6 +127,12 @@ class WebThemeTokens {
     'trust-down': pick(Colors.deepPurpleAccent, const Color(0xFF6D28D9)),
     'lust-up': pick(Colors.deepOrangeAccent, const Color(0xFFA3330F)),
     'lust-down': pick(Colors.lightBlueAccent, const Color(0xFF075985)),
+    // The sidebar's Lust and Heat bars (desktop bond_bars.dart twins): rose,
+    // deep rose from tier 6, frost below 0. Heat's fill runs from the
+    // theme's porch-amber to lust-deep.
+    'lust-accent': pick(AppColors.lustAccent, AppColors.lustAccentLight),
+    'lust-deep': pick(AppColors.lustDeep, AppColors.lustDeepLight),
+    'frost-accent': pick(AppColors.frostAccent, AppColors.frostAccentLight),
   };
 
   /// Porch Stories (studio.css), the web twin of [StudioColors].

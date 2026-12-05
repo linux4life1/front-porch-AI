@@ -30,6 +30,7 @@ import '../porch_accordion.dart';
 import '../sidebar_reorder.dart';
 import 'bond_bars.dart';
 import 'bond_reads.dart';
+import 'bb_line.dart';
 import 'character_state_leaves.dart';
 import 'time_strip.dart';
 
@@ -73,6 +74,10 @@ class CharacterStateGroup extends StatefulWidget {
   /// The reorder grip when this accordion sits in the reorderable body.
   final Widget? dragHandle;
 
+  /// Receipts tap-to-jump, handed to the Boons & Bogies line so its chips
+  /// seek the transcript like the Growth panel's do (null in tests).
+  final ValueChanged<int>? onJumpToMessage;
+
   const CharacterStateGroup({
     super.key,
     required this.chat,
@@ -83,6 +88,7 @@ class CharacterStateGroup extends StatefulWidget {
     this.timeStripKey,
     this.moodLook = MoodLook.off,
     this.dragHandle,
+    this.onJumpToMessage,
   });
 
   @override
@@ -170,6 +176,8 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
         'fixation',
       // The NeedsLeaf; its grid has the live needsActive gate inside.
       if (realismOn && !lite) 'needs',
+      // Ruling 18's mid-chat switch, one line like Needs (spec §10 phase 4).
+      if (!lite) 'boons_bogies',
       if (chat.objectivesActive &&
           card != null &&
           !lite &&
@@ -324,6 +332,12 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
           chat: chat,
           member: widget.isGroup ? member : null,
           pulseInTrouble: widget.moodLook.portraitOn,
+        );
+      case 'boons_bogies':
+        return BbLine(
+          chat: chat,
+          member: widget.isGroup ? member : null,
+          onJumpToMessage: widget.onJumpToMessage,
         );
       case 'ambitions':
         return AmbitionsLeaf(chat: chat, card: card!);

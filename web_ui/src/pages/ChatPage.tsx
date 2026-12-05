@@ -391,6 +391,7 @@ export function ChatPage() {
       draft={draft}
       authorNote={state.authorNote ?? ''}
       authorNoteDepth={state.authorNoteDepth ?? 4}
+      authorNoteEnabled={state.authorNoteEnabled ?? true}
       onSaveAuthorNote={saveAuthorNote}
       characterId={focused?.dbId ?? state.character?.id ?? ''}
       expressionLabel={state.expressionLabel}
@@ -411,6 +412,14 @@ export function ChatPage() {
       onEditCharacter={editPath ? () => navigate(editPath) : undefined}
       onChatSettings={() => setShowTheme(true)}
       onOpenOverlay={() => setShowSidebar(false)}
+      // A Growth or Journal receipt pill seeking the transcript, as the
+      // desktop sidebar's chips do. Below 1024 the sidebar is a drawer over
+      // the chat, so the jump closes it — a seek the reader cannot see is
+      // not a seek. The desktop column stays open, like the app's does.
+      onJumpToMessage={(index) => {
+        find.revealIndex(index);
+        if (!isDesktop) setShowSidebar(false);
+      }}
       onModelSettings={() => setModelSheetSignal((n) => n + 1)}
     />
   ) : null;
@@ -778,6 +787,7 @@ export function ChatPage() {
         }
         imagePromptReview={state.imagePromptReview}
         pendingSkip={state.pendingSkip ?? null}
+        milestone={state.milestone ?? null}
         pendingConfirm={pendingConfirm}
         onConfirmPending={confirmPending}
         onCancelPending={cancelPending}

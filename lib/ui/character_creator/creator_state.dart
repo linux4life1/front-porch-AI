@@ -243,9 +243,9 @@ class CreatorState extends ChangeNotifier {
   bool realismPocketsEnabled = true;
   bool realismEnjoysLowHygiene = false;
 
-  /// Long-term ambitions authored in the creator's realism step (approved
-  /// sketch §4). Card-resident like the rest of this state.
   List<String> realismAmbitions = const [];
+  List<TraitKitEntry> realismTraitKit = const []; // kit — §4, boons-and-bogies
+  bool? realismBoonsBogiesChoice; // null = no card choice (ruling 18)
   List<String> realismPlanLines = const [];
 
   /// The opening task (saved as `currentTask`), from the facts pass.

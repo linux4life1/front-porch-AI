@@ -107,6 +107,9 @@ class ChatToolsFacade {
     await ifBool('growthEnabled', mem.setCharacterEvolutionEnabled);
     await ifInt('growthInterval', mem.setGrowthInterval);
     await ifBool('growthReviewFirst', mem.setGrowthReviewFirst);
+    await ifBool('boonsBogiesEnabled', mem.setBoonsBogiesEnabled);
+    await ifBool('bogeyRollsEnabled', mem.setBogeyRollsEnabled);
+    await ifBool('milestonePopupsEnabled', mem.setMilestonePopupsEnabled);
     _ctx.notify();
   }
 
@@ -130,6 +133,13 @@ class ChatToolsFacade {
     String action,
     Map<String, dynamic> body,
   ) => _memory.growthAction(participantId, action, body);
+
+  /// The last milestone answer's outcome name (see [ChatToolsMemory]).
+  String? get lastMilestoneOutcome => _memory.lastMilestoneOutcome;
+
+  /// The focused owner's Moments (phase-5 milestones).
+  Future<Map<String, dynamic>> moments(String? participantId) =>
+      _memory.moments(participantId);
 
   Map<String, dynamic> growthReviewBatch() => _memory.growthReviewBatch();
 
@@ -189,6 +199,10 @@ class ChatToolsFacade {
   Future<void> setChaosNsfw(bool v) => _switches.setChaosNsfw(v);
 
   Future<void> setAfterglow(bool v) => _switches.setAfterglow(v);
+  Future<void> setBbEnabled(bool v) => _switches.setBbEnabled(v);
+
+  Future<bool> setMemberBb(String id, bool v) => _switches.setMemberBb(id, v);
+
   Future<bool> setMemberAfterglow(String id, bool v) =>
       _switches.setMemberAfterglow(id, v);
   Future<void> setPocketsEnabled(bool v) => _switches.setPocketsEnabled(v);

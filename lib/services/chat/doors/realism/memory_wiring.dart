@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
@@ -131,7 +132,7 @@ extension RealismMemoryWiring on RealismGraph {
     );
   }
 
-  // ── Growth Rings (docs/design/growth-rings.md) ──
+  // ── Growth Rings (docs/design/boons-and-bogies.md) ──
   // Per-chat, per-character growth entries — replaced EvolutionService's
   // whole-personality rewrites (the evolved* session columns are dormant;
   // their content is distilled into rings by the first growth pass). Rings
@@ -144,41 +145,46 @@ extension RealismMemoryWiring on RealismGraph {
   // Trigger/cache/UI surface live in GrowthDesk (growth_desk.dart).
   GrowthStore buildGrowthStore() {
     return GrowthStore(
-      getDb: deps.services.db,
-      // Ring text is stored with real names, never {{char}}/{{user}} macros
-      // (the timeline displays it verbatim on both surfaces). {{char}} maps to
-      // the ring OWNER's name — active char, group member, or scene guest by
-      // stable id; unknown owners (departed cast) keep the macro rather than
-      // guessing, and {{user}} always resolves to the persona.
-      resolveMacros: (charId, text) {
-        String? name;
-        if (session.activeCharacter != null &&
-            session.characterIdFor(session.activeCharacter!) == charId) {
-          name = session.activeCharacter!.name;
-        }
-        if (name == null) {
-          for (final c in session.groupCharacters) {
-            if (session.characterIdFor(c) == charId) {
-              name = c.name;
-              break;
+        getDb: deps.services.db,
+        // Ring text is stored with real names, never {{char}}/{{user}} macros
+        // (the timeline displays it verbatim on both surfaces). {{char}} maps to
+        // the ring OWNER's name — active char, group member, or scene guest by
+        // stable id; unknown owners (departed cast) keep the macro rather than
+        // guessing, and {{user}} always resolves to the persona.
+        resolveMacros: (charId, text) {
+          String? name;
+          if (session.activeCharacter != null &&
+              session.characterIdFor(session.activeCharacter!) == charId) {
+            name = session.activeCharacter!.name;
+          }
+          if (name == null) {
+            for (final c in session.groupCharacters) {
+              if (session.characterIdFor(c) == charId) {
+                name = c.name;
+                break;
+              }
             }
           }
-        }
-        if (name == null) {
-          for (final g in _guestCards) {
-            if (session.characterIdFor(g) == charId) {
-              name = g.name;
-              break;
+          if (name == null) {
+            for (final g in _guestCards) {
+              if (session.characterIdFor(g) == charId) {
+                name = g.name;
+                break;
+              }
             }
           }
-        }
-        return resolveGrowthMacros(
-          text,
-          charName: name,
-          userName: deps.services.personas.persona.name,
-        );
-      },
-    );
+          return resolveGrowthMacros(
+            text,
+            charName: name,
+            userName: deps.services.personas.persona.name,
+          );
+        },
+      )
+      ..bbCapHold = (ring) => GrowthBbExpiry.offer(
+        growthMilestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
   }
 
   GrowthReview buildGrowthReview() {
@@ -186,7 +192,14 @@ extension RealismMemoryWiring on RealismGraph {
       store: growthStore,
       getSessionId: () => session.currentSessionId,
       getIsGroup: () => session.activeGroup != null,
-      onApplied: () => growthDesk.refreshCache(),
+      getBoonsBogiesEnabled: () =>
+          _storageService.memorySettings.boonsBogiesEnabled,
+      getMilestones: () => growthMilestones,
+      onApplied: () async {
+        await growthDesk.refreshCache();
+        // A pass that queued a moment pops it once no reply is streaming.
+        await milestoneSurface.check();
+      },
       onNotify: deps.notify,
     );
   }
@@ -218,10 +231,19 @@ extension RealismMemoryWiring on RealismGraph {
       getGrowthEnabled: () =>
           _storageService.memorySettings.characterEvolutionEnabled,
       getReviewFirst: () => _storageService.memorySettings.growthReviewFirst,
+      getBoonsBogiesEnabled: () =>
+          _storageService.memorySettings.boonsBogiesEnabled,
+      getBbEnabledFor: (id) => controls.bbEnabledFor(id),
       getGrowthInterval: () => _storageService.memorySettings.growthInterval,
       getIsPassRunning: () => growthPassRunning,
       setIsPassRunning: (v) => growthPassRunning = v,
-      refreshCache: () => growthDesk.refreshCache(),
+      // A normal pass applies, then refreshes here (review-first Apply goes
+      // through onApplied above): either way, a moment it queued pops once
+      // no reply is owed.
+      refreshCache: () async {
+        await growthDesk.refreshCache();
+        await milestoneSurface.check();
+      },
       onNotify: deps.notify,
     );
   }
@@ -240,6 +262,7 @@ extension RealismMemoryWiring on RealismGraph {
     sceneGuestCards: () => _guestCards,
     characterIdFor: session.characterIdFor,
     memorySettings: () => _storageService.memorySettings,
+    bbEnabledFor: (id) => controls.bbEnabledFor(id),
     hasLlm: () => deps.services.llmProvider() != null,
     isGrowthPassRunning: () => growthPassRunning,
     awaitHistoryHydrated: () => _sessions.window.awaitHistoryHydrated(),
@@ -273,6 +296,11 @@ extension RealismMemoryWiring on RealismGraph {
     growthReview: () => growthReview,
     growth: () => growthDesk,
     itemCards: () => itemCards,
+    invalidateMoments: (sessionId, position) async {
+      milestoneSurface.forget(
+        await growthMilestones.invalidatePendingFrom(sessionId, position),
+      );
+    },
     db: deps.services.db,
     disposed: () => deps.life.disposed,
     notify: deps.notify,

@@ -39,14 +39,30 @@ Future<StorageService> _openChat(WidgetTester tester, HomeRig rig) async {
 List<String> _screenOrder(WidgetTester tester, List<String> ids) {
   final withY = [
     for (final id in ids)
-      if (find
-              .byKey(ValueKey('sidebar-section-$id'))
-              .evaluate()
-              .isNotEmpty)
+      if (find.byKey(ValueKey('sidebar-section-$id')).evaluate().isNotEmpty)
         (id, tester.getTopLeft(find.byKey(ValueKey('sidebar-section-$id'))).dy),
   ];
   withY.sort((a, b) => a.$2.compareTo(b.$2));
   return [for (final (id, _) in withY) id];
+}
+
+/// The on-screen top-left of every plain Text in the sidebar body, keyed by
+/// its words; a text shown twice is left out, since it names no one row.
+Map<String, Offset> _textSpots(WidgetTester tester) {
+  final spots = <String, Offset>{};
+  final seenTwice = <String>{};
+  final texts = find.descendant(
+    of: find.byType(SidebarBody),
+    matching: find.byType(Text),
+  );
+  for (final element in texts.evaluate()) {
+    final words = (element.widget as Text).data;
+    final box = element.renderObject;
+    if (words == null || box is! RenderBox || !box.hasSize) continue;
+    if (spots.containsKey(words)) seenTwice.add(words);
+    spots[words] = box.localToGlobal(Offset.zero);
+  }
+  return spots..removeWhere((words, _) => seenTwice.contains(words));
 }
 
 void main() {
@@ -71,7 +87,9 @@ void main() {
       find.byKey(const ValueKey('sidebar-section-tool_calling_pill')),
     );
     final pillHeight = tester
-        .getSize(find.byKey(const ValueKey('sidebar-section-tool_calling_pill')))
+        .getSize(
+          find.byKey(const ValueKey('sidebar-section-tool_calling_pill')),
+        )
         .height;
     await tester.timedDrag(
       grip,
@@ -79,12 +97,16 @@ void main() {
       const Duration(milliseconds: 400),
     );
     await tester.pumpAndSettle();
-    expect(
-      _screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']),
-      ['tool_calling_pill', 'one_shot_eval'],
-    );
+    expect(_screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']), [
+      'tool_calling_pill',
+      'one_shot_eval',
+    ]);
 
-    // Lock: the pill flips, the grips become inert lock icons.
+    // Where every row's text sits while the grab bars show.
+    final unlockedSpots = _textSpots(tester);
+
+    // Lock: the pill flips and every grip disappears — no lock icon in its
+    // place (the maintainer's ruling: the pill is the only lock sign).
     await tester.tap(find.text('Lock layout'));
     await tester.pumpAndSettle();
     expect(ui.sidebarLayoutLocked, isTrue);
@@ -102,36 +124,51 @@ void main() {
         of: find.byType(SidebarBody),
         matching: find.byIcon(Icons.lock_outline),
       ),
-      findsWidgets,
-      reason: 'every grip draws the locked state',
+      findsNothing,
+      reason: 'a locked layout shows no lock icon on the sections',
     );
+    // The maintainer's rule: the bars are there or not, the rows never move.
+    final lockedSpots = _textSpots(tester);
+    final compared = [
+      for (final text in unlockedSpots.keys)
+        if (lockedSpots.containsKey(text)) text,
+    ];
+    expect(compared.length, greaterThan(5), reason: 'enough rows to compare');
+    for (final text in compared) {
+      expect(
+        lockedSpots[text],
+        unlockedSpots[text],
+        reason: '"$text" must not move when the layout locks',
+      );
+    }
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('sidebar_layout_locked'), isTrue);
 
-    // A drag on the inert grip moves nothing.
-    final lockIcon = find
-        .descendant(
-          of: find.byKey(const ValueKey('sidebar-section-one_shot_eval')),
-          matching: find.byIcon(Icons.lock_outline),
-        )
-        .first;
-    await tester.drag(
-      lockIcon,
+    // A drag from where the grip used to sit moves nothing.
+    final gripSpot =
+        tester.getTopLeft(
+          find.byKey(const ValueKey('sidebar-section-one_shot_eval')),
+        ) +
+        const Offset(10, 10);
+    await tester.dragFrom(
+      gripSpot,
       Offset(
         0,
-        tester.getTopLeft(
-                  find.byKey(const ValueKey('sidebar-section-tool_calling_pill')),
-                ).dy +
-            pillHeight / 2 -
-            tester.getCenter(lockIcon).dy,
+        tester
+                .getCenter(
+                  find.byKey(
+                    const ValueKey('sidebar-section-tool_calling_pill'),
+                  ),
+                )
+                .dy -
+            gripSpot.dy,
       ),
     );
     await tester.pumpAndSettle();
-    expect(
-      _screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']),
-      ['tool_calling_pill', 'one_shot_eval'],
-      reason: 'a locked sidebar cannot be reordered',
-    );
+    expect(_screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']), [
+      'tool_calling_pill',
+      'one_shot_eval',
+    ], reason: 'a locked sidebar cannot be reordered');
 
     // Reset to default still works while locked — and does not unlock.
     await tester.tap(find.text('Reset to default'));
@@ -140,11 +177,10 @@ void main() {
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
     expect(ui.sidebarOrder.first, 'director');
-    expect(
-      _screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']),
-      ['one_shot_eval', 'tool_calling_pill'],
-      reason: 'Reset restores the shipped order even while locked',
-    );
+    expect(_screenOrder(tester, ['one_shot_eval', 'tool_calling_pill']), [
+      'one_shot_eval',
+      'tool_calling_pill',
+    ], reason: 'Reset restores the shipped order even while locked');
     expect(
       ui.sidebarLayoutLocked,
       isTrue,

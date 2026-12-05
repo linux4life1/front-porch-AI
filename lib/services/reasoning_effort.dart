@@ -244,7 +244,11 @@ bool contentDeltaCountsAsEmitted(String? content) =>
 bool reasoningCannotDisable(String model) {
   if (reasoningEffortIsMandatory(model)) return true;
   final id = model.toLowerCase();
-  return id.contains('kimi') && id.contains('thinking');
+  if (id.contains('kimi') && id.contains('thinking')) return true;
+  // GLM 5.3 (:thinking) on Nano-GPT: "GLM 5.3 always thinks and does not
+  // support disabling reasoning" (400, param reasoning.enabled), and its
+  // `max_tokens: 0` is rejected the same way. Learned live 2026-11-29.
+  return id.contains('glm') && id.contains('thinking');
 }
 
 /// User asked for thinking, or the model will not allow Off.

@@ -15,7 +15,11 @@ import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/growth_ops.dart';
 import 'package:front_porch_ai/services/chat/growth_physics.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
+import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_review.dart';
+import 'package:front_porch_ai/services/chat/growth_kit_seed.dart';
+import 'package:front_porch_ai/services/chat/growth_kit_settler.dart';
 import 'package:front_porch_ai/services/chat/growth_service.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
 import 'package:front_porch_ai/services/chat/journal_maintenance.dart';
@@ -25,7 +29,7 @@ import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
 /// Growth Rings — trigger, cache plumbing, and the UI/facade surface
-/// (docs/design/growth-rings.md). The pass itself lives in growth_service
+/// (docs/design/boons-and-bogies.md). The pass itself lives in growth_service
 /// .dart, persistence + the sync injection cache in growth_store.dart,
 /// review parking in growth_review.dart. Mutations here route through the
 /// store and then re-sync the cache + notify, so the desktop timeline, the
@@ -47,6 +51,7 @@ class GrowthDesk {
     required this.sceneGuestCards,
     required this.characterIdFor,
     required this.memorySettings,
+    required this.bbEnabledFor,
     required this.hasLlm,
     required this.isGrowthPassRunning,
     required this.awaitHistoryHydrated,
@@ -68,6 +73,9 @@ class GrowthDesk {
   final List<CharacterCard> Function() sceneGuestCards;
   final String Function(CharacterCard) characterIdFor;
   final MemorySettings Function() memorySettings;
+
+  /// The open chat's Boons & Bogies switch for one owner (ruling 18).
+  final bool Function(String ownerId) bbEnabledFor;
 
   /// Whether an LLM provider is wired (`_llmProvider != null`).
   final bool Function() hasLlm;
@@ -123,13 +131,20 @@ class GrowthDesk {
   }) async {
     final sessionId = _currentSessionId;
     if (sessionId == null || text.trim().isEmpty) return;
+    final normalized = normalizeGrowthCategory(category);
+    final isBogey = normalized == BoonsBogies.kCategoryBogey;
     await _growthStore.addRing(
       sessionId: sessionId,
       characterId: ownerId,
       content: text.trim(),
-      category: normalizeGrowthCategory(category),
-      strength: GrowthPhysics.kDistillSeedStrength,
+      category: normalized,
+      // A planted bogey starts at count 0, so its strength is the ladder's
+      // floor, not the plant default (docs/design/boons-and-bogies.md §3.2).
+      strength: isBogey
+          ? BoonsBogies.bogeyStrength(0)
+          : GrowthPhysics.kDistillSeedStrength,
       pinned: true,
+      metadata: isBogey ? BoonsBogies.bogeyMetadata() : null,
     );
     await refreshCache();
     notify();
@@ -151,6 +166,28 @@ class GrowthDesk {
     notify();
   }
 
+  /// The user's link pick for one of [ownerId]'s bogeys (phase 7):
+  /// [boonRingId] must name one of the same owner's live boons, or be null
+  /// to unlink. Anything else is ignored, so a stale tap cannot cross owners.
+  Future<void> setBogeyLink(
+    String ownerId,
+    String ringId,
+    String? boonRingId,
+  ) async {
+    final rings = growthRingsForOwner(ownerId);
+    final bogey = rings.where((r) => r.id == ringId).firstOrNull;
+    if (bogey == null || !BoonsBogies.isBogey(bogey)) return;
+    if (boonRingId != null &&
+        !rings.any(
+          (r) => r.id == boonRingId && !r.retired && BoonsBogies.isBoon(r),
+        )) {
+      return;
+    }
+    await _growthStore.bogeys.setLink(bogey, boonRingId);
+    await refreshCache();
+    notify();
+  }
+
   Future<void> setGrowthRingPinned(String ringId, bool pinned) async {
     await _growthStore.setPinned(ringId, pinned);
     await refreshCache();
@@ -158,7 +195,13 @@ class GrowthDesk {
   }
 
   /// Demote a ring to Past growth (user "retire" — reversible).
+  ///
+  /// A bogey asks first: retiring one is an Overcome moment, so it leaves
+  /// the panel on the same card a Master rung gets. A silent retire here is
+  /// exactly how a flaw used to vanish with nothing shown (2026-11-29).
   Future<void> retireGrowthRing(String ringId) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
+    if (await _proposeBoonFaded(ringId)) return;
     await _growthStore.retireRing(ringId);
     await refreshCache();
     notify();
@@ -172,19 +215,74 @@ class GrowthDesk {
   }
 
   /// Hard-delete one ring (timeline ⋯ menu on Past entries).
-  Future<void> deleteGrowthRing(String ringId) async {
-    await _growthStore.deleteRing(ringId);
+  ///
+  /// A bogey asks first, for the same reason [retireGrowthRing] does: a
+  /// delete is the one path that leaves no row behind, so a flaw taken this
+  /// way can never be announced or traced. [caller] is stamped into the
+  /// ring's tombstone row (lib/database/growth_tombstones.dart).
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
+    await _growthStore.deleteRing(ringId, caller: caller);
     await refreshCache();
     notify();
+  }
+
+  /// Route a bogey's removal through the Overcome moment. True when the
+  /// moment was queued and the caller must stop. Falls through (false) for
+  /// boons, for a ring that is already gone, and for a host without
+  /// milestones (older unit tests), where removal stays as it was.
+  Future<bool> _proposeBogeyOvercome(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    if (sessionId == null || db == null) return false;
+    final milestones = _growthReview.getMilestones();
+    if (milestones == null) return false;
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBogey(ring)) continue;
+      await milestones.proposeOvercome(ring);
+      notify();
+      return true;
+    }
+    return false;
+  }
+
+  /// A Boon's "Retire to past" asks with the fade card and does not retire
+  /// until Accept. False for anything that is not a Boon, and for a host
+  /// without milestones (older tests), where the retire still happens.
+  Future<bool> _proposeBoonFaded(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    final milestones = _growthReview.getMilestones();
+    if (sessionId == null || db == null || milestones == null) return false;
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBoon(ring)) continue;
+      await GrowthBbExpiry.offer(
+        milestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
+      notify();
+      return true;
+    }
+    return false;
   }
 
   /// Reset one owner's growth in this chat: every ring (including the legacy
   /// archive) and any undistilled legacy blob are removed. The original card
   /// was never touched, so this fully restores the pre-growth character.
-  Future<void> resetGrowthFor(String ownerId) async {
+  Future<void> resetGrowthFor(
+    String ownerId, {
+    String caller = 'growth-reset',
+  }) async {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
-    await _growthStore.deleteAllFor(sessionId, ownerId);
+    await _growthStore.deleteAllFor(sessionId, ownerId, caller: caller);
     await _growthStore.discardLegacyBlob(
       sessionId,
       ownerId,
@@ -272,23 +370,28 @@ class GrowthDesk {
   /// load/switch, by the pass, and after every mutation above.
   Future<void> refreshCache() async {
     final sessionId = _currentSessionId;
+    final epoch = _kits.bumpEpoch();
     if (sessionId == null) {
       _growthStore.invalidate();
       return;
     }
     final isGroup = _activeGroup != null;
     final ids = <String>[];
+    final cast = <CharacterCard>[];
     String? activeId;
     if (isGroup) {
       for (final c in _groupCharacters) {
+        cast.add(c);
         ids.add(_getCharacterIdFromCard(c));
       }
     } else {
       if (_activeCharacter != null) {
+        cast.add(_activeCharacter!);
         activeId = _getCharacterIdFromCard(_activeCharacter!);
         ids.add(activeId);
       }
       for (final g in sceneGuestCards()) {
+        cast.add(g);
         ids.add(_getCharacterIdFromCard(g));
       }
     }
@@ -298,7 +401,33 @@ class GrowthDesk {
       activeCharId: activeId,
       isGroup: isGroup,
     );
+    await _kits.settle(sessionId, cast, epoch);
   }
+
+  // ── Kit seeding and catch-up (docs/design/boons-and-bogies.md §4) ─────
+  // Lives in GrowthKitSettler; these keep the names the shell and web use.
+
+  late final GrowthKitSettler _kits = GrowthKitSettler(
+    store: store,
+    currentSessionId: currentSessionId,
+    castCards: () => _activeGroup != null
+        ? _groupCharacters
+        : [?_activeCharacter, ...sceneGuestCards()],
+    characterIdFor: characterIdFor,
+    memorySettings: memorySettings,
+    bbEnabledFor: bbEnabledFor,
+    refreshCache: refreshCache,
+    notify: notify,
+  );
+
+  /// Pending retroactive kit offer for the current chat (panel banner).
+  KitOffer? get growthKitOffer => _kits.offer;
+
+  /// Kits on the cast and the feature on: the panel may offer a re-run.
+  bool get growthKitReplayAvailable => _kits.replayAvailable;
+  Future<void> acceptGrowthKit() => _kits.accept();
+  Future<void> declineGrowthKit() => _kits.decline();
+  Future<void> offerGrowthKitAgain() => _kits.offerAgain();
 
   // Effective getters (all injection paths route through these); moved
   // verbatim from the god file, zero behaviour change.
@@ -326,7 +455,7 @@ class GrowthDesk {
     );
   }
 
-  // Scenario evolution is retired (growth-rings design §3.2): the Journal
+  // Scenario evolution is retired (boons-and-bogies design): the Journal
   // recap owns "where we are", so every mode uses the card's own scenario.
   String effectiveScenario(CharacterCard card) => card.scenario;
 }

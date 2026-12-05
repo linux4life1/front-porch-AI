@@ -20,11 +20,16 @@ import 'package:drift/drift.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/database/database.dart';
+import 'growth_boons_bogies.dart';
 import 'growth_ops.dart' show hasGrowthMacros;
 import 'growth_physics.dart';
+import 'growth_store/growth_bb_writer.dart';
+import 'growth_store/growth_bogey_store.dart';
+import 'growth_store/growth_ring_codec.dart';
+import 'growth_store/growth_ring_deleter.dart';
 import 'growth_store/growth_ring_writer.dart';
 
-/// Growth Rings — ring persistence (docs/design/growth-rings.md §5) plus the
+/// Growth Rings — ring persistence (docs/design/boons-and-bogies.md) plus the
 /// DB half of the ring physics (§4.4): reinforcement, per-pass fade, and
 /// cap-trim.
 ///
@@ -55,6 +60,10 @@ class GrowthStore {
 
   GrowthStore({required this.getDb, this.resolveMacros});
 
+  /// Set by the live chat once milestones exist. Null in older tests, which
+  /// still silent-trim a Boon or Bogey that [GrowthPhysics.capVictim] picks.
+  BbCapHold? bbCapHold;
+
   String _resolved(String characterId, String text) =>
       resolveMacros == null ? text : resolveMacros!(characterId, text);
 
@@ -63,9 +72,12 @@ class GrowthStore {
     resolve: _resolved,
   );
 
+  late final GrowthRingDeleter _deleter = GrowthRingDeleter(getDb: getDb);
+
   String? _cacheSessionId;
   final Map<String, List<GrowthRingData>> _ringCache = {};
   int _cursorCache = 0;
+  int _kitSeedCache = 0;
 
   /// Bumped by every [refresh] and by [invalidate]. A load that finishes after
   /// a newer one started (or after an explicit invalidate) drops its result
@@ -87,6 +99,7 @@ class GrowthStore {
     _ringCache.clear();
     _legacyCache.clear();
     _cursorCache = 0;
+    _kitSeedCache = 0;
   }
 
   /// Reload the cache for [sessionId]: every owner's rings, plus the
@@ -148,6 +161,7 @@ class GrowthStore {
     }
 
     final cursor = await db.getGrowthCursor(sessionId);
+    final kitSeed = await db.getKitSeedState(sessionId);
 
     // Swap atomically only if no context switch happened mid-load. The comment
     // said this long before the check existed: the swap was unconditional, so
@@ -162,6 +176,7 @@ class GrowthStore {
       ..clear()
       ..addAll(legacy);
     _cursorCache = cursor;
+    _kitSeedCache = kitSeed;
   }
 
   bool _cacheValid(String? sessionId) =>
@@ -175,6 +190,16 @@ class GrowthStore {
     return (_ringCache[characterId] ?? const [])
         .where((r) => !r.retired)
         .toList();
+  }
+
+  /// Re-read one owner's rings after a write the cache never saw. Kit seeding
+  /// writes rings from inside the first [refresh]'s settle, so the cache that
+  /// refresh just filled predates them; without this the sidebar's line and
+  /// the panel stay empty until some unrelated touch re-scopes the cache.
+  Future<void> reloadOwner(String sessionId, String characterId) async {
+    final db = getDb();
+    if (db == null || !_cacheValid(sessionId)) return;
+    _ringCache[characterId] = await db.getGrowthRings(sessionId, characterId);
   }
 
   /// Every ring (active + retired) for one owner — sync, for the timeline UI.
@@ -215,6 +240,17 @@ class GrowthStore {
     if (_cacheValid(sessionId)) _cursorCache = cursor;
   }
 
+  /// Kit seeding settle state (0 = the kit has not been settled on this
+  /// chat yet). 0 when the cache doesn't cover the session, so the settle
+  /// check just re-runs — settling is idempotent.
+  int kitSeedStateCachedFor(String? sessionId) =>
+      _cacheValid(sessionId) ? _kitSeedCache : 0;
+
+  Future<void> setKitSeedState(String sessionId, int state) async {
+    await getDb()?.setKitSeedState(sessionId, state);
+    if (_cacheValid(sessionId)) _kitSeedCache = state;
+  }
+
   /// Merged, deduplicated receipt positions for a ring + new citations.
   static List<int> mergedReceipts(GrowthRingData ring, List<int> extra) =>
       mergedGrowthReceipts(ring, extra);
@@ -235,6 +271,8 @@ class GrowthStore {
     double strength = GrowthPhysics.kNewRingStrength,
     bool pinned = false,
     bool retired = false,
+    String? metadata,
+    int advanceCount = 0,
   }) => _writer.addRing(
     sessionId: sessionId,
     characterId: characterId,
@@ -244,7 +282,61 @@ class GrowthStore {
     strength: strength,
     pinned: pinned,
     retired: retired,
+    metadata: metadata,
+    advanceCount: advanceCount,
+    onBbCap: bbCapHold,
   );
+
+  /// See [GrowthRingWriter.reinforceBoon].
+  Future<void> reinforceBoon(
+    GrowthRingData ring, {
+    required int advanceCount,
+    required String metadata,
+    List<int> sourcePositions = const [],
+  }) => _writer.reinforceBoon(
+    ring,
+    advanceCount: advanceCount,
+    metadata: metadata,
+    sourcePositions: sourcePositions,
+  );
+
+  /// See [GrowthRingWriter.reinforceBogey].
+  Future<void> reinforceBogey(
+    GrowthRingData ring, {
+    required int advanceCount,
+    required String metadata,
+    List<int> sourcePositions = const [],
+  }) => _writer.reinforceBogey(
+    ring,
+    advanceCount: advanceCount,
+    metadata: metadata,
+    sourcePositions: sourcePositions,
+  );
+
+  /// See [GrowthRingWriter.restoreUndo].
+  Future<void> restoreUndo(GrowthRingData ring, BbUndo undo) =>
+      _writer.restoreUndo(ring, undo);
+
+  /// The Boons & Bogies row writer, for the milestone decisions.
+  GrowthBbWriter get bb => _writer.bb;
+
+  /// The bogey roll's writes and the coping verdict (see [GrowthBogeyStore]).
+  late final GrowthBogeyStore bogeys = GrowthBogeyStore(
+    writer: _writer.bb,
+    ringsFor: ringsFor,
+    patchCached: _patchCached,
+  );
+
+  /// Swap one ring's cached row for [next] (same id), when the cache covers
+  /// its session. Writes the cache never saw go through here or a reload.
+  void _patchCached(GrowthRingData next) {
+    if (!_cacheValid(next.sessionId)) return;
+    final rows = _ringCache[next.characterId];
+    if (rows == null) return;
+    _ringCache[next.characterId] = [
+      for (final r in rows) r.id == next.id ? next : r,
+    ];
+  }
 
   /// See [GrowthRingWriter.reinforceRing].
   Future<void> reinforceRing(
@@ -257,7 +349,13 @@ class GrowthStore {
     GrowthRingData ring, {
     required String content,
     String? category,
-  }) => _writer.reviseRing(ring, content: content, category: category);
+    String? metadata,
+  }) => _writer.reviseRing(
+    ring,
+    content: content,
+    category: category,
+    metadata: metadata,
+  );
 
   /// See [GrowthRingWriter.retireRing].
   Future<void> retireRing(String id) => _writer.retireRing(id);
@@ -269,17 +367,20 @@ class GrowthStore {
   Future<void> setPinned(String id, bool pinned) =>
       _writer.setPinned(id, pinned);
 
-  /// See [GrowthRingWriter.deleteRing].
-  Future<void> deleteRing(String id) => _writer.deleteRing(id);
+  /// See [GrowthRingDeleter.deleteRing].
+  Future<void> deleteRing(String id, {required String caller}) =>
+      _deleter.deleteRing(id, caller: caller);
 
-  /// See [GrowthRingWriter.invalidateRingsCitingFrom].
+  /// See [GrowthRingDeleter.invalidateRingsCitingFrom].
   Future<int> invalidateRingsCitingFrom(
     String sessionId,
-    int fromPosition,
-  ) async {
-    final removed = await _writer.invalidateRingsCitingFrom(
+    int fromPosition, {
+    required String caller,
+  }) async {
+    final removed = await _deleter.invalidateRingsCitingFrom(
       sessionId,
       fromPosition,
+      caller: caller,
     );
     if (removed > 0 && _cacheValid(sessionId)) {
       // Drop cache so injection/timeline re-read DB without phantom rings.
@@ -288,12 +389,16 @@ class GrowthStore {
     return removed;
   }
 
-  /// See [GrowthRingWriter.deleteAllFor].
-  Future<void> deleteAllFor(String sessionId, String characterId) =>
-      _writer.deleteAllFor(sessionId, characterId);
+  /// See [GrowthRingDeleter.deleteAllFor].
+  Future<void> deleteAllFor(
+    String sessionId,
+    String characterId, {
+    required String caller,
+  }) => _deleter.deleteAllFor(sessionId, characterId, caller: caller);
 
-  /// See [GrowthRingWriter.fadeUnreinforced].
-  Future<void> fadeUnreinforced(
+  /// See [GrowthRingWriter.fadeUnreinforced]. The list is the Boons the
+  /// step would have retired; they are still active.
+  Future<List<GrowthRingData>> fadeUnreinforced(
     String sessionId,
     String characterId,
     Set<String> reinforcedIds,

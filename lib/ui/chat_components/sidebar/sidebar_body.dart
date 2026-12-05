@@ -323,7 +323,9 @@ class _SidebarBodyState extends State<SidebarBody> {
           id: 'author_note',
           emoji: '📝',
           title: "Author's Note",
-          subtitle: chat.authorNote.trim().isEmpty
+          subtitle: !chat.authorNoteEnabled
+              ? 'off'
+              : chat.authorNote.trim().isEmpty
               ? null
               : 'active · strength ${chat.authorNoteStrength}',
           accent: AppColors.porchAmberOf(context),
@@ -360,6 +362,7 @@ class _SidebarBodyState extends State<SidebarBody> {
               ui.setSidebarGroupExpanded('character_state', v),
           dragHandle: grip,
           timeStripKey: _timeStripKey,
+          onJumpToMessage: widget.onJumpToMessage,
         );
         // Group Dynamics rides under Character State: it moves with it, so
         // it always sits directly below, whatever order was saved.

@@ -27,6 +27,7 @@ import {
 import { defaultGroupName } from '../groupName';
 import type { TreeWorld } from './worlds/locations';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { kitGroupLine } from '../components/realism/realismTypes';
 import { EMPTY_DRAFT, GROUP_STEPS, createBody, draftTouched, type GroupDraft } from './createGroup/groupDraft';
 import { MemberVoicePicks } from './createGroup/MemberVoicePicks';
 import { MemberStartsAwayPicks } from './createGroup/MemberStartsAwayPicks';
@@ -227,6 +228,7 @@ export function CreateGroupChatPage() {
             set={set}
             members={members}
             cards={cards.seeds}
+            kits={cards.kits}
             failedCards={cards.failed}
             onRetryCard={cards.retry}
           />}
@@ -241,6 +243,10 @@ export function CreateGroupChatPage() {
               whereLine={whereLine}
               draft={draft}
               goTo={setStep}
+              kitNotes={members.flatMap((m) => {
+                const line = kitGroupLine(cards.kits[m.id] ?? []);
+                return line ? [`${m.name}: ${line}`] : [];
+              })}
             />
             <div className="cg-config">
               <button className="primary cg-generate" disabled={!canCreate || busy} onClick={() => void create(true)}>

@@ -6,6 +6,8 @@
 // editor is wired, Edit group… only for a group), the layout pills keep
 // their names, and no-portrait characters get the window's initial square.
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act } from 'react-dom/test-utils';
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
@@ -179,5 +181,108 @@ describe('wide sidebar cards', () => {
       container.querySelector<HTMLButtonElement>('.sidebar-main-settings')?.click();
     });
     expect(menuLabels().some((l) => l.includes('Edit group…'))).toBe(true);
+  });
+});
+
+describe('wide sidebar grips follow the layout lock', () => {
+  const pill = (text: string) =>
+    [...container.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text);
+
+  it('shows the grab bars unlocked; locked hides them in place (no padlock, no row moves)', async () => {
+    await render(false);
+    const gripOf = (section: Element) => section.querySelector(':scope > button.sidebar-grip');
+    const sections = [...container.querySelectorAll('.insight-section')].filter((s) => gripOf(s));
+    expect(sections.length).toBeGreaterThan(3);
+    sections.forEach((s) => {
+      const g = gripOf(s)!;
+      expect(g.classList.contains('sidebar-grip-off')).toBe(false);
+      expect(g.querySelector('path')?.getAttribute('d')).toBe('M20 9H4v2h16V9zM4 15h16v-2H4v2z');
+    });
+
+    await act(async () => {
+      pill('Lock layout')!.click();
+    });
+    // Every grip is still the section's first child, hidden and inert, so
+    // its box (and every row around it) stays exactly where it was.
+    sections.forEach((s) => {
+      const g = gripOf(s)!;
+      expect(s.firstElementChild).toBe(g);
+      expect(g.classList.contains('sidebar-grip-off')).toBe(true);
+      expect(g.hasAttribute('disabled')).toBe(true);
+      expect(g.getAttribute('aria-hidden')).toBe('true');
+    });
+    expect(container.querySelector('svg path[d^="M12 2a5"]')).toBeNull();
+
+    await act(async () => {
+      pill('Layout locked')!.click();
+    });
+    sections.forEach((s) => expect(gripOf(s)!.classList.contains('sidebar-grip-off')).toBe(false));
+  });
+
+  it('hides a locked grip with visibility, which keeps its box, never display', () => {
+    const css = readFileSync(join(__dirname, '..', 'styles', 'chat.css'), 'utf8');
+    const rule = /\.sidebar-grip\.sidebar-grip-off\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/visibility:\s*hidden/);
+    expect(rule).not.toMatch(/display\s*:/);
+  });
+});
+
+describe("the Author's Note switch (issue #743)", () => {
+  async function renderNote(enabled: boolean, onSave: ReturnType<typeof vi.fn>) {
+    isGroupChat = false;
+    await act(async () => {
+      root.render(
+        createElement(ChatSidebar, {
+          realism: realism as never,
+          authorNote: 'more evening light',
+          authorNoteDepth: 4,
+          authorNoteEnabled: enabled,
+          onSaveAuthorNote: onSave,
+          characterId: 'mara',
+          isGroup: false,
+          focusedIsHost: true,
+          focusedPlaceholderPortrait: true,
+          toolsKey: 1,
+          focusedId: null,
+          groupId: null,
+          onCommand: vi.fn(),
+          portraitName: 'Mara Quill',
+          onChatSettings: vi.fn(),
+        }),
+      );
+      await Promise.resolve();
+    });
+  }
+  const q = <T extends Element>(sel: string) => container.querySelector<T>(sel);
+
+  it('sits in the header; off saves the switch with the text kept, and greys the note in place', async () => {
+    const onSave = vi.fn();
+    await renderNote(true, onSave);
+    const sw = q<HTMLInputElement>('.note-card > summary [data-testid="author-note-switch"]');
+    expect(sw?.checked).toBe(true);
+    expect(q('[data-testid="author-note-body"]')!.classList.contains('note-off')).toBe(false);
+    expect(q('[data-testid="author-note-sub"]')!.textContent).toBe('active · strength 4');
+
+    act(() => sw!.click());
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave).toHaveBeenCalledWith('more evening light', 4, false);
+    const body = q('[data-testid="author-note-body"]')!;
+    expect(body.classList.contains('note-off')).toBe(true);
+    // Greyed, not hidden: the note and its Strength are still drawn.
+    expect(q<HTMLTextAreaElement>('.note-input')!.value).toBe('more evening light');
+    expect(q<HTMLInputElement>('.note-strength input[type="range"]')!.disabled).toBe(true);
+    expect(q('[data-testid="author-note-sub"]')!.textContent).toBe('off');
+    // Save note stays outside the grey: it still saves the kept text.
+    expect(body.querySelector('.note-save')).toBeNull();
+  });
+
+  it('opens off when the chat has it off, and dims with opacity, never display', async () => {
+    await renderNote(false, vi.fn());
+    expect(q<HTMLInputElement>('[data-testid="author-note-switch"]')!.checked).toBe(false);
+    expect(q('[data-testid="author-note-body"]')!.classList.contains('note-off')).toBe(true);
+    const css = readFileSync(join(__dirname, '..', 'styles', 'insight.css'), 'utf8');
+    const rule = /\.note-off\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/opacity:/);
+    expect(rule).not.toMatch(/display\s*:|visibility\s*:/);
   });
 });

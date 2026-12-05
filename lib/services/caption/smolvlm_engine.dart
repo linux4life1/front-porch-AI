@@ -18,9 +18,9 @@
 
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/services/cpu_topology.dart';
 import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 import 'package:path/path.dart' as p;
 
@@ -101,7 +101,7 @@ class SmolVlmEngine {
 
     OrtEnv.instance.init();
     final opts = OrtSessionOptions()
-      ..setIntraOpNumThreads(math.max(1, Platform.numberOfProcessors - 1));
+      ..setIntraOpNumThreads(cpuWorkerThreads());
     OrtSession? vision, embed, decoder;
     final ro = OrtRunOptions();
     try {

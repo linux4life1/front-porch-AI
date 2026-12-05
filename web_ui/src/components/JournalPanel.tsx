@@ -113,9 +113,13 @@ function CardEditor({
 export function JournalPanel({
   focusedId,
   reloadKey,
+  onJumpToMessage,
 }: {
   focusedId?: string | null;
   reloadKey: number;
+  /** Receipt tap-to-jump: the card's `From message #N` pills seek the
+   *  transcript, as the desktop diary's source lines do. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   const [d, setD] = useState<JournalData | null>(null);
   const [showReview, setShowReview] = useState(false);
@@ -187,7 +191,19 @@ export function JournalPanel({
           <span className="muted small">Day {c.storyDay}</span>
         )}
         {c.receipts.slice(0, 3).map((p) => (
-          <span key={p} className="growth-receipt" title={`From message #${p + 1}`}>#{p + 1}</span>
+          <button
+            key={p}
+            className="growth-receipt"
+            disabled={!onJumpToMessage}
+            title={
+              onJumpToMessage
+                ? `Go to message #${p + 1}`
+                : `From message #${p + 1}`
+            }
+            onClick={() => onJumpToMessage?.(p)}
+          >
+            #{p + 1}
+          </button>
         ))}
         {c.receipts.length > 3 && (
           <span className="muted small">+{c.receipts.length - 3}</span>

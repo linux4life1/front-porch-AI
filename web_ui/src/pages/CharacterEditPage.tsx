@@ -30,7 +30,7 @@ import { NeedsFormSection } from '../components/realism/NeedsFormSection';
 import { EditorTabs, type EditorTab } from '../components/EditorTabs';
 import { GroupMemberSection, type GroupValues, parseGroupValues } from '../components/GroupMemberSection';
 import { TokenBadge } from '../components/realism/controls';
-import { type RealismValues, compactGreetingPairs, realismFromDetail } from '../components/realism/realismTypes';
+import { type RealismValues, compactGreetingPairs, realismFromDetail, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { type TreeWorld } from './worlds/locations';
 import { CharacterWorldsSection } from '../components/groupSetting/CharacterWorldsSection';
@@ -256,7 +256,7 @@ export function CharacterEditPage() {
             ...(c.worlds ? { worlds: worldChoice } : {}),
             ttsVoice,
             lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
-            ...rv,
+            ...withBoonsBogiesWire(rv),
             greetingSeeds: paired.seeds,
             ...(gvMoved ? { groupValues: gv } : {}),
           };

@@ -82,6 +82,24 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     "memory_type TEXT NOT NULL DEFAULT 'message'",
     'metadata TEXT',
   ],
+  'growth_rings': [
+    // v68 — Boons & Bogies (docs/design/boons-and-bogies.md). Added with the
+    // same silent-catch ALTER pattern as everything above, so the repair
+    // carries them too. Defaults match the Table class exactly.
+    ...kGrowthBogeyColumnsV68,
+  ],
+  'growth_moments': [
+    // v71 — phase-5 milestones (docs/design/boons-and-bogies.md §7).
+    ...kGrowthMomentColumnsV71,
+  ],
+  'growth_state': [
+    // v69 — kit seeding settles here (docs/design/boons-and-bogies.md §4).
+    // The repair must carry it: Drift's generated SELECT names the column on
+    // every cursor read, so one missed ALTER makes chats fail to open.
+    'kit_seed_state INTEGER NOT NULL DEFAULT 0',
+    // v72 — the kit entries the chat has taken (mid-chat kit edits).
+    'kit_seen TEXT',
+  ],
   'groups': [
     // v30
     'default_member_realism_state TEXT NOT NULL DEFAULT "{}"',
@@ -107,6 +125,13 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     ...kGroupEditorColumnsV66,
   ],
   'sessions': [
+    // v70 — Boons & Bogies participation switch (ruling 18); same silent-
+    // catch risk as everything else here.
+    'bb_enabled INTEGER NOT NULL DEFAULT 1',
+    // v73 — the chat's Author's Note switch (issue #743).
+    'author_note_enabled INTEGER NOT NULL DEFAULT 1',
+    // v74 — Heat, closeness to release (docs/design/heat-meter.md).
+    'heat_level INTEGER NOT NULL DEFAULT 0',
     // v12–v19 Realism columns. All added with the same silent catch, and
     // all named unconditionally by Drift's generated SELECT for sessions —
     // one missing column makes every chat open and every session-list
@@ -247,6 +272,25 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'created_at INTEGER NOT NULL DEFAULT 0',
   ],
 };
+
+/// v68: Boons & Bogies roll/advance columns on growth_rings — one list for
+/// the upgrade ladder and the always-on schema repair.
+const kGrowthBogeyColumnsV68 = [
+  'advance_count INTEGER NOT NULL DEFAULT 0',
+  'bogey_pressure INTEGER NOT NULL DEFAULT 0',
+  'bogey_cooldown INTEGER NOT NULL DEFAULT 0',
+  'bogey_pending TEXT',
+  'bogey_delivered INTEGER NOT NULL DEFAULT 0',
+  'master_declined INTEGER NOT NULL DEFAULT 0',
+];
+
+/// v71: a milestone's decision state, its proposal and when it popped — one
+/// list for the upgrade ladder and the always-on schema repair.
+const kGrowthMomentColumnsV71 = [
+  "status TEXT NOT NULL DEFAULT 'pending'",
+  'payload TEXT',
+  'shown_at INTEGER',
+];
 
 /// v66: the group editor's own fields, the one list the upgrade ladder and
 /// the schema repair share.

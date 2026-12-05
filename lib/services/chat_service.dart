@@ -183,8 +183,7 @@ class ChatService extends ChangeNotifier {
   bool get pocketsFeatureEnabled =>
       _storageService.realismSettings.pocketsEnabled;
 
-  /// The stable id for a card, exposed so UI can look a record up without
-  /// reaching for a private. Same resolver every Pockets surface uses.
+  /// A card's stable id: the one resolver every Pockets surface uses.
   String characterIdFor(CharacterCard c) => _session.characterIdFor(c);
 
   JournalReview get journalReview => realism.journalReview;
@@ -295,6 +294,7 @@ class ChatService extends ChangeNotifier {
   SessionStore get sessionStore => _wiring.sessionStore;
   String get authorNote => sessionStore.authorNote;
   int get authorNoteStrength => sessionStore.authorNoteStrength;
+  bool get authorNoteEnabled => sessionStore.authorNoteEnabled;
   int get historyBasePosition => sessionStore.history.basePosition;
   String? get todaySentence => sessionStore.today.todaySentence;
   String? get todayLine => sessionStore.today.todayLine;
@@ -360,12 +360,12 @@ class ChatService extends ChangeNotifier {
   Future<void> setAfterglowEnabled(bool on) =>
       controlsDoor.setAfterglowEnabled(on);
 
-  // Pockets & Wardrobe per-chat switches
-  // (docs/design/pockets-wardrobe-chat-toggle.md). Forwarders, not
-  // extensions: the golden fakes answer these for the sidebar widget tests.
-  /// This 1:1 chat's stored Pockets switch (the checkbox reads it; the gate
-  /// is [pocketsEnabledFor]).
+  // Pockets & Boons & Bogies switches (ruling 18) and the milestone card on
+  // screen (§7). Forwarders, not extensions: the golden fakes answer these.
+  /// The 1:1 chat's stored switch; Pockets' gate is [pocketsEnabledFor].
   bool get pocketsChatSwitch => controlsDoor.pocketsChatSwitch;
+  bool get bbChatSwitch => controlsDoor.bbChatSwitch;
+  GrowthMomentData? get milestoneShowing => realism.milestoneSurface.showing;
 
   /// The member's stored per-chat switch in a group, the 1:1 one outside.
   bool pocketsSwitchFor(String memberId) =>

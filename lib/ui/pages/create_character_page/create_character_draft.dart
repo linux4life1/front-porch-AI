@@ -67,6 +67,8 @@ class CreateCharacterDraft {
     realismPocketsEnabled,
     realismEnjoysLowHygiene,
     realismAmbitions,
+    realismTraitKit,
+    realismBoonsBogiesChoice,
     realismPlanLines,
     realismOccupation,
     realismOccupationBrief,
@@ -159,6 +161,12 @@ class CreateCharacterDraft {
 
   /// Long-term ambitions (approved sketch §4) — a list, not newline text.
   List<String> realismAmbitions = const [];
+
+  /// Boons & Bogies kit (docs/design/boons-and-bogies.md §4).
+  List<TraitKitEntry> realismTraitKit = const [];
+
+  /// Card default for new chats. Null means the card made no choice.
+  bool? realismBoonsBogiesChoice;
   List<String> realismPlanLines = const [];
   String realismOccupation = '';
   String realismOccupationBrief = '';
@@ -307,6 +315,8 @@ class CreateCharacterDraft {
     realismPocketsEnabled = true;
     realismEnjoysLowHygiene = false;
     realismAmbitions = const [];
+    realismTraitKit = const [];
+    realismBoonsBogiesChoice = null;
     realismPlanLines = const [];
     realismOccupation = '';
     realismOccupationBrief = '';

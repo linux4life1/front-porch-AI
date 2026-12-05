@@ -28,6 +28,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
+import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/database/schema_repair_columns.dart';
 import 'package:front_porch_ai/services/group_seed_migration.dart';
 import 'package:front_porch_ai/database/session_gen_overrides_heal.dart';
@@ -72,6 +73,7 @@ const _uuid = Uuid();
     JournalMemories, // v35 — The Journal: per-chat, per-character memory cards
     GrowthRings, // v36 — Growth Rings: per-chat, per-character growth entries
     GrowthState, // v36 — Growth Rings: per-session pass cursor
+    GrowthMoments, // v68 — Boons & Bogies: over-budget milestone moments
     Objectives,
     StoryProjects,
     SyncMeta,
@@ -283,7 +285,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 67;
+  int get schemaVersion => 75;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

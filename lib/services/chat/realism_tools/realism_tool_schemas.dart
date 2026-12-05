@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/services/chat/realism_tools/bogey_beat_tool_schema.dart';
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_names.dart';
 import 'package:front_porch_ai/services/chat/realism_tools/place_mint_tool_schema.dart';
 import 'package:front_porch_ai/services/chat/realism_tools/afterglow_tool_schemas.dart';
@@ -69,12 +70,8 @@ final Map<String, Map<String, dynamic>> _emotionalFields = {
         'held: the same feeling carrying on. stoked: the same feeling, '
         'freshly fed by this turn. moved: a different feeling now.',
   },
-  'arousal_delta': _intField(
-    'Physical desire shift this turn (only when asked for in the prompt).',
-  ),
-  'arousal_reason': _strField(
-    'One brief in-character thought explaining the desire shift, or "none".',
-  ),
+  // arousal_delta, arousal_reason and Heat's contact: afterglow_tool_schemas.
+  ...kDesireToolFields,
 };
 
 final Map<String, Map<String, dynamic>> _narrativeFields = {
@@ -474,6 +471,8 @@ final List<Map<String, dynamic>> kCastFeelingsEvalTools = [
   ),
 ];
 
+// The bogey beat judge's schema lives in bogey_beat_tool_schema.dart.
+
 /// The whitelisted keys per tool (anything else the model invents is
 /// dropped, mirroring how the regex extractors ignore unknown text keys).
 final Map<String, Map<String, Map<String, dynamic>>> realismToolFieldsByTool = {
@@ -496,4 +495,5 @@ final Map<String, Map<String, Map<String, dynamic>>> realismToolFieldsByTool = {
   kCastFeelingsToolName: kCastFeelingsFields,
   kPlaceMintTool: kPlaceMintFields,
   kSkipReaderTool: kSkipReaderFields,
+  kBogeyBeatToolName: kBogeyBeatFields,
 };

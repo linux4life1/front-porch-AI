@@ -95,6 +95,14 @@ class CreatorRealismStep extends StatelessWidget {
               _set(() => d.realismPocketsEnabled = v),
           ambitions: d.realismAmbitions,
           onAmbitionsChanged: (v) => _set(() => d.realismAmbitions = v),
+          traitKitEditor: TraitKitEditor(
+            values: d.realismTraitKit,
+            onChanged: (v) => _set(() => d.realismTraitKit = v),
+            // Null shows on, matching the editor and the new-chat seed.
+            newChatEnabled: d.realismBoonsBogiesChoice ?? true,
+            onNewChatEnabledChanged: (on) =>
+                _set(() => d.realismBoonsBogiesChoice = on),
+          ),
           planLines: d.realismPlanLines,
           onPlanLinesChanged: (v) => _set(() => d.realismPlanLines = v),
           occupation: d.realismOccupation,

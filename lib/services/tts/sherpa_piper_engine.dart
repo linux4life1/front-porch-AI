@@ -19,7 +19,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
-import 'dart:math' as math;
 
 import 'package:path/path.dart' as p;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
@@ -146,7 +145,7 @@ class SherpaPiperEngine {
               tokens: p.join(dir, 'tokens.txt'),
               dataDir: p.join(dir, 'espeak-ng-data'),
             ),
-            numThreads: math.max(1, Platform.numberOfProcessors ~/ 2),
+            numThreads: cpuWorkerThreads(),
             // sherpa defaults debug to TRUE, which dumps every sentence's
             // full text + token ids to the terminal on each generation.
             debug: false,

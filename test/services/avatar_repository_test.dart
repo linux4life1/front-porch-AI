@@ -50,7 +50,7 @@ void main() {
       await db.close();
     });
 
-    test('schema version is 42', () {
+    test('schema version is 75', () {
       // v40: Living Worlds (worlds columns + chat_worlds + chat_biome_spans).
       // v41: worlds.place_traits (atmosphere/gravity JSON).
       // v42: groups.folder_id (groups movable through folders).
@@ -135,7 +135,25 @@ void main() {
       //      example dialogue, tags, story start, verification, author's
       //      notes). v67: each group's stored member start moves onto the
       //      members' own copies (One Chat UX PR 5).
-      expect(db.schemaVersion, 67);
+      // v68: the Boons & Bogies roll/advance columns on growth_rings and
+      //      the growth_moments queue (phase 2).
+      // v69: growth_state.kit_seed_state — the retroactive card-kit offer
+      //      (phase 3, ruling 13). Guarded by
+      //      test/services/chat/growth_kit_seed_test (the settle unit is
+      //      the chat; decline writes nothing) and by
+      //      test/database/v14_to_current_upgrade_test (the ladder lands
+      //      here).
+      // v70: sessions.bb_enabled — the 1:1 chat's own Boons & Bogies
+      //      switch (phase 4, ruling 18). Guarded by the Table/ladder/repair
+      //      trio in test/database/v14_to_current_upgrade_test.dart.
+      // v71: growth_moments status/payload/shown_at — phase-5 milestones.
+      //      Guarded by the same trio and the milestone tests.
+      // v72: growth_state.kit_seen — kit entries added mid-chat.
+      // v73: sessions.author_note_enabled — the Author's Note switch.
+      // v74: sessions.heat_level — Heat, closeness to release.
+      // v75: growth_tombstones + the growth_rings AFTER DELETE trigger — a
+      //      vanished ring keeps a receipt naming who removed it.
+      expect(db.schemaVersion, 75);
     });
 
     test('journal_memories table exists and round-trips (v35)', () async {

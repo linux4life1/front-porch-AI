@@ -13,6 +13,8 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import 'grow_model_file.dart';
+
 const String _fixture = 'test/fixtures/gguf_headers/Llama-3.2-3B';
 
 /// Writes the model into [dir] as [name], made for [contextLength] tokens,
@@ -36,9 +38,8 @@ Future<String> writeShortModel(
   final model = p.join(dir.path, name);
   final raf = await File(model).open(mode: FileMode.write);
   await raf.writeFrom(header);
-  await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-  await raf.writeByte(0);
   await raf.close();
+  await growModelFile(model, side['fixture_file_bytes'] as int);
   return model;
 }
 

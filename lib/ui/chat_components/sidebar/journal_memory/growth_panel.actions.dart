@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -118,6 +119,30 @@ class GrowthActionsRow extends StatelessWidget {
               ),
             ),
           ),
+          // Kit re-run (ruling 13): the banner already carries the offer
+          // itself; this is the do-over after a decline or a settle.
+          if (chatService.growthKitReplayAvailable &&
+              chatService.growthKitOffer == null)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: chatService.offerGrowthKitAgain,
+              icon: Icon(
+                Icons.style_outlined,
+                size: 13,
+                color: AppColors.iconSecondary(context),
+              ),
+              label: Text(
+                'Seed from card',
+                style: TextStyle(
+                  fontSize: 11,
+                  color: AppColors.textSecondary(context),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -206,7 +231,12 @@ Future<void> editGrowthRing(
     initialCategory: ring.category,
   );
   if (draft == null) return;
-  await chatService.editGrowthRing(ring, text: draft.$1, category: draft.$2);
+  // A Boons & Bogies ring's category IS the mechanic (rolls, fade, the
+  // bogey cap): re-tagging it trait/scar leaves metadata disagreeing with
+  // the category and silently drops it out of the feature. Wording may be
+  // edited; the kind may not — pin or retire instead.
+  final category = BoonsBogies.isBoonOrBogey(ring) ? ring.category : draft.$2;
+  await chatService.editGrowthRing(ring, text: draft.$1, category: category);
 }
 
 /// Confirms, then wipes every ring [characterId] has in this chat.
@@ -247,6 +277,6 @@ Future<void> confirmGrowthReset(
     ),
   );
   if (confirmed == true) {
-    await chatService.resetGrowthFor(characterId);
+    await chatService.resetGrowthFor(characterId, caller: 'desktop-reset');
   }
 }
