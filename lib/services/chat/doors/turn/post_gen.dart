@@ -98,12 +98,7 @@ class PostGen {
     // Leftover abort from a prior yield/regen hold must not skip THIS
     // turn's clock. A user abort during this finalize re-sets the flags.
     _e.stops.clearPostGenAbortFlags();
-    // Settling starts the instant the last token lands — the finalization
-    // below (sanitizer, lorebook, _saveChat, post-gen checks, chip attach)
-    // is still the turn; the old late raise let a new turn interleave
-    // (message_actions Windows CI). The lease is taken by the ENGINE at
-    // the finalize call site and released in its finally; this method
-    // must not assign the flag directly.
+    // The engine holds the settling lease throughout finalization.
     _p.cancelRequested = false;
     _p.generationProgress = 0.0;
     _p.generationPhase = GenerationPhase.idle;
@@ -140,7 +135,12 @@ class PostGen {
     }
     _d.notify();
 
-    // Only finalize if this generation is still current
+    if (t.continuesScenario &&
+        t.epoch == _p.generationEpoch &&
+        !t.matchesScenarioContinueTarget(_session.messages.lastOrNull)) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return;
+    }
     if (t.epoch == _p.generationEpoch) {
       String newPart = t.accumulatedResponse;
 
@@ -156,6 +156,7 @@ class PostGen {
           ? closeOpenThink(t.continuePrefix)
           : '';
       final scenarioRules = t.scenarioSanitizerRules;
+      var scenarioStopped = false;
       if (t.continuesScenario) {
         final screened = screenScenarioContinuation(
           prefix,
@@ -164,9 +165,7 @@ class PostGen {
           rules: scenarioRules,
         );
         newPart = screened.text;
-        if (screened.rejected) {
-          _cast.guests.setStatus('Continue stopped at the player’s turn.');
-        }
+        scenarioStopped = screened.rejected;
       }
       String finalResponse = t.mode == GenerationMode.continue_
           ? glueContinueText(prefix, newPart)
@@ -213,9 +212,7 @@ class PostGen {
       final todayParsed = TodayLineTag.parse(finalResponse);
       finalResponse = todayParsed.visible;
 
-      // Always persist the finalized body. Continue + strip without sanitizer
-      // used to leave streamTarget alone after mutating only finalResponse —
-      // and when sanitizer DID run it wrote new-tokens-only. One write-back.
+      // Persist the whole reply, including the original Continue prefix.
       if (finalResponse.isNotEmpty || t.mode == GenerationMode.continue_) {
         t.streamTarget.text = finalResponse;
       }
@@ -228,6 +225,9 @@ class PostGen {
         _d.notify();
       }
       _stampTokenAlts(t);
+      if (scenarioStopped) {
+        _cast.guests.setStatus('Continue stopped at the player’s turn.');
+      }
 
       // Turn taken = durable, before lorebook/evals.
       await _saveChat();

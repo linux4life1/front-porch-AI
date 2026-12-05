@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -11,14 +12,14 @@ import '../../helpers/reprocess_needs_harness.dart';
 class _ContinuationTransport extends RecordingLlm {
   final requests = <GenerationParams>[];
   final drafts = <String>[];
-  void Function(int)? beforeDraft;
+  FutureOr<void> Function(int)? beforeDraft;
   GenerationParams? get request => requests.lastOrNull;
 
   @override
   Stream<String> generateStream(GenerationParams params) async* {
     requests.add(params);
     if (drafts.isNotEmpty) mouth = drafts.removeAt(0);
-    beforeDraft?.call(requests.length);
+    await beforeDraft?.call(requests.length);
     yield* super.generateStream(params);
   }
 }
@@ -42,6 +43,55 @@ void main() {
     )..setScenarioCard(true, 'Leave the next move open.');
     await h.repo.addCharacter(card);
     return card;
+  }
+
+  for (final editDuring in [1, 2]) {
+    test(
+      'Scenario edit survives Continue attempt $editDuring and reopen',
+      () async {
+        final scenario = await addFacilitator();
+        await h.chat.setActiveCharacter(scenario);
+        final reply = h.chat.messages.last;
+        final count = h.chat.messages.length;
+        final session = h.chat.currentSessionId!;
+        final drafting = Completer<void>();
+        final finish = Completer<void>();
+        const rejected = 'You press the emergency button.';
+        const safeBeat = 'The lantern flickers twice.';
+        final transport = _ContinuationTransport()
+          ..drafts.addAll([rejected, safeBeat])
+          ..beforeDraft = (attempt) async {
+            if (attempt != editDuring) return;
+            drafting.complete();
+            await finish.future;
+          };
+        h.chat.testLlmServiceOverride = transport;
+        final stream = <String>[];
+        final subscription = h.chat.tokenStream.listen(stream.add);
+        addTearDown(subscription.cancel);
+        final turn = h.chat.continueGeneration();
+        const edited = 'The old sign falls. A painted arrow points east.';
+        try {
+          await drafting.future.timeout(const Duration(seconds: 3));
+          h.chat.editMessage(h.chat.messages.length - 1, edited);
+          expect(reply.displayText, edited);
+        } finally {
+          finish.complete();
+        }
+        await turn;
+        await h.settleTurn();
+        expect(h.chat.isGenerating, isFalse);
+        expect(transport.requests, hasLength(editDuring));
+        expect(h.chat.messages, hasLength(count));
+        expect(h.chat.messages.last, same(reply));
+        expect(stream.where((chunk) => chunk == '__DONE__'), hasLength(1));
+        expect(stream.join(), isNot(contains(safeBeat)));
+        expect(stream.join(), isNot(contains(rejected)));
+        await h.chat.startNewChat();
+        await h.chat.loadSession(session);
+        expect(h.chat.messages.last.displayText, edited);
+      },
+    );
   }
 
   test('Scenario cannot silently join as a Scene Guest', () async {

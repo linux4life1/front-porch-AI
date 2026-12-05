@@ -55,6 +55,7 @@ class MessageEditor {
   void edit(int index, String newText) async {
     if (index >= 0 && index < _session.messages.length) {
       final msg = _session.messages[index];
+      msg.editRevision++;
       // text setter keeps swipe + realism metadata (chips survive edit).
       msg.text = newText;
       // The edited line is what routing reads from now on.

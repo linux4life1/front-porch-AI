@@ -138,6 +138,11 @@ class TurnPlan {
       // just the user (who is not in a directed scene at all).
       if (t.facilitatesScenario) {
         t.scenarioContinueSeed = partial.trimRight();
+        t.scenarioContinueTarget = (
+          reply: _continuePoppedMessage,
+          text: _continuePoppedMessage.text,
+          revision: _continuePoppedMessage.editRevision,
+        );
       } else if (_activeGroup != null) {
         final speaker = t.speakingCharacter.name;
         t.suffix =

@@ -63,7 +63,8 @@ class TurnStream {
   Future<bool> consume(GenTurn t) async {
     if (await _consumeDraft(t)) return true;
     final retry = t.startScenarioRetry;
-    if (retry == null || t.epoch != _p.generationEpoch) return false;
+    if (retry == null) return false;
+    if (t.epoch != _p.generationEpoch) return true;
     final screened = screenScenarioContinuation(
       t.continuePrefix,
       t.accumulatedResponse,
@@ -75,13 +76,12 @@ class TurnStream {
     bool stillWant() =>
         !_p.cancelRequested &&
         t.epoch == _p.generationEpoch &&
-        identical(_session.messages.lastOrNull, t.streamTarget) &&
-        closeOpenThink(t.streamTarget.text) == t.continuePrefix;
+        t.matchesScenarioContinueTarget(_session.messages.lastOrNull);
 
     final started = stillWant() && await retry(stillWant);
     if (t.epoch != _p.generationEpoch) return true;
     if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(t, t.streamTarget);
+      await _e.stops.haltStoppedTurn(t, null);
       return true;
     }
     return started && await _consumeDraft(t, retryingScenario: true);
@@ -110,8 +110,11 @@ class TurnStream {
 
     if (t.mode == GenerationMode.continue_) {
       if (!retryingScenario) {
-        t.streamTarget = _session.messages.last;
-        t.continuePrefix = closeOpenThink(t.streamTarget.text);
+        final captured = t.scenarioContinueTarget;
+        t.streamTarget = captured?.reply ?? _session.messages.last;
+        t.continuePrefix = closeOpenThink(
+          captured?.text ?? t.streamTarget.text,
+        );
       }
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
@@ -123,14 +126,8 @@ class TurnStream {
           ? t.speakingCharacter.name
           : _userPersonaService.persona.name;
       isUserTarget = t.mode == GenerationMode.impersonate;
-      // A Scene Guest / soft roster turn carries NO Realism/Needs, so its
-      // message must never inherit `_pendingRealismMetadata` — leftover
-      // host/full-member `needs_pre_turn_vector` and chips. 1:1 guests
-      // already skipped via `guestSpeaker`; group lite must too.
-      // time_skip_to is chat-scoped skip ownership, not speaker Realism:
-      // keep only that key so an OOC / AFK snap still chips the guest
-      // reply. Pending is consumed by the host attach, so also read the
-      // last bot slot when the key is no longer pending.
+      // Lite turns inherit only the chat's time-skip stamp from the
+      // pending metadata or the previous reply.
       Map<String, dynamic>? initialMetadata;
       if (_e.entry.isLiteTurn(t)) {
         var skip = _pendingRealismMetadata?['time_skip_to'] as String? ?? '';
@@ -488,9 +485,11 @@ class TurnStream {
       _p.drainTimer = null;
     }
 
-    // Stop skips finalization and post-turn evaluation.
     if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(t, streamTarget);
+      await _e.stops.haltStoppedTurn(
+        t,
+        t.continuesScenario ? null : streamTarget,
+      );
       return true;
     }
     t.sealThinkClock();

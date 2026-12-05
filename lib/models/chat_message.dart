@@ -64,6 +64,7 @@ class ChatMessage {
   final String?
   characterId; // which character card sent this (null = user or 1:1 mode)
   final List<int> swipeDurations; // thinking duration in ms per swipe
+  int editRevision = 0; // Runtime only. Changes on an explicit transcript edit.
 
   String get text =>
       (swipes.isNotEmpty && swipeIndex >= 0 && swipeIndex < swipes.length)

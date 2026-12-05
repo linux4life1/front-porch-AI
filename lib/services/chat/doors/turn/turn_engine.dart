@@ -392,7 +392,9 @@ class TurnEngine {
         // thought like the stream-loop Stop does.
         await stops.haltStoppedTurn(
           t,
-          t.thinkStartedAt != null ? t.streamTarget : null,
+          !t.continuesScenario && t.thinkStartedAt != null
+              ? t.streamTarget
+              : null,
         );
         return;
       }

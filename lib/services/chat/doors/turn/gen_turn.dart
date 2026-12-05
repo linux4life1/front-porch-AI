@@ -107,6 +107,16 @@ class GenTurn {
 
   /// History-safe narrator prose sent separately from the Continue request.
   String? scenarioContinueSeed;
+  ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
+
+  bool matchesScenarioContinueTarget(ChatMessage? current) {
+    final target = scenarioContinueTarget;
+    return target != null &&
+        identical(current, target.reply) &&
+        target.reply.text == target.text &&
+        target.reply.editRevision == target.revision;
+  }
+
   String mesExampleBlock = '';
   String speakerCardBlock = '';
   String toolRulesBlock = ''; // after-lookup lines; seat in plan_register
