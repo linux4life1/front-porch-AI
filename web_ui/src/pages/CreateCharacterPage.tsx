@@ -257,14 +257,14 @@ export function CreateCharacterPage() {
               {d.systemPrompt && <ReviewTextField label="System Prompt" value={d.systemPrompt} onChange={(v) => set('systemPrompt', v)} />}
               {d.postHistoryInstructions && <ReviewTextField label="Post-History Instructions" value={d.postHistoryInstructions}
                 onChange={(v) => set('postHistoryInstructions', v)} />}
-              {d.alternateGreetings.length > 0 && <AltGreetingsEditor
+              <AltGreetingsEditor
                 greetings={d.alternateGreetings}
                 onChange={(greetings) => set('alternateGreetings', greetings)}
                 seeds={d.greetingSeeds}
                 showNeeds
                 clockOn={clockOn}
                 onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
-              />}
+              />
             </> : <>
               <ReviewRow label="Description" value={d.description} />
               <ReviewRow label="Personality" value={d.personality} />
