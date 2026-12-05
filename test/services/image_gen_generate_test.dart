@@ -98,7 +98,18 @@ void main() {
 
     tearDown(() async {
       await fake.close();
-      await tempDir.delete(recursive: true);
+      // A response can still be landing in tempDir after the server closes, so
+      // the recursive delete races it and fails with ENOTEMPTY on a loaded
+      // runner. Retry briefly, then let it go: this is a temp directory and
+      // leaving it behind cannot affect any later test.
+      for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+          await tempDir.delete(recursive: true);
+          return;
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
 
     test(
@@ -325,7 +336,17 @@ void main() {
     });
 
     tearDown(() async {
-      await tempDir.delete(recursive: true);
+      // The written image can still be held open when the test ends, so the
+      // recursive delete races it and fails with EACCES or ENOTEMPTY. Retry
+      // briefly, then let it go: this is a temp directory.
+      for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+          await tempDir.delete(recursive: true);
+          return;
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
 
     test('saveImageToDisk with nothing generated and no explicit bytes returns '
@@ -638,7 +659,18 @@ void main() {
 
     tearDown(() async {
       await fake.close();
-      await tempDir.delete(recursive: true);
+      // A response can still be landing in tempDir after the server closes, so
+      // the recursive delete races it and fails with ENOTEMPTY on a loaded
+      // runner. Retry briefly, then let it go: this is a temp directory and
+      // leaving it behind cannot affect any later test.
+      for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+          await tempDir.delete(recursive: true);
+          return;
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
 
     test(
@@ -714,7 +746,18 @@ void main() {
 
     tearDown(() async {
       await fake.close();
-      await tempDir.delete(recursive: true);
+      // A response can still be landing in tempDir after the server closes, so
+      // the recursive delete races it and fails with ENOTEMPTY on a loaded
+      // runner. Retry briefly, then let it go: this is a temp directory and
+      // leaving it behind cannot affect any later test.
+      for (var attempt = 0; attempt < 5; attempt++) {
+        try {
+          await tempDir.delete(recursive: true);
+          return;
+        } on FileSystemException {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
 
     test(
