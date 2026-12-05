@@ -10,6 +10,9 @@ const test = base.extend<{ botName: string }>({
     await use(name);
 
     // The browser suite shares a library across specs, even after a failure.
+    const groups = await (await request.get('/api/groups')).json() as { groups: { id: string; name: string }[] };
+    const group = groups.groups.find((candidate) => candidate.name === `${name} Group`);
+    if (group) expect((await request.post(`/api/groups/${group.id}/delete`)).ok()).toBe(true);
     const cards = await (await request.get('/api/characters')).json() as { id: string; name: string }[];
     const bot = cards.find((card) => card.name === name);
     if (bot) expect((await request.post(`/api/characters/${bot.id}/delete`)).ok()).toBe(true);
@@ -20,7 +23,7 @@ const test = base.extend<{ botName: string }>({
 test.use({ serviceWorkers: 'block' });
 
 test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, allowHttp, botName }, info) => {
-  const opening = 'Try a short introduction. You can start with "My name is…".';
+  const opening = `Try a short introduction with ${botName}. You can start with "My name is…".`;
   const next = page.getByRole('button', { name: 'Next →' });
 
   await openRoute(page, '/create');
@@ -31,9 +34,13 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   await page.getByLabel('Scope', { exact: true }).fill('Practice job interview introductions.');
   await page.getByLabel('Behavior instructions', { exact: true }).fill('Offer one step at a time.');
   await next.click();
-  await page.getByLabel('Opening message', { exact: true }).fill(opening);
+  await page.getByRole('button', { name: '+ Add', exact: true }).click();
+  await page.getByLabel('Alternate greeting 1').fill('Try a short introduction with {{char}}. You can start with "My name is…".');
   for (let step = 0; step < 3; step++) await next.click();
   await expect(page.locator('.review')).toContainText('Bot');
+  const reviewRules = page.locator('.review').getByLabel('Behavior instructions', { exact: true });
+  await reviewRules.fill('Offer one written step at a time.');
+  await expect(reviewRules).toBeFocused();
   await page.getByText('Opening preview', { exact: true }).click();
   await expect(page.locator('.review .bubble')).toContainText(opening);
   if (process.env.FPAI_BOT_CAPTURE_DIR) {
@@ -61,7 +68,7 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
 
   await openRoute(page, `/edit/${state.character.id}`);
   await expect(page.getByLabel('Card type')).toHaveValue('bot');
-  await expect(page.getByLabel('Behavior instructions')).toHaveValue('Offer one step at a time.');
+  await expect(page.getByLabel('Behavior instructions')).toHaveValue('Offer one written step at a time.');
   if (process.env.FPAI_BOT_CAPTURE_DIR) {
     const behavior = page.getByLabel('Behavior instructions');
     await behavior.scrollIntoViewIfNeeded();
@@ -88,4 +95,28 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   await openRoute(page, '/chat');
   await expect(page.locator('.chat-messages')).toContainText(opening);
   expect((await readChat()).messages[0].botProse).toBe(true);
+
+  const cards = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const companion = cards.find((card) => card.name === 'Porch Tester')!;
+  const groupName = `${botName} Group`;
+  expect((await page.request.post('/api/groups', {
+    data: { name: groupName, memberIds: [state.character.id, companion.id] },
+  })).ok()).toBe(true);
+  const groupList = await (await page.request.get('/api/groups')).json() as {
+    groups: { id: string; name: string; members: { id: string; name: string }[] }[];
+  };
+  const group = groupList.groups.find((candidate) => candidate.name === groupName)!;
+  const privateBot = group.members.find((member) => member.name === botName)!;
+  expect(privateBot.id).not.toBe(state.character.id);
+  await openRoute(page, `/groups/${group.id}/edit`);
+  await page.getByRole('button', { name: `Edit ${botName}'s card` }).click();
+  const privateRules = page.getByLabel('Behavior instructions', { exact: true });
+  await expect(privateRules).toHaveValue('Offer one written step at a time.');
+  await privateRules.fill('Use examples for this group only.');
+  await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+  await expect(page).toHaveURL(new RegExp(`#/groups/${group.id}/edit$`));
+  const member = await (await page.request.get(`/api/groups/${group.id}/members/${privateBot.id}/detail`)).json();
+  const original = await (await page.request.get(`/api/characters/${state.character.id}/detail`)).json();
+  expect(member).toMatchObject({ cardType: 'bot', behaviorInstructions: 'Use examples for this group only.' });
+  expect(original).toMatchObject({ cardType: 'bot', behaviorInstructions: 'Offer one written step at a time.' });
 });

@@ -50,7 +50,7 @@ class SessionSeed {
   bool get _needsSimEnabled => _scope.needsSimEnabled();
   set _needsSimEnabled(bool on) => _s.controls().needsSimEnabled = on;
 
-  Future<void> seedImported() async {
+  Future<void> seedImported({required bool transcriptOnly}) async {
     _cast.idle.cancelIdleTimer();
 
     _cast.idle.hasCompletedExchange = false;
@@ -62,7 +62,9 @@ class SessionSeed {
     _store.parentSessionId = null;
     _store.forkIndex = null;
     _store.selectedLooks.clear();
-    _store.genSettings = ChatGenerationSettings();
+    _store.genSettings = transcriptOnly
+        ? _store.freshGenerationSettings()
+        : ChatGenerationSettings();
     _s.prompts().budget.clear();
     _store.summaryPaused = false;
     _store.isSummaryGenerating = false;

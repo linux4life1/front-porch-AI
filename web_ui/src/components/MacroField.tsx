@@ -9,7 +9,7 @@
 // highlight stays glued to the caret. Reused by the character edit page text
 // fields and the lorebook content boxes.
 
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode, UIEvent } from 'react';
 
 const MACRO_RE = /\{\{[^{}]*\}\}/g;
@@ -109,6 +109,7 @@ export function MacroField({
   onFullChange?: (open: boolean) => void;
 }) {
   const [fullState, setFullState] = useState(false);
+  const fieldLabel = useId();
   const full = fullProp ?? fullState;
   const setFull = useCallback(
     (open: boolean) => {
@@ -132,12 +133,13 @@ export function MacroField({
       <div className="macro-field">
         {showHead && (
           <div className="macro-field-head">
-            {label ? <span>{label}</span> : <span />}
+            {label ? <span id={fieldLabel}>{label}</span> : <span />}
             <button
               type="button"
               className="icon-btn macro-expand"
               title="Expand to fullscreen"
-              aria-label={label ? `Expand ${label}` : undefined}
+              aria-label="Expand to fullscreen"
+              aria-describedby={label ? fieldLabel : undefined}
               onClick={() => setFull(true)}
             >
               ⤢

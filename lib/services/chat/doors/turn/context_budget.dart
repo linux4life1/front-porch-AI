@@ -100,7 +100,7 @@ class ContextBudget {
               _groupCharacters.firstOrNull);
     final bot = _d.doors.sessions().botFor(speaker);
     if (_activeGroup != null) {
-      systemPrompt = _source.groupBasePrompt;
+      systemPrompt = _source.resolveGroupBase(bot: bot != null);
       scenario = _source.sharedGroupScenario;
       personaBlock = buildGroupRosterLine(
         memberNames: [for (final c in _groupCharacters) c.name],
@@ -130,16 +130,21 @@ class ContextBudget {
       systemPrompt = _storageService.generationSettings.withSystemPromptAddition(systemPrompt);
       postHistory = _storageService.generationSettings.withPostHistoryAddition(postHistory);
     }
-    if (_activeGroup != null) {
+    if (_activeGroup != null && bot == null) {
       systemPrompt = withGroupSceneRules(systemPrompt, directing: _directing);
     }
 
     if (bot != null && speaker != null) {
-      systemPrompt += '\n\n$botReplyRules';
+      systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
       final memberPrompt = _activeGroup == null
           ? ''
           : _d.doors.entry().members.getSystemPromptForGroupCharacter(speaker);
-      final macroCtx = _a.blocks.macroContext(speaker, scenario: scenario);
+      final macroCtx = _a.blocks.macroContext(
+        speaker,
+        scenario: _activeGroup == null ? null : scenario,
+        bot: bot,
+        preview: true,
+      );
       systemPrompt = _a.macros.resolve(
         systemPrompt,
         macroCtx,

@@ -128,7 +128,10 @@ Future<CatalogRound> runCatalogRound({
     if (injection != null && injection.isNotEmpty) {
       injections.add(injection);
     }
-    if (round.searchReceipt != null) searchReceipt = round.searchReceipt;
+    final receipt = round.searchReceipt;
+    if (receipt != null && (receipt['source'] != 'wiki' || searchReceipt == null)) {
+      searchReceipt = receipt;
+    }
     if (round.wikiReceipt != null) wikiReceipt = round.wikiReceipt;
     if (round.toolReceipt != null) toolReceipt = round.toolReceipt;
 

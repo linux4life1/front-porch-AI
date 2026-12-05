@@ -84,7 +84,7 @@ class TurnBlocks {
     if (t.mode == GenerationMode.normal) _needsPass.landLivedBeatBeforeReply();
     final bot = t.botCard;
     if (_activeGroup != null) {
-      t.systemPrompt = _source.groupBasePrompt;
+      t.systemPrompt = _source.resolveGroupBase(bot: bot != null);
     } else {
       t.systemPrompt = _source.resolveOneToOneBase(t.speakingCharacter,
         bot: bot != null,
@@ -94,12 +94,13 @@ class TurnBlocks {
     if (_source.amendmentsAllowed) {
       t.systemPrompt = _storageService.generationSettings.withSystemPromptAddition(t.systemPrompt);
     }
-    if (_activeGroup != null) {
+    if (_activeGroup != null && bot == null) {
       t.systemPrompt = withGroupSceneRules(t.systemPrompt, directing: _directing);
     }
 
-    if (bot != null) t.systemPrompt += '\n\n$botReplyRules';
-
+    if (bot != null) {
+      t.systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
+    }
 
     if (_callMode && _storageService.sttSettings.callSystemPrompt.isNotEmpty) {
       t.systemPrompt += '\n\n[Voice Call Mode] ${_storageService.sttSettings.callSystemPrompt}';
@@ -183,7 +184,9 @@ class TurnBlocks {
     t.suffix = "";
 
     if (t.mode == GenerationMode.normal) {
-      t.suffix = bot == null ? "\n${t.speakingCharacter.name}:" : botReplyCue;
+      t.suffix = bot == null
+          ? '\n${t.speakingCharacter.name}:'
+          : botReplyCue(directing: _directing);
     } else if (t.mode == GenerationMode.impersonate) {
       t.suffix = "\n${t.userName}:";
     } else if (t.mode == GenerationMode.continue_) {

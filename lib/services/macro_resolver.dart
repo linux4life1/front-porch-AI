@@ -76,6 +76,9 @@ class MacroResolver {
     _ensureDefaults();
   }
 
+  String resolveOpening(String text, {required String character, required String user}) =>
+      resolve(text, MacroContext(characterName: character, userName: user), section: 'firstMessage');
+
   void _ensureDefaults() {
     if (_defaultsRegistered) return;
     _defaultsRegistered = true;

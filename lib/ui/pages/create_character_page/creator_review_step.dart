@@ -17,6 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:front_porch_ai/services/macro_resolver.dart';
+import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
@@ -80,12 +83,26 @@ class CreatorReviewStep extends StatelessWidget {
                   maxLines: 5,
                 ),
                 if (d.isBot)
-                  ValueListenableBuilder(
-                    valueListenable: d.firstMessageController,
-                    builder: (context, value, _) {
-                      if (value.text.trim().isEmpty) {
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      d.nameController,
+                      d.firstMessageController,
+                      ...d.altGreetingControllers,
+                    ]),
+                    builder: (context, _) {
+                      final opening = [
+                        d.firstMessageController.text,
+                        ...d.altGreetingControllers.map((controller) => controller.text),
+                      ].where((text) => text.trim().isNotEmpty).firstOrNull;
+                      if (opening == null) {
                         return const SizedBox.shrink();
                       }
+                      final user = context.watch<UserPersonaService?>()?.persona.name ?? 'User';
+                      final preview = MacroResolver().resolveOpening(
+                        opening,
+                        character: d.nameController.text.trim(),
+                        user: user,
+                      );
                       return ExpansionTile(
                         title: const Text('Opening preview'),
                         children: [
@@ -97,7 +114,7 @@ class CreatorReviewStep extends StatelessWidget {
                                 Text(d.nameController.text),
                                 const SizedBox(height: 4),
                                 StyledChatMessage(
-                                  text: value.text,
+                                  text: preview,
                                   isUser: false,
                                   plainProse: true,
                                   onPage: true,

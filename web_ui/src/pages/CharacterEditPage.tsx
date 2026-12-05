@@ -338,6 +338,7 @@ export function CharacterEditPage() {
           <TokenBadge chars={tokenChars} />
           <button className="ghost" onClick={leave}>Cancel</button>
           <button className="primary" onClick={save} disabled={saving}
+            aria-label="Save" aria-busy={saving}
             aria-describedby={error ? 'character-save-error' : undefined}>
             {saving ? 'Saving…' : 'Save'}
           </button>

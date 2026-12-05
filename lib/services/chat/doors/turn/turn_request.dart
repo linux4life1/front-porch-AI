@@ -23,6 +23,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/media/media_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/bot_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/chat/llm_lanes.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
@@ -67,7 +68,9 @@ class TurnRequest {
     t.plan.section('history').text = t.history;
     t.plan.section('latest_turn').text = t.latestTurn.isEmpty ? '' : '\n${t.latestTurn}';
     t.plan.section('memories').text = t.memoriesBlock;
-    t.plan.section('idle_cue').text = idleCue != null ? '\n$idleCue' : '';
+    t.plan.section('idle_cue').text = idleCue == null
+        ? ''
+        : '\n${t.speaksAsBot ? botIdleCue : idleCue}';
     t.plan.section('suffix').text = t.suffix;
 
     final chatSystemPrompt = t.plan.systemText;

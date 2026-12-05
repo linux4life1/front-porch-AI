@@ -42,12 +42,17 @@ class PromptSource {
 
   bool get amendmentsAllowed => !(_activeGroup == null && _sessionGenSettings.promptAmendmentsEnabled == false);
 
-  String get groupBasePrompt {
+  String get groupBasePrompt => resolveGroupBase();
+
+  String resolveGroupBase({bool bot = false}) {
     final own = _activeGroup?.systemPrompt ?? '';
     if (own.isNotEmpty) return own;
     final global = _storageService.generationSettings.groupSystemPrompt;
-    if (global.trim().isNotEmpty) return global;
-    return defaultGroupSystemPrompt;
+    if (global.trim().isNotEmpty &&
+        (!bot || global.trim() != defaultGroupSystemPrompt)) {
+      return global;
+    }
+    return bot ? '' : defaultGroupSystemPrompt;
   }
 
   String resolveOneToOneBase(CharacterCard card, {bool bot = false}) {

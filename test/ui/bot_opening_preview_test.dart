@@ -1,0 +1,66 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/create_character_draft.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/creator_review_step.dart';
+
+import '../../integration_test/support/e2e_sandbox.dart';
+
+void main() {
+  late StorageService storage;
+  setUp(() async {
+    final root = await Directory.systemTemp.createTemp('bot_opening_preview_');
+    final original = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = SandboxPathProvider(root.path);
+    SharedPreferences.setMockInitialValues({});
+    storage = StorageService();
+    addTearDown(() async {
+      PathProviderPlatform.instance = original;
+      await root.delete(recursive: true);
+    });
+    await storage.initialized;
+  });
+  testWidgets('Bot review previews the first alternate with active names', (
+    tester,
+  ) async {
+    final draft = CreateCharacterDraft()
+      ..isBot = true
+      ..addAltGreeting();
+    addTearDown(draft.dispose);
+    draft.nameController.text = 'Juniper';
+    draft.altGreetingControllers.single.text = 'Hello {{user}}, I am {{char}}.';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChangeNotifierProvider.value(
+            value: storage,
+            child: CreatorReviewStep(
+              draft: draft,
+              onChanged: () {},
+              onCreate: () {},
+              onBackToEdit: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    final preview = find.text('Opening preview');
+    await tester.ensureVisible(preview);
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    final bubble = tester.widget<StyledChatMessage>(
+      find.byType(StyledChatMessage),
+    );
+    expect(bubble.text, 'Hello User, I am Juniper.');
+    expect(bubble.plainProse, isTrue);
+  });
+}

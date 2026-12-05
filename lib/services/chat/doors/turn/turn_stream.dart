@@ -129,6 +129,7 @@ class TurnStream {
       _d.doors.cast().memory.stamp(t.streamTarget, speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null);
     }
     final streamTarget = t.streamTarget;
+    final botSpeech = t.speaksAsBot ? ReasoningMarkerRewriter(keep: false) : null;
 
     final displayedBuf = StringBuffer();
     var displayedInBuf = 0;
@@ -198,7 +199,10 @@ class TurnStream {
       _p.tokenBroadcast.add(token);
       _p.generationProgress = _p.maxTokens > 0 ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0) : 0.0;
 
-      _p.sentenceBuffer = drainCompleteSentences(_p.sentenceBuffer + token, _p.sentenceBroadcast.add);
+      _p.sentenceBuffer = drainCompleteSentences(
+        _p.sentenceBuffer + (botSpeech?.push(token) ?? token),
+        _p.sentenceBroadcast.add,
+      );
 
       final tailLower = t.accumulatedResponse.substring(tailStart).toLowerCase();
       if (!_thinkStarted && tailLower.contains('<think>')) {
@@ -290,6 +294,7 @@ class TurnStream {
     }
 
     streamDone = true;
+    if (botSpeech != null) _p.sentenceBuffer += botSpeech.finish();
     _p.cancelStreamNotifyThrottle();
 
     if (_p.cancelRequested) {

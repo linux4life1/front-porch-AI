@@ -56,6 +56,7 @@ export function AltGreetingsEditor({
           {editorCopy && <span className="muted small">Greeting {i + 2}</span>}
           <div className="tool-row">
             <textarea
+              aria-label={`Alternate greeting ${i + 1}`}
               rows={3}
               value={g}
               onChange={(e) => {

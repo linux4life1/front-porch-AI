@@ -71,7 +71,13 @@ FpchatPayloadKind detectFpchatPayload(Map<String, dynamic> root) {
   return FpchatPayloadKind.unknown;
 }
 
-Map<String, dynamic> laneAMessage(ChatMessage m) => {'name': m.sender, 'is_user': m.isUser, 'mes': m.text, 'send_date': DateTime.now().millisecondsSinceEpoch};
+Map<String, dynamic> laneAMessage(ChatMessage m) => {
+  'name': m.sender,
+  'is_user': m.isUser,
+  'mes': m.text,
+  'send_date': DateTime.now().millisecondsSinceEpoch,
+  if (m.isBotProse) 'front_porch_presentation': botPresentation,
+};
 
 String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'User', String characterName = 'Character'}) {
   final buf = StringBuffer();
@@ -163,7 +169,11 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
   return map;
 }
 
-List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynamic>? extras}) {
+List<ChatMessage> messagesFromPackage({
+  required List<dynamic> laneA,
+  List<dynamic>? extras,
+  String? fallbackPresentation,
+}) {
   final byIndex = <int, Map<String, dynamic>>{};
   if (extras != null) {
     for (final e in extras) {
@@ -202,16 +212,20 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
         ),
       );
     } else {
+      final botProse = !isUser && sender != 'System' &&
+          (a['front_porch_presentation'] == botPresentation ||
+              fallbackPresentation == botPresentation);
+      final metadata = botProse ? {'presentation': botPresentation} : null;
       final swipesRaw = a['swipes'];
       if (swipesRaw is List && swipesRaw.isNotEmpty) {
         final swipes = swipesRaw.map((e) => e.toString()).toList();
         final idx = ((a['swipe_id'] ?? a['swipe_index']) as num?)?.toInt() ?? 0;
         final safe = idx.clamp(0, swipes.length - 1);
         out.add(
-          ChatMessage(text: swipes[safe], sender: sender, isUser: isUser, swipes: swipes, swipeIndex: safe, swipeDurations: List<int>.filled(swipes.length, 0)),
+          ChatMessage(text: swipes[safe], sender: sender, isUser: isUser, swipes: swipes, swipeIndex: safe, swipeDurations: List<int>.filled(swipes.length, 0), metadata: metadata),
         );
       } else {
-        out.add(ChatMessage(text: text, sender: sender, isUser: isUser));
+        out.add(ChatMessage(text: text, sender: sender, isUser: isUser, metadata: metadata));
       }
     }
   }

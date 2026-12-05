@@ -8,7 +8,7 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { StepIndicator } from '../components/StepIndicator';
@@ -239,23 +239,37 @@ export function CreateCharacterPage() {
         {step === 5 && (
           <div className="review">
             <p><strong>{d.name || '(unnamed)'}</strong>{d.tags && <span className="muted"> · {d.tags}</span>}</p>
-            <ReviewRow label={d.cardType === 'bot' ? 'Role' : 'Description'} value={d.description} />
-            <ReviewRow label={'Personality'} value={d.personality} />
             <ReviewRow label="Card type" value={d.cardType === 'bot' ? 'Bot' : 'Character'} />
-            <ReviewRow label={d.cardType === 'bot' ? 'Scope' : 'Scenario'}
-              value={d.cardType === 'bot' && !d.scenario.trim() ? 'Use the current conversation' : d.scenario} />
-            {d.cardType === 'bot' && <ReviewRow label="Behavior instructions" value={d.behaviorInstructions} />}
-            <ReviewRow label={d.cardType === 'bot' ? 'Opening message' : 'First message'}
-              value={d.cardType === 'bot' && !d.firstMessage.trim() ? (d.alternateGreetings.some((g) => g.trim()) ? 'Uses the first alternate' : 'You speak first') : d.firstMessage} />
-            {d.cardType === 'bot' && d.firstMessage.trim() && (
-              <details>
-                <summary>Opening preview</summary>
-                <strong>{d.name}</strong>
-                <div className="bubble ai">
-                  <MessageContent text={d.firstMessage} plainProse />
-                </div>
-              </details>
-            )}
+            {d.cardType === 'bot' ? <>
+              <ReviewTextField label="Role" value={d.description} rows={4} onChange={(v) => set('description', v)} />
+              <ReviewTextField label="Personality" value={d.personality} onChange={(v) => set('personality', v)} />
+              <ReviewTextField label="Scope" value={d.scenario} help={botScopeHelp} onChange={(v) => set('scenario', v)} />
+              <ReviewTextField label="Behavior instructions" value={d.behaviorInstructions} help={botInstructionsHelp}
+                onChange={(v) => set('behaviorInstructions', v)} />
+              <ReviewTextField label="Opening message" value={d.firstMessage} rows={5} help={botOpeningHelp}
+                onChange={(v) => set('firstMessage', v)} />
+              <BotOpeningPreview
+                name={d.name}
+                opening={[d.firstMessage, ...d.alternateGreetings].find((greeting) => greeting.trim())}
+              />
+              {d.mesExample && <ReviewTextField label="Reply examples" value={d.mesExample} rows={4} onChange={(v) => set('mesExample', v)} />}
+              {d.systemPrompt && <ReviewTextField label="System Prompt" value={d.systemPrompt} onChange={(v) => set('systemPrompt', v)} />}
+              {d.postHistoryInstructions && <ReviewTextField label="Post-History Instructions" value={d.postHistoryInstructions}
+                onChange={(v) => set('postHistoryInstructions', v)} />}
+              {d.alternateGreetings.length > 0 && <AltGreetingsEditor
+                greetings={d.alternateGreetings}
+                onChange={(greetings) => set('alternateGreetings', greetings)}
+                seeds={d.greetingSeeds}
+                showNeeds
+                clockOn={clockOn}
+                onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
+              />}
+            </> : <>
+              <ReviewRow label="Description" value={d.description} />
+              <ReviewRow label="Personality" value={d.personality} />
+              <ReviewRow label="Scenario" value={d.scenario} />
+              <ReviewRow label="First message" value={d.firstMessage} />
+            </>}
             <ReviewRow label="Lorebook" value={d.lorebook.length ? `${d.lorebook.length} entr${d.lorebook.length === 1 ? 'y' : 'ies'}` : 'None'} />
             <ReviewRow
               label="Porch Life"
@@ -296,6 +310,50 @@ export function CreateCharacterPage() {
       </div>
     </div>
   );
+}
+
+function ReviewTextField({ label, value, rows = 3, help, onChange }: {
+  label: string;
+  value: string;
+  rows?: number;
+  help?: string;
+  onChange: (value: string) => void;
+}) {
+  const hint = useId();
+  return <>
+    <label>
+      {label}
+      <textarea value={value} rows={rows} aria-describedby={help ? hint : undefined}
+        onChange={(event) => onChange(event.target.value)} />
+    </label>
+    {help && <p className="muted small" id={hint}>{help}</p>}
+  </>;
+}
+
+function BotOpeningPreview({ name, opening }: { name: string; opening?: string }) {
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<{ source: string; name: string; text?: string }>({ source: '', name: '' });
+  useEffect(() => {
+    if (!open || !opening) return;
+    let superseded = false;
+    api.post<{ text: string }>('/api/characters/opening-preview', { name, text: opening }, { timeoutMs: 8000 })
+      .then(({ text }) => { if (!superseded) setResult({ source: opening, name, text }); })
+      .catch(() => { if (!superseded) setResult({ source: opening, name }); });
+    return () => { superseded = true; };
+  }, [open, opening, name]);
+  if (!opening) return null;
+  const current = result.source === opening && result.name === name;
+  return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Opening preview</summary>
+    {open && <div aria-live="polite">
+      {!current ? <p className="muted">Loading preview…</p>
+        : result.text == null ? <p role="alert">Could not load the opening preview.</p>
+          : <>
+            <strong>{name}</strong>
+            <div className="bubble ai"><MessageContent text={result.text} plainProse /></div>
+          </>}
+    </div>}
+  </details>;
 }
 
 function ReviewRow({ label, value }: { label: string; value: string }) {

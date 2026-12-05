@@ -37,6 +37,7 @@ class WebCharacterRoutes {
     router.post('/api/folders/<id>/delete-deep', _deleteFolderDeep);
     router.post('/api/characters/import', _import);
     router.post('/api/characters/create', _create);
+    router.post('/api/characters/opening-preview', _openingPreview);
     router.post('/api/characters/move', _bulkMove);
     router.post('/api/characters/bulk-delete', _bulkDelete);
     router.get('/api/chat/expression-avatar', _expressionAvatar);
@@ -63,6 +64,20 @@ class WebCharacterRoutes {
   final ThumbnailCache _thumbs;
   final CharacterAuthoringFacade? _authoring;
   final CharacterLibraryFacade? _library;
+
+  Future<shelf.Response> _openingPreview(shelf.Request request) async {
+    try {
+      final body = await RequestBody.readJsonMap(request);
+      final text = body['text'];
+      final name = body['name'];
+      if (text is! String || name is! String) {
+        return JsonResponse.badRequest('Opening text and name are required');
+      }
+      return JsonResponse.ok({'text': _facade.openingPreview(text, name)});
+    } on FormatException {
+      return JsonResponse.badRequest('Invalid JSON body');
+    }
+  }
 
   Future<shelf.Response> _import(shelf.Request request) async {
     final filename = request.url.queryParameters['filename'] ?? 'card.png';

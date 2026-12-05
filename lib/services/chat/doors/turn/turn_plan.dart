@@ -90,7 +90,11 @@ class TurnPlan {
       }
     }
 
-    final macroCtx = _a.blocks.macroContext(t.speakingCharacter, scenario: t.scenario);
+    final macroCtx = _a.blocks.macroContext(
+      t.speakingCharacter,
+      scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
+      bot: t.botCard,
+    );
     t.systemPrompt = _macroResolver.resolve(t.systemPrompt, macroCtx, section: 'systemPrompt');
     String loreMacro(String s) => s.isEmpty ? s : _macroResolver.resolve(s, macroCtx, section: 'lore');
     t.loreBefore = loreMacro(t.loreBefore);

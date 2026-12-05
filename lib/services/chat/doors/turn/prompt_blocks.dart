@@ -143,7 +143,12 @@ class PromptBlocks {
     );
   }
 
-  MacroContext macroContext(CharacterCard speaking, {String? scenario}) {
+  MacroContext macroContext(
+    CharacterCard speaking, {
+    String? scenario,
+    BotCardSnapshot? bot,
+    bool preview = false,
+  }) {
     ChatMessage? lastUser;
     ChatMessage? lastChar;
     for (final m in _session.messages.reversed) {
@@ -152,24 +157,32 @@ class PromptBlocks {
       lastChar ??= !m.isUser ? m : null;
       if (lastUser != null && lastChar != null) break;
     }
+    // Preview writes are visible to later macros in this expansion only.
+    final locals = preview
+        ? Map.of(_loreTimedEffects.localMacroVars)
+        : _loreTimedEffects.localMacroVars;
+    final settings = _storageService.lorebookSettings;
+    final previewGlobals = <String, String>{};
     return MacroContext(
       userName: _userPersonaService.persona.name,
       characterName: speaking.name,
       chatId: _session.currentSessionId,
       characterId: speaking.dbId,
-      description: speaking.description,
-      personality: _growthDesk.effectivePersonality(speaking),
-      scenario: scenario ?? speaking.scenario,
+      description: bot?.description ?? speaking.description,
+      personality: bot?.personality ?? _growthDesk.effectivePersonality(speaking),
+      scenario: scenario ?? bot?.scope ?? speaking.scenario,
       userPersona: _userPersonaService.persona.persona,
       groupMemberNames: _activeGroup != null ? [for (final c in _groupCharacters) c.name] : null,
       lastMessage: _session.messages.isNotEmpty ? _session.messages.last.displayText : null,
       lastUserMessage: lastUser?.displayText,
       lastCharMessage: lastChar?.displayText,
       idleDuration: _a.lastUserMessageAt == null ? null : DateTime.now().difference(_a.lastUserMessageAt!),
-      getLocalVar: (n) => _loreTimedEffects.localMacroVars[n],
-      setLocalVar: (n, v) => _loreTimedEffects.localMacroVars[n] = v,
-      getGlobalVar: _storageService.lorebookSettings.getGlobalMacroVar,
-      setGlobalVar: _storageService.lorebookSettings.setGlobalMacroVar,
+      getLocalVar: (name) => locals[name],
+      setLocalVar: (name, value) => locals[name] = value,
+      getGlobalVar: (name) => previewGlobals[name] ?? settings.getGlobalMacroVar(name),
+      setGlobalVar: preview
+          ? (name, value) => previewGlobals[name] = value
+          : settings.setGlobalMacroVar,
     );
   }
 
