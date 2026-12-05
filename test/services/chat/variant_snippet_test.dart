@@ -6,73 +6,50 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 
 void main() {
   group('variantSnippet', () {
-    test('returns the full text when it is under the word cap', () {
+    test('the word cap ellipsizes, think tags come out, and whitespace collapses', () {
+      // Under the cap, the text is returned whole.
       expect(variantSnippet('Hello there friend'), 'Hello there friend');
-    });
 
-    test('takes the first 15 words and ellipsizes the rest', () {
       const text =
-          'one two three four five six seven eight nine ten '
-          'eleven twelve thirteen fourteen fifteen sixteen seventeen';
+          'one two three four five six seven eight nine ten ' 'eleven twelve thirteen fourteen fifteen sixteen seventeen';
       expect(
-        variantSnippet(text),
-        'one two three four five six seven eight nine ten '
-        'eleven twelve thirteen fourteen fifteen…',
+        variantSnippet(text), 'one two three four five six seven eight nine ten ' 'eleven twelve thirteen fourteen fifteen…',
       );
-    });
 
-    test('strips think tags and collapses whitespace', () {
-      expect(
-        variantSnippet('<think>plan</think>\nHello   there'),
-        'Hello there',
-      );
-    });
-
-    test('empty input is empty', () {
+      expect(variantSnippet('<think>\nplan</think>\nHello   there'), 'Hello there');
       expect(variantSnippet('   '), '');
     });
   });
 
   group('buildVariantOptions', () {
-    test('marks the current variant and reports character counts', () {
+    test('the current variant is marked, counted, and a stale index clamps', () {
       final rows = buildVariantOptions(['Hi there', 'Hey you'], 1);
       expect(rows, hasLength(2));
       expect(rows[0].isCurrent, isFalse);
       expect(rows[1].isCurrent, isTrue);
       expect(rows[0].charCount, 'Hi there'.length);
       expect(rows[1].snippet, 'Hey you');
-    });
 
-    test('clamps a stale current index', () {
-      final rows = buildVariantOptions(['only'], 99);
-      expect(rows.single.isCurrent, isTrue);
+      // An index past the end still lands on the only row.
+      expect(buildVariantOptions(['only'], 99).single.isCurrent, isTrue);
     });
   });
 
   group('shouldReadRoomForGreeting', () {
-    test('first greet keeps starting emotion (no reading-the-room)', () {
+    test('the first greet keeps its starting emotion unless first_mes is empty', () {
+      // The first greet never reads the room.
       expect(shouldReadRoomForGreeting(0), isFalse);
-    });
-
-    test('alternative greets get reading-the-room', () {
+      // Alternatives do.
       expect(shouldReadRoomForGreeting(1), isTrue);
       expect(shouldReadRoomForGreeting(8), isTrue);
-    });
 
-    test('an authored overlay skips reading-the-room', () {
+      // An authored overlay skips it.
       expect(shouldReadRoomForGreeting(1, hasAuthoredSeed: true), isFalse);
-    });
 
-    test('empty first_mes: displayed 0 Reads the Room when unauthored', () {
+      // An empty first_mes makes the displayed greet 0 read the room, unless
+      // the seed is authored.
       expect(shouldReadRoomForGreeting(0, firstMesEmpty: true), isTrue);
-      expect(
-        shouldReadRoomForGreeting(
-          0,
-          hasAuthoredSeed: true,
-          firstMesEmpty: true,
-        ),
-        isFalse,
-      );
+      expect(shouldReadRoomForGreeting(0, hasAuthoredSeed: true, firstMesEmpty: true), isFalse);
     });
   });
 }
