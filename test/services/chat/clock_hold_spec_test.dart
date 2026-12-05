@@ -31,13 +31,7 @@ void _setupPathProviderMock() {
 }
 
 const _needs = {
-  'hunger': 80,
-  'bladder': 80,
-  'energy': 80,
-  'social': 80,
-  'fun': 80,
-  'hygiene': 80,
-  'comfort': 80,
+  'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80,
 };
 
 const _startIso = '2026-06-28';
@@ -85,8 +79,7 @@ class _ScriptedLlm extends LLMService {
     }
     if (p.contains('hunger_delta')) {
       yield '{"hunger_delta": 0, "bladder_delta": 0, "energy_delta": 0, '
-          '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, '
-          '"comfort_delta": 0, "reason": "none"}';
+          '"social_delta": 0, "fun_delta": 0, "hygiene_delta": 0, ' '"comfort_delta": 0, "reason": "none"}';
       return;
     }
     if (p.contains('emotion_intensity')) {
@@ -139,10 +132,7 @@ void main() {
     Future<void> boot({bool porchLife = true}) async {
       HttpOverrides.global = null;
       SharedPreferences.setMockInitialValues({
-        'update_auto_check': false,
-        'realism_default': true,
-        'needs_sim_default': true,
-        'passage_of_time_default': porchLife,
+        'update_auto_check': false, 'realism_default': true, 'needs_sim_default': true, 'passage_of_time_default': porchLife,
       });
       db = AppDatabase.forTesting();
       storage = StorageService();
@@ -152,20 +142,9 @@ void main() {
       llm.cancel = () => chat!.cancelRealismEval();
       await storage!.initialized;
       final nia = CharacterCard(
-        name: 'Nia',
-        firstMessage: 'Evening.',
-        imagePath: '/tmp/nia-hold-clock.png',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          needsSimEnabled: true,
-          passageOfTimeEnabled: true,
-          needsBaselineHunger: 80,
-          needsBaselineBladder: 80,
-          needsBaselineEnergy: 80,
-          needsBaselineSocial: 80,
-          needsBaselineFun: 80,
-          needsBaselineHygiene: 80,
-          needsBaselineComfort: 80,
+        name: 'Nia', firstMessage: 'Evening.', imagePath: '/tmp/nia-hold-clock.png', frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true, needsSimEnabled: true, passageOfTimeEnabled: true, needsBaselineHunger: 80, needsBaselineBladder: 80, needsBaselineEnergy: 80, needsBaselineSocial: 80,
+          needsBaselineFun: 80, needsBaselineHygiene: 80, needsBaselineComfort: 80,
         ),
       );
       await repo!.addCharacter(nia);
@@ -174,35 +153,27 @@ void main() {
       await drain();
     }
 
+    // messages.id is globally unique and a fork moves the session, so the rows
+    // an earlier plant wrote stay behind. Each plant needs its own id space.
+    int plantSeq = 0;
+
     Future<void> plant({
-      required List<Map<String, Object?>> rows,
-      required String clock,
-      required String start,
-      int day = 2,
-      String tod = 'afternoon',
+      required List<Map<String, Object?>> rows, required String clock, required String start, int day = 2, String tod = 'afternoon',
     }) async {
       await chat!.flushPendingSaves();
       final sid = chat!.currentSessionId!;
       await db!.deleteMessagesForSession(sid);
+      final seq = plantSeq++;
       for (var i = 0; i < rows.length; i++) {
         final r = rows[i];
         final meta = r['meta'] as Map<String, dynamic>?;
         final swipes =
-            (r['swipes'] as List<dynamic>?)?.cast<String>() ??
-            [r['text'] as String];
+            (r['swipes'] as List<dynamic>?)?.cast<String>() ?? [r['text'] as String];
         final swipeMeta = r['swipeMeta'] as List<dynamic>?;
         await db!.insertMessage(
           MessagesCompanion.insert(
-            id: 'h$i',
-            sessionId: sid,
-            position: i,
-            sender: r['sender'] as String,
-            isUser: r['user'] as bool,
-            characterId: Value(r['cid'] as String?),
-            swipes: Value(jsonEncode(swipes)),
-            swipeIndex: Value(r['idx'] as int? ?? 0),
-            metadata: Value(meta == null ? null : jsonEncode(meta)),
-            swipeMetadata: Value(
+            id: 'h${seq}_$i', sessionId: sid, position: i, sender: r['sender'] as String, isUser: r['user'] as bool, characterId: Value(r['cid'] as String?), swipes: Value(jsonEncode(swipes)),
+            swipeIndex: Value(r['idx'] as int? ?? 0), metadata: Value(meta == null ? null : jsonEncode(meta)), swipeMetadata: Value(
               swipeMeta == null ? null : jsonEncode(swipeMeta),
             ),
           ),
@@ -210,12 +181,7 @@ void main() {
       }
       await db!.patchSession(
         SessionsCompanion(
-          id: Value(sid),
-          passageOfTimeEnabled: const Value(true),
-          passageOfTimeGateMigrated: const Value(true),
-          storyClock: Value(clock),
-          storyStartDate: Value(start),
-          timeOfDay: Value(tod),
+          id: Value(sid), passageOfTimeEnabled: const Value(true), passageOfTimeGateMigrated: const Value(true), storyClock: Value(clock), storyStartDate: Value(start), timeOfDay: Value(tod),
           dayCount: Value(day),
         ),
       );
@@ -224,223 +190,252 @@ void main() {
     }
 
     Future<void> enterGroup({
-      required String groupId,
-      required List<({String id, String name})> members,
-      String? avatarFilename,
-      bool needsEnabled = true,
+      required String groupId, required List<({String id, String name})> members, String? avatarFilename, bool needsEnabled = true,
     }) async {
       final blobs = buildGroupRealismBlobs(
-        seeds: {for (final m in members) m.id: defaultGroupMemberRealismSeed()},
-        needsEnabled: needsEnabled,
-        timeOfDay: 'afternoon',
-        dayCount: 3,
+        seeds: {for (final m in members) m.id: defaultGroupMemberRealismSeed()}, needsEnabled: needsEnabled, timeOfDay: 'afternoon', dayCount: 3,
       );
       await db!.insertGroup(
         GroupsCompanion.insert(
-          id: groupId,
-          name: 'The Porch',
-          defaultMemberRealismState: Value(blobs.defaultMemberJson),
-          baselineRealismState: Value(blobs.baselineJson),
+          id: groupId, name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson),
         ),
       );
       for (final m in members) {
+        // group_members.id is a global PK, so a second group in one test that
+        // reuses a member id has to drop the earlier group's row first.
+        await db!.deleteGroupMember(m.id);
         await db!.insertGroupMember(
           GroupMembersCompanion.insert(
-            id: m.id,
-            groupId: groupId,
-            name: m.name,
-            firstMessage: const Value('Evening.'),
-            avatarFilename: avatarFilename == null
-                ? const Value.absent()
-                : Value('$avatarFilename${m.id}.png'),
+            id: m.id, groupId: groupId, name: m.name, firstMessage: const Value('Evening.'), avatarFilename: avatarFilename == null
+                ? const Value.absent() : Value('$avatarFilename${m.id}.png'),
           ),
         );
       }
       await chat!.setActiveGroup(
         GroupChat(
-          id: groupId,
-          name: 'The Porch',
-          defaultMemberRealismState: blobs.defaultMemberJson,
-          baselineRealismState: blobs.baselineJson,
-        ),
-        groupRepo: GroupChatRepository(storage!, db!),
+          id: groupId, name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson,
+        ), groupRepo: GroupChatRepository(storage!, db!),
       );
       await drain();
     }
 
     tearDown(() => disposeChatThenCloseDb(chat, db));
 
-    test('H1: swipe to a dayCount-only snap keeps the live clock', () async {
-      await boot();
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Morning.',
-            'swipes': ['Day-count only', 'Stamped later'],
-            'idx': 1,
-            'meta': {
-              'story_clock_before': _day12Iso,
-              'story_clock_after': _day12Iso,
+    test(
+      'swiping, forking or deleting back to a frozen snap keeps the planted live clock', () async {
+        await boot();
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Morning.', 'swipes': ['Day-count only', 'Stamped later'], 'idx': 1, 'meta': {
+                'story_clock_before': _day12Iso, 'story_clock_after': _day12Iso,
+              }, 'swipeMeta': [
+                {
+                  'realism_state': {'dayCount': 1, 'timeOfDay': 'morning'},
+                }, {
+                  'story_clock_before': _day12Iso, 'story_clock_after': _day12Iso,
+                },
+              ],
             },
-            'swipeMeta': [
-              {
-                'realism_state': {'dayCount': 1, 'timeOfDay': 'morning'},
+          ], clock: _day12Iso, start: _startIso, day: 12,
+        );
+        expect(chat!.timeService.clock, DateTime.utc(2026, 7, 9, 16, 0));
+        await chat!.selectSwipe(0, 0);
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 7, 9, 16, 0), reason: 'dayCount-only snap is not a clock; keep live Day 12',
+        );
+
+        Map<String, dynamic> frozen() => {
+          'realism_state': {
+            'storyClock': _day1NineIso, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1,
+          },
+        };
+        Map<String, dynamic> lived(String after) => {
+          'story_clock_before': '2026-06-30T16:00:00.000Z', 'story_clock_after': after, 'realism_state': {'storyClock': after, 'storyStartDate': _startIso},
+        };
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Hi.', 'swipes': ['Frozen greeting', 'Lived-in'], 'idx': 1, 'meta': frozen(), 'swipeMeta': [frozen(), lived('2026-06-30T16:00:00.000Z')],
+            }, {
+              'sender': 'Gita', 'user': false, 'cid': 'guest-gita', 'text': 'Ten minutes later.', 'meta': {
+                'story_clock_before': '2026-06-30T16:00:00.000Z', 'story_clock_after': '2026-06-30T16:10:00.000Z',
               },
-              {'story_clock_before': _day12Iso, 'story_clock_after': _day12Iso},
-            ],
-          },
-        ],
-        clock: _day12Iso,
-        start: _startIso,
-        day: 12,
-      );
-      expect(chat!.timeService.clock, DateTime.utc(2026, 7, 9, 16, 0));
-      await chat!.selectSwipe(0, 0);
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 7, 9, 16, 0),
-        reason: 'dayCount-only snap is not a clock; keep live Day 12',
-      );
-    });
-
-    test('N1: guest-below swipe to frozen slot 0 keeps live plus 0', () async {
-      await boot();
-      Map<String, dynamic> frozen() => {
-        'realism_state': {
-          'storyClock': _day1NineIso,
-          'storyStartDate': _startIso,
-          'timeOfDay': 'morning',
-          'dayCount': 1,
-        },
-      };
-      Map<String, dynamic> lived(String after) => {
-        'story_clock_before': '2026-06-30T16:00:00.000Z',
-        'story_clock_after': after,
-        'realism_state': {'storyClock': after, 'storyStartDate': _startIso},
-      };
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Hi.',
-            'swipes': ['Frozen greeting', 'Lived-in'],
-            'idx': 1,
-            'meta': frozen(),
-            'swipeMeta': [frozen(), lived('2026-06-30T16:00:00.000Z')],
-          },
-          {
-            'sender': 'Gita',
-            'user': false,
-            'cid': 'guest-gita',
-            'text': 'Ten minutes later.',
-            'meta': {
-              'story_clock_before': '2026-06-30T16:00:00.000Z',
-              'story_clock_after': '2026-06-30T16:10:00.000Z',
             },
-          },
-        ],
-        clock: '2026-06-30T16:10:00.000Z',
-        start: _startIso,
-        day: 3,
-      );
-      expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 10));
-      await chat!.selectSwipe(0, 0);
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 10),
-        reason: 'frozen slot 0 must not delta a guest tick back to Day 1',
-      );
-    });
+          ], clock: '2026-06-30T16:10:00.000Z', start: _startIso, day: 3,
+        );
+        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 10));
+        await chat!.selectSwipe(0, 0);
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 10), reason: 'frozen slot 0 must not delta a guest tick back to Day 1',
+        );
 
-    test('evening greeting swipe and fork keep the live clock', () async {
-      await boot();
-      const eveningSnap = {
-        'storyClock': _day1SixIso,
-        'storyStartDate': _startIso,
-        'timeOfDay': 'evening',
-        'dayCount': 1,
-      };
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Evening.',
-            'meta': {'realism_state': eveningSnap},
-          },
-          {'sender': 'You', 'user': true, 'text': 'Hi.'},
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Still here.',
-            'meta': {'realism_state': eveningSnap},
-          },
-        ],
-        clock: _day3Iso,
-        start: _startIso,
-        day: 3,
-      );
-      await chat!.selectSwipe(0, 0);
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 0),
-        reason: 'Day 1 18:00 greeting snap is frozen, not a 09:00-only match',
-      );
-      await chat!.forkFromMessage(0);
-      await drain();
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 0),
-        reason: 'fork of an evening greeting must keep the lived-in clock',
-      );
-    });
+        const eveningSnap = {
+          'storyClock': _day1SixIso, 'storyStartDate': _startIso, 'timeOfDay': 'evening', 'dayCount': 1,
+        };
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Evening.', 'meta': {'realism_state': eveningSnap},
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Still here.', 'meta': {'realism_state': eveningSnap},
+            },
+          ], clock: _day3Iso, start: _startIso, day: 3,
+        );
+        await chat!.selectSwipe(0, 0);
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'Day 1 18:00 greeting snap is frozen, not a 09:00-only match',
+        );
+        await chat!.forkFromMessage(0);
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'fork of an evening greeting must keep the lived-in clock',
+        );
 
-    test('group Carmen fork keeps the live clock', () async {
-      await boot();
-      await enterGroup(
-        groupId: 'grp-carmen',
-        members: [(id: 'mem-nia', name: 'Nia'), (id: 'mem-bea', name: 'Bea')],
-        avatarFilename: '',
-      );
-      const snap = {
-        'timeOfDay': 'morning',
-        'dayCount': 1,
-        'storyClock': _day1NineIso,
-        'storyStartDate': _startIso,
-      };
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'cid': 'mem-nia',
-            'text': 'Morning.',
-            'meta': {'realism_state': snap},
-          },
-          {'sender': 'You', 'user': true, 'text': 'Hi.'},
-          {
-            'sender': 'Bea',
-            'user': false,
-            'cid': 'mem-bea',
-            'text': 'Still here.',
-            'meta': {'realism_state': snap},
-          },
-        ],
-        clock: _day3Iso,
-        start: _startIso,
-        day: 3,
-      );
-      await chat!.forkFromMessage(2);
-      await drain();
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 0),
-        reason: 'group Carmen fork must never seed Day 1 09:00',
-      );
-    });
+        const gAfter = '2026-06-29T10:40:00.000Z';
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Hi.', 'swipes': ['Bare', 'Stamped'], 'idx': 0, 'meta': {
+                'realism_state': {'dayCount': 2, 'timeOfDay': 'morning'},
+              }, 'swipeMeta': [
+                {
+                  'realism_state': {'dayCount': 2, 'timeOfDay': 'morning'},
+                }, {
+                  'story_clock_before': '2026-06-29T10:00:00.000Z', 'story_clock_after': '2026-06-29T10:30:00.000Z',
+                },
+              ],
+            }, {
+              'sender': 'Gita', 'user': false, 'cid': 'guest-gita', 'text': 'Ten minutes later.', 'meta': {
+                'story_clock_before': '2026-06-29T10:30:00.000Z', 'story_clock_after': gAfter,
+              },
+            },
+          ], clock: gAfter, start: _startIso,
+        );
+        await chat!.selectSwipe(0, 1);
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 29, 10, 40), reason: 'unresolvable previous slot must not absolute-apply 10:30',
+        );
+
+        const frozenSnap = {
+          'storyClock': _day1NineIso, 'storyStartDate': _startIso, 'timeOfDay': 'morning', 'dayCount': 1,
+        };
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'G.', 'meta': {'realism_state': frozenSnap},
+            }, {'sender': 'You', 'user': true, 'text': '1'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Mid.', 'meta': {'realism_state': frozenSnap},
+            }, {'sender': 'You', 'user': true, 'text': '2'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Tip.', 'meta': {
+                'story_clock_before': _day3Iso, 'story_clock_after': _day3Iso, 'realism_state': {
+                  'storyClock': _day3Iso, 'storyStartDate': _startIso,
+                },
+              },
+            },
+          ], clock: _day3Iso, start: _startIso, day: 3,
+        );
+        expect(chat!.messages, hasLength(5));
+        chat!.deleteMessage(2);
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'mid-chat delete must not apply a frozen greeting snap',
+        );
+
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Morning.', 'meta': {'realism_state': frozenSnap},
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Later.', 'meta': {'realism_state': frozenSnap},
+            }, {'sender': 'You', 'user': true, 'text': 'And.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Tip.', 'meta': {'realism_state': frozenSnap},
+            },
+          ], clock: _day3Iso, start: _startIso, day: 3,
+        );
+        await chat!.forkFromMessage(2);
+        await drain();
+        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0));
+      },
+    );
+
+    test(
+      'a group fork or a non-tail delete keeps the planted live clock', () async {
+        await boot();
+        await enterGroup(
+          groupId: 'grp-carmen', members: [(id: 'mem-nia', name: 'Nia'), (id: 'mem-bea', name: 'Bea')], avatarFilename: '',
+        );
+        const snap = {
+          'timeOfDay': 'morning', 'dayCount': 1, 'storyClock': _day1NineIso, 'storyStartDate': _startIso,
+        };
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'cid': 'mem-nia', 'text': 'Morning.', 'meta': {'realism_state': snap},
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Bea', 'user': false, 'cid': 'mem-bea', 'text': 'Still here.', 'meta': {'realism_state': snap},
+            },
+          ], clock: _day3Iso, start: _startIso, day: 3,
+        );
+        await chat!.forkFromMessage(2);
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'group Carmen fork must never seed Day 1 09:00',
+        );
+
+        await enterGroup(
+          groupId: 'grp-del', members: [(id: 'mem-nia', name: 'Nia'), (id: 'mem-bea', name: 'Bea')], avatarFilename: '',
+        );
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'cid': 'mem-nia', 'text': 'First.', 'meta': {
+                'realism_state': {
+                  'storyClock': _livedIso, 'storyStartDate': _startIso, 'affectionScore': 40,
+                },
+              },
+            }, {
+              'sender': 'Bea', 'user': false, 'cid': 'mem-bea', 'text': 'Second.', 'meta': {
+                'realism_state': {
+                  'storyClock': _day3Iso, 'storyStartDate': _startIso, 'affectionScore': 50,
+                },
+              },
+            }, {
+              'sender': 'Nia', 'user': false, 'cid': 'mem-nia', 'text': 'Tip.', 'meta': {
+                'story_clock_after': _day3Iso, 'realism_state': {
+                  'storyClock': _day3Iso, 'storyStartDate': _startIso, 'affectionScore': 55,
+                },
+              },
+            },
+          ], clock: _day3Iso, start: _startIso, day: 3,
+        );
+        chat!.deleteMessage(1);
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0), reason: 'group speaker rollback must not move the chat clock',
+        );
+
+        await enterGroup(
+          groupId: 'grp-fpchat', members: [(id: 'mem-ana', name: 'Ana'), (id: 'mem-bea', name: 'Bea')], avatarFilename: '',
+        );
+        await plant(
+          rows: [
+            {
+              'sender': 'Ana', 'user': false, 'cid': 'mem-ana', 'text': 'Day nine.', 'meta': {
+                'realism_state': {'dayCount': 9, 'timeOfDay': 'afternoon'},
+              },
+            }, {'sender': 'You', 'user': true, 'text': 'Fork.'},
+          ], clock: _day12Iso, start: _startIso, day: 12,
+        );
+        final tod = chat!.timeService.timeOfDay;
+        await chat!.forkFromMessage(1);
+        await drain();
+        expect(
+          chat!.timeService.dayCount, 9, reason: 'dayCount-only .fpchat stamp when no storyClock exists',
+        );
+        expect(chat!.timeService.timeOfDay, tod);
+      },
+    );
 
     test('re-anchor +10 on v1.4, then swipe and fork at pos 6', () async {
       HttpOverrides.global = null;
@@ -454,13 +449,8 @@ void main() {
       repo = CharacterRepository(db!, storage!);
       chat =
           ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!);
+              KoboldService(storage!), UserPersonaService(db!), storage!, WorldRepository(storage!, db!),
+            ) ..setDatabase(db!) ..setCharacterRepository(repo!);
       await storage!.initialized;
       await repo!.loadCharacters();
       final card = repo!.characters.firstWhere((c) => c.name == 'HostOn');
@@ -473,16 +463,9 @@ void main() {
       const pagedAfter = '2026-09-25T09:00:00.000Z';
       await db!.insertMessage(
         MessagesCompanion.insert(
-          id: 'hold-paged',
-          sessionId: sid,
-          position: 80,
-          sender: 'HostOn',
-          isUser: false,
-          swipes: Value(jsonEncode(['Paged.'])),
-          metadata: Value(
+          id: 'hold-paged', sessionId: sid, position: 80, sender: 'HostOn', isUser: false, swipes: Value(jsonEncode(['Paged.'])), metadata: Value(
             jsonEncode({
-              'story_clock_before': pagedAfter,
-              'story_clock_after': pagedAfter,
+              'story_clock_before': pagedAfter, 'story_clock_after': pagedAfter,
             }),
           ),
         ),
@@ -492,21 +475,16 @@ void main() {
       );
       await chat!.setStoryStartDate(oldStart.add(const Duration(days: 10)));
       expect(
-        chat!.timeService.startDate,
-        oldStart.add(const Duration(days: 10)),
+        chat!.timeService.startDate, oldStart.add(const Duration(days: 10)),
       );
       expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 10, 5, 10, 30),
-        reason: 're-anchor slides the live clock once, not twice',
+        chat!.timeService.clock, DateTime.utc(2026, 10, 5, 10, 30), reason: 're-anchor slides the live clock once, not twice',
       );
       final paged = await db!.getMessagesForSession(sid);
       final pagedRow = paged.firstWhere((r) => r.id == 'hold-paged');
       final pagedMeta = jsonDecode(pagedRow.metadata!) as Map<String, dynamic>;
       expect(
-        pagedMeta['story_clock_after'],
-        '2026-10-05T09:00:00.000Z',
-        reason: 'DB-only / paged rows must shift with the session',
+        pagedMeta['story_clock_after'], '2026-10-05T09:00:00.000Z', reason: 'DB-only / paged rows must shift with the session',
       );
       if (aliasIdx >= 0) {
         final raw =
@@ -514,8 +492,7 @@ void main() {
         if (raw is String) {
           final after = DateTime.parse(raw);
           expect(
-            after.difference(DateTime.parse(pagedAfter)).inDays.abs(),
-            anyOf(0, 10),
+            after.difference(DateTime.parse(pagedAfter)).inDays.abs(), anyOf(0, 10),
           );
         }
       }
@@ -526,62 +503,17 @@ void main() {
       await drain();
       expect(chat!.timeService.clock, DateTime.utc(2026, 10, 5, 10, 30));
       expect(
-        chat!.timeService.startDate,
-        oldStart.add(const Duration(days: 10)),
+        chat!.timeService.startDate, oldStart.add(const Duration(days: 10)),
       );
+      // Windows will not delete a directory whose database file is still
+      // open, so close it here rather than leaving it to tearDown.
+      await disposeChatThenCloseDb(chat, db);
+      chat = null;
+      db = null;
       dir.deleteSync(recursive: true);
     });
 
-    test(
-      'nudge writes through sync; user tail does not snapshot a guest',
-      () async {
-        await boot();
-        await plant(
-          rows: [
-            {
-              'sender': 'Gita',
-              'user': false,
-              'cid': 'guest-gita',
-              'text': 'Passing through.',
-              'meta': <String, dynamic>{},
-            },
-            {'sender': 'You', 'user': true, 'text': 'Later.'},
-          ],
-          clock: _livedIso,
-          start: _startIso,
-        );
-        final guest = chat!.messages.firstWhere((m) => m.sender == 'Gita');
-        final user = chat!.messages.last;
-        expect(guest.activeMetadata?['realism_state'], isNull);
-        await chat!.nudgeTimePeriod(1);
-        expect(user.metadata?['realism_state'], isNull);
-        expect(user.activeMetadata?['realism_state'], isNull);
-        expect(
-          guest.activeMetadata?['realism_state'],
-          isNull,
-          reason: 'nudge must not insert a snapshot on a stamp-less guest',
-        );
-        expect(guest.activeMetadata?['time_nudged'], isTrue);
-        expect(guest.activeMetadata?['story_clock_after'], isNotNull);
-      },
-    );
-
-    test('Next morning chip survives the commit stamp', () async {
-      await boot();
-      await chat!.setStoryClock(DateTime.utc(2026, 6, 29, 16, 37));
-      llm.nextMinutes = 30;
-      llm.nextDay = true;
-      await chat!.sendMessage('See you in the morning.');
-      await drain();
-      final last = chat!.messages.lastWhere((m) => !m.isUser);
-      expect(
-        last.activeMetadata?['time_passed'],
-        'Next morning',
-        reason: 'commit must keep the beat label, not clock-minus-before hours',
-      );
-    });
-
-    test('Continue after a nudge keeps the chip', () async {
+    test('the chip survives the commit stamp and Continue', () async {
       await boot();
       llm.nextMinutes = 30;
       await chat!.sendMessage('Hey.');
@@ -593,15 +525,21 @@ void main() {
       await chat!.continueGeneration();
       await drain();
       expect(
-        last.activeMetadata?['time_passed'],
-        '30 min',
-        reason: 'Continue must not recompute the chip as same moment',
+        last.activeMetadata?['time_passed'], '30 min', reason: 'Continue must not recompute the chip as same moment',
+      );
+      await chat!.setStoryClock(DateTime.utc(2026, 6, 29, 16, 37));
+      llm.nextMinutes = 30;
+      llm.nextDay = true;
+      await chat!.sendMessage('See you in the morning.');
+      await drain();
+      final overnight = chat!.messages.lastWhere((m) => !m.isUser);
+      expect(
+        overnight.activeMetadata?['time_passed'], 'Next morning', reason: 'commit must keep the beat label, not clock-minus-before hours',
       );
     });
 
     test(
-      'abort during regen post-gen: clock == before, after == before, no chip',
-      () async {
+      'a failed or aborted regen restores the clock and keeps the tip', () async {
         await boot();
         llm.nextMinutes = 30;
         await chat!.sendMessage('Hey.');
@@ -615,71 +553,127 @@ void main() {
         expect(last.activeMetadata?['story_clock_after'], beforeIso);
         expect(last.activeMetadata?['time_passed'], isNull);
         expect(
-          chat!.guestActivityStatus,
-          contains('Reply kept. Scene time and needs weren\'t updated.'),
+          chat!.guestActivityStatus, contains('Reply kept. Scene time and needs weren\'t updated.'),
         );
-      },
-    );
 
-    test(
-      'guest-below swipe from an unresolvable slot keeps the guest tick',
-      () async {
-        await boot();
-        const gAfter = '2026-06-29T10:40:00.000Z';
         await plant(
           rows: [
             {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Hi.',
-              'swipes': ['Bare', 'Stamped'],
-              'idx': 0,
-              'meta': {
-                'realism_state': {'dayCount': 2, 'timeOfDay': 'morning'},
-              },
-              'swipeMeta': [
-                {
-                  'realism_state': {'dayCount': 2, 'timeOfDay': 'morning'},
+              'sender': 'Nia', 'user': false, 'text': 'Greeting.', 'meta': {'realism_state': 'broken'},
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Night.', 'meta': {
+                'story_clock_before': '2026-06-29T16:07:00.000Z', 'story_clock_after': _livedIso, 'realism_state': {
+                  'storyClock': _livedIso, 'storyStartDate': _startIso,
                 },
-                {
-                  'story_clock_before': '2026-06-29T10:00:00.000Z',
-                  'story_clock_after': '2026-06-29T10:30:00.000Z',
-                },
-              ],
-            },
-            {
-              'sender': 'Gita',
-              'user': false,
-              'cid': 'guest-gita',
-              'text': 'Ten minutes later.',
-              'meta': {
-                'story_clock_before': '2026-06-29T10:30:00.000Z',
-                'story_clock_after': gAfter,
               },
             },
-          ],
-          clock: gAfter,
-          start: _startIso,
+          ], clock: _livedIso, start: _startIso,
         );
-        await chat!.selectSwipe(0, 1);
+        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37));
+        expect(chat!.messages.length, 3);
+        final day2Tip = chat!.messages.last;
+        final day2Before = day2Tip.activeMetadata?['story_clock_before'];
+        final day2After = day2Tip.activeMetadata?['story_clock_after'];
+        await chat!.regenerateLastMessage();
+        await drain();
         expect(
-          chat!.timeService.clock,
-          DateTime.utc(2026, 6, 29, 10, 40),
-          reason: 'unresolvable previous slot must not absolute-apply 10:30',
+          chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37), reason: 'unreadable greeting baseline must not move the live clock',
+        );
+        expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
+        expect(chat!.messages.length, 3);
+        expect(chat!.messages.last.text, 'Night.');
+        expect(
+          chat!.messages.last.activeMetadata?['story_clock_before'], day2Before,
+        );
+        expect(
+          chat!.messages.last.activeMetadata?['story_clock_after'], day2After,
+        );
+        expect(
+          chat!.messages.where((m) => identical(m, chat!.messages.last)).length, 1, reason: 'regen must not insert the same tip object twice',
+        );
+
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Greeting.', 'meta': {'realism_state': 'broken'},
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Late.', 'meta': {
+                'story_clock_before': _preMidnightIso, 'story_clock_after': _plus47Iso, 'realism_state': {
+                  'storyClock': _plus47Iso, 'storyStartDate': _startIso,
+                },
+              },
+            },
+          ], clock: _plus47Iso, start: _startIso, day: 1, tod: 'night',
+        );
+        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 0, 27));
+        expect(chat!.timeService.dayCount, 1);
+        expect(chat!.messages.length, 3);
+        final nightTip = chat!.messages.last;
+        final nightBefore = nightTip.activeMetadata?['story_clock_before'];
+        final nightAfter = nightTip.activeMetadata?['story_clock_after'];
+        await chat!.regenerateLastMessage();
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 28, 0, 27), reason: 'unreadable greeting baseline must keep planted +47 after',
+        );
+        expect(chat!.timeService.dayCount, 1);
+        expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
+        expect(chat!.messages.length, 3);
+        expect(chat!.messages.last.text, 'Late.');
+        expect(
+          chat!.messages.last.activeMetadata?['story_clock_before'], nightBefore,
+        );
+        expect(
+          chat!.messages.last.activeMetadata?['story_clock_after'], nightAfter,
+        );
+        expect(
+          chat!.messages.where((m) => identical(m, chat!.messages.last)).length, 1, reason: 'regen must not insert the same tip object twice',
+        );
+
+        await plant(
+          rows: [
+            {
+              'sender': 'Nia', 'user': false, 'text': 'Greeting.', 'meta': {
+                'story_clock_before': '2026-06-29T16:07:00.000Z', 'story_clock_after': '2026-06-29T16:07:00.000Z', 'realism_state': {
+                  'storyClock': '2026-06-29T16:07:00.000Z', 'storyStartDate': _startIso,
+                },
+              },
+            }, {'sender': 'You', 'user': true, 'text': 'Hi.'}, {
+              'sender': 'Nia', 'user': false, 'text': 'Night.', 'meta': {
+                'story_clock_before': '2026-06-29T16:07:00.000Z', 'story_clock_after': _livedIso, 'realism_state': {
+                  'storyClock': _livedIso, 'storyStartDate': _startIso,
+                },
+              },
+            },
+          ], clock: _livedIso, start: _startIso,
+        );
+        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37));
+        final spokenBefore = chat!.messages
+            .where((m) => m.sender != 'System') .length;
+        llm.throwOnGeneration = true;
+        await chat!.regenerateLastMessage();
+        await drain();
+        expect(
+          chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37), reason: 'generation-stream throw must restore the pre-regen clock',
+        );
+        expect(
+          chat!.messages.where((m) => m.sender != 'System').length, spokenBefore,
+        );
+        expect(
+          chat!.messages.lastWhere((m) => m.sender != 'System').text, 'Night.',
+        );
+        expect(
+          chat!.messages.any((m) => m.sender == 'System'), isTrue, reason: 'failed generation must surface a System banner',
         );
       },
     );
 
     test(
-      'lite regen with Porch Life off stamps no after and no chip',
-      () async {
+      'lite regen with Porch Life off stamps no after and no chip', () async {
         await boot(porchLife: false);
         await chat!.setPassageOfTimeEnabled(false);
         final guest = CharacterCard(
-          name: 'Riley',
-          firstMessage: 'Hi.',
-          imagePath: '/tmp/riley-hold-guest.png',
-          frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
+          name: 'Riley', firstMessage: 'Hi.', imagePath: '/tmp/riley-hold-guest.png', frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
         );
         await repo!.addCharacter(guest);
         await chat!.joinSceneGuest(guest);
@@ -695,491 +689,114 @@ void main() {
     );
 
     test(
-      'unreadable greeting realism_state aborts regen: clock, message count, and reply restored',
-      () async {
+      'each swipe slot keeps its own after and selecting it moves the clock', () async {
         await boot();
-        await plant(
-          rows: [
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Greeting.',
-              'meta': {'realism_state': 'broken'},
-            },
-            {'sender': 'You', 'user': true, 'text': 'Hi.'},
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Night.',
-              'meta': {
-                'story_clock_before': '2026-06-29T16:07:00.000Z',
-                'story_clock_after': _livedIso,
-                'realism_state': {
-                  'storyClock': _livedIso,
-                  'storyStartDate': _startIso,
-                },
-              },
-            },
-          ],
-          clock: _livedIso,
-          start: _startIso,
-        );
-        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37));
-        expect(chat!.messages.length, 3);
-        final tip = chat!.messages.last;
-        final beforeIso = tip.activeMetadata?['story_clock_before'];
-        final afterIso = tip.activeMetadata?['story_clock_after'];
+        llm.nextMinutes = 30;
+        await chat!.sendMessage('Hey.');
+        await drain();
+        final last = chat!.messages.lastWhere((m) => !m.isUser);
+        final beforeIso = last.activeMetadata?['story_clock_before'] as String;
+        final before = DateTime.parse(beforeIso);
+        llm.nextMinutes = 5;
         await chat!.regenerateLastMessage();
         await drain();
         expect(
-          chat!.timeService.clock,
-          DateTime.utc(2026, 6, 29, 16, 37),
-          reason: 'unreadable greeting baseline must not move the live clock',
-        );
-        expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
-        expect(chat!.messages.length, 3);
-        expect(chat!.messages.last.text, 'Night.');
-        expect(
-          chat!.messages.last.activeMetadata?['story_clock_before'],
-          beforeIso,
+          DateTime.parse(last.swipeMetadata[0]?['story_clock_after'] as String), before.add(const Duration(minutes: 30)),
         );
         expect(
-          chat!.messages.last.activeMetadata?['story_clock_after'],
-          afterIso,
+          DateTime.parse(last.swipeMetadata[1]?['story_clock_after'] as String), before.add(const Duration(minutes: 5)),
         );
-        expect(
-          chat!.messages.where((m) => identical(m, chat!.messages.last)).length,
-          1,
-          reason: 'regen must not insert the same tip object twice',
-        );
-      },
-    );
+        for (final slot in last.swipeMetadata) {
+          expect(slot?['story_clock_before'], beforeIso);
+        }
+        expect(last.metadata?['story_clock_before'], beforeIso);
 
-    test('nudge then tail delete follows the new tip after', () async {
-      await boot();
-      llm.nextMinutes = 30;
-      await chat!.sendMessage('Hey.');
-      await drain();
-      await chat!.nudgeTimePeriod(1);
-      final greeting = chat!.messages.firstWhere((m) => !m.isUser);
-      chat!.deleteMessage(chat!.messages.lastIndexWhere((m) => !m.isUser));
-      await drain();
-      final greetingAfter = greeting.activeMetadata?['story_clock_after'];
-      expect(
-        chat!.timeService.clock,
-        DateTime.parse(greetingAfter as String),
-        reason: 'tail delete reads the new visible tip after, not the nudge',
-      );
-    });
-
-    test(
-      'unreadable greeting realism_state aborts midnight regen: clock, count, and reply restored',
-      () async {
-        await boot();
-        await plant(
-          rows: [
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Greeting.',
-              'meta': {'realism_state': 'broken'},
-            },
-            {'sender': 'You', 'user': true, 'text': 'Hi.'},
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Late.',
-              'meta': {
-                'story_clock_before': _preMidnightIso,
-                'story_clock_after': _plus47Iso,
-                'realism_state': {
-                  'storyClock': _plus47Iso,
-                  'storyStartDate': _startIso,
-                },
-              },
-            },
-          ],
-          clock: _plus47Iso,
-          start: _startIso,
-          day: 1,
-          tod: 'night',
+        await chat!.setStoryClock(DateTime.utc(2026, 6, 29, 16, 37));
+        final guest = CharacterCard(
+          name: 'Riley', firstMessage: 'Hi.', imagePath: '/tmp/riley-hold-swipe.png', frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
         );
-        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 28, 0, 27));
-        expect(chat!.timeService.dayCount, 1);
-        expect(chat!.messages.length, 3);
-        final tip = chat!.messages.last;
-        final beforeIso = tip.activeMetadata?['story_clock_before'];
-        final afterIso = tip.activeMetadata?['story_clock_after'];
+        await repo!.addCharacter(guest);
+        await chat!.joinSceneGuest(guest);
+        await drain();
+        llm.nextMinutes = 30;
+        await chat!.speakGuestNow(
+          chat!.sceneGuestCards.firstWhere((c) => c.name == 'Riley'),
+        );
+        await drain();
+        final idx = chat!.messages.lastIndexWhere((m) => m.sender == 'Riley');
+        final first = chat!.timeService.clock;
+        llm.nextMinutes = 5;
         await chat!.regenerateLastMessage();
         await drain();
-        expect(
-          chat!.timeService.clock,
-          DateTime.utc(2026, 6, 28, 0, 27),
-          reason: 'unreadable greeting baseline must keep planted +47 after',
-        );
-        expect(chat!.timeService.dayCount, 1);
-        expect(chat!.timeService.startDate, DateTime.utc(2026, 6, 28));
-        expect(chat!.messages.length, 3);
-        expect(chat!.messages.last.text, 'Late.');
-        expect(
-          chat!.messages.last.activeMetadata?['story_clock_before'],
-          beforeIso,
-        );
-        expect(
-          chat!.messages.last.activeMetadata?['story_clock_after'],
-          afterIso,
-        );
-        expect(
-          chat!.messages.where((m) => identical(m, chat!.messages.last)).length,
-          1,
-          reason: 'regen must not insert the same tip object twice',
-        );
+        final second = chat!.timeService.clock;
+        expect(second, isNot(first));
+        await chat!.selectSwipe(idx, 0);
+        expect(chat!.timeService.clock, first);
+        await chat!.selectSwipe(idx, 1);
+        expect(chat!.timeService.clock, second);
       },
     );
-
-    test(
-      'generation throw on a valid greeting restores clock and keeps the tip',
-      () async {
-        await boot();
-        await plant(
-          rows: [
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Greeting.',
-              'meta': {
-                'story_clock_before': '2026-06-29T16:07:00.000Z',
-                'story_clock_after': '2026-06-29T16:07:00.000Z',
-                'realism_state': {
-                  'storyClock': '2026-06-29T16:07:00.000Z',
-                  'storyStartDate': _startIso,
-                },
-              },
-            },
-            {'sender': 'You', 'user': true, 'text': 'Hi.'},
-            {
-              'sender': 'Nia',
-              'user': false,
-              'text': 'Night.',
-              'meta': {
-                'story_clock_before': '2026-06-29T16:07:00.000Z',
-                'story_clock_after': _livedIso,
-                'realism_state': {
-                  'storyClock': _livedIso,
-                  'storyStartDate': _startIso,
-                },
-              },
-            },
-          ],
-          clock: _livedIso,
-          start: _startIso,
-        );
-        expect(chat!.timeService.clock, DateTime.utc(2026, 6, 29, 16, 37));
-        final spokenBefore = chat!.messages
-            .where((m) => m.sender != 'System')
-            .length;
-        llm.throwOnGeneration = true;
-        await chat!.regenerateLastMessage();
-        await drain();
-        expect(
-          chat!.timeService.clock,
-          DateTime.utc(2026, 6, 29, 16, 37),
-          reason: 'generation-stream throw must restore the pre-regen clock',
-        );
-        expect(
-          chat!.messages.where((m) => m.sender != 'System').length,
-          spokenBefore,
-        );
-        expect(
-          chat!.messages.lastWhere((m) => m.sender != 'System').text,
-          'Night.',
-        );
-        expect(
-          chat!.messages.any((m) => m.sender == 'System'),
-          isTrue,
-          reason: 'failed generation must surface a System banner',
-        );
-      },
-    );
-
-    test('new swipes pin per-slot after and shared before', () async {
-      await boot();
-      llm.nextMinutes = 30;
-      await chat!.sendMessage('Hey.');
-      await drain();
-      final last = chat!.messages.lastWhere((m) => !m.isUser);
-      final beforeIso = last.activeMetadata?['story_clock_before'] as String;
-      final before = DateTime.parse(beforeIso);
-      llm.nextMinutes = 5;
-      await chat!.regenerateLastMessage();
-      await drain();
-      expect(
-        DateTime.parse(last.swipeMetadata[0]?['story_clock_after'] as String),
-        before.add(const Duration(minutes: 30)),
-      );
-      expect(
-        DateTime.parse(last.swipeMetadata[1]?['story_clock_after'] as String),
-        before.add(const Duration(minutes: 5)),
-      );
-      for (final slot in last.swipeMetadata) {
-        expect(slot?['story_clock_before'], beforeIso);
-      }
-      expect(last.metadata?['story_clock_before'], beforeIso);
-    });
-
-    test('mid-chat bot delete leaves the clock unchanged', () async {
-      await boot();
-      const snap = {
-        'storyClock': _day1NineIso,
-        'storyStartDate': _startIso,
-        'timeOfDay': 'morning',
-        'dayCount': 1,
-      };
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'G.',
-            'meta': {'realism_state': snap},
-          },
-          {'sender': 'You', 'user': true, 'text': '1'},
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Mid.',
-            'meta': {'realism_state': snap},
-          },
-          {'sender': 'You', 'user': true, 'text': '2'},
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Tip.',
-            'meta': {
-              'story_clock_before': _day3Iso,
-              'story_clock_after': _day3Iso,
-              'realism_state': {
-                'storyClock': _day3Iso,
-                'storyStartDate': _startIso,
-              },
-            },
-          },
-        ],
-        clock: _day3Iso,
-        start: _startIso,
-        day: 3,
-      );
-      expect(chat!.messages, hasLength(5));
-      chat!.deleteMessage(2);
-      await drain();
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 0),
-        reason: 'mid-chat delete must not apply a frozen greeting snap',
-      );
-    });
-
-    test('group non-tail delete leaves the clock unchanged', () async {
-      await boot();
-      await enterGroup(
-        groupId: 'grp-del',
-        members: [(id: 'mem-nia', name: 'Nia'), (id: 'mem-bea', name: 'Bea')],
-        avatarFilename: '',
-      );
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'cid': 'mem-nia',
-            'text': 'First.',
-            'meta': {
-              'realism_state': {
-                'storyClock': _livedIso,
-                'storyStartDate': _startIso,
-                'affectionScore': 40,
-              },
-            },
-          },
-          {
-            'sender': 'Bea',
-            'user': false,
-            'cid': 'mem-bea',
-            'text': 'Second.',
-            'meta': {
-              'realism_state': {
-                'storyClock': _day3Iso,
-                'storyStartDate': _startIso,
-                'affectionScore': 50,
-              },
-            },
-          },
-          {
-            'sender': 'Nia',
-            'user': false,
-            'cid': 'mem-nia',
-            'text': 'Tip.',
-            'meta': {
-              'story_clock_after': _day3Iso,
-              'realism_state': {
-                'storyClock': _day3Iso,
-                'storyStartDate': _startIso,
-                'affectionScore': 55,
-              },
-            },
-          },
-        ],
-        clock: _day3Iso,
-        start: _startIso,
-        day: 3,
-      );
-      chat!.deleteMessage(1);
-      await drain();
-      expect(
-        chat!.timeService.clock,
-        DateTime.utc(2026, 6, 30, 16, 0),
-        reason: 'group speaker rollback must not move the chat clock',
-      );
-    });
-
-    test('K7 mid-history fork keeps the exact lived-in clock', () async {
-      await boot();
-      const snap = {
-        'timeOfDay': 'morning',
-        'dayCount': 1,
-        'storyClock': _day1NineIso,
-        'storyStartDate': _startIso,
-      };
-      await plant(
-        rows: [
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Morning.',
-            'meta': {'realism_state': snap},
-          },
-          {'sender': 'You', 'user': true, 'text': 'Hi.'},
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Later.',
-            'meta': {'realism_state': snap},
-          },
-          {'sender': 'You', 'user': true, 'text': 'And.'},
-          {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Tip.',
-            'meta': {'realism_state': snap},
-          },
-        ],
-        clock: _day3Iso,
-        start: _startIso,
-        day: 3,
-      );
-      await chat!.forkFromMessage(2);
-      await drain();
-      expect(chat!.timeService.clock, DateTime.utc(2026, 6, 30, 16, 0));
-    });
-
-    test('real guest swipe round trip follows each slot after', () async {
-      await boot();
-      await chat!.setStoryClock(DateTime.utc(2026, 6, 29, 16, 37));
-      final guest = CharacterCard(
-        name: 'Riley',
-        firstMessage: 'Hi.',
-        imagePath: '/tmp/riley-hold-swipe.png',
-        frontPorchExtensions: FrontPorchExtensions(tier: 'lite'),
-      );
-      await repo!.addCharacter(guest);
-      await chat!.joinSceneGuest(guest);
-      await drain();
-      llm.nextMinutes = 30;
-      await chat!.speakGuestNow(
-        chat!.sceneGuestCards.firstWhere((c) => c.name == 'Riley'),
-      );
-      await drain();
-      final idx = chat!.messages.lastIndexWhere((m) => m.sender == 'Riley');
-      final first = chat!.timeService.clock;
-      llm.nextMinutes = 5;
-      await chat!.regenerateLastMessage();
-      await drain();
-      final second = chat!.timeService.clock;
-      expect(second, isNot(first));
-      await chat!.selectSwipe(idx, 0);
-      expect(chat!.timeService.clock, first);
-      await chat!.selectSwipe(idx, 1);
-      expect(chat!.timeService.clock, second);
-    });
 
     test('null-avatarFilename group member still has a Needs vector', () async {
       await boot();
       await enterGroup(
-        groupId: 'grp-null-av',
-        members: [(id: 'mem-ana', name: 'Ana')],
+        groupId: 'grp-null-av', members: [(id: 'mem-ana', name: 'Ana')],
       );
       final ana = chat!.groupCharacters.firstWhere((c) => c.name == 'Ana');
       expect(ana.imagePath, anyOf(isNull, isEmpty));
       final needs = chat!.getNeedsForGroupCharacter(ana);
       expect(
-        needs,
-        isNotEmpty,
-        reason: '#302 fallback: dbId when avatarFilename is null',
+        needs, isNotEmpty, reason: '#302 fallback: dbId when avatarFilename is null',
       );
       expect(needs['hunger'], isNotNull);
     });
 
-    test('fpchat dayCount-only group fork uses that day at live TOD', () async {
-      await boot();
-      await enterGroup(
-        groupId: 'grp-fpchat',
-        members: [(id: 'mem-ana', name: 'Ana'), (id: 'mem-bea', name: 'Bea')],
-        avatarFilename: '',
-      );
-      await plant(
-        rows: [
-          {
-            'sender': 'Ana',
-            'user': false,
-            'cid': 'mem-ana',
-            'text': 'Day nine.',
-            'meta': {
-              'realism_state': {'dayCount': 9, 'timeOfDay': 'afternoon'},
-            },
-          },
-          {'sender': 'You', 'user': true, 'text': 'Fork.'},
-        ],
-        clock: _day12Iso,
-        start: _startIso,
-        day: 12,
-      );
-      final tod = chat!.timeService.timeOfDay;
-      await chat!.forkFromMessage(1);
-      await drain();
-      expect(
-        chat!.timeService.dayCount,
-        9,
-        reason: 'dayCount-only .fpchat stamp when no storyClock exists',
-      );
-      expect(chat!.timeService.timeOfDay, tod);
-    });
+    test(
+      'a nudge writes through sync and the paths after it read the new tip', () async {
+        await boot();
+        llm.nextMinutes = 30;
+        await chat!.sendMessage('Hey.');
+        await drain();
+        await chat!.nudgeTimePeriod(1);
+        final greeting = chat!.messages.firstWhere((m) => !m.isUser);
+        chat!.deleteMessage(chat!.messages.lastIndexWhere((m) => !m.isUser));
+        await drain();
+        final greetingAfter = greeting.activeMetadata?['story_clock_after'];
+        expect(
+          chat!.timeService.clock, DateTime.parse(greetingAfter as String), reason: 'tail delete reads the new visible tip after, not the nudge',
+        );
+
+        await plant(
+          rows: [
+            {
+              'sender': 'Gita', 'user': false, 'cid': 'guest-gita', 'text': 'Passing through.', 'meta': <String, dynamic>{},
+            }, {'sender': 'You', 'user': true, 'text': 'Later.'},
+          ], clock: _livedIso, start: _startIso,
+        );
+        final guest = chat!.messages.firstWhere((m) => m.sender == 'Gita');
+        final user = chat!.messages.last;
+        expect(guest.activeMetadata?['realism_state'], isNull);
+        await chat!.nudgeTimePeriod(1);
+        expect(user.metadata?['realism_state'], isNull);
+        expect(user.activeMetadata?['realism_state'], isNull);
+        expect(
+          guest.activeMetadata?['realism_state'], isNull, reason: 'nudge must not insert a snapshot on a stamp-less guest',
+        );
+        expect(guest.activeMetadata?['time_nudged'], isTrue);
+        expect(guest.activeMetadata?['story_clock_after'], isNotNull);
+      },
+    );
 
     test('aliased null swipe_metadata shifts once on re-anchor', () async {
       await boot();
       await plant(
         rows: [
           {
-            'sender': 'Nia',
-            'user': false,
-            'text': 'Aliased.',
-            'meta': {
-              'story_clock_before': _livedIso,
-              'story_clock_after': _livedIso,
+            'sender': 'Nia', 'user': false, 'text': 'Aliased.', 'meta': {
+              'story_clock_before': _livedIso, 'story_clock_after': _livedIso,
             },
           },
-        ],
-        clock: _livedIso,
-        start: _startIso,
+        ], clock: _livedIso, start: _startIso,
       );
       final before = DateTime.parse(
         chat!.messages.last.activeMetadata!['story_clock_after'] as String,
