@@ -118,13 +118,13 @@ class CreatorReviewStep extends StatelessWidget {
                     d.exampleDialogueController,
                     maxLines: 4,
                   ),
-                if (d.systemPromptController.text.isNotEmpty)
+                if (d.isScenario || d.systemPromptController.text.isNotEmpty)
                   CreatorReviewField(
                     'System Prompt',
                     d.systemPromptController,
                     maxLines: 3,
                   ),
-                if (d.postHistoryController.text.isNotEmpty)
+                if (d.isScenario || d.postHistoryController.text.isNotEmpty)
                   CreatorReviewField(
                     'Post-History Instructions',
                     d.postHistoryController,

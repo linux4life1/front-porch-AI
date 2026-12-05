@@ -43,6 +43,38 @@ void main() {
     expect(h.chat.messages, hasLength(count));
   });
 
+  test(
+    'a same-name Character enters a fork under its own cast identity',
+    () async {
+      final facilitator = await addFacilitator();
+      final keeper = needsCard(facilitator.name);
+      await h.repo.addCharacter(keeper);
+      h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
+      await h.chat.setActiveCharacter(facilitator);
+      await h.settleTurn();
+      final opening = h.chat.messages.single;
+
+      await h.chat.joinFull(keeper);
+      for (var i = 0; i < 400 && h.chat.entrancesInFlight; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(h.chat.entrancesInFlight, isFalse);
+      await h.settleTurn();
+
+      expect(h.chat.cast.map((member) => member.name), [
+        facilitator.name,
+        keeper.name,
+      ]);
+      final ordinary = h.chat.cast.last;
+      expect(h.chat.messages.first.displayText, opening.displayText);
+      expect(h.chat.messages.first.isScenarioProse, isTrue);
+      expect(h.chat.messages, hasLength(2));
+      final arrival = h.chat.messages.last;
+      expect(arrival.characterId, ordinary.id);
+      expect(arrival.isScenarioProse, isFalse);
+    },
+  );
+
   test('Director clears a held Scenario and lets a Character speak', () async {
     await h.groupWithTwoReplies();
     h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));

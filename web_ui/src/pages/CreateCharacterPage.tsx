@@ -174,15 +174,9 @@ export function CreateCharacterPage() {
               </>
             )}
             {d.cardType === 'scenario' && <details>
-              <summary>Advanced Prompts</summary>
-              <label>
-              System prompt (optional)
-              <textarea rows={3} value={d.systemPrompt} onChange={(e) => set('systemPrompt', e.target.value)} />
-            </label>
-            <label>
-              Post-history instructions (optional)
-              <textarea rows={3} value={d.postHistoryInstructions} onChange={(e) => set('postHistoryInstructions', e.target.value)} />
-            </label>
+              <summary>Advanced Prompts (optional)</summary>
+              <ScenarioWritingField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
+              <ScenarioWritingField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
             </details>}
           </>
         )}
@@ -255,6 +249,8 @@ export function CreateCharacterPage() {
                 <ReviewField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
                 <ReviewField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
                 <ReviewField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />
+                <ReviewField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
+                <ReviewField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
                 {d.alternateGreetings.map((greeting, index) => (
                   <ReviewField
                     key={index}

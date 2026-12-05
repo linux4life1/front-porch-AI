@@ -366,7 +366,8 @@ class WebServerHost extends ChangeNotifier {
         ? StreamHub(
             chatService.tokenStream,
             () => chatService.isGenerating,
-            isScenarioProse: () => chatService.streamingScenarioProse,
+            isScenarioProse: () =>
+                chatService.turnEngine.progress.streamingScenarioProse,
           )
         : null;
 
