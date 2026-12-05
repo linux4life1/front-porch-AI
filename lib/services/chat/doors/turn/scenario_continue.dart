@@ -8,7 +8,7 @@ final _dialogue = RegExp(
 );
 final _sentenceEnd = RegExp(r'[.!?]+[*_~]*(?=\s|$)|\n|$');
 final _trailingModifier = RegExp(
-  r',\s+[a-z]+ing\b|\s+(?:as|while)\s+you\b',
+  r',\s+(?:[a-z]+ly\s+){0,2}[a-z]+ing\b|\s+(?:as|while)\s+you\b',
   caseSensitive: false,
 );
 final _lastUnfinishedClause = RegExp(r'(?:^|[.!?]\s+|\n)([^.!?\n]+)$');

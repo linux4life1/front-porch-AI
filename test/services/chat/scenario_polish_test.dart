@@ -414,6 +414,15 @@ void main() {
     }
   });
 
+  test('Scenario keeps a world beat before a modified player attribution', () {
+    final screened = screenScenarioContinuation(
+      'The radio crackles.',
+      'The radio’s static intensifies, seemingly responding to your voice.',
+      playerName: 'Pat',
+    );
+    expect(screened.text, 'The radio’s static intensifies.');
+  });
+
   test('Scenario keeps a world action before a clause about the player', () {
     expect(
       preserveScenarioContinueAgency(
