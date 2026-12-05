@@ -24,7 +24,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Assemble the full story text for export.
 String assembleStoryText(StoryProject project) {
   final buffer = StringBuffer();
   buffer.writeln(project.title.toUpperCase());
@@ -55,8 +54,7 @@ String assembleStoryText(StoryProject project) {
 
       for (int beatIdx = 0; beatIdx < beats.length; beatIdx++) {
         final bId = '$sId-$beatIdx';
-        final prose =
-            project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
+        final prose = project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
         if (prose.isNotEmpty) {
           buffer.writeln(prose);
           buffer.writeln();
@@ -71,12 +69,9 @@ String assembleStoryText(StoryProject project) {
   return buffer.toString();
 }
 
-/// Saves [project]'s full text through the export picker and reports the
-/// result in a snack bar.
 Future<void> exportStoryText(BuildContext context, StoryProject project) async {
   final text = assembleStoryText(project);
-  final fileName =
-      '${project.title.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}.txt';
+  final fileName = '${project.title.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}.txt';
 
   try {
     final outputPath = await GuardedPicker.saveFile(
@@ -91,16 +86,12 @@ Future<void> exportStoryText(BuildContext context, StoryProject project) async {
 
     if (outputPath != null) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('📖 Exported to $outputPath')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('📖 Exported to $outputPath')));
       }
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 }

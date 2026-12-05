@@ -22,23 +22,14 @@ import 'package:drift/drift.dart' show Value;
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase, AppDatabaseGroupQueries;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase, AppDatabaseGroupQueries;
 
-/// "Duplicate Group": a copy of the group's definition and nothing it has
-/// lived through. The copy is named "NAME (copy)", gets a fresh id and
-/// stable id, and every member gets a fresh member id with its own avatar
-/// file under the new group's directory. Every group setting (including the
-/// ones added since), the group lorebook, worlds, and the per-member prompts,
-/// notes and starting feelings come over; chats, memories and journals do
-/// not, and no file is shared with the original.
 class GroupDuplicator {
   GroupDuplicator({required this.db, required this.groupsDir});
 
   final AppDatabase db;
   final Directory groupsDir;
 
-  /// The new group's id, or null when [groupId] is not a live group.
   Future<String?> duplicate(String groupId) async {
     final g = await db.getGroupById(groupId);
     if (g == null || g.deletedAt != null) return null;
@@ -46,8 +37,6 @@ class GroupDuplicator {
     final newId = await _freshId();
     final newMemberIds = {for (final m in members) m.id: const Uuid().v4()};
 
-    // Per-member settings are keyed by member id inside JSON text: carry
-    // them over under the new ids.
     String remap(String s) {
       var out = s;
       newMemberIds.forEach((old, fresh) => out = out.replaceAll(old, fresh));
@@ -57,9 +46,7 @@ class GroupDuplicator {
     String? remapN(String? s) => s == null ? null : remap(s);
 
     final now = DateTime.now();
-    final avatarsFrom = Directory(
-      path.join(groupsDir.path, groupId, 'avatars'),
-    );
+    final avatarsFrom = Directory(path.join(groupsDir.path, groupId, 'avatars'));
     final avatarsTo = Directory(path.join(groupsDir.path, newId, 'avatars'));
     try {
       for (final m in members) {
@@ -77,9 +64,7 @@ class GroupDuplicator {
               id: Value(newId),
               name: Value('${g.name} (copy)'),
               stableId: const Value(null),
-              defaultMemberRealismState: Value(
-                remap(g.defaultMemberRealismState),
-              ),
+              defaultMemberRealismState: Value(remap(g.defaultMemberRealismState)),
               baselineRealismState: Value(remap(g.baselineRealismState)),
               characterSystemPrompts: Value(remap(g.characterSystemPrompts)),
               characterAuthorNotes: Value(remap(g.characterAuthorNotes)),
@@ -101,7 +86,6 @@ class GroupDuplicator {
         );
       }
     } catch (_) {
-      // Leave nothing half-made behind: no files, no group row.
       final dir = Directory(path.join(groupsDir.path, newId));
       if (await dir.exists()) await dir.delete(recursive: true);
       await db.deleteGroupById(newId);

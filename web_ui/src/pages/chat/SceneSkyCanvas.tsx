@@ -17,8 +17,6 @@ import { usePaintedThemeMode } from '../../theme/usePaintedThemeMode';
 export function useSceneSky(scene: unknown, generating: boolean): SceneSkyPlayer | null {
   const mode = usePaintedThemeMode();
   const wire = parseSceneSky(scene, mode);
-  // A new chat state is a new object every poll; the player hears only a
-  // real change of sky.
   const key = wire ? JSON.stringify(wire) : '';
   const playerRef = useRef<SceneSkyPlayer | null>(null);
   const [player, setPlayer] = useState<SceneSkyPlayer | null>(null);
@@ -55,9 +53,6 @@ export function useSceneSky(scene: unknown, generating: boolean): SceneSkyPlayer
 export function SceneSkyCanvas({ player, layer }: { player: SceneSkyPlayer | null; layer: SkyLayer }) {
   const className = layer === 'under' ? 'scene-sky' : 'scene-sky-discs';
   const viewRef = useRef<HTMLElement | null>(null);
-  // A callback ref: React hands over the canvas on mount and null on
-  // unmount, so the player always holds a live canvas or none. The chat
-  // view keeps its other children positioned while a sky is up.
   const ref = useCallback((canvas: HTMLCanvasElement | null) => {
     if (canvas) {
       viewRef.current = canvas.parentElement;

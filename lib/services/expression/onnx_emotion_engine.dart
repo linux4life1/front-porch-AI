@@ -28,24 +28,7 @@ import 'package:onnxruntime_v2/onnxruntime_v2.dart';
 import '../onnx_runtime.dart';
 import 'wordpiece_tokenizer.dart';
 
-/// In-process go-emotions inference for the expression classifier:
-/// WordPiece tokenize → DistilBERT ONNX → softmax → top-3 labels.
-///
-/// Replaces the Python `sentiment_classifier` sidecar (phase 2 of
-/// docs/design/sidecar-retirement.md). Like the photo captioner
-/// (smolvlm_engine.dart), the whole pipeline runs inside one spawned
-/// isolate with synchronous native calls, and the session is released
-/// before returning so the ~270MB of weights never linger between turns —
-/// a better memory profile than the persistent sidecar process had.
-///
-/// NOTE: the sidecar's EMOTION_LABELS list had 26 entries for a 28-class
-/// model (it was missing 'disapproval' and 'relief'), so every label after
-/// 'disappointment' was reported shifted by one-then-two. [labels] below is
-/// the model's true id2label order from its config.json — this path fixes
-/// that bug rather than reproducing it.
 class OnnxEmotionEngine {
-  /// Canonical go-emotions label order of
-  /// Cohee/distilbert-base-uncased-go-emotions-onnx (config.json id2label).
   static const List<String> labels = [
     'admiration',
     'amusement',
@@ -77,42 +60,24 @@ class OnnxEmotionEngine {
     'neutral',
   ];
 
-  /// Classifies [text]; returns `(label, confidence, top3)` sorted by score,
-  /// with confidences rounded to 4 decimals like the sidecar's output.
-  /// Throws on any failure — the caller owns the sidecar fallback.
-  static Future<List<(String, double)>> classify({
-    required String modelPath,
-    required String vocabPath,
-    required String text,
-  }) {
+  static Future<List<(String, double)>> classify({required String modelPath, required String vocabPath, required String text}) {
     return Isolate.run(() => _classifyInIsolate(modelPath, vocabPath, text));
   }
 
-  static List<(String, double)> _classifyInIsolate(
-    String modelPath,
-    String vocabPath,
-    String text,
-  ) {
+  static List<(String, double)> _classifyInIsolate(String modelPath, String vocabPath, String text) {
     final tokenizer = WordPieceTokenizer(loadVocab(File(vocabPath)));
     final ids = tokenizer.encode(text);
 
     OrtEnv.instance.init();
-    final opts = OrtSessionOptions()
-      ..setIntraOpNumThreads(cpuWorkerThreads());
+    final opts = OrtSessionOptions()..setIntraOpNumThreads(cpuWorkerThreads());
     OrtSession? session;
     OrtValueTensor? idsT, maskT;
     final ro = OrtRunOptions();
     List<OrtValue?>? outs;
     try {
       session = ortSessionFromFile(File(modelPath), opts);
-      idsT = OrtValueTensor.createTensorWithDataList(Int64List.fromList(ids), [
-        1,
-        ids.length,
-      ]);
-      maskT = OrtValueTensor.createTensorWithDataList(
-        Int64List.fromList(List.filled(ids.length, 1)),
-        [1, ids.length],
-      );
+      idsT = OrtValueTensor.createTensorWithDataList(Int64List.fromList(ids), [1, ids.length]);
+      maskT = OrtValueTensor.createTensorWithDataList(Int64List.fromList(List.filled(ids.length, 1)), [1, ids.length]);
       outs = session.run(ro, {'input_ids': idsT, 'attention_mask': maskT});
       final nested = outs[0]!.value as List;
       final logits = [for (final v in nested[0] as List) (v as num).toDouble()];
@@ -131,34 +96,22 @@ class OnnxEmotionEngine {
     }
   }
 
-  /// Softmax over [logits] → all labels sorted by descending score,
-  /// 4-decimal confidences (parity with the sidecar's `round(_, 4)`).
   static List<(String, double)> topScores(List<double> logits) {
     final maxL = logits.reduce(math.max);
     final exps = [for (final v in logits) math.exp(v - maxL)];
     final sum = exps.reduce((a, b) => a + b);
     final scored = <(String, double)>[
-      for (var i = 0; i < logits.length; i++)
-        (
-          i < labels.length ? labels[i] : 'neutral',
-          ((exps[i] / sum) * 10000).roundToDouble() / 10000,
-        ),
+      for (var i = 0; i < logits.length; i++) (i < labels.length ? labels[i] : 'neutral', ((exps[i] / sum) * 10000).roundToDouble() / 10000),
     ];
     scored.sort((a, b) => b.$2.compareTo(a.$2));
     return scored;
   }
 
-  /// Loads a WordPiece vocab from either a one-token-per-line `vocab.txt`
-  /// or a HuggingFace `tokenizer.json` (its model.vocab map) — the sidecar's
-  /// hub cache may contain only the latter, and reusing it avoids a
-  /// re-download (sidecar-retirement playbook rule 3).
   static Map<String, int> loadVocab(File file) {
     final content = file.readAsStringSync();
     if (file.path.endsWith('.json')) {
       final root = jsonDecode(content) as Map<String, dynamic>;
-      final vocab =
-          (root['model'] as Map<String, dynamic>)['vocab']
-              as Map<String, dynamic>;
+      final vocab = (root['model'] as Map<String, dynamic>)['vocab'] as Map<String, dynamic>;
       return vocab.map((k, v) => MapEntry(k, (v as num).toInt()));
     }
     final map = <String, int>{};

@@ -21,47 +21,29 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Context key under which the authenticated account id is attached.
 const String kAuthUserIdContextKey = 'fpa.auth.userId';
 
-/// Cookie-session auth gate for the rewritten server.
-///
-/// Replaces the legacy Bearer-token + `?token=` query-string scheme: the browser
-/// sends the HttpOnly session cookie automatically (including on the WS upgrade),
-/// so no token ever appears in a URL or log. Static assets and the unauthenticated
-/// auth/health endpoints pass through; everything else under `api/` requires a
-/// valid session and gets the account id attached for handlers.
 class WebAuthMiddleware {
   WebAuthMiddleware(this._deps);
 
   final WebServerDeps _deps;
 
-  /// Paths reachable without a session (also covers first-run setup).
-  static const Set<String> _publicApiPaths = {
-    'api/health',
-    'api/auth/state',
-    'api/auth/login',
-    'api/auth/setup',
-  };
+  static const Set<String> _publicApiPaths = {'api/health', 'api/auth/state', 'api/auth/login', 'api/auth/setup'};
 
   shelf.Middleware get middleware => (shelf.Handler inner) {
     return (shelf.Request request) async {
       final path = request.url.path;
 
-      // Static assets and the public auth/health endpoints: no session.
       if (!path.startsWith('api/') || _publicApiPaths.contains(path)) {
         return inner(request);
       }
 
       final token = Cookies.sessionToken(request);
-      final userId = token == null
-          ? null
-          : await _deps.auth.sessions.validate(token);
+      final userId = token == null ? null : await _deps.auth.sessions.validate(token);
       if (userId == null) {
         return JsonResponse.unauthorized('Authentication required');
       }
 
-      // Report presence for the desktop lock/settings UI (host dedupes).
       final cb = _deps.onClientActive;
       if (cb != null) {
         final ip = requestClientIp(request);
@@ -72,7 +54,6 @@ class WebAuthMiddleware {
     };
   };
 
-  /// Compact "Browser on OS" label from a User-Agent (with the IP appended).
   static String _describeClient(String? ua, String? ip) {
     final suffix = ip != null ? ' ($ip)' : '';
     if (ua == null || ua.isEmpty) return 'Unknown$suffix';
@@ -84,14 +65,7 @@ class WebAuthMiddleware {
       }
     }
     String os = '';
-    for (final o in const [
-      'Android',
-      'iPhone',
-      'iPad',
-      'Windows',
-      'Mac',
-      'Linux',
-    ]) {
+    for (final o in const ['Android', 'iPhone', 'iPad', 'Windows', 'Mac', 'Linux']) {
       if (ua.contains(o)) {
         os = o == 'Mac' ? 'macOS' : (o == 'iPhone' || o == 'iPad' ? 'iOS' : o);
         break;

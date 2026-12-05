@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The creator's bottom Back / Next row (docs/design/creator-ui-spec.md,
-/// "Desktop chrome"). While [busy] the whole row dims to 40% and both
-/// buttons are disabled: the amber Next keeps its colour when disabled, so
-/// without the dim it would look live.
 class CreatorNavBar extends StatelessWidget {
   const CreatorNavBar({
     super.key,
@@ -37,27 +33,19 @@ class CreatorNavBar extends StatelessWidget {
     this.showNext = true,
   });
 
-  /// A generation or rewrite is running; both buttons are held.
   final bool busy;
 
-  /// Whether the Back button is drawn at all (not on the first step).
   final bool showBack;
   final VoidCallback onBack;
 
-  /// Null holds Next alone (a step that is not ready yet); it dims the same
-  /// way.
   final VoidCallback? onNext;
 
-  /// "Next: Greetings", "Save & Finish", ...
   final String nextLabel;
 
-  /// The last step: Next shows a check instead of an arrow.
   final bool isLast;
 
-  /// Key on the Next button, for callers whose tests find it by key.
   final Key? nextKey;
 
-  /// False draws Back alone (World from Wiki after a stopped write).
   final bool showNext;
 
   @override
@@ -88,9 +76,7 @@ class CreatorNavBar extends StatelessWidget {
                       backgroundColor: StudioColors.cardOf(context),
                       side: BorderSide(color: StudioColors.lineOf(context)),
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                 ),
@@ -104,10 +90,7 @@ class CreatorNavBar extends StatelessWidget {
                       key: nextKey,
                       onPressed: busy ? null : onNext,
                       iconAlignment: IconAlignment.end,
-                      icon: Icon(
-                        isLast ? Icons.check : Icons.arrow_forward,
-                        size: 18,
-                      ),
+                      icon: Icon(isLast ? Icons.check : Icons.arrow_forward, size: 18),
                       label: Text(nextLabel, style: label),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: amber,
@@ -115,9 +98,7 @@ class CreatorNavBar extends StatelessWidget {
                         disabledBackgroundColor: amber,
                         disabledForegroundColor: amberInk,
                         elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                     ),
                   ),

@@ -1,26 +1,15 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// What a City96 `loader.py` needs before Qwen-Image GGUF can run.
 class City96LoaderPatch {
   final String source;
   final bool changed;
 
-  /// False when the file is not City96's loader, or a fork this patch
-  /// cannot recognize. The file is left untouched.
   final bool recognized;
 
-  const City96LoaderPatch({
-    required this.source,
-    required this.changed,
-    required this.recognized,
-  });
+  const City96LoaderPatch({required this.source, required this.changed, required this.recognized});
 }
 
-/// Stock City96 accepts `qwen_image` in its arch list but still rejects a
-/// Qwen-Image GGUF that omits `general.architecture`, and it attaches an
-/// mmproj only for `qwen2vl`. The graph keeps `UnetLoaderGGUF` and
-/// `CLIPLoaderGGUF`. This updates that loader in place.
 City96LoaderPatch patchCity96Loader(String source) {
   final crlf = source.contains('\r\n');
   var text = source.replaceAll('\r\n', '\n');
@@ -32,22 +21,14 @@ City96LoaderPatch patchCity96Loader(String source) {
   var changed = false;
   if (!archOk) {
     if (!text.contains(_kArchNeedle)) {
-      return City96LoaderPatch(
-        source: source,
-        changed: false,
-        recognized: false,
-      );
+      return City96LoaderPatch(source: source, changed: false, recognized: false);
     }
     text = text.replaceFirst(_kArchNeedle, _kArchReplace);
     changed = true;
   }
   if (!clipOk) {
     if (!text.contains(_kClipNeedle) || !text.contains(_kClipDef)) {
-      return City96LoaderPatch(
-        source: source,
-        changed: false,
-        recognized: false,
-      );
+      return City96LoaderPatch(source: source, changed: false, recognized: false);
     }
     if (!text.contains('def _qwen3vl_vision(')) {
       text = text.replaceFirst(_kClipDef, _kVisionHelper);

@@ -31,7 +31,6 @@ export function useBookPages(
   const remeasure = useCallback(() => {
     const flow = flowRef.current;
     if (!flow) return;
-    // Column width = the flow's own inset content box; gap keeps margins clean.
     const fw = flow.clientWidth;
     if (fw <= 0) return;
     flow.style.columnWidth = `${fw}px`;
@@ -49,13 +48,11 @@ export function useBookPages(
     setLayout({ totalPages, stride, anchors });
   }, [flowRef]);
 
-  // Remeasure after content renders / changes.
   useEffect(() => {
     const t = setTimeout(remeasure, 0);
     return () => clearTimeout(t);
   }, [remeasure, signature]);
 
-  // Remeasure on viewport resize.
   useEffect(() => {
     const vp = viewportRef.current;
     if (!vp || typeof ResizeObserver === 'undefined') return;

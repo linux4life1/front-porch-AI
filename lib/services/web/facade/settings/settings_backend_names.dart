@@ -20,7 +20,6 @@ import 'package:front_porch_ai/services/services.dart';
 
 const List<String> kWebSettingsBackends = ['kobold', 'openRouter', 'omlx'];
 
-/// Wire name for [BackendType] on the web Settings contract.
 String backendWireName(BackendType t) => switch (t) {
   BackendType.kobold => 'kobold',
   BackendType.openRouter => 'openRouter',
@@ -29,7 +28,6 @@ String backendWireName(BackendType t) => switch (t) {
 
 BackendType? parseBackendWireName(String s) => switch (s) {
   'kobold' => BackendType.kobold,
-  // Legacy 'pseudoRemote' now maps to the local Kobold backend.
   'pseudoRemote' => BackendType.kobold,
   'openRouter' => BackendType.openRouter,
   'omlx' => BackendType.omlx,

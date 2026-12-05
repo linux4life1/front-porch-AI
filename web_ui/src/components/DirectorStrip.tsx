@@ -88,7 +88,6 @@ export function DirectorStrip({
   const paused = !autoPlay && director.autoPlayPaused === true;
   const left = director.turnsLeft;
   const turnBusy = busy || director.narrating === true;
-  // The slider's live value while it is held; saved when it is let go.
   const [draft, setDraft] = useState<number | null>(null);
   const delay = draft ?? delaySeconds ?? null;
   const commit = () => {
@@ -192,17 +191,13 @@ export function DirectorStrip({
 }
 
 export function ExitUndoBar({ undo, onUndo }: { undo: ExitUndo | null; onUndo: () => void }) {
-  // Offered once per exit, for a few seconds, like the desktop SnackBar.
   const key = undo ? `${undo.isUser}:${undo.name}` : null;
-  // Remembered for this tab, so a reload doesn't offer the same UNDO again.
   const [hidden, setHiddenState] = useState<string | null>(readHiddenUndo);
   const setHidden = (k: string | null) => {
     setHiddenState(k);
     writeHiddenUndo(k);
   };
   useEffect(() => {
-    // A closed UNDO forgets what it hid, so the next exit by the same name
-    // (or the next step out) is offered again.
     if (!key) {
       setHiddenState(null);
       writeHiddenUndo(null);
@@ -247,6 +242,5 @@ function writeHiddenUndo(key: string | null) {
     if (key) sessionStorage.setItem(HIDDEN_UNDO_KEY, key);
     else sessionStorage.removeItem(HIDDEN_UNDO_KEY);
   } catch {
-    // Storage blocked (private mode): the bar just isn't remembered.
   }
 }

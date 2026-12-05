@@ -19,10 +19,6 @@
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 
-/// Pure helpers extracted from the ImageStudio coordinator to keep the main file
-/// under the project 500 LOC cap while preserving behavior and readability.
-/// These are stateless and test-friendly.
-
 String getAcceptLabel(ImageGenMode mode) {
   switch (mode) {
     case ImageGenMode.characterPortrait:
@@ -34,35 +30,22 @@ String getAcceptLabel(ImageGenMode mode) {
 }
 
 bool hasAcceptAction(ImageGenMode mode) {
-  return mode == ImageGenMode.characterPortrait ||
-      mode == ImageGenMode.userAvatar;
+  return mode == ImageGenMode.characterPortrait || mode == ImageGenMode.userAvatar;
 }
 
-/// Re-applies the live style suffix to a prompt text (strips stale, appends current).
-/// Used by the coordinator on selector changes so the sent prompt reflects the live preview.
-/// (computeInitialPrompt was deleted as part of no-boilerplate user spec + anti-accum; no remaining call sites).
-String reapplyCurrentStyleSuffix(
-  String currentPrompt,
-  String selectedStyle,
-  String paradigm,
-  ImagePromptBuilder builder,
-) {
+String reapplyCurrentStyleSuffix(String currentPrompt, String selectedStyle, String paradigm, ImagePromptBuilder builder) {
   final suffix = builder.getStyleSuffix(selectedStyle, paradigm);
   if (suffix.isEmpty) return currentPrompt;
 
   String base = currentPrompt;
 
-  final allKnown = <String>[
-    ...ImagePromptBuilder.styleModifiers.values,
-    ...ImagePromptBuilder.legacyStyleModifiers.values,
-  ];
+  final allKnown = <String>[...ImagePromptBuilder.styleModifiers.values, ...ImagePromptBuilder.legacyStyleModifiers.values];
   for (final s in allKnown) {
     if (s.isNotEmpty) base = base.replaceAll(s, '');
   }
   base = base.replaceAll(RegExp(r'[,.\s]+$'), '').trim();
 
   final glue = paradigm == 'tags' ? ', ' : '. ';
-  // Guard against empty base after strip (prevents leading ". Photoreal..." boilerplate on style change).
   if (base.isEmpty) {
     return ImageGenContext.truncate(suffix, 1000);
   }
@@ -70,8 +53,4 @@ String reapplyCurrentStyleSuffix(
   return ImageGenContext.truncate(updated, 1000);
 }
 
-/// The style a history entry restores to: its own when the desk can show it,
-/// otherwise the one already chosen. An entry saved under a style key that no
-/// longer exists would leave the dropdown with nothing selected.
-String restorableStyle(String saved, String current) =>
-    ImageGenService.styleLabels.containsKey(saved) ? saved : current;
+String restorableStyle(String saved, String current) => ImageGenService.styleLabels.containsKey(saved) ? saved : current;

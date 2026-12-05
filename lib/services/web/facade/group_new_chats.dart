@@ -26,11 +26,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-/// Web Group Settings' "New chats" section: Realism, Needs and Inherit for
-/// the group's new chats, and the twin of the desktop Edit Group notice for
-/// a group made from a 1:1 before forks saved honest settings. Nothing here
-/// touches a chat that already exists, except Inherit, which every chat of
-/// the group reads live.
 class GroupNewChats {
   GroupNewChats(this._groups, [this._db, this._worlds, this._storage]);
 
@@ -38,7 +33,6 @@ class GroupNewChats {
   final AppDatabase? _db;
   final WorldRepository? _worlds;
 
-  /// Porch Life, for `needsAllowed`; absent reads as allowed.
   final StorageService? _storage;
 
   World? _lookup(String id) => _worlds?.worldById(id);
@@ -54,12 +48,6 @@ class GroupNewChats {
     }
   }
 
-  /// `{realism, needs, needsAllowed, afterglow, pockets, inherit, forkSource}`
-  /// for [groupId], or null when the group is unknown. `needsAllowed` is Porch
-  /// Life's Needs: false greys the Needs switch at the group's own choice.
-  /// `pockets` is the group's Pockets & Wardrobe default for new chats
-  /// (v64, docs/design/pockets-wardrobe-chat-toggle.md). `forkSource` is null
-  /// unless the group was made from a 1:1 whose settings it is missing.
   Future<Map<String, dynamic>?> stateOf(String groupId) async {
     final g = _groups.getById(groupId);
     if (g == null) return null;
@@ -70,11 +58,7 @@ class GroupNewChats {
       'needs': r.needsOn,
       'needsAllowed': _storage?.realismSettings.needsSimDefault ?? true,
       'afterglow': groupAfterglowIn(g.defaultMemberRealismState),
-      // v64 (docs/design/pockets-wardrobe-chat-toggle.md): the group's
-      // Pockets default for new chats. Additive: an older PWA ignores it.
       'pockets': groupPocketsIn(g.defaultMemberRealismState),
-      // Porch Life's Pockets: false greys the switch at the group's own
-      // choice, the Needs line's shape. Additive.
       'pocketsAllowed': _storage?.realismSettings.pocketsEnabled ?? true,
       'inherit': g.inheritCharacterLorebooks,
       'forkSource': s == null || !s.differsFrom(g)
@@ -83,17 +67,11 @@ class GroupNewChats {
               'hostName': s.hostName,
               'realismMissing': s.realismMissingFrom(g),
               'needsOn': s.needsOn,
-              'meet': s.worldMissingFrom(g)
-                  ? groupMeetLine(s.worlds!, _lookup)
-                  : null,
+              'meet': s.worldMissingFrom(g) ? groupMeetLine(s.worlds!, _lookup) : null,
             },
     };
   }
 
-  /// Saves the posted `realism`, `needs`, `afterglow` and `inherit` switches, and with
-  /// `useForkSource: true` fills in what the 1:1 the group came from had,
-  /// as the desktop notice's "Use the chat's settings" then Save does.
-  /// False when the group is unknown.
   Future<bool> update(String groupId, Map<String, dynamic> body) async {
     final g = _groups.getById(groupId);
     if (g == null) return false;
@@ -119,10 +97,7 @@ class GroupNewChats {
         defaultMemberJson: g.defaultMemberRealismState,
         baselineJson: g.baselineRealismState,
         memberIds: ids,
-        memberCards: {
-          for (final m in members)
-            m.id: m.toCharacterCard(resolvedImagePath: '').frontPorchExtensions,
-        },
+        memberCards: {for (final m in members) m.id: m.toCharacterCard(resolvedImagePath: '').frontPorchExtensions},
         realismOn: realism ?? cur.realismOn,
         needsOn: needs ?? cur.needsOn,
       );
@@ -130,20 +105,10 @@ class GroupNewChats {
       g.baselineRealismState = blobs.baselineJson;
     }
     if (body['afterglow'] is bool) {
-      g.defaultMemberRealismState = withGroupAfterglow(
-        g.defaultMemberRealismState,
-        body['afterglow'] as bool,
-      );
+      g.defaultMemberRealismState = withGroupAfterglow(g.defaultMemberRealismState, body['afterglow'] as bool);
     }
-    // v64: written AFTER the realism switch above — that round-trips the
-    // old pockets value through switchGroupTemplateRealism, so this is the
-    // word that lands when one POST carries both. Pockets needs no
-    // Realism, so this writes even onto a seedless blob.
     if (body['pockets'] is bool) {
-      g.defaultMemberRealismState = withGroupPockets(
-        g.defaultMemberRealismState,
-        body['pockets'] as bool,
-      );
+      g.defaultMemberRealismState = withGroupPockets(g.defaultMemberRealismState, body['pockets'] as bool);
     }
     if (body['inherit'] is bool) {
       g.inheritCharacterLorebooks = body['inherit'] as bool;

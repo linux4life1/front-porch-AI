@@ -7,20 +7,12 @@ import 'package:front_porch_ai/models/lorebook.dart';
 void main() {
   group('LorebookEntry', () {
     test('displayName returns name when available', () {
-      final entry = LorebookEntry(
-        name: 'My Entry',
-        key: 'test',
-        content: 'some content',
-      );
+      final entry = LorebookEntry(name: 'My Entry', key: 'test', content: 'some content');
       expect(entry.displayName, 'My Entry');
     });
 
     test('displayName returns key when name is empty', () {
-      final entry = LorebookEntry(
-        name: '',
-        key: 'test-key',
-        content: 'some content',
-      );
+      final entry = LorebookEntry(name: '', key: 'test-key', content: 'some content');
       expect(entry.displayName, 'test-key');
     });
 
@@ -30,14 +22,7 @@ void main() {
     });
 
     test('toJson includes all fields with proper keys', () {
-      final entry = LorebookEntry(
-        name: 'Test Entry',
-        key: 'hello,hi',
-        content: 'A greeting rule',
-        enabled: true,
-        constant: true,
-        stickyDepth: 3,
-      );
+      final entry = LorebookEntry(name: 'Test Entry', key: 'hello,hi', content: 'A greeting rule', enabled: true, constant: true, stickyDepth: 3);
       final json = entry.toJson();
       expect(json['name'], 'Test Entry');
       expect(json['keys'], ['hello', 'hi']);
@@ -46,17 +31,13 @@ void main() {
       expect(json['enabled'], true);
       expect(json['constant'], true);
       expect(json['sticky_depth'], 3);
-      // ST-parity fields ride the blob with their defaults.
       expect(json['order'], 100);
       expect(json['probability'], 100);
       expect(json['selective_logic'], SelectiveLogic.andAny);
     });
 
     test('toJson trims and filters empty keys', () {
-      final entry = LorebookEntry(
-        key: 'hello, , world , ',
-        content: 'some content',
-      );
+      final entry = LorebookEntry(key: 'hello, , world , ', content: 'some content');
       final json = entry.toJson();
       expect(json['keys'], ['hello', 'world']);
     });
@@ -80,11 +61,7 @@ void main() {
     });
 
     test('fromJson handles V1 key string', () {
-      final json = {
-        'name': 'Old Entry',
-        'key': 'trigger-word',
-        'content': 'Content here',
-      };
+      final json = {'name': 'Old Entry', 'key': 'trigger-word', 'content': 'Content here'};
       final entry = LorebookEntry.fromJson(json);
       expect(entry.key, 'trigger-word');
       expect(entry.name, 'Old Entry');
@@ -104,8 +81,6 @@ void main() {
     });
 
     test('fromJson reads insertion_order as order, never stickyDepth', () {
-      // The old importer coerced insertion_order into stickyDepth, making
-      // imported entries linger for dozens of turns. It is ordering data.
       final json = {'key': 'test', 'content': 'content', 'insertion_order': 5};
       final entry = LorebookEntry.fromJson(json);
       expect(entry.order, 5);
@@ -113,14 +88,7 @@ void main() {
     });
 
     test('round-trip preserves data', () {
-      final original = LorebookEntry(
-        name: 'Round Trip Test',
-        key: 'trigger1, trigger2',
-        content: 'This content must survive round-trip',
-        enabled: true,
-        constant: true,
-        stickyDepth: 4,
-      );
+      final original = LorebookEntry(name: 'Round Trip Test', key: 'trigger1, trigger2', content: 'This content must survive round-trip', enabled: true, constant: true, stickyDepth: 4);
       final json = original.toJson();
       final restored = LorebookEntry.fromJson(json);
       expect(restored.name, original.name);
@@ -184,18 +152,8 @@ void main() {
     test('round-trip preserves all entries', () {
       final original = Lorebook(
         entries: [
-          LorebookEntry(
-            name: 'Entry 1',
-            key: 'trigger1',
-            content: 'Content 1',
-            constant: true,
-          ),
-          LorebookEntry(
-            name: 'Entry 2',
-            key: 'trigger2, trigger3',
-            content: 'Content 2',
-            stickyDepth: 3,
-          ),
+          LorebookEntry(name: 'Entry 1', key: 'trigger1', content: 'Content 1', constant: true),
+          LorebookEntry(name: 'Entry 2', key: 'trigger2, trigger3', content: 'Content 2', stickyDepth: 3),
         ],
       );
       final json = original.toJson();
@@ -207,7 +165,6 @@ void main() {
     });
 
     test('fromJson handles SillyTavern format (entries as Map)', () {
-      // SillyTavern exports entries as {"0": {...}, "1": {...}}
       final json = {
         'entries': {
           '0': {
@@ -277,15 +234,12 @@ void main() {
       final lorebook = Lorebook.fromJson(json);
       expect(lorebook.entries.length, 2);
 
-      // Entry 0: constant entry with empty keys, name from comment
       expect(lorebook.entries[0].name, 'Terran Empire History');
       expect(lorebook.entries[0].key, '');
       expect(lorebook.entries[0].content.contains('Terran Empire'), true);
       expect(lorebook.entries[0].constant, true);
       expect(lorebook.entries[0].enabled, true);
 
-      // Entry 1: key[] stays primary; keysecondary[] stays secondary —
-      // merging them (the old behavior) turned AND conditions into OR.
       expect(lorebook.entries[1].name, 'Terran traits');
       expect(lorebook.entries[1].keys, ['Terran', 'Empire']);
       expect(lorebook.entries[1].secondaryKeys, ['blue eyes', 'fair skin']);
@@ -294,103 +248,87 @@ void main() {
       expect(lorebook.entries[1].enabled, true);
     });
 
-    test(
-      'fromJson handles Chub.ai format (entries as Map with extra fields)',
-      () {
-        // Chub exports entries as {"1": {...}, "2": {...}} with extra metadata
-        final json = {
-          'name': 'Genshin Impact all characters and locations',
-          'description':
-              'Contains every character and location from Genshin Impact',
-          'is_creation': false,
-          'scan_depth': 4,
-          'token_budget': 530,
-          'recursive_scanning': true,
-          'extensions': {
-            'chub': {
-              'id': 2677342,
-              'full_path':
-                  'lorebooks/Legodude/genshin-impact-all-characters-and-locations-0a988c0432cd',
-            },
+    test('fromJson handles Chub.ai format (entries as Map with extra fields)', () {
+      final json = {
+        'name': 'Genshin Impact all characters and locations',
+        'description': 'Contains every character and location from Genshin Impact',
+        'is_creation': false,
+        'scan_depth': 4,
+        'token_budget': 530,
+        'recursive_scanning': true,
+        'extensions': {
+          'chub': {'id': 2677342, 'full_path': 'lorebooks/Legodude/genshin-impact-all-characters-and-locations-0a988c0432cd'},
+        },
+        'entries': {
+          '1': {
+            'uid': 1,
+            'key': ['Teyvat'],
+            'keysecondary': ['Continent', 'Place'],
+            'comment': '',
+            'content': 'The continent on which {{user}} finds themself.',
+            'constant': false,
+            'selective': false,
+            'selectiveLogic': 0,
+            'order': 10,
+            'position': 1,
+            'disable': false,
+            'addMemo': true,
+            'excludeRecursion': true,
+            'probability': 100,
+            'displayIndex': 1,
+            'useProbability': true,
+            'secondary_keys': ['Continent', 'Place'],
+            'keys': ['Teyvat'],
+            'id': 1,
+            'priority': 3,
+            'insertion_order': 10,
+            'enabled': true,
+            'name': 'Teyvat',
+            'extensions': {'depth': 4, 'weight': 10},
+            'case_sensitive': false,
+            'depth': 4,
           },
-          'entries': {
-            '1': {
-              'uid': 1,
-              'key': ['Teyvat'],
-              'keysecondary': ['Continent', 'Place'],
-              'comment': '',
-              'content': 'The continent on which {{user}} finds themself.',
-              'constant': false,
-              'selective': false,
-              'selectiveLogic': 0,
-              'order': 10,
-              'position': 1,
-              'disable': false,
-              'addMemo': true,
-              'excludeRecursion': true,
-              'probability': 100,
-              'displayIndex': 1,
-              'useProbability': true,
-              'secondary_keys': ['Continent', 'Place'],
-              'keys': ['Teyvat'],
-              'id': 1,
-              'priority': 3,
-              'insertion_order': 10,
-              'enabled': true,
-              'name': 'Teyvat',
-              'extensions': {'depth': 4, 'weight': 10},
-              'case_sensitive': false,
-              'depth': 4,
-            },
-            '2': {
-              'uid': 2,
-              'key': ['Mora'],
-              'keysecondary': ['trade', 'barter', 'Money', 'currency'],
-              'comment': '',
-              'content':
-                  'Mora is the currency that is accepted worldwide in Teyvat.',
-              'constant': false,
-              'disable': false,
-              'enabled': true,
-              'name': 'Mora',
-              'keys': ['Mora'],
-              'secondary_keys': ['trade', 'barter', 'Money', 'currency'],
-              'id': 2,
-              'depth': 4,
-            },
+          '2': {
+            'uid': 2,
+            'key': ['Mora'],
+            'keysecondary': ['trade', 'barter', 'Money', 'currency'],
+            'comment': '',
+            'content': 'Mora is the currency that is accepted worldwide in Teyvat.',
+            'constant': false,
+            'disable': false,
+            'enabled': true,
+            'name': 'Mora',
+            'keys': ['Mora'],
+            'secondary_keys': ['trade', 'barter', 'Money', 'currency'],
+            'id': 2,
+            'depth': 4,
           },
-        };
-        final lorebook = Lorebook.fromJson(json);
-        expect(lorebook.entries.length, 2);
+        },
+      };
+      final lorebook = Lorebook.fromJson(json);
+      expect(lorebook.entries.length, 2);
 
-        // Entry 1: Teyvat — secondaries separate, ST metadata read faithfully
-        expect(lorebook.entries[0].name, 'Teyvat');
-        expect(lorebook.entries[0].keys, ['Teyvat']);
-        expect(lorebook.entries[0].secondaryKeys, ['Continent', 'Place']);
-        expect(lorebook.entries[0].content.contains('continent'), true);
-        expect(lorebook.entries[0].enabled, true);
-        expect(lorebook.entries[0].constant, false);
-        expect(lorebook.entries[0].order, 10);
-        expect(lorebook.entries[0].position, 1);
-        expect(lorebook.entries[0].excludeRecursion, true);
-        expect(lorebook.entries[0].probability, 100);
-        expect(lorebook.entries[0].stickyDepth, 1);
+      expect(lorebook.entries[0].name, 'Teyvat');
+      expect(lorebook.entries[0].keys, ['Teyvat']);
+      expect(lorebook.entries[0].secondaryKeys, ['Continent', 'Place']);
+      expect(lorebook.entries[0].content.contains('continent'), true);
+      expect(lorebook.entries[0].enabled, true);
+      expect(lorebook.entries[0].constant, false);
+      expect(lorebook.entries[0].order, 10);
+      expect(lorebook.entries[0].position, 1);
+      expect(lorebook.entries[0].excludeRecursion, true);
+      expect(lorebook.entries[0].probability, 100);
+      expect(lorebook.entries[0].stickyDepth, 1);
 
-        // Entry 2: Mora
-        expect(lorebook.entries[1].name, 'Mora');
-        expect(lorebook.entries[1].keys, ['Mora']);
-        expect(
-          lorebook.entries[1].secondaryKeys,
-          ['trade', 'barter', 'Money', 'currency'],
-        );
-        expect(lorebook.entries[1].enabled, true);
+      expect(lorebook.entries[1].name, 'Mora');
+      expect(lorebook.entries[1].keys, ['Mora']);
+      expect(lorebook.entries[1].secondaryKeys, ['trade', 'barter', 'Money', 'currency']);
+      expect(lorebook.entries[1].enabled, true);
 
-        // Book-level Chub metadata survives too.
-        expect(lorebook.scanDepth, 4);
-        expect(lorebook.tokenBudget, 530);
-        expect(lorebook.recursiveScanning, true);
-      },
-    );
+      expect(lorebook.scanDepth, 4);
+      expect(lorebook.tokenBudget, 530);
+      expect(lorebook.recursiveScanning, true);
+    });
 
     test('fromJson handles disabled entries (SillyTavern disable field)', () {
       final json = {
@@ -575,8 +513,7 @@ void main() {
         'content': 'Content',
         'extensions': {'risu_case_sensitive': true, 'custom': 'thing'},
       };
-      final restored =
-          LorebookEntry.fromJson(LorebookEntry.fromJson(json).toJson());
+      final restored = LorebookEntry.fromJson(LorebookEntry.fromJson(json).toJson());
       expect(restored.extensions['risu_case_sensitive'], true);
       expect(restored.extensions['custom'], 'thing');
     });
@@ -613,10 +550,7 @@ void main() {
     });
 
     test('injectableContent strips V3 decorator lines, content keeps them', () {
-      final entry = LorebookEntry(
-        keys: const ['vale'],
-        content: '@@depth 2\n@@role assistant\nThe Vale is quiet.',
-      );
+      final entry = LorebookEntry(keys: const ['vale'], content: '@@depth 2\n@@role assistant\nThe Vale is quiet.');
       expect(entry.injectableContent, 'The Vale is quiet.');
       expect(entry.content.contains('@@depth 2'), true);
     });
@@ -644,13 +578,7 @@ void main() {
     });
 
     test('handles null values gracefully', () {
-      final json = {
-        'key': null,
-        'name': null,
-        'content': null,
-        'enabled': null,
-        'constant': null,
-      };
+      final json = {'key': null, 'name': null, 'content': null, 'enabled': null, 'constant': null};
       final entry = LorebookEntry.fromJson(json);
       expect(entry.key, '');
       expect(entry.name, '');

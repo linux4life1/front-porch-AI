@@ -632,7 +632,7 @@
         {
           "path": "lib/services/chat/group_speaker_resolution.dart",
           "in": "ttsVoiceForMessage",
-          "marker": "resolveGroupSpeakerForMessage(groupCast, msg, logOnMiss: false, )?.ttsVoice"
+          "marker": "resolveGroupSpeakerForMessage(groupCast, msg, logOnMiss: false)?.ttsVoice"
         }
       ]
     },

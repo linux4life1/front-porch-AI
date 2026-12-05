@@ -17,7 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 // Cross-language goldens for the in-process RAG embedding engine (phase 5
-// of docs/design/sidecar-retirement.md).
+// of.
 //
 // The fixture vectors were captured LIVE from the Rust embed_server
 // (fastembed 4, nomic-embed-text-v1.5) on 2026-07-18 — the exact stack that

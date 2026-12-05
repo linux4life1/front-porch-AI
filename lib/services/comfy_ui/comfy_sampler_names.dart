@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Known A1111-style → ComfyUI sampler name mappings, used when the stored
-/// sampler (shared across backends) isn't already a ComfyUI-native name.
 const Map<String, String> _samplerAliases = {
   'euler a': 'euler_ancestral',
   'euler': 'euler',
@@ -35,9 +33,6 @@ const Map<String, String> _samplerAliases = {
   'dpm++ 3m sde': 'dpmpp_3m_sde',
 };
 
-/// Normalize a (possibly A1111-style) sampler name to one this ComfyUI
-/// server actually offers. Pure. Preference order: already valid → known
-/// alias → 'euler' → first available.
 String normalizeComfySampler(String stored, List<String> available) {
   final s = stored.trim();
   if (available.contains(s)) return s;
@@ -49,7 +44,4 @@ String normalizeComfySampler(String stored, List<String> available) {
   return available.isNotEmpty ? available.first : 'euler';
 }
 
-/// A "Karras"-flavored A1111 sampler name maps to the karras scheduler in
-/// ComfyUI (the sampler and schedule are separate knobs there). Pure.
-String comfySchedulerFor(String storedSampler) =>
-    storedSampler.toLowerCase().contains('karras') ? 'karras' : 'normal';
+String comfySchedulerFor(String storedSampler) => storedSampler.toLowerCase().contains('karras') ? 'karras' : 'normal';

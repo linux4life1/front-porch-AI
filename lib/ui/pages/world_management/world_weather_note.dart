@@ -19,9 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The "weather is off" note in the World dialog: under a place's Climate
-/// heading when its top-level world has weather off, and under a world's
-/// own switch when turning it off pauses places that own a climate.
 class WorldWeatherNote extends StatelessWidget {
   const WorldWeatherNote({super.key, required this.title, required this.body});
 
@@ -37,18 +34,12 @@ class WorldWeatherNote extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerOf(context).withValues(alpha: 0.7),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: AppColors.borderOf(context).withValues(alpha: 0.8),
-          ),
+          border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.8)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 18,
-              color: AppColors.textSecondary(context),
-            ),
+            Icon(Icons.cloud_off_outlined, size: 18, color: AppColors.textSecondary(context)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -56,21 +47,10 @@ class WorldWeatherNote extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    body,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
+                  Text(body, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, height: 1.4)),
                 ],
               ),
             ),

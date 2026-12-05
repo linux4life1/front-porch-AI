@@ -21,20 +21,13 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Table of Contents end drawer: builds the (act, scene) -> page-index map
-/// and renders the tappable entry list. AppColors + warm-porch accents — this
-/// is navigation chrome, not the in-book paper prop, so it follows the app
-/// theme like any other drawer.
 class StoryTocDrawer extends StatelessWidget {
   final StoryProject? project;
   final List<BookPage>? pages;
   final bool isTwoPageSpread;
 
-  /// The flip page currently showing; its entries are highlighted.
   final int currentPage;
 
-  /// An entry was tapped: the book page it starts on and that page's flip
-  /// index for the current layout.
   final void Function(int pageIndex, int flipPage) onSelect;
 
   const StoryTocDrawer({
@@ -54,7 +47,6 @@ class StoryTocDrawer extends StatelessWidget {
       return const Drawer(child: SizedBox.shrink());
     }
 
-    // Build a map of (actIdx, sceneIdx) -> first page index for that scene
     final Map<String, int> sceneToPage = {};
     for (int i = 0; i < pages.length; i++) {
       final p = pages[i];
@@ -63,7 +55,6 @@ class StoryTocDrawer extends StatelessWidget {
         sceneToPage.putIfAbsent(key, () => i);
       }
       if (p.type == BookPageType.actTitle) {
-        // Find which act this is by matching the title
         for (int a = 0; a < project.acts.length; a++) {
           if (p.title == 'Act ${project.acts[a].number}') {
             sceneToPage.putIfAbsent('act-$a', () => i);
@@ -79,65 +70,36 @@ class StoryTocDrawer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
               decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: StudioColors.lineOf(context),
-                    width: 1,
-                  ),
-                ),
+                border: Border(bottom: BorderSide(color: StudioColors.lineOf(context), width: 1)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     project.title,
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: StudioColors.inkOf(context),
-                    ),
+                    style: TextStyle(fontFamily: 'Georgia', fontSize: 18, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Table of Contents',
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 12,
-                      color: StudioColors.mutedOf(context),
-                      letterSpacing: 2,
-                    ),
+                    style: TextStyle(fontFamily: 'Georgia', fontSize: 12, color: StudioColors.mutedOf(context), letterSpacing: 2),
                   ),
                 ],
               ),
             ),
 
-            // TOC entries
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 children: [
-                  // Title page
-                  _entry(
-                    context,
-                    'Title Page',
-                    0,
-                    isTwoPageSpread,
-                    isTitle: true,
-                  ),
+                  _entry(context, 'Title Page', 0, isTwoPageSpread, isTitle: true),
 
-                  for (
-                    int actIdx = 0;
-                    actIdx < project.acts.length;
-                    actIdx++
-                  ) ...[
+                  for (int actIdx = 0; actIdx < project.acts.length; actIdx++) ...[
                     const SizedBox(height: 8),
-                    // Act header
                     _entry(
                       context,
                       'Act ${project.acts[actIdx].number}: ${project.acts[actIdx].title}',
@@ -145,18 +107,8 @@ class StoryTocDrawer extends StatelessWidget {
                       isTwoPageSpread,
                       isAct: true,
                     ),
-                    // Scenes
-                    for (
-                      int sceneIdx = 0;
-                      sceneIdx < (project.scenes[actIdx]?.length ?? 0);
-                      sceneIdx++
-                    )
-                      _entry(
-                        context,
-                        project.scenes[actIdx]![sceneIdx].title,
-                        sceneToPage['$actIdx-$sceneIdx'] ?? 0,
-                        isTwoPageSpread,
-                      ),
+                    for (int sceneIdx = 0; sceneIdx < (project.scenes[actIdx]?.length ?? 0); sceneIdx++)
+                      _entry(context, project.scenes[actIdx]![sceneIdx].title, sceneToPage['$actIdx-$sceneIdx'] ?? 0, isTwoPageSpread),
                   ],
                 ],
               ),
@@ -167,29 +119,15 @@ class StoryTocDrawer extends StatelessWidget {
     );
   }
 
-  Widget _entry(
-    BuildContext context,
-    String label,
-    int pageIndex,
-    bool isTwoPageSpread, {
-    bool isTitle = false,
-    bool isAct = false,
-  }) {
+  Widget _entry(BuildContext context, String label, int pageIndex, bool isTwoPageSpread, {bool isTitle = false, bool isAct = false}) {
     final flipPage = isTwoPageSpread ? pageIndex ~/ 2 : pageIndex;
     final isCurrentPage = currentPage == flipPage;
 
     return InkWell(
       onTap: () => onSelect(pageIndex, flipPage),
       child: Container(
-        padding: EdgeInsets.only(
-          left: isAct || isTitle ? 20 : 40,
-          right: 20,
-          top: isAct ? 10 : 6,
-          bottom: isAct ? 10 : 6,
-        ),
-        color: isCurrentPage
-            ? StudioColors.amberOf(context).withValues(alpha: 0.15)
-            : null,
+        padding: EdgeInsets.only(left: isAct || isTitle ? 20 : 40, right: 20, top: isAct ? 10 : 6, bottom: isAct ? 10 : 6),
+        color: isCurrentPage ? StudioColors.amberOf(context).withValues(alpha: 0.15) : null,
         child: Row(
           children: [
             Expanded(
@@ -198,9 +136,7 @@ class StoryTocDrawer extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Georgia',
                   fontSize: isAct ? 14 : 13,
-                  fontWeight: isAct || isTitle
-                      ? FontWeight.w600
-                      : FontWeight.normal,
+                  fontWeight: isAct || isTitle ? FontWeight.w600 : FontWeight.normal,
                   color: isCurrentPage
                       ? StudioColors.amberOf(context)
                       : isAct || isTitle
@@ -213,11 +149,7 @@ class StoryTocDrawer extends StatelessWidget {
             ),
             Text(
               '${pageIndex + 1}',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: 11,
-                color: StudioColors.faintOf(context),
-              ),
+              style: TextStyle(fontFamily: 'Georgia', fontSize: 11, color: StudioColors.faintOf(context)),
             ),
           ],
         ),

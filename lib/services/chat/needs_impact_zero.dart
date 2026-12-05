@@ -8,8 +8,6 @@
 
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-/// True when [text] has at least one non-zero need delta (`hunger_delta`
-/// or the plain `hunger` alias).
 bool needsImpactHasNonZeroDelta(String text) {
   for (final k in NeedsSimulation.needKeys) {
     final d = _int(text, '${k}_delta') ?? _int(text, k);
@@ -18,8 +16,6 @@ bool needsImpactHasNonZeroDelta(String text) {
   return false;
 }
 
-/// Tools zeros → [retryText] (schema-required ints come back as 0).
-/// Text zeros are a quiet beat — do not invent a swing from the reply.
 Future<String> recoverNeedsImpactIfAllZero({
   required String first,
   required Future<String?> Function() retryText,
@@ -31,10 +27,7 @@ Future<String> recoverNeedsImpactIfAllZero({
   return retry ?? first;
 }
 
-Future<String?> _stripped(
-  Future<String?> Function() fire,
-  String Function(String) stripThink,
-) async {
+Future<String?> _stripped(Future<String?> Function() fire, String Function(String) stripThink) async {
   final raw = await fire();
   if (raw == null || raw.trim().isEmpty) return null;
   final stripped = stripThink(raw);

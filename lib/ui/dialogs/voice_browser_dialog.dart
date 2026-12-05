@@ -23,7 +23,6 @@ import 'package:front_porch_ai/ui/dialogs/piper_import_voice_button.dart';
 import 'package:front_porch_ai/ui/dialogs/voice_browser_order.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Dialog for browsing, downloading, and managing Piper TTS voice models.
 class VoiceBrowserDialog extends StatefulWidget {
   const VoiceBrowserDialog({super.key});
 
@@ -42,9 +41,6 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
   @override
   void initState() {
     super.initState();
-    // fetchCatalog notifies its listeners immediately; deferred past the
-    // first frame so the notify never lands mid-build (field-reported
-    // "setState() or markNeedsBuild() called during build" crash).
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadData());
   }
 
@@ -63,16 +59,13 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
     }
   }
 
-  /// Detail line: no gender when unknown, no empty brackets without a country.
   String _voiceDetails(PiperVoice voice) {
     final gender = switch (voice.gender) {
       'Male' => '♂ Male',
       'Female' => '♀ Female',
       _ => null,
     };
-    final place = voice.countryEnglish.isEmpty
-        ? voice.languageEnglish
-        : '${voice.languageEnglish} (${voice.countryEnglish})';
+    final place = voice.countryEnglish.isEmpty ? voice.languageEnglish : '${voice.languageEnglish} (${voice.countryEnglish})';
     return [place, ?gender, voice.quality, voice.sizeLabel].join(' • ');
   }
 
@@ -82,9 +75,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: AppColors.borderOf(context).withValues(alpha: 0.6),
-        ),
+        side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.6)),
       ),
       child: SizedBox(
         width: 900,
@@ -101,27 +92,16 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
     );
   }
 
-  /// Search box and dropdown look, shared so all three match the theme.
-  InputDecoration _fieldDecoration({
-    String? hintText,
-    String? labelText,
-    Widget? prefixIcon,
-  }) {
+  InputDecoration _fieldDecoration({String? hintText, String? labelText, Widget? prefixIcon}) {
     return InputDecoration(
       hintText: hintText,
       hintStyle: TextStyle(color: AppColors.textTertiary(context)),
       labelText: labelText,
-      labelStyle: TextStyle(
-        color: AppColors.textSecondary(context),
-        fontSize: 12,
-      ),
+      labelStyle: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
       prefixIcon: prefixIcon,
       filled: true,
       fillColor: AppColors.sunkenSurfaceOf(context),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide.none,
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
   }
@@ -130,9 +110,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: AppColors.hairlineOf(context, 0.1)),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.hairlineOf(context, 0.1))),
       ),
       child: Row(
         children: [
@@ -140,18 +118,10 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
           const SizedBox(width: 12),
           Text(
             'Voice Model Browser',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
           const Spacer(),
-          // Custom raw Piper voices (community/self-trained .onnx pairs) —
-          // converted in-app to the sherpa bundle layout on import.
-          PiperImportVoiceButton(
-            onImported: (key) => setState(() => _installedVoices.add(key)),
-          ),
+          PiperImportVoiceButton(onImported: (key) => setState(() => _installedVoices.add(key))),
           const SizedBox(width: 8),
           IconButton(
             icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
@@ -165,7 +135,6 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
   Widget _buildFilters() {
     return Consumer<VoiceManager>(
       builder: (context, vm, _) {
-        // Collect unique languages and qualities
         final languages = <String>{'All'};
         final qualities = <String>{'All'};
         for (final v in vm.catalog) {
@@ -179,24 +148,18 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
           child: Row(
             children: [
-              // Search
               Expanded(
                 flex: 3,
                 child: TextField(
                   style: TextStyle(color: AppColors.textPrimary(context)),
                   decoration: _fieldDecoration(
                     hintText: 'Search voices...',
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    prefixIcon: Icon(Icons.search, color: AppColors.textTertiary(context)),
                   ),
-                  onChanged: (val) =>
-                      setState(() => _searchQuery = val.toLowerCase()),
+                  onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
                 ),
               ),
               const SizedBox(width: 12),
-              // Language filter
               Expanded(
                 flex: 2,
                 child: DropdownButtonFormField<String>(
@@ -212,12 +175,10 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
                         ),
                       )
                       .toList(),
-                  onChanged: (val) =>
-                      setState(() => _selectedLanguage = val ?? 'All'),
+                  onChanged: (val) => setState(() => _selectedLanguage = val ?? 'All'),
                 ),
               ),
               const SizedBox(width: 12),
-              // Quality filter
               SizedBox(
                 width: 120,
                 child: DropdownButtonFormField<String>(
@@ -225,11 +186,8 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
                   dropdownColor: AppColors.surfaceContainerOf(context),
                   style: TextStyle(color: AppColors.textPrimary(context)),
                   decoration: _fieldDecoration(labelText: 'Quality'),
-                  items: qualList
-                      .map((q) => DropdownMenuItem(value: q, child: Text(q)))
-                      .toList(),
-                  onChanged: (val) =>
-                      setState(() => _selectedQuality = val ?? 'All'),
+                  items: qualList.map((q) => DropdownMenuItem(value: q, child: Text(q))).toList(),
+                  onChanged: (val) => setState(() => _selectedQuality = val ?? 'All'),
                 ),
               ),
             ],
@@ -249,10 +207,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
               children: [
                 const CircularProgressIndicator(),
                 const SizedBox(height: 16),
-                Text(
-                  'Loading voice catalog...',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                Text('Loading voice catalog...', style: TextStyle(color: AppColors.textSecondary(context))),
               ],
             ),
           );
@@ -263,30 +218,16 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.cloud_off,
-                  size: 48,
-                  color: AppColors.textTertiary(context),
-                ),
+                Icon(Icons.cloud_off, size: 48, color: AppColors.textTertiary(context)),
                 const SizedBox(height: 12),
-                Text(
-                  'Could not load voice catalog',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                Text('Could not load voice catalog', style: TextStyle(color: AppColors.textSecondary(context))),
                 const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () => vm.fetchCatalog(),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
+                ElevatedButton.icon(onPressed: () => vm.fetchCatalog(), icon: const Icon(Icons.refresh), label: const Text('Retry')),
               ],
             ),
           );
         }
 
-        // Imported custom voices have no catalog entry — synthesize rows so
-        // they are visible and deletable right where they were added
-        // (vm.deleteVoice already cleans their bundle like any other voice).
         final catalogKeys = vm.catalog.map((v) => v.key).toSet();
         final customRows = [
           for (final key in _installedVoices)
@@ -303,19 +244,15 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
               ),
         ];
 
-        // Filter catalog
         var filtered = [...customRows, ...vm.catalog].where((v) {
-          if (_selectedLanguage != 'All' &&
-              v.languageEnglish != _selectedLanguage) {
+          if (_selectedLanguage != 'All' && v.languageEnglish != _selectedLanguage) {
             return false;
           }
           if (_selectedQuality != 'All' && v.quality != _selectedQuality) {
             return false;
           }
           if (_searchQuery.isNotEmpty) {
-            final searchable =
-                '${v.name} ${v.languageEnglish} ${v.countryEnglish} ${v.key}'
-                    .toLowerCase();
+            final searchable = '${v.name} ${v.languageEnglish} ${v.countryEnglish} ${v.key}'.toLowerCase();
             if (!searchable.contains(_searchQuery)) return false;
           }
           return true;
@@ -332,56 +269,24 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
             final isDownloading = vm.isDownloading(voice.key);
             final progress = vm.getDownloadProgress(voice.key);
 
-            // Installed rows keep a green "ready" tint over the theme surface.
-            final rowAccent = isInstalled
-                ? AppColors.bondHighOf(context)
-                : AppColors.porchAmberOf(context);
+            final rowAccent = isInstalled ? AppColors.bondHighOf(context) : AppColors.porchAmberOf(context);
             final rowSurface = AppColors.surfaceContainerOf(context);
             return Card(
-              color: isInstalled
-                  ? Color.alphaBlend(
-                      rowAccent.withValues(alpha: 0.12),
-                      rowSurface,
-                    )
-                  : rowSurface,
+              color: isInstalled ? Color.alphaBlend(rowAccent.withValues(alpha: 0.12), rowSurface) : rowSurface,
               margin: const EdgeInsets.only(bottom: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
-                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 leading: CircleAvatar(
                   backgroundColor: rowAccent.withValues(alpha: 0.2),
-                  child: Icon(
-                    isInstalled ? Icons.check_circle : Icons.record_voice_over,
-                    color: rowAccent,
-                    size: 20,
-                  ),
+                  child: Icon(isInstalled ? Icons.check_circle : Icons.record_voice_over, color: rowAccent, size: 20),
                 ),
                 title: Text(
                   voice.name,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(
-                  _voiceDetails(voice),
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 12,
-                  ),
-                ),
-                trailing: _buildTrailingActions(
-                  voice,
-                  isInstalled,
-                  isDownloading,
-                  progress,
-                  vm,
-                ),
+                subtitle: Text(_voiceDetails(voice), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
+                trailing: _buildTrailingActions(voice, isInstalled, isDownloading, progress, vm),
               ),
             );
           },
@@ -390,13 +295,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
     );
   }
 
-  Widget _buildTrailingActions(
-    PiperVoice voice,
-    bool isInstalled,
-    bool isDownloading,
-    double progress,
-    VoiceManager vm,
-  ) {
+  Widget _buildTrailingActions(PiperVoice voice, bool isInstalled, bool isDownloading, double progress, VoiceManager vm) {
     if (isDownloading) {
       return SizedBox(
         width: 140,
@@ -407,19 +306,11 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
               child: LinearProgressIndicator(
                 value: progress,
                 backgroundColor: AppColors.hairlineOf(context, 0.12),
-                valueColor: AlwaysStoppedAnimation(
-                  AppColors.porchAmberOf(context),
-                ),
+                valueColor: AlwaysStoppedAnimation(AppColors.porchAmberOf(context)),
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              '${(progress * 100).toStringAsFixed(0)}%',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('${(progress * 100).toStringAsFixed(0)}%', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           ],
         ),
       );
@@ -429,40 +320,21 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isInstalled) ...[
-          // Preview button
           IconButton(
-            icon: Icon(
-              Icons.play_arrow,
-              color: AppColors.bondHighOf(context),
-              size: 20,
-            ),
+            icon: Icon(Icons.play_arrow, color: AppColors.bondHighOf(context), size: 20),
             tooltip: 'Preview',
             onPressed: () {
               final tts = Provider.of<TtsService>(context, listen: false);
-              final storage = Provider.of<StorageService>(
-                context,
-                listen: false,
-              );
-              // Temporarily enable TTS for preview
+              final storage = Provider.of<StorageService>(context, listen: false);
               final wasEnabled = storage.ttsSettings.ttsEnabled;
               if (!wasEnabled) storage.ttsSettings.setTtsEnabled(true);
-              tts
-                  .speak(
-                    'Hello! This is a preview of the ${voice.name} voice.',
-                    voiceKey: voice.key,
-                  )
-                  .then((_) {
-                    if (!wasEnabled) storage.ttsSettings.setTtsEnabled(false);
-                  });
+              tts.speak('Hello! This is a preview of the ${voice.name} voice.', voiceKey: voice.key).then((_) {
+                if (!wasEnabled) storage.ttsSettings.setTtsEnabled(false);
+              });
             },
           ),
-          // Delete button
           IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              color: AppColors.negativeAccentOf(context),
-              size: 20,
-            ),
+            icon: Icon(Icons.delete_outline, color: AppColors.negativeAccentOf(context), size: 20),
             tooltip: 'Delete',
             onPressed: () async {
               await vm.deleteVoice(voice.key);
@@ -470,7 +342,6 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
             },
           ),
         ] else ...[
-          // Download button
           ElevatedButton.icon(
             onPressed: () async {
               final success = await vm.downloadVoice(voice.key);

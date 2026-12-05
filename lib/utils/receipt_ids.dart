@@ -18,17 +18,6 @@
 
 import 'dart:convert';
 
-/// Decode a `source_message_ids` column into message positions.
-///
-/// Journal cards and Growth rings both store their receipts this way, and the
-/// desktop diary, the desktop rings panel and the web relay all render them. A
-/// receipt that one surface accepts and another drops is a card that has
-/// tappable pills in the browser and none in the app, so they read the column
-/// the same way here.
-///
-/// Tolerant on purpose: a position that survived a JSON round-trip may arrive
-/// as `12.0` or `"12"`. Anything genuinely unreadable yields no receipts rather
-/// than throwing — a card with a corrupt column should still be readable.
 List<int> decodeReceiptIds(String? raw) {
   if (raw == null || raw.isEmpty) return const [];
   try {

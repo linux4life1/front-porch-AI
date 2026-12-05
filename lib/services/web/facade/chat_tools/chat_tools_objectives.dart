@@ -20,8 +20,6 @@ import 'package:front_porch_ai/database/database.dart' show Objective;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/chat_tools/chat_tools_context.dart';
 
-/// Quests: set, generate and edit tasks, completion checks, promotion, and
-/// abandoning today's side quest.
 class ChatToolsObjectives {
   ChatToolsObjectives(this._ctx);
 
@@ -29,28 +27,13 @@ class ChatToolsObjectives {
   ChatService get _chat => _ctx.chat;
   void _notify() => _ctx.notify();
 
-  // ── Objectives (per-character; scoped to the focused cast participant so a
-  //    new goal attaches to whoever the sidebar is focused on) ───────────────
-  Future<void> setObjective(
-    String goal, {
-    bool isPrimary = true,
-    String? participantId,
-  }) async {
+  Future<void> setObjective(String goal, {bool isPrimary = true, String? participantId}) async {
     if (!_chat.objectivesActive) return;
-    await _chat.setObjective(
-      goal,
-      isPrimary: isPrimary,
-      targetCharacter: _ctx.growthOwner(participantId)?.card,
-    );
+    await _chat.setObjective(goal, isPrimary: isPrimary, targetCharacter: _ctx.growthOwner(participantId)?.card);
     _notify();
   }
 
-  /// Generate tasks for the objective with [id]. Returns false if unknown.
-  Future<bool> generateTasks(
-    String id, {
-    int taskCount = 5,
-    bool nsfw = false,
-  }) {
+  Future<bool> generateTasks(String id, {int taskCount = 5, bool nsfw = false}) {
     if (!_chat.objectivesActive) return Future.value(false);
     return _withObjective(id, (o) async {
       await _chat.generateObjectiveTasks(o, taskCount: taskCount, nsfw: nsfw);
@@ -66,10 +49,7 @@ class ChatToolsObjectives {
   }
 
   Future<bool> updateTask(String id, int taskIndex, String description) {
-    return _withObjective(
-      id,
-      (o) => _chat.updateTask(o, taskIndex, description),
-    );
+    return _withObjective(id, (o) => _chat.updateTask(o, taskIndex, description));
   }
 
   Future<bool> removeTask(String id, int taskIndex) {
@@ -84,9 +64,6 @@ class ChatToolsObjectives {
     return _withObjective(id, (o) => _chat.clearObjective(o));
   }
 
-  /// Promote a side quest to the primary quest in place (same
-  /// [ChatService.promoteObjective] the desktop sidebar uses — keeps tasks,
-  /// demotes any existing primary).
   Future<bool> promoteObjective(String id) {
     return _withObjective(id, (o) => _chat.promoteObjective(o));
   }
@@ -101,19 +78,12 @@ class ChatToolsObjectives {
     _notify();
   }
 
-  /// Resolve an objective by id, run [action], notify. Searches every cast
-  /// participant's objectives (not just the host's) so task ops work on whoever
-  /// the sidebar is focused on, in 1:1 or group.
-  Future<bool> _withObjective(
-    String id,
-    Future<void> Function(Objective) action,
-  ) async {
+  Future<bool> _withObjective(String id, Future<void> Function(Objective) action) async {
     final seen = <String>{};
     final all = <Objective>[
       if (_chat.primaryObjective != null) _chat.primaryObjective!,
       ..._chat.secondaryObjectives,
-      for (final p in _chat.cast)
-        ..._chat.getObjectivesForGroupCharacter(p.card),
+      for (final p in _chat.cast) ..._chat.getObjectivesForGroupCharacter(p.card),
     ];
     Objective? match;
     for (final o in all) {

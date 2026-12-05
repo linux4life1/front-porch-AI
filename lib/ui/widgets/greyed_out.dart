@@ -18,16 +18,12 @@
 
 import 'package:flutter/material.dart';
 
-/// A control that is present but cannot be used here, at reduced opacity.
-/// Hover (pointer) or long-press (touch) says why in [tooltip]; it takes no
-/// taps and no keyboard focus, and reads to a screen reader as disabled.
 class GreyedOut extends StatelessWidget {
   const GreyedOut({super.key, required this.tooltip, required this.child});
 
   final String tooltip;
   final Widget child;
 
-  /// How faded a greyed control is.
   static const opacity = 0.45;
 
   @override

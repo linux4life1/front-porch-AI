@@ -22,8 +22,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'info_row.dart';
 
-/// The first step of RAG setup: explains what enabling memory does and
-/// offers Cancel or "Set Up & Enable" ([onStartSetup]).
 class RagConsentView extends StatelessWidget {
   final VoidCallback onStartSetup;
 
@@ -35,47 +33,31 @@ class RagConsentView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
         Row(
           children: [
             Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [ChatColors.memoryOf(context), ChatColors.memoryDeep],
-                ),
+                gradient: LinearGradient(colors: [ChatColors.memoryOf(context), ChatColors.memoryDeep]),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(
-                Icons.psychology,
-                color: AppColors.textPrimary(context),
-                size: 22,
-              ),
+              child: Icon(Icons.psychology, color: AppColors.textPrimary(context), size: 22),
             ),
             SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Enable Memory (RAG)',
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ],
         ),
         SizedBox(height: 16),
 
-        // Explanation
         Text(
           'Memory (RAG) gives your AI the ability to recall past conversations — even ones that have left the context window.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            height: 1.5,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.5),
         ),
         SizedBox(height: 12),
         Container(
@@ -83,47 +65,27 @@ class RagConsentView extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: AppColors.borderOf(context).withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.12)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InfoRow(
-                icon: Icons.download,
-                color: AppColors.formAccentOf(context),
-                text: 'Downloads a ~550 MB AI embedding model on first setup',
-              ),
+              InfoRow(icon: Icons.download, color: AppColors.formAccentOf(context), text: 'Downloads a ~550 MB AI embedding model on first setup'),
               SizedBox(height: 8),
-              InfoRow(
-                icon: Icons.memory,
-                color: StatusColors.infoOf(context),
-                text:
-                    'Runs inside the app on your CPU — no data leaves your machine',
-              ),
+              InfoRow(icon: Icons.memory, color: StatusColors.infoOf(context), text: 'Runs inside the app on your CPU — no data leaves your machine'),
               SizedBox(height: 8),
-              InfoRow(
-                icon: Icons.search,
-                color: ChatColors.memoryOf(context),
-                text:
-                    'Searches past messages for relevant context to include in prompts',
-              ),
+              InfoRow(icon: Icons.search, color: ChatColors.memoryOf(context), text: 'Searches past messages for relevant context to include in prompts'),
             ],
           ),
         ),
         const SizedBox(height: 20),
 
-        // Buttons
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: AppColors.textTertiary(context)),
-              ),
+              child: Text('Cancel', style: TextStyle(color: AppColors.textTertiary(context))),
             ),
             const SizedBox(width: 8),
             ElevatedButton.icon(
@@ -133,9 +95,7 @@ class RagConsentView extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: ChatColors.memoryOf(context),
                 foregroundColor: StatusColors.onFill,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ],

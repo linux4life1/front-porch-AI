@@ -21,17 +21,9 @@ import 'package:front_porch_ai/services/image_prompt/image_gen_context.dart';
 import 'package:front_porch_ai/services/image_prompt/visual_source_text.dart';
 import 'package:front_porch_ai/utils/utils.dart' show stripQuotedSpeech;
 
-import '../image_prompt_builder.dart'
-    show cleanNarrativeForVisual, kImagePromptSceneRecentCap;
+import '../image_prompt_builder.dart' show cleanNarrativeForVisual, kImagePromptSceneRecentCap;
 
-/// LLM-crafted prompt for [ctx]. [styleSuffix] is the canonical style suffix
-/// for the context's (style, paradigm). Throws when the model returns nothing
-/// usable; the caller falls back to [buildStaticImagePrompt].
-Future<String> generateSmartImagePrompt(
-  LLMService llm,
-  ImageGenContext ctx, {
-  required String styleSuffix,
-}) async {
+Future<String> generateSmartImagePrompt(LLMService llm, ImageGenContext ctx, {required String styleSuffix}) async {
   final suffix = styleSuffix;
   final isTags = ctx.paradigm == 'tags';
 
@@ -52,7 +44,6 @@ Future<String> generateSmartImagePrompt(
           'TASK: Portrait of the user character. Use the supplied persona appearance text and any '
           'expression/pose hints. Close-up, expressive, high-quality rendering.';
     case ImageGenMode.customPrompt:
-      // Reached only when the typed prompt is empty → distill the current scene.
       modeInstruction =
           'TASK: Describe the CURRENT VISUAL SCENE as a cinematic illustration. '
           'The "Recent messages" block below contains the most recent turns. '
@@ -63,12 +54,6 @@ Future<String> generateSmartImagePrompt(
           'Distill from the recent narrative; do not copy dialogue.';
   }
 
-  // Build a compact, visual-only context block (the builder's responsibility to filter).
-  // For pure portrait modes we deliberately omit narrative/chat context (recentMessages) so
-  // the LLM sees mostly the supplied appearance text. This matches the static path for
-  // portraits and the strict "use ONLY the supplied appearance description" instruction.
-  // Recent narrative remains available for customPrompt's empty-text scene distillation.
-  // Time/lighting hints are still provided for portraits as they help with face lighting.
   final parts = <String>[];
   if (ctx.characterName != null && ctx.characterName!.isNotEmpty) {
     parts.add('Primary character: ${ctx.characterName}');
@@ -78,20 +63,14 @@ Future<String> generateSmartImagePrompt(
     parts.add('Appearance: ${ctx.resolveMacros(app)}');
   }
 
-  final isPurePortrait =
-      ctx.mode == ImageGenMode.characterPortrait ||
-      ctx.mode == ImageGenMode.userAvatar;
+  final isPurePortrait = ctx.mode == ImageGenMode.characterPortrait || ctx.mode == ImageGenMode.userAvatar;
 
-  // User spec (no boilerplate/pregen in box; Craft assembles): always surface User persona (name + text) + character visual info
-  // (via effectiveAppearance which never includes personality/backstory). The userInstruction (typed box content before Craft)
-  // is sent so LLM "parses [it] into the image gen prompt". Style always appended by _ensure at end.
   if (ctx.personaName != null && ctx.personaName!.isNotEmpty) {
     parts.add('User: ${ctx.personaName}');
     if (ctx.personaText != null && ctx.personaText!.isNotEmpty) {
       parts.add('User persona: ${ctx.resolveMacros(ctx.personaText)}');
     }
   }
-  // (character appearance block already added unconditionally above via 'Appearance:')
 
   if (ctx.timeOfDay != null && ctx.timeOfDay!.isNotEmpty) {
     parts.add('Time / lighting: ${ctx.timeOfDay}');
@@ -99,37 +78,21 @@ Future<String> generateSmartImagePrompt(
   if (ctx.lightingHint != null && ctx.lightingHint!.isNotEmpty) {
     parts.add('Lighting hint: ${ctx.lightingHint}');
   }
-  if (ctx.isGroupNonObserver &&
-      ctx.currentSpeakerId != null &&
-      ctx.currentSpeakerId!.isNotEmpty &&
-      ctx.mode == ImageGenMode.customPrompt) {
+  if (ctx.isGroupNonObserver && ctx.currentSpeakerId != null && ctx.currentSpeakerId!.isNotEmpty && ctx.mode == ImageGenMode.customPrompt) {
     parts.add('Group scene focus / active speaker: ${ctx.currentSpeakerId}');
   }
-  // Recent narrative (customPrompt scene distillation only). Messages are
-  // pre-generated, so a simple <think>/quote/meta strip is sufficient. Cap to
-  // the most recent handful so the context stays tight.
-  if (!isPurePortrait &&
-      ctx.recentMessages != null &&
-      ctx.recentMessages!.isNotEmpty) {
+  if (!isPurePortrait && ctx.recentMessages != null && ctx.recentMessages!.isNotEmpty) {
     List<String> src = ctx.recentMessages!;
     if (src.length > kImagePromptSceneRecentCap) {
       src = src.sublist(src.length - kImagePromptSceneRecentCap);
     }
-    final joined = src
-        .map((m) => cleanNarrativeForVisual(ctx.resolveMacros(m)))
-        .where((m) => m.isNotEmpty)
-        .join('\n');
+    final joined = src.map((m) => cleanNarrativeForVisual(ctx.resolveMacros(m))).where((m) => m.isNotEmpty).join('\n');
     if (joined.isNotEmpty) {
-      parts.add(
-        'Recent messages (most recent turns, <think> stripped for visual distillation):\n$joined',
-      );
+      parts.add('Recent messages (most recent turns, <think> stripped for visual distillation):\n$joined');
     }
   }
-  // User instruction (typed before Craft) always included when present — LLM instructed to incorporate/parse it.
   if (ctx.userInstruction != null && ctx.userInstruction!.trim().isNotEmpty) {
-    parts.add(
-      'Additional instructions / guidance from user: ${ctx.resolveMacros(ctx.userInstruction)}',
-    );
+    parts.add('Additional instructions / guidance from user: ${ctx.resolveMacros(ctx.userInstruction)}');
   }
 
   final rawContext = ImageGenContext.truncate(parts.join('\n'), 1800);
@@ -166,42 +129,26 @@ Future<String> generateSmartImagePrompt(
 
   String prompt = accumulated.trim();
 
-  // Robust extraction: strip code fences, take first meaningful block, remove leading labels.
   prompt = prompt
       .replaceAll(RegExp(r'^```[a-z]*\s*'), '')
       .replaceAll(RegExp(r'```$'), '')
-      .replaceAll(
-        RegExp(r'^(prompt|image prompt|output)[:\s]+', caseSensitive: false),
-        '',
-      )
+      .replaceAll(RegExp(r'^(prompt|image prompt|output)[:\s]+', caseSensitive: false), '')
       .replaceAll(RegExp(r'\n+'), ' ')
       .replaceAll(RegExp(r'\s{2,}'), ' ')
       .trim();
 
-  // Extra belt-and-suspenders cleaning for any leaked think/meta from the model output or bad context.
-  // Complements the input cleaning with cleanNarrativeForVisual on narrative sources.
   prompt = stripThinkForVisual(prompt);
-  prompt = prompt.replaceAll(
-    RegExp(r'Realism evaluation interrupted.*?(?:\n|$)', caseSensitive: false),
-    '',
-  );
+  prompt = prompt.replaceAll(RegExp(r'Realism evaluation interrupted.*?(?:\n|$)', caseSensitive: false), '');
 
   if (prompt.isEmpty) {
     throw Exception('LLM returned empty prompt');
   }
 
-  // If the model ignored the "no names" rule, the caller can still edit in the studio.
-  // We do a best-effort name strip here for the common case.
   if (ctx.characterName != null && ctx.characterName!.isNotEmpty) {
     final name = RegExp.escape(ctx.characterName!);
-    prompt = prompt.replaceAll(
-      RegExp('\\b$name\\b', caseSensitive: false),
-      'the character',
-    );
+    prompt = prompt.replaceAll(RegExp('\\b$name\\b', caseSensitive: false), 'the character');
   }
 
-  // Best-effort removal of literal spoken dialogue from the model's output.
-  // Uses the canonical deduped helper (also used by the static path).
   prompt = stripQuotedSpeech(prompt);
 
   return prompt;

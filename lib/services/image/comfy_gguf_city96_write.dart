@@ -14,9 +14,6 @@ import 'comfy_process_probe.dart';
 
 export 'city96_write_common.dart' show City96WriteRefused;
 
-/// What may be said about writing [loader]: a reason to refuse, or whether
-/// other users could change what is being written to (a warning, not a
-/// refusal: the person is told when they are asked).
 class City96Judgement {
   const City96Judgement({this.refusal, this.othersCanWrite = false});
 
@@ -24,21 +21,9 @@ class City96Judgement {
   final bool othersCanWrite;
 }
 
-const String kCity96OthersCanWrite =
-    'Other users on this computer can change this folder.';
+const String kCity96OthersCanWrite = 'Other users on this computer can change this folder.';
 
-/// Judges [loader], the ComfyUI-GGUF folder and `custom_nodes` above it, and
-/// `loader.py.bak` if there is one, the same way on every OS.
-///
-/// Refused: a check that cannot be answered, a link, junction or reparse
-/// point anywhere on the way, an owner that is not this user (an
-/// administrator or root owner is told to update by hand), and an access list
-/// that lets anyone at all in. Allowed with [City96Judgement.othersCanWrite]:
-/// other users may change the folder or the files.
-Future<City96Judgement> city96Judge(
-  File loader, {
-  ComfyProcessProbe probe = const ComfyProcessProbe(),
-}) async {
+Future<City96Judgement> city96Judge(File loader, {ComfyProcessProbe probe = const ComfyProcessProbe()}) async {
   City96Judgement refuse(String why) => City96Judgement(refusal: why);
   final me = await probe.currentPrincipal();
   if (me == null) {
@@ -54,9 +39,7 @@ Future<City96Judgement> city96Judge(
     (folder.parent.path, true, 'custom_nodes folder'),
     (folder.path, true, 'ComfyUI-GGUF folder'),
     (loader.path, false, 'loader'),
-    if (await FileSystemEntity.type('${loader.path}.bak', followLinks: false) !=
-        FileSystemEntityType.notFound)
-      ('${loader.path}.bak', false, 'loader backup'),
+    if (await FileSystemEntity.type('${loader.path}.bak', followLinks: false) != FileSystemEntityType.notFound) ('${loader.path}.bak', false, 'loader backup'),
   ];
   var others = false;
   for (final (path, isFolder, what) in checks) {
@@ -104,17 +87,6 @@ Future<City96Judgement> city96Judge(
   return City96Judgement(othersCanWrite: others);
 }
 
-/// Keeps the original as `loader.py.bak` (never replacing one that is
-/// already there), then replaces `loader.py` through a new, unpredictably
-/// named file beside it, so a crash never leaves half a loader and a planted
-/// name is never written through. Both new files are created exclusively and
-/// written through the descriptor that creation returned, never by name
-/// again, and end with `loader.py`'s mode. When anything fails the temp file,
-/// and a backup made by this call, are removed.
-///
-/// [afterCreate] (after a new file is created, before it is written),
-/// [beforeRead] (before loader.py is read for the backup) and [beforeRename]
-/// are for tests.
 Future<void> writeCity96Loader(
   File loader,
   String patched, {
@@ -126,45 +98,22 @@ Future<void> writeCity96Loader(
   final judged = await city96Judge(loader, probe: probe);
   if (judged.refusal != null) throw City96WriteRefused(judged.refusal!);
   if (Platform.isWindows) {
-    return writeCity96LoaderWindows(
-      loader,
-      patched,
-      afterCreate: afterCreate,
-      beforeRename: (temp) async => beforeRename?.call(File(temp)),
-    );
+    return writeCity96LoaderWindows(loader, patched, afterCreate: afterCreate, beforeRename: (temp) async => beforeRename?.call(File(temp)));
   }
   final bak = File('${loader.path}.bak');
   var madeBackup = false;
   final temp = File('${loader.path}.fpai-tmp-${city96Token()}');
   try {
     beforeRead?.call(loader.path);
-    // The copy is read through a descriptor opened without following a link:
-    // where other users can write the folder, a link put in loader.py's place
-    // since it was judged would otherwise copy a private file into the backup.
-    // The mode comes from the same open file, never from a look by name.
     late final int mode;
-    final original = readFileNoFollow(
-      loader.path,
-      onMode: (found) => mode = found,
-    );
+    final original = readFileNoFollow(loader.path, onMode: (found) => mode = found);
     try {
-      writeNewFileExclusive(
-        bak.path,
-        original,
-        mode: mode,
-        afterCreate: afterCreate,
-      );
+      writeNewFileExclusive(bak.path, original, mode: mode, afterCreate: afterCreate);
       madeBackup = true;
     } on PathExistsException {
-      // An earlier backup stays as it is.
+      /* no-op */
     }
-    writeNewFileExclusive(
-      temp.path,
-      utf8.encode(patched),
-      mode: mode,
-      afterCreate: afterCreate,
-    );
-    // A name that became a link since it was created is not ours any more.
+    writeNewFileExclusive(temp.path, utf8.encode(patched), mode: mode, afterCreate: afterCreate);
     for (final made in [temp, if (madeBackup) bak]) {
       if (await FileSystemEntity.isLink(made.path)) {
         throw const City96WriteRefused(

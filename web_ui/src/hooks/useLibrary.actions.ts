@@ -87,7 +87,6 @@ export function useLibraryActions(opts: {
     },
     [reload, setError],
   );
-  // One copy per tap, however fast: a second tap while one is in flight is ignored.
   const duplicating = useRef(new Set<string>());
   const duplicateGroup = useCallback(
     async (id: string) => {
@@ -145,10 +144,6 @@ export function useLibraryActions(opts: {
   const bulkDelete = useCallback(
     async (ids: string[]) => {
       try {
-        // One severe-delete endpoint (was N parallel single deletes) — matches
-        // the desktop mass-delete pipeline and keeps the confirm gate
-        // meaningful. The server routes `group_…` ids to the group delete, so
-        // a mixed character + group selection deletes in one call.
         await api.post('/api/characters/bulk-delete', { ids });
         const drop = new Set(ids);
         setChars((cs) => cs.filter((c) => !drop.has(c.id)));
@@ -204,8 +199,6 @@ export function useLibraryActions(opts: {
     [reload, setError],
   );
 
-  // Single-file name collision: server returns 409 when collision=ask; we park
-  // a pending prompt so the page can render Keep both / Replace / Cancel.
   type NameCollisionPending = {
     name: string;
     existing: { id: string; name: string }[];
@@ -246,9 +239,6 @@ export function useLibraryActions(opts: {
     [],
   );
 
-  // A Backyard chat is a new chat: like Start new chat, the server asks
-  // (409 persona_pick) which persona the user was, with the one the chat
-  // names most as `recommendedPersonaId`; the page renders the picker.
   type PersonaPick = { subject: string; title?: string; recommendedId: string | null };
   const [personaPick, setPersonaPick] = useState<PersonaPick | null>(null);
   const pickWaiter = useRef<((id: string | null) => void) | null>(null);
@@ -281,7 +271,6 @@ export function useLibraryActions(opts: {
       let failed = 0;
       let cancelled = 0;
       const byafCount = list.filter((f) => /\.byaf$/i.test(f.name)).length;
-      // Asked once per batch, as on the desktop; later files reuse the pick.
       let personaId: string | null = null;
       const upload = async (query: string, file: File) => {
         const url = (persona: string) =>
@@ -354,7 +343,6 @@ export function useLibraryActions(opts: {
             ok++;
           }
         } catch (e) {
-          // Cancelling the persona picker stops the batch, as on the desktop.
           if (e === PICK_CANCELLED) {
             cancelled++;
             break;

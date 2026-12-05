@@ -28,12 +28,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-// Character/group export and group card import/extract.
-
-Future<void> exportHomeCharacterPng(
-  BuildContext context,
-  CharacterCard character,
-) async {
+Future<void> exportHomeCharacterPng(BuildContext context, CharacterCard character) async {
   String? outputFile = await GuardedPicker.saveFromBuilder(
     context,
     category: PickerPrefs.catExport,
@@ -43,44 +38,25 @@ Future<void> exportHomeCharacterPng(
     allowedExtensions: ['png'],
     writeTemp: (path) async {
       final v2Service = V2CardService();
-      // Bake the ★ starred avatar (a look/expression) as the card cover when
-      // set; else the library portrait.
-      final cover = Provider.of<CharacterRepository>(
-        context,
-        listen: false,
-      ).coverImageFileFor(character);
-      await v2Service.saveCardAsPng(
-        character,
-        path,
-        cover?.path ?? character.imagePath,
-      );
+      final cover = Provider.of<CharacterRepository>(context, listen: false).coverImageFileFor(character);
+      await v2Service.saveCardAsPng(character, path, cover?.path ?? character.imagePath);
     },
   );
 
   if (outputFile != null) {
     try {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Exported to $outputFile')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exported to $outputFile')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
       }
     }
   }
 }
 
-/// Export a character as a standalone Character Card V2 `.json` file.
-/// This is the same JSON embedded in exported PNGs and what the importer
-/// accepts, just without the avatar image.
-Future<void> exportHomeCharacterJson(
-  BuildContext context,
-  CharacterCard character,
-) async {
+Future<void> exportHomeCharacterJson(BuildContext context, CharacterCard character) async {
   final safeName = character.name.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
   String? outputFile = await GuardedPicker.saveFromBuilder(
     context,
@@ -96,41 +72,23 @@ Future<void> exportHomeCharacterJson(
 
   try {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Exported to $outputFile')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Exported to $outputFile')));
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 }
 
-/// Import a Group Card PNG (the novel Front Porch format).
-/// Creates all member characters (with full collision handling) + the group.
-Future<void> importHomeGroupCard(
-  BuildContext context,
-  File file,
-  GroupCard groupCard,
-) async {
+Future<void> importHomeGroupCard(BuildContext context, File file, GroupCard groupCard) async {
   final groups = Provider.of<GroupChatRepository>(context, listen: false);
   final storage = Provider.of<StorageService>(context, listen: false);
   final db = liveDatabase(context);
-  final result = await GroupCardImporter(
-    groups,
-    storage,
-    db,
-  ).importCard(groupCard);
+  final result = await GroupCardImporter(groups, storage, db).importCard(groupCard);
   if (!context.mounted) return;
   if (!result.created) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Group import failed — no members could be created.'),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Group import failed — no members could be created.')));
     return;
   }
   final msg = result.failCount > 0
@@ -139,23 +97,16 @@ Future<void> importHomeGroupCard(
   ScaffoldMessenger.of(context).showSnackBar(
     result.failCount > 0
         ? SnackBar(
-            content: Text(
-              msg,
-              style: TextStyle(color: AppColors.onAccentOf(context)),
-            ),
+            content: Text(msg, style: TextStyle(color: AppColors.onAccentOf(context))),
             backgroundColor: AppColors.porchAmberOf(context),
           )
         : porchSnackBar(context, msg),
   );
 }
 
-Future<void> extractHomeGroupCharacters(
-  BuildContext context,
-  GroupChat group,
-) async {
+Future<void> extractHomeGroupCharacters(BuildContext context, GroupChat group) async {
   final charRepo = Provider.of<CharacterRepository>(context, listen: false);
 
-  // Real members from decoupled table + private avatars (extends this existing method; "Separate to my library" now functional).
   final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
   final storage = Provider.of<StorageService>(context, listen: false);
   final folders = Provider.of<FolderService>(context, listen: false);
@@ -163,37 +114,19 @@ Future<void> extractHomeGroupCharacters(
 
   if (members.isEmpty) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No characters found in this group.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No characters found in this group.')));
     }
     return;
   }
 
-  final extracted = await GroupMemberExtractor(
-    groupRepo,
-    storage,
-    charRepo,
-    folders,
-  ).extract(group.id);
+  final extracted = await GroupMemberExtractor(groupRepo, storage, charRepo, folders).extract(group.id);
 
   if (context.mounted) {
-    final msg = extracted == 1
-        ? 'Extracted 1 character as an individual.'
-        : 'Extracted $extracted characters as individuals.';
+    final msg = extracted == 1 ? 'Extracted 1 character as an individual.' : 'Extracted $extracted characters as individuals.';
     ScaffoldMessenger.of(context).showSnackBar(porchSnackBar(context, msg));
   }
 }
 
-/// Export a group as a single self-contained PNG "Group Card".
-/// This is a Front Porch novel format (fpa_group chunk) that bundles every
-/// member character (full data + lorebooks + extensions) plus group settings.
-///
-/// Zero-compromise fidelity: every member is always included, even if the
-/// private avatar file is missing on disk. For those, a full V2 PNG with
-/// placeholder image + embedded metadata is synthesized on the fly so the
-/// recipient can import the complete group and later "Separate to my library"
-/// any or all members as independent characters.
 Future<void> exportHomeGroupCard(BuildContext context, GroupChat group) async {
   final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
   final storage = Provider.of<StorageService>(context, listen: false);
@@ -203,9 +136,7 @@ Future<void> exportHomeGroupCard(BuildContext context, GroupChat group) async {
 
   if (members.isEmpty) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cannot export empty group')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Cannot export empty group')));
     }
     return;
   }
@@ -218,26 +149,17 @@ Future<void> exportHomeGroupCard(BuildContext context, GroupChat group) async {
     fileName: '$safeName.group.png',
     type: FileType.custom,
     allowedExtensions: ['png'],
-    writeTemp: (path) => GroupCardExporter(
-      groupRepo,
-      storage,
-      db,
-      Provider.of<WorldRepository>(context, listen: false),
-    ).exportToFile(group, path),
+    writeTemp: (path) => GroupCardExporter(groupRepo, storage, db, Provider.of<WorldRepository>(context, listen: false)).exportToFile(group, path),
   );
 
   if (outputFile != null) {
     try {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Group card exported to $outputFile')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Group card exported to $outputFile')));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Group export failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Group export failed: $e')));
       }
     }
   }

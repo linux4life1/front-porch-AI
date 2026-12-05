@@ -30,14 +30,7 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 import 'milestone_burst_game.dart';
 import 'milestone_card.dart';
 
-/// Opens the milestone card for [moment] (§7): through the warm-dialog
-/// path, the celebration behind it. Closing without an answer leaves a
-/// pending moment waiting in Moments.
-Future<void> showMilestoneCard(
-  BuildContext context,
-  ChatService chat,
-  GrowthMomentData moment,
-) async {
+Future<void> showMilestoneCard(BuildContext context, ChatService chat, GrowthMomentData moment) async {
   await showWarmDialogOf<void>(
     context,
     builder: (_) => MilestoneOverlay(
@@ -49,16 +42,8 @@ Future<void> showMilestoneCard(
   if (chat.milestoneShowing?.id == moment.id) chat.dismissMilestone();
 }
 
-/// The card over its celebration. Reduce motion: no particles, the badge
-/// already stamped. Plain inputs (the words, whether it replays, how to
-/// answer), so a widget test drives it without a live chat.
 class MilestoneOverlay extends StatefulWidget {
-  const MilestoneOverlay({
-    super.key,
-    required this.view,
-    required this.replaying,
-    required this.onAnswer,
-  });
+  const MilestoneOverlay({super.key, required this.view, required this.replaying, required this.onAnswer});
 
   final MilestoneView view;
   final bool replaying;
@@ -68,12 +53,8 @@ class MilestoneOverlay extends StatefulWidget {
   State<MilestoneOverlay> createState() => _MilestoneOverlayState();
 }
 
-class _MilestoneOverlayState extends State<MilestoneOverlay>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _badge = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 450),
-  );
+class _MilestoneOverlayState extends State<MilestoneOverlay> with SingleTickerProviderStateMixin {
+  late final AnimationController _badge = AnimationController(vsync: this, duration: const Duration(milliseconds: 450));
   MilestoneBurstGame? _game;
   bool _busy = false;
   String? _notice;
@@ -90,16 +71,10 @@ class _MilestoneOverlayState extends State<MilestoneOverlay>
       _badge.value = 1;
       return;
     }
-    _game = MilestoneBurstGame(
-      burst: MilestoneBurst.plan(kind, burstSeedFor(widget.view.id)),
-      cardWidth: 340,
-    );
-    Future<void>.delayed(
-      Duration(milliseconds: (kBurstBadgeAt * 1000).round()),
-      () {
-        if (mounted) _badge.forward();
-      },
-    );
+    _game = MilestoneBurstGame(burst: MilestoneBurst.plan(kind, burstSeedFor(widget.view.id)), cardWidth: 340);
+    Future<void>.delayed(Duration(milliseconds: (kBurstBadgeAt * 1000).round()), () {
+      if (mounted) _badge.forward();
+    });
   }
 
   @override
@@ -109,17 +84,13 @@ class _MilestoneOverlayState extends State<MilestoneOverlay>
   }
 
   Future<void> _answer(bool accept) async {
-    // Latched before the first await: a second tap that lands before the
-    // next frame (the button is not yet disabled) answers nothing.
     if (_busy) return;
     _busy = true;
     setState(() {});
     final outcome = await widget.onAnswer(accept);
     if (!mounted) return;
     if (outcome == MilestoneOutcome.bogeyCapFull) {
-      final who = widget.view.ownerName.isEmpty
-          ? 'This character'
-          : widget.view.ownerName;
+      final who = widget.view.ownerName.isEmpty ? 'This character' : widget.view.ownerName;
       setState(() {
         _busy = false;
         _notice =
@@ -168,9 +139,6 @@ class _MilestoneOverlayState extends State<MilestoneOverlay>
   }
 }
 
-/// Opens the card when the chat raises one (the Chance-Time pending-flag
-/// pattern, answered from the chat page's change listener). One open at a
-/// time; a new moment opens once the previous card closed.
 class MilestonePrompt {
   String? _openId;
 

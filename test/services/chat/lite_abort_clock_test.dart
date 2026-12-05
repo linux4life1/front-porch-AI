@@ -19,6 +19,7 @@ import 'package:front_porch_ai/services/chat/chat.dart'
     show slotClockAfter, slotClockBefore;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -126,16 +127,7 @@ void main() {
       final storage = StorageService();
       final repo = CharacterRepository(db!, storage);
       final hang = _HangSecondClockLlm();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db!),
-              storage,
-              WorldRepository(storage, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo)
-            ..testLlmServiceOverride = hang;
+      chat = buildTestChatService(db!, storage, repository: repo, llm: hang);
       await storage.initialized;
       final host = CharacterCard(
         name: 'Flora',

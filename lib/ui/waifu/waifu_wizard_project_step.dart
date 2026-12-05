@@ -21,15 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// In-app disk walker. Not the OS folder picker. Hidden folders stay
-/// off the list until the user asks — `$HOME` is full of them.
 class WaifuWizardProjectStep extends StatefulWidget {
-  const WaifuWizardProjectStep({
-    super.key,
-    required this.listing,
-    required this.loading,
-    required this.onOpen,
-  });
+  const WaifuWizardProjectStep({super.key, required this.listing, required this.loading, required this.onOpen});
 
   final WaifuFolderListing? listing;
   final bool loading;
@@ -48,8 +41,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
     final amber = AppColors.porchAmberOf(context);
     final honey = AppColors.porchHoneyOf(context);
     final visible = listing?.visible(includeHidden: _showHidden) ?? const [];
-    final hiddenCount =
-        listing?.directories.where((d) => d.isHidden).length ?? 0;
+    final hiddenCount = listing?.directories.where((d) => d.isHidden).length ?? 0;
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -57,10 +49,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
         children: [
           Text(
             'Project folder',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: AppColors.textPrimary(context),
-              fontWeight: FontWeight.w900,
-            ),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           Text(
@@ -68,29 +57,19 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
             style: TextStyle(color: honey, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 10),
-          Text(
-            listing?.path ?? '…',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          Text(listing?.path ?? '…', style: TextStyle(color: AppColors.textSecondary(context))),
           if (listing != null && listing.projectHints.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               'Looks like a project: ${listing.projectHints.join(', ')}',
-              style: TextStyle(
-                color: amber,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(color: amber, fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ],
           const SizedBox(height: 16),
           if (widget.loading)
             Center(child: CircularProgressIndicator(color: amber))
           else if (listing == null)
-            Text(
-              'Could not list this folder.',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            )
+            Text('Could not list this folder.', style: TextStyle(color: AppColors.textSecondary(context)))
           else
             Expanded(
               child: ListView(
@@ -104,13 +83,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
                       leadingColor: AppColors.iconSecondary(context),
                     ),
                   for (final dir in visible)
-                    _folderTile(
-                      context,
-                      icon: Icons.folder,
-                      label: dir.name,
-                      onTap: () => widget.onOpen(dir.path),
-                      leadingColor: amber,
-                    ),
+                    _folderTile(context, icon: Icons.folder, label: dir.name, onTap: () => widget.onOpen(dir.path), leadingColor: amber),
                 ],
               ),
             ),
@@ -122,13 +95,8 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
               dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(
-                _showHidden
-                    ? 'Hide hidden folders'
-                    : 'Show $hiddenCount hidden folder${hiddenCount == 1 ? '' : 's'}',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontWeight: FontWeight.w600,
-                ),
+                _showHidden ? 'Hide hidden folders' : 'Show $hiddenCount hidden folder${hiddenCount == 1 ? '' : 's'}',
+                style: TextStyle(color: AppColors.textSecondary(context), fontWeight: FontWeight.w600),
               ),
             ),
         ],
@@ -136,13 +104,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
     );
   }
 
-  Widget _folderTile(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    required Color leadingColor,
-  }) {
+  Widget _folderTile(BuildContext context, {required IconData icon, required String label, required VoidCallback onTap, required Color leadingColor}) {
     final amber = AppColors.porchAmberOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -156,14 +118,8 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
             side: BorderSide(color: amber.withValues(alpha: 0.35)),
           ),
           leading: Icon(icon, color: leadingColor, size: 30),
-          title: Text(
-            label,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: AppColors.porchHoneyOf(context),
-          ),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: Icon(Icons.chevron_right_rounded, color: AppColors.porchHoneyOf(context)),
         ),
       ),
     );

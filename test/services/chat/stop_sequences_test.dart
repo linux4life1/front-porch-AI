@@ -1,8 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Tests for the prioritized stop-sequence builder
-// (docs/design/prompt-state-injection.md §5e). The load-bearing property:
+// Tests for the prioritized stop-sequence builder. The load-bearing property:
 // when a transport can only send the first N entries (remote providers cap
 // `stop` at 4), the user-side stops and the user's custom stops must survive
 // — the old insertion-ordered set + take(4) sent ONLY the first four shipped

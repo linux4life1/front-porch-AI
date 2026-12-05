@@ -16,22 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'package:front_porch_ai/services/chat/milestone_burst.dart'
-    show burstSeedFor;
+import 'package:front_porch_ai/services/chat/milestone_burst.dart' show burstSeedFor;
 import 'package:front_porch_ai/services/chat_service.dart';
 
-/// The milestone card on screen, for the chat-state snapshot
-/// (docs/design/boons-and-bogies.md §7): the same [MilestoneView] the
-/// desktop card reads, plus whether it replays and the seed its
-/// celebration draws from. Null when no card is up — and then only the
-/// shell forwarder [ChatService.milestoneShowing] was read, which the golden
-/// fakes answer.
 Map<String, dynamic>? milestoneWire(ChatService chat) {
   final showing = chat.milestoneShowing;
   if (showing == null) return null;
-  return {
-    ...chat.milestoneViewOf(showing).toJson(),
-    'replaying': chat.milestoneReplaying,
-    'seed': burstSeedFor(showing.id),
-  };
+  return {...chat.milestoneViewOf(showing).toJson(), 'replaying': chat.milestoneReplaying, 'seed': burstSeedFor(showing.id)};
 }

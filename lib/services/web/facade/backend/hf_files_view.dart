@@ -20,19 +20,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/hf_repo_files.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The phone's view of a repo's files: one entry per quant (split parts
-/// joined), with the same fit line and Best fit the desktop card shows.
-/// `filename`, `sizeBytes`, `repoId` and `quant` keep their old meaning for
-/// an older PWA; `filename` is the first part's path, which the download
-/// route resolves to the whole quant.
 class HfFilesView {
   HfFilesView._();
 
-  static Map<String, dynamic> toJson(
-    HfFilesResult listed, {
-    required int vramMb,
-    required int contextSize,
-  }) {
+  static Map<String, dynamic> toJson(HfFilesResult listed, {required int vramMb, required int contextSize}) {
     final quants = HfQuant.group(listed.files);
     final best = HfQuant.bestFit(
       [
@@ -43,27 +34,14 @@ class HfFilesView {
       contextSize: contextSize,
     );
     return {
-      'files': [
-        for (final q in quants)
-          _quant(q, best: identical(q, best), vramMb, contextSize),
-      ],
+      'files': [for (final q in quants) _quant(q, best: identical(q, best), vramMb, contextSize)],
       'problem': listed.problem?.name,
     };
   }
 
-  static Map<String, dynamic> _quant(
-    HfQuant q,
-    int vramMb,
-    int contextSize, {
-    required bool best,
-  }) {
-    final needed = VramEstimator.estimateForHfFile(
-      file: q.combined,
-      contextSize: contextSize,
-    );
-    final fit = vramMb > 0
-        ? VramEstimator.getFitStatus(neededMb: needed, availableMb: vramMb)
-        : null;
+  static Map<String, dynamic> _quant(HfQuant q, int vramMb, int contextSize, {required bool best}) {
+    final needed = VramEstimator.estimateForHfFile(file: q.combined, contextSize: contextSize);
+    final fit = vramMb > 0 ? VramEstimator.getFitStatus(neededMb: needed, availableMb: vramMb) : null;
     return {
       'filename': q.id,
       'title': q.title,
@@ -75,8 +53,7 @@ class HfFilesView {
       'kind': q.isProjector ? 'projector' : 'model',
       'vramMb': needed,
       'fit': fit?.name ?? 'unknown',
-      'fitText':
-          fit?.description(needed, vramMb) ?? 'VRAM not detected — fit unknown',
+      'fitText': fit?.description(needed, vramMb) ?? 'VRAM not detected — fit unknown',
       'bestFit': best,
     };
   }

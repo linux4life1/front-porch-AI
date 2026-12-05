@@ -23,18 +23,9 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The card the creator works on and the emotion labels it already has.
-///
-/// The card is persisted once, on first use, through the host's
-/// `ensureCardSaved`; every later caller reuses it.
 class AvatarCardAnchor {
-  AvatarCardAnchor({
-    required this.ensureCardSaved,
-    required this.repository,
-    required this.isDisposed,
-    required this.notify,
-    CharacterCard? card,
-  }) : _card = card;
+  AvatarCardAnchor({required this.ensureCardSaved, required this.repository, required this.isDisposed, required this.notify, CharacterCard? card})
+    : _card = card;
 
   final Future<CharacterCard?> Function() ensureCardSaved;
   final CharacterRepository repository;
@@ -44,7 +35,6 @@ class AvatarCardAnchor {
   CharacterCard? _card;
   Set<String> _existingEmotions = const {};
 
-  /// The one in-flight first-persist (see [ensure]'s single-flight guard).
   Future<bool>? _ensuring;
 
   CharacterCard? get card => _card;
@@ -54,9 +44,6 @@ class AvatarCardAnchor {
     _existingEmotions = {..._existingEmotions, ...emotions};
   }
 
-  /// Single-flight: two quick user actions before the first persist lands
-  /// (upload + ZIP, say) must NOT both see a null dbId and addCharacter
-  /// twice — every concurrent caller awaits the ONE in-flight save.
   Future<bool> ensure() {
     if (_card?.dbId != null && _ensuring == null) {
       return loadExistingEmotions().then((_) => true);
@@ -78,9 +65,8 @@ class AvatarCardAnchor {
   Future<void> loadExistingEmotions() async {
     final id = _card?.dbId;
     if (id == null) return;
-    _existingEmotions = (await repository.getAvatarImages(id))
-        .map((a) => (a.label ?? '').toLowerCase())
-        .where((l) => l.isNotEmpty && l != AvatarImage.lookLabel)
-        .toSet();
+    _existingEmotions = (await repository.getAvatarImages(
+      id,
+    )).map((a) => (a.label ?? '').toLowerCase()).where((l) => l.isNotEmpty && l != AvatarImage.lookLabel).toSet();
   }
 }

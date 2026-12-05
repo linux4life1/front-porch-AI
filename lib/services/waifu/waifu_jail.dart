@@ -16,10 +16,4 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How far file and bash paths may roam from the sit-down folder.
-///
-/// OpenCode enforces the scope; it is told which mode to run in when the
-/// session starts (`folderJail:` in waifu_opencode.dart). The Dart-side path
-/// resolver that used to answer the same question was deleted as unused — do
-/// not write a second one here.
 enum WaifuPathMode { folderJail, wholeDisk }

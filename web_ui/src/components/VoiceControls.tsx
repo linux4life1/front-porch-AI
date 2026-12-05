@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Voice controls for the web chat: a per-message Speak button (TTS synthesized
-// on the host, played on the *client* device) and a mic button that records on
-// the client and uploads to the server for transcription. The mic is gated on a
-// secure context — getUserMedia is unavailable over plain-LAN http.
 
 import { useRef, useState, type ReactNode } from 'react';
 import { api, ApiError } from '../api/client';
@@ -35,11 +31,9 @@ export function SpeakButton({
       const audio = new Audio(url);
       audioRef.current = audio;
       audio.onended = () => URL.revokeObjectURL(url);
-      // The scene sound ducks under the voice while it plays.
       trackVoice(audio);
       await audio.play();
     } catch {
-      // TTS off or no audio — surface nothing intrusive; the button just resets.
     } finally {
       setBusy(false);
     }
@@ -52,12 +46,6 @@ export function SpeakButton({
   );
 }
 
-// ── Raw-PCM mic capture ────────────────────────────────────────────────────
-// The host transcribes with an in-process WAV-only engine (the Python
-// decoder that used to accept MediaRecorder's webm/ogg is gone), so the mic
-// captures raw PCM via the Web Audio API and encodes a 16 kHz mono WAV
-// right here in the browser. AudioWorklet where available (loaded from a
-// Blob URL — no extra file to serve), ScriptProcessor as the fallback.
 
 const WORKLET_SRC = `
 class FpPcmTap extends AudioWorkletProcessor {
@@ -80,8 +68,6 @@ async function startPcmRecorder(): Promise<PcmRecorder> {
   await ctx.resume(); // iOS Safari: must resume inside the user gesture
   const source = ctx.createMediaStreamSource(stream);
   const chunks: Float32Array[] = [];
-  // A muted gain keeps the tap node pulled by the graph without echoing the
-  // mic back out of the speakers.
   const mute = ctx.createGain();
   mute.gain.value = 0;
   let cleanup: () => void;
@@ -195,7 +181,6 @@ export function MicButton({
       recorderRef.current = await startPcmRecorder();
       setRecording(true);
     } catch {
-      // Permission denied or no device — leave the button idle.
     }
   };
 
@@ -212,8 +197,6 @@ export function MicButton({
       if (r.text) onText(r.text);
     } catch (e) {
       if (e instanceof ApiError && e.status !== 422) {
-        // 422 = no speech detected; stay quiet. Other errors are silent too,
-        // since the mic button has no error surface of its own.
       }
     } finally {
       setWorking(false);

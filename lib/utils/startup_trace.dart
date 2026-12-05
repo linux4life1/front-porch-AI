@@ -18,30 +18,18 @@
 
 import 'dart:io';
 
-/// Wall-clock startup tracing, off unless `FP_STARTUP_TRACE=1` is exported.
-///
-/// "The app feels slow to launch" is unactionable without per-step numbers, and
-/// the interesting work is spread across `main()`, the provider-tree
-/// constructors and the post-first-frame block — no single file can time it.
-/// Enabled runs print `[startup] <ms>  <step>` to stdout; disabled runs cost one
-/// `bool` read per call site.
-///
-/// Usage: `FP_STARTUP_TRACE=1 ./front_porch_ai` and read the trace off stdout.
 class StartupTrace {
   StartupTrace._();
 
   static final Stopwatch _sw = Stopwatch()..start();
   static final bool enabled = Platform.environment['FP_STARTUP_TRACE'] == '1';
 
-  /// Record a completed startup step.
   static void mark(String step) {
     if (!enabled) return;
     // ignore: avoid_print
     print('[startup] ${_sw.elapsedMilliseconds}ms  $step');
   }
 
-  /// Time an async step and mark it with how long it took, so per-step cost is
-  /// readable directly instead of by subtracting neighbouring timestamps.
   static Future<T> time<T>(String step, Future<T> Function() body) async {
     if (!enabled) return body();
     final start = _sw.elapsedMilliseconds;

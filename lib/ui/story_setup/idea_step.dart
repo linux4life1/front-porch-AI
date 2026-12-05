@@ -26,8 +26,6 @@ import 'package:front_porch_ai/ui/story_setup/world_picker_sheet.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 1 of 4 (sketch I): title, the idea, sparks, "start from a chat",
-/// and "where does it happen?" (docs/design/stories-in-worlds.md §5).
 class IdeaStep extends StatefulWidget {
   final StorySetupDraft draft;
   final VoidCallback onChanged;
@@ -39,9 +37,7 @@ class IdeaStep extends StatefulWidget {
 }
 
 class _IdeaStepState extends State<IdeaStep> {
-  List<Map<String, String>> _sparks = StoryPipelineService.generateArchetypes(
-    count: 4,
-  );
+  List<Map<String, String>> _sparks = StoryPipelineService.generateArchetypes(count: 4);
 
   StorySetupDraft get draft => widget.draft;
 
@@ -80,24 +76,14 @@ class _IdeaStepState extends State<IdeaStep> {
                 StoryButton.ghost(
                   'New ideas',
                   icon: Icons.refresh,
-                  onPressed: () => setState(
-                    () => _sparks = StoryPipelineService.generateArchetypes(
-                      count: 4,
-                    ),
-                  ),
+                  onPressed: () => setState(() => _sparks = StoryPipelineService.generateArchetypes(count: 4)),
                 ),
               ],
             ),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                for (final s in _sparks)
-                  StoryChip(
-                    s['spark'] ?? s['label'] ?? '',
-                    onTap: () => _useSpark(s['value'] ?? ''),
-                  ),
-              ],
+              children: [for (final s in _sparks) StoryChip(s['spark'] ?? s['label'] ?? '', onTap: () => _useSpark(s['value'] ?? ''))],
             ),
             const SetupNote(
               'Tapping a spark fills an empty box. If you\'ve written '
@@ -112,11 +98,7 @@ class _IdeaStepState extends State<IdeaStep> {
               children: [
                 const Expanded(child: StoryKeyLabel('Or start from a chat')),
                 if (chat == null)
-                  StoryButton(
-                    'Choose a chat…',
-                    key: const ValueKey('story-choose-chat'),
-                    onPressed: _chooseChat,
-                  )
+                  StoryButton('Choose a chat…', key: const ValueKey('story-choose-chat'), onPressed: _chooseChat)
                 else
                   StoryButton.ghost(
                     'Remove',
@@ -136,35 +118,17 @@ class _IdeaStepState extends State<IdeaStep> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(chat.characterName, style: StudioType.ui(context, weight: FontWeight.w600)),
                         Text(
-                          chat.characterName,
-                          style: StudioType.ui(
-                            context,
-                            weight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          [
-                            if (chat.isGroup) chat.castLine,
-                            chat.messageCount > 0
-                                ? '${chat.messageCount} messages'
-                                : 'this chat',
-                          ].join(' · '),
+                          [if (chat.isGroup) chat.castLine, chat.messageCount > 0 ? '${chat.messageCount} messages' : 'this chat'].join(' · '),
                           key: const ValueKey('story-chat-detail'),
-                          style: StudioType.ui(
-                            context,
-                            size: 12,
-                            color: StudioColors.mutedOf(context),
-                          ),
+                          style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
                         ),
                       ],
                     ),
                   ),
                   StorySegmented(
-                    options: const {
-                      'faithful': 'Faithful retelling',
-                      'inspired': 'Inspired by',
-                    },
+                    options: const {'faithful': 'Faithful retelling', 'inspired': 'Inspired by'},
                     selected: chat.faithful ? 'faithful' : 'inspired',
                     onSelect: (v) {
                       chat.faithful = v == 'faithful';
@@ -201,11 +165,7 @@ class _IdeaStepState extends State<IdeaStep> {
           children: [
             const Expanded(child: StoryKeyLabel('Where does it happen?')),
             if (world == null)
-              StoryButton(
-                'Choose a world…',
-                key: const ValueKey('story-choose-world'),
-                onPressed: _chooseWorld,
-              )
+              StoryButton('Choose a world…', key: const ValueKey('story-choose-world'), onPressed: _chooseWorld)
             else
               StoryButton.ghost(
                 'Remove',
@@ -226,31 +186,13 @@ class _IdeaStepState extends State<IdeaStep> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      world.worldName.isEmpty ? 'A world' : world.worldName,
-                      style: StudioType.ui(context, weight: FontWeight.w600),
-                    ),
-                    if (world.detail.isNotEmpty)
-                      Text(
-                        world.detail,
-                        style: StudioType.ui(
-                          context,
-                          size: 12,
-                          color: StudioColors.mutedOf(context),
-                        ),
-                      ),
+                    Text(world.worldName.isEmpty ? 'A world' : world.worldName, style: StudioType.ui(context, weight: FontWeight.w600)),
+                    if (world.detail.isNotEmpty) Text(world.detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                   ],
                 ),
               ),
-              if (world.fromChat) ...[
-                const StoryChip('from the chat', tone: 'amber'),
-                const SizedBox(width: 8),
-              ],
-              StoryButton(
-                'Change…',
-                key: const ValueKey('story-change-world'),
-                onPressed: _chooseWorld,
-              ),
+              if (world.fromChat) ...[const StoryChip('from the chat', tone: 'amber'), const SizedBox(width: 8)],
+              StoryButton('Change…', key: const ValueKey('story-change-world'), onPressed: _chooseWorld),
             ],
           ),
         const SetupNote(
@@ -264,26 +206,19 @@ class _IdeaStepState extends State<IdeaStep> {
   Future<void> _chooseWorld() async {
     final worlds = worldsOrNull(context);
     if (worlds == null) return;
-    final chosen = await showStoryWorldPicker(
-      context,
-      places: worlds.placeWorlds,
-    );
+    final chosen = await showStoryWorldPicker(context, places: worlds.placeWorlds);
     if (chosen == null || !mounted) return;
     draft.world = storyWorldPickFor(chosen, worlds);
     widget.onChanged();
   }
 
-  /// A chat with a Setting puts the story there, unless a world was already
-  /// picked by hand.
   Future<void> _adoptChatWorld(StoryChatSource source) async {
     if (draft.world != null && !draft.world!.fromChat) return;
     final worlds = worldsOrNull(context);
     if (worlds == null) return;
     final slots = await worlds.getChatWorldAttachments(source.sessionId);
     final id = slots.primaryId;
-    if (!mounted ||
-        id == null ||
-        draft.chatSource?.sessionId != source.sessionId) {
+    if (!mounted || id == null || draft.chatSource?.sessionId != source.sessionId) {
       return;
     }
     final place = worlds.worldById(id);

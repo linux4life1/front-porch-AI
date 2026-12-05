@@ -20,28 +20,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/chance_time_palette.dart';
 
-/// Paints the Chance Time wheel: eight coloured segments, one emoji per slot,
-/// and the gold rim.
-///
-/// The spin rotation is applied OUTSIDE the painter (a `Transform.rotate` in
-/// chance_time_overlay.dart) — that is why the emojis are drawn upright rather
-/// than along their segment.
 class WheelPainter extends CustomPainter {
   final List<String> segments;
   final List<Color> colors;
 
-  // Fixed fun emojis per slot — visually interesting while spinning,
-  // no text that goes upside-down. Event text revealed in result card.
-  static const List<String> slotEmojis = [
-    '🎲',
-    '⚡',
-    '🎯',
-    '🔮',
-    '🎪',
-    '💎',
-    '🌈',
-    '🎭',
-  ];
+  static const List<String> slotEmojis = ['🎲', '⚡', '🎯', '🔮', '🎪', '💎', '🌈', '🎭'];
 
   const WheelPainter({required this.segments, required this.colors});
 
@@ -56,17 +39,9 @@ class WheelPainter extends CustomPainter {
     for (int i = 0; i < n; i++) {
       final startAngle = i * segmentAngle - pi / 2;
 
-      // Segment fill
       fillPaint.color = colors[i % colors.length];
-      canvas.drawArc(
-        Rect.fromCircle(center: center, radius: radius - 4),
-        startAngle,
-        segmentAngle,
-        true,
-        fillPaint,
-      );
+      canvas.drawArc(Rect.fromCircle(center: center, radius: radius - 4), startAngle, segmentAngle, true, fillPaint);
 
-      // Segment border
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius - 4),
         startAngle,
@@ -78,8 +53,6 @@ class WheelPainter extends CustomPainter {
           ..style = PaintingStyle.stroke,
       );
 
-      // Emoji centered in segment — drawn horizontally (not rotated),
-      // so it always faces the same direction regardless of spin angle.
       final midAngle = startAngle + segmentAngle / 2;
       final emojiRadius = radius * 0.60;
       final ex = center.dx + emojiRadius * cos(midAngle);
@@ -87,17 +60,13 @@ class WheelPainter extends CustomPainter {
 
       final emoji = slotEmojis[i % slotEmojis.length];
       final tp = TextPainter(
-        text: TextSpan(
-          text: emoji,
-          style: const TextStyle(fontSize: 26, height: 1),
-        ),
+        text: TextSpan(text: emoji, style: const TextStyle(fontSize: 26, height: 1)),
         textDirection: TextDirection.ltr,
       );
       tp.layout();
       tp.paint(canvas, Offset(ex - tp.width / 2, ey - tp.height / 2));
     }
 
-    // Gold outer rim
     canvas.drawCircle(
       center,
       radius - 2,
@@ -112,7 +81,6 @@ class WheelPainter extends CustomPainter {
   bool shouldRepaint(covariant WheelPainter old) => old.segments != segments;
 }
 
-/// The fixed gold triangle at 12 o'clock that marks the landed segment.
 class PointerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

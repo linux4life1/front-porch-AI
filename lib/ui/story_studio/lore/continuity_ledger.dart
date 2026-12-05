@@ -25,21 +25,13 @@ import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The continuity ledger: one row per fact with its category, "from 3.3",
-/// and a ⋯ menu to edit, retire or forget it.
 class StoryContinuityLedger extends StatelessWidget {
   final StoryProject project;
   final ValueChanged<ContinuityFact> onEdit;
   final ValueChanged<ContinuityFact> onRetire;
   final ValueChanged<ContinuityFact> onForget;
 
-  const StoryContinuityLedger({
-    super.key,
-    required this.project,
-    required this.onEdit,
-    required this.onRetire,
-    required this.onForget,
-  });
+  const StoryContinuityLedger({super.key, required this.project, required this.onEdit, required this.onRetire, required this.onForget});
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +48,7 @@ class StoryContinuityLedger extends StatelessWidget {
     }
     final live = p.continuity.where((f) => !f.isRetired).toList();
     final retired = p.continuity.where((f) => f.isRetired).toList();
-    return StoryCard(
-      children: [
-        for (final f in live) _factRow(context, f),
-        for (final f in retired) _factRow(context, f),
-      ],
-    );
+    return StoryCard(children: [for (final f in live) _factRow(context, f), for (final f in retired) _factRow(context, f)]);
   }
 
   Widget _factRow(BuildContext context, ContinuityFact f) {
@@ -71,10 +58,7 @@ class StoryContinuityLedger extends StatelessWidget {
     final until = f.isRetired ? p.sceneLabelById(f.retiredSceneId) : '';
     return Row(
       children: [
-        StoryChip(
-          f.isRetired ? 'Retired' : f.category,
-          tone: f.isRetired ? '' : 'honey',
-        ),
+        StoryChip(f.isRetired ? 'Retired' : f.category, tone: f.isRetired ? '' : 'honey'),
         const SizedBox(width: 10),
         Expanded(
           child: Text.rich(
@@ -92,35 +76,21 @@ class StoryContinuityLedger extends StatelessWidget {
                   ),
               ],
             ),
-            style:
-                StudioType.ui(
-                  context,
-                  size: 12.5,
-                  color: f.isRetired ? muted : StudioColors.inkOf(context),
-                ).copyWith(
-                  decoration: f.isRetired ? TextDecoration.lineThrough : null,
-                ),
+            style: StudioType.ui(
+              context,
+              size: 12.5,
+              color: f.isRetired ? muted : StudioColors.inkOf(context),
+            ).copyWith(decoration: f.isRetired ? TextDecoration.lineThrough : null),
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          f.isRetired
-              ? '$from → $until'
-              : (from.isEmpty ? 'always' : 'from $from'),
-          style: StudioType.mono(context, size: 11.5),
-        ),
+        Text(f.isRetired ? '$from → $until' : (from.isEmpty ? 'always' : 'from $from'), style: StudioType.mono(context, size: 11.5)),
         StoryMenuButton(
           key: ValueKey('fact-menu-${f.key}'),
           entries: [
             StoryMenuEntry('Edit…', onSelect: () => onEdit(f)),
-            if (!f.isRetired)
-              StoryMenuEntry('Retire from scene…', onSelect: () => onRetire(f)),
-            StoryMenuEntry(
-              'Forget…',
-              danger: true,
-              divider: true,
-              onSelect: () => onForget(f),
-            ),
+            if (!f.isRetired) StoryMenuEntry('Retire from scene…', onSelect: () => onRetire(f)),
+            StoryMenuEntry('Forget…', danger: true, divider: true, onSelect: () => onForget(f)),
           ],
         ),
       ],

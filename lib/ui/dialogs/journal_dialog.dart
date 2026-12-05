@@ -32,33 +32,14 @@ import 'journal_card_editor.dart';
 import 'journal_promises_tab.dart';
 import 'journal_timeline_tab.dart';
 
-/// The Journal — the full diary reader (docs/design/journal-memory.md §8
-/// phase 3). One character's memory cards for THIS chat, grouped by category,
-/// with emotion chips, pin/edit/retire, "plant a memory," and source-line
-/// receipts. In a group every member keeps their own diary — the header
-/// dropdown switches between them (scene guests never journal, so they're
-/// not offered).
-///
-/// Mutations go straight through [ChatService.journalStore]; the next
-/// generation picks them up automatically (the injection builder re-reads the
-/// DB every turn).
 class JournalDialog extends StatefulWidget {
   final ChatService chatService;
   final String ownerId;
   final String ownerName;
 
-  /// Receipts tap-to-jump: called with a message position AFTER this dialog
-  /// has closed itself, so the chat behind it can scroll to the line. Null
-  /// hides the affordance (hosts without a scrollable chat).
   final ValueChanged<int>? onJumpToMessage;
 
-  const JournalDialog({
-    super.key,
-    required this.chatService,
-    required this.ownerId,
-    required this.ownerName,
-    this.onJumpToMessage,
-  });
+  const JournalDialog({super.key, required this.chatService, required this.ownerId, required this.ownerName, this.onJumpToMessage});
 
   static Future<void> show(
     BuildContext context, {
@@ -68,12 +49,7 @@ class JournalDialog extends StatefulWidget {
     ValueChanged<int>? onJumpToMessage,
   }) => showDialog(
     context: context,
-    builder: (_) => JournalDialog(
-      chatService: chatService,
-      ownerId: ownerId,
-      ownerName: ownerName,
-      onJumpToMessage: onJumpToMessage,
-    ),
+    builder: (_) => JournalDialog(chatService: chatService, ownerId: ownerId, ownerName: ownerName, onJumpToMessage: onJumpToMessage),
   );
 
   @override
@@ -88,14 +64,11 @@ class _JournalDialogState extends State<JournalDialog> {
 
   ChatService get _chat => widget.chatService;
 
-  /// One reader for the receipt column. The source-scan in
-  /// receipt_ids_test pins this library file.
   List<int> _decodeReceipts(String? raw) => decodeReceiptIds(raw);
 
   int get _belongingsCount => _cards.where((c) => c.category == 'item').length;
 
-  List<JournalMemoryData> get _diaryCards =>
-      _cards.where((c) => c.category != 'item').toList();
+  List<JournalMemoryData> get _diaryCards => _cards.where((c) => c.category != 'item').toList();
 
   @override
   void initState() {
@@ -105,9 +78,7 @@ class _JournalDialogState extends State<JournalDialog> {
 
   Future<void> _load() async {
     final sessionId = _chat.currentSessionId;
-    final cards = sessionId == null
-        ? const <JournalMemoryData>[]
-        : await _chat.journalStore.cardsFor(sessionId, _ownerId);
+    final cards = sessionId == null ? const <JournalMemoryData>[] : await _chat.journalStore.cardsFor(sessionId, _ownerId);
     if (!mounted) return;
     setState(() {
       _cards = JournalReadingOrder.cards(cards);
@@ -118,11 +89,7 @@ class _JournalDialogState extends State<JournalDialog> {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.journalAccentOf(context);
-    final userName = Provider.of<UserPersonaService>(
-      context,
-      listen: false,
-    ).persona.name;
-    // Diary owners: every non-lite cast member (guests never journal).
+    final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
     final owners = _chat.cast.where((p) => !p.isLite).toList();
     final pinnedCount = _cards.where((c) => c.pinned).length;
 
@@ -148,9 +115,7 @@ class _JournalDialogState extends State<JournalDialog> {
                           onChanged: (id) {
                             setState(() {
                               _ownerId = id;
-                              _ownerName = owners
-                                  .firstWhere((p) => p.id == id)
-                                  .name;
+                              _ownerName = owners.firstWhere((p) => p.id == id).name;
                               _loading = true;
                             });
                             _load();
@@ -158,27 +123,17 @@ class _JournalDialogState extends State<JournalDialog> {
                         )
                       : Text(
                           "$_ownerName's Journal",
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                           overflow: TextOverflow.ellipsis,
                         ),
                 ),
                 TextButton.icon(
                   onPressed: () => _plantMemory(userName),
                   icon: Icon(Icons.spa, size: 15, color: accent),
-                  label: Text(
-                    'Plant a memory',
-                    style: TextStyle(fontSize: 12, color: accent),
-                  ),
+                  label: Text('Plant a memory', style: TextStyle(fontSize: 12, color: accent)),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.close, color: AppColors.iconSecondary(context)),
                   onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
@@ -190,16 +145,10 @@ class _JournalDialogState extends State<JournalDialog> {
                 'memor${_cards.length == 1 ? 'y' : 'ies'} from this chat'
                 '${pinnedCount > 0 ? ' · $pinnedCount pinned' : ''}'
                 ' · memories stay inside this chat',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ),
             const SizedBox(height: 12),
-            // Diary | Promises | Belongings | Our Story — Belongings used to
-            // bury at the bottom of a long Diary list (156+ cards); its own
-            // tab is the same pattern Promises got for the same reason.
             Expanded(
               child: DefaultTabController(
                 length: 4,
@@ -211,35 +160,21 @@ class _JournalDialogState extends State<JournalDialog> {
                       labelColor: accent,
                       unselectedLabelColor: AppColors.textTertiary(context),
                       indicatorColor: accent,
-                      labelStyle: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      labelStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                       tabs: [
                         const Tab(height: 34, text: 'Diary'),
                         const Tab(height: 34, text: 'Promises'),
-                        Tab(
-                          height: 34,
-                          text: _belongingsCount == 0
-                              ? 'Belongings'
-                              : 'Belongings ($_belongingsCount)',
-                        ),
+                        Tab(height: 34, text: _belongingsCount == 0 ? 'Belongings' : 'Belongings ($_belongingsCount)'),
                         const Tab(height: 34, text: 'Our Story'),
                       ],
                     ),
-                    // Clips the tabs' ink (focus boxes) to the tab body;
-                    // on the dialog's Material it showed through the tab bar.
                     Expanded(
                       child: Material(
                         type: MaterialType.transparency,
                         child: TabBarView(
                           children: [
                             _loading
-                                ? Center(
-                                    child: CircularProgressIndicator(
-                                      color: accent,
-                                    ),
-                                  )
+                                ? Center(child: CircularProgressIndicator(color: accent))
                                 : _diaryCards.isEmpty
                                 ? JournalEmptyNote(
                                     message:
@@ -250,26 +185,10 @@ class _JournalDialogState extends State<JournalDialog> {
                                         'made, each stamped with how it felt. '
                                         'You can also plant one yourself.',
                                   )
-                                : _cardList(
-                                    userName,
-                                    // Emotional diary only — item cards live
-                                    // on the Belongings tab (not buried at
-                                    // the bottom of this list).
-                                    categories: kJournalDisplayCategories
-                                        .where((c) => c != 'item')
-                                        .toList(),
-                                  ),
-                            JournalPromisesTab(
-                              chat: _chat,
-                              ownerId: _ownerId,
-                              ownerName: widget.ownerName,
-                            ),
+                                : _cardList(userName, categories: kJournalDisplayCategories.where((c) => c != 'item').toList()),
+                            JournalPromisesTab(chat: _chat, ownerId: _ownerId, ownerName: widget.ownerName),
                             _loading
-                                ? Center(
-                                    child: CircularProgressIndicator(
-                                      color: accent,
-                                    ),
-                                  )
+                                ? Center(child: CircularProgressIndicator(color: accent))
                                 : _belongingsCount == 0
                                 ? JournalEmptyNote(
                                     message:
@@ -281,15 +200,8 @@ class _JournalDialogState extends State<JournalDialog> {
                                         'answer without scrolling the whole '
                                         'diary.',
                                   )
-                                : _cardList(
-                                    userName,
-                                    categories: const ['item'],
-                                  ),
-                            JournalTimelineTab(
-                              chat: _chat,
-                              ownerId: _ownerId,
-                              onJumpToMessage: widget.onJumpToMessage,
-                            ),
+                                : _cardList(userName, categories: const ['item']),
+                            JournalTimelineTab(chat: _chat, ownerId: _ownerId, onJumpToMessage: widget.onJumpToMessage),
                           ],
                         ),
                       ),
@@ -321,11 +233,7 @@ class _JournalDialogState extends State<JournalDialog> {
   }
 
   Future<void> _plantMemory(String userName) async {
-    final draft = await JournalCardEditorDialog.show(
-      context,
-      title: 'Plant a memory in $_ownerName\'s journal',
-      userName: userName,
-    );
+    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in $_ownerName\'s journal', userName: userName);
     if (draft == null || !mounted) return;
     final sessionId = _chat.currentSessionId;
     if (sessionId == null) return;
@@ -353,11 +261,7 @@ class _JournalDialogState extends State<JournalDialog> {
       initialFeeling: card.emotionLabel,
     );
     if (draft == null || !mounted) return;
-    await _chat.journalStore.reviseCard(
-      card,
-      content: draft.content,
-      feeling: draft.feeling,
-    );
+    await _chat.journalStore.reviseCard(card, content: draft.content, feeling: draft.feeling);
     await _load();
   }
 
@@ -368,11 +272,6 @@ class _JournalDialogState extends State<JournalDialog> {
     await _load();
   }
 
-  /// Receipts: the original chat lines this memory was written from
-  /// (sourceMessageIds holds message positions — stable across saves, but a
-  /// heavily edited/deleted history can outdate them, hence the guards).
-  /// Tapping a line closes the receipts AND the journal, then asks the chat
-  /// page to scroll to that message.
   Future<void> _showReceipts(JournalMemoryData card) async {
     final positions = _decodeReceipts(card.sourceMessageIds);
     final messages = _chat.messages;
@@ -382,19 +281,13 @@ class _JournalDialogState extends State<JournalDialog> {
           (
             pos: pos,
             line:
-                // Stored 0-based; bubbles count from #1.
                 '#${pos + 1}  ${messages[pos].sender}: '
                 '${messages[pos].displayText}',
           ),
     ];
     final jump = widget.onJumpToMessage;
-    final jumpTo = await showJournalReceiptsDialog(
-      context,
-      entries: entries,
-      canJump: jump != null,
-    );
+    final jumpTo = await showJournalReceiptsDialog(context, entries: entries, canJump: jump != null);
     if (jumpTo == null || jump == null || !mounted) return;
-    // Close the journal itself so the chat is visible, THEN scroll.
     Navigator.of(context).pop();
     jump(jumpTo);
   }

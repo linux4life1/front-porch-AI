@@ -30,7 +30,6 @@ describe('boxStates', () => {
   it('writes the description first while personality waits', () => {
     const p = progressOf({ field: 'description', description: 'Tall' });
     expect(boxStates(p, 'guided')).toEqual({ description: 'writing', personality: 'waiting', scenario: 'waitingShort' });
-    // Before the first key arrives the description is still the one being written.
     expect(boxStates(progressOf({}), 'guided').description).toBe('writing');
   });
 
@@ -50,7 +49,6 @@ describe('boxStates', () => {
     const s0 = boxStates(progressOf({ field: 'description' }), 'automated');
     expect(s0.description).toBe('built');
     expect(s0.personality).toBe('waitingShort');
-    // A saved card whose mode is unknown is not treated as Automated.
     expect(boxStates(progressOf({ field: 'description' }), 'saved').description).toBe('writing');
   });
 });

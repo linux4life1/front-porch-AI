@@ -26,12 +26,6 @@ import 'package:front_porch_ai/ui/pages/create_group_chat_page/create_group_chat
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// First-class, menu-driven Group Chat Creator (pure create flow).
-///
-/// Launched from the sidebar "Create Group" button.
-/// Uses the exact same linear step wizard UI (top-bar dots, currentStep,
-/// AnimatedSwitcher, nav buttons) as create_character_page.dart.
-/// Edit flows now use the dedicated tabbed EditGroupPage (matching EditCharacterPage style).
 class CreateGroupChatPage extends StatefulWidget {
   const CreateGroupChatPage({super.key});
 
@@ -71,29 +65,19 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  // ── AI GENERATION ──────────────────────────────────────────────────
-
-  /// The active LLM service, or null (after a snackbar) when not ready.
   LLMService? _readyService() {
     final llm = Provider.of<LLMProvider>(context, listen: false);
     final service = llm.activeService;
     if (!service.isReady) {
-      _showSnack(
-        'LLM backend is not ready. Start KoboldCPP or configure your API first.',
-      );
+      _showSnack('LLM backend is not ready. Start KoboldCPP or configure your API first.');
       return null;
     }
     return service;
   }
 
-  /// Where the Setting step put the group, for the generator to write in.
   String _settingBrief() {
     final worlds = Provider.of<WorldRepository>(context, listen: false);
-    return groupSettingBrief(
-      _draft.worldChoice,
-      lookup: worlds.worldById,
-      weatherOf: groupWeatherLabels(worlds),
-    );
+    return groupSettingBrief(_draft.worldChoice, lookup: worlds.worldById, weatherOf: groupWeatherLabels(worlds));
   }
 
   Future<void> _generateScenario({String dynamicsContext = ''}) async {
@@ -102,11 +86,7 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
     final settingBrief = _settingBrief();
     _draft.update(() => _draft.isGeneratingScenario = true);
     try {
-      final result = await GroupOpeningGenerator(service).scenario(
-        members: _draft.members,
-        dynamicsContext: dynamicsContext,
-        settingBrief: settingBrief,
-      );
+      final result = await GroupOpeningGenerator(service).scenario(members: _draft.members, dynamicsContext: dynamicsContext, settingBrief: settingBrief);
       if (result.isNotEmpty) {
         _draft.scenarioController.text = result;
       }
@@ -140,13 +120,8 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
     }
   }
 
-  // ── COMMIT ─────────────────────────────────────────────────────────
-
-  /// True from a Create tap until its save ends. A fast double click lands
-  /// its second tap before any rebuild, and must not make a second group.
   bool _creating = false;
 
-  /// Persist the new group and optionally open the chat.
   Future<void> _createGroup({bool enterChat = true}) async {
     if (_creating) return;
     _creating = true;
@@ -175,89 +150,48 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
 
     final repo = Provider.of<CharacterRepository>(context, listen: false);
     final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
-    Provider.of<TtsService>(
-      context,
-      listen: false,
-    ); // voices already resolved earlier
+    Provider.of<TtsService>(context, listen: false); // voices already resolved earlier
     final storage = Provider.of<StorageService>(context, listen: false);
-    // The live database, not the startup snapshot `Provider<AppDatabase>`
-    // holds: a backup restore closes that one.
     final database = liveDatabase(context);
 
-    final group = await GroupChatCommitter(
-      repo: repo,
-      groupRepo: groupRepo,
-      storage: storage,
-      database: database,
-    ).commit(_draft, name);
+    final group = await GroupChatCommitter(repo: repo, groupRepo: groupRepo, storage: storage, database: database).commit(_draft, name);
 
     if (enterChat) {
-      // Full "Create & Enter" path.
       final chatService = Provider.of<ChatService>(context, listen: false);
       await chatService.setActiveGroup(group, groupRepo: groupRepo);
       await chatService.startNewChat();
 
       if (mounted) {
-        Navigator.of(
-          context,
-        ).pushReplacement(MaterialPageRoute(builder: (_) => const ChatPage()));
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Group "$name" created!')));
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ChatPage()));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Group "$name" created!')));
       }
     } else {
-      // "Create Only (don't enter chat yet)"
       if (mounted) {
         final messenger = ScaffoldMessenger.of(context);
-        messenger.showSnackBar(
-          SnackBar(content: Text('Group "$name" created.')),
-        );
+        messenger.showSnackBar(SnackBar(content: Text('Group "$name" created.')));
         Navigator.of(context).pop();
       }
     }
   }
 
-  // ── BUILD ──────────────────────────────────────────────────────────
-
-  /// The AnimatedSwitcher's direct child. Every step keeps today's shape —
-  /// an unkeyed [SingleChildScrollView] (or [Center] for the disabled
-  /// Dynamics notice) — so the switcher still updates in place between
-  /// steps instead of cross-fading, and the scroll position carries over.
   Widget _buildStep() {
     final d = _draft;
     final a = _actions;
-    Widget scroll(Widget child, {double padding = 32}) =>
-        SingleChildScrollView(padding: EdgeInsets.all(padding), child: child);
+    Widget scroll(Widget child, {double padding = 32}) => SingleChildScrollView(padding: EdgeInsets.all(padding), child: child);
     return switch (d.currentStep) {
-      GroupWizardSteps.members => scroll(
-        GroupMembersStep(draft: d, actions: a),
-        padding: 24,
-      ),
-      GroupWizardSteps.identity => scroll(
-        GroupIdentityStep(draft: d, actions: a),
-      ),
-      GroupWizardSteps.setting => scroll(
-        GroupSettingStep(draft: d, actions: a),
-      ),
-      GroupWizardSteps.opening => scroll(
-        GroupOpeningStep(draft: d, actions: a),
-      ),
-      GroupWizardSteps.realism => scroll(
-        GroupRealismStep(draft: d, actions: a),
-      ),
-      GroupWizardSteps.promptsLore => scroll(
-        GroupPromptsLoreStep(draft: d, actions: a),
-      ),
+      GroupWizardSteps.members => scroll(GroupMembersStep(draft: d, actions: a), padding: 24),
+      GroupWizardSteps.identity => scroll(GroupIdentityStep(draft: d, actions: a)),
+      GroupWizardSteps.setting => scroll(GroupSettingStep(draft: d, actions: a)),
+      GroupWizardSteps.opening => scroll(GroupOpeningStep(draft: d, actions: a)),
+      GroupWizardSteps.realism => scroll(GroupRealismStep(draft: d, actions: a)),
+      GroupWizardSteps.promptsLore => scroll(GroupPromptsLoreStep(draft: d, actions: a)),
       _ => scroll(GroupReviewStep(draft: d, actions: a)),
     };
   }
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChangesGuard(
-      isDirty: () => _draft.hasContent,
-      child: _scaffold(),
-    );
+    return UnsavedChangesGuard(isDirty: () => _draft.hasContent, child: _scaffold());
   }
 
   Widget _scaffold() {
@@ -265,36 +199,19 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop()),
         title: Row(
           children: [
-            Icon(
-              Icons.group_add,
-              color: AppColors.formAccentOf(context),
-              size: 22,
-            ),
+            Icon(Icons.group_add, color: AppColors.formAccentOf(context), size: 22),
             const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'Create Group Chat',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+            const Flexible(child: Text('Create Group Chat', maxLines: 1, overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 16),
-            // The dots outgrow a narrow window; they scroll instead of
-            // overflowing the bar.
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  child: GroupWizardStepIndicator(
-                    currentStep: _draft.currentStep,
-                  ),
+                  child: GroupWizardStepIndicator(currentStep: _draft.currentStep),
                 ),
               ),
             ),
@@ -308,12 +225,7 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
         ],
       ),
       body: Stack(
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: _buildStep(),
-          ),
-        ],
+        children: [AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep())],
       ),
     );
   }

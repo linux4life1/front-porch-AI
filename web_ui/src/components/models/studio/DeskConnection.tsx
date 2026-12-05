@@ -43,8 +43,6 @@ export function DeskConnection(props: {
   const portValid = Number.isInteger(portValue) && portValue > 0 && portValue < 65536;
   const portDirty = cfg.backend === 'drawthings' && portValue !== cfg.drawThingsPort;
 
-  // The host and the port decide where this computer dials, so both need the
-  // password, and are saved together.
   const saveAddress = () => {
     const patch: Record<string, unknown> = { currentPassword: password };
     if (dirty) patch[key] = address.trim();

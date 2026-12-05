@@ -36,16 +36,14 @@ IconData callStatusIcon(CallStatus status) => switch (status) {
   CallStatus.idle => Icons.pause,
 };
 
-Color callStatusColor(BuildContext context, CallStatus status) =>
-    switch (status) {
-      CallStatus.listening => AppColors.porchAmberOf(context),
-      CallStatus.transcribing => AppColors.porchHoneyOf(context),
-      CallStatus.thinking => AppColors.textSecondary(context),
-      CallStatus.speaking => AppColors.porchTerracottaOf(context),
-      CallStatus.idle => AppColors.textTertiary(context),
-    };
+Color callStatusColor(BuildContext context, CallStatus status) => switch (status) {
+  CallStatus.listening => AppColors.porchAmberOf(context),
+  CallStatus.transcribing => AppColors.porchHoneyOf(context),
+  CallStatus.thinking => AppColors.textSecondary(context),
+  CallStatus.speaking => AppColors.porchTerracottaOf(context),
+  CallStatus.idle => AppColors.textTertiary(context),
+};
 
-/// The pill under the name saying what the call is doing right now.
 class CallStatusChip extends StatelessWidget {
   const CallStatusChip({super.key, required this.status});
 
@@ -71,11 +69,7 @@ class CallStatusChip extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               callStatusText(status),
-              style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ],
         ),

@@ -26,8 +26,6 @@ import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// The needs-impact eval call, run against the [LlmEvalEngine] that owns
-/// the transport, the guards, and the state it reads.
 class NeedsImpactCall {
   NeedsImpactCall(this._engine);
 
@@ -43,8 +41,7 @@ class NeedsImpactCall {
     Set<String> onlyNeeds = const {},
   }) async {
     if (!_engine.getRealismEnabled()) return null;
-    if (_engine.getActiveCharacter() == null &&
-        _engine.getActiveGroup() == null) {
+    if (_engine.getActiveCharacter() == null && _engine.getActiveGroup() == null) {
       return null;
     }
 
@@ -61,12 +58,6 @@ class NeedsImpactCall {
         ? 'Current physical position/stance of $charName: "${_engine.relationshipService.spatialStance}". '
         : '';
 
-    // Climax guidance USED TO LIVE HERE. It moved to the arousal section of
-    // the realism evals (2026-08-07) because Afterglow depended on it and this
-    // eval never runs unless Needs is on — which it is not, on most cards. The
-    // needs eval has no reader for is_climax any more, so asking for it here
-    // would be paying tokens for a field nothing consumes.
-
     final needsStateStr = currentNeeds != null && currentNeeds.isNotEmpty
         ? '\nCurrent needs for $charName (0-100, lower = more urgent): '
               '${currentNeeds.entries.map((e) => '${e.key}: ${e.value}').join(', ')}\n\n'
@@ -76,36 +67,16 @@ class NeedsImpactCall {
       for (final k in onlyNeeds)
         if (NeedsSimulation.needKeys.contains(k)) k,
     };
-    final askedKeys = scoped.isEmpty
-        ? NeedsSimulation.needKeys
-        : scoped.toList();
+    final askedKeys = scoped.isEmpty ? NeedsSimulation.needKeys : scoped.toList();
     final deltaAsk = askedKeys.map((k) => '"${k}_delta": <int>').join(', ');
 
     String buildPrompt({required bool toolsMode}) {
-      // The format sections below are the ONLY difference between the tools
-      // and text transports — every guideline/magnitude line is shared, so
-      // the two paths can never drift in what the model is told.
-      // The text ask names ONLY fields something still reads: the seven
-      // deltas + reason. `activities`/`intensity` were requested for years
-      // and never read by anything (the Director hint even said so), and
-      // `is_climax`/`refractory_turns` moved out with Afterglow's own pass
-      // (2026-08-07) — the comment above records that nothing here consumes
-      // them, and as of 2026-08-10 the ask finally agrees (eval review
-      // Tier-1 §3.5). The TOOL schema keeps activities/intensity DEFINED
-      // (optional, never required) because the registry is a fixed contract
-      // and the converter's scalar-array branch is pinned by
-      // tool_registry_test.
       final flatJsonAsk = toolsMode
           ? 'Report the result by calling the $kNeedsImpactTool tool. '
                 'Use ONLY the tool — no plain-text reply.\n'
           : 'Respond with ONLY a flat JSON object. Do NOT use markdown code blocks — return raw JSON only:\n'
                 '{$deltaAsk, ';
       if (awayScene) {
-        // ── AFK auto-response simplified prompt ──────────────────────────
-        // The normal evaluator prompt (~2000 chars) is too complex for
-        // local models, causing them to return small negative defaults
-        // instead of proper restorative deltas. This stripped-down version
-        // only lists restorative activities with positive deltas.
         return 'Evaluate how this daily scene affects $charName\'s needs.\n\n'
             '$needsStateStr'
             'Scene:\n$responseText\n\n'
@@ -134,7 +105,6 @@ class NeedsImpactCall {
             'scene. Score only what the scene itself restored or cost.\n'
             '${toolsMode ? 'Use ONLY the tool — no plain-text reply.' : 'Return raw JSON with no markdown, no explanation.'}';
       } else if (userCritique != null && userCritique.trim().isNotEmpty) {
-        // B: unified rich correction prompt (no duplication of context logic)
         final prev = jsonEncode(previousDeltas ?? {});
         return 'You are the Realism Director correcting the previous Needs deltas for a roleplay scene.\n\n'
                 '$personalityInjection'
@@ -151,9 +121,7 @@ class NeedsImpactCall {
                 'MAGNITUDE: needs run 0–100 (100 = fully satisfied); ±8 BARELY registers. When the scene SATISFIES/RESTORES a need, use a LARGE positive delta so it actually fills — using the bathroom → bladder +60 to +100; a full meal → hunger +50 to +90; sleeping / a long rest → energy +60 to +100; cozy solitude, lounging, drowsing → comfort +20 to +45, energy +10 to +30; a thorough wash → hygiene +50 to +90. Reserve small numbers for incidental effects, never a complete relief. Answer at Normal. Do not scale.\n\n'
                 '${scoped.isEmpty ? 'Examples of valid correction output:\n{"hunger_delta": 8, "energy_delta": 0, "hygiene_delta": -2, "fun_delta": 5, "social_delta": 0, "bladder_delta": 0, "comfort_delta": 1, "reason": "ate snack per critique"}\n{"hunger_delta": 0, "energy_delta": 0, "hygiene_delta": 0, "fun_delta": 0, "social_delta": 0, "bladder_delta": 0, "comfort_delta": 0, "reason": "no notable need impact"}\n\n' : 'Example: {$deltaAsk, "reason": "rested per critique"}\n\n'}' +
             flatJsonAsk +
-            (toolsMode
-                ? ''
-                : '"reason": "<brief grounded reason for the deltas incorporating the critique>" }');
+            (toolsMode ? '' : '"reason": "<brief grounded reason for the deltas incorporating the critique>" }');
       } else {
         return 'You are evaluating the effects of a roleplay scene on $charName\'s needs.\n\n'
                 '$personalityInjection'
@@ -164,21 +132,6 @@ class NeedsImpactCall {
                 'Analyze what actually occurred in the scene (actions, physical descriptions, dialogue, power dynamics, emotional tone) and determine the *net signed effects* on each of $charName\'s needs caused by this scene.\n\n'
                 'This is immersive erotic roleplay. Detailed physical and psychological descriptions matter: self-touch, bodily arousal states ("charging", "aching", "swollen", "leaking through fabric"), fluids, dominance, submission, "choosing", begging, power exchange, and explicit narration of what the character is doing or feeling should influence the relevant needs (fun, social, comfort, hygiene, energy, etc.) in natural, grounded ways.\n\n'
                 'Be reasonable and faithful to the written text. Do not invent events that are not described.\n\n'
-                // ── THE LOOP-BREAKER ────────────────────────────────────────
-                // Reported 2026-08-08: "the need starts to influence the
-                // response, then next turn the response further boosts the need
-                // gravity… sudden loss of like 35-40 points in single turn."
-                //
-                // The RESPONSE above was written FROM the needs listed below it:
-                // the state block hands the model lines like "sharp, gnawing
-                // hunger cramps… thoughts drifting uncontrollably to food", the
-                // model narrates exactly that, and this eval then read the
-                // narration as evidence they had BECOME hungrier. Describing a
-                // state was being scored as changing it, and the lower a need
-                // went the more vivid the prose and the harder the next hit.
-                //
-                // The clock charges the span in code (needs_wear.dart); the
-                // beat note above the scene says so. The judge scores events.
                 'TIME HAS ALREADY BEEN CHARGED for the beat named at the start of the '
                 'scene: hunger, bladder and energy moved with the minutes. Do not '
                 'charge the span again. Score what the scene did: a meal is the meal, '
@@ -218,17 +171,7 @@ class NeedsImpactCall {
             ? '[Realism:Needs] Running manual reprocess impact eval (via engine)...'
             : '[Realism:Needs] Running consolidated impact eval (via engine)...',
       );
-      // Tools transport when wired (the shared negotiation — one probe per
-      // backend identity per run, shared app-wide); plain text path otherwise
-      // (tests / hosts without the tools door).
-      // A scoped reprocess (user ticked Energy, not all seven) skips the
-      // tools+text pair: the tool schema is the fixed seven-field contract,
-      // and falling back after an empty tool call is how one Energy click
-      // became four oMLX jobs.
-      final useTools =
-          scoped.isEmpty &&
-          _engine.fireToolEval != null &&
-          _engine.probe != null;
+      final useTools = scoped.isEmpty && _engine.fireToolEval != null && _engine.probe != null;
       final raw = useTools
           ? await fireStructuredEval(
               probe: _engine.probe!,
@@ -236,56 +179,27 @@ class NeedsImpactCall {
               debugLabel: kNeedsImpactTool,
               tools: kNeedsImpactEvalTools,
               buildPrompt: buildPrompt,
-              callToText: (resp) =>
-                  realismToolCallToJson(kNeedsImpactTool, resp.calls),
+              callToText: (resp) => realismToolCallToJson(kNeedsImpactTool, resp.calls),
               fireToolEval: _engine.fireToolEval!,
               toolChoice: kNeedsImpactTool,
               getPreferTextEvals: _engine.getPreferTextEvals,
-              fireTextEval: (p, {onChunk}) => _engine.fireLLMEval(
-                p,
-                onChunk: onChunk,
-                repeatPenalty: kScalarEvalRepeatPenalty,
-                label: 'needs',
-              ),
-              isCancelled: () =>
-                  _engine.getIsCancellingRealismEval() ||
-                  _engine.getRealismEvalCancelled(),
+              fireTextEval: (p, {onChunk}) => _engine.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
+              isCancelled: () => _engine.getIsCancellingRealismEval() || _engine.getRealismEvalCancelled(),
               onChunk: onChunk,
             )
-          : await _engine.fireLLMEval(
-              buildPrompt(toolsMode: false),
-              onChunk: onChunk,
-              repeatPenalty: kScalarEvalRepeatPenalty,
-              label: 'needs',
-            );
+          : await _engine.fireLLMEval(buildPrompt(toolsMode: false), onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs');
       if (raw == null) return null;
       final searchText = _engine.stripThinkBlocks(raw);
-      // Same fallback the four realism calls use: a think-only reply (a
-      // mandatory-reasoning model that parked its JSON in the think channel,
-      // or was cut mid-think) must still reach the regex parse rather than
-      // silently skipping the needs turn.
       var text = searchText.trim().isNotEmpty ? searchText : raw;
       if (text.trim().isEmpty) return null;
-      // A quiet beat is a legitimate all-zero now that the clock charges
-      // the span. Only the away prompt, which expects restorations, still
-      // retries a tools reply whose required ints came back as zeros.
       if (awayScene && scoped.isEmpty && !needsImpactHasNonZeroDelta(text)) {
         final usedTools =
             useTools &&
-            (_engine.probe?.shouldFireTools(
-                  _engine.getBackendIdentity?.call() ?? '',
-                  preferTextEvals: _engine.getPreferTextEvals?.call() ?? false,
-                ) ??
-                false);
+            (_engine.probe?.shouldFireTools(_engine.getBackendIdentity?.call() ?? '', preferTextEvals: _engine.getPreferTextEvals?.call() ?? false) ?? false);
         final recovered = await recoverNeedsImpactIfAllZero(
           first: text,
           retryText: usedTools
-              ? () => _engine.fireLLMEval(
-                  buildPrompt(toolsMode: false),
-                  onChunk: onChunk,
-                  repeatPenalty: kScalarEvalRepeatPenalty,
-                  label: 'needs',
-                )
+              ? () => _engine.fireLLMEval(buildPrompt(toolsMode: false), onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs')
               : () async => null,
           stripThink: _engine.stripThinkBlocks,
         );

@@ -23,11 +23,7 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// "Go to scene": the chosen scene, or null on Cancel.
-Future<SceneRef?> showStoryScenePicker(
-  BuildContext context,
-  StoryProject project,
-) => showStoryDialog<SceneRef>(
+Future<SceneRef?> showStoryScenePicker(BuildContext context, StoryProject project) => showStoryDialog<SceneRef>(
   context,
   title: 'Go to scene',
   width: 460,
@@ -42,19 +38,9 @@ Future<SceneRef?> showStoryScenePicker(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
               children: [
-                SizedBox(
-                  width: 44,
-                  child: Text(
-                    project.sceneLabel(ref.act, ref.index),
-                    style: StudioType.mono(context),
-                  ),
-                ),
+                SizedBox(width: 44, child: Text(project.sceneLabel(ref.act, ref.index), style: StudioType.mono(context))),
                 Expanded(
-                  child: Text(
-                    ref.scene.title,
-                    overflow: TextOverflow.ellipsis,
-                    style: StudioType.ui(context),
-                  ),
+                  child: Text(ref.scene.title, overflow: TextOverflow.ellipsis, style: StudioType.ui(context)),
                 ),
               ],
             ),
@@ -62,12 +48,9 @@ Future<SceneRef?> showStoryScenePicker(
         ),
     ],
   ),
-  actions: (ctx) => [
-    StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-  ],
+  actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
 );
 
-/// "Rewrite beat N with a note": the trimmed note, or null on Cancel.
 Future<String?> showStoryRewriteNoteDialog(BuildContext context, int b) async {
   final note = TextEditingController();
   final ok = await showStoryDialog<bool>(
@@ -90,12 +73,7 @@ Future<String?> showStoryRewriteNoteDialog(BuildContext context, int b) async {
   return note.text.trim();
 }
 
-/// Hand-edit a beat's text: the trimmed text, or null on Cancel.
-Future<String?> showStoryEditBeatDialog(
-  BuildContext context,
-  int b,
-  String text,
-) async {
+Future<String?> showStoryEditBeatDialog(BuildContext context, int b, String text) async {
   final ctl = TextEditingController(text: text);
   final ok = await showStoryDialog<bool>(
     context,
@@ -111,14 +89,8 @@ Future<String?> showStoryEditBeatDialog(
   return ctl.text.trim();
 }
 
-/// Edit the user's own "Phrases to avoid": the new list, or null on Cancel.
-Future<List<String>?> showStoryBannedPhrasesDialog(
-  BuildContext context,
-  StoryProject project,
-) async {
-  final controller = TextEditingController(
-    text: project.bannedPhrases.join('\n'),
-  );
+Future<List<String>?> showStoryBannedPhrasesDialog(BuildContext context, StoryProject project) async {
+  final controller = TextEditingController(text: project.bannedPhrases.join('\n'));
   final ok = await showStoryDialog<bool>(
     context,
     title: 'Phrases to avoid',
@@ -130,24 +102,13 @@ Future<List<String>?> showStoryBannedPhrasesDialog(
         Text(
           'One per line. The engine adds its own as it notices repeats; '
           'yours stay for the whole story.',
-          style: StudioType.ui(
-            context,
-            size: 12.5,
-            color: StudioColors.mutedOf(context),
-          ),
+          style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
         ),
         const SizedBox(height: 10),
         StoryTextArea(controller: controller, minLines: 5),
         if (project.autoBannedPhrases.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(
-            'Noticed lately: ${project.autoBannedPhrases.join(', ')}',
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: StudioColors.mutedOf(context),
-            ),
-          ),
+          Text('Noticed lately: ${project.autoBannedPhrases.join(', ')}', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
         ],
       ],
     ),
@@ -157,20 +118,10 @@ Future<List<String>?> showStoryBannedPhrasesDialog(
     ],
   );
   if (ok != true) return null;
-  return controller.text
-      .split('\n')
-      .map((s) => s.trim())
-      .where((s) => s.isNotEmpty)
-      .toList();
+  return controller.text.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 }
 
-/// The writing-lens picker: a lens id, `'+'` for "Add your own lens", or
-/// null on Cancel.
-Future<String?> showStoryLensPicker(
-  BuildContext context,
-  StoryProject project,
-  String current,
-) => showStoryDialog<String>(
+Future<String?> showStoryLensPicker(BuildContext context, StoryProject project, String current) => showStoryDialog<String>(
   context,
   title: 'Writing lens for this scene',
   width: 480,
@@ -184,12 +135,7 @@ Future<String?> showStoryLensPicker(
           onTap: () => Navigator.pop(context, lens.id),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: lens.id == current
-                ? BoxDecoration(
-                    color: StudioColors.raiseOf(context),
-                    borderRadius: BorderRadius.circular(8),
-                  )
-                : null,
+            decoration: lens.id == current ? BoxDecoration(color: StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(8)) : null,
             child: Row(
               children: [
                 StoryLensMark(lens.id),
@@ -200,18 +146,11 @@ Future<String?> showStoryLensPicker(
                       children: [
                         TextSpan(
                           text: lens.name,
-                          style: StudioType.ui(
-                            context,
-                            weight: FontWeight.w600,
-                          ),
+                          style: StudioType.ui(context, weight: FontWeight.w600),
                         ),
                         TextSpan(
                           text: '  ${lens.context}',
-                          style: StudioType.ui(
-                            context,
-                            size: 12,
-                            color: StudioColors.mutedOf(context),
-                          ),
+                          style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
                         ),
                       ],
                     ),
@@ -224,16 +163,11 @@ Future<String?> showStoryLensPicker(
     ],
   ),
   actions: (ctx) => [
-    StoryButton.ghost(
-      'Add your own lens',
-      onPressed: () => Navigator.pop(ctx, '+'),
-    ),
+    StoryButton.ghost('Add your own lens', onPressed: () => Navigator.pop(ctx, '+')),
     StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
   ],
 );
 
-/// A lens of the user's own: a name, when to use it, how to write in it.
-/// Null on Cancel or when the name is left empty.
 Future<StoryLens?> showStoryCustomLensDialog(BuildContext context) async {
   final name = TextEditingController();
   final when = TextEditingController();
@@ -260,17 +194,9 @@ Future<StoryLens?> showStoryCustomLensDialog(BuildContext context) async {
     ),
     actions: (ctx) => [
       StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx, false)),
-      StoryButton.primary(
-        'Save lens',
-        onPressed: () => Navigator.pop(ctx, true),
-      ),
+      StoryButton.primary('Save lens', onPressed: () => Navigator.pop(ctx, true)),
     ],
   );
   if (ok != true || name.text.trim().isEmpty) return null;
-  return StoryLens(
-    id: StoryLenses.normalizeId(name.text),
-    name: name.text.trim(),
-    context: when.text.trim(),
-    prompt: how.text.trim(),
-  );
+  return StoryLens(id: StoryLenses.normalizeId(name.text), name: name.text.trim(), context: when.text.trim(), prompt: how.text.trim());
 }

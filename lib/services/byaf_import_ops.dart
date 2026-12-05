@@ -22,7 +22,6 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 
-/// Delete every temp extract [ByafService.parseByaf] wrote.
 void deleteByafTempImages(Iterable<String> paths) {
   for (final imgPath in paths) {
     final img = File(imgPath);
@@ -35,10 +34,6 @@ void deleteByafTempImages(Iterable<String> paths) {
   }
 }
 
-/// Add archive images after the portrait as gallery looks, then delete the
-/// temp extracts (portrait included). [addLook] stays on the caller-owned
-/// [CharacterRepository] — this file only orchestrates.
-/// [replaceExistingLooks] clears prior looks first (Replace → new pack only).
 Future<int> applyByafGalleryLooks({
   required CharacterRepository repo,
   required CharacterCard imported,
@@ -56,11 +51,7 @@ Future<int> applyByafGalleryLooks({
     final imgFile = File(imagePath);
     if (!imgFile.existsSync()) continue;
     if (importGalleryImages && dbId != null) {
-      final lookId = await repo.addLook(
-        dbId,
-        imported.name,
-        await imgFile.readAsBytes(),
-      );
+      final lookId = await repo.addLook(dbId, imported.name, await imgFile.readAsBytes());
       if (lookId.isNotEmpty) added++;
     }
     await _deleteExtract(imgFile);

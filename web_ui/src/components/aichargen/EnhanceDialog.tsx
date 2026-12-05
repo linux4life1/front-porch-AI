@@ -49,14 +49,9 @@ export function EnhanceDialog({
   const [running, setRunning] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
   const [error, setError] = useState('');
-  // Remote backends only: which model runs this enhance ('' = current model).
-  // Local backends generate with the loaded model — no picker, same rule as
-  // the desktop dialog and the creator wizard.
   const [remoteModels, setRemoteModels] = useState<{ id: string; name: string }[] | null>(null);
   const [currentModel, setCurrentModel] = useState('');
   const [modelId, setModelId] = useState('');
-  // Create's voice — fetched from detail so the enhance payload can carry it.
-  // Missing fields stay omitted; the server then uses the card stamp.
   const [voice, setVoice] = useState<{
     narrativePerspective?: string;
     narrativeTense?: string;
@@ -100,9 +95,6 @@ export function EnhanceDialog({
       .catch(() => {});
   }, [characterId]);
 
-  // Latest callback/selection via refs so the socket effect depends only on
-  // `running` — a parent re-render (new inline onProposal identity) must not
-  // tear down and reopen the socket mid-run, which could drop the done event.
   const onProposalRef = useRef(onProposal);
   onProposalRef.current = onProposal;
   const selectionRef = useRef(selection);

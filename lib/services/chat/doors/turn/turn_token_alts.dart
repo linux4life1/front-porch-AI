@@ -22,9 +22,6 @@ import 'package:front_porch_ai/services/chat/doors/turn/gen_turn.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_deps.dart';
 import 'package:front_porch_ai/services/chat/llm_lanes.dart';
 
-/// The turn side of token alternatives (store and rewrite in the edits
-/// door's TokenAlts): seed a rewrite, ask KoboldCpp for word odds, keep the
-/// reply's unsure places. Continue is never seeded and never asks.
 class TurnTokenAlts {
   TurnTokenAlts(this._d);
 
@@ -34,11 +31,8 @@ class TurnTokenAlts {
   EditsDoor get _editsDoor => _d.doors.edits();
   bool get _callMode => _d.doors.controls().callMode;
 
-  /// A rewrite from a word: the reply starts with [GenTurn.continuePrefix],
-  /// which KoboldCpp continues as a trailing assistant message.
   bool isSeeded(GenTurn t) => TokenAlts.isSeeded(t.mode, t.continuePrefix);
 
-  /// Hands the pending rewrite seed to the turn being planned.
   void applyRegenSeed(GenTurn t) {
     final seed = _editsDoor.tokenAlts.takeSeed();
     if (seed != null && t.mode == GenerationMode.normal) {
@@ -46,15 +40,13 @@ class TurnTokenAlts {
     }
   }
 
-  List<Map<String, Object>>? seededMessages(GenTurn t, String prompt) =>
-      isSeeded(t)
+  List<Map<String, Object>>? seededMessages(GenTurn t, String prompt) => isSeeded(t)
       ? [
           {'role': 'user', 'content': prompt},
           {'role': 'assistant', 'content': t.continuePrefix},
         ]
       : null;
 
-  /// Asks for word odds on a normal reply from KoboldCpp, and nowhere else.
   void Function(List<Object?>)? logprobsSink(GenTurn t) {
     if (!_lanes.mouthIsLocal || t.mode != GenerationMode.normal || _callMode) {
       return null;
@@ -64,10 +56,5 @@ class TurnTokenAlts {
 
   void discardDraft(GenTurn t) => _editsDoor.tokenAlts.discardDraft(t);
 
-  /// Keeps the unsure places of the finished reply on its swipe.
-  void stamp(GenTurn t) => _editsDoor.tokenAlts.stamp(
-    t,
-    t.streamTarget,
-    from: isSeeded(t) ? t.continuePrefix.length : 0,
-  );
+  void stamp(GenTurn t) => _editsDoor.tokenAlts.stamp(t, t.streamTarget, from: isSeeded(t) ? t.continuePrefix.length : 0);
 }

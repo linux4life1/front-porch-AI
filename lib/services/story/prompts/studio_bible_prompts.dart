@@ -20,11 +20,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/prompts/studio_context.dart';
 import 'package:front_porch_ai/services/story/story_world_context.dart';
 
-/// Studio bible stages: world foundation, character interviews, story arc.
-///
-/// The staging and the craft theory behind these prompts are adapted from
-/// EllipsisProse (Apache-2.0, see NOTICE). Each `*Role` constant is the
-/// prompt's opening line and stays stable: the E2E backend routes on it.
 abstract final class StudioBiblePrompts {
   static const overusedNames =
       'Choose fresh names that fit this world. Never use these worn-out ones: '
@@ -33,22 +28,11 @@ abstract final class StudioBiblePrompts {
 
   static bool _small(StoryProject p) => p.promptTier == PromptTier.smallLocal;
 
-  // ── World foundation ───────────────────────────────────────────────────
-
   static const foundationRole =
       'You are an author laying the foundation for a new story: its world, '
       'its tone, and its people, as they stand BEFORE the plot begins.';
 
-  /// [cards] is the imported-character block and [canon] the chat-history
-  /// block; either may be empty.
-  static String foundation(
-    StoryProject p, {
-    String cards = '',
-    String canon = '',
-    String world = '',
-    String? previous,
-    String? feedback,
-  }) {
+  static String foundation(StoryProject p, {String cards = '', String canon = '', String world = '', String? previous, String? feedback}) {
     final rules = [
       if (world.isNotEmpty) ...StoryWorldContext.foundationRules,
       'Describe the ordinary world in equilibrium: place, era, rules, and the '
@@ -90,10 +74,7 @@ abstract final class StudioBiblePrompts {
     ];
     return StudioContext.join([
       foundationRole,
-      StudioContext.block(
-        'foundation_rules',
-        rules.map((r) => '- $r').join('\n'),
-      ),
+      StudioContext.block('foundation_rules', rules.map((r) => '- $r').join('\n')),
       StudioContext.block('concept', p.concept),
       world,
       StudioContext.preferences(p),
@@ -135,10 +116,7 @@ abstract final class StudioBiblePrompts {
     ]);
   }
 
-  // ── Character interview ────────────────────────────────────────────────
-
-  static const interviewRole =
-      'You are a novelist finding a character by letting them talk.';
+  static const interviewRole = 'You are a novelist finding a character by letting them talk.';
 
   static const _questions = [
     'How do other people see you?',
@@ -158,15 +136,8 @@ abstract final class StudioBiblePrompts {
 
   static const _smallQuestions = [0, 3, 6, 7, 9, 10];
 
-  static String interview(
-    StoryProject p,
-    StoryCastMember member, {
-    String? previous,
-    String? feedback,
-  }) {
-    final questions = _small(p)
-        ? [for (final i in _smallQuestions) _questions[i]]
-        : _questions;
+  static String interview(StoryProject p, StoryCastMember member, {String? previous, String? feedback}) {
+    final questions = _small(p) ? [for (final i in _smallQuestions) _questions[i]] : _questions;
     return StudioContext.join([
       interviewRole,
       StudioContext.block(
@@ -213,12 +184,7 @@ How they talk: ${member.voiceSample ?? ''}'''),
       'You are an author designing the dramatic engine of your novel: what '
       'breaks the world you were given, and what the story argues.';
 
-  static String arc(
-    StoryProject p, {
-    String canon = '',
-    String? previous,
-    String? feedback,
-  }) {
+  static String arc(StoryProject p, {String canon = '', String? previous, String? feedback}) {
     final rules = [
       'Take <status_quo> as ground truth. Do not redesign the world.',
       'Inciting incident: one precise event that breaks the status quo and '
@@ -284,12 +250,11 @@ How they talk: ${member.voiceSample ?? ''}'''),
       'You are a story editor checking a story arc before a novel is built '
       'on it.';
 
-  static String arcReview(StoryProject p, String generated) =>
-      StudioContext.join([
-        arcReviewRole,
-        StudioContext.block(
-          'review_criteria',
-          '''
+  static String arcReview(StoryProject p, String generated) => StudioContext.join([
+    arcReviewRole,
+    StudioContext.block(
+      'review_criteria',
+      '''
 1. Theme: is <core_thematic_argument> a real, debatable argument rather than a slogan?
 2. Inciting incident: is it one sharp, irreversible break that fits the genre?
 3. Threads: at least three, each with a clear job; does the B-story test the theme?
@@ -297,14 +262,14 @@ How they talk: ${member.voiceSample ?? ''}'''),
 5. Cast: was a new character invented where an existing one would do? Do stakes match the genre?
 
 PASS when the arc clears all five well enough to build on; put small suggestions in <critique_analysis> without failing. FAIL only for: a slogan theme, no inciting incident, fewer than three threads, arcs missing a lie or a truth, or a plot-breaking logic error.''',
-        ),
-        StudioContext.block('concept', p.concept),
-        StudioContext.style(p),
-        StudioContext.block('status_quo', p.statusQuo),
-        StudioContext.cast(p, tag: 'cast_list'),
-        StudioContext.block('generated_story_arc', generated),
-        reviewFormat,
-      ]);
+    ),
+    StudioContext.block('concept', p.concept),
+    StudioContext.style(p),
+    StudioContext.block('status_quo', p.statusQuo),
+    StudioContext.cast(p, tag: 'cast_list'),
+    StudioContext.block('generated_story_arc', generated),
+    reviewFormat,
+  ]);
 
   /// Shared answer format for every reviewer.
   static const reviewFormat = '''${StudioContext.tagsOnly}

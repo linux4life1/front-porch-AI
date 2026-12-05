@@ -4,15 +4,9 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/services/image/comfy_gguf_city96_gate.dart';
-import 'package:front_porch_ai/services/image/comfy_gguf_city96_write.dart'
-    show kCity96OthersCanWrite;
+import 'package:front_porch_ai/services/image/comfy_gguf_city96_write.dart' show kCity96OthersCanWrite;
 
-/// Asks before Front Porch changes ComfyUI-GGUF's `loader.py`. False when the
-/// person says no or closes the dialog.
-Future<bool> showCity96LoaderDialog(
-  BuildContext context,
-  City96Question question,
-) async {
+Future<bool> showCity96LoaderDialog(BuildContext context, City96Question question) async {
   final yes = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -26,14 +20,8 @@ Future<bool> showCity96LoaderDialog(
         '${question.othersCanWrite ? '\n\n$kCity96OthersCanWrite' : ''}',
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Not now'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Update loader'),
-        ),
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Not now')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Update loader')),
       ],
     ),
   );

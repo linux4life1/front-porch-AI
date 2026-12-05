@@ -26,30 +26,16 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// LLM transport: lanes, the one model call every stage funnels through,
-/// and the native tool call. Owns which lane host is resident and which
-/// hosts refused tools this session.
 class StoryLlmCaller {
   StoryLlmCaller(this._ctx);
 
   final StoryPipelineContext _ctx;
 
-  /// The lane host whose model is resident right now (local swaps only).
   LaneHost? _activeLaneHost;
 
-  /// Hosts that refused a native tool call this session; they get tags.
   final Set<String> _toolsRefused = {};
 
-  /// Which service a [role] runs on for [project], and how to hold the GPU
-  /// for it. The worker lane is used only when the story asks for it and a
-  /// worker is actually live; a host lane the story picked itself is used
-  /// when it can be built. The last retry of a planning job ([escalate])
-  /// always goes to the chat model.
-  _Lane _laneFor(
-    StoryProject? project,
-    StoryRole role, {
-    bool escalate = false,
-  }) {
+  _Lane _laneFor(StoryProject? project, StoryRole role, {bool escalate = false}) {
     final chat = _Lane(_ctx.llmService, hold: null, host: null);
     if (project == null || escalate) return chat;
     final wanted = switch (role) {
@@ -73,12 +59,6 @@ class StoryLlmCaller {
     }
   }
 
-  /// A local lane model that is not the one about to run is put back
-  /// first, so two local engines never fight for the GPU.
-  ///
-  /// Compared by id: a host object is built fresh for every call, so an
-  /// identity check never matched and the same job's model was unloaded
-  /// and reloaded on every single call.
   Future<void> _swapLaneHost(LaneHost? next) async {
     final prev = _activeLaneHost;
     if (prev != null && prev.id != next?.id) {
@@ -87,22 +67,12 @@ class StoryLlmCaller {
     _activeLaneHost = next;
   }
 
-  /// Called when a run ends: put the chat model back.
   Future<void> restoreLaneHosts() async {
     final prev = _activeLaneHost;
     _activeLaneHost = null;
     if (prev != null) await prev.restore();
   }
 
-  /// One model call: streams tokens to `_ctx.streamingText` for the UI and
-  /// returns the text with an unsaved run-log entry for it.
-  ///
-  /// Every story stage funnels through here, so this is also where backend
-  /// availability is enforced: the story pages and the web client surface
-  /// pipeline errors verbatim, and a raw SocketException ("The remote computer
-  /// refused the network connection" on Windows) tells users nothing. Guard
-  /// up-front and translate connection failures into a plain-language
-  /// [LlmUnavailableException] instead.
   Future<({String text, StoryRunEntry entry})> invoke(
     String prompt, {
     int maxLength = 4096,
@@ -125,9 +95,7 @@ class StoryLlmCaller {
       );
     }
 
-    // Prepend an anti-thinking instruction for reasoning models
-    final fullPrompt =
-        'Do NOT use <think> tags or chain-of-thought reasoning. Respond directly.\n\n$prompt';
+    final fullPrompt = 'Do NOT use <think> tags or chain-of-thought reasoning. Respond directly.\n\n$prompt';
 
     final params = GenerationParams(
       prompt: fullPrompt,
@@ -150,7 +118,6 @@ class StoryLlmCaller {
         _ctx.streamingText = buffer.toString();
         _ctx.tokenCount++;
         notifyCounter++;
-        // Throttle UI updates to every 3 tokens to avoid jank
         if (notifyCounter >= 3) {
           notifyCounter = 0;
           _ctx.notify();
@@ -165,12 +132,9 @@ class StoryLlmCaller {
     try {
       await _swapLaneHost(lane.host);
       final hold = lane.hold;
-      // Tools first for a structured stage; the tag prompt is the backup.
       final toolText = tool == null || !_toolsWelcome(service)
           ? null
-          : await (hold == null
-                ? _callTool(service, params, tool)
-                : hold<String?>(() => _callTool(service, params, tool)));
+          : await (hold == null ? _callTool(service, params, tool) : hold<String?>(() => _callTool(service, params, tool)));
       if (toolText != null) {
         text = toolText;
         viaTool = true;
@@ -178,7 +142,6 @@ class StoryLlmCaller {
         text = hold == null ? await stream() : await hold<String>(stream);
       }
     } catch (e) {
-      // Stop aborts the HTTP client, which surfaces here as a socket error.
       if (_ctx.stopRequested) throw StoryStoppedException();
       if (looksLikeBackendUnreachable(e)) {
         throw LlmUnavailableException(
@@ -191,7 +154,6 @@ class StoryLlmCaller {
       rethrow;
     }
     if (_ctx.stopRequested) throw StoryStoppedException();
-    // Final update
     _ctx.streamingText = text;
     _ctx.notify();
     return (
@@ -212,15 +174,7 @@ class StoryLlmCaller {
     );
   }
 
-  /// One native tool call. Null means the host refused the tool (or sent
-  /// nothing usable), and the caller falls back to the tag prompt; a refusal
-  /// is remembered per host so the run stops asking. Transport failures
-  /// (nothing listening, timeouts) throw like any other call.
-  Future<String?> _callTool(
-    LLMService service,
-    GenerationParams params,
-    StoryToolSpec tool,
-  ) async {
+  Future<String?> _callTool(LLMService service, GenerationParams params, StoryToolSpec tool) async {
     final resp = await service.generateWithTools(
       GenerationParams(
         prompt: params.prompt,
@@ -239,8 +193,6 @@ class StoryLlmCaller {
     }
     final call = resp.calls.where((c) => c.name == tool.name).firstOrNull;
     if (call == null) {
-      // The model answered in prose instead; let the tag path read it if
-      // it carries tags, else retry as text.
       final text = resp.text.trim();
       if (text.isNotEmpty && StoryXml.has(text, 'response')) {
         _ctx.tokenCount = resp.completionTokens ?? _ctx.tokenCount;
@@ -255,18 +207,15 @@ class StoryLlmCaller {
     return text;
   }
 
-  bool _toolsWelcome(LLMService service) =>
-      !_toolsRefused.contains(_serviceIdentity(service));
+  bool _toolsWelcome(LLMService service) => !_toolsRefused.contains(_serviceIdentity(service));
 
-  String _serviceIdentity(LLMService service) =>
-      '${service.backendName}|${service.runtimeType}|${identityHashCode(service)}';
+  String _serviceIdentity(LLMService service) => '${service.backendName}|${service.runtimeType}|${identityHashCode(service)}';
 
   Future<void> log(StoryProject? project, StoryRunEntry entry) async {
     final id = project?.dbId;
     if (id != null) await _ctx.store.add(id, entry);
   }
 
-  /// [invoke] for stages with no gate: the call is logged as it stands.
   Future<String> callLLM(
     String prompt, {
     int maxLength = 4096,
@@ -276,22 +225,12 @@ class StoryLlmCaller {
     String label = '',
     StoryToolSpec? tool,
   }) async {
-    final result = await invoke(
-      prompt,
-      maxLength: maxLength,
-      stage: stage,
-      project: project,
-      role: role,
-      label: label,
-      tool: tool,
-    );
+    final result = await invoke(prompt, maxLength: maxLength, stage: stage, project: project, role: role, label: label, tool: tool);
     await log(project, result.entry);
     return result.text;
   }
 }
 
-/// A resolved lane: the service, an optional GPU hold, and the host it came
-/// from (null for the chat model and the worker).
 class _Lane {
   const _Lane(this.service, {required this.hold, required this.host});
   final LLMService service;

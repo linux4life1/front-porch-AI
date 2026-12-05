@@ -23,14 +23,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/chat_components/widgets/chat_image_attachment.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Drag a photo from the desktop onto the composer. Picker still works.
 class ComposerDropZone extends StatefulWidget {
-  const ComposerDropZone({
-    super.key,
-    required this.child,
-    required this.onImage,
-    this.enabled = true,
-  });
+  const ComposerDropZone({super.key, required this.child, required this.onImage, this.enabled = true});
 
   final Widget child;
   final Future<void> Function(Uint8List bytes) onImage;
@@ -62,30 +56,26 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
               length: () async {
                 final mark = f.extraAppleBookmark;
                 if (mark != null && mark.isNotEmpty) {
-                  await DesktopDrop.instance
-                      .startAccessingSecurityScopedResource(bookmark: mark);
+                  await DesktopDrop.instance.startAccessingSecurityScopedResource(bookmark: mark);
                 }
                 try {
                   return await f.length();
                 } finally {
                   if (mark != null && mark.isNotEmpty) {
-                    await DesktopDrop.instance
-                        .stopAccessingSecurityScopedResource(bookmark: mark);
+                    await DesktopDrop.instance.stopAccessingSecurityScopedResource(bookmark: mark);
                   }
                 }
               },
               openRead: () async* {
                 final mark = f.extraAppleBookmark;
                 if (mark != null && mark.isNotEmpty) {
-                  await DesktopDrop.instance
-                      .startAccessingSecurityScopedResource(bookmark: mark);
+                  await DesktopDrop.instance.startAccessingSecurityScopedResource(bookmark: mark);
                 }
                 try {
                   yield* f.openRead();
                 } finally {
                   if (mark != null && mark.isNotEmpty) {
-                    await DesktopDrop.instance
-                        .stopAccessingSecurityScopedResource(bookmark: mark);
+                    await DesktopDrop.instance.stopAccessingSecurityScopedResource(bookmark: mark);
                   }
                 }
               },
@@ -108,10 +98,7 @@ class _ComposerDropZoneState extends State<ComposerDropZone> {
                   child: Center(
                     child: Text(
                       'Drop a photo',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),

@@ -21,9 +21,6 @@ import 'package:front_porch_ai/services/capability/image_reference_role.dart';
 
 import 'image_gen_types.dart';
 
-/// What one image surface can do. Built once from the backend capability.
-/// Screens read [imageSurfaceControls] and do not switch on the backend to
-/// decide edit, img2img, LoRA, or which model slot to show.
 class ImageSurfaceCapabilities {
   final bool edit;
   final bool img2img;
@@ -34,8 +31,6 @@ class ImageSurfaceCapabilities {
   final bool scheduler;
   final bool editAllowlist;
 
-  /// The surface offers an edit-model picker even before the current model
-  /// can edit, so the user can choose one.
   final bool editPicker;
 
   const ImageSurfaceCapabilities({
@@ -51,7 +46,6 @@ class ImageSurfaceCapabilities {
   });
 }
 
-/// Controls derived only from [ImageSurfaceCapabilities].
 class ImageSurfaceControls {
   final bool showEdit;
   final bool showImg2img;
@@ -88,7 +82,6 @@ class ImageSurfaceControls {
   };
 }
 
-/// Pass-through. Does not inspect which backend produced [caps].
 ImageSurfaceControls imageSurfaceControls(ImageSurfaceCapabilities caps) {
   return ImageSurfaceControls(
     showEdit: caps.edit,
@@ -103,11 +96,7 @@ ImageSurfaceControls imageSurfaceControls(ImageSurfaceCapabilities caps) {
   );
 }
 
-/// The one mapping from a backend's reference capability to surface flags.
-ImageSurfaceCapabilities capabilitiesFor({
-  required ImageGenBackend backend,
-  required ImageReferenceCapability reference,
-}) {
+ImageSurfaceCapabilities capabilitiesFor({required ImageGenBackend backend, required ImageReferenceCapability reference}) {
   switch (backend) {
     case ImageGenBackend.a1111:
       return ImageSurfaceCapabilities(
@@ -160,17 +149,11 @@ ImageSurfaceCapabilities capabilitiesFor({
   }
 }
 
-ImageSurfaceControls imageSurfaceFor({
-  required ImageGenBackend backend,
-  required String modelName,
-}) {
+ImageSurfaceControls imageSurfaceFor({required ImageGenBackend backend, required String modelName}) {
   return imageSurfaceControls(
     capabilitiesFor(
       backend: backend,
-      reference: ImageReferenceResolver.resolveForBackend(
-        backend: backend,
-        modelName: modelName,
-      ),
+      reference: ImageReferenceResolver.resolveForBackend(backend: backend, modelName: modelName),
     ),
   );
 }

@@ -25,15 +25,8 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_review_summary.dart';
 
-/// Step 5: Review & Create. The card is SAVED when [onCreate] succeeds.
 class CreatorReviewStep extends StatelessWidget {
-  const CreatorReviewStep({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    required this.onCreate,
-    required this.onBackToEdit,
-  });
+  const CreatorReviewStep({super.key, required this.draft, required this.onChanged, required this.onCreate, required this.onBackToEdit});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -48,33 +41,21 @@ class CreatorReviewStep extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CreatorReviewSummary(
-            draft: d,
-            onCreate: onCreate,
-            onBackToEdit: onBackToEdit,
-          ),
+          CreatorReviewSummary(draft: d, onCreate: onCreate, onBackToEdit: onBackToEdit),
           const SizedBox(width: 32),
 
-          // Right column — editable fields review
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Review & Edit',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Review your character card. All fields are still editable before saving.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -84,18 +65,11 @@ class CreatorReviewStep extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 CreatorReviewField(
-                  d.isScenario ? 'Scene notes' : 'Description',
-                  d.descriptionController,
-                  maxLines: 4,
-                ),
+                  d.isScenario ? 'Scene notes' : 'Description', d.descriptionController, maxLines: 4),
                 CreatorReviewField(
-                  d.isScenario ? 'Narration style' : 'Personality',
-                  d.personalityController,
-                  maxLines: 3,
-                ),
+                  d.isScenario ? 'Narration style' : 'Personality', d.personalityController, maxLines: 3),
                 CreatorReviewField(
-                  d.isScenario ? 'Setting' : 'Scenario',
-                  d.scenarioController,
+                  d.isScenario ? 'Setting' : 'Scenario', d.scenarioController,
                   help: d.isScenario ? scenarioSettingHelp : null,
                   maxLines: 3,
                 ),
@@ -103,86 +77,47 @@ class CreatorReviewStep extends StatelessWidget {
                   CreatorReviewField(
                     'Facilitation rules',
                     d.facilitationController,
-                    help: scenarioRulesHelp,
-                    maxLines: 3,
-                  ),
+                    help: scenarioRulesHelp, maxLines: 3),
                 CreatorReviewField(
-                  d.isScenario ? 'Opening message' : 'First Message',
-                  d.firstMessageController,
-                  help: d.isScenario ? scenarioOpeningHelp : null,
-                  maxLines: 5,
-                ),
-                if (d.isScenario || d.exampleDialogueController.text.isNotEmpty)
-                  CreatorReviewField(
-                    d.isScenario ? 'Reply examples' : 'Example Dialogue',
-                    d.exampleDialogueController,
-                    maxLines: 4,
-                  ),
-                if (d.isScenario || d.systemPromptController.text.isNotEmpty)
-                  CreatorReviewField(
-                    'System Prompt',
-                    d.systemPromptController,
-                    maxLines: 3,
-                  ),
-                if (d.isScenario || d.postHistoryController.text.isNotEmpty)
-                  CreatorReviewField(
-                    'Post-History Instructions',
-                    d.postHistoryController,
-                    maxLines: 3,
-                  ),
+                  d.isScenario ? 'Opening message' : 'First Message', d.firstMessageController,
+                  help: d.isScenario ? scenarioOpeningHelp : null, maxLines: 5),
+                if (d.isScenario || d.exampleDialogueController.text.isNotEmpty) CreatorReviewField(
+                    d.isScenario ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
+                if (d.isScenario || d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
+                if (d.isScenario || d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
-                // Alt greetings
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreatorReviewField(
-                        'Alt Greeting ${idx + 1}',
-                        entry.value,
-                        maxLines: 3,
-                      ),
+                      CreatorReviewField('Alt Greeting ${idx + 1}', entry.value, maxLines: 3),
                       if (!d.isScenario)
                         GreetingSeedForm(
-                          seed: d.altGreetingSeedAt(idx),
-                          showNeeds: true,
-                          showInventory: true,
-                          onChanged: (next) {
-                            d.setAltGreetingSeed(idx, next);
-                            onChanged();
-                          },
-                        ),
+                        seed: d.altGreetingSeedAt(idx),
+                        showNeeds: true,
+                        showInventory: true,
+                        onChanged: (next) {
+                          d.setAltGreetingSeed(idx, next);
+                          onChanged();
+                        },
+                      ),
                     ],
                   );
                 }),
 
-                // Lorebook
                 if (d.lorebookEntries.isNotEmpty) ...[
                   Divider(color: AppColors.borderOf(context), height: 32),
                   Row(
                     children: [
-                      Icon(
-                        Icons.menu_book,
-                        color: AppColors.formAccentOf(context),
-                        size: 18,
-                      ),
+                      Icon(Icons.menu_book, color: AppColors.formAccentOf(context), size: 18),
                       const SizedBox(width: 8),
                       Text(
                         'Lorebook Entries',
-                        style: TextStyle(
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                       const Spacer(),
-                      Text(
-                        '${d.lorebookEntries.length} entries',
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                          fontSize: 11,
-                        ),
-                      ),
+                      Text('${d.lorebookEntries.length} entries', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -193,43 +128,22 @@ class CreatorReviewStep extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppColors.cardOf(context),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: AppColors.formAccentOf(
-                            context,
-                          ).withValues(alpha: 0.2),
-                        ),
+                        border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.2)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             entry.displayName,
-                            style: TextStyle(
-                              color: AppColors.textPrimary(context),
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
                           ),
                           if (entry.key.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            Text(
-                              'Keys: ${entry.key}',
-                              style: TextStyle(
-                                color: AppColors.formAccentOf(context),
-                                fontSize: 11,
-                              ),
-                            ),
+                            Text('Keys: ${entry.key}', style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11)),
                           ],
                           if (entry.content.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            Text(
-                              entry.content,
-                              style: TextStyle(
-                                color: AppColors.textSecondary(context),
-                                fontSize: 12,
-                                height: 1.4,
-                              ),
-                            ),
+                            Text(entry.content, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.4)),
                           ],
                         ],
                       ),

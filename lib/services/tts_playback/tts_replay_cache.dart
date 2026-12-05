@@ -18,30 +18,17 @@
 
 import 'dart:io';
 
-/// The last generated audio, kept for instant replay of the same message.
 class TtsReplayCache {
   File? _wav;
   String? _messageId;
   int? _textHash; // hash of sanitized text to detect edits
   String? _voice;
   String? _engine;
-  // Speed is part of the replay identity: without it, "play → move the
-  // Speech Rate slider → play again" replayed the OLD-speed WAV, which made
-  // the slider read as a no-op for Kokoro (whose generation plumbing was
-  // actually fine) and masked Piper's real hardcoded-speed bug.
   double? _speed;
 
   String? get messageId => _messageId;
 
-  /// The cached file when it was made for exactly this message, text,
-  /// voice, engine and speed and is still on disk.
-  File? hit({
-    required String? messageId,
-    required int textHash,
-    required String voice,
-    required String engine,
-    required double speed,
-  }) {
+  File? hit({required String? messageId, required int textHash, required String voice, required String engine, required double speed}) {
     final wav = _wav;
     if (messageId != null &&
         messageId == _messageId &&
@@ -56,14 +43,7 @@ class TtsReplayCache {
     return null;
   }
 
-  void store(
-    File wav, {
-    required String? messageId,
-    required int textHash,
-    required String voice,
-    required String engine,
-    required double speed,
-  }) {
+  void store(File wav, {required String? messageId, required int textHash, required String voice, required String engine, required double speed}) {
     _wav = wav;
     _messageId = messageId;
     _textHash = textHash;
@@ -72,12 +52,13 @@ class TtsReplayCache {
     _speed = speed;
   }
 
-  /// Delete the cached audio file and reset cache state.
   void clear() {
     if (_wav != null) {
       try {
         _wav!.deleteSync();
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
       _wav = null;
     }
     _messageId = null;

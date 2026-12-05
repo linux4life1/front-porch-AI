@@ -31,7 +31,6 @@ import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The real chat this replay is about.
 const _sessionId = '1780358819523';
 const _ownerId = 'Nora_1780304424982';
 const _cardId = '9d1d34e5-eea7-4513-bf96-ee7c75af267b';
@@ -39,7 +38,6 @@ const _bogeyId = 'replay-bogey';
 const _flaw = 'is very inexperienced in sexual acts';
 const _boon = 'Knows all sexual positions and activites';
 
-/// How many of the chat's user turns to replay, newest first.
 const _turns = 6;
 
 String? _env(String key) {
@@ -47,18 +45,16 @@ String? _env(String key) {
   return (v == null || v.isEmpty) ? null : v;
 }
 
-/// flutter_test stubs HttpClient to 400; this restores the real client.
 class _RealHttpOverrides extends HttpOverrides {}
 
 void _mockPathProvider() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_replay_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_replay_').path;
+    }
+    return null;
+  });
 }
 
 void main() {
@@ -79,23 +75,13 @@ void main() {
       markTestSkipped('FPAI_LIVE_DB / FPAI_LIVE_API_URL / FPAI_LIVE_MODEL');
       return;
     }
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-    });
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true});
 
     final dir = Directory.systemTemp.createTempSync('fpai_replay_');
     final copy = File('${dir.path}/replay.db');
     File(liveDb).copySync(copy.path);
 
-    // Probe: the eval lane's exact GenerationParams against the live model,
-    // so a transport rejection is caught here instead of looking like a
-    // silent judge miss.
-    final probe = OpenRouterService(
-      apiUrl: apiUrl,
-      apiKey: key,
-      modelName: model,
-    );
+    final probe = OpenRouterService(apiUrl: apiUrl, apiKey: key, modelName: model);
     Future<String> probeWith(String name, GenerationParams p) async {
       try {
         final text = await probe.generateStream(p).join();
@@ -109,30 +95,9 @@ void main() {
       }
     }
 
-    await probeWith(
-      '1-minimal',
-      GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200),
-    );
-    await probeWith(
-      '2-reasoning-off',
-      GenerationParams(
-        prompt: 'Reply with ONLY {"ok":true}',
-        maxLength: 200,
-        reasoningEnabled: false,
-        reasoningMaxTokens: 0,
-        salvageReasoning: true,
-      ),
-    );
-    await probeWith(
-      '3-samplers',
-      GenerationParams(
-        prompt: 'Reply with ONLY {"ok":true}',
-        maxLength: 200,
-        temperature: 0.1,
-        repeatPenalty: 1.0,
-        topP: 0.5,
-      ),
-    );
+    await probeWith('1-minimal', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200));
+    await probeWith('2-reasoning-off', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200, reasoningEnabled: false, reasoningMaxTokens: 0, salvageReasoning: true));
+    await probeWith('3-samplers', GenerationParams(prompt: 'Reply with ONLY {"ok":true}', maxLength: 200, temperature: 0.1, repeatPenalty: 1.0, topP: 0.5));
     await probeWith(
       '4-full',
       GenerationParams(
@@ -176,7 +141,6 @@ void main() {
     await storage.memorySettings.setBogeyRollsEnabled(true);
     await storage.realismSettings.setOneShotMode(OneShotMode.off);
 
-    // Restore the deleted row at the state the 22:11 backup recorded.
     final stamp = DateTime(2026, 11, 28, 21, 43, 31);
     await db.insertGrowthRing(
       GrowthRingsCompanion.insert(
@@ -192,11 +156,7 @@ void main() {
         updatedAt: Value(DateTime(2026, 11, 28, 22, 8, 27)),
         metadata: Value(
           jsonEncode({
-            'bb': {
-              'kind': 'bogey',
-              'seeded': true,
-              'linkedBoon': _boon,
-            },
+            'bb': {'kind': 'bogey', 'seeded': true, 'linkedBoon': _boon},
           }),
         ),
         advanceCount: const Value(6),
@@ -207,19 +167,10 @@ void main() {
 
     final repo = CharacterRepository(db, storage);
     await repo.whenLoaded;
-    final chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )
+    final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
       ..setDatabase(db)
       ..setCharacterRepository(repo)
-      ..testLlmServiceOverride = OpenRouterService(
-        apiUrl: apiUrl,
-        apiKey: key,
-        modelName: model,
-      );
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: apiUrl, apiKey: key, modelName: model);
 
     final card = await repo.getCharacterCardById(_cardId);
     expect(card, isNotNull, reason: 'Nora must be in the copied library');
@@ -230,17 +181,13 @@ void main() {
     }
     await chat.realism.growthDesk.refreshCache();
 
-    // The live message list is the object the judges read; truncate it per
-    // turn so each beat sees the window the turn really had.
     final live = chat.realism.growthDesk.messages;
     final all = List<ChatMessage>.of(live);
     final userAt = [
       for (var i = 0; i < all.length; i++)
         if (all[i].isUser) i,
     ];
-    final replay = userAt.length <= _turns
-        ? userAt
-        : userAt.sublist(userAt.length - _turns);
+    final replay = userAt.length <= _turns ? userAt : userAt.sublist(userAt.length - _turns);
 
     Future<GrowthRingData?> bogey() async {
       final rings = await db.getGrowthRings(_sessionId, _ownerId);
@@ -250,9 +197,7 @@ void main() {
       return null;
     }
 
-    Future<int> moments() async => (await (db.select(
-      db.growthMoments,
-    )..where((g) => g.sessionId.equals(_sessionId))).get()).length;
+    Future<int> moments() async => (await (db.select(db.growthMoments)..where((g) => g.sessionId.equals(_sessionId))).get()).length;
 
     // ignore: avoid_print
     print(
@@ -265,22 +210,19 @@ void main() {
         ..clear()
         ..addAll(all.sublist(0, idx + 1));
       final text = all[idx].text.replaceAll('\n', ' ');
-      // The send path's order: owe the roll first, then the judge writes the
-      // scene read. oweRoll clears it, so the reverse order gates everything.
       chat.controlsDoor.bogeys
         ..oweRoll(_ownerId)
         ..noteSceneRead('moderate');
       final staged = await chat.controlsDoor.bogeys.settleOwed(_ownerId);
-      // Build the reply's growth block exactly as the prompt does: that is
-      // what marks the parked beat delivered, and the next turn's judge
-      // reads `delivered` to know the previous reply carried it.
       final injected = chat.realism.growthDesk.effectivePersonality(card);
       final ring = await bogey();
       if (ring == null) {
         // ignore: avoid_print
-        print('${(idx + 1).toString().padLeft(5)}  '
-            '${text.substring(0, text.length.clamp(0, 40)).padRight(40)}  '
-            'ROW GONE');
+        print(
+          '${(idx + 1).toString().padLeft(5)}  '
+          '${text.substring(0, text.length.clamp(0, 40)).padRight(40)}  '
+          'ROW GONE',
+        );
         continue;
       }
       // ignore: avoid_print
@@ -307,16 +249,13 @@ void main() {
       'moments ${await moments()}\n',
     );
 
-    // Removal now asks first: a delete must leave a moment and keep the row.
     live
       ..clear()
       ..addAll(all);
     await chat.deleteGrowthRing(_bogeyId, caller: 'replay-proof');
     final afterDelete = await bogey();
     final momentCount = await moments();
-    final rows = await (db.select(
-      db.growthMoments,
-    )..where((g) => g.sessionId.equals(_sessionId))).get();
+    final rows = await (db.select(db.growthMoments)..where((g) => g.sessionId.equals(_sessionId))).get();
     // ignore: avoid_print
     print(
       'delete routed through a moment: row kept=${afterDelete != null}, '

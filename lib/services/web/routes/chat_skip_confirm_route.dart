@@ -13,15 +13,7 @@ import 'package:front_porch_ai/services/chat_service.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// POST /api/chat/skip-confirm — `{choice: i}` takes the i-th offered
-/// skip, `{none: true}` sends with no skip, `{other: "8h"}` reads like the
-/// `/skip` tag, and `{}` keeps the reader's guess. 409 when nothing is
-/// asked (already answered elsewhere); 400 for a choice or text it cannot
-/// read, with the question still open.
-Future<shelf.Response> handleSkipConfirm(
-  ChatFacade facade,
-  shelf.Request request,
-) async {
+Future<shelf.Response> handleSkipConfirm(ChatFacade facade, shelf.Request request) async {
   final Map<String, dynamic> body;
   try {
     body = await RequestBody.readJsonMap(request);

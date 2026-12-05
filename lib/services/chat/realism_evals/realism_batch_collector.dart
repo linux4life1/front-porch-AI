@@ -16,11 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Raw eval outputs [RealismEvals] stashes while a batched Director pass is
-/// collecting (see RealismEvals.beginCollectForBatchedVerification).
 class RealismBatchCollector {
   bool active = false;
 
-  /// kind, stripped, prompt, scene, injections (for batch director after mains)
   final List<Map<String, dynamic>> pending = [];
 }

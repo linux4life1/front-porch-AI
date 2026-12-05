@@ -7,18 +7,12 @@ import 'package:front_porch_ai/services/character_gen/gen_run_state.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
-/// The identity facts pass: one structured call that reads the profile and
-/// the whole interview for the Front Porch fields (birthday, work, opening
-/// task and stance, lists, creator notes). Tools first when the backend
-/// speaks them; text JSON is the floor (the Porch Life transport).
 class GenIdentityFacts {
   GenIdentityFacts(this._state, this._llm);
 
   final GenRunState _state;
   final GenLlmCaller _llm;
 
-  /// Null when the model answered nothing usable; the card keeps its
-  /// fields and every one stays editable.
   Future<IdentityFacts?> read({
     required String name,
     required String age,
@@ -47,7 +41,6 @@ class GenIdentityFacts {
       final resp = await _state.llm.generateWithTools(
         GenerationParams(
           prompt: prompt,
-          // Room for the kit lists after the other facts. 768 cut them off.
           maxLength: 1536,
           minLength: 16,
           temperature: 0.5,
@@ -67,21 +60,9 @@ class GenIdentityFacts {
     } catch (e) {
       debugPrint('CharacterGen: identity facts tools miss ($e) — text floor');
     }
-    raw ??= await _llm.call(
-      prompt,
-      maxLen: 1536,
-      minLen: 16,
-      isJsonMode: true,
-      onProgress: onProgress,
-    );
+    raw ??= await _llm.call(prompt, maxLen: 1536, minLen: 16, isJsonMode: true, onProgress: onProgress);
     if (raw == null) return null;
-    final facts = parseIdentityFacts(
-      raw,
-      nsfw: nsfwEnabled,
-      age: age,
-      relationship: relationship,
-      name: name,
-    );
+    final facts = parseIdentityFacts(raw, nsfw: nsfwEnabled, age: age, relationship: relationship, name: name);
     debugPrint(
       'CharacterGen: identity facts read birthday=${facts.birthday} '
       'job=${facts.occupation} warmth=${facts.warmth} '
@@ -103,17 +84,12 @@ class GenIdentityFacts {
     required bool nsfwEnabled,
   }) {
     final ageLine = age.trim().isEmpty ? 'not given' : age.trim();
-    final rel = hasRelationshipToUser(relationship)
-        ? relationship.trim()
-        : 'none (they have not met)';
-    final yearLine = age.trim().isEmpty
-        ? '- "birth_year": a year of birth that fits the profile\n'
-        : '';
+    final rel = hasRelationshipToUser(relationship) ? relationship.trim() : 'none (they have not met)';
+    final yearLine = age.trim().isEmpty ? '- "birth_year": a year of birth that fits the profile\n' : '';
     final intimate = nsfwEnabled
         ? '- "intimate_into": 2-5 short suggestive tastes for 18+ scenes\n'
               '- "intimate_not_into": 2-4 hard limits / not interested\n'
         : 'Do NOT emit intimate_into or intimate_not_into.\n';
-    // No interview (the user removed every question): no empty heading.
     final interview = interviewTranscript.trim().isEmpty
         ? ''
         : 'INTERVIEW (their own words):\n${capInterview(interviewTranscript)}'

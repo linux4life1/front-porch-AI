@@ -10,15 +10,10 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Report / confirm-email / hidden. Unverified users get a nudge, not a dialog.
 class StoopReportControl extends StatelessWidget {
   final BackporchUser? user;
   final VoidCallback onReport;
-  const StoopReportControl({
-    super.key,
-    required this.user,
-    required this.onReport,
-  });
+  const StoopReportControl({super.key, required this.user, required this.onReport});
 
   @override
   Widget build(BuildContext context) {
@@ -29,18 +24,11 @@ class StoopReportControl extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Confirm your email to report. Check your inbox, or resend from Account.',
-                ),
-              ),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Confirm your email to report. Check your inbox, or resend from Account.')));
           },
-          style: TextButton.styleFrom(
-            foregroundColor: ember,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          ),
+          style: TextButton.styleFrom(foregroundColor: ember, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
           child: const Text('Confirm email to report'),
         ),
       );
@@ -64,7 +52,6 @@ class StoopReportControl extends StatelessWidget {
   }
 }
 
-/// Category + required written reason. Empty reason keeps the dialog open.
 class StoopReportDialog extends StatefulWidget {
   final String title;
   const StoopReportDialog({super.key, this.title = 'Report this card'});
@@ -129,10 +116,7 @@ class _StoopReportDialogState extends State<StoopReportDialog> {
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                     activeColor: AppColors.stoopAmber,
-                    title: Text(
-                      e.value,
-                      style: TextStyle(color: stoopCream2(context)),
-                    ),
+                    title: Text(e.value, style: TextStyle(color: stoopCream2(context))),
                   ),
               ],
             ),
@@ -151,10 +135,7 @@ class _StoopReportDialogState extends State<StoopReportDialog> {
           if (_hint != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                _hint!,
-                style: TextStyle(color: stoopEmberText(context), fontSize: 13),
-              ),
+              child: Text(_hint!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
             ),
         ],
       ),
@@ -164,11 +145,7 @@ class _StoopReportDialogState extends State<StoopReportDialog> {
           style: TextButton.styleFrom(foregroundColor: stoopMute(context)),
           child: const Text('Cancel'),
         ),
-        StoopAmberButton(
-          label: 'Submit report',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          onPressed: _submit,
-        ),
+        StoopAmberButton(label: 'Submit report', padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), onPressed: _submit),
       ],
     );
   }

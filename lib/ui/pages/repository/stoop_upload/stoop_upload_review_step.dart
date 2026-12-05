@@ -21,24 +21,8 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_pick_step.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_world_share.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Review #599 (Stoop disclosure): uploading a place shares its ROOT and
-/// the branch down to it — the envelope says more than the card title
-/// does. The wizard must tell the author, in one line, what the card
-/// actually carries. Returns null when there is nothing extra to say.
-
-String? stoopWorldShareNote(
-  Map<String, dynamic> envelope, {
-  required bool ridesUpstream,
-}) {
-  int count(List list) => list.fold<int>(
-    0,
-    (n, item) =>
-        n +
-        1 +
-        (item is Map && item['locations'] is List
-            ? count(item['locations'] as List)
-            : 0),
-  );
+String? stoopWorldShareNote(Map<String, dynamic> envelope, {required bool ridesUpstream}) {
+  int count(List list) => list.fold<int>(0, (n, item) => n + 1 + (item is Map && item['locations'] is List ? count(item['locations'] as List) : 0));
   final places = count(envelope['locations'] as List? ?? const []);
   if (ridesUpstream) {
     final rootName = envelope['name']?.toString() ?? 'its world';
@@ -51,14 +35,10 @@ String? stoopWorldShareNote(
   return null;
 }
 
-/// Upload wizard step 3 — review + publish. Exactly one of [selectedCard],
-/// [selectedGroup], [selectedWorld] is set. Text fields arrive trimmed.
 class StoopUploadReviewStep extends StatelessWidget {
   final CharacterCard? selectedCard;
   final GroupChat? selectedGroup;
   final World? selectedWorld;
-  // Review #599: one line under the summary saying which world tree and
-  // how many places the card actually carries (null: nothing extra).
   final String? shareNote;
   final StoopCompleteness? completeness;
   final String name;
@@ -91,38 +71,24 @@ class StoopUploadReviewStep extends StatelessWidget {
     final group = selectedGroup;
     final isGroup = group != null;
     final preview = world != null
-        ? stoopWorldCoverPreview(
-            context,
-            coverBytes: decodeWorldCoverBytes(world.coverImage),
-          )
+        ? stoopWorldCoverPreview(context, coverBytes: decodeWorldCoverBytes(world.coverImage))
         : isGroup
         ? Container(
             width: 96,
             height: 96,
             padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: stoopTealSoft(context),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: BoxDecoration(color: stoopTealSoft(context), borderRadius: BorderRadius.circular(12)),
             child: StoopGroupMontage(group: group),
           )
         : ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              File(selectedCard!.imagePath!),
-              width: 96,
-              height: 96,
-              fit: BoxFit.cover,
-            ),
+            child: Image.file(File(selectedCard!.imagePath!), width: 96, height: 96, fit: BoxFit.cover),
           );
     return ListView(
       key: const ValueKey('review'),
       padding: const EdgeInsets.all(24),
       children: [
-        if (completeness != null) ...[
-          StoopCompletenessPanel(completeness: completeness!),
-          const SizedBox(height: 16),
-        ],
+        if (completeness != null) ...[StoopCompletenessPanel(completeness: completeness!), const SizedBox(height: 16)],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -135,50 +101,27 @@ class StoopUploadReviewStep extends StatelessWidget {
                   Text(name, style: stoopDisplay(context, size: 21)),
                   const SizedBox(height: 4),
                   Text(summary, style: TextStyle(color: stoopCream2(context))),
-                  if (shareNote != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      shareNote!,
-                      style: TextStyle(
-                        color: stoopFaint(context),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+                  if (shareNote != null) ...[const SizedBox(height: 4), Text(shareNote!, style: TextStyle(color: stoopFaint(context), fontSize: 12))],
                   if (originalCreator.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       'created by $originalCreator',
-                      style: TextStyle(
-                        color: stoopFaint(context),
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                      ),
+                      style: TextStyle(color: stoopFaint(context), fontSize: 12, fontStyle: FontStyle.italic),
                     ),
                   ],
-                  if (adultValue) ...[
-                    const SizedBox(height: 8),
-                    const StoopBadge(StoopBadgeKind.nsfw),
-                  ],
+                  if (adultValue) ...[const SizedBox(height: 8), const StoopBadge(StoopBadgeKind.nsfw)],
                 ],
               ),
             ),
           ],
         ),
-        // Last surface before Submit — say why that badge is there.
-        if (forcedAdult) ...[
-          const SizedBox(height: 18),
-          const StoopAdultLockBanner(),
-        ],
+        if (forcedAdult) ...[const SizedBox(height: 18), const StoopAdultLockBanner()],
         const SizedBox(height: 18),
         if (tags.isNotEmpty)
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [
-              for (final t in tags)
-                Text('#$t', style: TextStyle(color: stoopTealText(context))),
-            ],
+            children: [for (final t in tags) Text('#$t', style: TextStyle(color: stoopTealText(context)))],
           ),
         const SizedBox(height: 20),
         Text(
@@ -187,10 +130,7 @@ class StoopUploadReviewStep extends StatelessWidget {
           'if changes are needed.',
           style: TextStyle(color: stoopMute(context), height: 1.5),
         ),
-        if (error != null) ...[
-          const SizedBox(height: 16),
-          Text(error!, style: TextStyle(color: stoopEmberText(context))),
-        ],
+        if (error != null) ...[const SizedBox(height: 16), Text(error!, style: TextStyle(color: stoopEmberText(context)))],
       ],
     );
   }

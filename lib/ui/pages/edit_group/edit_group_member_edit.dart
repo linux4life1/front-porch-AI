@@ -22,26 +22,10 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
-import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart'
-    show GroupMemberMode;
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show GroupMemberMode;
 import 'package:front_porch_ai/ui/widgets/porch_snack_bar.dart';
 
-/// Edit one member's card in the character editor, in its member mode.
-/// Saves to the group's member row only (never the source library
-/// character): every column the editor shows, voice, greeting seeds and the
-/// member's own Realism and Needs settings included. When the group is open
-/// in the chat, its copy of the member is replaced too, so a later save from
-/// the chat cannot put the old values back. [mode] says what it shows of the
-/// group and where the group's values for the member are stored. Returns
-/// the edited card, or null when the editor was backed out of.
-Future<CharacterCard?> editGroupMemberCard(
-  BuildContext context,
-  CharacterCard member,
-  String memberId, {
-  required GroupMemberMode mode,
-}) async {
-  // The live database, not the startup snapshot `Provider<AppDatabase>`
-  // holds: a backup restore closes that one.
+Future<CharacterCard?> editGroupMemberCard(BuildContext context, CharacterCard member, String memberId, {required GroupMemberMode mode}) async {
   final database = liveDatabase(context);
   final chat = Provider.of<ChatService>(context, listen: false);
   final afterglowBefore = member.frontPorchExtensions?.afterglowEnabled ?? true;
@@ -53,11 +37,7 @@ Future<CharacterCard?> editGroupMemberCard(
         allowAvatarChange: false,
         popWithCardOnSave: true,
         onSaveOverride: (card) async {
-          final before = liveMemberAfterglow(
-            chat,
-            card..dbId = memberId,
-            afterglowBefore,
-          );
+          final before = liveMemberAfterglow(chat, card..dbId = memberId, afterglowBefore);
           await saveGroupMemberCard(database, card);
           if (isOpenGroupMember(chat, card)) {
             chat.refreshActiveCharacterCard(card);
@@ -68,9 +48,7 @@ Future<CharacterCard?> editGroupMemberCard(
     ),
   );
   if (edited != null && context.mounted) {
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      porchSnackBar(context, '“${edited.name}” updated in this group.'),
-    );
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(porchSnackBar(context, '“${edited.name}” updated in this group.'));
   }
   return edited;
 }

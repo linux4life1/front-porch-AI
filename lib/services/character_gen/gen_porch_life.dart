@@ -6,24 +6,15 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_gen/gen_llm_caller.dart';
 import 'package:front_porch_ai/services/character_gen/gen_run_state.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show Pockets, StoryClock;
+import 'package:front_porch_ai/services/chat/chat.dart' show Pockets, StoryClock;
 import 'package:front_porch_ai/services/llm_service.dart';
 
-/// After the greeting exists, seed ambitions / tastes / wardrobe (and
-/// intimate prefs when 18+ is on) onto the card. Tools first when the
-/// backend speaks them; text JSON is the floor. Failure is silent — the
-/// Porch Life step stays editable either way.
 class GenPorchLife {
   GenPorchLife(this._state, this._llm);
 
   final GenRunState _state;
   final GenLlmCaller _llm;
 
-  /// Read the opening scene and write it onto [card]. [identityDone]: the
-  /// identity facts pass already wrote the lists, so this asks only for the
-  /// outfit, pockets, mood and time. Either way an empty answer keeps what
-  /// the card had: a mute read never wipes a list.
   Future<void> seedIdentity({
     required CharacterCard card,
     required String name,
@@ -41,9 +32,7 @@ class GenPorchLife {
       onProgress: onProgress,
     );
     if (identity == null) return;
-    final prior =
-        card.frontPorchExtensions ??
-        FrontPorchExtensions(needsSimEnabled: true);
+    final prior = card.frontPorchExtensions ?? FrontPorchExtensions(needsSimEnabled: true);
     final merged = mergePorchLifeIdentity(porchLifeIdentityOf(prior), identity);
     final outfitRead = identity.worn.isNotEmpty || identity.carrying.isNotEmpty;
     String? scene(String v) => v.isEmpty ? null : v;
@@ -53,9 +42,7 @@ class GenPorchLife {
       dislikes: merged.dislikes,
       intimateInto: merged.intimateInto,
       intimateNotInto: merged.intimateNotInto,
-      inventory: outfitRead || prior.inventory.isEmpty
-          ? Pockets.cardJsonFrom(worn: merged.worn, carrying: merged.carrying)
-          : null,
+      inventory: outfitRead || prior.inventory.isEmpty ? Pockets.cardJsonFrom(worn: merged.worn, carrying: merged.carrying) : null,
       characterEmotion: scene(identity.characterEmotion),
       emotionIntensity: scene(identity.emotionIntensity),
       timeOfDay: scene(identity.timeOfDay),
@@ -70,9 +57,6 @@ class GenPorchLife {
     );
   }
 
-  /// The extraction itself: what [card]'s first message shows (and the
-  /// interview implies), read by the model. Null when it answered nothing.
-  /// The Greetings step's outfit re-read runs this same pass.
   Future<PorchLifeIdentity?> readIdentity({
     required CharacterCard card,
     required String name,
@@ -81,14 +65,11 @@ class GenPorchLife {
     bool identityDone = false,
     void Function(String)? onProgress,
   }) async {
-    // No interview (the user removed every question): no empty heading.
     final interview = interviewTranscript.trim().isEmpty
         ? ''
         : 'INTERVIEW (their own words):\n${capInterview(interviewTranscript)}'
               '\n\n';
-    final greeting = card.firstMessage.length > 800
-        ? '${card.firstMessage.substring(0, 800)}...'
-        : card.firstMessage;
+    final greeting = card.firstMessage.length > 800 ? '${card.firstMessage.substring(0, 800)}...' : card.firstMessage;
     final keys = identityDone
         ? _openingSceneKeys(card.scenario)
         : '''Keys (arrays of short phrases, one thing per string):
@@ -118,8 +99,6 @@ Respond with ONLY the JSON:''';
 
     Map<String, dynamic>? data;
 
-    // Tools first — this is a short typed list, the shape tools exist for.
-    // The rest of chargen stays text-only (streaming preview + long prose).
     try {
       final toolsResp = await _state.llm.generateWithTools(
         GenerationParams(
@@ -147,29 +126,19 @@ Respond with ONLY the JSON:''';
     }
 
     if (data == null) {
-      final output = await _llm.call(
-        prompt,
-        maxLen: 768,
-        minLen: 16,
-        isJsonMode: true,
-        onProgress: onProgress,
-      );
+      final output = await _llm.call(prompt, maxLen: 768, minLen: 16, isJsonMode: true, onProgress: onProgress);
       if (output != null) data = {'raw': output};
     }
     if (data == null) return null;
 
-    return data.containsKey('raw')
-        ? parsePorchLifeIdentity(data['raw'], nsfw: nsfwEnabled)
-        : parsePorchLifeIdentity(data, nsfw: nsfwEnabled);
+    return data.containsKey('raw') ? parsePorchLifeIdentity(data['raw'], nsfw: nsfwEnabled) : parsePorchLifeIdentity(data, nsfw: nsfwEnabled);
   }
 
-  /// The 18+ list keys for the full read, or the instruction to leave them.
   String _intimateKeys(bool nsfwEnabled) => nsfwEnabled
       ? '- "intimate_into": 2-5 short suggestive tastes for 18+ scenes\n'
             '- "intimate_not_into": 2-4 hard limits / not interested\n'
       : 'Do NOT emit intimate_into or intimate_not_into.\n';
 
-  /// The keys the greeting decides, once the facts pass wrote the lists.
   String _openingSceneKeys(String scenario) =>
       '''SCENARIO (when and where the greeting takes place):
 $scenario

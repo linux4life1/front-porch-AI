@@ -19,11 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story_xml.dart';
 
-/// Reading a Director plan and deciding what "Protect written prose" locks.
 abstract final class StoryDirector {
-  /// Actions that discard or restructure prose. With protection on they are
-  /// shown but locked for any scene that has prose. `modifyScene` and
-  /// `editProse` are not here: they patch lines in place.
   static const destructive = {
     DirectorActionType.deleteScene,
     DirectorActionType.moveScene,
@@ -35,44 +31,22 @@ abstract final class StoryDirector {
 
   static final _detailTag = RegExp(r'<([a-z_]+)>([\s\S]*?)</\1>');
 
-  static String? check(String text) => StoryXml.all(text, 'action').isEmpty
-      ? 'The plan needs at least one <action> inside <actions>.'
-      : null;
+  static String? check(String text) => StoryXml.all(text, 'action').isEmpty ? 'The plan needs at least one <action> inside <actions>.' : null;
 
-  /// Parse the planner's reply. Scene labels ("3.2") are resolved to scene
-  /// ids here, so the plan keeps pointing at the same scenes even if an
-  /// earlier action in it inserts or removes one. Actions with an unknown
-  /// type or a scene that does not exist are dropped.
-  static DirectorPlan parsePlan(
-    StoryProject p,
-    String text, {
-    required String directive,
-  }) {
+  static DirectorPlan parsePlan(StoryProject p, String text, {required String directive}) {
     final plan = DirectorPlan(
       directive: directive,
       evaluation: StoryXml.tag(text, 'evaluation'),
-      scope: StoryXml.tag(text, 'scope_kind').toLowerCase().contains('arc')
-          ? 'arc'
-          : 'local',
+      scope: StoryXml.tag(text, 'scope_kind').toLowerCase().contains('arc') ? 'arc' : 'local',
       consistencyNotes: StoryXml.tag(text, 'consistency_notes'),
     );
     for (final block in StoryXml.all(text, 'action')) {
-      final type = DirectorActionType.fromWire(
-        StoryXml.tag(block, 'action_type'),
-      );
+      final type = DirectorActionType.fromWire(StoryXml.tag(block, 'action_type'));
       if (type == null) continue;
-      final detailsBlock =
-          StoryXml.all(block, 'details', limit: 1).firstOrNull ?? '';
-      // Targets live outside <details>; several detail fields reuse the
-      // same tag names (<scene>, <character>).
-      final outer = block.replaceAll(
-        RegExp(r'<details>[\s\S]*?</details>', caseSensitive: false),
-        '',
-      );
-      final details = <String, String>{
-        for (final m in _detailTag.allMatches(detailsBlock))
-          m.group(1)!: StoryXml.decode(m.group(2)!).trim(),
-      }..removeWhere((_, v) => v.isEmpty);
+      final detailsBlock = StoryXml.all(block, 'details', limit: 1).firstOrNull ?? '';
+      final outer = block.replaceAll(RegExp(r'<details>[\s\S]*?</details>', caseSensitive: false), '');
+      final details = <String, String>{for (final m in _detailTag.allMatches(detailsBlock)) m.group(1)!: StoryXml.decode(m.group(2)!).trim()}
+        ..removeWhere((_, v) => v.isEmpty);
 
       final character = StoryXml.tag(outer, 'character');
       if (character.isNotEmpty) {
@@ -90,8 +64,7 @@ abstract final class StoryDirector {
         if (p.sequenceByNumber(sequence) == null) continue;
       }
       if (type == DirectorActionType.addFact) {
-        sceneId =
-            p.sceneByLabel(details['scene'] ?? sceneLabel)?.scene.id ?? '';
+        sceneId = p.sceneByLabel(details['scene'] ?? sceneLabel)?.scene.id ?? '';
       }
 
       final summary = StoryXml.tag(outer, 'summary');
@@ -102,9 +75,7 @@ abstract final class StoryDirector {
           beat: StoryXml.intTag(outer, 'beat') ?? 0,
           sequence: sequence,
           act: StoryXml.intTag(outer, 'act') ?? 0,
-          summary: summary.isNotEmpty
-              ? summary
-              : (details['instructions'] ?? details['title'] ?? type.kind),
+          summary: summary.isNotEmpty ? summary : (details['instructions'] ?? details['title'] ?? type.kind),
           details: details,
         ),
       );
@@ -112,20 +83,13 @@ abstract final class StoryDirector {
     return plan;
   }
 
-  /// Lock (or unlock) the actions protection forbids, given what is written
-  /// right now.
   static void applyProtection(StoryProject p, DirectorPlan plan, bool protect) {
     for (final action in plan.actions) {
       final ref = p.findScene(action.sceneId);
-      action.locked =
-          protect &&
-          destructive.contains(action.type) &&
-          ref != null &&
-          p.sceneHasProse(ref.act, ref.index);
+      action.locked = protect && destructive.contains(action.type) && ref != null && p.sceneHasProse(ref.act, ref.index);
     }
   }
 
-  /// "3.2: Night on the roof" style prefix for the plan list, or ''.
   static String target(StoryProject p, DirectorAction a) {
     final ref = p.findScene(a.sceneId);
     if (ref != null) {

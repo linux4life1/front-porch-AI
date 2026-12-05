@@ -25,11 +25,7 @@ import 'package:front_porch_ai/ui/widgets/story_begins_row.dart';
 import 'create_group_chat_page.dart';
 
 class GroupRealismStep extends StatelessWidget {
-  const GroupRealismStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-  });
+  const GroupRealismStep({super.key, required this.draft, required this.actions});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -46,7 +42,6 @@ class GroupRealismStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Group Chaos — styled nicely like the Realism card (independent of Realism)
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -62,43 +57,23 @@ class GroupRealismStep extends StatelessWidget {
                   Icon(Icons.casino, size: 18, color: _chaosAccent(context)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
-                      'Group Chaos (Chance Time)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
+                    child: Text('Group Chaos (Chance Time)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
-                  Switch(
-                    value: d.chaosModeEnabled,
-                    activeThumbColor: _chaosAccent(context),
-                    onChanged: (v) => d.update(() => d.chaosModeEnabled = v),
-                  ),
+                  Switch(value: d.chaosModeEnabled, activeThumbColor: _chaosAccent(context), onChanged: (v) => d.update(() => d.chaosModeEnabled = v)),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 'Random narrative events during roleplay. Can include NSFW events when enabled.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
               ),
               if (d.chaosModeEnabled && adultThemesEnabledOf(context)) ...[
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Text(
-                      'Include NSFW events',
-                      style: TextStyle(fontSize: 13),
-                    ),
+                    const Text('Include NSFW events', style: TextStyle(fontSize: 13)),
                     const Spacer(),
-                    Switch(
-                      value: d.chaosNsfwEnabled,
-                      activeThumbColor: _chaosAccent(context),
-                      onChanged: (v) => d.update(() => d.chaosNsfwEnabled = v),
-                    ),
+                    Switch(value: d.chaosNsfwEnabled, activeThumbColor: _chaosAccent(context), onChanged: (v) => d.update(() => d.chaosNsfwEnabled = v)),
                   ],
                 ),
               ],
@@ -107,7 +82,6 @@ class GroupRealismStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        // === Master Realism Toggle (the only on/off control for the whole group) ===
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -120,75 +94,38 @@ class GroupRealismStep extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.auto_awesome,
-                    size: 18,
-                    color: _tealAccent(context),
-                  ),
+                  Icon(Icons.auto_awesome, size: 18, color: _tealAccent(context)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
-                      'Realism Engine for this group',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
+                    child: Text('Realism Engine for this group', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
-                  Switch(
-                    value: d.realismEnabled,
-                    activeTrackColor: AppColors.porchAmberOf(context),
-                    onChanged: (v) => d.update(() => d.realismEnabled = v),
-                  ),
+                  Switch(value: d.realismEnabled, activeTrackColor: AppColors.porchAmberOf(context), onChanged: (v) => d.update(() => d.realismEnabled = v)),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
                 'Tracks emotions, short/long-term bond, trust, arousal, fixation, and needs simulation for every member. Only takes effect when not in Director Mode.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
               ),
               if (!d.realismEnabled)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
-                    // Chaos deliberately left OUT of this list: Chance Time
-                    // pressure builds and fires regardless of the master
-                    // toggle (the pressure tick sits above the realism gate
-                    // in sendMessage). Naming it here promised users
-                    // something the engine does not do.
                     'Bond, trust, emotion, needs and fixation are not tracked for this group while the master toggle is off. Chaos Mode is separate and keeps working.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textTertiary(context),
-                      fontStyle: FontStyle.italic,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
                   ),
                 ),
 
-              // Needs Simulation gated under Realism
               if (d.realismEnabled) ...[
                 const SizedBox(height: 14),
                 Divider(color: AppColors.borderOf(context), height: 1),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Icon(
-                      Icons.battery_std,
-                      size: 18,
-                      color: _tealAccent(context),
-                    ),
+                    Icon(Icons.battery_std, size: 18, color: _tealAccent(context)),
                     const SizedBox(width: 8),
                     const Expanded(
-                      child: Text(
-                        'Needs Simulation',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
-                      ),
+                      child: Text('Needs Simulation', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     ),
                     Switch(
                       value: d.needsSimEnabled,
@@ -200,37 +137,22 @@ class GroupRealismStep extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   'Hunger, bladder, energy, social, fun, hygiene, comfort. Only relevant when Realism is enabled.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                 ),
                 const NeedsClockOffNote(),
-                // Porch Life (with 18+) allows it: how new chats start it.
                 if (afterglowEnabledOf(context)) ...[
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Icon(
-                        Icons.local_fire_department,
-                        size: 18,
-                        color: AppColors.lustAccentOf(context),
-                      ),
+                      Icon(Icons.local_fire_department, size: 18, color: AppColors.lustAccentOf(context)),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Text(
-                          'Afterglow',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
+                        child: Text('Afterglow', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                       ),
                       Switch(
                         value: d.afterglowEnabled,
                         activeTrackColor: AppColors.porchAmberOf(context),
-                        onChanged: (v) =>
-                            d.update(() => d.afterglowEnabled = v),
+                        onChanged: (v) => d.update(() => d.afterglowEnabled = v),
                       ),
                     ],
                   ),
@@ -238,40 +160,20 @@ class GroupRealismStep extends StatelessWidget {
                   Text(
                     'Lust and recovery for the cast in new chats. Each chat '
                     'keeps its own switch.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
                   ),
                 ],
               ],
 
-              // v64 (docs/design/pockets-wardrobe-chat-toggle.md): Pockets &
-              // Wardrobe's default for the group's new chats, OUTSIDE the
-              // realism branch — Pockets tracks no bond, no needs, no
-              // engine, so a Realism-off group still owns its default. At
-              // entry each member's starting switch is this AND their own
-              // card's default (group ON + Ben OFF ⇒ Ben starts untracked);
-              // every chat can then flip members individually.
               const SizedBox(height: 14),
               Divider(color: AppColors.borderOf(context), height: 1),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 18,
-                    color: AppColors.porchTerracottaOf(context),
-                  ),
+                  Icon(Icons.inventory_2_outlined, size: 18, color: AppColors.porchTerracottaOf(context)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
-                      'Pockets & Wardrobe',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
-                    ),
+                    child: Text('Pockets & Wardrobe', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
                   Switch(
                     value: d.pocketsEnabled,
@@ -285,10 +187,7 @@ class GroupRealismStep extends StatelessWidget {
                 'Inventory tracking for this group’s new chats, unless a '
                 "member's own editor has it off. Each chat can then switch "
                 'members on its own.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
               ),
             ],
           ),
@@ -296,7 +195,6 @@ class GroupRealismStep extends StatelessWidget {
 
         const SizedBox(height: 20),
 
-        // Global Time & Day (group level, not per-character)
         if (d.realismEnabled) ...[
           Row(
             children: [
@@ -304,11 +202,7 @@ class GroupRealismStep extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Group Time & Day',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: _amberAccent(context),
-                ),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _amberAccent(context)),
               ),
             ],
           ),
@@ -317,67 +211,40 @@ class GroupRealismStep extends StatelessWidget {
           const SizedBox(height: 12),
           StoryBeginsRow(
             storyStartDate: d.globalStoryStartDate,
-            onStoryStartDateChanged: (v) =>
-                d.update(() => d.globalStoryStartDate = v),
+            onStoryStartDateChanged: (v) => d.update(() => d.globalStoryStartDate = v),
             storyStartTime: d.globalStoryStartTime,
-            onStoryStartTimeChanged: (v) =>
-                d.update(() => d.globalStoryStartTime = v),
+            onStoryStartTimeChanged: (v) => d.update(() => d.globalStoryStartTime = v),
           ),
           const SizedBox(height: 24),
         ],
 
-        // Per-member initial state configuration — only shown when realism is enabled for the group
         if (d.realismEnabled) ...[
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Initial Realism State per Member',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
+                child: Text('Initial Realism State per Member', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               ),
-              TextButton(
-                onPressed: () => d.bulkSeedRealism('neutral'),
-                child: const Text('Neutral'),
-              ),
-              TextButton(
-                onPressed: () => d.bulkSeedRealism('highBond'),
-                child: const Text('High Bond'),
-              ),
+              TextButton(onPressed: () => d.bulkSeedRealism('neutral'), child: const Text('Neutral')),
+              TextButton(onPressed: () => d.bulkSeedRealism('highBond'), child: const Text('High Bond')),
             ],
           ),
           const SizedBox(height: 8),
           if (d.members.isEmpty)
-            const Text(
-              'Add members first to configure their starting realism values.',
-            )
+            const Text('Add members first to configure their starting realism values.')
           else
-            ...d.members.map(
-              (c) => GroupMemberRealismCard(
-                key: ValueKey('realism-card-${d.stableId(c)}'),
-                draft: d,
-                member: c,
-              ),
-            ),
+            ...d.members.map((c) => GroupMemberRealismCard(key: ValueKey('realism-card-${d.stableId(c)}'), draft: d, member: c)),
         ] else ...[
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.cardOf(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
             child: Text(
               'Realism is disabled for this group. No bond, trust, emotion, needs, or fixation tracking will occur.',
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
             ),
           ),
         ],
 
-        // Group Dynamics lives here now, so no step is ever skipped.
         if (d.realismEnabled) ...[
           const SizedBox(height: 32),
           if (d.members.length <= GroupWizardSteps.dynamicsMaxMembers)
@@ -385,11 +252,7 @@ class GroupRealismStep extends StatelessWidget {
           else
             GroupDynamicsDisabledNotice(memberCount: d.members.length),
         ],
-        GroupWizardNavButtons(
-          draft: d,
-          actions: actions,
-          currentStep: GroupWizardSteps.realism,
-        ),
+        GroupWizardNavButtons(draft: d, actions: actions, currentStep: GroupWizardSteps.realism),
       ],
     );
   }
@@ -409,13 +272,7 @@ class GroupRealismStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Time of Day',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
+                Text('Time of Day', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                 const SizedBox(height: 6),
                 DropdownButton<String>(
                   value: d.globalTimeOfDay,
@@ -425,14 +282,8 @@ class GroupRealismStep extends StatelessWidget {
                   items: const [
                     DropdownMenuItem(value: 'dawn', child: Text('Dawn')),
                     DropdownMenuItem(value: 'morning', child: Text('Morning')),
-                    DropdownMenuItem(
-                      value: 'late_morning',
-                      child: Text('Late Morning'),
-                    ),
-                    DropdownMenuItem(
-                      value: 'afternoon',
-                      child: Text('Afternoon'),
-                    ),
+                    DropdownMenuItem(value: 'late_morning', child: Text('Late Morning')),
+                    DropdownMenuItem(value: 'afternoon', child: Text('Afternoon')),
                     DropdownMenuItem(value: 'evening', child: Text('Evening')),
                     DropdownMenuItem(value: 'night', child: Text('Night')),
                   ],
@@ -445,18 +296,10 @@ class GroupRealismStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Day Number',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
+                Text('Day Number', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                 const SizedBox(height: 6),
                 TextField(
-                  controller: TextEditingController(
-                    text: d.globalDayCount.toString(),
-                  ),
+                  controller: TextEditingController(text: d.globalDayCount.toString()),
                   keyboardType: TextInputType.number,
                   onChanged: (v) {
                     final n = int.tryParse(v);
@@ -464,13 +307,7 @@ class GroupRealismStep extends StatelessWidget {
                       d.update(() => d.globalDayCount = n);
                     }
                   },
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
+                  decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                 ),
               ],
             ),

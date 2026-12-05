@@ -27,29 +27,15 @@ import 'package:front_porch_ai/services/memory_service.dart';
 import 'package:front_porch_ai/database/database.dart' hide StoryProject;
 
 export 'package:front_porch_ai/services/story_pipeline/story_lanes.dart';
-export 'package:front_porch_ai/services/story_pipeline/story_studio_bible.dart'
-    show StoryPipelineStudioBible;
+export 'package:front_porch_ai/services/story_pipeline/story_studio_bible.dart' show StoryPipelineStudioBible;
 
-/// Orchestrates the multi-agent AI novel-writing pipeline for Porch Stories.
-///
-/// Each stage constructs a specialized prompt, calls the LLM via [LLMService],
-/// parses the structured JSON response, and updates the [StoryProject] state.
-/// Supports three prompt complexity tiers for different model capabilities.
-///
-/// The stages live in `story_pipeline/` as collaborators sharing one
-/// [StoryPipelineContext]; this class keeps the public API as forwarders so
-/// story pages, the web facade and test doubles see one surface.
 class StoryPipelineService extends ChangeNotifier {
-  final MemoryService
-  _memoryService; // ignore: unused_field - Reserved for future story RAG / memory injection
+  final MemoryService _memoryService; // ignore: unused_field - Reserved for future story RAG / memory injection
 
-  /// Run log and Director undo snapshots (side files, not the project blob).
   final StoryStudioStore store;
   late final StoryPipelineContext _ctx;
   late final StoryPipelineRunner _run;
 
-  /// True for the whole of an outermost operation, including the gaps between
-  /// its stages (each stage still clears its own busy flag in `finally`).
   bool get isRunning => _ctx.isRunning;
   bool get stopRequested => _ctx.stopRequested;
   String get currentStep => _ctx.currentStep;
@@ -81,236 +67,86 @@ class StoryPipelineService extends ChangeNotifier {
     repository.onDelete = this.store.deleteProject;
   }
 
-  /// Ask the running operation to stop at the next safe point. Everything
-  /// already written stays saved.
   void requestStop() => _run.requestStop();
 
-  /// Re-point at a reopened database (backup restore, storage move, stable-DB
-  /// import) — same contract as StoryRepository.updateDatabase. Without this
-  /// the pipeline kept the CLOSED startup handle until an unrelated provider
-  /// notification happened to rebuild it, and Porch Stories looked empty (or
-  /// threw) until then.
   void updateDatabase(AppDatabase db) {
     _ctx.db = db;
   }
 
-  /// Public method for the UI to preview what chat history will be imported.
-  /// Always pulls full messages from the DB (not RAG embeddings which are windowed summaries).
-  Future<List<String>> getChatPreviewMessages(StoryProject project) =>
-      _run.history.previewMessages(project);
+  Future<List<String>> getChatPreviewMessages(StoryProject project) => _run.history.previewMessages(project);
 
-  /// Every 1:1 chat a story can start from, newest first. Chats where the
-  /// user never wrote anything are left out: a greeting alone is no story.
   Future<List<StoryChatSourceRow>> chatSources() => _run.history.chatSources();
 
-  /// A group's roster as story cast, cards included, for a story that
-  /// starts from one of its chats (docs/design/stories-from-group-chats.md).
-  /// [groupsDir] resolves each member's avatar file.
-  Future<List<StoryChatMember>> groupRoster(
-    String groupId, {
-    String? groupsDir,
-  }) => _run.history.groupRoster(groupId, groupsDir: groupsDir);
+  Future<List<StoryChatMember>> groupRoster(String groupId, {String? groupsDir}) => _run.history.groupRoster(groupId, groupsDir: groupsDir);
 
-  /// Called when a run ends: put the chat model back.
   Future<void> restoreLaneHosts() => _run.llm.restoreLaneHosts();
 
-  /// The world a story set at [placeId] reads, live from the library; the
-  /// relay serves its summary to the PWA (docs/design/stories-in-worlds.md).
   StoryWorldBrief worldBriefFor(String placeId) => _ctx.briefFor(placeId);
 
-  /// A chat's Setting place, for a story made from that chat; null when the
-  /// chat has none.
-  Future<String?> chatSettingId(String sessionId) async =>
-      (await _ctx.db.getChatWorldAttachments(sessionId)).primaryId;
+  Future<String?> chatSettingId(String sessionId) async => (await _ctx.db.getChatWorldAttachments(sessionId)).primaryId;
 
-  // ── Pipeline operations (guarded; see StoryPipelineRunner) ──────────
+  Future<void> runChatDistiller(StoryProject project) => _run.runChatDistiller(project);
 
-  /// Stage 0: chat history → event timeline (both engines).
-  Future<void> runChatDistiller(StoryProject project) =>
-      _run.runChatDistiller(project);
+  Future<void> runStoryArchitect(StoryProject project) => _run.runStoryArchitect(project);
 
-  /// Concept → story bible.
-  Future<void> runStoryArchitect(StoryProject project) =>
-      _run.runStoryArchitect(project);
+  Future<void> runActStructurer(StoryProject project) => _run.runActStructurer(project);
 
-  /// Bible → acts (and, in Studio, the eight sequences).
-  Future<void> runActStructurer(StoryProject project) =>
-      _run.runActStructurer(project);
+  Future<void> runSceneWeaver(StoryProject project, int actIndex) => _run.runSceneWeaver(project, actIndex);
 
-  /// Act → scenes. In Studio every sequence of the act that has no scenes
-  /// yet is planned; sequences already planned are left alone.
-  Future<void> runSceneWeaver(StoryProject project, int actIndex) =>
-      _run.runSceneWeaver(project, actIndex);
+  Future<void> runBeatDirector(StoryProject project, int actIndex, int sceneIndex) => _run.runBeatDirector(project, actIndex, sceneIndex);
 
-  /// Scene → beats.
-  Future<void> runBeatDirector(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-  ) => _run.runBeatDirector(project, actIndex, sceneIndex);
+  Future<void> runDraftAndEdit(StoryProject project, int actIndex, int sceneIndex, int beatIndex) =>
+      _run.runDraftAndEdit(project, actIndex, sceneIndex, beatIndex);
 
-  /// Write one beat (Quick: draft + edit; Studio: write + continuity check).
-  Future<void> runDraftAndEdit(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-    int beatIndex,
-  ) => _run.runDraftAndEdit(project, actIndex, sceneIndex, beatIndex);
+  Future<void> rewriteBeat(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) =>
+      _run.rewriteBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
 
-  /// Rewrite a beat that already has prose, optionally with an instruction.
-  Future<void> rewriteBeat(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-    int beatIndex, {
-    String directive = '',
-  }) => _run.rewriteBeat(
-    project,
-    actIndex,
-    sceneIndex,
-    beatIndex,
-    directive: directive,
-  );
+  Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) => _run.autoWriteScene(project, actIndex, sceneIndex);
 
-  /// Write every unwritten beat of a scene, then archive it.
-  Future<void> autoWriteScene(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-  ) => _run.autoWriteScene(project, actIndex, sceneIndex);
+  Future<void> generateFullAct(StoryProject project, int actIndex) => _run.generateFullAct(project, actIndex);
 
-  /// Everything for one act: scenes, beats and prose.
-  Future<void> generateFullAct(StoryProject project, int actIndex) =>
-      _run.generateFullAct(project, actIndex);
+  Future<void> regenerateSceneProse(StoryProject project, int actIndex, int sceneIndex) => _run.regenerateSceneProse(project, actIndex, sceneIndex);
 
-  /// Throw a scene's prose away and write it again.
-  Future<void> regenerateSceneProse(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-  ) => _run.regenerateSceneProse(project, actIndex, sceneIndex);
-
-  /// Concept to finished prose without stopping.
   Future<void> runAutopilot(StoryProject project) => _run.runAutopilot(project);
 
-  /// "Continue writing": one tap, one scene. Returns false when the story is
-  /// finished.
-  Future<bool> writeNextScene(StoryProject project) =>
-      _run.writeNextScene(project);
+  Future<bool> writeNextScene(StoryProject project) => _run.writeNextScene(project);
 
-  /// Rewrite the arc and nothing else. The world, cast and interviews stay.
   Future<void> runStoryArc(StoryProject project) => _run.runStoryArc(project);
 
-  /// Interview (or re-interview) one cast member on request.
-  Future<void> runCharacterInterview(StoryProject project, String name) =>
-      _run.runCharacterInterview(project, name);
+  Future<void> runCharacterInterview(StoryProject project, String name) => _run.runCharacterInterview(project, name);
 
-  /// Plan (or re-plan) the scenes of one sequence on request.
-  Future<void> planSequenceScenes(StoryProject project, int number) =>
-      _run.planSequenceScenes(project, number);
+  Future<void> planSequenceScenes(StoryProject project, int number) => _run.planSequenceScenes(project, number);
 
-  /// Stage 8: Beat Validator — check continuity.
-  Future<bool> runBeatValidator(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-    int beatIndex,
-  ) => _run.quickProse.runBeatValidator(
-    project,
-    actIndex,
-    sceneIndex,
-    beatIndex,
-  );
+  Future<bool> runBeatValidator(StoryProject project, int actIndex, int sceneIndex, int beatIndex) =>
+      _run.quickProse.runBeatValidator(project, actIndex, sceneIndex, beatIndex);
 
-  /// Put a beat back the way it was before the continuity fix.
-  Future<void> undoContinuityFix(
-    StoryProject project,
-    int act,
-    int index,
-    int beat,
-  ) => _run.studioProse.undoContinuityFix(project, act, index, beat);
+  Future<void> undoContinuityFix(StoryProject project, int act, int index, int beat) => _run.studioProse.undoContinuityFix(project, act, index, beat);
 
-  // ── Director ────────────────────────────────────────────────────────
+  Future<void> runDirectorPlan(StoryProject project, String directive, {required bool protectWrittenProse, String refinement = ''}) =>
+      _run.runDirectorPlan(project, directive, protectWrittenProse: protectWrittenProse, refinement: refinement);
 
-  /// Propose a plan for [directive]. With [refinement], the current plan is
-  /// revised instead of replaced. Nothing changes until [applyDirectorPlan].
-  Future<void> runDirectorPlan(
-    StoryProject project,
-    String directive, {
-    required bool protectWrittenProse,
-    String refinement = '',
-  }) => _run.runDirectorPlan(
-    project,
-    directive,
-    protectWrittenProse: protectWrittenProse,
-    refinement: refinement,
-  );
+  Future<void> applyDirectorPlan(StoryProject project) => _run.applyDirectorPlan(project);
 
-  /// Apply the ticked actions of the current plan, then re-archive every
-  /// scene that changed.
-  Future<void> applyDirectorPlan(StoryProject project) =>
-      _run.applyDirectorPlan(project);
+  Future<void> setDirectorProtection(StoryProject project, bool protect) => _run.director.setProtection(project, protect);
 
-  /// Re-evaluate the locks after the user flips "Protect written prose".
-  Future<void> setDirectorProtection(StoryProject project, bool protect) =>
-      _run.director.setProtection(project, protect);
+  Future<void> setDirectorActionEnabled(StoryProject project, int index, bool enabled) => _run.director.setActionEnabled(project, index, enabled);
 
-  Future<void> setDirectorActionEnabled(
-    StoryProject project,
-    int index,
-    bool enabled,
-  ) => _run.director.setActionEnabled(project, index, enabled);
+  Future<void> discardDirectorPlan(StoryProject project) => _run.director.discard(project);
 
-  Future<void> discardDirectorPlan(StoryProject project) =>
-      _run.director.discard(project);
+  Future<bool> undoDirectorPlan(StoryProject project) => _run.director.undo(project);
 
-  /// Put the story back as it was before the last applied plan.
-  Future<bool> undoDirectorPlan(StoryProject project) =>
-      _run.director.undo(project);
+  Future<int> addLoreDocument(StoryProject project, String name, String text) => _run.memory.addLoreDocument(project, name, text);
 
-  // ── Lore ────────────────────────────────────────────────────────────
+  Future<List<LoreHit>> searchLore(StoryProject project, String query, {int? act, int? index}) =>
+      _run.memory.searchLore(project, query, act: act, index: index);
 
-  /// Add an uploaded document to the story's lore, cut into searchable
-  /// entries. Re-uploading a file of the same name replaces it.
-  Future<int> addLoreDocument(StoryProject project, String name, String text) =>
-      _run.memory.addLoreDocument(project, name, text);
-
-  /// What the writer would be shown for [query] at scene ([act], [index]).
-  Future<List<LoreHit>> searchLore(
-    StoryProject project,
-    String query, {
-    int? act,
-    int? index,
-  }) => _run.memory.searchLore(project, query, act: act, index: index);
-
-  /// Whether lore search is using the embedding model (true) or plain word
-  /// overlap (false).
   bool get loreSearchIsSemantic => _run.memory.loreSearchIsSemantic;
 
-  // ── Forwarders to lib/services/story/ leaves ────────────────────────
-  // Kept as class members so external call sites (story pages, the web
-  // facade, and the story_pipeline_leaves_test.dart provability net) need
-  // zero changes. See the split map (H3) — generateArchetypes/exportAsText/
-  // exportAsMarkdown are map-prescribed; parseJson is an ADDITIONAL
-  // forwarder the map didn't call for (it assumed zero external callers,
-  // which was true against the map's base commit but no longer holds now
-  // that story_pipeline_leaves_test.dart — added after the map was written
-  // — calls `StoryPipelineService.parseJson` directly as its provability
-  // net for the JSON-repair machinery). cleanJson keeps NO forwarder: it
-  // still has zero external callers, including in that new test file.
+  static List<Map<String, String>> generateArchetypes({int count = 10}) => StoryArchetypes.generate(count: count);
 
-  /// Generate random story concept archetypes for the user to choose from.
-  static List<Map<String, String>> generateArchetypes({int count = 10}) =>
-      StoryArchetypes.generate(count: count);
+  static Map<String, dynamic>? parseJson(String raw) => StoryJson.parseJson(raw);
 
-  /// Parse JSON with fallback for malformed/truncated responses.
-  static Map<String, dynamic>? parseJson(String raw) =>
-      StoryJson.parseJson(raw);
-
-  /// Export the full story as plain text.
   String exportAsText(StoryProject project) => StoryContext.exportText(project);
 
-  /// Export the full story as Markdown.
-  String exportAsMarkdown(StoryProject project) =>
-      StoryContext.exportMarkdown(project);
+  String exportAsMarkdown(StoryProject project) => StoryContext.exportMarkdown(project);
 }

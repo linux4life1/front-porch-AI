@@ -23,34 +23,14 @@ import 'chaos_pool_adult.dart';
 import 'chaos_pool_classic.dart';
 import 'chaos_pool_expanded.dart';
 
-/// Every Chance Time event, SFW first.
-final List<ChaosEvent> kAllChaosEvents = [
-  ...kChaosClassicEvents,
-  ...kChaosExpandedEvents,
-  ...kChaosAdultEvents,
-];
+final List<ChaosEvent> kAllChaosEvents = [...kChaosClassicEvents, ...kChaosExpandedEvents, ...kChaosAdultEvents];
 
-final Map<String, ChaosEvent> _byText = {
-  for (final e in kAllChaosEvents) e.text: e,
-};
+final Map<String, ChaosEvent> _byText = {for (final e in kAllChaosEvents) e.text: e};
 
-/// The event behind a raw (unresolved) wheel string, or null for text that is
-/// not in the pools.
 ChaosEvent? chaosEventFor(String text) => _byText[text];
 
-/// Wheel slots given to adult events when the spicy pool is in play.
 const int kAdultWheelSlots = 3;
 
-/// Picks [size] distinct events for one wheel.
-///
-/// SFW slots are spread across categories (one per category before any
-/// repeats) so a wheel is never eight bathroom jokes. When [includeAdult] is
-/// set, [kAdultWheelSlots] of the slots are adult. Events in [recent] are
-/// skipped while enough others remain. Pair events need [allowPair]; events
-/// naming the user need [allowUser]. While [hardLockActive] is set,
-/// desire-asserting adult events are pulled from the pool entirely — the
-/// attributed speaker is mid a hard refractory lock and cannot honestly
-/// narrate arousal (recovery overhaul PR 6); every other event stays.
 List<String> buildChaosWheel({
   required bool includeAdult,
   required bool allowPair,
@@ -62,8 +42,7 @@ List<String> buildChaosWheel({
 }) {
   final rng = random ?? Random();
   final recentSet = recent.toSet();
-  bool fits(ChaosEvent e) =>
-      (allowPair || !e.needsPartner) && (allowUser || !e.involvesUser);
+  bool fits(ChaosEvent e) => (allowPair || !e.needsPartner) && (allowUser || !e.involvesUser);
 
   List<ChaosEvent> fresh(Iterable<ChaosEvent> pool) {
     final all = pool.where(fits).toList()..shuffle(rng);
@@ -71,17 +50,7 @@ List<String> buildChaosWheel({
     return unseen.length >= size ? unseen : all;
   }
 
-  // The gate runs against the POOL, not the picked slots: filtering after
-  // the take would hand the wheel dead adult slots — the "stays full"
-  // guard proves that failure red. Un-gated, the pool still holds 78
-  // adults, so the three slots always fill and no turn dies.
-  final adult = includeAdult
-      ? fresh(
-          kAllChaosEvents.where(
-            (e) => e.adult && !(hardLockActive && e.desireAsserting),
-          ),
-        )
-      : const <ChaosEvent>[];
+  final adult = includeAdult ? fresh(kAllChaosEvents.where((e) => e.adult && !(hardLockActive && e.desireAsserting))) : const <ChaosEvent>[];
   final picked = adult.take(kAdultWheelSlots).toList();
 
   final sfw = fresh(kAllChaosEvents.where((e) => !e.adult));

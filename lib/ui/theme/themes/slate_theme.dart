@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import '../app_palette.dart';
 import '../chat_default_colors.dart';
 
-/// Slate: cool navy from before the brown, with a soft blue accent.
 const AppThemePalettes slateTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF0F172A),

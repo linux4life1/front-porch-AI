@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the User Personas page pieces (main view, grid cards, edit
-// form, hover card, persona text expand dialog).
-
 export 'persona_default_badge.dart';
 export 'persona_edit_form.dart';
 export 'persona_hover_card.dart';

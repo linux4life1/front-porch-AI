@@ -23,26 +23,14 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'sidebar_tokens.dart';
 
-/// Under a settled answer that was kept from an earlier run.
 const _savedDetail = 'Saved from an earlier test. Tap to ask again.';
 
-/// Sidebar pill answering "does my model support tool calling?" at a glance —
-/// green when the model speaks the tools protocol, amber when it doesn't
-/// (evals fall back to text mode; everything still works), neutral until
-/// tested. Tapping retests against the live backend; verdicts also update
-/// automatically as background passes probe and whenever the model or
-/// backend is switched.
 class ToolCallingPill extends StatelessWidget {
   final ChatService chatService;
 
-  /// The reorder grip when this pill sits in the reorderable sidebar body.
   final Widget? dragHandle;
 
-  const ToolCallingPill({
-    super.key,
-    required this.chatService,
-    this.dragHandle,
-  });
+  const ToolCallingPill({super.key, required this.chatService, this.dragHandle});
 
   @override
   Widget build(BuildContext context) {
@@ -78,16 +66,12 @@ class ToolCallingPill extends StatelessWidget {
           accent = AppColors.bondHighOf(context);
           icon = Icons.check_circle;
           label = 'Tool calling: supported';
-          detail = saved
-              ? _savedDetail
-              : 'Realism, Journal & Growth use native tool calls';
+          detail = saved ? _savedDetail : 'Realism, Journal & Growth use native tool calls';
         case ToolCallSupport.unsupported:
           accent = AppColors.taskAccentOf(context);
           icon = Icons.build_circle_outlined;
           label = 'Tool calling: not supported';
-          detail = saved
-              ? _savedDetail
-              : 'This model uses the text fallback — still works';
+          detail = saved ? _savedDetail : 'This model uses the text fallback — still works';
         case ToolCallSupport.untested:
           accent = AppColors.textTertiary(context);
           icon = Icons.help_outline;
@@ -121,23 +105,10 @@ class ToolCallingPill extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (dragHandle != null)
-                  // Opaque so a grip tap never retests the model.
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () {},
-                    child: dragHandle!,
-                  ),
+                if (dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: dragHandle!),
                 const SizedBox(width: 8),
                 if (testing)
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: accent,
-                    ),
-                  )
+                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
                 else
                   Icon(icon, size: 16, color: accent),
                 const SizedBox(width: 8),
@@ -147,27 +118,13 @@ class ToolCallingPill extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: accent,
-                        ),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
                       ),
-                      Text(
-                        detail,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textTertiary(context),
-                        ),
-                      ),
+                      Text(detail, style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context))),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.refresh,
-                  size: 14,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(Icons.refresh, size: 14, color: AppColors.iconSecondary(context)),
               ],
             ),
           ),

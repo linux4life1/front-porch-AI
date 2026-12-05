@@ -15,9 +15,6 @@ export const NEED_CRITICAL_AT = 25;
 
 export type NeedTone = 'ok' | 'warn' | 'danger';
 
-// The server sends the engine's two numbers with every realism payload
-// (`needsUrgentAt` / `needsCriticalAt`); the constants are the fallback for
-// a payload that predates them.
 export function needTone(
   value: number,
   urgentAt: number = NEED_URGENT_AT,

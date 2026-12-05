@@ -10,23 +10,15 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
-final _draft = List.generate(
-  14,
-  (i) => 'Draft line $i: I should keep her dominant and mention the clock.',
-).join('\n\n');
-final _reply = List.generate(
-  18,
-  (i) => '*Reply paragraph $i.* "Spoken line $i."',
-).join('\n\n');
+final _draft = List.generate(14, (i) => 'Draft line $i: I should keep her dominant and mention the clock.').join('\n\n');
+final _reply = List.generate(18, (i) => '*Reply paragraph $i.* "Spoken line $i."').join('\n\n');
 
 String _streamReasoningOnly() {
   final ingest = ReasoningIngest(wrap: true);
   final out = StringBuffer();
   final all = '$_draft\n\n$_reply';
   for (var i = 0; i < all.length; i += 7) {
-    out.write(
-      ingest.onReasoning(all.substring(i, (i + 7).clamp(0, all.length))),
-    );
+    out.write(ingest.onReasoning(all.substring(i, (i + 7).clamp(0, all.length))));
   }
   out.write(ingest.finish());
   return out.toString();
@@ -45,17 +37,12 @@ void main() {
   });
 
   test('a short parked spoken line is still lifted (Flora case)', () {
-    final saved = resolveMouthSpeech(
-      '<think>She looks down the porch steps.</think>',
-    );
+    final saved = resolveMouthSpeech('<think>She looks down the porch steps.</think>');
     expect(saved, 'She looks down the porch steps.');
   });
 
   test('two short paragraphs still lift; a third stays tagged', () {
-    expect(
-      resolveMouthSpeech('<think>One line.\n\nSecond line.</think>'),
-      'One line.\n\nSecond line.',
-    );
+    expect(resolveMouthSpeech('<think>One line.\n\nSecond line.</think>'), 'One line.\n\nSecond line.');
     final three = '<think>One.\n\nTwo.\n\nThree.</think>';
     expect(resolveMouthSpeech(three), three);
   });

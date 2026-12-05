@@ -3,9 +3,6 @@
 
 import 'civitai_version.dart';
 
-/// The weight CivitAI should save: a `.safetensors` or `.gguf` file, never a
-/// pickle format, even when CivitAI marks the pickle as the primary file.
-/// Null when the version has no such file.
 String? civitaiPickFilename(Object? files) {
   if (files is! List || files.isEmpty) return null;
   Map? best;

@@ -15,27 +15,10 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Opens the fullscreen message editor. Returns the joined text on save, or
-/// `null` if the user cancelled.
-///
-/// `showDialog` lands in the navigator overlay, which sits *above* the
-/// chat's Reading Size scope. Prefer [StorageService.textScale]; fall back
-/// to the launching MediaQuery when no storage is in the tree (widget tests).
-///
-/// [showThinking] is false for the user's own messages: they have no model
-/// reasoning, so the Thinking section stays hidden unless the stored text
-/// already carries some (it is never dropped on save).
-Future<String?> showMessageEditDialog({
-  required BuildContext context,
-  required String initialText,
-  String title = 'Edit Message',
-  bool showThinking = true,
-}) {
+Future<String?> showMessageEditDialog({required BuildContext context, required String initialText, String title = 'Edit Message', bool showThinking = true}) {
   late final TextScaler appScaler;
   try {
-    appScaler = readingTextScaler(
-      Provider.of<StorageService>(context, listen: false).uiSettings.textScale,
-    );
+    appScaler = readingTextScaler(Provider.of<StorageService>(context, listen: false).uiSettings.textScale);
   } on ProviderNotFoundException {
     appScaler = MediaQuery.textScalerOf(context);
   }
@@ -44,11 +27,7 @@ Future<String?> showMessageEditDialog({
     barrierDismissible: false,
     builder: (ctx) => MediaQuery(
       data: MediaQuery.of(ctx).copyWith(textScaler: appScaler),
-      child: _MessageEditDialog(
-        initialText: initialText,
-        title: title,
-        showThinking: showThinking,
-      ),
+      child: _MessageEditDialog(initialText: initialText, title: title, showThinking: showThinking),
     ),
   );
 }
@@ -58,11 +37,7 @@ class _MessageEditDialog extends StatefulWidget {
   final String title;
   final bool showThinking;
 
-  const _MessageEditDialog({
-    required this.initialText,
-    required this.title,
-    required this.showThinking,
-  });
+  const _MessageEditDialog({required this.initialText, required this.title, required this.showThinking});
 
   @override
   State<_MessageEditDialog> createState() => _MessageEditDialogState();
@@ -84,10 +59,7 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
     _initialBody = parts.body;
     _thinkingExpanded = parts.thinking.isNotEmpty;
     _showThinking = widget.showThinking || parts.thinking.isNotEmpty;
-    _bodyController = StyledTextController(
-      text: parts.body,
-      preset: StyledTextPreset.prose,
-    );
+    _bodyController = StyledTextController(text: parts.body, preset: StyledTextPreset.prose);
     _thinkingController = TextEditingController(text: parts.thinking);
     _bodyController.addListener(_onChanged);
     _thinkingController.addListener(_onChanged);
@@ -98,14 +70,10 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
   }
 
   bool get _isDirty {
-    return _bodyController.text != _initialBody ||
-        _thinkingController.text.trim() != _initialThinking;
+    return _bodyController.text != _initialBody || _thinkingController.text.trim() != _initialThinking;
   }
 
-  String get _joined => joinMessageEdit(
-    thinking: _thinkingController.text,
-    body: _bodyController.text,
-  );
+  String get _joined => joinMessageEdit(thinking: _thinkingController.text, body: _bodyController.text);
 
   int get _charCount => _joined.length;
 
@@ -115,28 +83,16 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
         context: context,
         builder: (ctx) => AlertDialog(
           backgroundColor: AppColors.surfaceOf(ctx),
-          title: Text(
-            'Discard changes?',
-            style: TextStyle(color: AppColors.textPrimary(ctx)),
-          ),
-          content: Text(
-            'You have unsaved edits to this message.',
-            style: TextStyle(color: AppColors.textSecondary(ctx)),
-          ),
+          title: Text('Discard changes?', style: TextStyle(color: AppColors.textPrimary(ctx))),
+          content: Text('You have unsaved edits to this message.', style: TextStyle(color: AppColors.textSecondary(ctx))),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(
-                'Keep editing',
-                style: TextStyle(color: AppColors.textSecondary(ctx)),
-              ),
+              child: Text('Keep editing', style: TextStyle(color: AppColors.textSecondary(ctx))),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(
-                'Discard',
-                style: TextStyle(color: AppColors.bondNegOf(ctx)),
-              ),
+              child: Text('Discard', style: TextStyle(color: AppColors.bondNegOf(ctx))),
             ),
           ],
         ),
@@ -167,13 +123,8 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): _cancel,
-        SingleActivator(LogicalKeyboardKey.enter, meta: isMac, control: !isMac):
-            _save,
-        SingleActivator(
-          LogicalKeyboardKey.numpadEnter,
-          meta: isMac,
-          control: !isMac,
-        ): _save,
+        SingleActivator(LogicalKeyboardKey.enter, meta: isMac, control: !isMac): _save,
+        SingleActivator(LogicalKeyboardKey.numpadEnter, meta: isMac, control: !isMac): _save,
       },
       child: Focus(
         autofocus: true,
@@ -182,9 +133,7 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           backgroundColor: AppColors.surfaceOf(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: SizedBox(
             width: double.infinity,
             height: double.infinity,
@@ -199,18 +148,10 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (_showThinking) ...[
-                          _buildThinkingSection(context),
-                          const SizedBox(height: 8),
-                        ],
+                        if (_showThinking) ...[_buildThinkingSection(context), const SizedBox(height: 8)],
                         Text(
                           'Message',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.4,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4),
                         ),
                         const SizedBox(height: 6),
                         Expanded(child: _buildBodyField(context)),
@@ -236,27 +177,17 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.edit_note,
-            color: AppColors.textSecondary(context),
-            size: 22,
-          ),
+          Icon(Icons.edit_note, color: AppColors.textSecondary(context), size: 22),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               widget.title,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w600),
             ),
           ),
           TextButton(
             onPressed: _cancel,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.textTertiary(context),
-            ),
+            style: TextButton.styleFrom(foregroundColor: AppColors.textTertiary(context)),
             child: const Text('Cancel'),
           ),
           const SizedBox(width: 8),
@@ -266,9 +197,7 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.formAccentOf(context),
               foregroundColor: AppColors.onAccentOf(context),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             ),
             onPressed: _save,
@@ -289,59 +218,29 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Icon(
-                  _thinkingExpanded ? Icons.expand_more : Icons.chevron_right,
-                  size: 18,
-                  color: AppColors.textSecondary(context),
-                ),
+                Icon(_thinkingExpanded ? Icons.expand_more : Icons.chevron_right, size: 18, color: AppColors.textSecondary(context)),
                 const SizedBox(width: 4),
-                Icon(
-                  Icons.psychology_outlined,
-                  size: 16,
-                  color: AppColors.textSecondary(context),
-                ),
+                Icon(Icons.psychology_outlined, size: 16, color: AppColors.textSecondary(context)),
                 const SizedBox(width: 6),
                 Text(
                   'Thinking',
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                  ),
+                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4),
                 ),
                 if (_thinkingController.text.trim().isNotEmpty) ...[
                   const SizedBox(width: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.formAccentOf(
-                        context,
-                      ).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
                     child: Text(
                       '${_thinkingController.text.trim().length} chars',
-                      style: TextStyle(
-                        color: AppColors.formAccentOf(context),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 10, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ],
                 const Spacer(),
                 Text(
-                  _thinkingExpanded
-                      ? 'Hide model reasoning'
-                      : 'Edit model reasoning (no tags needed)',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
+                  _thinkingExpanded ? 'Hide model reasoning' : 'Edit model reasoning (no tags needed)',
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                 ),
               ],
             ),
@@ -356,31 +255,17 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
               maxLines: null,
               expands: true,
               textAlignVertical: TextAlignVertical.top,
-              style: readingSurfaceStyle(
-                color: AppColors.textSecondary(context),
-                height: 1.5,
-                fontStyle: FontStyle.italic,
-              ),
+              style: readingSurfaceStyle(color: AppColors.textSecondary(context), height: 1.5, fontStyle: FontStyle.italic),
               decoration: InputDecoration(
                 hoverColor: Colors.transparent,
                 hintText: 'Model reasoning / chain-of-thought…',
-                hintStyle: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontStyle: FontStyle.italic,
-                ),
+                hintStyle: TextStyle(color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(
-                    color: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.5),
-                  ),
+                  borderSide: BorderSide(color: AppColors.formAccentOf(context).withValues(alpha: 0.5)),
                 ),
                 contentPadding: const EdgeInsets.all(12),
               ),
@@ -398,20 +283,14 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
       expands: true,
       autofocus: true,
       textAlignVertical: TextAlignVertical.top,
-      style: readingSurfaceStyle(
-        color: AppColors.textPrimary(context),
-        height: 1.55,
-      ),
+      style: readingSurfaceStyle(color: AppColors.textPrimary(context), height: 1.55),
       decoration: InputDecoration(
         hoverColor: Colors.transparent,
         hintText: 'Message text…  "dialogue" and *actions* are highlighted',
         hintStyle: TextStyle(color: AppColors.textTertiary(context)),
         filled: true,
         fillColor: AppColors.surfaceContainerOf(context),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: AppColors.formAccentOf(context)),
@@ -429,41 +308,22 @@ class _MessageEditDialogState extends State<_MessageEditDialog> {
       ),
       child: Row(
         children: [
-          Text(
-            '$_charCount characters',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text('$_charCount characters', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
           if (_isDirty) ...[
             const SizedBox(width: 10),
             Container(
               width: 6,
               height: 6,
-              decoration: BoxDecoration(
-                color: AppColors.formAccentOf(context),
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: AppColors.formAccentOf(context), shape: BoxShape.circle),
             ),
             const SizedBox(width: 6),
             Text(
               'Unsaved',
-              style: TextStyle(
-                color: AppColors.formAccentOf(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w500),
             ),
           ],
           const Spacer(),
-          Text(
-            'Esc cancel  ·  $saveChord save',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
-          ),
+          Text('Esc cancel  ·  $saveChord save', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
         ],
       ),
     );

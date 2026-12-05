@@ -21,21 +21,13 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
-/// The objectives' old names on [ChatService]. Every body only calls
-/// [ChatService.objectivesDoor]; the shell exports this library so callers
-/// keep their imports.
 extension ChatServiceObjectivesApi on ChatService {
-  /// All active objectives for the current character/session (both primary
-  /// and secondary; see [primaryObjective] / [secondaryObjectives]).
   List<Objective> get activeObjectives => objectivesDoor.activeObjectives;
 
-  /// The sidebar's task-generation prefs (session-held, not persisted).
   bool get objectiveNsfwTasks => objectivesDoor.objectiveNsfwTasks;
-  set objectiveNsfwTasks(bool value) =>
-      objectivesDoor.objectiveNsfwTasks = value;
+  set objectiveNsfwTasks(bool value) => objectivesDoor.objectiveNsfwTasks = value;
   int get objectiveTaskCount => objectivesDoor.objectiveTaskCount;
-  set objectiveTaskCount(int value) =>
-      objectivesDoor.objectiveTaskCount = value;
+  set objectiveTaskCount(int value) => objectivesDoor.objectiveTaskCount = value;
 
   Future<void> setObjective(
     String goal, {
@@ -55,41 +47,26 @@ extension ChatServiceObjectivesApi on ChatService {
     origin: origin,
   );
 
-  Future<void> promoteObjective(Objective obj) =>
-      objectivesDoor.writer.promote(obj);
+  Future<void> promoteObjective(Objective obj) => objectivesDoor.writer.promote(obj);
 
-  Future<void> clearObjective(Objective obj) =>
-      objectivesDoor.writer.clear(obj);
+  Future<void> clearObjective(Objective obj) => objectivesDoor.writer.clear(obj);
 
-  List<Map<String, dynamic>> tasksForObjective(Objective obj) =>
-      objectivesDoor.tasks.tasksFor(obj);
+  List<Map<String, dynamic>> tasksForObjective(Objective obj) => objectivesDoor.tasks.tasksFor(obj);
 
-  Future<void> generateObjectiveTasks(
-    Objective obj, {
-    int taskCount = 5,
-    bool nsfw = false,
-  }) => objectivesDoor.tasks.generate(obj, taskCount: taskCount, nsfw: nsfw);
+  Future<void> generateObjectiveTasks(Objective obj, {int taskCount = 5, bool nsfw = false}) =>
+      objectivesDoor.tasks.generate(obj, taskCount: taskCount, nsfw: nsfw);
 
-  Future<void> toggleTask(Objective obj, int taskIndex) =>
-      objectivesDoor.tasks.toggle(obj, taskIndex);
+  Future<void> toggleTask(Objective obj, int taskIndex) => objectivesDoor.tasks.toggle(obj, taskIndex);
 
-  Future<void> updateTask(
-    Objective obj,
-    int taskIndex,
-    String newDescription,
-  ) => objectivesDoor.tasks.update(obj, taskIndex, newDescription);
+  Future<void> updateTask(Objective obj, int taskIndex, String newDescription) => objectivesDoor.tasks.update(obj, taskIndex, newDescription);
 
-  Future<void> addManualTask(Objective obj, String description) =>
-      objectivesDoor.tasks.add(obj, description);
+  Future<void> addManualTask(Objective obj, String description) => objectivesDoor.tasks.add(obj, description);
 
-  Future<void> removeTask(Objective obj, int taskIndex) =>
-      objectivesDoor.tasks.remove(obj, taskIndex);
+  Future<void> removeTask(Objective obj, int taskIndex) => objectivesDoor.tasks.remove(obj, taskIndex);
 
-  Future<void> updateCheckFrequency(Objective obj, int frequency) =>
-      objectivesDoor.tasks.updateCheckFrequency(obj, frequency);
+  Future<void> updateCheckFrequency(Objective obj, int frequency) => objectivesDoor.tasks.updateCheckFrequency(obj, frequency);
 
   void forceCheckCompletion() => objectivesDoor.forceCheckCompletion();
 
-  Future<void> focusObjectivesForGroupCharacter(CharacterCard character) =>
-      objectivesDoor.focusObjectivesForGroupCharacter(character);
+  Future<void> focusObjectivesForGroupCharacter(CharacterCard character) => objectivesDoor.focusObjectivesForGroupCharacter(character);
 }

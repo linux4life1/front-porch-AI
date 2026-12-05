@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The StoryPipelineService collaborators. NOT re-exported from the curated
-// `services.dart`; the service exports only what its callers name.
 export 'story_agent.dart';
 export 'story_chat_distiller.dart';
 export 'story_chat_history.dart';

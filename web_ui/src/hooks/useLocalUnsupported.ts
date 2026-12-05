@@ -23,7 +23,6 @@ export function useLocalUnsupported(active = true): boolean {
         .then((r) => {
           if (open) setUnsupported(r?.localUnsupported === true);
         })
-        // A missed answer keeps the last one; the next ask follows.
         .catch(() => {});
     void ask();
     const t = setInterval(() => void ask(), ASK_EVERY_MS);

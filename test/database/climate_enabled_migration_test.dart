@@ -19,20 +19,13 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> readFlag(String id) async {
-    final row = await db
-        .customSelect(
-          'SELECT climate_enabled FROM worlds WHERE id = ?',
-          variables: [Variable(id)],
-        )
-        .getSingle();
+    final row = await db.customSelect('SELECT climate_enabled FROM worlds WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('climate_enabled');
   }
 
   group('the column preserves existing behaviour', () {
     test('a world that never mentions the flag reads back ON', () async {
-      await db.insertWorld(
-        WorldsCompanion.insert(id: 'w-default', name: 'Old Place'),
-      );
+      await db.insertWorld(WorldsCompanion.insert(id: 'w-default', name: 'Old Place'));
       expect(
         await readFlag('w-default'),
         1,
@@ -43,22 +36,10 @@ void main() {
     });
 
     test('the flag round-trips when set explicitly off', () async {
-      await db.insertWorld(
-        WorldsCompanion.insert(
-          id: 'w-off',
-          name: 'Soul Society',
-          climateEnabled: const Value(false),
-        ),
-      );
+      await db.insertWorld(WorldsCompanion.insert(id: 'w-off', name: 'Soul Society', climateEnabled: const Value(false)));
       expect(await readFlag('w-off'), 0);
 
-      await db.updateWorld(
-        const WorldsCompanion(
-          id: Value('w-off'),
-          name: Value('Soul Society'),
-          climateEnabled: Value(true),
-        ),
-      );
+      await db.updateWorld(const WorldsCompanion(id: Value('w-off'), name: Value('Soul Society'), climateEnabled: Value(true)));
       expect(await readFlag('w-off'), 1);
     });
   });
@@ -69,9 +50,7 @@ void main() {
         'CREATE TABLE worlds_v50_sim (id TEXT NOT NULL PRIMARY KEY, '
         'name TEXT NOT NULL)',
       );
-      await db.customStatement(
-        "INSERT INTO worlds_v50_sim (id, name) VALUES ('pre-existing-place', 'Mars')",
-      );
+      await db.customStatement("INSERT INTO worlds_v50_sim (id, name) VALUES ('pre-existing-place', 'Mars')");
       await db.customStatement(
         'ALTER TABLE worlds_v50_sim '
         'ADD COLUMN climate_enabled INTEGER NOT NULL DEFAULT 1',
@@ -82,11 +61,7 @@ void main() {
             "WHERE id = 'pre-existing-place'",
           )
           .getSingle();
-      expect(
-        row.read<int>('climate_enabled'),
-        1,
-        reason: 'a world that existed before the upgrade must keep climate',
-      );
+      expect(row.read<int>('climate_enabled'), 1, reason: 'a world that existed before the upgrade must keep climate');
     });
 
     test('schemaVersion was bumped past the column that needs it', () {

@@ -23,11 +23,6 @@ import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_section_
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_tile.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The "Expression images" section — emotion faces the app swaps by mood. Body
-/// tap = set the default (prime) emotion (preserved from the old dialog); the
-/// caption chip re-labels the emotion; ★ marks the canonical avatar; ✕ deletes.
-/// Hidden (collapsed to a slim add row) when unused — the hide rule the caller
-/// computes into [controller.expressionsExpanded].
 class AvatarGalleryExpressionsSection extends StatelessWidget {
   const AvatarGalleryExpressionsSection({
     super.key,
@@ -41,19 +36,14 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
 
   final AvatarGalleryController controller;
 
-  /// Pick an image → emotion picker → add (shell-owned).
   final VoidCallback onAddExpression;
 
-  /// Pick a ZIP sprite pack → import (shell-owned).
   final VoidCallback onImportZip;
 
-  /// Expand the collapsed section AND open the add flow in one tap.
   final VoidCallback onExpand;
 
-  /// Re-pick the emotion for an existing image (shell opens the picker).
   final ValueChanged<String> onRelabel;
 
-  /// Confirm + delete an expression image.
   final ValueChanged<String> onDelete;
 
   @override
@@ -62,17 +52,14 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
       return _CollapsedAddRow(onTap: onExpand);
     }
 
-    final atCap =
-        controller.expressions.length >= AvatarGalleryController.maxExpressions;
+    final atCap = controller.expressions.length >= AvatarGalleryController.maxExpressions;
     final tiles = <Widget>[
       for (final e in controller.expressions)
         AvatarTile(
           key: ValueKey('expr-${e.id}'),
           imageFile: controller.fileFor(e),
           imageVersion: controller.mediaGen,
-          caption: (controller.tempLabels[e.id] ?? '').isEmpty
-              ? 'unlabelled'
-              : controller.tempLabels[e.id],
+          caption: (controller.tempLabels[e.id] ?? '').isEmpty ? 'unlabelled' : controller.tempLabels[e.id],
           onCaptionTap: () => onRelabel(e.id),
           starred: controller.favoriteId == e.id,
           onStar: () => controller.setFavorite(e.id),
@@ -82,8 +69,7 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
           highlighted: e.displayOrder + 1 == controller.primeIndex,
           badgeColor: AppColors.logWarn,
         ),
-      if (!atCap)
-        GalleryAddTile(label: 'Add expression', onTap: onAddExpression),
+      if (!atCap) GalleryAddTile(label: 'Add expression', onTap: onAddExpression),
     ];
 
     return Column(
@@ -92,9 +78,7 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
         AvatarGallerySectionHeader(
           title: 'Expression images',
           subtitle: 'Tap one to set the default emotion · swapped by mood',
-          trailing: _AutoDisplayPill(
-            on: controller.storage.expressionSettings.expressionEnabled,
-          ),
+          trailing: _AutoDisplayPill(on: controller.storage.expressionSettings.expressionEnabled),
         ),
         const SizedBox(height: 10),
         GridView.count(
@@ -113,20 +97,12 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
               onPressed: atCap ? null : onImportZip,
               icon: const Icon(Icons.folder_zip_outlined, size: 16),
               label: const Text('Import ZIP sprite pack'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.textSecondary(context),
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary(context)),
             ),
             const Spacer(),
             Text(
               '${controller.expressions.length}/${AvatarGalleryController.maxExpressions}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: atCap
-                    ? AppColors.logError
-                    : AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: atCap ? AppColors.logError : AppColors.textTertiary(context)),
             ),
           ],
         ),
@@ -151,28 +127,14 @@ class _CollapsedAddRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(
             children: [
-              Icon(
-                Icons.add,
-                size: 18,
-                color: AppColors.textSecondary(context),
-              ),
+              Icon(Icons.add, size: 18, color: AppColors.textSecondary(context)),
               const SizedBox(width: 8),
               Text(
                 'Add expression images',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
               ),
               const Spacer(),
-              Text(
-                'emotion faces, swapped by mood',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text('emotion faces, swapped by mood', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ],
           ),
         ),
@@ -190,10 +152,7 @@ class _AutoDisplayPill extends StatelessWidget {
     final c = on ? AppColors.bondHigh : AppColors.textTertiary(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
       child: Text(
         on ? 'Auto-display ON' : 'Auto-display OFF',
         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: c),

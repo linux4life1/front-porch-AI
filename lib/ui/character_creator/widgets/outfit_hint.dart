@@ -20,21 +20,9 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_hint_box.dart';
 
-/// The Realism step's note after the first message was rewritten on the
-/// Greetings step (#370): the outfit still follows the old one, and nothing
-/// was changed. Offers a re-read or to keep it. Drawn from the approved
-/// "Realism step: the hint after a new first message" sketch. The twin of
-/// `ProfileHint`; both are a [CreatorHintBox].
 class OutfitHint extends StatelessWidget {
-  const OutfitHint({
-    super.key,
-    required this.reading,
-    required this.onReread,
-    required this.onKeep,
-    this.error,
-  });
+  const OutfitHint({super.key, required this.reading, required this.onReread, required this.onKeep, this.error});
 
-  /// The re-read is running.
   final bool reading;
   final VoidCallback onReread;
   final VoidCallback onKeep;

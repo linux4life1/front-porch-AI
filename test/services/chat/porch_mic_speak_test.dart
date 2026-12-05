@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 CharacterCard _card(String name) => CharacterCard(
   name: name,
@@ -162,19 +163,10 @@ void main() {
         final db = AppDatabase.forTesting();
         final storage = StorageService();
         final repo = CharacterRepository(db, storage);
-        final chat =
-            ChatService(
-                KoboldService(storage),
-                UserPersonaService(db),
-                storage,
-                WorldRepository(storage, db),
-              )
-              ..setDatabase(db)
-              ..setCharacterRepository(repo)
-              ..testLlmServiceOverride = OpenRouterService(
+        final chat = buildTestChatService(db, storage, repository: repo, llm: OpenRouterService(
                 apiUrl: '${backend.baseUrl}/v1',
                 modelName: 'smoke-model',
-              );
+              ));
         addTearDown(() async {
           await disposeChatThenCloseDb(chat, db);
           await backend.close();

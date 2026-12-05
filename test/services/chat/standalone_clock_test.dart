@@ -3,7 +3,7 @@
 //
 // The STANDALONE story clock: the Realism Engine is off, the user opted in,
 // and the clock advances on an eval of its own (docs/design/
-// feature-independence.md — decoupled 2026-08-06, superseding the 2026-08-02
+// — decoupled 2026-08-06, superseding the 2026-08-02
 // "cannot be decoupled" ruling).
 //
 // The thing worth proving here is not "it moves". It is that it moves the SAME

@@ -3,7 +3,7 @@
    Story Calendar.
 */
 
-/* ── Story Calendar (story-calendar.md §6) ─────────────────────────────────
+/* ── Story Calendar ─────────────────────────────────
    Web twin of the desktop StoryCalendarDialog: month grid, amber current
    day, memory dots, day-detail list, anchor inputs. Phone goes full-screen
    via the shared [data-layout="phone"] modal override below. */

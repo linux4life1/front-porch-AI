@@ -20,11 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Section header for the Settings tabs.
-///
-/// Warm-porch makeover: titles use the warm amber accent
-/// ([AppColors.porchAmberOf]) — light-mode safe — instead of the old cool
-/// blue. Shared by every settings tab so the whole page stays consistent.
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.title, {super.key});
 
@@ -37,10 +32,7 @@ class SectionHeader extends StatelessWidget {
     return Text(
       title,
       style:
-          theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: accent,
-          ) ??
+          theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: accent) ??
           TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: accent),
     );
   }

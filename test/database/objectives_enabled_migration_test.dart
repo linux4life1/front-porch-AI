@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The v44→v45 `sessions.objectives_enabled` column (docs/design/
-// feature-independence.md — the Objectives switch).
+// — the Objectives switch).
 //
 // One property matters more than everything else here: **the default must be
 // ON**. Objectives ran unconditionally for every chat that has ever existed,
@@ -30,18 +30,12 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> readFlag(String id) async {
-    final row = await db
-        .customSelect(
-          'SELECT objectives_enabled FROM sessions WHERE id = ?',
-          variables: [Variable(id)],
-        )
-        .getSingle();
+    final row = await db.customSelect('SELECT objectives_enabled FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('objectives_enabled');
   }
 
   group('the column preserves existing behaviour', () {
     test('a session that never mentions the flag reads back ON', () async {
-      // Every chat created before the switch existed is this case.
       await db.insertSession(SessionsCompanion.insert(id: 's-default'));
       expect(
         await readFlag('s-default'),
@@ -54,36 +48,18 @@ void main() {
     });
 
     test('the flag round-trips when set explicitly', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 's-off',
-          objectivesEnabled: const Value(false),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-off', objectivesEnabled: const Value(false)));
       expect(await readFlag('s-off'), 0);
 
-      await db.updateSession(
-        const SessionsCompanion(
-          id: Value('s-off'),
-          objectivesEnabled: Value(true),
-        ),
-      );
+      await db.updateSession(const SessionsCompanion(id: Value('s-off'), objectivesEnabled: Value(true)));
       expect(await readFlag('s-off'), 1);
     });
   });
 
   group('the v45 migration itself', () {
     test('ADD COLUMN backfills existing rows with ON, not OFF', () async {
-      // Simulate the upgrade against a pre-v45 shaped table: a row exists
-      // BEFORE the column does, which is exactly the installed base's state.
-      // This runs the ladder's literal SQL, so a future edit to that statement
-      // has to come through here.
-      await db.customStatement(
-        'CREATE TABLE sessions_v44_sim (id TEXT NOT NULL PRIMARY KEY)',
-      );
-      await db.customStatement(
-        "INSERT INTO sessions_v44_sim (id) VALUES ('pre-existing-chat')",
-      );
+      await db.customStatement('CREATE TABLE sessions_v44_sim (id TEXT NOT NULL PRIMARY KEY)');
+      await db.customStatement("INSERT INTO sessions_v44_sim (id) VALUES ('pre-existing-chat')");
 
       await db.customStatement(
         'ALTER TABLE sessions_v44_sim '

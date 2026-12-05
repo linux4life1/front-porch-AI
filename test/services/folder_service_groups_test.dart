@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Groups must move through the home-screen folder hierarchy exactly like
-// characters (docs/design/folder-groups.md). Membership is keyed by GROUP ID
+// characters. Membership is keyed by GROUP ID
 // (groups have no image filename) and stored on the row: groups.folder_id.
 // Mirrors folder_service_inherit_test.dart's harness.
 

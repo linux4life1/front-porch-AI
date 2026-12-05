@@ -24,15 +24,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// "Add custom voice" for the Piper Voice Model Browser: picks a raw Piper
-/// `.onnx` (its sibling `.onnx.json` must sit next to it — the standard
-/// pair every Piper voice ships as), converts it in-app to the sherpa
-/// bundle layout via [VoiceManager.importCustomPiperVoice], and reports the
-/// result. Lives in its own file so the browser dialog stays under the
-/// 500-line cap.
 class PiperImportVoiceButton extends StatefulWidget {
-  /// Called with the new voice key after a successful install, so the
-  /// browser can mark it installed without a full reload.
   final void Function(String voiceKey) onImported;
 
   const PiperImportVoiceButton({super.key, required this.onImported});
@@ -60,12 +52,7 @@ class _PiperImportVoiceButtonState extends State<PiperImportVoiceButton> {
       final key = await vm.importCustomPiperVoice(path);
       if (!mounted) return;
       widget.onImported(key);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Custom voice "$key" installed — ready to use.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Custom voice "$key" installed — ready to use.'), behavior: SnackBarBehavior.floating));
     } on FormatException catch (e) {
       _showError(e.message);
     } catch (e) {
@@ -92,13 +79,7 @@ class _PiperImportVoiceButtonState extends State<PiperImportVoiceButton> {
     final amber = AppColors.porchAmberOf(context);
     return OutlinedButton.icon(
       onPressed: _importing ? null : _import,
-      icon: _importing
-          ? SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: amber),
-            )
-          : const Icon(Icons.add, size: 18),
+      icon: _importing ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber)) : const Icon(Icons.add, size: 18),
       label: Text(_importing ? 'Importing…' : 'Add custom voice'),
       style: OutlinedButton.styleFrom(
         foregroundColor: amber,

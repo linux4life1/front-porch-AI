@@ -35,7 +35,6 @@ export function KeepRecentChatsSettings() {
         setChoices(r.koboldKeepRecentChoices ?? [0, 1, 2, 3, 4]);
       })
       .catch(() => {
-        // Host not ready: the card stays hidden until the page is opened again.
       });
     return () => {
       cancelled = true;

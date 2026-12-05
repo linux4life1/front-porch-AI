@@ -17,13 +17,7 @@ import 'package:front_porch_ai/services/chat/session_state.dart';
 import 'package:front_porch_ai/services/chat/time_service.dart';
 import 'package:front_porch_ai/services/storage/settings/realism_settings.dart';
 
-/// The open chat as the Realism Engine and Needs see it. Every getter runs
-/// live, so a global switch flipped in Settings takes effect on the next
-/// call, and the 1:1 host and a group speaker read the same scalars (the
-/// group dance loads the speaker into them).
 class RealismScope {
-  /// The live scope the Realism graph builds, once, over the chat's one
-  /// [ChatSessionState].
   const RealismScope.of({
     required this.session,
     required this.observerMode,
@@ -52,27 +46,16 @@ class RealismScope {
     required this.notify,
   });
 
-  /// The open chat: its messages (the same list object, not a copy), the
-  /// active character and the group. The group dance impersonates a speaker
-  /// by writing `session.activeCharacter`, and puts the previous character
-  /// back the same way.
   final ChatSessionState session;
   final bool Function() observerMode;
 
-  /// The chat's Realism Engine switch: in a group, the speaking member's.
   final bool Function() realismEnabled;
 
-  /// [realismEnabled] for one member, whoever speaks (a rewind of their
-  /// reply, a pass over the cast). Unwired, the speaker's.
   final bool Function(String? memberId)? realismEnabledFor;
 
-  /// The chat's STORED Needs switch: state, seeds and rewinds only. Needs
-  /// run behind `NeedsPass.active`
-  /// (test/hygiene/needs_gate_ratchet_test.dart).
   final bool Function() needsSimEnabled;
   final RealismSettings Function() realismSettings;
 
-  /// Porch Life `passageOfTimeDefault`, read live.
   final bool Function() clockRunning;
   final String Function(CharacterCard) characterIdFor;
   final GroupRealismStore groups;
@@ -81,7 +64,6 @@ class RealismScope {
   final NsfwService Function() nsfw;
   final TimeService Function() time;
 
-  /// The turn's realism metadata, waiting for the reply it will ride.
   final Map<String, dynamic>? Function() pending;
   final void Function(Map<String, dynamic>?) setPending;
   final String Function() emotion;
@@ -89,9 +71,6 @@ class RealismScope {
   final String Function() intensity;
   final void Function(String) setIntensity;
 
-  /// Why the mood is what it is, and how many judge passes have kept it
-  /// (docs/design/mood-with-bite.md). Read and written only through
-  /// MoodRegisters.
   final String Function() cause;
   final void Function(String) setCause;
   final int Function() heldTurns;

@@ -23,6 +23,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 import 'package:front_porch_ai/services/services.dart';
+import '../../helpers/chat_service_harness.dart';
 
 class _RoutingLlm extends LLMService {
   final Set<int> lookupOnRounds = {};
@@ -96,16 +97,7 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _RoutingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
     await storage.initialized;
     await storage.webSearchSettings.setSearchApiKey('routing-test-key');
     await storage.webSearchSettings.setWebSearchDefault(true);

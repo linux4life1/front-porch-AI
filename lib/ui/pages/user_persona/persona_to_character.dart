@@ -23,23 +23,11 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/pages/character_creator_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 
-/// "Make a Character" from a persona: ask Manual or AI Assist, then open
-/// that wizard pre-filled. Nothing is saved until the wizard saves.
-Future<void> makeCharacterFromPersona(
-  BuildContext context,
-  UserPersona persona,
-) async {
+Future<void> makeCharacterFromPersona(BuildContext context, UserPersona persona) async {
   final navigator = Navigator.of(context);
-  final choice = await showPersonaToCharacterDialog(
-    context,
-    personaName: persona.name,
-    hasMacros: PersonaConversion.hasCharUserMacros(persona.persona),
-  );
+  final choice = await showPersonaToCharacterDialog(context, personaName: persona.name, hasMacros: PersonaConversion.hasCharUserMacros(persona.persona));
   if (choice == null) return;
-  final seed = PersonaConversion.characterSeedFromPersona(
-    persona,
-    swapMacros: choice.swapMacros,
-  );
+  final seed = PersonaConversion.characterSeedFromPersona(persona, swapMacros: choice.swapMacros);
   await navigator.push(
     MaterialPageRoute(
       builder: (_) => switch (choice.mode) {

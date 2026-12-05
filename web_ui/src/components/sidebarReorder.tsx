@@ -266,9 +266,6 @@ export function useReorderDrag(
     if (pending.current) window.clearTimeout(pending.current.timer);
     pending.current = null;
   };
-  // A started touch drag owns the gesture: stop the sidebar from scrolling
-  // under the finger. (Before the hold the listener is absent, so an early
-  // move scrolls as usual.)
   useEffect(() => {
     const el = listEl.current;
     if (!el || dragId === null) return;
@@ -298,7 +295,6 @@ export function useReorderDrag(
   const startDrag = (e: PointerEvent<HTMLButtonElement>, id: string) => {
     if (!enabledRef.current || e.button !== 0) return;
     if (e.pointerType === 'touch') {
-      // No preventDefault here: an early move must scroll the sidebar.
       clearPending();
       pending.current = {
         id,

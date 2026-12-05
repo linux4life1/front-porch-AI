@@ -9,11 +9,6 @@
 
 import type { ReactNode } from 'react';
 
-// Order matters: **bold** before *action* so the double-star wins. Dialogue
-// matches straight "…", curly “…”, German/Polish „…“ / „…”, Nordic ”…”,
-// guillemets «…» / »…« and CJK 「…」 — kept in sync with the desktop
-// kDialogueQuotePairs (styled_text_controller.dart) so highlighting is
-// identical on both surfaces.
 const INLINE_RE =
   /(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)|("[^"\n]+"|“[^”\n]+”|„[^“”\n]+[“”]|”[^”\n]+”|«[^»\n]+»|»[^«\n]+«|「[^」\n]+」)/g;
 
@@ -33,8 +28,6 @@ export function renderRpInline(
   mark?: (plain: string, key: string, offset: number) => ReactNode,
   baseOffset = 0,
 ): ReactNode[] {
-  // [offset] is where [plain] starts in the caller's string, so ⌘F marks can
-  // paint the server's ranges; stripped `*` / `**` shift the start.
   const run = (plain: string, key: string, offset: number): ReactNode =>
     mark ? mark(plain, key, baseOffset + offset) : plain;
   const out: ReactNode[] = [];

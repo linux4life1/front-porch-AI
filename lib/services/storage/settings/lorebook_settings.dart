@@ -20,39 +20,19 @@ import 'dart:convert';
 
 import 'settings_base.dart';
 
-/// Global lorebook engine settings (SillyTavern "World Info" globals).
-/// Book-level and per-entry values override these where present
-/// (entry.scanDepth ?? book.scanDepth ?? global, etc.).
-///
-/// No settings UI yet — the engine consumes the defaults below; Phase 4 of
-/// docs/design/lorebook-parity.md exposes them.
 class LorebookSettings with SettingsBase {
-  /// How many recent messages the keyword scan sees. 1 = the just-arrived
-  /// message only, which preserves the long-standing FPAI cadence (sticky
-  /// turns already provide multi-turn persistence). ST's default is 2 —
-  /// users wanting exact ST cadence can raise this.
   int _scanDepth = 1;
 
-  /// Prefix scanned messages with "Name: " (ST default). Keys that equal a
-  /// character/persona name then match on every one of their messages.
   bool _includeNames = true;
 
-  /// Whether activated entries' content is re-scanned so lore can trigger
-  /// other lore (ST default on).
   bool _recursiveScan = true;
 
-  /// Hard stop for recursion sweeps. 0 = unlimited (an internal safety cap
-  /// still applies).
   int _maxRecursionSteps = 0;
 
-  /// Lore token budget as a percentage of the context size (ST default 25).
   int _budgetPercent = 25;
 
-  /// Absolute token cap applied after the percentage. 0 = off.
   int _budgetCap = 0;
 
-  /// App-wide {{setglobalvar}}/{{getglobalvar}} macro variables (ST keeps
-  /// these in settings too). Persisted as one JSON map.
   final Map<String, String> _globalMacroVars = {};
 
   int get scanDepth => _scanDepth;
@@ -66,7 +46,6 @@ class LorebookSettings with SettingsBase {
 
   void setGlobalMacroVar(String name, String value) {
     _globalMacroVars[name] = value;
-    // Fire-and-forget persist; no notify (prompt-build internals, not UI).
     prefs?.setString(k('macro_global_vars'), jsonEncode(_globalMacroVars));
   }
 
@@ -84,7 +63,9 @@ class LorebookSettings with SettingsBase {
         (jsonDecode(rawVars) as Map).forEach((key, v) {
           _globalMacroVars[key.toString()] = v.toString();
         });
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

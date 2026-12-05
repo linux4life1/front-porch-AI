@@ -8,7 +8,6 @@ import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 import 'kcpps_editor_style.dart';
 
-/// A yes-or-no question before something that cannot be undone.
 Future<bool> askKcpps(
   BuildContext context, {
   required String title,
@@ -26,32 +25,18 @@ Future<bool> askKcpps(
     content: Text(text, style: keText(context, size: 14, height: 1.45)),
     actions: [
       KeButton(no, onPressed: () => Navigator.of(context).pop(false)),
-      KeButton(
-        yes,
-        kind: KeButtonKind.amber,
-        onPressed: () => Navigator.of(context).pop(true),
-      ),
+      KeButton(yes, kind: KeButtonKind.amber, onPressed: () => Navigator.of(context).pop(true)),
     ],
   );
   return answer ?? false;
 }
 
-Future<bool> askDiscardKcpps(BuildContext context, String name) => askKcpps(
-  context,
-  title: 'Discard your changes?',
-  text: 'The changes to "$name" have not been saved.',
-  yes: 'Discard',
-  no: 'Keep editing',
-);
+Future<bool> askDiscardKcpps(BuildContext context, String name) =>
+    askKcpps(context, title: 'Discard your changes?', text: 'The changes to "$name" have not been saved.', yes: 'Discard', no: 'Keep editing');
 
-Future<bool> askReplaceKcpps(BuildContext context, String name) => askKcpps(
-  context,
-  title: 'Replace "$name"?',
-  text: 'A preset called "$name" already exists. Saving replaces it.',
-  yes: 'Replace',
-);
+Future<bool> askReplaceKcpps(BuildContext context, String name) =>
+    askKcpps(context, title: 'Replace "$name"?', text: 'A preset called "$name" already exists. Saving replaces it.', yes: 'Replace');
 
-/// Asked once before a placement edit replaces a preset's own MoE setting.
 Future<bool> askReplaceOwnMoeKcpps(BuildContext context) => askKcpps(
   context,
   title: "Replace this preset's MoE setting?",
@@ -62,11 +47,7 @@ Future<bool> askReplaceOwnMoeKcpps(BuildContext context) => askKcpps(
   yes: 'Replace and save',
 );
 
-Future<bool> askDeleteKcpps(
-  BuildContext context,
-  String name, {
-  required bool inUse,
-}) => askKcpps(
+Future<bool> askDeleteKcpps(BuildContext context, String name, {required bool inUse}) => askKcpps(
   context,
   title: 'Delete "$name"?',
   text: inUse

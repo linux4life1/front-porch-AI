@@ -15,10 +15,6 @@ import { SceneSoundPlayer, parseSceneSound, sceneLoopFor, type SceneSoundOptions
 
 export function useSceneSound(scene: unknown, opts?: SceneSoundOptions): { onFlash: (f: Flash) => void } {
   const parsed = parseSceneSound(scene);
-  // The wire carries the resolved loops: `base` (the place's identity loop
-  // or the weather-only fallback) and `overlay` (the weather over a place).
-  // An older desktop sends neither, so the PWA falls back to today's
-  // sceneLoopFor choice exactly as before.
   const loop = parsed?.on ? (parsed.base ?? sceneLoopFor(parsed.condition, parsed.daypart)) : null;
   const overlay = parsed?.on ? (parsed.overlay ?? null) : null;
   const baseUrl = parsed?.on ? (parsed.baseUrl ?? null) : null;

@@ -21,8 +21,6 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/porch_snack_bar.dart';
 
-/// The app version as shown in the sidebar footer. Tapping it copies the
-/// exact string, so testers can paste it into a bug report.
 class VersionChip extends StatelessWidget {
   const VersionChip({super.key, required this.version});
 
@@ -57,9 +55,7 @@ class VersionChip extends StatelessWidget {
                   child: Text(
                     version,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodySmall?.copyWith(color: color),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
                   ),
                 ),
                 const SizedBox(width: 6),

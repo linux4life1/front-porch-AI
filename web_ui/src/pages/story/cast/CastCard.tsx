@@ -35,7 +35,6 @@ export function CastCard({ member: m, portrait, studio, running, painting, canPa
   const secret = m.details?.secret ?? '';
   const voice = voices.find((v) => v.id === m.voice_model);
   const paintingChip = <Chip tone="amber">● painting portrait</Chip>;
-  // With no interview row to carry it (a Quick story), the chip rides with the voice and secret.
   const chipPainting = painting && (!!interview || !studio);
   return (
     <section className="s-card" data-testid={`cast-${m.name}`}>

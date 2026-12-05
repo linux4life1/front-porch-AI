@@ -15,7 +15,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Builds a PNG carrying [chunks] as `(type, payload)` between IHDR and IEND.
 Uint8List buildPng(List<(String, List<int>)> chunks, {int idatBytes = 0}) {
   final out = BytesBuilder();
   out.add(const [137, 80, 78, 71, 13, 10, 26, 10]);
@@ -39,8 +38,7 @@ Uint8List buildPng(List<(String, List<int>)> chunks, {int idatBytes = 0}) {
   return out.toBytes();
 }
 
-List<int> tExt(String keyword, String text) =>
-    [...ascii.encode(keyword), 0, ...utf8.encode(text)];
+List<int> tExt(String keyword, String text) => [...ascii.encode(keyword), 0, ...utf8.encode(text)];
 
 List<int> iTxt(String keyword, String text) => [
   ...ascii.encode(keyword),
@@ -59,7 +57,9 @@ void main() {
   tearDown(() {
     try {
       dir.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
   });
 
   Future<String> write(String name, List<int> bytes) async {
@@ -69,108 +69,44 @@ void main() {
   }
 
   test('reads a tEXt chunk without reading the image payload', () async {
-    // 4 MB of IDAT after the metadata: if the walker read payloads, this test
-    // would still pass but the whole optimisation would be pointless — so the
-    // real assertion is the agreement check against the byte path below.
-    final bytes = buildPng([
-      ('tEXt', tExt('chara', 'eyJoZWxsbyI6ICJ3b3JsZCJ9')),
-    ], idatBytes: 4 * 1024 * 1024);
+    final bytes = buildPng([('tEXt', tExt('chara', 'eyJoZWxsbyI6ICJ3b3JsZCJ9'))], idatBytes: 4 * 1024 * 1024);
     final path = await write('big.png', bytes);
 
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      'eyJoZWxsbyI6ICJ3b3JsZCJ9',
-    );
-    expect(
-      PngMetadataUtils.extractTextChunk(bytes, 'chara'),
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      reason: 'seeking and whole-file paths must agree',
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'eyJoZWxsbyI6ICJ3b3JsZCJ9');
+    expect(PngMetadataUtils.extractTextChunk(bytes, 'chara'), await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), reason: 'seeking and whole-file paths must agree');
   });
 
   test('reads an iTXt chunk', () async {
     final bytes = buildPng([('iTXt', iTxt('chara', 'payload-here'))]);
     final path = await write('itxt.png', bytes);
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      'payload-here',
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'payload-here');
   });
 
   test('finds the chunk even when it sits AFTER the image data', () async {
-    // The PNG spec allows tEXt after IDAT. Cards written that way must still
-    // load — they simply do not get the speedup.
-    final bytes = buildPng([
-      ('IDAT', List<int>.filled(2048, 3)),
-      ('tEXt', tExt('chara', 'trailing-metadata')),
-    ]);
+    final bytes = buildPng([('IDAT', List<int>.filled(2048, 3)), ('tEXt', tExt('chara', 'trailing-metadata'))]);
     final path = await write('trailing.png', bytes);
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      'trailing-metadata',
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'trailing-metadata');
   });
 
   test('skips non-matching keywords and other text chunks', () async {
-    final bytes = buildPng([
-      ('tEXt', tExt('Software', 'SomeEditor')),
-      ('tEXt', tExt('Comment', 'not the one')),
-      ('tEXt', tExt('chara', 'the-right-one')),
-    ], idatBytes: 512);
+    final bytes = buildPng([('tEXt', tExt('Software', 'SomeEditor')), ('tEXt', tExt('Comment', 'not the one')), ('tEXt', tExt('chara', 'the-right-one'))], idatBytes: 512);
     final path = await write('multi.png', bytes);
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'),
-      'the-right-one',
-    );
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(path, 'Software'),
-      'SomeEditor',
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'chara'), 'the-right-one');
+    expect(await PngMetadataUtils.extractTextChunkFromFile(path, 'Software'), 'SomeEditor');
   });
 
   test('returns null (not a throw) so callers fall back', () async {
-    // Missing keyword.
-    final noChara = await write(
-      'nochara.png',
-      buildPng([('tEXt', tExt('Comment', 'x'))], idatBytes: 64),
-    );
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(noChara, 'chara'),
-      isNull,
-    );
+    final noChara = await write('nochara.png', buildPng([('tEXt', tExt('Comment', 'x'))], idatBytes: 64));
+    expect(await PngMetadataUtils.extractTextChunkFromFile(noChara, 'chara'), isNull);
 
-    // Not a PNG at all.
     final notPng = await write('notpng.png', utf8.encode('plain text file'));
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(notPng, 'chara'),
-      isNull,
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(notPng, 'chara'), isNull);
 
-    // Truncated INSIDE the chara chunk, so its declared length runs past EOF.
-    // (Lopping bytes off the end only removes IEND — the chunk before it is
-    // still complete and must still be returned, which is what an earlier
-    // version of this test got wrong.)
-    // Layout: signature 8 + IHDR (4+4+13+4 = 25) = 33, then the tEXt header
-    // occupies 33..41 and its payload starts at 41.
     final full = buildPng([('tEXt', tExt('chara', 'abcdefghijklmnop'))]);
     final truncated = await write('truncated.png', full.sublist(0, 50));
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(truncated, 'chara'),
-      isNull,
-    );
-    expect(
-      PngMetadataUtils.extractTextChunk(full.sublist(0, 50), 'chara'),
-      isNull,
-      reason: 'the whole-file path rejects it too — same contract',
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile(truncated, 'chara'), isNull);
+    expect(PngMetadataUtils.extractTextChunk(full.sublist(0, 50), 'chara'), isNull, reason: 'the whole-file path rejects it too — same contract');
 
-    // A file that does not exist must not throw either.
-    expect(
-      await PngMetadataUtils.extractTextChunkFromFile(
-        '${dir.path}/absent.png',
-        'chara',
-      ),
-      isNull,
-    );
+    expect(await PngMetadataUtils.extractTextChunkFromFile('${dir.path}/absent.png', 'chara'), isNull);
   });
 }

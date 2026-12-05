@@ -52,7 +52,6 @@ export function GraphSheet(props: {
     return () => {
       live = false;
     };
-    // Read once when the sheet opens: the lists are the same for either mode.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

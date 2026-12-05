@@ -13,7 +13,6 @@ export function remoteReachabilityLabel(
   reachability?: string,
 ): { text: string; tone: RemoteStatusTone } {
   if (!configured) {
-    // The server answered before a model was chosen: connected, not red.
     return reachability === 'reachable'
       ? { text: 'Connected — pick a model', tone: 'configured' }
       : { text: 'Not configured', tone: 'down' };

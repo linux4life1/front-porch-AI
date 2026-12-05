@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// One run of honesty / markdown-lite text. [bold] is a closed `**…**` span.
 class WaifuEmphasisSpan {
   const WaifuEmphasisSpan(this.text, {this.bold = false});
 
@@ -24,7 +23,6 @@ class WaifuEmphasisSpan {
   final bool bold;
 }
 
-/// Split `**bold**` markers into runs. Unclosed `**` stays visible sludge.
 List<WaifuEmphasisSpan> waifuEmphasisSpans(String raw) {
   if (raw.isEmpty) return const [];
   final out = <WaifuEmphasisSpan>[];
@@ -54,7 +52,6 @@ List<WaifuEmphasisSpan> waifuEmphasisSpans(String raw) {
     i++;
   }
   if (bold && buf.isNotEmpty) {
-    // Unclosed closer: put the leftover `**` back so we do not invent bold.
     final leftover = buf.toString();
     buf
       ..clear()
@@ -66,6 +63,4 @@ List<WaifuEmphasisSpan> waifuEmphasisSpans(String raw) {
   return out;
 }
 
-/// Visible text with `**` markers stripped from closed pairs only.
-String waifuEmphasisPlain(String raw) =>
-    waifuEmphasisSpans(raw).map((s) => s.text).join();
+String waifuEmphasisPlain(String raw) => waifuEmphasisSpans(raw).map((s) => s.text).join();

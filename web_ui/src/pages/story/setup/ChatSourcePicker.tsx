@@ -78,7 +78,6 @@ export function ChatSourcePicker({ onPick, onClose }: {
         return;
       }
       try {
-        // Portraits only; the list works without them.
         const chars = await loadCharacters();
         if (live) setCharacters(new Map(chars.map((c) => [c.id, c])));
       } catch { /* initials stand in */ }

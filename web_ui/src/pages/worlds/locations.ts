@@ -222,7 +222,6 @@ export function libraryDisplayOrder(worlds: TreeWorld[]): TreeWorld[] {
   return out;
 }
 
-// ── Setting prose (twin of world_injection.dart) ─────────────────────────
 
 export const WORLD_INJECTION_MAX_CHARS = 600;
 
@@ -249,9 +248,6 @@ const GRAVITY_LINES: Record<string, string> = {
 };
 
 function traitLine(w: TreeWorld): string {
-  // Mirrors atmosphereLine/gravityLine: defaults are silent, and the
-  // strings are what the model READS — kept byte-identical to the Dart
-  // builder so this preview is the same sentence the prompt carries.
   const parts: string[] = [];
   if (w.atmosphere && ATMOSPHERE_LINES[w.atmosphere]) {
     parts.push(ATMOSPHERE_LINES[w.atmosphere]);
@@ -282,10 +278,7 @@ function traitAuthors(chain: TreeWorld[]): Set<TreeWorld> {
     }
     const run = chain.slice(start, i + 1);
     start = i + 1;
-    // A run whose top has weather off has no author (climateAuthorOf).
     if (run[run.length - 1].climateEnabled === false) continue;
-    // Same as Dart's climateAuthorOf: the first world in the run whose
-    // weather is not off (the flag defaults to on there and in the relay).
     const author = run.find((w) => w.climateEnabled !== false);
     if (author) authors.add(author);
   }
@@ -305,7 +298,6 @@ function traitAuthors(chain: TreeWorld[]): Set<TreeWorld> {
 export function buildWorldInjection(chain: TreeWorld[]): string {
   const parts: string[] = [];
   let used = 0;
-  // A top-level world with weather off silences every place inside it.
   const root = chain[chain.length - 1];
   const traitsLive = root === undefined || root.climateEnabled !== false;
   const authors = traitAuthors(chain);

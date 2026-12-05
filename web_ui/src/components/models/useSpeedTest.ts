@@ -65,8 +65,6 @@ let ticks = 0;
  *  came after a read was sent knows more than that read. */
 export const speedTestClock = (): number => ++ticks;
 
-// A request that fails says so in the phone's own plain words, never the
-// browser's ("Failed to fetch"): the computer may be off or out of reach.
 const failed = (what: string) => (e: unknown) => describeActionFailure(what, e);
 
 type Ask = { ask: string | null; refused: string | null };
@@ -81,26 +79,20 @@ export function useSpeedTest(
   cardAt: number,
   reload: () => unknown,
 ) {
-  // The hub's latest word, and when it came.
   const [live, setLive] = useState<{ run: SpeedTestRun; at: number } | null>(null);
   const [view, setView] = useState<SpeedTestView>({ kind: 'closed' });
-  // The question, a start or a Cancel is on its way to the host.
   const [busy, setBusy] = useState(false);
-  // Why a Cancel did not reach the host.
   const [problem, setProblem] = useState('');
 
-  // A host without the speed test sends no `speedTest`: nothing to follow.
   const supported = card !== undefined;
   useEffect(() => {
     if (!supported) return;
     const socket = new ChatSocket((e) => {
-      // (Re)connected: events sent while the socket was down are gone.
       if (e.event === 'connected') return void reload();
       if (e.event !== 'speed_test') return;
       const run = speedTestOf(e.speedTest);
       if (!run) return;
       setLive({ run, at: speedTestClock() });
-      // The card's line is how the last test of its model ended.
       if (ended(run)) void reload();
     });
     socket.connect();
@@ -111,7 +103,6 @@ export function useSpeedTest(
   const running = speedTestRuns(run);
 
   const open = useCallback(async () => {
-    // A second tap while the question is on its way asks nothing more.
     if (busy) return;
     setProblem('');
     if (running) return setView({ kind: 'watch' });
@@ -127,15 +118,12 @@ export function useSpeedTest(
 
   const start = useCallback(async () => {
     setBusy(true);
-    // Running from here: what the host said before is not this test's.
     setLive({ run: SPEED_TEST_STARTING, at: speedTestClock() });
     const refused = await api
       .post<Start>('/api/backend/local-model/speed-test')
       .then((r) => (r.started ? null : (r.refused ?? '')), failed('start the speed test'));
     setBusy(false);
     if (refused === null) {
-      // A card read sent before this answer may have been read before the
-      // test started: the hub's word (or "starting") stays newer than it.
       const at = speedTestClock();
       setLive((l) => ({ run: l?.run ?? SPEED_TEST_STARTING, at }));
       return setView({ kind: 'watch' });
@@ -159,7 +147,6 @@ export function useSpeedTest(
     setView({ kind: 'closed' });
   }, []);
 
-  // Never closed under a test that runs, nor while a start is on its way.
   const closable = !busy && !(view.kind === 'watch' && running);
 
   return { run, running, view, busy, problem, closable, open, start, cancel, close };

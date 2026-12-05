@@ -16,55 +16,27 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Two brakes on a character stuck on one goal (issue #551): the fixation
-/// brake rests a goal the character keeps pushing while the user steers
-/// elsewhere, and the stuck-step count stops naming a step that check after
-/// check has not moved. Pure; no model call.
 library;
 
 import 'package:front_porch_ai/models/models.dart' show ChatMessage;
 import 'package:front_porch_ai/services/chat/objective_mention_gate.dart';
 
-/// Replies in a row that bring a goal up, with the user not joining in,
-/// before the goal is left out of the prompt.
 const int kFixationRunReplies = 3;
 
-/// Replies the goal stays out after such a run ends.
 const int kFixationRestReplies = 3;
 
-/// Goal checks in a row a step may stay open with nothing done on its goal
-/// before the prompt stops naming it.
 const int kStuckStepChecks = 3;
 
-/// Task-map key: goal checks this open step has sat through unmoved.
 const String kStuckChecksKey = 'stuckChecks';
 
-int stuckChecksOf(Map<String, dynamic> task) =>
-    (task[kStuckChecksKey] as num?)?.toInt() ?? 0;
+int stuckChecksOf(Map<String, dynamic> task) => (task[kStuckChecksKey] as num?)?.toInt() ?? 0;
 
-bool stepIsStuck(Map<String, dynamic> task) =>
-    stuckChecksOf(task) >= kStuckStepChecks;
+bool stepIsStuck(Map<String, dynamic> task) => stuckChecksOf(task) >= kStuckStepChecks;
 
-/// Is the character fixated on a goal whose words are [questTexts]?
-///
-/// Read from the transcript alone, so a regen of the same history decides
-/// the same way. Walking back from the newest message: a user line that
-/// touches the goal ends the walk (the user is engaging with it, so it is
-/// not one-sided); the speaker's replies are marked by whether they touch
-/// it. Fixated when [kFixationRunReplies] marked replies in a row end within
-/// the last [kFixationRestReplies] replies, so a run rests the goal for a few
-/// turns rather than one. [speakerId] narrows a group to the goal's owner;
-/// other members' lines are skipped.
-bool objectiveFixated({
-  required List<ChatMessage> messages,
-  required Iterable<String> questTexts,
-  String? speakerId,
-  Set<String> ignore = const {},
-}) {
+bool objectiveFixated({required List<ChatMessage> messages, required Iterable<String> questTexts, String? speakerId, Set<String> ignore = const {}}) {
   final quests = questTexts.where((q) => q.trim().isNotEmpty).toList();
   if (quests.isEmpty) return false;
-  bool touches(ChatMessage m) =>
-      objectivesMentionedIn(m.promptText.toLowerCase(), quests, ignore: ignore);
+  bool touches(ChatMessage m) => objectivesMentionedIn(m.promptText.toLowerCase(), quests, ignore: ignore);
   const need = kFixationRunReplies + kFixationRestReplies - 1;
   final marks = <bool>[];
   for (final m in messages.reversed) {

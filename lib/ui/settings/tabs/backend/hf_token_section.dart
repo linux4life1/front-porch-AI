@@ -24,9 +24,6 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Settings → Backend: the optional HuggingFace token the model downloader
-/// sends to HuggingFace, so gated repos list and download. The saved token
-/// is never shown again; the field only replaces or clears it.
 class HfTokenSection extends StatefulWidget {
   const HfTokenSection({super.key});
 
@@ -43,7 +40,6 @@ class _HfTokenSectionState extends State<HfTokenSection> {
     super.dispose();
   }
 
-  /// Set before the first await, so a double click writes once.
   bool _saving = false;
 
   Future<void> _save(HfSettings settings, String value) async {
@@ -74,11 +70,7 @@ class _HfTokenSectionState extends State<HfTokenSection> {
           'list and download with a token. Create a read-only one under '
           'Settings → Access Tokens on huggingface.co, and accept the '
           "repo's licence there first.",
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.35,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -94,14 +86,10 @@ class _HfTokenSectionState extends State<HfTokenSection> {
                 autocorrect: false,
                 enableSuggestions: false,
                 decoration: InputDecoration(
-                  hintText: settings.hasToken
-                      ? '•••••• saved (paste to replace)'
-                      : 'hf_…',
+                  hintText: settings.hasToken ? '•••••• saved (paste to replace)' : 'hf_…',
                   filled: true,
                   fillColor: theme.scaffoldBackgroundColor,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                   isDense: true,
                   suffixIcon: const Icon(Icons.key, size: 18),
                 ),
@@ -118,11 +106,7 @@ class _HfTokenSectionState extends State<HfTokenSection> {
               },
               child: const Text('Save token'),
             ),
-            if (settings.hasToken)
-              TextButton(
-                onPressed: () => _save(settings, ''),
-                child: const Text('Clear token'),
-              ),
+            if (settings.hasToken) TextButton(onPressed: () => _save(settings, ''), child: const Text('Clear token')),
           ],
         ),
       ],

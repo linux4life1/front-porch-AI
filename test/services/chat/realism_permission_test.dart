@@ -34,6 +34,7 @@ import 'package:front_porch_ai/services/web/facade/settings_facade.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../golden/support/fakes.dart' show FakeChatService;
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -187,16 +188,7 @@ void main() {
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
     llm = _CountingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db!, storage!, repository: repo!, llm: llm);
     await storage!.initialized;
     // The clock and Needs stay out of the count: only Realism's calls are.
     await rs().setPassageOfTimeDefault(false);

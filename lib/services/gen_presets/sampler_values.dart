@@ -21,13 +21,6 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
 
-/// The values a generation preset holds: how a model writes, not what the
-/// user or the machine wants. Context size, banned phrases, the sanitizer and
-/// the display buffer stay out on purpose.
-///
-/// Every field is nullable. A saved preset fills all of them; a model's
-/// recommended values fill only what its source publishes, and applying them
-/// leaves the rest alone.
 @immutable
 class SamplerValues {
   const SamplerValues({
@@ -64,9 +57,6 @@ class SamplerValues {
   final String? reasoningEffort;
   final List<String>? stopSequences;
 
-  /// The app's own defaults for the sampler knobs, the last fallback for a
-  /// per-value reset. Kept equal to [GenerationSettings]' field defaults
-  /// (pinned by a test).
   static const SamplerValues appDefaults = SamplerValues(
     temperature: 0.7,
     minP: 0.1,
@@ -84,28 +74,24 @@ class SamplerValues {
 
   bool get isEmpty => toJson().isEmpty;
 
-  /// The live global values, every field filled.
-  factory SamplerValues.capture(GenerationSettings g, BackendSettings b) =>
-      SamplerValues(
-        temperature: g.temperature,
-        minP: g.minP,
-        topP: g.topP,
-        topK: g.topK,
-        repeatPenalty: g.repeatPenalty,
-        repeatPenaltyTokens: g.repeatPenaltyTokens,
-        xtcThreshold: g.xtcThreshold,
-        xtcProbability: g.xtcProbability,
-        dryMultiplier: g.dryMultiplier,
-        dynamicTempEnabled: g.dynamicTempEnabled,
-        dynamicTempRange: g.dynamicTempRange,
-        maxLength: g.maxLength,
-        reasoningEnabled: b.reasoningEnabled,
-        reasoningEffort: b.reasoningEffort,
-        stopSequences: g.stopSequences,
-      );
+  factory SamplerValues.capture(GenerationSettings g, BackendSettings b) => SamplerValues(
+    temperature: g.temperature,
+    minP: g.minP,
+    topP: g.topP,
+    topK: g.topK,
+    repeatPenalty: g.repeatPenalty,
+    repeatPenaltyTokens: g.repeatPenaltyTokens,
+    xtcThreshold: g.xtcThreshold,
+    xtcProbability: g.xtcProbability,
+    dryMultiplier: g.dryMultiplier,
+    dynamicTempEnabled: g.dynamicTempEnabled,
+    dynamicTempRange: g.dynamicTempRange,
+    maxLength: g.maxLength,
+    reasoningEnabled: b.reasoningEnabled,
+    reasoningEffort: b.reasoningEffort,
+    stopSequences: g.stopSequences,
+  );
 
-  /// Writes every non-null field to the global settings. Fields left null
-  /// keep their live value.
   Future<void> applyTo(GenerationSettings g, BackendSettings b) async {
     if (temperature != null) await g.setTemperature(temperature!);
     if (minP != null) await g.setMinP(minP!);
@@ -134,7 +120,6 @@ class SamplerValues {
     }
   }
 
-  /// [this] with [base] filling every field this leaves null.
   SamplerValues over(SamplerValues base) => SamplerValues(
     temperature: temperature ?? base.temperature,
     minP: minP ?? base.minP,
@@ -153,8 +138,6 @@ class SamplerValues {
     stopSequences: stopSequences ?? base.stopSequences,
   );
 
-  /// Whether every field this sets matches [other]. Fields this leaves null
-  /// are not compared, so recommended values match a fuller live set.
   bool matchedBy(SamplerValues other) {
     final mine = toJson();
     final theirs = other.toJson();
@@ -171,7 +154,6 @@ class SamplerValues {
     return true;
   }
 
-  /// Wire keys are shared by the prefs store and the web relay.
   Map<String, Object> toJson() => {
     'temperature': ?temperature,
     'minP': ?minP,
@@ -190,7 +172,6 @@ class SamplerValues {
     'stopSequences': ?stopSequences,
   };
 
-  /// Reads whatever is readable; a mistyped field is dropped, never thrown.
   factory SamplerValues.fromJson(Object? raw) {
     if (raw is! Map) return const SamplerValues();
     double? d(String k) {

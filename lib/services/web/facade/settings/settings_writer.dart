@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The write half of the web Settings adapter. Each branch mirrors the
-// desktop control it belongs to, and the row comments record which ones
-// push into the LIVE conversation versus which are read per turn straight
-// off StorageService — that distinction is the parity contract, not trivia.
-
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show ChaosFrequency;
 import 'package:front_porch_ai/services/services.dart';
@@ -33,63 +28,30 @@ import 'package:front_porch_ai/services/web/facade/settings/settings_ui_write.da
 import 'package:front_porch_ai/services/web/facade/settings_worker.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 
-/// Applies a web Settings POST body to storage and the live backend.
 class SettingsWriter {
-  SettingsWriter(
-    this._storage,
-    this._llm,
-    this._reasoning, {
-    UpdateService? update,
-  }) : _update = update;
+  SettingsWriter(this._storage, this._llm, this._reasoning, {UpdateService? update}) : _update = update;
 
   final StorageService _storage;
   final LLMProvider _llm;
   final SettingsReasoning _reasoning;
 
-  /// The desktop's update service, when the host has one: the PWA's
-  /// auto-check switch writes straight through to it.
   final UpdateService? _update;
 
-  /// Why [body] must not be stored, in plain words, or null. Asked before
-  /// anything is written, so a refused save changes nothing.
-  String? refusal(Map<String, dynamic> body) =>
-      _presetRefusal(body) ?? _intelMacRefusal(body);
+  String? refusal(Map<String, dynamic> body) => _presetRefusal(body) ?? _intelMacRefusal(body);
 
-  /// While KoboldCpp runs a preset, the preset's context is the context and
-  /// every place that sets it is locked ([koboldPresetOwnsContext], in the
-  /// desktop's words). The page sends the whole form with every save, so the
-  /// context it read coming back is not a change. The same save may be
-  /// switching the backend, and the rule is asked for the one it switches to.
   String? _presetRefusal(Map<String, dynamic> body) {
     final b = _storage.backendSettings;
     final ctx = body['contextSize'];
     if (ctx is! num || ctx.toInt() == b.contextSize) return null;
-    final next =
-        parseBackendWireName(body['backend']?.toString() ?? '') ??
-        _llm.activeBackend;
-    return koboldPresetOwnsContext(
-          backend: next.name,
-          kcppsPath: b.activeKcppsPath,
-        )
-        ? kPresetOwnsContext
-        : null;
+    final next = parseBackendWireName(body['backend']?.toString() ?? '') ?? _llm.activeBackend;
+    return koboldPresetOwnsContext(backend: next.name, kcppsPath: b.activeKcppsPath) ? kPresetOwnsContext : null;
   }
 
-  /// An Intel Mac cannot run KoboldCpp. The desktop greys it out in its chat
-  /// backend and Realism evals host pickers, and says
-  /// [kIntelMacLocalUnsupported]; a save that would switch either one to it
-  /// (an older phone still offers it) is refused in that sentence. A page
-  /// whose backend already is KoboldCpp sends it back with the rest of the
-  /// form, which is not a switch.
   String? _intelMacRefusal(Map<String, dynamic> body) {
-    bool kobold(Object? type) =>
-        parseBackendWireName(type?.toString() ?? '') == BackendType.kobold;
+    bool kobold(Object? type) => parseBackendWireName(type?.toString() ?? '') == BackendType.kobold;
     final switches =
-        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) ||
-        (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
-    return switches && _llm.backendManager.isIntelMac
-        ? kIntelMacLocalUnsupported
-        : null;
+        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) || (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
+    return switches && _llm.backendManager.isIntelMac ? kIntelMacLocalUnsupported : null;
   }
 
   Future<void> update(Map<String, dynamic> body) async {
@@ -101,16 +63,12 @@ class SettingsWriter {
       await _storage.uiSettings.setEvaluationMinimized(minimized);
     }
 
-    // General → Dark Mode, the desktop's own switch.
     final darkMode = body['darkMode'];
     if (darkMode is bool) await _storage.uiSettings.setIsDark(darkMode);
 
-    // General → Auto-check for Updates, the desktop's own switch. Absent on
-    // a host without the update service.
     final autoCheck = body['autoCheckForUpdates'];
     if (autoCheck is bool) await _update?.setAutoCheckEnabled(autoCheck);
 
-    // Appearance → Ambient scene. Only a key this build knows is written.
     final ambient = body['ambientScene'];
     if (ambient is String && AmbientScene.values.any((v) => v.key == ambient)) {
       await _storage.appearance.setAmbientScene(AmbientScene.fromKey(ambient));
@@ -121,29 +79,21 @@ class SettingsWriter {
     }
     final sceneSound = body['sceneSound'];
     if (sceneSound is bool) await _storage.appearance.setSceneSound(sceneSound);
-    // A number; the setter holds it to 0..1.
     final sceneVolume = body['sceneSoundVolume'];
     if (sceneVolume is num && sceneVolume.isFinite) {
       await _storage.appearance.setSceneSoundVolume(sceneVolume.toDouble());
     }
-    // Appearance → Mood on the character; only a key this build knows.
     final mood = body['moodOnCharacter'];
     if (mood is String && MoodOnCharacter.values.any((v) => v.key == mood)) {
-      await _storage.appearance.setMoodOnCharacter(
-        MoodOnCharacter.fromKey(mood),
-      );
+      await _storage.appearance.setMoodOnCharacter(MoodOnCharacter.fromKey(mood));
     }
-    // Drama; the setter holds it to the slider's range.
     final drama = body['moodDrama'];
     if (drama is num && drama.isFinite) {
       await _storage.appearance.setMoodDrama(drama.toDouble());
     }
-    // Bubble Opacity, held to the desktop slider's 0.1..1 range.
     final opacity = body['bubbleOpacity'];
     if (opacity is num && opacity.isFinite) {
-      await _storage.uiSettings.setBubbleOpacity(
-        opacity.toDouble().clamp(0.1, 1.0),
-      );
+      await _storage.uiSettings.setBubbleOpacity(opacity.toDouble().clamp(0.1, 1.0));
     }
 
     final follow = body['followStreamingReplies'];
@@ -152,12 +102,8 @@ class SettingsWriter {
     }
     await applyDisplayOutputWrite(_storage, body);
 
-    // The chat sidebar's remembered order, per surface (split out of this
-    // near-cap file: settings_sidebar_order.dart).
     await applySidebarOrderWrite(_storage, body);
 
-    // Appearance → theme, accent, UI font, corners, chat font and colours
-    // (split out of this near-cap file: settings_appearance_write.dart).
     await applyAppearanceWrite(_storage, body);
 
     final realism = body['realism'];
@@ -172,10 +118,6 @@ class SettingsWriter {
       if (prom is bool) {
         await _storage.realismSettings.setPromiseLedgerEnabled(prom);
       }
-      // Porch Life tab writes DEFAULTS only. Pushing into the open chat
-      // saved needsVector: null / flipped per-chat switches and wiped
-      // lived-in meters on reload. Sidebar Chat Tools still own the
-      // per-chat override.
       final rd = realism['realismDefault'];
       if (rd is bool) {
         await _storage.realismSettings.setRealismDefault(rd);
@@ -200,8 +142,6 @@ class SettingsWriter {
       if (bridge is bool) {
         await _storage.realismSettings.setTimeSkipBridgeEnabled(bridge);
       }
-      // Leftover pref: old PWAs still write it. The live clock gates on
-      // chat-gear Passage of Time, not this flag.
       final sc = realism['standaloneClockEnabled'];
       if (sc is bool) {
         await _storage.realismSettings.setStandaloneClockEnabled(sc);
@@ -223,10 +163,6 @@ class SettingsWriter {
       if (mood is bool) {
         await _storage.realismSettings.setStandingMoodEnabled(mood);
       }
-      // No live-chat push: both are read straight off StorageService at
-      // the moment they matter. "Acts on desires" is resolved per turn when the
-      // preferences fragment is built, and Chaos seeds when a chat is entered —
-      // so writing the setting IS the whole update.
       final agency = realism['intimateAgencyEnabled'];
       if (agency is bool) {
         await _storage.realismSettings.setIntimateAgencyEnabled(agency);
@@ -241,9 +177,7 @@ class SettingsWriter {
       }
       final chaosFreq = realism['chaosFrequency'];
       if (chaosFreq is String) {
-        await _storage.realismSettings.setChaosFrequency(
-          ChaosFrequency.fromName(chaosFreq),
-        );
+        await _storage.realismSettings.setChaosFrequency(ChaosFrequency.fromName(chaosFreq));
       }
       final webSearch = realism['webSearchDefault'];
       if (webSearch is bool) {
@@ -272,7 +206,6 @@ class SettingsWriter {
       if (guests is bool) {
         await _storage.realismSettings.setSceneGuestDetectionEnabled(guests);
       }
-      // Slice 6: 'sceneSuggestionsEnabled' from the PWA Porch Life row.
       final sceneSug = realism['sceneSuggestionsEnabled'];
       if (sceneSug is bool) {
         await _storage.realismSettings.setSceneSuggestionsEnabled(sceneSug);
@@ -281,8 +214,6 @@ class SettingsWriter {
       if (objs is bool) {
         await _storage.realismSettings.setObjectivesEnabled(objs);
       }
-      // 'objectiveStaleThreshold' from an older phone build is ignored: the
-      // goal sync's "overtaken" answer replaced the "retire after N" picker.
       final wx = realism['weatherEnabled'];
       if (wx is bool) await _storage.realismSettings.setWeatherEnabled(wx);
       final wf = realism['weatherFahrenheit'];
@@ -335,29 +266,19 @@ class SettingsWriter {
       await b.setRemoteApiUrl(nextUrl);
       remoteChanged = true;
     }
-    // A host swap may still send the previous model's id in the same POST
-    // (older PWAs). Skip that leftover. A newly picked id for the new
-    // host — or an explicit blank — must land after the clear.
     if (body.containsKey('remoteModelName')) {
       final incoming = body['remoteModelName'].toString();
-      final leftover =
-          (backendChanged || urlChanged) &&
-          incoming.isNotEmpty &&
-          incoming == previousModel;
+      final leftover = (backendChanged || urlChanged) && incoming.isNotEmpty && incoming == previousModel;
       if (!leftover) {
         await b.setRemoteModelName(incoming);
         remoteChanged = true;
       }
     }
-    // Only overwrite the API key when a non-empty value is provided (the read
-    // path never returns it, so an empty field means "leave unchanged").
     final apiKey = body['apiKey']?.toString();
     if (apiKey != null && apiKey.isNotEmpty) {
       await b.setRemoteApiKey(apiKey);
       remoteChanged = true;
     }
-    // The HuggingFace token: like the API key, never read back; an empty
-    // value is ignored and `hfTokenClear` removes it.
     final hfToken = body['hfToken']?.toString().trim();
     if (hfToken != null && hfToken.isNotEmpty) {
       await _storage.backendSettings.hf.setToken(hfToken);
@@ -369,28 +290,21 @@ class SettingsWriter {
     if (ctx is num && _presetRefusal(body) == null) {
       await b.setContextSize(ctx.toInt());
     }
-    // Read by the running engine's idle clock: writing it is the update.
     final idle = body['koboldIdleUnloadMinutes'];
     if (idle is num) await b.setIdleUnloadMinutes(idle.toInt());
-    // Read by the keeper as it works, like the idle clock.
     final recent = body['koboldKeepRecentChats'];
     if (recent is num) await b.setKeepRecentChats(recent.toInt());
     if (body['gpuLayersNoteSeen'] == true) await b.dismissGpuLayersNote();
 
     final reasoning = body['reasoningEnabled'];
     if (reasoning is bool) {
-      final lockedOff =
-          !reasoning && reasoningEffortIsMandatory(b.remoteModelName);
+      final lockedOff = !reasoning && reasoningEffortIsMandatory(b.remoteModelName);
       if (!lockedOff) await b.setReasoningEnabled(reasoning);
     }
     final effort = body['reasoningEffort']?.toString();
     if (effort != null && effort.isNotEmpty) await b.setReasoningEffort(effort);
     if (remoteChanged) {
-      _llm.openRouterService.configure(
-        apiUrl: b.remoteApiUrl,
-        apiKey: b.remoteApiKey,
-        modelName: b.remoteModelName,
-      );
+      _llm.openRouterService.configure(apiUrl: b.remoteApiUrl, apiKey: b.remoteApiKey, modelName: b.remoteModelName);
       _reasoning.refreshAfterRemoteChange();
     }
 
@@ -430,8 +344,6 @@ class SettingsWriter {
       if (drm is num) await g.setDynamicResponseMaxMessages(drm.toInt());
       final drp = gen['dynamicResponsePacePeriods'];
       if (drp is num) await g.setDynamicResponsePacePeriods(drp.toInt());
-      // Output Sanitizer (audit P2.13) — host-side rules apply to every
-      // surface that generates through this install.
       final ose = gen['outputSanitizerEnabled'];
       if (ose is bool) await g.setOutputSanitizerEnabled(ose);
       final osr = gen['outputSanitizerRules'];
@@ -439,9 +351,6 @@ class SettingsWriter {
         await g.setOutputSanitizerRules(OutputSanitizerRule.listFromJson(osr));
       }
       final seh = gen['sanitiseExistingHistory'];
-      // Apply AFTER the enable flag: turning sanitizer off clears this in
-      // setOutputSanitizerEnabled, and a stale true from the PWA must not
-      // re-arm a history rewrite without the confirm dialog.
       if (seh is bool && g.outputSanitizerEnabled) {
         await g.setSanitiseExistingHistory(seh);
       }
@@ -455,32 +364,20 @@ class SettingsWriter {
     }
 
     if (body['additionalSystemPrompt'] is String) {
-      await g.setAdditionalSystemPrompt(
-        body['additionalSystemPrompt'] as String,
-      );
+      await g.setAdditionalSystemPrompt(body['additionalSystemPrompt'] as String);
     }
     if (body['groupSystemPrompt'] is String) {
-      await PromptSlot.group.writeText(
-        _storage,
-        body['groupSystemPrompt'] as String,
-      );
+      await PromptSlot.group.writeText(_storage, body['groupSystemPrompt'] as String);
     }
-    // A slot's saved-prompt pick; null, '' or a name no longer in the pool
-    // (deleted from another slot or tab) lets go of it.
     final pool = userSavedPrompts(_storage.presetSettings.savedPrompts);
-    for (final (key, slot) in const [
-      ('systemPromptName', PromptSlot.oneToOne),
-      ('groupSystemPromptName', PromptSlot.group),
-    ]) {
+    for (final (key, slot) in const [('systemPromptName', PromptSlot.oneToOne), ('groupSystemPromptName', PromptSlot.group)]) {
       if (!body.containsKey(key)) continue;
       final name = body[key];
       final kept = name is String && pool.any((p) => p['name'] == name);
       await slot.writeSavedName(_storage, kept ? name : null);
     }
     if (body['additionalPostHistoryInstructions'] is String) {
-      await g.setAdditionalPostHistoryInstructions(
-        body['additionalPostHistoryInstructions'] as String,
-      );
+      await g.setAdditionalPostHistoryInstructions(body['additionalPostHistoryInstructions'] as String);
     }
     final prompt = body['systemPrompt']?.toString();
     if (prompt != null) await g.setSystemPrompt(prompt);

@@ -8,8 +8,6 @@
 
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 
-/// "earlier today" / "yesterday" / "9 days ago" / "2 weeks ago", for a
-/// story day [delta] days before today.
 String storyDaysAgo(int delta) => switch (delta) {
   <= 0 => 'earlier today',
   1 => 'yesterday',
@@ -17,12 +15,8 @@ String storyDaysAgo(int delta) => switch (delta) {
   _ => '${(delta / 7).round()} weeks ago',
 };
 
-/// "Day 5, Tuesday night" for story [day] of a story that began on
-/// [startDate]; the period only when [clock] is known.
 String storyDayLabel(int day, DateTime startDate, {DateTime? clock}) {
   final date = StoryClock.dateOnly(startDate).add(Duration(days: day - 1));
-  final period = clock == null
-      ? ''
-      : ' ${StoryClock.periodForHour(clock.hour).replaceAll('_', ' ')}';
+  final period = clock == null ? '' : ' ${StoryClock.periodForHour(clock.hour).replaceAll('_', ' ')}';
   return 'Day $day, ${StoryClock.weekdayName(date)}$period';
 }

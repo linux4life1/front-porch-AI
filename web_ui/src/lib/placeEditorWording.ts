@@ -67,7 +67,6 @@ function weatherOffWording(root: string): WeatherOffWording {
   };
 }
 
-// [ancestors] is the parent chain nearest-first; empty = a top-level world.
 export function placeEditorWording(
   isCreate: boolean,
   ancestors: AncestorLore[],

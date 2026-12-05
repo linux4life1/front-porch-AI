@@ -20,29 +20,14 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A non-collapsing warm-porch card — the flat-card twin of the sidebar's
-/// `PorchAccordion`. The sidebar overhaul introduced one card look (fill +
-/// 12px radius + near-invisible hairline border, no shadow) but only for the
-/// collapsible accordion; this is the same container for plain cards, so
-/// screens like the home info panels stop hand-rolling `Card`/`Container`
-/// decorations with mismatched radii and hardcoded colors.
 class WarmCard extends StatelessWidget {
-  const WarmCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(12),
-    this.accent,
-    this.onTap,
-  });
+  const WarmCard({super.key, required this.child, this.padding = const EdgeInsets.all(12), this.accent, this.onTap});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
 
-  /// When set, tints the hairline border (matching the accordion's expanded
-  /// state). Pass an `AppColors.*Of(context)` so it resolves for light/dark.
   final Color? accent;
 
-  /// Optional tap handler (wraps the card in an [InkWell] with matching radius).
   final VoidCallback? onTap;
 
   @override
@@ -51,18 +36,11 @@ class WarmCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: accent?.withValues(alpha: 0.25) ??
-              AppColors.borderOf(context).withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: accent?.withValues(alpha: 0.25) ?? AppColors.borderOf(context).withValues(alpha: 0.15)),
       ),
       child: Padding(padding: padding, child: child),
     );
     if (onTap == null) return decorated;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: decorated,
-    );
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12), child: decorated);
   }
 }

@@ -24,6 +24,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show JournalPhysics;
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -86,12 +87,7 @@ void main() {
     position = 0;
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    chat = buildTestChatService(db, storage);
     await db.insertSession(
       SessionsCompanion.insert(
         id: 'sess-swipe-j',

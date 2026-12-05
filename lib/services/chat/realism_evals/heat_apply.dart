@@ -20,21 +20,7 @@ import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/heat_meter.dart';
 import 'package:front_porch_ai/services/chat/nsfw_service.dart';
 
-/// Applies the judge's `contact` read to Heat (docs/design/heat-meter.md)
-/// and records what landed as `heat_delta` in [pending].
-///
-/// Called by the ONE eval that owns arousal this turn (the emotional judge
-/// in multi-call, the fused judge in one-shot), right after Lust's delta
-/// landed, with that effective [lustDelta]: an unwanted advance (a negative
-/// delta) moves nobody toward release. A missing `contact` moves nothing.
-/// Returns the Heat change that landed (0 when none).
-int applyJudgedHeat(
-  NsfwService nsfw,
-  String text, {
-  required int lustDelta,
-  required Map<String, dynamic> pending,
-}) {
-  // Classic Lust bar: Heat is held where it is, never moved or erased.
+int applyJudgedHeat(NsfwService nsfw, String text, {required int lustDelta, required Map<String, dynamic> pending}) {
   if (!nsfw.heatOn) return 0;
   final contact = HeatMeter.parseContact(evalJsonString(text, 'contact'));
   if (contact == null) return 0;

@@ -26,17 +26,8 @@ import 'package:front_porch_ai/services/web/routes/routes.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Backend lifecycle + local-model switching + HuggingFace downloader, plus
-/// image-generation config/generate. Progress is polled (GET /downloads), not
-/// streamed — simpler and robust for mobile sleep/wake.
 class WebBackendRoutes {
-  WebBackendRoutes(
-    this._deps,
-    Router router, {
-    BackendFacade? backend,
-    ImageFacade? image,
-  }) : _backend = backend,
-       _image = image {
+  WebBackendRoutes(this._deps, Router router, {BackendFacade? backend, ImageFacade? image}) : _backend = backend, _image = image {
     if (backend != null) {
       router.get('/api/backend/status', _status);
       router.post('/api/backend/restart', _restart);
@@ -56,9 +47,6 @@ class WebBackendRoutes {
       router.get('/api/backend/hf/card', _hfCard);
       router.get('/api/backend/downloads', _downloads);
       router.post('/api/backend/downloads', _queueDownload);
-      // Bulk controls registered before the <taskId> route — single-segment
-      // paths won't collide with the two-segment per-task pattern, but keep them
-      // grouped for clarity.
       router.post('/api/backend/downloads/pause-all', _pauseAll);
       router.post('/api/backend/downloads/resume-all', _resumeAll);
       router.post('/api/backend/downloads/clear-completed', _clearCompleted);
@@ -103,12 +91,10 @@ class WebBackendRoutes {
   final BackendFacade? _backend;
   final ImageFacade? _image;
 
-  shelf.Response _status(shelf.Request r) =>
-      JsonResponse.ok(_backend!.status());
+  shelf.Response _status(shelf.Request r) => JsonResponse.ok(_backend!.status());
 
   Future<shelf.Response> _restart(shelf.Request r) async {
     final refused = await _backend!.restart();
-    // Additive: why it was not started, or null.
     return JsonResponse.ok({..._backend.status(), 'refused': refused});
   }
 
@@ -117,24 +103,14 @@ class WebBackendRoutes {
     return JsonResponse.ok(_backend.status());
   }
 
-  /// Kick the managed-engine background download (guarded no-op when
-  /// installed / already downloading / remote backend selected).
-  Future<shelf.Response> _installEngine(shelf.Request r) async =>
-      JsonResponse.ok(await _backend!.installEngine());
+  Future<shelf.Response> _installEngine(shelf.Request r) async => JsonResponse.ok(await _backend!.installEngine());
 
-  Future<shelf.Response> _recheckEngine(shelf.Request r) async =>
-      JsonResponse.ok(await _backend!.recheckEngine());
+  Future<shelf.Response> _recheckEngine(shelf.Request r) async => JsonResponse.ok(await _backend!.recheckEngine());
 
-  Future<shelf.Response> _models(shelf.Request r) async =>
-      JsonResponse.ok({'models': await _backend!.localModels()});
+  Future<shelf.Response> _models(shelf.Request r) async => JsonResponse.ok({'models': await _backend!.localModels()});
 
-  /// The "Local model" card and the chat-preset picker.
-  Future<shelf.Response> _localModel(shelf.Request r) async =>
-      JsonResponse.ok(await _backend!.localModel());
+  Future<shelf.Response> _localModel(shelf.Request r) async => JsonResponse.ok(await _backend!.localModel());
 
-  /// `{path}`: a preset in the engine folder, or null for the app's own
-  /// settings. Anything else is refused, and so is a preset the app will not
-  /// start KoboldCpp from (422, with the reason in `error`).
   Future<shelf.Response> _setChatPreset(shelf.Request r) async {
     final body = await _json(r);
     final raw = body['path'];
@@ -152,7 +128,6 @@ class WebBackendRoutes {
     return JsonResponse.ok(await _backend.localModel());
   }
 
-  /// `{context}`: tokens, [kKoboldContextMin] to [kKoboldContextMax].
   Future<shelf.Response> _setLocalContext(shelf.Request r) async {
     final body = await _json(r);
     final context = body['context'];
@@ -174,21 +149,15 @@ class WebBackendRoutes {
       return JsonResponse.badRequest('path is required');
     }
     String? refused;
-    final ok = await _backend!.switchModel(
-      path,
-      onRefused: (words) => refused = words,
-    );
+    final ok = await _backend!.switchModel(path, onRefused: (words) => refused = words);
     if (!ok) return JsonResponse.error(404, 'Model not found');
-    // Additive: why the running KoboldCpp could not load it, or null.
     return JsonResponse.ok({..._backend.status(), 'refused': refused});
   }
 
   Future<shelf.Response> _hfSearch(shelf.Request r) async {
     final q = r.url.queryParameters['q']?.trim() ?? '';
     if (q.isEmpty) return JsonResponse.ok({'models': []});
-    return JsonResponse.ok({
-      'models': await _backend!.searchHf(q, r.url.queryParameters),
-    });
+    return JsonResponse.ok({'models': await _backend!.searchHf(q, r.url.queryParameters)});
   }
 
   Future<shelf.Response> _hfFiles(shelf.Request r) async {
@@ -214,11 +183,9 @@ class WebBackendRoutes {
     return JsonResponse.ok({'models': await _backend.localModels()});
   }
 
-  shelf.Response _modelsFolder(shelf.Request r) =>
-      JsonResponse.ok(_backend!.modelsFolder());
+  shelf.Response _modelsFolder(shelf.Request r) => JsonResponse.ok(_backend!.modelsFolder());
 
-  shelf.Response _downloads(shelf.Request r) =>
-      JsonResponse.ok(_backend!.downloadsState());
+  shelf.Response _downloads(shelf.Request r) => JsonResponse.ok(_backend!.downloadsState());
 
   Future<shelf.Response> _queueDownload(shelf.Request r) async {
     final body = await _json(r);
@@ -279,21 +246,13 @@ class WebBackendRoutes {
     return JsonResponse.ok(hw);
   }
 
-  shelf.Response _recommendations(shelf.Request r) =>
-      JsonResponse.ok({'queries': _backend!.recommendations()});
+  shelf.Response _recommendations(shelf.Request r) => JsonResponse.ok({'queries': _backend!.recommendations()});
 
-  // ── Remote (OpenAI-compatible) model picker ──────────────────────────────
-  // Optional apiUrl/apiKey let Settings preview a provider before saving.
-  // A non-stored host/key is credential-grade (it would fire a live request
-  // with the stored key) — same password step-up as settings persist.
   Future<shelf.Response> _remoteModels(shelf.Request r) async {
     final body = await _json(r);
     final denied = await _denyUnstoredPreview(body, r);
     if (denied != null) return denied;
-    final models = await _backend!.remoteModels(
-      apiUrl: body['apiUrl']?.toString(),
-      apiKey: body['apiKey']?.toString(),
-    );
+    final models = await _backend!.remoteModels(apiUrl: body['apiUrl']?.toString(), apiKey: body['apiKey']?.toString());
     return JsonResponse.ok({'models': models});
   }
 
@@ -305,11 +264,7 @@ class WebBackendRoutes {
     }
     final denied = await _denyUnstoredPreview(body, r);
     if (denied != null) return denied;
-    final menu = await _backend!.reasoningMenu(
-      model: model,
-      apiUrl: body['apiUrl']?.toString(),
-      apiKey: body['apiKey']?.toString(),
-    );
+    final menu = await _backend!.reasoningMenu(model: model, apiUrl: body['apiUrl']?.toString(), apiKey: body['apiKey']?.toString());
     return JsonResponse.ok(menu);
   }
 
@@ -317,44 +272,23 @@ class WebBackendRoutes {
     final body = await _json(r);
     final denied = await _denyUnstoredPreview(body, r);
     if (denied != null) return denied;
-    final message = await _backend!.testRemoteConnection(
-      apiUrl: body['apiUrl']?.toString(),
-      apiKey: body['apiKey']?.toString(),
-    );
-    return JsonResponse.ok({
-      'ok': message.toLowerCase().contains('success'),
-      'message': message,
-    });
+    final message = await _backend!.testRemoteConnection(apiUrl: body['apiUrl']?.toString(), apiKey: body['apiKey']?.toString());
+    return JsonResponse.ok({'ok': message.toLowerCase().contains('success'), 'message': message});
   }
 
-  /// Null when the preview uses the saved URL/key (or re-auth passed).
-  Future<shelf.Response?> _denyUnstoredPreview(
-    Map<String, dynamic> body,
-    shelf.Request request,
-  ) {
+  Future<shelf.Response?> _denyUnstoredPreview(Map<String, dynamic> body, shelf.Request request) {
     final stored = _deps.storage.backendSettings;
-    if (!remoteCredentialPreviewNeedsStepUp(
-      body,
-      currentRemoteApiUrl: stored.remoteApiUrl,
-      currentRemoteApiKey: stored.remoteApiKey,
-    )) {
+    if (!remoteCredentialPreviewNeedsStepUp(body, currentRemoteApiUrl: stored.remoteApiUrl, currentRemoteApiKey: stored.remoteApiKey)) {
       return Future<shelf.Response?>.value(null);
     }
     return denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
   }
 
-  // ── Image generation ─────────────────────────────────────────────────────
-  shelf.Response _imageConfig(shelf.Request r) =>
-      JsonResponse.ok(_image!.config());
+  shelf.Response _imageConfig(shelf.Request r) => JsonResponse.ok(_image!.config());
 
   Future<shelf.Response> _imageUpdateConfig(shelf.Request r) async {
     final body = await _json(r);
-    // Same stored remote URL/key as POST /api/settings — a session cookie
-    // must not redirect image generation either. Local A1111 / Comfy /
-    // Draw Things hosts are the same class of SSRF.
     final cfg = _image!.config();
-    // A graph the caller supplies is what Comfy runs on this computer, so it
-    // needs the password too.
     if (imageConfigUploadsGraph(body) ||
         imageConfigWriteNeedsStepUp(
           body,
@@ -364,11 +298,7 @@ class WebBackendRoutes {
           currentDrawThingsHost: '${cfg['drawThingsHost'] ?? ''}',
           currentDrawThingsPort: cfg['drawThingsPort'] as int?,
         )) {
-      final denied = await denyUnlessSteppedUp(
-        auth: _deps.auth,
-        body: body,
-        request: r,
-      );
+      final denied = await denyUnlessSteppedUp(auth: _deps.auth, body: body, request: r);
       if (denied != null) return denied;
     }
     try {
@@ -380,14 +310,9 @@ class WebBackendRoutes {
   }
 
   Future<shelf.Response> _imageGenerate(shelf.Request r) async {
-    // An Edit carries its picture in the body, which can be larger than the
-    // usual JSON limit.
     final Map<String, dynamic> body;
     try {
-      body = await RequestBody.readJsonMap(
-        r,
-        maxBytes: RequestBody.uploadMaxBytes,
-      );
+      body = await RequestBody.readJsonMap(r, maxBytes: RequestBody.uploadMaxBytes);
     } on BodyTooLarge {
       return JsonResponse.error(413, 'That picture is too large.');
     } on FormatException {
@@ -403,29 +328,17 @@ class WebBackendRoutes {
       return ImageDeskRoutes.refused(e);
     }
     if (result == null) {
-      return JsonResponse.error(
-        502,
-        _image.config()['statusMessage']?.toString() ?? 'Generation failed',
-      );
+      return JsonResponse.error(502, _image.config()['statusMessage']?.toString() ?? 'Generation failed');
     }
     return JsonResponse.ok(result);
   }
 
   Future<shelf.Response> _imageComfyCatalog(shelf.Request r) async {
     final q = r.url.queryParameters;
-    return JsonResponse.ok(
-      await _image!.comfyCatalog(
-        edit: q['mode'] == 'edit',
-        token: q['token'] ?? '',
-        loraFacts: q['lora'] == '1',
-      ),
-    );
+    return JsonResponse.ok(await _image!.comfyCatalog(edit: q['mode'] == 'edit', token: q['token'] ?? '', loraFacts: q['lora'] == '1'));
   }
 
-  Future<shelf.Response> _imageLocalCatalog(shelf.Request r) async =>
-      JsonResponse.ok(
-        await _image!.localCatalog(model: r.url.queryParameters['model'] ?? ''),
-      );
+  Future<shelf.Response> _imageLocalCatalog(shelf.Request r) async => JsonResponse.ok(await _image!.localCatalog(model: r.url.queryParameters['model'] ?? ''));
 
   Future<shelf.Response> _imageStudioReady(shelf.Request r) async {
     final edit = r.url.queryParameters['mode'] == 'edit';
@@ -435,48 +348,27 @@ class WebBackendRoutes {
   Future<shelf.Response> _imageInstalled(shelf.Request r) async {
     final body = await _json(r);
     return JsonResponse.ok(
-      await _image!.installedChoice(
-        workflowId: body['workflowId']?.toString() ?? '',
-        file: body['filename']?.toString() ?? '',
-        lora: body['lora'] == true,
-      ),
+      await _image!.installedChoice(workflowId: body['workflowId']?.toString() ?? '', file: body['filename']?.toString() ?? '', lora: body['lora'] == true),
     );
   }
 
   Future<shelf.Response> _imageComfyWorkflowSlots(shelf.Request r) async {
     final id = r.url.queryParameters['workflowId'] ?? '';
     if (id.isEmpty) return JsonResponse.badRequest('workflowId is required');
-    return JsonResponse.ok(
-      await _image!.comfyWorkflowSlots(
-        id,
-        edit: r.url.queryParameters['kind'] == 'edit',
-      ),
-    );
+    return JsonResponse.ok(await _image!.comfyWorkflowSlots(id, edit: r.url.queryParameters['kind'] == 'edit'));
   }
 
-  Future<shelf.Response> _imageRemoteModels(shelf.Request r) async =>
-      JsonResponse.ok(await _image!.remoteModels());
+  Future<shelf.Response> _imageRemoteModels(shelf.Request r) async => JsonResponse.ok(await _image!.remoteModels());
 
   Future<shelf.Response> _imageRemotePanel(shelf.Request r) async {
     final q = r.url.queryParameters;
-    return JsonResponse.ok(
-      await _image!.remotePanel(
-        edit: q['mode'] == 'edit',
-        refresh: q['refresh'] == '1',
-      ),
-    );
+    return JsonResponse.ok(await _image!.remotePanel(edit: q['mode'] == 'edit', refresh: q['refresh'] == '1'));
   }
 
   Future<shelf.Response> _imageSaved(shelf.Request r, String name) async {
     final file = _image!.savedImageFile(name);
     if (file == null) return JsonResponse.error(404, 'Image not found');
-    return shelf.Response.ok(
-      file.openRead(),
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'private, max-age=86400',
-      },
-    );
+    return shelf.Response.ok(file.openRead(), headers: {'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400'});
   }
 
   Future<Map<String, dynamic>> _json(shelf.Request request) async {

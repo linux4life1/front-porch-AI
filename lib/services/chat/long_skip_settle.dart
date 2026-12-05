@@ -23,13 +23,9 @@ class LongSkipSettle {
   void settle() {
     final rel = _scope.relationship();
     final ext = _scope.session.activeCharacter?.frontPorchExtensions;
-    MoodRegisters(
-      _scope,
-    ).seed(ext?.characterEmotion ?? '', ext?.emotionIntensity ?? '');
+    MoodRegisters(_scope).seed(ext?.characterEmotion ?? '', ext?.emotionIntensity ?? '');
     rel.updateFixationFromEvalResult('none');
     rel.setSpatialStance('');
-    // The scene is over: Heat starts again from nothing. Lust is wanting,
-    // not getting there, and stays (docs/design/heat-meter.md 3.3).
     _scope.nsfw().setHeatLevel(0);
     if (_scope.session.activeGroup == null) return;
     for (final card in _scope.session.groupCharacters) {

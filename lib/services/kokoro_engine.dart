@@ -26,10 +26,6 @@ import 'package:front_porch_ai/services/tts_voice_info.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/sherpa_kokoro_engine.dart';
 
-/// Kokoro TTS engine — high-quality local TTS, generated in-process by the
-/// sherpa-onnx [SherpaKokoroEngine] (docs/design/sidecar-retirement.md
-/// phase 4a — the Python worker pool is gone). The model bundle (~380MB
-/// extracted) is downloaded on first use.
 class KokoroEngine implements TtsEngine {
   final StorageService _storageService;
   KokoroEngine(this._storageService);
@@ -43,9 +39,7 @@ class KokoroEngine implements TtsEngine {
   @override
   String get engineId => 'kokoro';
 
-  Future<String> get _rootPath async =>
-      _storageService.rootPath ??
-      (await getApplicationDocumentsDirectory()).path;
+  Future<String> get _rootPath async => _storageService.rootPath ?? (await getApplicationDocumentsDirectory()).path;
 
   @override
   Future<bool> get isAvailable async {
@@ -65,65 +59,37 @@ class KokoroEngine implements TtsEngine {
       return SherpaKokoroEngine.isModelPresent(root);
     } catch (e) {
       print('[TTS-Native] kokoro bundle download failed: $e');
-      EngineHealth.instance.reportFailure(
-        EngineHealth.kokoro,
-        'model bundle download failed: $e',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.kokoro, 'model bundle download failed: $e');
       return false;
     }
   }
 
   @override
-  Future<File?> generateAudio(
-    String text,
-    String voice,
-    double speed, {
-    void Function(double progress)? onProgress,
-  }) async {
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress}) async {
     try {
       _fileCounter++;
-      final outputPath = p.join(
-        Directory.systemTemp.path,
-        'kokoro_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav',
-      );
+      final outputPath = p.join(Directory.systemTemp.path, 'kokoro_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav');
 
       final root = await _rootPath;
       if (!SherpaKokoroEngine.isModelPresent(root)) {
-        EngineHealth.instance.reportFailure(
-          EngineHealth.kokoro,
-          'voice model not downloaded',
-          expected: true,
-        );
+        EngineHealth.instance.reportFailure(EngineHealth.kokoro, 'voice model not downloaded', expected: true);
         return null;
       }
-      final wav = await _native.generate(
-        root: root,
-        text: text,
-        voice: voice,
-        speed: speed,
-        outputPath: outputPath,
-      );
+      final wav = await _native.generate(root: root, text: text, voice: voice, speed: speed, outputPath: outputPath);
       onProgress?.call(1.0);
       EngineHealth.instance.reportNative(EngineHealth.kokoro);
       return wav;
     } catch (e) {
       print('[TTS-Native] kokoro generation failed: $e');
-      EngineHealth.instance.reportFailure(
-        EngineHealth.kokoro,
-        'generation failed: $e',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.kokoro, 'generation failed: $e');
       return null;
     }
   }
 
-  /// Shut down the worker isolate. Safe to call multiple times.
   Future<void> shutdown() async {
     _native.shutdown();
   }
 
-  /// Eagerly load the model into the worker isolate in the background so
-  /// the first audio starts fast. No-op if TTS is globally disabled, to
-  /// avoid holding the large Kokoro model in memory for nothing.
   Future<void> ensureWorkersWarm() async {
     if (!_storageService.ttsSettings.ttsEnabled) {
       debugPrint('[KokoroEngine] ensureWorkersWarm skipped (TTS disabled)');
@@ -141,18 +107,6 @@ class KokoroEngine implements TtsEngine {
   @override
   List<TtsVoiceInfo> get availableVoices => catalog;
 
-  /// The Kokoro voice catalog, derived from the model's own speaker table
-  /// ([SherpaKokoroEngine.speakerIds]) so the picker can never again offer a
-  /// voice the shipped model does not actually have.
-  ///
-  /// This used to be ~380 lines of hand-written entries, and it had drifted:
-  /// it offered `jm_beta`, `em_santa` and `zm_yibo` — all labelled Male —
-  /// which the model never contained, so choosing one silently synthesised
-  /// `af_heart`, a female voice. It also hid `jf_nezumi`, `jf_tebukuro` and
-  /// `zm_yunjian`, which the model does contain. Voice ids are
-  /// self-describing (`<language><gender>_<name>`, so `am_adam` is American
-  /// English, male), so the catalog falls out of the id list rather than
-  /// restating it by hand.
   static final List<TtsVoiceInfo> catalog = _buildCatalog();
 
   static const Map<String, String> _languageByPrefix = {
@@ -169,8 +123,6 @@ class KokoroEngine implements TtsEngine {
 
   static List<TtsVoiceInfo> _buildCatalog() {
     final ids = SherpaKokoroEngine.speakerIds.keys.toList();
-    // The model lists voices alphabetically; hoist the default so it stays the
-    // first entry in the picker, the way the old hand-written list had it.
     if (ids.remove(SherpaKokoroEngine.defaultVoice)) {
       ids.insert(0, SherpaKokoroEngine.defaultVoice);
     }

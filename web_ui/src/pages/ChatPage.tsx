@@ -43,10 +43,6 @@ import { useUserMessageSide } from '../userMessageSide';
 
 export function ChatPage() {
   const navigate = useNavigate();
-  // The sidebar is the desktop column at ≥1024 and the same card tree in a
-  // drawer below that (PR 1b). Mount whichever one is on screen; a hidden
-  // mount would still run every sidebar fetch (tools / journal / growth /
-  // places).
   const { isDesktop, isPhone } = useLayout();
   const followStreamingReplies = useFollowStreamingReplies();
   const evaluationView = useEvaluationView();
@@ -65,21 +61,12 @@ export function ChatPage() {
     swipe, del, pendingConfirm, confirmPending, cancelPending, beginEdit, saveEdit, saveAuthorNote, saveTheme,
     submitReprocess, submitReprocessFeelings, revertNeeds,
   } = send;
-  // The Ambient Stage's sound: the scene's loop, thunder on the canvas's flashes.
   const sceneSound = useSceneSound(state?.scene);
-  // Generating covers the settling post-gen passes and the stream, so the
-  // stage's pause rule sees the whole reply.
   const sceneGenerating = !!state?.isGenerating || !!state?.isSettlingTurn || streaming !== '';
-  // The story-clock sky: one player for the two canvases in the view below.
   const sky = useSceneSky(state?.scene, sceneGenerating);
 
-  // Living Time §2: sessions whose welcome-back banner was dismissed (ephemeral).
   const [absenceDismissed, setAbsenceDismissed] = useState<Set<string>>(new Set());
-  // ⌘F find-in-chat: server-scan counts + leaf highlight surface (parity
-  // with the desktop ChatFindController).
   const lastTranscriptMsg = state?.messages?.[state.messages.length - 1];
-  // Messages whose speaker label (multi-cast only) shows exactly the name
-  // the engine scanned; sender hits anywhere else have nothing to light.
   const senderLabelShown = useMemo(() => {
     const cast = state?.cast ?? [];
     const shown = new Set<number>();
@@ -95,12 +82,7 @@ export function ChatPage() {
     senderLabelShown,
     transcriptVersion: `${state?.messages?.length ?? 0}|${lastTranscriptMsg?.text?.length ?? 0}`,
   });
-  // Composer draft mirror — powers the lorebook "would trigger next" preview.
   const [draft, setDraft] = useState('');
-  // Draft persistence box (composerDraft.ts): a never-sent chat (no user
-  // line yet — the greeting is her voice) keys by owner so the next new
-  // chat offers the line back; once a message has been sent the draft
-  // rides the session, matching where the desktop stores it on its row.
   const composerHasUserLine = useMemo(
     () => (state?.messages ?? []).some((m) => m.isUser),
     [state?.messages],
@@ -114,14 +96,11 @@ export function ChatPage() {
       fresh: !composerHasUserLine,
     };
   }, [state?.sessionId, state?.groupId, state?.character?.id, composerHasUserLine]);
-  // Resizable insight sidebar (desktop) — width persists across sessions.
   const [asideWidth, setAsideWidth] = useState<number>(() => {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem('fpai.asideWidth') : null;
     const n = v ? parseInt(v, 10) : NaN;
     return Number.isFinite(n) ? Math.min(560, Math.max(260, n)) : 320;
   });
-  // Desktop sidebar shown (header toggle). The choice persists like the
-  // width does. Below 1024 the same button opens the drawer instead.
   const [showAside, setShowAside] = useState<boolean>(
     () => typeof localStorage === 'undefined' || localStorage.getItem('fpai.asideHidden') !== '1',
   );
@@ -135,8 +114,6 @@ export function ChatPage() {
     if (isDesktop) toggleAside();
     else setShowSidebar((v) => !v);
   };
-  // Second header line for groups: the turn order comes from the tools
-  // snapshot (the chat state does not carry it). Every width shows it.
   const groupTurnOrder = useGroupTurnOrder(
     state?.isGroupMode ?? false,
     toolsBump,
@@ -147,37 +124,24 @@ export function ChatPage() {
     else navigate('/');
   };
   const [importNotice, setImportNotice] = useState('');
-  // Slice 7: the mint proposal answered-but-unseen after a failed
-  // request (see onAnswerPlaceMint). Cleared when the flag empties.
   const [dismissedMint, setDismissedMint] = useState('');
-  // Reset the local answer-memory once the server flag actually clears,
-  // so the NEXT proposal of any name is heard again (review #607).
   const mintKey = (m: { name: string; descriptor: string }) =>
     `${m.name}\u0000${m.descriptor}`;
   useEffect(() => {
     if (!state?.pendingMint && dismissedMint) setDismissedMint('');
   }, [state?.pendingMint, dismissedMint]);
   const [showSidebar, setShowSidebar] = useState(false);
-  // Main Settings → Model Settings opens the page-level Change model sheet.
-  // It lives outside the sidebar so closing the phone/tablet drawer cannot
-  // hide it (a fixed overlay inside a visibility:hidden ancestor is hidden).
   const [modelSheetSignal, setModelSheetSignal] = useState(0);
   const [showTheme, setShowTheme] = useState(false);
   const [showPersona, setShowPersona] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
-  // Desktop composer folder modals (PR 1a): the Chat Management menu's
-  // Context budget and Turn Into a Story, same screens ChatTools opens.
   const [showBudget, setShowBudget] = useState(false);
   const [showStory, setShowStory] = useState(false);
-  // Unified-cast UI: which participant the sidebar is scoped to, the add-picker,
-  // and the focused participant's realism (null = use the default host snapshot).
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [focusRealism, setFocusRealism] = useState<Realism | null>(null);
 
   const canMic = !!voice?.sttAvailable && typeof window !== 'undefined' && window.isSecureContext;
 
-  // Scope the sidebar to a cast participant. Host (and lite guests) use the main
-  // realism snapshot; other members fetch their own.
   const focusParticipant = useCallback(async (id: string) => {
     setFocusedId(id);
     const member = state?.cast?.find((c) => c.id === id);
@@ -192,18 +156,15 @@ export function ChatPage() {
     }
   }, [state?.cast]);
 
-  // Keep a focused member's realism live as the chat updates.
   useEffect(() => {
     if (focusedId) void focusParticipant(focusedId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toolsBump]);
 
-  // `/join --full` (and ambiguous `/join`) parks a picker on the Dart side.
   useEffect(() => {
     if (state?.pendingPicker != null) setShowPicker(true);
   }, [state?.pendingPicker]);
 
-  // Esc closes drawers (message edit owns its own Esc + dirty confirm).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
@@ -215,8 +176,6 @@ export function ChatPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [editTarget, showSidebar, showSessions, setShowSessions]);
 
-  // Drag the insight sidebar's left edge to resize it (clamped 260–560px),
-  // persisting the chosen width. Dragging left widens (handle is on the left).
   const startAsideResize = (e: ReactMouseEvent) => {
     e.preventDefault();
     const startX = e.clientX;
@@ -236,17 +195,10 @@ export function ChatPage() {
     document.addEventListener('mouseup', onUp);
   };
 
-  // Speaker lookup for per-message avatars/names. Memoized on the cast array
-  // (which only changes identity when state refetches) so its stability
-  // carries into the memoized TranscriptRows — a fresh Map every render was
-  // enough to defeat that memo entirely. Hook, so it must sit above the
-  // early returns.
   const castById = useMemo(
     () => new Map((state?.cast ?? []).map((c) => [c.id, c])),
     [state?.cast],
   );
-  // Mood on the character: the level, the Drama and the desktop's colours
-  // for the mode this page paints, for the insight panel and the bubbles.
   const paintedMode = usePaintedThemeMode();
   const moodLevel = state?.moodOnCharacter;
   const moodDrama = state?.moodDrama;
@@ -275,15 +227,12 @@ export function ChatPage() {
   const showCastBar = state.isGroupMode || cast.length > 1;
   const guestActivity = state.guestActivity;
   const composerNotice = guestActivity?.atComposer ? guestActivity : null;
-  // One Director setting to the app, then a refresh (or the failure shown).
   const postDirector = (path: string, body: object, what: string) => {
     api
       .post(`/api/chat/director/${path}`, body)
       .then(() => refresh())
       .catch((e) => reportActionFailure(what, e));
   };
-  // A chat is active if there's a cast (group or 1:1) or a host character.
-  // (In a group, state.character is null — the cast carries the participants.)
   if (cast.length === 0 && !state.character) {
     return (
       <div className="page centered-col">
@@ -297,12 +246,8 @@ export function ChatPage() {
 
   const lastIndex = state.messages.length - 1;
   const multiCast = cast.length > 1;
-  // The focused participant (sidebar scope + header avatar); default to the
-  // host, else the first cast member.
   const focused = cast.find((c) => c.id === focusedId) ?? cast.find((c) => c.isHost) ?? cast[0];
   const title = state.chatTitle || state.character?.name || 'Chat';
-  // Edit opens the library card for the 1:1 host or a scene guest, and the
-  // group's own copy for a group member (the member editor).
   const editId = !state.isGroupMode ? focused?.dbId ?? state.character?.id : undefined;
   const editPath = state.isGroupMode
     ? focused?.dbId && state.groupId
@@ -311,16 +256,10 @@ export function ChatPage() {
     : editId
       ? `/edit/${editId}`
       : undefined;
-  // A lite scene guest has no realism of its own. Falling through to
-  // `state.realism` here showed the HOST's bond/trust/needs under the
-  // guest's name; desktop shows a 'Lite NPC' banner instead.
   const focusedMember = focusedId ? cast.find((c) => c.id === focusedId) : undefined;
   const focusedIsLiteGuest = !!focusedMember?.isLite;
   const realismForPanel = focusRealism ?? state.realism;
 
-  // The cast bar and the Director strip live in the sidebar cards, as the
-  // desktop window arranges them (PR 1a wide, PR 1b every width). Same
-  // elements, same props.
   const castBar = (
     <CastBar
       cast={cast}
@@ -339,8 +278,6 @@ export function ChatPage() {
           .then(() => refresh())
           .catch((e) => reportActionFailure(away ? 'mark them away' : 'bring them back', e));
       }}
-      // 1:1 holds a Scene Guest like an `@name` would; the host answers by
-      // default, so their pill releases the hold (the service's rule).
       onQueue={(id, queue) => {
         api
           .post('/api/chat/cast/queue', { id, queue })
@@ -374,9 +311,6 @@ export function ChatPage() {
       onTurnBudget={(turns) => postDirector('budget', { turns }, 'change the auto-chat run')}
     />
   ) : null;
-  // One sidebar at every width (PR 1b): the desktop window's card tree.
-  // ≥1024 it sits beside the chat; below that the same tree lives in the
-  // drawer below (full screen on a phone, 380px slide-over on a tablet).
   const sidebar = realismForPanel ? (
     <ChatSidebar
       realism={realismForPanel}
@@ -412,10 +346,6 @@ export function ChatPage() {
       onEditCharacter={editPath ? () => navigate(editPath) : undefined}
       onChatSettings={() => setShowTheme(true)}
       onOpenOverlay={() => setShowSidebar(false)}
-      // A Growth or Journal receipt pill seeking the transcript, as the
-      // desktop sidebar's chips do. Below 1024 the sidebar is a drawer over
-      // the chat, so the jump closes it — a seek the reader cannot see is
-      // not a seek. The desktop column stays open, like the app's does.
       onJumpToMessage={(index) => {
         find.revealIndex(index);
         if (!isDesktop) setShowSidebar(false);
@@ -424,9 +354,6 @@ export function ChatPage() {
     />
   ) : null;
 
-  // Slice 7: hide a mint the author already answered locally until the
-  // server flag actually clears or a DIFFERENT name arrives (a failed
-  // POST must not reopen the modal on every poll — review #607).
   const visibleMint =
     state.pendingMint && mintKey(state.pendingMint) !== dismissedMint
       ? state.pendingMint
@@ -775,10 +702,6 @@ export function ChatPage() {
         onAccept={acceptFate}
         placeMint={visibleMint}
         onAnswerPlaceMint={async (action) => {
-          // One attempt, one answer: the modal closes on the tap. If the
-          // request then fails (network), the server flag is still set —
-          // re-showing it every poll is the nag loop review #607 caught.
-          // The next DIFFERENT proposal, or a chat reopen, speaks again.
           if (state.pendingMint) setDismissedMint(mintKey(state.pendingMint));
           try {
             const res = await api.post<{ ok?: boolean; error?: string }>(

@@ -20,35 +20,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Signal emitted by Porch Life's top-bar Collapse/Expand All Details button so
-/// rows sync to a batch toggle while still letting users override individual
-/// items by clicking their title or subtitle.
 typedef ExpandSignal = ({int version, bool expanded});
 
-/// How a feature relates to its parent requirement.
-enum FeatureNeed {
-  /// No dependency at all.
-  alone,
+enum FeatureNeed { alone, needs, pairs, core }
 
-  /// Genuinely cannot function without [FeatureRow.dependsOn].
-  needs,
-
-  /// Functions, but feels wrong on its own — shipped paired on purpose.
-  pairs,
-
-  /// Foundation engine setting.
-  core,
-}
-
-/// Clickable cross-subgroup dependency pill rendered on items that depend on a
-/// setting outside their own subgroup (e.g. Dreams -> Passage of Time).
 class FeatureNeedChip extends StatelessWidget {
-  const FeatureNeedChip({
-    super.key,
-    required this.need,
-    required this.text,
-    this.onTap,
-  });
+  const FeatureNeedChip({super.key, required this.need, required this.text, this.onTap});
 
   final FeatureNeed need;
   final String text;
@@ -62,12 +39,7 @@ class FeatureNeedChip extends StatelessWidget {
 
     final label = Text(
       text,
-      style: TextStyle(
-        fontSize: 10.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.4,
-        color: amber,
-      ),
+      style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: amber),
     );
 
     final chip = Container(
@@ -93,25 +65,13 @@ class FeatureNeedChip extends StatelessWidget {
 
     return Tooltip(
       message: 'Jump to required setting',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(99),
-        child: chip,
-      ),
+      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(99), child: chip),
     );
   }
 }
 
-/// Pairs a parent [FeatureRow] with its [FeatureTreeBranch] children as
-/// siblings in the widget tree (so `find.widgetWithText(FeatureRow, ...)` on a
-/// child never matches its parent).
 class FeatureTreeNode extends StatelessWidget {
-  const FeatureTreeNode({
-    super.key,
-    required this.parent,
-    this.active = true,
-    this.children = const [],
-  });
+  const FeatureTreeNode({super.key, required this.parent, this.active = true, this.children = const []});
 
   final Widget parent;
   final bool active;
@@ -130,15 +90,8 @@ class FeatureTreeNode extends StatelessWidget {
   }
 }
 
-/// Visual tree connector container for dependent sub-features nested under
-/// their parent toggle. Uses a subtle left vertical rail whose warmth reflects
-/// whether the parent requirement is active.
 class FeatureTreeBranch extends StatelessWidget {
-  const FeatureTreeBranch({
-    super.key,
-    required this.children,
-    this.active = true,
-  });
+  const FeatureTreeBranch({super.key, required this.children, this.active = true});
 
   final List<Widget> children;
   final bool active;
@@ -146,9 +99,7 @@ class FeatureTreeBranch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
-    final railColor = active
-        ? AppColors.porchAmberOf(context).withValues(alpha: 0.42)
-        : AppColors.borderOf(context);
+    final railColor = active ? AppColors.porchAmberOf(context).withValues(alpha: 0.42) : AppColors.borderOf(context);
     final divider = Divider(height: 1, color: AppColors.borderOf(context));
 
     return LayoutBuilder(
@@ -164,10 +115,7 @@ class FeatureTreeBranch extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) divider,
-                children[i],
-              ],
+              for (var i = 0; i < children.length; i++) ...[if (i > 0) divider, children[i]],
             ],
           ),
         );
@@ -176,16 +124,8 @@ class FeatureTreeBranch extends StatelessWidget {
   }
 }
 
-/// Animated collapsible body block shared by [FeatureRow], [ToolsFolderNote],
-/// and [SkillsFolderNote]. Toggling is triggered by clicking the row's title
-/// or subtitle or the global details button.
 class FeatureDetailsSection extends StatelessWidget {
-  const FeatureDetailsSection({
-    super.key,
-    required this.expanded,
-    required this.body,
-    this.leftIndent = 28,
-  });
+  const FeatureDetailsSection({super.key, required this.expanded, required this.body, this.leftIndent = 28});
 
   final bool expanded;
   final String body;
@@ -199,14 +139,7 @@ class FeatureDetailsSection extends StatelessWidget {
       child: expanded
           ? Padding(
               padding: EdgeInsets.only(left: leftIndent, top: 6, right: 4),
-              child: Text(
-                body,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: AppColors.textSecondary(context),
-                ),
-              ),
+              child: Text(body, style: TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.textSecondary(context))),
             )
           : const SizedBox(width: double.infinity, height: 0),
     );

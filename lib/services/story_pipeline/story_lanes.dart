@@ -20,21 +20,12 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
-/// Routes story jobs to the model each lane asks for: the worker model, or
-/// a host the story picked itself (any provider, any model).
 class StoryLanes {
-  const StoryLanes({
-    required this.worker,
-    required this.hold,
-    required this.host,
-  });
+  const StoryLanes({required this.worker, required this.hold, required this.host});
 
-  /// The live worker service, or null when none is configured.
   final LLMService? Function() worker;
 
-  /// Runs [work] while holding the worker lane (so a shared GPU can swap).
   final Future<T> Function<T>(Future<T> Function() work) hold;
 
-  /// The host for a lane's own choice, or null when it cannot be built.
   final LaneHost? Function(StoryLaneChoice choice) host;
 }

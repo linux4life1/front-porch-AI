@@ -21,16 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The aspect presets. Free is null; the circle guide rides 1:1.
-const _presets = <(String, double?)>[
-  ('Free', null),
-  ('1:1', 1.0),
-  ('2:3', 2 / 3),
-  ('16:9', 16 / 9),
-];
+const _presets = <(String, double?)>[('Free', null), ('1:1', 1.0), ('2:3', 2 / 3), ('16:9', 16 / 9)];
 
-/// Chrome for the image crop dialog: the aspect-preset chips, the Face
-/// circle-guide chip, and the fill swatches.
 class CropPresetRow extends StatelessWidget {
   final double? aspect;
   final bool circle;
@@ -38,14 +30,7 @@ class CropPresetRow extends StatelessWidget {
   final void Function(double? aspect, bool circle) onSelectPreset;
   final ValueChanged<CropFill> onSelectFill;
 
-  const CropPresetRow({
-    super.key,
-    required this.aspect,
-    required this.circle,
-    required this.fill,
-    required this.onSelectPreset,
-    required this.onSelectFill,
-  });
+  const CropPresetRow({super.key, required this.aspect, required this.circle, required this.fill, required this.onSelectPreset, required this.onSelectFill});
 
   @override
   Widget build(BuildContext context) {
@@ -64,28 +49,17 @@ class CropPresetRow extends StatelessWidget {
               selectedColor: amber.withValues(alpha: 0.25),
               labelStyle: TextStyle(
                 fontSize: 12,
-                color: (!circle && aspect == presetAspect)
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
+                color: (!circle && aspect == presetAspect) ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
               ),
               visualDensity: VisualDensity.compact,
               onSelected: (_) => onSelectPreset(presetAspect, false),
             ),
           ChoiceChip(
-            avatar: Icon(
-              Icons.circle_outlined,
-              size: 14,
-              color: circle ? amber : AppColors.iconSecondary(context),
-            ),
+            avatar: Icon(Icons.circle_outlined, size: 14, color: circle ? amber : AppColors.iconSecondary(context)),
             label: const Text('Face'),
             selected: circle,
             selectedColor: amber.withValues(alpha: 0.25),
-            labelStyle: TextStyle(
-              fontSize: 12,
-              color: circle
-                  ? AppColors.textPrimary(context)
-                  : AppColors.textSecondary(context),
-            ),
+            labelStyle: TextStyle(fontSize: 12, color: circle ? AppColors.textPrimary(context) : AppColors.textSecondary(context)),
             visualDensity: VisualDensity.compact,
             tooltip:
                 'Square crop with a circle guide — avatars render round '
@@ -114,24 +88,11 @@ class CropPresetRow extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: swatch == CropFill.transparent
-                ? null
-                : swatch.color.withAlpha(255),
+            color: swatch == CropFill.transparent ? null : swatch.color.withAlpha(255),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: selected
-                  ? AppColors.porchAmberOf(context)
-                  : AppColors.borderOf(context),
-              width: selected ? 2 : 1,
-            ),
+            border: Border.all(color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: selected ? 2 : 1),
           ),
-          child: swatch == CropFill.transparent
-              ? Icon(
-                  Icons.grid_on,
-                  size: 14,
-                  color: AppColors.iconSecondary(context),
-                )
-              : null,
+          child: swatch == CropFill.transparent ? Icon(Icons.grid_on, size: 14, color: AppColors.iconSecondary(context)) : null,
         ),
       ),
     );

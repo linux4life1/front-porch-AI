@@ -22,7 +22,6 @@ export function useUserMessageSide(): void {
         if (!cancelled) applyUserMessageSide(r.realism?.userMessagesOnRight === true);
       })
       .catch(() => {
-        // Host not ready: keep the left default.
       });
     return () => {
       cancelled = true;

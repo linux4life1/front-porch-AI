@@ -11,11 +11,4 @@ String composeExpressionPrompt({
   required bool editMode,
   ExpressionIntensity intensity = ExpressionIntensity.current,
   required ExpressionPromptRules rules,
-}) => rules.apply(
-  originalExpressionPrompt(
-    emotion: emotion,
-    basePrompt: basePrompt,
-    editMode: editMode,
-    intensity: intensity,
-  ),
-);
+}) => rules.apply(originalExpressionPrompt(emotion: emotion, basePrompt: basePrompt, editMode: editMode, intensity: intensity));

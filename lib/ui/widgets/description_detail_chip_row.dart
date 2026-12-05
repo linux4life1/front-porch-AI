@@ -19,32 +19,17 @@ class DescriptionDetailChipRow extends StatelessWidget {
   final String selectedDetail;
   final ValueChanged<String> onChanged;
 
-  static const _defaultOptions = [
-    'Brief',
-    'Standard',
-    'Detailed',
-    'Comprehensive',
-  ];
+  static const _defaultOptions = ['Brief', 'Standard', 'Detailed', 'Comprehensive'];
 
   @override
   Widget build(BuildContext context) {
-    // Inside the AI Character Creator a selected chip is solid amber.
     final p = CreatorPalette.maybeOf(context);
-    final accent =
-        p?.chipSelectedFill ?? accentColor ?? AppColors.formAccentOf(context);
+    final accent = p?.chipSelectedFill ?? accentColor ?? AppColors.formAccentOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (subtitle != null) ...[
-          Text(
-            subtitle!,
-            style: TextStyle(
-              color:
-                  context.creatorPalette?.muted ??
-                  AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
-          ),
+          Text(subtitle!, style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11)),
           const SizedBox(height: 8),
         ],
         Wrap(
@@ -57,19 +42,12 @@ class DescriptionDetailChipRow extends StatelessWidget {
               selected: isSelected,
               onSelected: (_) => onChanged(label),
               selectedColor: accent,
-              backgroundColor:
-                  p?.raise ?? AppColors.surfaceContainerOf(context),
+              backgroundColor: p?.raise ?? AppColors.surfaceContainerOf(context),
               labelStyle: TextStyle(
-                color: isSelected
-                    ? p?.chipSelectedInk ?? AppColors.textPrimary(context)
-                    : p?.ink ?? AppColors.textSecondary(context),
+                color: isSelected ? p?.chipSelectedInk ?? AppColors.textPrimary(context) : p?.ink ?? AppColors.textSecondary(context),
                 fontSize: 13,
               ),
-              side: p != null
-                  ? BorderSide.none
-                  : BorderSide(
-                      color: isSelected ? accent : AppColors.borderOf(context),
-                    ),
+              side: p != null ? BorderSide.none : BorderSide(color: isSelected ? accent : AppColors.borderOf(context)),
             );
           }).toList(),
         ),

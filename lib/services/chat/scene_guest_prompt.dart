@@ -19,10 +19,6 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/time_skip_bridge.dart';
 
-/// Index of the latest user message, or the last message when there is no
-/// user line. Overflow history must start here: a Scene Guest chime-in
-/// used to keep only `_messages.last` (the host's reaction) and the user
-/// question vanished, so the guest answered an older line (Discord 2026-08-15).
 int overflowHistoryStart(List<ChatMessage> messages) {
   if (messages.isEmpty) return 0;
   for (var i = messages.length - 1; i >= 0; i--) {
@@ -31,19 +27,8 @@ int overflowHistoryStart(List<ChatMessage> messages) {
   return messages.length - 1;
 }
 
-/// Most messages a reply prompt moves after the state zone as the latest
-/// beat. A group can run several replies past the user's last line; past
-/// this many, only the newest stay together so the moved block (re-read
-/// in full every turn) stays small.
 const int kLatestTurnMaxMessages = 4;
 
-/// Where the latest beat starts: the latest user line and everything after
-/// it ([overflowHistoryStart]), capped to the newest
-/// [kLatestTurnMaxMessages]. A reply prompt renders these last, right
-/// before the speaker's name, so a small local model answers THIS turn
-/// instead of the long replies and state notes it read on the way down.
-/// A time-skip bridge stored just before that line belongs to the beat:
-/// the prompt reads it after the skip line ([bridgesAfterSkipLines]).
 int latestTurnStart(List<ChatMessage> messages) {
   var start = overflowHistoryStart(messages);
   if (start > 0 && isTimeSkipBridge(messages[start - 1])) start--;
@@ -51,21 +36,12 @@ int latestTurnStart(List<ChatMessage> messages) {
   return start > floor ? start : floor;
 }
 
-/// Clip + sanitize a cited line so it cannot break out of the guest-turn
-/// `[...]` wrapper or balloon the fixed prompt.
 String clipGuestCite(String text, {int max = 400}) {
-  var t = text
-      .replaceAll('[', '(')
-      .replaceAll(']', ')')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  var t = text.replaceAll('[', '(').replaceAll(']', ')').replaceAll(RegExp(r'\s+'), ' ').trim();
   if (t.length > max) t = '${t.substring(0, max)}…';
   return t;
 }
 
-/// The SCENE GUEST TURN author-note. Identity switch plus an explicit pin
-/// of the latest user line so DeepSeek-class models cannot treat an older
-/// "Magus, tell me about the spell" as the question they are answering.
 String buildGuestTurnNote({
   required String guestName,
   required String hostName,
@@ -77,9 +53,7 @@ String buildGuestTurnNote({
   final host = clipGuestCite(latestHostText);
   final pin = StringBuffer();
   if (user.isNotEmpty) {
-    pin.write(
-      ' Answer $userName\'s MOST RECENT line — not an earlier question',
-    );
+    pin.write(' Answer $userName\'s MOST RECENT line — not an earlier question');
     if (host.isNotEmpty) {
       pin.write(', and not $hostName\'s reaction alone');
     }

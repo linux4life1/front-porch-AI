@@ -23,7 +23,6 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_scope_badge.dart';
 
-/// Always-visible AppBar title: mode, jail/disk, basename, and full path.
 class WaifuSessionChrome extends StatelessWidget {
   const WaifuSessionChrome({super.key, required this.session});
 
@@ -44,23 +43,11 @@ class WaifuSessionChrome extends StatelessWidget {
           runSpacing: 2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            WaifuModeBadge(
-              key: const Key('waifu-appbar-mode'),
-              mode: session.mode,
-            ),
+            WaifuModeBadge(key: const Key('waifu-appbar-mode'), mode: session.mode),
             IgnorePointer(
-              child: WaifuScopeBadge(
-                key: const Key('waifu-appbar-scope'),
-                pathMode: session.pathMode,
-              ),
+              child: WaifuScopeBadge(key: const Key('waifu-appbar-scope'), pathMode: session.pathMode),
             ),
-            Text(
-              folderName,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text(folderName, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           ],
         ),
         Text(
@@ -68,17 +55,13 @@ class WaifuSessionChrome extends StatelessWidget {
           key: const Key('waifu-appbar-path'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
         ),
       ],
     );
   }
 }
 
-/// Honest tools-unsupported strip. Send still fail-closes if they try.
 class WaifuToolsUnsupportedBanner extends StatelessWidget {
   const WaifuToolsUnsupportedBanner({super.key});
 
@@ -89,11 +72,7 @@ class WaifuToolsUnsupportedBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Text(
         kWaifuToolsUnsupported,
-        style: TextStyle(
-          color: AppColors.negativeAccentOf(context),
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: AppColors.negativeAccentOf(context), fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }

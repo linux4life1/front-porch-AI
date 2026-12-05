@@ -21,35 +21,20 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/pages.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Right-click "Edit Group" on a member card header. Secondary tap stays on
-/// the header so expanded children (IconButton, TextButton) do not absorb it.
-void showGroupMemberEditMenu(
-  BuildContext context,
-  ChatService chatService,
-  TapUpDetails details,
-) {
+void showGroupMemberEditMenu(BuildContext context, ChatService chatService, TapUpDetails details) {
   final active = chatService.activeGroup;
   if (active == null) return;
   final position = details.globalPosition;
   showMenu<String>(
     context: context,
-    position: RelativeRect.fromLTRB(
-      position.dx,
-      position.dy,
-      position.dx,
-      position.dy,
-    ),
+    position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
     color: AppColors.surfaceContainerOf(context),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     items: [
       PopupMenuItem(
         value: 'edit',
         child: ListTile(
-          leading: Icon(
-            Icons.edit,
-            color: AppColors.iconSecondary(context),
-            size: 20,
-          ),
+          leading: Icon(Icons.edit, color: AppColors.iconSecondary(context), size: 20),
           title: const Text('Edit Group'),
           dense: true,
         ),
@@ -57,9 +42,7 @@ void showGroupMemberEditMenu(
     ],
   ).then((value) {
     if (value == 'edit' && context.mounted) {
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => EditGroupPage(group: active)));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditGroupPage(group: active)));
     }
   });
 }

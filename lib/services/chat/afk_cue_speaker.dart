@@ -7,11 +7,7 @@
 import 'package:front_porch_ai/models/character_card.dart';
 
 class AfkCueSpeaker {
-  const AfkCueSpeaker({
-    required this.name,
-    required this.ambitions,
-    required this.enjoysLowHygiene,
-  });
+  const AfkCueSpeaker({required this.name, required this.ambitions, required this.enjoysLowHygiene});
 
   final String name;
   final List<String> ambitions;
@@ -21,9 +17,7 @@ class AfkCueSpeaker {
     final who = picked ?? host;
     return AfkCueSpeaker(
       name: who?.name ?? '{{char}}',
-      ambitions: List<String>.from(
-        who?.frontPorchExtensions?.ambitions ?? const [],
-      ),
+      ambitions: List<String>.from(who?.frontPorchExtensions?.ambitions ?? const []),
       enjoysLowHygiene: who?.frontPorchExtensions?.enjoysLowHygiene ?? false,
     );
   }

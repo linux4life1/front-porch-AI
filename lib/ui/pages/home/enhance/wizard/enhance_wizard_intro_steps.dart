@@ -22,18 +22,11 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/pages/home/enhance/wizard/enhance_wizard_chrome.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Step 0 of the AI Enhance wizard: what Enhance is, how it works, and
-/// whether the character has a chat to learn from.
 class EnhanceAboutStep extends StatelessWidget {
-  const EnhanceAboutStep({
-    super.key,
-    required this.characterName,
-    required this.sessions,
-  });
+  const EnhanceAboutStep({super.key, required this.characterName, required this.sessions});
 
   final String characterName;
 
-  /// The character's 1:1 chats; null while still loading.
   final List<Map<String, dynamic>>? sessions;
 
   @override
@@ -101,21 +94,10 @@ class EnhanceAboutStep extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        body,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.4,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text(body, style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context))),
                     ],
                   ),
                 ),
@@ -124,10 +106,7 @@ class EnhanceAboutStep extends StatelessWidget {
           ),
         const SizedBox(height: 8),
         if (sessions == null)
-          EnhanceCallout(
-            icon: Icons.hourglass_empty,
-            text: 'Checking $name\'s chats...',
-          )
+          EnhanceCallout(icon: Icons.hourglass_empty, text: 'Checking $name\'s chats...')
         else if (sessions!.isEmpty)
           EnhanceCallout(
             icon: Icons.chat_bubble_outline,
@@ -150,7 +129,6 @@ class EnhanceAboutStep extends StatelessWidget {
   }
 }
 
-/// Step 1: the creator wizard's real Backend & Model [SetupStep].
 class EnhanceModelStep extends StatelessWidget {
   const EnhanceModelStep({super.key, required this.creatorState});
 
@@ -166,31 +144,17 @@ class EnhanceModelStep extends StatelessWidget {
             'The interview is real AI work, so it needs a backend — the same '
             'choices as chatting. A stronger model writes a sharper card; the '
             'chat itself is untouched either way.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context)),
           ),
         ),
-        // The creator wizard's FULL Backend & Model step (KoboldCpp local
-        // with .gguf pick/launch, Remote API, oMLX) — the identical picker,
-        // not a cut-down row.
         Expanded(child: SetupStep(state: creatorState)),
       ],
     );
   }
 }
 
-/// Step 2: which chat grounds the rewrite.
 class EnhanceChatPickStep extends StatelessWidget {
-  const EnhanceChatPickStep({
-    super.key,
-    required this.characterName,
-    required this.sessions,
-    required this.selectedSessionId,
-    required this.onSelectSession,
-  });
+  const EnhanceChatPickStep({super.key, required this.characterName, required this.sessions, required this.selectedSessionId, required this.onSelectSession});
 
   final String characterName;
   final List<Map<String, dynamic>>? sessions;
@@ -229,36 +193,21 @@ class EnhanceChatPickStep extends StatelessWidget {
     final amber = AppColors.porchAmberOf(context);
 
     return Card(
-      color: selected
-          ? amber.withValues(alpha: 0.12)
-          : AppColors.cardOf(context),
+      color: selected ? amber.withValues(alpha: 0.12) : AppColors.cardOf(context),
       margin: const EdgeInsets.symmetric(vertical: 4),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: selected ? amber : AppColors.borderOf(context),
-          width: selected ? 1.5 : 1,
-        ),
+        side: BorderSide(color: selected ? amber : AppColors.borderOf(context), width: selected ? 1.5 : 1),
       ),
       child: ListTile(
-        leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-          size: 20,
-          color: selected ? amber : AppColors.textTertiary(context),
-        ),
+        leading: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: selected ? amber : AppColors.textTertiary(context)),
         title: Text(
           s['preview'] as String? ?? '',
           style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(
-          '$dateStr · $messageCount messages · $userMessageCount yours',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        subtitle: Text('$dateStr · $messageCount messages · $userMessageCount yours', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         onTap: () => onSelectSession(id),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

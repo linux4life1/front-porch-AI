@@ -24,7 +24,6 @@ import 'package:front_porch_ai/services/chat/tiddly_wiki.dart';
 import 'package:front_porch_ai/services/chat/wiki_search_service/wiki_backend.dart';
 import 'package:front_porch_ai/services/chat/wiki_search_service/wiki_http_client.dart';
 
-/// Studio catalog. Chat `wiki_search` stays a 3-hit postcard.
 class WikiStudioCatalog {
   const WikiStudioCatalog({
     required this.backend,
@@ -41,38 +40,20 @@ class WikiStudioCatalog {
   final int skipped;
   final int parsed;
 
-  /// How many articles the wiki reports, when it says; null for Tiddly
-  /// and for a wiki that would not answer.
   final int? articleCount;
 
-  /// True when [titles] is the wiki's most-linked pages plus the premise
-  /// search rather than a complete listing — a big wiki's index.
   final bool ranked;
 
-  /// Slice 8 (design §9.1): the tag sets the scout must SEE — Tiddly
-  /// tags or MediaWiki categories, keyed by the exact catalog title.
-  /// Additive: an empty map means "no tag signal", and the wizard
-  /// yields one flat world exactly as before.
   final Map<String, List<String>> tagsByTitle;
 }
 
-/// Studio catalog listing for a wiki base. The owning service resolves the
-/// backend and hands in the cached tiddler index; HTTP calls are reported
-/// back through [onHttpCall].
 class WikiStudioLister {
   WikiStudioLister({required this.http, required this.onHttpCall});
 
   final WikiHttpClient http;
   final void Function() onHttpCall;
 
-  /// Tiddly: index titles. MediaWiki: allpages (index analog), seed search
-  /// as a fallback. Skips `$:/`, media, galleries. Cap is the catalog, not 3.
-  Future<WikiStudioCatalog> listStudioTitles(
-    Uri base,
-    WikiBackend kind, {
-    TiddlyIndex? tiddlyIndex,
-    String? seedQuery,
-  }) async {
+  Future<WikiStudioCatalog> listStudioTitles(Uri base, WikiBackend kind, {TiddlyIndex? tiddlyIndex, String? seedQuery}) async {
     if (kind == WikiBackend.tiddly) {
       final index = tiddlyIndex;
       if (index == null) {
@@ -90,22 +71,11 @@ class WikiStudioLister {
         if (t.tags.isNotEmpty) tagsByTitle[t.title] = t.tags;
         if (titles.length >= kWorldWikiCatalogCap) break;
       }
-      return WikiStudioCatalog(
-        backend: WikiBackend.tiddly,
-        titles: titles,
-        skipped: skipped,
-        parsed: index.parsedCount,
-        tagsByTitle: tagsByTitle,
-      );
+      return WikiStudioCatalog(backend: WikiBackend.tiddly, titles: titles, skipped: skipped, parsed: index.parsedCount, tagsByTitle: tagsByTitle);
     }
     if (kind != WikiBackend.mediawiki) {
       return WikiStudioCatalog(backend: kind, titles: const []);
     }
-    // A wiki bigger than the catalog cap cannot be listed whole: "all
-    // pages" is alphabetical, so the cap would hold its A and B pages and
-    // nothing else (Bleach: 3,005 articles, a shelf of Aaroniero, Arturo
-    // and Askin). Its index is the pages the wiki links to most, with the
-    // premise search in front, and their categories fetched by title.
     final articles = await _mediawikiArticleCount(base);
     if (articles != null && articles > kWorldWikiCatalogCap) {
       final ranked = await _mediawikiRanked(base, seedQuery);
@@ -120,9 +90,6 @@ class WikiStudioLister {
         );
       }
     }
-    // Slice 8: one generator round fetches titles AND categories; a
-    // wiki that refuses it (old fork, error) falls back to the bare
-    // allpages listing exactly as before — never a dead catalog.
     final tagged = await _mediawikiAllPagesTagged(base);
     if (tagged.titles.isNotEmpty) {
       return WikiStudioCatalog(
@@ -135,36 +102,20 @@ class WikiStudioLister {
     }
     final fromPages = await _mediawikiAllPages(base);
     if (fromPages.isNotEmpty) {
-      return WikiStudioCatalog(
-        backend: WikiBackend.mediawiki,
-        titles: fromPages,
-        parsed: fromPages.length,
-        articleCount: articles,
-      );
+      return WikiStudioCatalog(backend: WikiBackend.mediawiki, titles: fromPages, parsed: fromPages.length, articleCount: articles);
     }
     final seed = (seedQuery ?? '').trim();
     if (seed.isEmpty) {
-      return const WikiStudioCatalog(
-        backend: WikiBackend.mediawiki,
-        titles: [],
-      );
+      return const WikiStudioCatalog(backend: WikiBackend.mediawiki, titles: []);
     }
     final searched = await _mediawikiStudioSearch(base, seed);
-    return WikiStudioCatalog(
-      backend: WikiBackend.mediawiki,
-      titles: searched,
-      parsed: searched.length,
-    );
+    return WikiStudioCatalog(backend: WikiBackend.mediawiki, titles: searched, parsed: searched.length);
   }
 
   Future<int?> _mediawikiArticleCount(Uri wikiBase) async {
     onHttpCall();
     try {
-      final resp = await http.get(
-        mediawikiStatisticsUri(wikiBase),
-        kind: 'search',
-        cap: kMediaWikiMaxBodyBytes,
-      );
+      final resp = await http.get(mediawikiStatisticsUri(wikiBase), kind: 'search', cap: kMediaWikiMaxBodyBytes);
       if (resp.statusCode != 200) return null;
       return parseMediaWikiArticleCount(resp.body);
     } catch (e) {
@@ -173,10 +124,7 @@ class WikiStudioLister {
     }
   }
 
-  /// Premise search hits first, then the most-linked articles, up to the
-  /// cap; categories fetched for them [kCategoryBatch] titles at a time.
-  Future<({List<String> titles, Map<String, List<String>> tags})>
-  _mediawikiRanked(Uri wikiBase, String? seedQuery) async {
+  Future<({List<String> titles, Map<String, List<String>> tags})> _mediawikiRanked(Uri wikiBase, String? seedQuery) async {
     final titles = <String>[];
     final seen = <String>{};
     void add(String t) {
@@ -192,13 +140,8 @@ class WikiStudioLister {
     }
     onHttpCall();
     try {
-      final resp = await http.get(
-        mediawikiMostLinkedUri(wikiBase),
-        kind: 'search',
-        cap: kMediaWikiMaxBodyBytes,
-      );
-      if (resp.statusCode == 200 &&
-          resp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
+      final resp = await http.get(mediawikiMostLinkedUri(wikiBase), kind: 'search', cap: kMediaWikiMaxBodyBytes);
+      if (resp.statusCode == 200 && resp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
         for (final t in parseMediaWikiQueryPageTitles(resp.body)) {
           add(t);
         }
@@ -208,17 +151,10 @@ class WikiStudioLister {
     }
     final tags = <String, List<String>>{};
     for (var i = 0; i < titles.length; i += kCategoryBatch) {
-      final batch = titles.sublist(
-        i,
-        (i + kCategoryBatch).clamp(0, titles.length),
-      );
+      final batch = titles.sublist(i, (i + kCategoryBatch).clamp(0, titles.length));
       onHttpCall();
       try {
-        final resp = await http.get(
-          mediawikiCategoriesForTitlesUri(wikiBase, batch),
-          kind: 'search',
-          cap: kMediaWikiMaxBodyBytes,
-        );
+        final resp = await http.get(mediawikiCategoriesForTitlesUri(wikiBase, batch), kind: 'search', cap: kMediaWikiMaxBodyBytes);
         if (resp.statusCode != 200) continue;
         final parsed = parseMediaWikiPagesWithCategories(resp.body);
         for (final entry in parsed.categoriesByTitle.entries) {
@@ -231,12 +167,9 @@ class WikiStudioLister {
     return (titles: titles, tags: tags);
   }
 
-  /// Titles per categories request: a wiki with many categories a page
-  /// stays under the 500-category answer cap at this size.
   static const int kCategoryBatch = 25;
 
-  Future<({List<String> titles, Map<String, List<String>> tags})>
-  _mediawikiAllPagesTagged(Uri wikiBase) async {
+  Future<({List<String> titles, Map<String, List<String>> tags})> _mediawikiAllPagesTagged(Uri wikiBase) async {
     final titles = <String>[];
     final seen = <String>{};
     final tags = <String, List<String>>{};
@@ -245,11 +178,7 @@ class WikiStudioLister {
       onHttpCall();
       final uri = mediawikiPagesWithCategoriesUri(wikiBase, gapcontinue: cont);
       try {
-        final resp = await http.get(
-          uri,
-          kind: 'search',
-          cap: kMediaWikiMaxBodyBytes,
-        );
+        final resp = await http.get(uri, kind: 'search', cap: kMediaWikiMaxBodyBytes);
         if (resp.statusCode != 200) break;
         if (resp.bodyBytes.length > kMediaWikiMaxBodyBytes) break;
         final parsed = parseMediaWikiPagesWithCategories(resp.body);
@@ -279,11 +208,7 @@ class WikiStudioLister {
       onHttpCall();
       final uri = mediawikiAllPagesUri(wikiBase, apcontinue: cont);
       try {
-        final resp = await http.get(
-          uri,
-          kind: 'search',
-          cap: kMediaWikiMaxBodyBytes,
-        );
+        final resp = await http.get(uri, kind: 'search', cap: kMediaWikiMaxBodyBytes);
         if (resp.statusCode != 200) break;
         if (resp.bodyBytes.length > kMediaWikiMaxBodyBytes) break;
         final parsed = parseMediaWikiAllPages(resp.body);
@@ -302,18 +227,11 @@ class WikiStudioLister {
     return out;
   }
 
-  Future<List<String>> _mediawikiStudioSearch(
-    Uri wikiBase,
-    String query,
-  ) async {
+  Future<List<String>> _mediawikiStudioSearch(Uri wikiBase, String query) async {
     onHttpCall();
     final uri = mediawikiStudioSearchUri(wikiBase, query);
     try {
-      final resp = await http.get(
-        uri,
-        kind: 'search',
-        cap: kMediaWikiMaxBodyBytes,
-      );
+      final resp = await http.get(uri, kind: 'search', cap: kMediaWikiMaxBodyBytes);
       if (resp.statusCode != 200) return const [];
       if (resp.bodyBytes.length > kMediaWikiMaxBodyBytes) return const [];
       return [

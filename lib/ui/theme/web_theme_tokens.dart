@@ -22,38 +22,20 @@ import 'app_colors.dart';
 import 'app_palette.dart';
 import 'studio_colors.dart';
 
-/// The colour tokens the web companion paints with.
-///
-/// The web never works out a palette itself: the desktop resolves the
-/// theme here and the PWA writes each entry onto `:root` as `--<key>`.
-/// Keys are the CSS custom property names in `web_ui/src/styles`; the dark
-/// values are the web's own `:root` defaults, so a page that has not heard
-/// from the desktop yet looks the same. Light values follow the desktop's
-/// light tokens, and where only a context helper knows them
-/// (`StatusColors`, `RealismColors`, `ChatColors`) the test pins them to
-/// that helper.
 class WebThemeTokens {
   WebThemeTokens._();
 
-  /// The wire shape the snapshot and `settings_changed` carry: the
-  /// desktop's mode and both resolved maps, so a device that overrides the
-  /// mode switches without asking again.
-  static Map<String, Object> wire(
-    AppThemePalettes palettes, {
-    required bool isDark,
-  }) => {
+  static Map<String, Object> wire(AppThemePalettes palettes, {required bool isDark}) => {
     'mode': isDark ? 'dark' : 'light',
     'dark': resolve(palettes.dark, Brightness.dark),
     'light': resolve(palettes.light, Brightness.light),
   };
 
-  /// Every token for [p] at [brightness], as CSS colour strings.
   static Map<String, String> resolve(AppPalette p, Brightness brightness) {
     final dark = brightness == Brightness.dark;
     Color pick(Color d, Color l) => dark ? d : l;
     final wash = dark ? Colors.white : Colors.black;
     final colors = <String, Color>{
-      // Grounds and ink (base.css).
       'bg': p.background,
       'surface': p.surface,
       'surface-2': p.surfaceContainer,
@@ -66,11 +48,9 @@ class WebThemeTokens {
       'porch-terracotta': p.terracotta,
       'porch-honey': p.honey,
       'porch-amber': p.amber,
-      // The ink on the accent fill, as the app theme's onPrimary.
       'on-accent': pick(AppColors.onChaosAccent, Colors.white),
       'accent-ink': Colors.white,
       'sparkle': pick(Colors.amberAccent, const Color(0xFF92400E)),
-      // The theme's chat defaults; a colour the user picked still wins.
       'user-bubble': p.chat.userBubble,
       'ai-bubble': p.chat.aiBubble,
       'dialogue': p.chat.dialogue,
@@ -85,10 +65,7 @@ class WebThemeTokens {
       'bond-mid': pick(AppColors.bondMid, AppColors.bondMidLight),
       'bond-low': pick(AppColors.bondLow, AppColors.bondLowLight),
       'bond-neg': pick(AppColors.bondNeg, AppColors.bondNegLight),
-      'guest-bg': pick(
-        Colors.pinkAccent,
-        AppColors.relationshipAccentLight,
-      ).withValues(alpha: 0.9),
+      'guest-bg': pick(Colors.pinkAccent, AppColors.relationshipAccentLight).withValues(alpha: 0.9),
       'wash': wash,
       'scrim-ink': Colors.black,
       'image-ink': Colors.white,
@@ -100,7 +77,6 @@ class WebThemeTokens {
       'narration-ink': pick(AppColors.action, AppColors.actionLight),
       'growth-habit': pick(const Color(0xFF9EC97F), const Color(0xFF3F6212)),
       'growth-archive': pick(const Color(0xFF7E8798), const Color(0xFF5F6675)),
-      // Boons & Bogies — the flaw accent (desktop ChatColors.bogeyOf twin).
       'bogey': pick(const Color(0xFFB79BE0), const Color(0xFF7B4FB8)),
       'chip-well': pick(Colors.transparent, p.card),
       'growth-scar': pick(const Color(0xFFD99AA6), const Color(0xFF9D174D)),
@@ -111,7 +87,6 @@ class WebThemeTokens {
     return {for (final e in colors.entries) e.key: css(e.value)};
   }
 
-  /// Realism & Needs chips: one hue per stat, only lightness moves by mode.
   static Map<String, Color> _realism(Color Function(Color, Color) pick) => {
     'need-hunger': pick(Colors.orangeAccent, const Color(0xFFA03C08)),
     'need-bladder': pick(Colors.lightBlueAccent, const Color(0xFF075985)),
@@ -127,15 +102,11 @@ class WebThemeTokens {
     'trust-down': pick(Colors.deepPurpleAccent, const Color(0xFF6D28D9)),
     'lust-up': pick(Colors.deepOrangeAccent, const Color(0xFFA3330F)),
     'lust-down': pick(Colors.lightBlueAccent, const Color(0xFF075985)),
-    // The sidebar's Lust and Heat bars (desktop bond_bars.dart twins): rose,
-    // deep rose from tier 6, frost below 0. Heat's fill runs from the
-    // theme's porch-amber to lust-deep.
     'lust-accent': pick(AppColors.lustAccent, AppColors.lustAccentLight),
     'lust-deep': pick(AppColors.lustDeep, AppColors.lustDeepLight),
     'frost-accent': pick(AppColors.frostAccent, AppColors.frostAccentLight),
   };
 
-  /// Porch Stories (studio.css), the web twin of [StudioColors].
   static Map<String, Color> _studio(AppPalette p) => {
     'studio-bg': p.background,
     'studio-side': p.surface,
@@ -154,13 +125,10 @@ class WebThemeTokens {
     'studio-teal': p.studioTeal,
     'studio-bad': p.studioBad,
     'studio-amber-ink': p.studioAmberInk,
-    // Cover and portrait gradients are one tone in both modes, as on the
-    // desktop.
     'studio-avatar-from': StudioColors.portraitStart,
     'studio-cover-from': StudioColors.coverStart,
   };
 
-  /// The local-model and KoboldCpp preset cards (kobold.css).
   static Map<String, Color> _kobold(AppPalette p, bool dark, Color wash) {
     T pick<T>(T d, T l) => dark ? d : l;
     return {
@@ -182,7 +150,6 @@ class WebThemeTokens {
     };
   }
 
-  /// [c] as `#rrggbb`, or `rgba(r, g, b, a)` when it is translucent.
   static String css(Color c) {
     final argb = c.toARGB32();
     final r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;

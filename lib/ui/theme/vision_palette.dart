@@ -20,13 +20,10 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Vision capability hues that have no shared AppColors token.
 class VisionPalette {
   VisionPalette._();
 
-  /// "Vision: supported" pill.
   static const Color supported = Colors.greenAccent;
   static Color get supportedLight => Colors.green.shade700;
-  static Color supportedOf(BuildContext context) =>
-      AppColors.resolve(context, supported, supportedLight);
+  static Color supportedOf(BuildContext context) => AppColors.resolve(context, supported, supportedLight);
 }

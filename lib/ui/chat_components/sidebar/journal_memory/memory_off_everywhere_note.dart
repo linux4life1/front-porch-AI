@@ -20,9 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The line under a group's greyed Memory switch: the global Memory setting
-/// (the 1:1 one) is off, so no chat uses memory, and the group's own choice is
-/// kept for when it is on. The wording is shared with the PWA.
 class MemoryOffEverywhereNote extends StatelessWidget {
   const MemoryOffEverywhereNote({super.key});
 
@@ -33,9 +30,6 @@ class MemoryOffEverywhereNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 4),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-    ),
+    child: Text(text, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
   );
 }

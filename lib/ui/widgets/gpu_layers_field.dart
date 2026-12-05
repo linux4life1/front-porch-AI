@@ -21,9 +21,6 @@ import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// How much of the model goes on the graphics card: "Automatic" (KoboldCpp
-/// fits it), or a layer count the user sets. Shared by Settings, the Model
-/// Settings dialog and the character creator's setup step.
 class GpuLayersField extends StatelessWidget {
   const GpuLayersField({
     super.key,
@@ -42,8 +39,6 @@ class GpuLayersField extends StatelessWidget {
   final ValueChanged<String>? onLayersChanged;
   final bool dense;
 
-  /// The layer count that was in use before the move to Automatic, while
-  /// the user has not yet acknowledged the move. Shows a one-time note.
   final int? retiredLayers;
   final VoidCallback? onDismissRetired;
 
@@ -59,14 +54,8 @@ class GpuLayersField extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    manual
-                        ? 'Graphics memory: set by you'
-                        : 'Graphics memory: Automatic',
-                    style: TextStyle(
-                      fontSize: dense ? 13 : 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    manual ? 'Graphics memory: set by you' : 'Graphics memory: Automatic',
+                    style: TextStyle(fontSize: dense ? 13 : 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -77,22 +66,13 @@ class GpuLayersField extends StatelessWidget {
                         : 'KoboldCpp works out how much of the model fits on '
                               'your graphics card and puts the rest in system '
                               'memory.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            Text(
-              'Set layers myself',
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            Text('Set layers myself', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
             Switch(
               key: const ValueKey('gpu-layers-manual-switch'),
               value: manual,
@@ -119,18 +99,13 @@ class GpuLayersField extends StatelessWidget {
                     'KoboldCpp now works out the fit by itself, so that '
                     'number is no longer sent. It is kept: switch on '
                     '“Set layers myself” to use it again.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
                   ),
                 ),
                 TextButton(
                   key: const ValueKey('gpu-layers-retired-dismiss'),
                   onPressed: onDismissRetired,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.porchAmberOf(context),
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.porchAmberOf(context)),
                   child: const Text('Got it'),
                 ),
               ],
@@ -151,17 +126,13 @@ class GpuLayersField extends StatelessWidget {
               decoration: InputDecoration(
                 labelText: 'GPU layers',
                 labelStyle: TextStyle(color: AppColors.textSecondary(context)),
-                floatingLabelStyle: TextStyle(
-                  color: AppColors.textSecondary(context),
-                ),
+                floatingLabelStyle: TextStyle(color: AppColors.textSecondary(context)),
                 helperText: '0 keeps the model off the card',
                 helperStyle: TextStyle(color: AppColors.textTertiary(context)),
                 isDense: true,
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ),

@@ -31,15 +31,8 @@ import 'avatar_run_stage.dart';
 import 'avatar_card_anchor.dart';
 import 'avatar_qc_gate.dart';
 
-/// The pack's variation strength — the Studio's field-tested default (0.5
-/// barely moves the face; 0.7 changes it while the base holds identity). The
-/// creator step deliberately has no slider: one good default, zero friction.
 const double kCreatorPackDenoise = 0.7;
 
-/// The generation steps of a creator run: the base portrait and the
-/// expression pack (with its vision QC and import). Owns the pack's session,
-/// QC pass and counters; the run's stage stays with the caller, moved through
-/// [setStage] and [fail].
 class AvatarPackRunner {
   AvatarPackRunner({
     required this.storage,
@@ -67,19 +60,16 @@ class AvatarPackRunner {
   final TextEditingController promptController;
   final ExpressionPromptRules Function() promptRules;
 
-  /// The emotions the pack would generate now.
   final List<String> Function() emotions;
   final Future<bool> Function(Uint8List bytes) applyPortrait;
   final bool Function() isDisposed;
   final bool Function() isCancelled;
 
-  /// The pack session was cancelled from outside the creator.
   final VoidCallback onCancelled;
   final ValueChanged<AvatarRunStage> setStage;
   final ValueChanged<String> fail;
   final VoidCallback notify;
 
-  /// The pack's base was a JPEG or WebP that was converted to a PNG.
   bool packBaseConverted = false;
   ExpressionPackSession? session;
   ExpressionPackQc? qc;
@@ -94,20 +84,13 @@ class AvatarPackRunner {
     packBaseConverted = false;
   }
 
-  /// Generate + apply the base portrait from the current prompt. Drives the
-  /// portrait stage (spinner), returns true on success (portraitBytes set) or
-  /// false after calling [fail]. Shared by the initial run and the review
-  /// gate's regenerate so both behave identically.
   Future<bool> generatePortrait() async {
     setStage(AvatarRunStage.portrait);
     Uint8List? bytes;
     try {
       bytes = await withImageSource(
         ImageSource(ImageSourceKind.creator, anchor.card?.name ?? ''),
-        () => imageGen.generateImage(
-          prompt: promptController.text.trim(),
-          isPortrait: true,
-        ),
+        () => imageGen.generateImage(prompt: promptController.text.trim(), isPortrait: true),
       );
     } catch (e) {
       debugPrint('[AvatarCreation] portrait generation failed: $e');
@@ -115,17 +98,9 @@ class AvatarPackRunner {
     }
     if (isDisposed()) return false;
     if (bytes == null) {
-      fail(
-        imageGen.statusMessage.isNotEmpty
-            ? imageGen.statusMessage
-            : 'Portrait generation returned no image.',
-      );
+      fail(imageGen.statusMessage.isNotEmpty ? imageGen.statusMessage : 'Portrait generation returned no image.');
       return false;
     }
-    // Deliberately applied even when cancel arrived mid-generation: the same
-    // contract as the pack session, whose in-flight slot "finishes, then stops"
-    // and KEEPS the result — cancel skips future work, it never discards an
-    // image the user already waited for.
     await applyPortrait(bytes);
     if (isDisposed()) return false;
     return true;
@@ -137,18 +112,13 @@ class AvatarPackRunner {
       return;
     }
     String? refused;
-    final normalized = await preparePackBase(
-      base,
-      onRefused: (r) => refused = r.message,
-    );
+    final normalized = await preparePackBase(base, onRefused: (r) => refused = r.message);
     if (isDisposed()) return;
     if (normalized == null) {
       fail(refused ?? 'The portrait image could not be decoded.');
       return;
     }
     packBaseConverted = normalized.converted;
-    // The same decision as Studio's pack dialog: a ComfyUI Edit graph that is
-    // not ready, or a remote API without an edit model, stops with the reason.
     final plan = await planExpressionPack(storage);
     if (isDisposed() || isCancelled()) return;
     if (!plan.canStart) {
@@ -158,8 +128,6 @@ class AvatarPackRunner {
     final editMode = plan.edit;
     activePackEditMode = editMode;
     if (editMode) {
-      // Explicit stage: the swap itself is graceful (the model rides each
-      // request; DT/Comfy load-unload themselves) — the cost is load TIME.
       setStage(AvatarRunStage.switching);
       await imageGen.nudgeComfyFree();
       if (isDisposed()) return;
@@ -185,11 +153,7 @@ class AvatarPackRunner {
     if (isDisposed()) return;
     final s = flight.session;
     if (s == null) {
-      fail(
-        flight.busy
-            ? kAlreadyGeneratingMessage
-            : (flight.error ?? 'The expression pack could not start.'),
-      );
+      fail(flight.busy ? kAlreadyGeneratingMessage : (flight.error ?? 'The expression pack could not start.'));
       return;
     }
     _replaceSession(s);
@@ -202,16 +166,10 @@ class AvatarPackRunner {
       final fire = await qcGate.visionFire();
       if (isDisposed()) return;
       if (fire != null) {
-        final q = ExpressionPackQc(
-          slots: s.slots,
-          baseImageB64: base64Encode(normalized.bytes),
-          fire: fire,
-        );
+        final q = ExpressionPackQc(slots: s.slots, baseImageB64: base64Encode(normalized.bytes), fire: fire);
         _replaceQc(q);
         await q.run();
         if (isDisposed()) return;
-        // Unattended flow: flagged images are held back from the gallery
-        // (same semantics as the grid's "Uncheck flagged", applied for you).
         final slots = s.slots;
         for (var i = 0; i < slots.length; i++) {
           final verdict = slots[i].qc;
@@ -223,7 +181,6 @@ class AvatarPackRunner {
       }
     }
 
-    // Cancel keeps completed images — import whatever finished.
     setStage(AvatarRunStage.importing);
     final card = anchor.card!;
     importedCount = await ExpressionPackImporter.importPack(

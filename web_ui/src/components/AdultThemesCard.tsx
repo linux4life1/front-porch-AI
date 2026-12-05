@@ -14,15 +14,12 @@ import { ExistingChatsOffer, type OfferFeature } from './ExistingChatsOffer';
 import { SettingRow } from './SettingRow';
 
 export function AdultThemesCard() {
-  // Null until the host has answered; each field gates its own control.
   const [st, setSt] = useState<{
     adultThemesEnabled: boolean;
     realismAllowed: boolean;
     nsfwCooldownDefault: boolean;
   } | null>(null);
   const [error, setError] = useState('');
-  // The existing-chats question, asked when 18+ starts allowing Afterglow
-  // (the same transition PorchLifeSettings watches for its own rows).
   const [offer, setOffer] = useState<OfferFeature | null>(null);
 
   useEffect(() => {
@@ -41,7 +38,6 @@ export function AdultThemesCard() {
         .catch((e: unknown) => console.warn('Could not read the 18+ themes setting', e));
     };
     read();
-    // Live: another surface flips the switch or the engine; stay in step.
     const socket = new ChatSocket((e) => {
       if (e.event === 'settings_changed' || e.event === 'connected') read();
     });
@@ -54,7 +50,6 @@ export function AdultThemesCard() {
 
   if (!st) return null;
 
-  // Afterglow is allowed by Porch Life with 18+ on (desktop afterglowEnabled).
   const allowed = (s: typeof st) => s.adultThemesEnabled && s.nsfwCooldownDefault;
 
   const set = (value: boolean) => {

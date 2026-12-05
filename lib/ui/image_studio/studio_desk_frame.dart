@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Left rail and stove. Wide windows sit them side by side. Narrow
-/// windows stack the same blocks.
 class StudioDeskFrame extends StatelessWidget {
   const StudioDeskFrame({
     super.key,
@@ -32,12 +30,10 @@ class StudioDeskFrame extends StatelessWidget {
   final TextEditingController? promptController;
   final ValueChanged<String>? onPromptChanged;
 
-  /// "Write it for me". Null hides the button (the Edit tab has none).
   final VoidCallback? onCraft;
   final bool crafting;
   final String promptHint;
 
-  /// Whether this desk offers an Expression pack at all.
   final bool showPack;
   final String well;
   final String packNote;
@@ -45,8 +41,6 @@ class StudioDeskFrame extends StatelessWidget {
   final Widget? picture;
   final Widget stove;
 
-  /// Finished picture. A wide desk puts it under Expression pack. A narrow
-  /// desk keeps it under the stove.
   final Widget? output;
   final Widget? below;
 
@@ -84,26 +78,17 @@ class StudioDeskFrame extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       rail,
-                      if (output != null)
-                        KeyedSubtree(
-                          key: const Key('studio-desk-output'),
-                          child: output!,
-                        ),
+                      if (output != null) KeyedSubtree(key: const Key('studio-desk-output'), child: output!),
                     ],
                   ),
                 ),
               ),
               const SizedBox(width: 16),
-              Expanded(
-                flex: 85,
-                child: SingleChildScrollView(primary: false, child: stove),
-              ),
+              Expanded(flex: 85, child: SingleChildScrollView(primary: false, child: stove)),
             ],
           );
         }
-        final narrowOutput = !wide && output != null
-            ? <Widget>[const SizedBox(height: 16), output!]
-            : const <Widget>[];
+        final narrowOutput = !wide && output != null ? <Widget>[const SizedBox(height: 16), output!] : const <Widget>[];
         final body = wide
             ? Row(
                 key: const Key('studio-desk-wide'),
@@ -117,18 +102,10 @@ class StudioDeskFrame extends StatelessWidget {
             : Column(
                 key: const Key('studio-desk-narrow'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  rail,
-                  const SizedBox(height: 16),
-                  stove,
-                  ...narrowOutput,
-                ],
+                children: [rail, const SizedBox(height: 16), stove, ...narrowOutput],
               );
         if (below == null) return body;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [body, const SizedBox(height: 16), below!],
-        );
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [body, const SizedBox(height: 16), below!]);
       },
     );
   }
@@ -177,26 +154,13 @@ class _StudioRail extends StatelessWidget {
           children: [
             Text(
               'Prompt',
-              style: TextStyle(
-                color: secondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(color: secondary, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
-            if (onCraft != null)
-              TextButton(
-                onPressed: crafting ? null : onCraft,
-                child: Text(crafting ? 'Writing…' : 'Write it for me'),
-              ),
+            if (onCraft != null) TextButton(onPressed: crafting ? null : onCraft, child: Text(crafting ? 'Writing…' : 'Write it for me')),
           ],
         ),
-        _PromptBox(
-          prompt: prompt,
-          controller: promptController,
-          onChanged: onPromptChanged,
-          hint: promptHint,
-        ),
+        _PromptBox(prompt: prompt, controller: promptController, onChanged: onPromptChanged, hint: promptHint),
         const SizedBox(height: 12),
         Text(well, style: TextStyle(color: secondary, height: 1.35)),
         ?picture,
@@ -206,30 +170,19 @@ class _StudioRail extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              TextButton(
-                onPressed: onExpressionPack,
-                child: const Text('Expression pack'),
-              ),
+              TextButton(onPressed: onExpressionPack, child: const Text('Expression pack')),
               Text(packNote, style: TextStyle(color: secondary, fontSize: 12)),
             ],
           ),
         ],
-        if (output != null) ...[
-          const SizedBox(height: 12),
-          KeyedSubtree(key: const Key('studio-desk-output'), child: output!),
-        ],
+        if (output != null) ...[const SizedBox(height: 12), KeyedSubtree(key: const Key('studio-desk-output'), child: output!)],
       ],
     );
   }
 }
 
 class _PromptBox extends StatefulWidget {
-  const _PromptBox({
-    required this.prompt,
-    this.controller,
-    this.onChanged,
-    required this.hint,
-  });
+  const _PromptBox({required this.prompt, this.controller, this.onChanged, required this.hint});
 
   final String prompt;
   final TextEditingController? controller;

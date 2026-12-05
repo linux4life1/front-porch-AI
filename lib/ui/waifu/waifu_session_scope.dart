@@ -25,7 +25,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-/// Data-dir store for this page. Injected in tests; live from StorageService.
 WaifuStore? waifuStoreForContext(BuildContext context, {WaifuStore? injected}) {
   if (injected != null) return injected;
   try {
@@ -38,27 +37,17 @@ WaifuStore? waifuStoreForContext(BuildContext context, {WaifuStore? injected}) {
   }
 }
 
-/// Sit-down estimate. OpenCode owns the real window; this is chrome only
-/// until a session.updated / GET session usage lands.
 int waifuIdleRequestTokens(WaifuSession session, {int mcpToolCount = 0}) {
   final sys = session.mode == WaifuMode.plan
       ? buildWaifuPlanAgentPrompt(session.coworker, pathMode: session.pathMode)
-      : buildWaifuOpenCodeAgentPrompt(
-          session.coworker,
-          pathMode: session.pathMode,
-        );
+      : buildWaifuOpenCodeAgentPrompt(session.coworker, pathMode: session.pathMode);
   final speech = [
     for (final m in session.transcript)
       if (m.kind != WaifuMsgKind.stage) m.text,
   ].join('\n');
-  return waifuOpenCodePromptEstimate(
-    systemPrompt: sys,
-    speech: speech,
-    mcpToolCount: mcpToolCount,
-  );
+  return waifuOpenCodePromptEstimate(systemPrompt: sys, speech: speech, mcpToolCount: mcpToolCount);
 }
 
-/// Bind OpenCode manager + Porch backend. Null when neither is available.
 WaifuHarness? waifuBindSessionHarness({
   required WaifuSession session,
   LLMProvider? provider,
@@ -89,7 +78,6 @@ WaifuHarness? waifuBindSessionHarness({
     manager: manager,
     backend: backend,
     backendOf: backendOf,
-    // The local model may have been unloaded for being idle.
     keepLoaded: provider == null
         ? null
         : (turn) {

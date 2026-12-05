@@ -28,17 +28,12 @@ const postOpacity = (value: number) =>
   });
 
 export function BubbleOpacitySlider() {
-  // Null until the desktop has said what it paints.
   const [opacity, setOpacity] = useState<number | null>(null);
   const [error, setError] = useState('');
-  // A drag paints at once and posts once it settles; a value still waiting
-  // when the slider closes is posted then.
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; value: number } | null>(null);
 
   useEffect(() => {
     let alive = true;
-    // Shows what the desktop paints, unless a drag is still settling: that
-    // value is newer than anything the desktop holds.
     const show = (raw: unknown) => {
       if (!alive || pending.current) return;
       const v = asBubbleOpacity(raw);
@@ -56,7 +51,6 @@ export function BubbleOpacitySlider() {
     const socket = new ChatSocket((e) => {
       if (e.event === 'connected') read();
       else if (e.event === 'settings_changed') {
-        // An older desktop sends the event without the value; ask once.
         if (asBubbleOpacity(e.bubbleOpacity) === null) read();
         else show(e.bubbleOpacity);
       }
@@ -69,7 +63,6 @@ export function BubbleOpacitySlider() {
       if (left) {
         clearTimeout(left.timer);
         pending.current = null;
-        // Already logged by postOpacity; nobody is left to show it.
         postOpacity(left.value).catch(() => undefined);
       }
     };

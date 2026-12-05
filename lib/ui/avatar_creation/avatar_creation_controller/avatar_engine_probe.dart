@@ -23,15 +23,8 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/image_studio/backend_catalog.dart';
 
-/// Connection test (local backends) + model catalog for the engine strip
-/// and the edit-model row. Mirrors the Studio settings tab's auto-test.
 class AvatarEngineProbe {
-  AvatarEngineProbe({
-    required this.storage,
-    required this.imageGen,
-    required this.isDisposed,
-    required this.notify,
-  });
+  AvatarEngineProbe({required this.storage, required this.imageGen, required this.isDisposed, required this.notify});
 
   final StorageService storage;
   final ImageGenService imageGen;
@@ -46,9 +39,7 @@ class AvatarEngineProbe {
   Future<void> refresh() async {
     connectionOk = null;
     modelOptions = [];
-    final backend = ImageGenBackend.fromKey(
-      storage.imageGenSettings.imageGenBackend,
-    );
+    final backend = ImageGenBackend.fromKey(storage.imageGenSettings.imageGenBackend);
     if (backend != ImageGenBackend.remote) {
       final url = backendProbeUrl(storage);
       if (url.isEmpty) {

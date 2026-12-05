@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// A real group chat (Ada, backed by library id Ada_lib, and Bea, with none)
-// over the in-process backend and a real MemoryService with constant fake
-// vectors: every stored window scores the same, so what a test sees is which
-// WINDOWS the code files and reads, never how a model ranks text.
-
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -52,27 +47,14 @@ class FakeVectors extends EmbeddingService {
   Future<List<double>?> embed(String text) async => List<double>.filled(4, 0.1);
 }
 
-/// The four constant floats [FakeVectors] embeds every text to, as stored.
 class FakeVectorsBytes {
-  static final bytes = Uint8List.view(
-    Float32List.fromList(const [0.1, 0.1, 0.1, 0.1]).buffer,
-  );
+  static final bytes = Uint8List.view(Float32List.fromList(const [0.1, 0.1, 0.1, 0.1]).buffer);
 }
 
-/// A MemoryService that records what each retrieval was asked, then answers
-/// for real from the database.
 class RecordingMemory extends MemoryService {
   RecordingMemory(super.embedding, super.storage, super.db);
 
-  final List<
-    ({
-      List<String> sources,
-      Set<String> scoped,
-      Map<String, double>? priorities,
-      int limit,
-    })
-  >
-  asked = [];
+  final List<({List<String> sources, Set<String> scoped, Map<String, double>? priorities, int limit})> asked = [];
 
   @override
   Future<List<RetrievedMemory>> retrieve({
@@ -85,12 +67,7 @@ class RecordingMemory extends MemoryService {
     Map<String, double>? characterPriorities,
     Set<String> sessionScopedCharacterIds = const {},
   }) {
-    asked.add((
-      sources: List.of(sourceCharacterIds),
-      scoped: Set.of(sessionScopedCharacterIds),
-      priorities: characterPriorities,
-      limit: limit,
-    ));
+    asked.add((sources: List.of(sourceCharacterIds), scoped: Set.of(sessionScopedCharacterIds), priorities: characterPriorities, limit: limit));
     return super.retrieve(
       queryText: queryText,
       sourceCharacterIds: sourceCharacterIds,
@@ -106,13 +83,12 @@ class RecordingMemory extends MemoryService {
 
 void mockPathProvider(String tag) {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_$tag').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_$tag').path;
+    }
+    return null;
+  });
 }
 
 class GroupMemoryHarness {
@@ -128,80 +104,32 @@ class GroupMemoryHarness {
   late RecordingMemory memory;
   late CharacterRepository library;
 
-  static Future<GroupMemoryHarness> open({
-    int windowSize = 3,
-    bool beaLite = false,
-    bool withCy = false,
-  }) async {
+  static Future<GroupMemoryHarness> open({int windowSize = 3, bool beaLite = false, bool withCy = false}) async {
     final h = GroupMemoryHarness._();
     HttpOverrides.global = null;
-    SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': true,
-      'needs_sim_default': false,
-      'rag_enabled': true,
-      'rag_window_size': windowSize,
-      'context_size': 3072,
-    });
-    h.backend = await FakeBackendServer.start(
-      replyPieces: const ['She leans on the porch rail.'],
-    );
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'realism_default': true, 'needs_sim_default': false, 'rag_enabled': true, 'rag_window_size': windowSize, 'context_size': 3072});
+    h.backend = await FakeBackendServer.start(replyPieces: const ['She leans on the porch rail.']);
     h.db = AppDatabase.forTesting();
     h.storage = StorageService();
-    // Ada is backed by a library character; Bea is a bare member.
-    await h.db
-        .into(h.db.characters)
-        .insert(
-          CharactersCompanion.insert(
-            id: 'lib-ada',
-            name: 'Ada',
-            imagePath: const Value('/library/Ada_lib.png'),
-          ),
-        );
+    await h.db.into(h.db.characters).insert(CharactersCompanion.insert(id: 'lib-ada', name: 'Ada', imagePath: const Value('/library/Ada_lib.png')));
     if (withCy) {
-      await h.db
-          .into(h.db.characters)
-          .insert(
-            CharactersCompanion.insert(
-              id: 'lib-cy',
-              name: 'Cy',
-              imagePath: const Value('/library/Cy_lib.png'),
-            ),
-          );
+      await h.db.into(h.db.characters).insert(CharactersCompanion.insert(id: 'lib-cy', name: 'Cy', imagePath: const Value('/library/Cy_lib.png')));
     }
     h.library = CharacterRepository(h.db, h.storage);
     await h.library.loadCharacters();
-    h.chat =
-        ChatService(
-            KoboldService(h.storage),
-            UserPersonaService(h.db),
-            h.storage,
-            WorldRepository(h.storage, h.db),
-          )
-          ..setDatabase(h.db)
-          ..setCharacterRepository(h.library)
-          ..setGroupChatRepository(GroupChatRepository(h.storage, h.db))
-          ..testLlmServiceOverride = OpenRouterService(
-            apiUrl: '${h.backend.baseUrl}/v1',
-            modelName: 'smoke-model',
-          );
+    h.chat = ChatService(KoboldService(h.storage), UserPersonaService(h.db), h.storage, WorldRepository(h.storage, h.db))
+      ..setDatabase(h.db)
+      ..setCharacterRepository(h.library)
+      ..setGroupChatRepository(GroupChatRepository(h.storage, h.db))
+      ..testLlmServiceOverride = OpenRouterService(apiUrl: '${h.backend.baseUrl}/v1', modelName: 'smoke-model');
     await h.storage.initialized;
     h.memory = RecordingMemory(FakeVectors(h.storage), h.storage, h.db);
     h.chat.setMemoryService(h.memory);
     await h.db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'Cast'));
     for (final (id, name, memberState) in [
-      (
-        'mem-ada',
-        'Ada',
-        '{"originStableId":"$adaKey","originLibraryDbId":"lib-ada"}',
-      ),
+      ('mem-ada', 'Ada', '{"originStableId":"$adaKey","originLibraryDbId":"lib-ada"}'),
       ('mem-bea', 'Bea', '{}'),
-      if (withCy)
-        (
-          'mem-cy',
-          'Cy',
-          '{"originStableId":"Cy_lib","originLibraryDbId":"lib-cy"}',
-        ),
+      if (withCy) ('mem-cy', 'Cy', '{"originStableId":"Cy_lib","originLibraryDbId":"lib-cy"}'),
     ]) {
       await h.db.insertGroupMember(
         GroupMembersCompanion.insert(
@@ -210,11 +138,7 @@ class GroupMemoryHarness {
           name: name,
           personality: Value('$name keeps the porch.'),
           avatarFilename: Value('${name.toLowerCase()}.png'),
-          frontPorchExtensions: Value(
-            beaLite && name == 'Bea'
-                ? '{"realism_engine":{"realism_enabled":true,"tier":"lite"}}'
-                : '{"realism_engine":{"realism_enabled":true}}',
-          ),
+          frontPorchExtensions: Value(beaLite && name == 'Bea' ? '{"realism_engine":{"realism_enabled":true,"tier":"lite"}}' : '{"realism_engine":{"realism_enabled":true}}'),
           memberState: Value(memberState),
         ),
       );
@@ -222,17 +146,14 @@ class GroupMemoryHarness {
     return h;
   }
 
-  /// Opens the group fresh (a new chat).
   Future<void> openGroup() => chat.setActiveGroup(
     GroupChat(id: groupId, name: 'Cast'),
     groupRepo: GroupChatRepository(storage, db),
   );
 
-  CharacterCard member(String name) =>
-      chat.groupCharacters.firstWhere((c) => c.name == name);
+  CharacterCard member(String name) => chat.groupCharacters.firstWhere((c) => c.name == name);
   String idOf(String name) => groupMemberStoreId(member(name));
 
-  /// Waits for the fire-and-forget embeds a reply starts.
   Future<void> settle() async {
     var quiet = 0;
     for (var i = 0; i < 400 && quiet < 12; i++) {
@@ -247,18 +168,12 @@ class GroupMemoryHarness {
     await settle();
   }
 
-  Future<List<MessageEmbedding>> rows(String characterId) async =>
-      (await db.getEmbeddingsForCharacters([characterId]))
-        ..sort((a, b) => a.positionStart.compareTo(b.positionStart));
+  Future<List<MessageEmbedding>> rows(String characterId) async => (await db.getEmbeddingsForCharacters([characterId]))..sort((a, b) => a.positionStart.compareTo(b.positionStart));
 
   static const sessionId = 'sess-mem';
 
-  /// A 70-line group transcript, long enough to overflow the 3072-token
-  /// context so a turn on it goes looking for memories. Seeded, not played.
   Future<void> seedLongChat() async {
-    await db.insertSession(
-      SessionsCompanion.insert(id: sessionId, groupId: const Value(groupId)),
-    );
+    await db.insertSession(SessionsCompanion.insert(id: sessionId, groupId: const Value(groupId)));
     const filler =
         'The porch boards creak while the evening settles over the street '
         'and the neighbours talk about the garden, the fence, the dog, the '
@@ -266,38 +181,22 @@ class GroupMemoryHarness {
     for (var i = 0; i < 70; i++) {
       final user = i.isOdd;
       await db.insertMessage(
-        MessagesCompanion.insert(
-          id: 'seed-$i',
-          sessionId: sessionId,
-          position: i,
-          sender: user ? 'You' : (i % 4 == 0 ? 'Ada' : 'Bea'),
-          isUser: user,
-          swipes: Value('["$filler $i"]'),
-        ),
+        MessagesCompanion.insert(id: 'seed-$i', sessionId: sessionId, position: i, sender: user ? 'You' : (i % 4 == 0 ? 'Ada' : 'Bea'), isUser: user, swipes: Value('["$filler $i"]')),
       );
     }
   }
 
-  /// Stores one three-line window by hand. [matches] false gives it a vector
-  /// a search scores low against the fake query.
-  Future<void> window(String key, String text, int at, {bool matches = true}) =>
-      db.insertEmbedding(
-        MessageEmbeddingsCompanion(
-          sessionId: const Value(sessionId),
-          characterId: Value(key),
-          positionStart: Value(at),
-          positionEnd: Value(at + 2),
-          content: Value(text),
-          embedding: Value(
-            matches
-                ? FakeVectorsBytes.bytes
-                : Uint8List.view(
-                    Float32List.fromList(const [1, -1, 1, -1]).buffer,
-                  ),
-          ),
-          dimensions: const Value(4),
-        ),
-      );
+  Future<void> window(String key, String text, int at, {bool matches = true}) => db.insertEmbedding(
+    MessageEmbeddingsCompanion(
+      sessionId: const Value(sessionId),
+      characterId: Value(key),
+      positionStart: Value(at),
+      positionEnd: Value(at + 2),
+      content: Value(text),
+      embedding: Value(matches ? FakeVectorsBytes.bytes : Uint8List.view(Float32List.fromList(const [1, -1, 1, -1]).buffer)),
+      dimensions: const Value(4),
+    ),
+  );
 
   Future<void> close() async {
     memory.dispose();

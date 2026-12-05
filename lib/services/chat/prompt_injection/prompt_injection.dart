@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Barrel for the prompt-injection leaves — the fragments that assemble the
-/// words-only state block each turn.
-///
-/// Added 2026-08-07 under the self-extending barrel rule: chat_service.dart
-/// hand-wrote FIFTEEN single-file imports from this directory, which is
-/// exactly the accumulation the rule exists to stop. Leaves inside this
-/// directory still import each other directly (the self-import exemption).
 library;
 
 export 'ambition_injection.dart';

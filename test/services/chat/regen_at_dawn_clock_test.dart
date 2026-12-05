@@ -35,6 +35,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 const _swipeOne =
     '*Adjusts her floral apron.* Oh, you know, the usual. Pruned my rose '
@@ -137,19 +138,10 @@ void main() {
       backend = await FakeBackendServer.start(replyPieces: [_swipeOne]);
       storage = StorageService();
       repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo!)
-            ..testLlmServiceOverride = OpenRouterService(
+      chat = buildTestChatService(db!, storage!, repository: repo!, llm: OpenRouterService(
               apiUrl: '${backend!.baseUrl}/v1',
               modelName: 'smoke-model',
-            );
+            ));
       await storage!.initialized;
       await storage!.realismSettings.setOneShotMode(OneShotMode.off);
       final card = CharacterCard(

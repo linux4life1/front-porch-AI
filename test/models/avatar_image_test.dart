@@ -10,14 +10,7 @@ void main() {
     final now = DateTime.now();
 
     test('creates with all required fields', () {
-      final avatar = AvatarImage(
-        id: 'test-id-1',
-        characterId: 'char-123',
-        filename: 'avatar_1.png',
-        label: 'casual',
-        displayOrder: 0,
-        createdAt: now,
-      );
+      final avatar = AvatarImage(id: 'test-id-1', characterId: 'char-123', filename: 'avatar_1.png', label: 'casual', displayOrder: 0, createdAt: now);
 
       expect(avatar.id, 'test-id-1');
       expect(avatar.characterId, 'char-123');
@@ -28,32 +21,15 @@ void main() {
     });
 
     test('creates with nullable label', () {
-      final avatar = AvatarImage(
-        id: 'test-id-2',
-        characterId: 'char-123',
-        filename: 'avatar_2.png',
-        displayOrder: 1,
-        createdAt: now,
-      );
+      final avatar = AvatarImage(id: 'test-id-2', characterId: 'char-123', filename: 'avatar_2.png', displayOrder: 1, createdAt: now);
 
       expect(avatar.label, isNull);
     });
 
     test('copyWith creates modified copy', () {
-      final original = AvatarImage(
-        id: 'test-id-5',
-        characterId: 'char-789',
-        filename: 'old.png',
-        label: 'old label',
-        displayOrder: 0,
-        createdAt: now,
-      );
+      final original = AvatarImage(id: 'test-id-5', characterId: 'char-789', filename: 'old.png', label: 'old label', displayOrder: 0, createdAt: now);
 
-      final copied = original.copyWith(
-        filename: 'new.png',
-        label: const drift.Value('new label'),
-        displayOrder: 5,
-      );
+      final copied = original.copyWith(filename: 'new.png', label: const drift.Value('new label'), displayOrder: 5);
 
       expect(copied.filename, 'new.png');
       expect(copied.label, 'new label');
@@ -64,13 +40,7 @@ void main() {
     });
 
     test('copyWith with no args returns equivalent', () {
-      final original = AvatarImage(
-        id: 'test-id-6',
-        characterId: 'char-789',
-        filename: 'test.png',
-        displayOrder: 0,
-        createdAt: now,
-      );
+      final original = AvatarImage(id: 'test-id-6', characterId: 'char-789', filename: 'test.png', displayOrder: 0, createdAt: now);
 
       final copied = original.copyWith();
       expect(copied.id, original.id);
@@ -83,24 +53,12 @@ void main() {
 
   group('AvatarImage — displayOrder edge cases', () {
     test('handles negative displayOrder', () {
-      final avatar = AvatarImage(
-        id: 'test-id-9',
-        characterId: 'char-000',
-        filename: 'test.png',
-        displayOrder: -1,
-        createdAt: DateTime.now(),
-      );
+      final avatar = AvatarImage(id: 'test-id-9', characterId: 'char-000', filename: 'test.png', displayOrder: -1, createdAt: DateTime.now());
       expect(avatar.displayOrder, -1);
     });
 
     test('handles large displayOrder', () {
-      final avatar = AvatarImage(
-        id: 'test-id-10',
-        characterId: 'char-000',
-        filename: 'test.png',
-        displayOrder: 999999,
-        createdAt: DateTime.now(),
-      );
+      final avatar = AvatarImage(id: 'test-id-10', characterId: 'char-000', filename: 'test.png', displayOrder: 999999, createdAt: DateTime.now());
       expect(avatar.displayOrder, 999999);
     });
   });

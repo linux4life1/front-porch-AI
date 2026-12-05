@@ -18,11 +18,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-// Debt: every hook below is state or behaviour another part of the chat
-// service still owns. A hook goes when its owner becomes a door; the work
-// package that retires it is named on each class.
-
-/// Scene Guests and the opening greeting (WP6).
 class EditCastHooks {
   const EditCastHooks({
     required this.guestBusy,
@@ -40,40 +35,27 @@ class EditCastHooks {
     required this.seedGreeting,
   });
 
-  /// A Scene Guest turn is running.
   final bool Function() guestBusy;
 
-  /// [m] was written by a Scene Guest, present or gone.
   final bool Function(ChatMessage m) isGuestAuthored;
 
-  /// The present guest who wrote [m], or null.
   final CharacterCard? Function(ChatMessage m) guestFor;
 
-  /// The chat's one-line status notice.
   final void Function(String? text, {bool isError}) setStatus;
 
-  /// The opening greet on screen.
   final int Function() greetingIndex;
   final void Function(int index) setGreetingIndex;
 
-  /// Who owns the opening bubble (null for a custom group greeting).
   final CharacterCard? Function() greetingOwner;
 
-  /// A card greet, macro-resolved as the opening bubble shows it.
-  final String Function(CharacterCard card, {String? greetingText})
-  firstMessage;
+  final String Function(CharacterCard card, {String? greetingText}) firstMessage;
 
-  /// Drops a stale greeting eval before the opening changes.
   final Future<void> Function() invalidateGreetingEval;
   final void Function(int index) stampGreetingIndex;
 
-  /// The chat holds only its opening.
   final bool Function() isOpeningGreetingChat;
 
-  /// Re-seeds a custom group greeting's Realism and Needs.
   final Future<void> Function(int index) seedGroupGreeting;
 
-  /// Re-seeds a card greet's Realism and Needs.
-  final Future<void> Function({required CharacterCard card, required int index})
-  seedGreeting;
+  final Future<void> Function({required CharacterCard card, required int index}) seedGreeting;
 }

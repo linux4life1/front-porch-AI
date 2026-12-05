@@ -23,17 +23,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The PNG cards and .byaf archives found under a picked folder.
 typedef LibraryFolderFiles = ({List<File> pngs, List<File> byafs});
 
-// The library window takes dropped PNG cards and .byaf files (not JSON).
-const _cardsTip =
-    'You can also drag PNG cards straight onto the library window.';
-const _byafTip =
-    'You can also drag .byaf files straight onto the library window.';
+const _cardsTip = 'You can also drag PNG cards straight onto the library window.';
+const _byafTip = 'You can also drag .byaf files straight onto the library window.';
 
-/// The pick step behind the library's Import Cards button. Null means there
-/// is nothing to import: the user cancelled, or a failure was explained.
 Future<List<File>?> pickLibraryCards(BuildContext context) async {
   final result = await GuardedPicker.pickFiles(
     context,
@@ -47,7 +41,6 @@ Future<List<File>?> pickLibraryCards(BuildContext context) async {
   return paths?.map(File.new).toList();
 }
 
-/// The pick step behind Import Backyard AI (.byaf).
 Future<List<String>?> pickLibraryByafFiles(BuildContext context) async {
   final result = await GuardedPicker.pickFiles(
     context,
@@ -70,9 +63,6 @@ Future<List<String>?> _localPaths(FilePickerResult? result) async {
   return paths.isEmpty ? null : paths;
 }
 
-/// The pick step behind Import Folder: choose a folder, then list the cards
-/// and archives under it. A folder that cannot be read is explained, with a
-/// button to pick another.
 Future<LibraryFolderFiles?> pickLibraryFolder(BuildContext context) async {
   while (true) {
     final dirPath = await GuardedPicker.getDirectoryPath(
@@ -87,18 +77,12 @@ Future<LibraryFolderFiles?> pickLibraryFolder(BuildContext context) async {
     } catch (e, st) {
       debugPrint('[import] could not read folder "$dirPath": $e\n$st');
       if (!context.mounted) return null;
-      final again = await showPickerFailure(
-        context,
-        kind: PickerFailureKind.readFolder,
-        error: e,
-        tip: _cardsTip,
-      );
+      final again = await showPickerFailure(context, kind: PickerFailureKind.readFolder, error: e, tip: _cardsTip);
       if (!again || !context.mounted) return null;
     }
   }
 }
 
-/// Every .png and .byaf under [dirPath], subfolders included.
 Future<LibraryFolderFiles> scanLibraryFolder(String dirPath) async {
   final pngs = <File>[];
   final byafs = <File>[];

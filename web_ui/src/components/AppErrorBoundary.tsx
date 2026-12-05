@@ -12,7 +12,6 @@ import { useLocation } from 'react-router-dom';
 type Props = { children: ReactNode; pathname: string };
 type State = { error: Error | null; pathname: string };
 
-// Already on the library: changing the hash would not clear the error.
 function backToLibrary() {
   if (window.location.hash === '#/' || window.location.hash === '') {
     window.location.reload();

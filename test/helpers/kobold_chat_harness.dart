@@ -22,31 +22,19 @@ class KoboldChatHarness {
   FakeKoboldEngine get engine => base.engine;
   KoboldService get kobold => base.kobold;
 
-  /// The chat is open on one character with Realism and Needs off, so a send
-  /// is a reply and the passes after it, and the keeper is on for up to
-  /// three chats.
   static Future<KoboldChatHarness> start({String name = 'Ada'}) async {
     final base = await KoboldEngineHarness.start();
     base.kobold.debugKeeperPlan = () async => const KoboldKeeperPlan.keep(3);
     final db = AppDatabase.forTesting();
-    final chat =
-        ChatService(
-            base.kobold,
-            UserPersonaService(db),
-            base.storage,
-            WorldRepository(base.storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, base.storage));
+    final chat = ChatService(base.kobold, UserPersonaService(db), base.storage, WorldRepository(base.storage, db))
+      ..setDatabase(db)
+      ..setCharacterRepository(CharacterRepository(db, base.storage));
     final character = CharacterCard(
       name: name,
       description: 'Keeps the porch.',
       firstMessage: 'Evening.',
       imagePath: '/tmp/$name-kobold-chat.png',
-      frontPorchExtensions: FrontPorchExtensions(
-        realismEnabled: false,
-        needsSimEnabled: false,
-      ),
+      frontPorchExtensions: FrontPorchExtensions(realismEnabled: false, needsSimEnabled: false),
     );
     await CharacterRepository(db, base.storage).addCharacter(character);
     await chat.setActiveCharacter(character);
@@ -58,14 +46,8 @@ class KoboldChatHarness {
     return harness;
   }
 
-  /// Waits until the turn is over and everything the engine had queued
-  /// behind it (the save of the reply, the passes) is done.
   Future<void> settle() async {
-    for (
-      var i = 0;
-      i < 600 && (chat.isGenerating || chat.isSettlingTurn);
-      i++
-    ) {
+    for (var i = 0; i < 600 && (chat.isGenerating || chat.isSettlingTurn); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     await kobold.waitForIdle();

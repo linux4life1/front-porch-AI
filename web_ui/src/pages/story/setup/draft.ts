@@ -143,7 +143,6 @@ export function targetWordsFor(proseLength: string): number {
   return TARGET_LENGTHS.find((t) => t.key === proseLength)?.words ?? 80000;
 }
 
-// ── Lanes ────────────────────────────────────────────────────────────────
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const laneKind = (v: unknown): StoryLaneKind | null => (v === 'main' || v === 'worker' || v === 'host' ? v : null);
@@ -177,7 +176,6 @@ export function laneToJson(l: StoryLaneChoice): StoryLaneJson {
     : { lane: l.lane };
 }
 
-// ── Chat as the source ───────────────────────────────────────────────────
 
 /**
  * Start from a chat: the character joins the cast as protagonist, the chat
@@ -198,7 +196,6 @@ export function adoptChat(d: Draft, source: ChatSource, userName: string): Draft
     : source.faithful
       ? `A faithful novelization of the roleplay between ${cast} and ${userName}: the real events of their ${which}, retold as prose.`
       : `A story inspired by the roleplay between ${cast} and ${userName}.`;
-  // Fit the length to the chat unless one was already chosen.
   const proseLength = source.faithful && source.messageCount > 0 && d.proseLength === 'Standard'
     ? suggestedLengthForChat(source.messageCount)
     : d.proseLength;
@@ -231,7 +228,6 @@ export function toneFromChat(d: Draft): boolean {
 
 export function dropChat(d: Draft): Draft {
   const source = d.chatSource;
-  // A world that only came along with the chat leaves with it.
   const world = d.world?.fromChat ? null : d.world;
   if (!source) return { ...d, useChatHistory: false, world };
   const gone = sourceCastIds(source);
@@ -247,7 +243,6 @@ export function dropChat(d: Draft): Draft {
   };
 }
 
-// ── Project ↔ draft ──────────────────────────────────────────────────────
 
 export function draftFromProject(p: StoryProject, chars: CharacterRow[]): Draft {
   const d = emptyDraft();
@@ -269,8 +264,6 @@ export function draftFromProject(p: StoryProject, chars: CharacterRow[]): Draft 
   d.castIds = [...(p.chat_history_character_ids ?? [])];
   d.includePersona = !!p.include_user_persona;
   if (p.user_persona_role) d.personaRole = p.user_persona_role;
-  // A group member's snapshot carries its id: the roster is rebuilt from the
-  // snapshots, not the library.
   const groupId = p.chat_group_id ?? undefined;
   const members: ChatMember[] = [];
   for (const snap of p.character_card_snapshots ?? []) {
@@ -310,7 +303,6 @@ function buildSnapshots(base: StoryProject, d: Draft, chars: CharacterRow[], per
   const out: Record<string, string>[] = [];
   const members = isGroupSource(d.chatSource) ? d.chatSource?.members ?? [] : [];
   for (const id of d.castIds) {
-    // A group member: the relay reads its card from the group's own rows.
     const c = chars.find((x) => x.id === id) ?? members.find((m) => m.id === id);
     if (!c) continue;
     const prev = existing.find((s) => s.self_insert !== 'true' && (s.id === id || s.name === c.name));

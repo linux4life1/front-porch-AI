@@ -28,43 +28,27 @@ class FormattedEbook {
   FormattedEbook({required this.project, required this.bytes});
 }
 
-/// Utility for compiling a Porch Story project into a standard, offline-compliant `.epub` file.
 class EpubGeneratorService {
-  /// Builds a fully-compliant EPUB 2 zip container entirely in memory.
   static Future<FormattedEbook?> generateEpub(StoryProject project) async {
     final archive = Archive();
     final uuid = const Uuid().v4();
 
-    // 1. mimetype (MUST be at root, MUST be uncompressed, MUST be first)
     final mimetypeBytes = utf8.encode('application/epub+zip');
-    final mimetypeParam = ArchiveFile.noCompress(
-      'mimetype',
-      mimetypeBytes.length,
-      mimetypeBytes,
-    );
+    final mimetypeParam = ArchiveFile.noCompress('mimetype', mimetypeBytes.length, mimetypeBytes);
     archive.addFile(mimetypeParam);
 
-    // 2. META-INF/container.xml
     const containerXml = '''<?xml version="1.0" encoding="UTF-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
   <rootfiles>
     <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
   </rootfiles>
 </container>''';
-    archive.addFile(
-      ArchiveFile(
-        'META-INF/container.xml',
-        containerXml.length,
-        utf8.encode(containerXml),
-      ),
-    );
+    archive.addFile(ArchiveFile('META-INF/container.xml', containerXml.length, utf8.encode(containerXml)));
 
-    // 3. Prepare content structure
     final chapterHtmlFiles = <String, String>{};
     final navPoints = <String>[];
     int playOrder = 1;
 
-    // Add Title Page
     chapterHtmlFiles['title.html'] = _buildHtmlWrap(project.title, '''
       <div style="text-align: center; margin-top: 25%;">
         <h1>${_escapeXml(project.title)}</h1>
@@ -82,7 +66,6 @@ class EpubGeneratorService {
     ''');
     playOrder++;
 
-    // Add Acts / Chapters
     for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
       final act = project.acts[actIdx];
       final scenes = project.scenes[actIdx] ?? [];
@@ -100,10 +83,8 @@ class EpubGeneratorService {
 
         for (int beatIdx = 0; beatIdx < beats.length; beatIdx++) {
           final bId = '$sId-$beatIdx';
-          final prose =
-              project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
+          final prose = project.prose[bId]?.final_ ?? project.prose[bId]?.draft ?? '';
           if (prose.trim().isNotEmpty) {
-            // Split into paragraphs for proper eBook indentation flow
             final paragraphs = prose.split('\n\n');
             for (final p in paragraphs) {
               if (p.trim().isNotEmpty) {
@@ -115,10 +96,7 @@ class EpubGeneratorService {
       }
 
       final chapterFilename = 'act_${actIdx + 1}.html';
-      chapterHtmlFiles[chapterFilename] = _buildHtmlWrap(
-        'Act ${act.number}',
-        buffer.toString(),
-      );
+      chapterHtmlFiles[chapterFilename] = _buildHtmlWrap('Act ${act.number}', buffer.toString());
 
       navPoints.add('''
         <navPoint id="navPoint-$playOrder" playOrder="$playOrder">
@@ -129,29 +107,21 @@ class EpubGeneratorService {
       playOrder++;
     }
 
-    // Write Text folders to archive
     for (final entry in chapterHtmlFiles.entries) {
       final path = 'OEBPS/Text/${entry.key}';
       final bytes = utf8.encode(entry.value);
       archive.addFile(ArchiveFile(path, bytes.length, bytes));
     }
 
-    // 4. Create content.opf
     final manifestItems = StringBuffer();
     final spineItems = StringBuffer();
 
-    manifestItems.writeln(
-      '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
-    );
-    manifestItems.writeln(
-      '<item id="title" href="Text/title.html" media-type="application/xhtml+xml"/>',
-    );
+    manifestItems.writeln('<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>');
+    manifestItems.writeln('<item id="title" href="Text/title.html" media-type="application/xhtml+xml"/>');
     spineItems.writeln('<itemref idref="title"/>');
 
     for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
-      manifestItems.writeln(
-        '<item id="act_${actIdx + 1}" href="Text/act_${actIdx + 1}.html" media-type="application/xhtml+xml"/>',
-      );
+      manifestItems.writeln('<item id="act_${actIdx + 1}" href="Text/act_${actIdx + 1}.html" media-type="application/xhtml+xml"/>');
       spineItems.writeln('<itemref idref="act_${actIdx + 1}"/>');
     }
 
@@ -170,15 +140,8 @@ $manifestItems  </manifest>
 $spineItems  </spine>
 </package>''';
 
-    archive.addFile(
-      ArchiveFile(
-        'OEBPS/content.opf',
-        utf8.encode(contentOpf).length,
-        utf8.encode(contentOpf),
-      ),
-    );
+    archive.addFile(ArchiveFile('OEBPS/content.opf', utf8.encode(contentOpf).length, utf8.encode(contentOpf)));
 
-    // 5. Create toc.ncx
     final tocNcx =
         '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd">
@@ -197,15 +160,8 @@ ${navPoints.join('\n')}
   </navMap>
 </ncx>''';
 
-    archive.addFile(
-      ArchiveFile(
-        'OEBPS/toc.ncx',
-        utf8.encode(tocNcx).length,
-        utf8.encode(tocNcx),
-      ),
-    );
+    archive.addFile(ArchiveFile('OEBPS/toc.ncx', utf8.encode(tocNcx).length, utf8.encode(tocNcx)));
 
-    // 6. Zip encode the final byte stream
     final encodedZip = ZipEncoder().encode(archive);
 
     return FormattedEbook(project: project, bytes: encodedZip);
@@ -230,11 +186,6 @@ ${navPoints.join('\n')}
   }
 
   static String _escapeXml(String text) {
-    return text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;');
+    return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
   }
 }

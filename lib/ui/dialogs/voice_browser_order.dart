@@ -3,12 +3,6 @@
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Voice Model Browser row order: the voices that were installed when the
-/// browser opened come first, then by language, then by name.
-///
-/// Keyed on the installs at OPEN, not the live set: a voice that finishes
-/// downloading (or is deleted) keeps its row, so the button under the
-/// pointer never turns into another voice's Download button.
 void sortVoiceRows(List<PiperVoice> rows, Set<String> installedAtOpen) {
   rows.sort((a, b) {
     final aFirst = installedAtOpen.contains(a.key);

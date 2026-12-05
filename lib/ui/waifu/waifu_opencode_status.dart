@@ -22,7 +22,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/opencode/opencode.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Compact installed-vs-GitHub-latest line in the Waifu sidebar.
 class WaifuOpenCodeStatus extends StatefulWidget {
   const WaifuOpenCodeStatus({super.key});
 
@@ -57,8 +56,6 @@ class _WaifuOpenCodeStatusState extends State<WaifuOpenCodeStatus> {
     return null;
   }
 
-  /// The manager keeps the failure in [OpenCodeManager.error] for the
-  /// line below; the rethrow is only logged here.
   Future<void> _upgrade(OpenCodeManager mgr) async {
     try {
       await mgr.upgrade();
@@ -82,33 +79,20 @@ class _WaifuOpenCodeStatusState extends State<WaifuOpenCodeStatus> {
     } on ProviderNotFoundException {
       return const SizedBox.shrink();
     }
-    final honesty = openCodeUpgradeHonesty(
-      installed: mgr.installedVersion,
-      remote: mgr.remoteVersion,
-      megabytes: mgr.downloadMegabytes,
-    );
+    final honesty = openCodeUpgradeHonesty(installed: mgr.installedVersion, remote: mgr.remoteVersion, megabytes: mgr.downloadMegabytes);
     return Padding(
       key: const Key('waifu-opencode-status'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            honesty,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          Text(honesty, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           if (mgr.isDownloading) ...[
             const SizedBox(height: 6),
             Text(
               mgr.statusMessage,
               key: const Key('waifu-opencode-downloading'),
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
             ),
             const SizedBox(height: 4),
             LinearProgressIndicator(
@@ -123,23 +107,14 @@ class _WaifuOpenCodeStatusState extends State<WaifuOpenCodeStatus> {
               key: const Key('waifu-opencode-error'),
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                color: AppColors.negativeAccentOf(context),
-              ),
+              style: TextStyle(fontSize: 12, color: AppColors.negativeAccentOf(context)),
             ),
           ],
           if (_showTap(mgr))
             TextButton(
               key: const Key('waifu-opencode-upgrade'),
               onPressed: _onPressed(mgr),
-              child: Text(
-                openCodeUpgradeButtonLabel(
-                  installed: mgr.installedVersion,
-                  remote: mgr.remoteVersion,
-                  versionError: mgr.versionError,
-                ),
-              ),
+              child: Text(openCodeUpgradeButtonLabel(installed: mgr.installedVersion, remote: mgr.remoteVersion, versionError: mgr.versionError)),
             ),
         ],
       ),

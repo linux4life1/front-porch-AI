@@ -20,11 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Live captions. While they speak, the EXACT sentence the speaker is
-/// voicing right now ([TtsService.nowSpeaking] — published by the
-/// streaming consumer as it plays, not as text generates, so the caption
-/// never runs ahead of the audio). Otherwise, what the mic last heard
-/// from you — so a bad transcription is visible before the reply lands.
 class CallCaptionArea extends StatelessWidget {
   const CallCaptionArea({super.key, required this.stt, required this.tts});
 
@@ -55,19 +50,10 @@ class CallCaptionArea extends StatelessWidget {
     } else {
       child = const SizedBox(key: ValueKey('caption_none'), height: 40);
     }
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
-      child: child,
-    );
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: child);
   }
 
-  Widget _captionCard(
-    BuildContext context, {
-    required Key key,
-    required IconData icon,
-    required Color color,
-    required String text,
-  }) {
+  Widget _captionCard(BuildContext context, {required Key key, required IconData icon, required Color color, required String text}) {
     return Padding(
       key: key,
       padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -76,9 +62,7 @@ class CallCaptionArea extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.cardOf(context).withValues(alpha: 0.75),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: AppColors.borderOf(context).withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.5)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -91,12 +75,7 @@ class CallCaptionArea extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                  height: 1.35,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontStyle: FontStyle.italic, height: 1.35),
               ),
             ),
           ],

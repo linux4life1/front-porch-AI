@@ -20,10 +20,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_card_detail_page.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The community browse experience, in the hub's porch-at-dusk dress:
-/// Mod's Picks (hero + pick row), a Following row, a Groups row, and the main
-/// grid with smart search (`@creator`, `#tag`, or a name), a sort menu, and
-/// chip type filters.
 class StoopBrowseView extends StatefulWidget {
   const StoopBrowseView({super.key});
 
@@ -48,16 +44,10 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
   bool _hasMore = true;
   bool _loading = true;
   bool _loadingMore = false;
-  // Bumped by every full (re)load. A response that comes back carrying an
-  // older generation belongs to a filter/sort the user has already replaced,
-  // so it must never land in the grid.
   int _reqGen = 0;
   String? _error;
   StreamSubscription<StoopCardStats>? _statsSub;
 
-  // Last NSFW preference we loaded for. Flipping AuthState.nsfwEnabled
-  // (the account-sheet checkbox) must refetch — the grid stays mounted
-  // under the sheet, so leaving The Stoop was the only refresh.
   bool? _nsfwEnabled;
   bool _sawNsfwPref = false;
 
@@ -88,9 +78,6 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
     super.dispose();
   }
 
-  // Someone voted on or downloaded a card somewhere on The Stoop — tick the
-  // counters on any tile currently showing it (grid, rows, and the hero, which
-  // derives from these lists).
   void _applyCardStats(StoopCardStats s) {
     var changed = false;
     for (final cards in [_grid, _picks, _following, _groups]) {
@@ -110,37 +97,14 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
       _error = null;
     });
     try {
-      // Picks + Following are only shown on the default (unsearched) view.
       final showRows = _query.isEmpty;
       final results = await Future.wait([
-        _api.browse(
-          accessToken: token,
-          sort: _sort,
-          type: _type,
-          q: _query,
-          page: 0,
-        ),
+        _api.browse(accessToken: token, sort: _sort, type: _type, q: _query, page: 0),
+        showRows ? _api.browse(accessToken: token, pick: true, take: 12) : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
         showRows
-            ? _api.browse(accessToken: token, pick: true, take: 12)
+            ? _api.browse(accessToken: token, following: true, sort: 'newest', take: 12)
             : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
-        showRows
-            ? _api.browse(
-                accessToken: token,
-                following: true,
-                sort: 'newest',
-                take: 12,
-              )
-            : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
-        // A dedicated Groups row (multi-character cards), shown on the default
-        // view alongside Picks/Following.
-        showRows
-            ? _api.browse(
-                accessToken: token,
-                type: 'group',
-                sort: 'newest',
-                take: 12,
-              )
-            : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
+        showRows ? _api.browse(accessToken: token, type: 'group', sort: 'newest', take: 12) : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
       ]);
       if (!mounted || gen != _reqGen) return;
       setState(() {
@@ -170,19 +134,9 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
     final gen = _reqGen;
     setState(() => _loadingMore = true);
     try {
-      final next = await _api.browse(
-        accessToken: token,
-        sort: _sort,
-        type: _type,
-        q: _query,
-        page: _page + 1,
-      );
+      final next = await _api.browse(accessToken: token, sort: _sort, type: _type, q: _query, page: _page + 1);
       if (!mounted) return;
       if (gen != _reqGen) {
-        // A newer filter/sort replaced the list while this page was in
-        // flight: appending it would mix the old filter's cards into the new
-        // grid and push _page past a page nobody fetched. Drop the items, but
-        // still clear the flag or pagination stays wedged.
         setState(() => _loadingMore = false);
         return;
       }
@@ -259,10 +213,7 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
         spacing: 10,
         runSpacing: 8,
         children: [
-          Text(
-            _query.isEmpty ? 'Browse all' : 'Results',
-            style: stoopDisplay(context, size: 19),
-          ),
+          Text(_query.isEmpty ? 'Browse all' : 'Results', style: stoopDisplay(context, size: 19)),
           const SizedBox(width: 2),
           StoopBrowseTypeChips(
             type: _type,
@@ -309,29 +260,14 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
         controller: _scroll,
         slivers: [
           if (featured != null) ...[
-            const SliverToBoxAdapter(
-              child: StoopBrowseSectionHead('⭐', 'MOD’S PICKS', topPad: 6),
-            ),
+            const SliverToBoxAdapter(child: StoopBrowseSectionHead('⭐', 'MOD’S PICKS', topPad: 6)),
             SliverToBoxAdapter(
-              child: StoopBrowseHero(
-                card: featured,
-                onOpen: () => _openCard(featured),
-              ),
+              child: StoopBrowseHero(card: featured, onOpen: () => _openCard(featured)),
             ),
             if (_picks.length > 1) _pickRow(_picks.skip(1).toList()),
           ],
-          if (_following.isNotEmpty) ...[
-            const SliverToBoxAdapter(
-              child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW'),
-            ),
-            _pickRow(_following),
-          ],
-          if (_groups.isNotEmpty) ...[
-            const SliverToBoxAdapter(
-              child: StoopBrowseSectionHead('👥', 'GROUPS'),
-            ),
-            _pickRow(_groups),
-          ],
+          if (_following.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW')), _pickRow(_following)],
+          if (_groups.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('👥', 'GROUPS')), _pickRow(_groups)],
           SliverToBoxAdapter(child: _browseHeader()),
           if (_grid.isEmpty)
             SliverFillRemaining(
@@ -340,9 +276,7 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
                 context,
                 glyph: '🏮',
                 title: 'Nothing on the porch',
-                body: _query.isEmpty
-                    ? 'No cards here yet — check back soon.'
-                    : 'No cards match “$_query”.',
+                body: _query.isEmpty ? 'No cards here yet — check back soon.' : 'No cards match “$_query”.',
               ),
             )
           else

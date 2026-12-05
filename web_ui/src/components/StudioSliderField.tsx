@@ -10,8 +10,6 @@ import { useState } from 'react';
 const formatEnd = (v: number, step: number): string =>
   step >= 1 ? v.toLocaleString('en-US') : v.toFixed(2);
 
-// The numeric box shows what the desktop's input shows: integers plain,
-// fractional values at fixed two decimals (0.70, not 0.7).
 const formatValue = (v: number, step: number): string =>
   step >= 1 ? String(Math.round(v)) : v.toFixed(2);
 

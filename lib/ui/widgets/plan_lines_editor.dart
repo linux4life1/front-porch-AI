@@ -8,19 +8,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/widgets/chip_list_editor.dart';
 
-/// Sheet list of the character's plan sentences. Same density as Ambitions.
-/// Cap is 4 so this cannot grow into a todo. [enabled] default off.
 class PlanLinesEditor extends StatelessWidget {
   final List<String> values;
   final ValueChanged<List<String>> onChanged;
   final bool enabled;
 
-  const PlanLinesEditor({
-    super.key,
-    required this.values,
-    required this.onChanged,
-    this.enabled = false,
-  });
+  const PlanLinesEditor({super.key, required this.values, required this.onChanged, this.enabled = false});
 
   @override
   Widget build(BuildContext context) {

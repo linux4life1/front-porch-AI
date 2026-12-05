@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Phase-3 verification (docs/design/sidecar-retirement.md): pure unit tests
+// Phase-3 verification: pure unit tests
 // for the silence trim always run; the full WAV→text pipeline runs against
 // the real sherpa-onnx whisper export ONLY when FP_STT_TEST_MODEL_DIR
 // points at a directory laid out like SherpaWhisperEngine.modelDir (plus a

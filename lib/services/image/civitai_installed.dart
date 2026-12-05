@@ -11,8 +11,6 @@ import 'studio_model_roots.dart';
 
 const _kWeightExts = {'.safetensors', '.gguf', '.ckpt', '.pt', '.pth', '.bin'};
 
-/// Folders under the models root that hold this sheet's files.
-/// Model scans skip text encoders, VAEs, and LoRA drawers.
 List<String> civitaiScanFolders({required String backend, required bool lora}) {
   switch (backend) {
     case 'drawthings':
@@ -20,22 +18,13 @@ List<String> civitaiScanFolders({required String backend, required bool lora}) {
     case 'a1111':
       return [lora ? 'models/Lora' : 'models/Stable-diffusion'];
     case 'comfyui':
-      return lora
-          ? const ['loras']
-          : const ['diffusion_models', 'checkpoints', 'unet'];
+      return lora ? const ['loras'] : const ['diffusion_models', 'checkpoints', 'unet'];
     default:
       return const [];
   }
 }
 
-/// Weight basenames in the slot folders. Partial downloads are skipped.
-/// A kind in [typeFolders] is read from its own folder, not `root/kind`.
-Future<List<String>> civitaiSlotNames({
-  required String root,
-  required String backend,
-  required bool lora,
-  Map<String, String> typeFolders = const {},
-}) async {
+Future<List<String>> civitaiSlotNames({required String root, required String backend, required bool lora, Map<String, String> typeFolders = const {}}) async {
   if (root.trim().isEmpty || !p.isAbsolute(root)) return const [];
   final found = <String>{};
   for (final folder in civitaiScanFolders(backend: backend, lora: lora)) {
@@ -54,7 +43,6 @@ Future<List<String>> civitaiSlotNames({
   return names;
 }
 
-/// True when [filename] is already one of [names], ignoring case.
 bool civitaiFileInstalled(String? filename, Iterable<String> names) {
   final want = filename?.trim().toLowerCase() ?? '';
   if (want.isEmpty) return false;
@@ -64,22 +52,13 @@ bool civitaiFileInstalled(String? filename, Iterable<String> names) {
   return false;
 }
 
-/// Catalog lists plus a file that is already on disk.
-///
-/// Comfy's model list can lag behind the folder. A finished download still
-/// has to be selectable.
 class CivitaiDiskLists {
   final List<String> checkpoints;
   final List<String> diffusion;
   final List<String> gguf;
   final List<String> loras;
 
-  const CivitaiDiskLists({
-    this.checkpoints = const [],
-    this.diffusion = const [],
-    this.gguf = const [],
-    this.loras = const [],
-  });
+  const CivitaiDiskLists({this.checkpoints = const [], this.diffusion = const [], this.gguf = const [], this.loras = const []});
 }
 
 Future<CivitaiDiskLists> mergeCivitaiDisk({
@@ -94,12 +73,7 @@ Future<CivitaiDiskLists> mergeCivitaiDisk({
   required List<String> loras,
   Map<String, String>? typeFolders,
 }) async {
-  final same = CivitaiDiskLists(
-    checkpoints: checkpoints,
-    diffusion: diffusion,
-    gguf: gguf,
-    loras: loras,
-  );
+  final same = CivitaiDiskLists(checkpoints: checkpoints, diffusion: diffusion, gguf: gguf, loras: loras);
   final wanted = file.trim();
   if (wanted.isEmpty) return same;
   final folder = root ?? await savedStudioModelRoot(backend);
@@ -108,11 +82,7 @@ Future<CivitaiDiskLists> mergeCivitaiDisk({
     root: folder,
     backend: backend,
     lora: lora,
-    typeFolders:
-        typeFolders ??
-        (root == null
-            ? await studioModelTypeFolders(backend, folder)
-            : const {}),
+    typeFolders: typeFolders ?? (root == null ? await studioModelTypeFolders(backend, folder) : const {}),
   );
   if (!civitaiFileInstalled(wanted, names)) return same;
   List<String> plus(List<String> list) {
@@ -123,49 +93,19 @@ Future<CivitaiDiskLists> mergeCivitaiDisk({
   }
 
   if (lora) {
-    return CivitaiDiskLists(
-      checkpoints: checkpoints,
-      diffusion: diffusion,
-      gguf: gguf,
-      loras: plus(loras),
-    );
+    return CivitaiDiskLists(checkpoints: checkpoints, diffusion: diffusion, gguf: gguf, loras: plus(loras));
   }
   if (wanted.toLowerCase().endsWith('.gguf')) {
-    return CivitaiDiskLists(
-      checkpoints: checkpoints,
-      diffusion: diffusion,
-      gguf: plus(gguf),
-      loras: loras,
-    );
+    return CivitaiDiskLists(checkpoints: checkpoints, diffusion: diffusion, gguf: plus(gguf), loras: loras);
   }
   if (workflowId == 'sd') {
-    return CivitaiDiskLists(
-      checkpoints: plus(checkpoints),
-      diffusion: diffusion,
-      gguf: gguf,
-      loras: loras,
-    );
+    return CivitaiDiskLists(checkpoints: plus(checkpoints), diffusion: diffusion, gguf: gguf, loras: loras);
   }
-  return CivitaiDiskLists(
-    checkpoints: checkpoints,
-    diffusion: plus(diffusion),
-    gguf: gguf,
-    loras: loras,
-  );
+  return CivitaiDiskLists(checkpoints: checkpoints, diffusion: plus(diffusion), gguf: gguf, loras: loras);
 }
 
-/// Installed model files, expressed as CivitAI base API values.
-Future<List<String>> civitaiInstalledBases({
-  required String root,
-  required String backend,
-  Map<String, String> typeFolders = const {},
-}) async {
-  final models = await civitaiSlotNames(
-    root: root,
-    backend: backend,
-    lora: false,
-    typeFolders: typeFolders,
-  );
+Future<List<String>> civitaiInstalledBases({required String root, required String backend, Map<String, String> typeFolders = const {}}) async {
+  final models = await civitaiSlotNames(root: root, backend: backend, lora: false, typeFolders: typeFolders);
   final bases = civitaiBasesForFiles(models).toList()..sort();
   return bases;
 }

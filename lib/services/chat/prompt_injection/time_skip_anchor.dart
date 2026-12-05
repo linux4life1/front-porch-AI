@@ -19,25 +19,13 @@ import 'package:front_porch_ai/services/chat/message_clock.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_skip_bridge.dart';
 
-/// Skips at least this long get the anchor line.
 const int kSkipAnchorMinutes = 3 * 60;
 
-/// User turns after the skip's reply that still carry the anchor.
 const int kTimeSkipAnchorUserTurns = 3;
 
-/// The long skip the anchor names: [minutes] long, landing at [to].
 typedef LongSkipMark = ({int minutes, DateTime to});
 
-/// The skip this turn still answers to, or null. [pendingMinutes] is this
-/// turn's own skip (the reply is not stored yet), landing at [clock].
-/// Otherwise the newest reply stamped with [kSkipMinutesMeta] or
-/// [kLongSkipMinutesMeta], while no more than [kTimeSkipAnchorUserTurns]
-/// user lines came after it.
-LongSkipMark? latestLongSkip({
-  required List<ChatMessage> messages,
-  required DateTime clock,
-  int? pendingMinutes,
-}) {
+LongSkipMark? latestLongSkip({required List<ChatMessage> messages, required DateTime clock, int? pendingMinutes}) {
   if (pendingMinutes != null && pendingMinutes >= kSkipAnchorMinutes) {
     return (minutes: pendingMinutes, to: clock);
   }
@@ -59,7 +47,6 @@ LongSkipMark? latestLongSkip({
   return null;
 }
 
-/// The anchor line, or '' when there is no skip to name.
 String buildTimeSkipAnchor(LongSkipMark? skip) {
   if (skip == null) return '';
   final from = skip.to.subtract(Duration(minutes: skip.minutes));

@@ -22,10 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/story_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Studio endpoints beside the base story routes: Stop, the Director,
-/// continuity-fix undo, lore, the run log, and the read-only helpers. The
-/// fixed paths register before `story_routes`' `<id>` params would swallow
-/// them, so this class is constructed first.
 class WebStoryStudioRoutes {
   WebStoryStudioRoutes(this._facade, Router router) {
     router.get('/api/stories/lenses', _lenses);
@@ -54,8 +50,7 @@ class WebStoryStudioRoutes {
 
   final StoryFacade _facade;
 
-  shelf.Response _lenses(shelf.Request r) =>
-      JsonResponse.ok({'lenses': _facade.lenses()});
+  shelf.Response _lenses(shelf.Request r) => JsonResponse.ok({'lenses': _facade.lenses()});
 
   shelf.Response _pacing(shelf.Request r) {
     final words = int.tryParse(r.url.queryParameters['words'] ?? '') ?? 80000;
@@ -67,9 +62,7 @@ class WebStoryStudioRoutes {
   Future<shelf.Response> _rename(shelf.Request r, String id) async {
     final body = await _json(r);
     final ok = await _facade.rename(id, body['title']?.toString() ?? '');
-    return ok
-        ? JsonResponse.ok({'ok': true})
-        : JsonResponse.error(404, 'No such story, or an empty title');
+    return ok ? JsonResponse.ok({'ok': true}) : JsonResponse.error(404, 'No such story, or an empty title');
   }
 
   Future<shelf.Response> _laneLabel(shelf.Request r) async {
@@ -89,24 +82,17 @@ class WebStoryStudioRoutes {
 
   Future<shelf.Response> _hostKey(shelf.Request r) async {
     final body = await _json(r);
-    await _facade.saveHostKey(
-      body['type']?.toString() ?? '',
-      body['url']?.toString() ?? '',
-      body['key']?.toString() ?? '',
-    );
+    await _facade.saveHostKey(body['type']?.toString() ?? '', body['url']?.toString() ?? '', body['key']?.toString() ?? '');
     return JsonResponse.ok({'ok': true});
   }
 
   Future<shelf.Response> _quality(shelf.Request r) async {
     final body = await _json(r);
     final banned = (body['banned'] as List?)?.map((e) => '$e').toList() ?? [];
-    return JsonResponse.ok(
-      _facade.quality(body['text']?.toString() ?? '', banned),
-    );
+    return JsonResponse.ok(_facade.quality(body['text']?.toString() ?? '', banned));
   }
 
-  shelf.Response _stop(shelf.Request r, String id) =>
-      JsonResponse.ok(_facade.stop());
+  shelf.Response _stop(shelf.Request r, String id) => JsonResponse.ok(_facade.stop());
 
   Future<shelf.Response> _directorAction(shelf.Request r, String id) async {
     final body = await _json(r);
@@ -138,22 +124,14 @@ class WebStoryStudioRoutes {
     final s = body['sceneIndex'];
     final b = body['beatIndex'];
     if (a is! int || s is! int || b is! int) {
-      return JsonResponse.badRequest(
-        'actIndex, sceneIndex, beatIndex required',
-      );
+      return JsonResponse.badRequest('actIndex, sceneIndex, beatIndex required');
     }
     final ok = await _facade.undoFix(id, a, s, b);
     return ok ? JsonResponse.ok({'status': 'ok'}) : _notFound();
   }
 
-  /// `?place=<id>` (the place a story starts at) or `?session=<chat id>`
-  /// (that chat's Setting). `ok: false` when there is no such place.
-  Future<shelf.Response> _world(shelf.Request r) async => JsonResponse.ok(
-    await _facade.worldSummary(
-      place: r.url.queryParameters['place'],
-      session: r.url.queryParameters['session'],
-    ),
-  );
+  Future<shelf.Response> _world(shelf.Request r) async =>
+      JsonResponse.ok(await _facade.worldSummary(place: r.url.queryParameters['place'], session: r.url.queryParameters['session']));
 
   Future<shelf.Response> _refreshWorld(shelf.Request r, String id) async {
     final result = await _facade.refreshWorld(id);
@@ -164,13 +142,7 @@ class WebStoryStudioRoutes {
     final body = await _json(r);
     final text = body['text']?.toString() ?? '';
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
-    final added = await _facade.addLore(
-      id,
-      body['name']?.toString().trim().isNotEmpty == true
-          ? body['name'].toString()
-          : 'lore.txt',
-      text,
-    );
+    final added = await _facade.addLore(id, body['name']?.toString().trim().isNotEmpty == true ? body['name'].toString() : 'lore.txt', text);
     return added == null ? _notFound() : JsonResponse.ok({'added': added});
   }
 
@@ -186,18 +158,9 @@ class WebStoryStudioRoutes {
   }
 
   Future<shelf.Response> _portrait(shelf.Request r, String id) async {
-    final file = await _facade.portraitFile(
-      id,
-      r.url.queryParameters['name'] ?? '',
-    );
+    final file = await _facade.portraitFile(id, r.url.queryParameters['name'] ?? '');
     if (file == null) return shelf.Response.notFound('No portrait');
-    return shelf.Response.ok(
-      await file.readAsBytes(),
-      headers: {
-        'content-type': 'image/png',
-        'cache-control': 'public, max-age=3600',
-      },
-    );
+    return shelf.Response.ok(await file.readAsBytes(), headers: {'content-type': 'image/png', 'cache-control': 'public, max-age=3600'});
   }
 
   Future<shelf.Response> _paintPortrait(shelf.Request r, String id) async {
@@ -212,8 +175,7 @@ class WebStoryStudioRoutes {
     }
   }
 
-  Future<shelf.Response> _log(shelf.Request r, String id) async =>
-      JsonResponse.ok({'entries': await _facade.runLog(id)});
+  Future<shelf.Response> _log(shelf.Request r, String id) async => JsonResponse.ok({'entries': await _facade.runLog(id)});
 
   Future<shelf.Response> _clearLog(shelf.Request r, String id) async {
     await _facade.clearRunLog(id);

@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/birthday.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Author a calendar birthday. Empty [iso] is unset. Feb 29 is unselectable.
 class BirthdayRow extends StatelessWidget {
   final String iso;
   final ValueChanged<String> onChanged;
@@ -19,8 +18,7 @@ class BirthdayRow extends StatelessWidget {
     super.key,
     required this.iso,
     required this.onChanged,
-    this.helper =
-        'Story calendar, not today\'s date. February 29 is not allowed.',
+    this.helper = 'Story calendar, not today\'s date. February 29 is not allowed.',
     this.ageAsOf,
   });
 
@@ -38,50 +36,24 @@ class BirthdayRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                parsed == null
-                    ? 'No birthday set'
-                    : '${parsed.monthDay}, ${parsed.year}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: parsed == null
-                      ? AppColors.textTertiary(context)
-                      : AppColors.textPrimary(context),
-                ),
+                parsed == null ? 'No birthday set' : '${parsed.monthDay}, ${parsed.year}',
+                style: TextStyle(fontSize: 14, color: parsed == null ? AppColors.textTertiary(context) : AppColors.textPrimary(context)),
               ),
             ),
             TextButton(
               onPressed: () => _pick(context),
-              child: Text(
-                parsed == null ? 'Set' : 'Change',
-                style: TextStyle(color: amber),
-              ),
+              child: Text(parsed == null ? 'Set' : 'Change', style: TextStyle(color: amber)),
             ),
             if (parsed != null)
               TextButton(
                 onPressed: () => onChanged(''),
-                child: Text(
-                  'Clear',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                child: Text('Clear', style: TextStyle(color: AppColors.textSecondary(context))),
               ),
           ],
         ),
-        if (reading != null)
-          Text(
-            'Age ${reading.age} on the story date.',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+        if (reading != null) Text('Age ${reading.age} on the story date.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         const SizedBox(height: 4),
-        Text(
-          helper,
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text(helper, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
       ],
     );
   }
@@ -89,8 +61,7 @@ class BirthdayRow extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final parsed = BirthdayMath.parse(iso);
     final now = DateTime.now();
-    final initial =
-        parsed?.asUtc ?? DateTime(now.year - 25, now.month, now.day);
+    final initial = parsed?.asUtc ?? DateTime(now.year - 25, now.month, now.day);
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime(initial.year, initial.month, initial.day),
@@ -101,8 +72,6 @@ class BirthdayRow extends StatelessWidget {
     );
     if (picked == null) return;
     if (picked.month == 2 && picked.day == 29) return;
-    onChanged(
-      BirthdayDate(year: picked.year, month: picked.month, day: picked.day).iso,
-    );
+    onChanged(BirthdayDate(year: picked.year, month: picked.month, day: picked.day).iso);
   }
 }

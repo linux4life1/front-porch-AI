@@ -21,24 +21,9 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// The largest step one reply moves a feeling, either way.
 const int kCastFeelingsMaxDelta = 4;
 
-/// The char→char judge: how a group member's reply moved their hidden
-/// feelings toward the other members it involved.
-///
-/// It replaces a keyword scan that scored "love" or "stupid" anywhere in the
-/// recent text, whoever said it and about whom. Like that scan, it runs
-/// post-generation on the speaker's own reply: it reads what the speaker
-/// said and did to the others, never the user's message, so the rule that
-/// evals score the user's message is untouched. Directing or not, the cast's
-/// feelings for each other move the same way.
-///
-/// Its own tool, not one of the three prefix-sharing judges. The caller keeps
-/// the keyword scan as the floor when this call fails.
 class CastFeelingsJudge {
-  /// Supplied by ChatService: the shared tools-first negotiation, returning
-  /// flat-JSON text. This leaf owns no transport.
   final Future<String?> Function({
     required String debugLabel,
     required List<Map<String, dynamic>> tools,
@@ -68,8 +53,6 @@ class CastFeelingsJudge {
       '$speakerName\'s reply:\n$reply\n\n'
       '${toolsMode ? 'Report by calling the $kCastFeelingsToolName tool, with an empty list when the reply moves no one. Use ONLY the tool — no plain-text reply.' : 'Respond with ONLY this JSON: {"feelings": [{"name": "<character>", "delta": <int>}]}, with an empty list when the reply moves no one. Raw JSON only, no markdown.'}';
 
-  /// Deltas by the names in [otherNames] (matched without case), clamped.
-  /// Null when the answer is unreadable, so the caller can fall back.
   static Map<String, int>? parse(String? raw, List<String> otherNames) {
     if (raw == null) return null;
     final obj = parseEvalJsonObject(raw);
@@ -88,26 +71,15 @@ class CastFeelingsJudge {
     return out;
   }
 
-  /// The judged deltas by name, or null when the call or its answer failed.
-  Future<Map<String, int>?> judge({
-    required String speakerName,
-    required List<String> otherNames,
-    required String reply,
-    String recentExchange = '',
-  }) async {
+  Future<Map<String, int>?> judge({required String speakerName, required List<String> otherNames, required String reply, String recentExchange = ''}) async {
     if (reply.trim().isEmpty || otherNames.isEmpty) return const {};
     try {
       return parse(
         await fire(
           debugLabel: 'cast_feelings',
           tools: kCastFeelingsEvalTools,
-          buildPrompt: ({required bool toolsMode}) => buildPrompt(
-            speakerName: speakerName,
-            otherNames: otherNames,
-            reply: reply,
-            recentExchange: recentExchange,
-            toolsMode: toolsMode,
-          ),
+          buildPrompt: ({required bool toolsMode}) =>
+              buildPrompt(speakerName: speakerName, otherNames: otherNames, reply: reply, recentExchange: recentExchange, toolsMode: toolsMode),
         ),
         otherNames,
       );

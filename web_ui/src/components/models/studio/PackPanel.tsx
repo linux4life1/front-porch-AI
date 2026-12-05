@@ -79,8 +79,6 @@ export function PackPanel(props: {
   const [denoise, setDenoise] = useState(0.7);
   const [left, setLeft] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  // Why the last thing pressed did not work, shown beside the button that was
-  // pressed (the desk's own note is far down the screen).
   const [startProblem, setStartProblem] = useState("");
   const [packProblem, setPackProblem] = useState("");
   const [stopped, setStopped] = useState(false);
@@ -147,9 +145,6 @@ export function PackPanel(props: {
       );
   };
 
-  // Looked at once, and then only while a pack is running: with no pack, or
-  // one that has stopped, nothing is asked. What this panel starts or stops it
-  // already has in the answer.
   useEffect(() => {
     refresh();
     const visible = () => { if (!document.hidden) refresh(); };

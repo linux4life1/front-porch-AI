@@ -26,11 +26,6 @@ import 'package:front_porch_ai/ui/theme/chat_default_colors.dart';
 import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
 import 'settings_base.dart';
 
-/// The app theme and its customisations: which built-in theme, light/dark/
-/// system mode, a custom accent, the UI font and corner roundness.
-///
-/// [resolvedPalettes] is the one place a theme's colors are worked out; the
-/// desktop root and the web settings snapshot both read it.
 class AppearanceSettings with SettingsBase {
   AppThemeId _theme = AppThemeId.porch;
   AppThemeMode _mode = AppThemeMode.dark;
@@ -43,8 +38,7 @@ class AppearanceSettings with SettingsBase {
   double _sceneSoundVolume = 0.5;
   MoodOnCharacter _moodOnCharacter = MoodOnCharacter.off;
   double _moodDrama = kMoodDramaDefault;
-  Brightness _platformBrightness =
-      PlatformDispatcher.instance.platformBrightness;
+  Brightness _platformBrightness = PlatformDispatcher.instance.platformBrightness;
 
   (AppThemeId, Color?)? _resolvedKey;
   AppThemePalettes _resolved = AppThemePalettes.porch;
@@ -52,35 +46,22 @@ class AppearanceSettings with SettingsBase {
   AppThemeId get theme => _theme;
   AppThemeMode get mode => _mode;
 
-  /// The user's accent pick, or null for the theme's own accent.
   Color? get accentOverride => _accent;
   UiFont get font => _font;
   UiCorners get corners => _corners;
 
-  /// What the Ambient Stage paints over the chat background.
   AmbientScene get ambientScene => _ambientScene;
 
-  /// Whether the stage's moving weather stops while a reply is generating,
-  /// so a local model on the same GPU has it to itself. On by default.
   bool get pauseEffectsWhileGenerating => _pauseEffectsWhileGenerating;
 
-  /// Whether the story's weather is heard as well as seen: rain, wind,
-  /// birds or crickets under the chat, thunder after a storm's flash. Off
-  /// by default.
   bool get sceneSound => _sceneSound;
 
-  /// The scene sound's volume, 0 to 1; half by default.
   double get sceneSoundVolume => _sceneSoundVolume;
 
-  /// Appearance → Mood on the character: a character's mood, bond, trust
-  /// and needs painted on their portrait, needs bars and bubbles. Off by
-  /// default. Independent of the weather; it reads Realism state alone.
   MoodOnCharacter get moodOnCharacter => _moodOnCharacter;
 
-  /// How loud the mood paints, [kMoodDramaMin] to [kMoodDramaMax].
   double get moodDrama => _moodDrama;
 
-  /// The brightness in force now; [AppThemeMode.system] follows the OS.
   bool get isDark => switch (_mode) {
     AppThemeMode.dark => true,
     AppThemeMode.light => false,
@@ -88,23 +69,13 @@ class AppearanceSettings with SettingsBase {
   };
   Brightness get brightness => isDark ? Brightness.dark : Brightness.light;
 
-  /// High Contrast holds a custom accent to the same AAA bar as its own.
-  static double accentMinRatio(AppThemeId theme) =>
-      theme == AppThemeId.highContrast ? 7.0 : 4.5;
+  static double accentMinRatio(AppThemeId theme) => theme == AppThemeId.highContrast ? 7.0 : 4.5;
 
-  /// [theme]'s palettes with the current custom accent fitted in.
   AppThemePalettes palettesFor(AppThemeId theme) {
     final accent = _accent;
-    return accent == null
-        ? theme.palettes
-        : withCustomAccent(
-            theme.palettes,
-            accent,
-            minRatio: accentMinRatio(theme),
-          );
+    return accent == null ? theme.palettes : withCustomAccent(theme.palettes, accent, minRatio: accentMinRatio(theme));
   }
 
-  /// The active theme's palettes with the custom accent fitted in.
   AppThemePalettes resolvedPalettes() {
     final key = (_theme, _accent);
     if (_resolvedKey != key) {
@@ -114,25 +85,14 @@ class AppearanceSettings with SettingsBase {
     return _resolved;
   }
 
-  /// The palette at the current brightness.
-  AppPalette get activePalette =>
-      isDark ? resolvedPalettes().dark : resolvedPalettes().light;
+  AppPalette get activePalette => isDark ? resolvedPalettes().dark : resolvedPalettes().light;
 
-  /// Chat colors the user has not picked come from here.
   ChatDefaultColors get chatDefaults => activePalette.chat;
 
-  /// Whether the custom accent was nudged for readability on this theme, in
-  /// the mode on screen now.
   bool get accentAdjusted {
     final accent = _accent;
     final base = _theme.palettes;
-    return accent != null &&
-        fitAccent(
-          accent,
-          isDark ? base.dark : base.light,
-          dark: isDark,
-          minRatio: accentMinRatio(_theme),
-        ).adjusted;
+    return accent != null && fitAccent(accent, isDark ? base.dark : base.light, dark: isDark, minRatio: accentMinRatio(_theme)).adjusted;
   }
 
   void load() {
@@ -147,23 +107,16 @@ class AppearanceSettings with SettingsBase {
     _font = UiFont.fromKey(prefs?.getString(k('ui_font')));
     _corners = UiCorners.fromKey(prefs?.getString(k('ui_radius')));
     _ambientScene = AmbientScene.fromKey(prefs?.getString(k('ambient_scene')));
-    _pauseEffectsWhileGenerating =
-        prefs?.getBool(k('ambient_pause_generating')) ?? true;
+    _pauseEffectsWhileGenerating = prefs?.getBool(k('ambient_pause_generating')) ?? true;
     _sceneSound = prefs?.getBool(k('scene_sound')) ?? false;
     _sceneSoundVolume = _unit(prefs?.getDouble(k('scene_sound_volume')), 0.5);
-    _moodOnCharacter = MoodOnCharacter.fromKey(
-      prefs?.getString(k('mood_on_character')),
-    );
+    _moodOnCharacter = MoodOnCharacter.fromKey(prefs?.getString(k('mood_on_character')));
     _moodDrama = _drama(prefs?.getDouble(k('mood_drama')), kMoodDramaDefault);
   }
 
-  static double _unit(double? value, double fallback) =>
-      value == null || value.isNaN ? fallback : value.clamp(0.0, 1.0);
+  static double _unit(double? value, double fallback) => value == null || value.isNaN ? fallback : value.clamp(0.0, 1.0);
 
-  static double _drama(double? value, double fallback) =>
-      value == null || value.isNaN
-      ? fallback
-      : value.clamp(kMoodDramaMin, kMoodDramaMax);
+  static double _drama(double? value, double fallback) => value == null || value.isNaN ? fallback : value.clamp(kMoodDramaMin, kMoodDramaMax);
 
   Future<void> setTheme(AppThemeId value) async {
     if (_theme == value) return;
@@ -176,8 +129,6 @@ class AppearanceSettings with SettingsBase {
     if (_mode == value) return;
     _mode = value;
     await prefs?.setString(k('theme_mode'), value.key);
-    // Older builds only read dark_mode; keep it in step so a downgrade
-    // opens in the brightness the user last saw.
     await prefs?.setBool(k('dark_mode'), isDark);
     notify();
   }
@@ -186,10 +137,7 @@ class AppearanceSettings with SettingsBase {
     final solid = value?.withValues(alpha: 1);
     if (_accent == solid) return;
     _accent = solid;
-    await prefs?.setString(
-      k('accent_override'),
-      solid == null ? '' : accentHex(solid),
-    );
+    await prefs?.setString(k('accent_override'), solid == null ? '' : accentHex(solid));
     notify();
   }
 
@@ -228,7 +176,6 @@ class AppearanceSettings with SettingsBase {
     notify();
   }
 
-  /// Held to 0..1; a value off the end is stored at the end.
   Future<void> setSceneSoundVolume(double value) async {
     final v = _unit(value, _sceneSoundVolume);
     if (_sceneSoundVolume == v) return;
@@ -244,7 +191,6 @@ class AppearanceSettings with SettingsBase {
     notify();
   }
 
-  /// Held to the slider's range; a value off the end is stored at the end.
   Future<void> setMoodDrama(double value) async {
     final v = _drama(value, _moodDrama);
     if (_moodDrama == v) return;
@@ -253,7 +199,6 @@ class AppearanceSettings with SettingsBase {
     notify();
   }
 
-  /// Clears the accent, font and corner choices; the theme and mode stay.
   Future<void> resetCustomisations() async {
     _accent = null;
     _font = UiFont.inter;
@@ -264,7 +209,6 @@ class AppearanceSettings with SettingsBase {
     notify();
   }
 
-  /// Fed by the app root when the OS switches light/dark.
   void setPlatformBrightness(Brightness value) {
     if (_platformBrightness == value) return;
     _platformBrightness = value;

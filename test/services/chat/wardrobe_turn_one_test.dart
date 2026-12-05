@@ -43,137 +43,107 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/inventory_injection.dart';
 
 InventoryInjection make({
-  CharacterCard? active,
-  List<CharacterCard> group = const [],
-  String speakerId = '',
-  Map<String, Pockets> records = const {},
+  CharacterCard? active, List<CharacterCard> group = const [], String speakerId = '', Map<String, Pockets> records = const {},
 }) => InventoryInjection(
-  getActiveCharacter: () => active,
-  getIsGroupNonObserverMode: () => group.isNotEmpty,
-  getCurrentSpeakerIdForRealism: () => speakerId,
-  getGroupCharacters: () => group,
-  getCharacterIdFromCard: (c) => c.name,
-  getCurrentDay: () => 0,
-  getPockets: (id) => records[id],
+  getActiveCharacter: () => active, getIsGroupNonObserverMode: () => group.isNotEmpty, getCurrentSpeakerIdForRealism: () => speakerId, getGroupCharacters: () => group,
+  getCharacterIdFromCard: (c) => c.name, getCurrentDay: () => 0, getPockets: (id) => records[id],
 );
 
 /// A card whose author dressed her, exactly as the editor now writes it.
 CharacterCard authored() => CharacterCard(
-  name: 'Jennifer',
-  frontPorchExtensions: FrontPorchExtensions(
+  name: 'Jennifer', frontPorchExtensions: FrontPorchExtensions(
     inventory: Pockets.cardJsonFrom(
-      worn: const ['flour-dusted apron (well-worn)'],
-      carrying: const ['shop keys'],
+      worn: const ['flour-dusted apron (well-worn)'], carrying: const ['shop keys'],
     ),
   ),
 );
 
 void main() {
   group('what turn 1 actually gets', () {
-    test('with the record seeded, the prompt names her wardrobe', () {
-      final card = authored();
-      // What seedPocketsFromCards puts in place before generation.
-      final seeded = Pockets.fromJson(card.frontPorchExtensions!.inventory);
+    test(
+      'the seeded record names her wardrobe and its condition, an unseeded or ' 'unauthored card says nothing, and in a group each member gets their own', () {
+        final card = authored();
+        // What seedPocketsFromCards puts in place before generation.
+        final seeded = Pockets.fromJson(card.frontPorchExtensions!.inventory);
 
-      final txt = make(
-        active: card,
-        records: {'Jennifer': seeded},
-      ).buildInventoryInjection();
+        final txt = make(
+          active: card, records: {'Jennifer': seeded},
+        ).buildInventoryInjection();
 
-      expect(txt, contains('flour-dusted apron (well-worn)'));
-      expect(txt, contains('shop keys'));
-      expect(
-        txt,
-        startsWith('Jennifer is'),
-        reason: 'stated as fact, so the model can simply write her wearing it',
-      );
-    });
+        expect(txt, contains('flour-dusted apron (well-worn)'));
+        expect(txt, contains('shop keys'));
+        expect(
+          txt, startsWith('Jennifer is'), reason:
+              'stated as fact, so the model can simply write her wearing it',
+        );
 
-    test('WITHOUT the seed the prompt is silent — the bug, stated', () {
-      // This is precisely what turn 1 looked like: a card with a wardrobe, and
-      // a prompt that never mentions it, because the record does not exist
-      // until the post-generation pass has run once.
-      final txt = make(
-        active: authored(),
-        records: const {},
-      ).buildInventoryInjection();
+        // This is precisely what turn 1 looked like: a card with a wardrobe, and
+        // a prompt that never mentions it, because the record does not exist
+        // until the post-generation pass has run once.
+        final unseeded = make(
+          active: authored(), records: const {},
+        ).buildInventoryInjection();
 
-      expect(txt, isEmpty);
-    });
+        expect(unseeded, isEmpty);
 
-    test('the seed carries condition into that first prompt', () {
-      // A wardrobe that arrives freshly laundered on turn 1 and rain-soaked on
-      // turn 2 is worse than one that arrives late.
-      final card = CharacterCard(
-        name: 'Jennifer',
-        frontPorchExtensions: FrontPorchExtensions(
-          inventory: Pockets.cardJsonFrom(
-            worn: const ['sundress (rain-soaked)'],
-            carrying: const [],
+        // A wardrobe that arrives freshly laundered on turn 1 and rain-soaked on
+        // turn 2 is worse than one that arrives late.
+        final soaked = CharacterCard(
+          name: 'Jennifer', frontPorchExtensions: FrontPorchExtensions(
+            inventory: Pockets.cardJsonFrom(
+              worn: const ['sundress (rain-soaked)'], carrying: const [],
+            ),
           ),
-        ),
-      );
+        );
 
-      final txt = make(
-        active: card,
-        records: {
-          'Jennifer': Pockets.fromJson(card.frontPorchExtensions!.inventory),
-        },
-      ).buildInventoryInjection();
+        final soakedTxt = make(
+          active: soaked, records: {
+            'Jennifer': Pockets.fromJson(
+              soaked.frontPorchExtensions!.inventory,
+            ),
+          },
+        ).buildInventoryInjection();
 
-      expect(txt, contains('sundress (rain-soaked)'));
-    });
+        expect(soakedTxt, contains('sundress (rain-soaked)'));
 
-    test('a card with no wardrobe still says nothing', () {
-      final txt = make(
-        active: CharacterCard(name: 'Jennifer'),
-        records: {
-          'Jennifer': Pockets.fromJson(
-            CharacterCard(name: 'Jennifer').frontPorchExtensions?.inventory,
+        final bare = make(
+          active: CharacterCard(name: 'Jennifer'), records: {
+            'Jennifer': Pockets.fromJson(
+              CharacterCard(name: 'Jennifer').frontPorchExtensions?.inventory,
+            ),
+          },
+        ).buildInventoryInjection();
+
+        expect(
+          bare, isEmpty, reason:
+              'seeding must not turn "nothing authored" into a fragment ' 'claiming she is carrying nothing, which reads as a fact about her',
+        );
+
+        // The seed loops over every speaker, so this is the case where a
+        // one-record-fits-all mistake would show: both members dressed as the
+        // first one.
+        final jen = authored();
+        final sam = CharacterCard(
+          name: 'Sam', frontPorchExtensions: FrontPorchExtensions(
+            inventory: Pockets.cardJsonFrom(
+              worn: const ['leather jacket'], carrying: const [],
+            ),
           ),
-        },
-      ).buildInventoryInjection();
+        );
+        final records = {
+          for (final c in [jen, sam])
+            c.name: Pockets.fromJson(c.frontPorchExtensions!.inventory),
+        };
 
-      expect(
-        txt,
-        isEmpty,
-        reason:
-            'seeding must not turn "nothing authored" into a fragment '
-            'claiming she is carrying nothing, which reads as a fact about her',
-      );
-    });
+        final groupTxt = make(
+          group: [jen, sam], speakerId: 'Sam', records: records,
+        ).buildInventoryInjection();
 
-    test('in a group each member gets THEIR OWN starting kit', () {
-      // The seed loops over every speaker, so this is the case where a
-      // one-record-fits-all mistake would show: both members dressed as the
-      // first one.
-      final jen = authored();
-      final sam = CharacterCard(
-        name: 'Sam',
-        frontPorchExtensions: FrontPorchExtensions(
-          inventory: Pockets.cardJsonFrom(
-            worn: const ['leather jacket'],
-            carrying: const [],
-          ),
-        ),
-      );
-      final records = {
-        for (final c in [jen, sam])
-          c.name: Pockets.fromJson(c.frontPorchExtensions!.inventory),
-      };
-
-      final txt = make(
-        group: [jen, sam],
-        speakerId: 'Sam',
-        records: records,
-      ).buildInventoryInjection();
-
-      expect(txt, contains('leather jacket'));
-      expect(
-        txt,
-        isNot(contains('apron')),
-        reason: 'Sam must not be narrated wearing Jennifer\'s apron',
-      );
-    });
+        expect(groupTxt, contains('leather jacket'));
+        expect(
+          groupTxt, isNot(contains('apron')), reason: 'Sam must not be narrated wearing Jennifer\'s apron',
+        );
+      },
+    );
   });
 }

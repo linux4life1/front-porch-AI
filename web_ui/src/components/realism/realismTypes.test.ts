@@ -58,10 +58,6 @@ describe('inventory survives detail -> form -> save body', () => {
   });
 
   it('reaches the save body through the spread the edit page uses', () => {
-    // Not a redundant restatement of the first case: the edit page builds its
-    // POST as `{...fields, ...rv}`, so what matters is that the key is present
-    // on the spread result — which is what breaks if the field is dropped from
-    // the interface and TypeScript starts eliding it.
     const rv = realismFromDetail({ inventory: stored });
     const body = { name: 'Jennifer', description: 'edited', ...rv };
 
@@ -82,9 +78,6 @@ describe('inventory survives detail -> form -> save body', () => {
   });
 
   it('defaults to an empty record, never undefined', () => {
-    // Undefined would reach the Dart side as a missing key. That is survivable
-    // there (it falls back to the stored value) but it would mean the web could
-    // never deliberately clear an inventory, which an authoring UI has to do.
     expect(REALISM_DEFAULTS.inventory).toEqual({});
     expect(realismFromDetail(null).inventory).toEqual({});
     expect(realismFromDetail(undefined).inventory).toEqual({});
@@ -96,14 +89,6 @@ describe('inventory survives detail -> form -> save body', () => {
   });
 });
 
-// ── Wardrobe chip text ──────────────────────────────────────────────────────
-// These cases are deliberately the SAME ones as
-// test/services/chat/wardrobe_authoring_test.dart. The desktop and web editors
-// write to one field on one card; if the two conversions disagree about where
-// a condition starts, a character edited on a phone and the same character
-// edited on the desktop end up with different items — and neither side would
-// look wrong on its own. Keeping the tables identical is what makes a drift
-// visible.
 
 describe('wardrobe chip text mirrors the Dart implementation', () => {
   const roundTrips = [
@@ -167,10 +152,6 @@ describe('wardrobe chip text mirrors the Dart implementation', () => {
   });
 
   it('an empty wardrobe stays ABSENT from the card', () => {
-    // Same load-bearing property as the Dart side: CharacterCard.toJson emits
-    // `inventory` only when non-empty, and two protected goldens pin cards
-    // without the key. An editor that wrote {worn:[],carrying:[]} would add a
-    // key to every card written anywhere.
     expect(chipsToInventory([], [])).toEqual({});
     expect(chipsToInventory(['', '  '], [''])).toEqual({});
     expect(chipsToInventory(['apron'], [])).not.toEqual({});
@@ -218,10 +199,6 @@ describe('compactGreetingPairs keeps seed on the surviving greet', () => {
   });
 });
 
-// Recovery overhaul PR 2 — the mirror of recovery_profile.dart's guards.
-// The browser cannot call Dart, so decision 3's table and every copy line
-// are duplicated HERE; these pins are what keep the two halves from
-// drifting. Edit one side, and this file names the other.
 describe('the recovery mirror matches the Dart source of truth', () => {
   it('carries decision 3\'s table in menu order', () => {
     expect(RECOVERY_PRESETS.map((p) => p.key)).toEqual([
@@ -255,8 +232,6 @@ describe('the recovery mirror matches the Dart source of truth', () => {
     });
     expect(recoveryWithMinutes({ recoveryMode: 'hard', recoveryMinutes: 90 }, -5).recoveryMinutes).toBe(0);
     expect(recoveryWithMinutes({ recoveryMode: 'hard', recoveryMinutes: 90 }, 500).recoveryMinutes).toBe(180);
-    // The pcd dial is orthogonal — the slider switch and the preset switch
-    // both carry it through untouched.
     expect(
       recoveryWithMinutes({ recoveryMode: 'hard', recoveryMinutes: 90, pcdMood: 'rare' }, 45).pcdMood,
     ).toBe('rare');
@@ -272,8 +247,6 @@ describe('the recovery mirror matches the Dart source of truth', () => {
       'Rare — a grey drift after some climaxes (~15%)',
       'Sometimes — often a grey drift after (~35%)',
     ]);
-    // The percent numbers in the labels must track the rate constants —
-    // same law as the Dart guard on kPcdOptions.
     expect(PCD_OPTIONS[1].label).toContain(`~${Math.round(PCD_RATE_RARE * 100)}%`);
     expect(PCD_OPTIONS[2].label).toContain(`~${Math.round(PCD_RATE_SOMETIMES * 100)}%`);
   });
@@ -339,8 +312,6 @@ describe('the recovery mirror matches the Dart source of truth', () => {
     expect(recoveryClockOffHint(90)).toContain('90 min ≈ 6 replies');
     expect(recoveryClockOffHint(30)).toContain('2 replies');
     expect(recoveryClockOffHint(null)).toContain('each reply of theirs is 15');
-    // Byte-identical with recoverySoftGateHint() in recovery_profile.dart —
-    // the soft gate shows this instead of the minutes slider.
     expect(recoverySoftGateHint()).toContain('no length to set');
     expect(recoverySoftGateHint()).toContain('~15 min tenderness window is fixed');
     expect(recoverySoftGateHint()).not.toContain("judge's length");

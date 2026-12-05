@@ -66,9 +66,7 @@ void main() {
       batch.insertAll(db.personas, [
         for (var i = 0; i < _taken; i++)
           PersonasCompanion.insert(
-            id: '${now + i}',
-            name: Value('Stored $i'),
-            deletedAt: Value(deleted ? DateTime.now() : null),
+            id: '${now + i}', name: Value('Stored $i'), deletedAt: Value(deleted ? DateTime.now() : null),
           ),
         if (deleted)
           PersonasCompanion.insert(id: 'kept', name: const Value('Kept')),
@@ -106,8 +104,7 @@ void main() {
   });
 
   test(
-    'a library whose ids run ahead of the clock still gets new ids',
-    () async {
+    'a library whose ids run ahead of the clock still gets new ids', () async {
       final highest = await idsAheadOfTheClock(deleted: false);
       final personas = await loaded();
 
@@ -118,57 +115,39 @@ void main() {
   );
 
   group('with every id near the clock already taken by deleted rows,', () {
-    test('a two-persona SillyTavern import keeps both', () async {
+    test('every file shape still gets ids of its own: two with file ids, two '
+        'named in the same millisecond without ids, two repeating one id ' 'already here, and a single persona', () async {
       await idsAheadOfTheClock(deleted: true);
       final personas = await loaded();
-      final path = await personaFile({
-        'personas': {'linus.png': 'Linus', 'marta.png': 'Marta'},
-        'persona_descriptions': {
-          'linus.png': {'description': 'One.'},
-          'marta.png': {'description': 'Two.'},
+
+      final withFileIds = await personaFile({
+        'personas': {'linus.png': 'Linus', 'marta.png': 'Marta'}, 'persona_descriptions': {
+          'linus.png': {'description': 'One.'}, 'marta.png': {'description': 'Two.'},
         },
       });
-
-      expect(await personas.importFromJsonFile(path), isNotNull);
+      expect(await personas.importFromJsonFile(withFileIds), isNotNull);
       expect(await names(), containsAll(['Linus', 'Marta']));
-    });
 
-    test('a file of two personas without ids, both named in the same '
-        'millisecond, keeps both', () async {
-      await idsAheadOfTheClock(deleted: true);
-      final personas = await loaded();
-      final path = await personaFile({
+      final withoutIds = await personaFile({
         'personas': [
-          {'name': 'Ida', 'persona': ''},
-          {'name': 'Jon', 'persona': ''},
+          {'name': 'Ida', 'persona': ''}, {'name': 'Jon', 'persona': ''},
         ],
       });
-
-      expect(await personas.importFromJsonFile(path), isNotNull);
+      expect(await personas.importFromJsonFile(withoutIds), isNotNull);
       expect(await names(), containsAll(['Ida', 'Jon']));
-    });
 
-    test('a file whose two ids repeat one already here gets new ids for '
-        'both', () async {
-      await idsAheadOfTheClock(deleted: true);
-      final personas = await loaded();
-      final path = await personaFile({
+      final repeating = await personaFile({
         'personas': [
-          {'id': 'kept', 'name': 'Twin A', 'persona': ''},
-          {'id': 'kept', 'name': 'Twin B', 'persona': ''},
+          {'id': 'kept', 'name': 'Twin A', 'persona': ''}, {'id': 'kept', 'name': 'Twin B', 'persona': ''},
         ],
       });
-
-      expect(await personas.importFromJsonFile(path), isNotNull);
+      expect(await personas.importFromJsonFile(repeating), isNotNull);
       expect(await names(), containsAll(['Kept', 'Twin A', 'Twin B']));
-    });
 
-    test('a single-persona file gets an id of its own', () async {
-      await idsAheadOfTheClock(deleted: true);
-      final personas = await loaded();
-      final path = await personaFile({'name': 'Solo', 'description': 'Alone.'});
-
-      expect(await personas.importFromJsonFile(path), isNotNull);
+      final single = await personaFile({
+        'name': 'Solo', 'description': 'Alone.',
+      });
+      expect(await personas.importFromJsonFile(single), isNotNull);
       expect(await names(), contains('Solo'));
     });
   });

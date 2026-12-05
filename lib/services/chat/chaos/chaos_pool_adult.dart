@@ -102,31 +102,17 @@ const _needs = <String>[
   '{{char}} and {{other}} both rushed into the bathroom at once and the door just locked behind them',
 ];
 
-/// Adult (18+) events. They reach the wheel only when the chat's spicy switch
-/// AND the app-wide 18+ themes switch are both on. Every event is about
-/// consenting adults; nothing here involves minors, coercion, or non-consent.
 final List<ChaosEvent> kChaosAdultEvents = [
   for (final t in _spicy) ChaosEvent(ChaosCategory.spicy, t, adult: true),
-  for (final t in _desireSpicy)
-    ChaosEvent(ChaosCategory.spicy, t, adult: true, desireAsserting: true),
+  for (final t in _desireSpicy) ChaosEvent(ChaosCategory.spicy, t, adult: true, desireAsserting: true),
   for (final t in _needs) ChaosEvent(ChaosCategory.needs, t, adult: true),
-  for (final t in _desireNeeds)
-    ChaosEvent(ChaosCategory.needs, t, adult: true, desireAsserting: true),
+  for (final t in _desireNeeds) ChaosEvent(ChaosCategory.needs, t, adult: true, desireAsserting: true),
 ];
 
-/// The events that ASSERT the character's own desire or arousal. Selection
-/// already shuffles, so they sit in their own lists purely to carry the
-/// [ChaosEvent.desireAsserting] tag — the wheel drops them while the
-/// attributed speaker is mid a hard refractory lock (recovery overhaul
-/// PR 6). Soft-gate bodies keep desire up, so the gate is hard-lock only;
-/// "the body betrays them" stays legal as a CARD-authored trait, never a
-/// system coin flip.
 const _desireSpicy = <String>[
   '{{char}} is visibly aroused at the most inconvenient moment imaginable and is scrambling',
   '{{char}} is trying extremely hard to hide a visible physical reaction to someone attractive nearby',
   '{{char}} is suddenly, intensely in the mood and it is very hard to hide',
 ];
 
-const _desireNeeds = <String>[
-  'A long dry spell has caught up with {{char}} and they are restless, flustered, and thinking about little else',
-];
+const _desireNeeds = <String>['A long dry spell has caught up with {{char}} and they are restless, flustered, and thinking about little else'];

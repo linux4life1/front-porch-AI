@@ -118,7 +118,6 @@ export function BackupsPage() {
       setNote('Backup created.');
     });
 
-  // Uploads and DELETEs carry the step-up in headers: they have no JSON body.
   const stepUpHeaders = (): Record<string, string> => {
     const headers: Record<string, string> = { 'X-Current-Password': password };
     if (totpEnabled && totpCode.trim()) headers['X-Totp-Code'] = totpCode.trim();
@@ -166,7 +165,6 @@ export function BackupsPage() {
         '/api/backups/full',
         body,
       );
-      // A plain link, so the browser streams a large file to disk.
       const a = document.createElement('a');
       a.href = `/api/backups/full/${r.token}`;
       a.download = r.fileName;

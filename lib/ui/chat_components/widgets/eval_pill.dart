@@ -18,28 +18,18 @@
 
 import 'package:flutter/material.dart';
 
-/// Data holder for eval pill (extracted).
 class EvalPill {
   final String label;
   final IconData icon;
   final Color color;
-  const EvalPill({
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
+  const EvalPill({required this.label, required this.icon, required this.color});
 }
 
-/// Animated eval pill used in realism / objective overlays (extracted).
 class AnimatedEvalPill extends StatelessWidget {
   final EvalPill pill;
   final Animation<double> pulseAnimation;
 
-  const AnimatedEvalPill({
-    super.key,
-    required this.pill,
-    required this.pulseAnimation,
-  });
+  const AnimatedEvalPill({super.key, required this.pill, required this.pulseAnimation});
 
   @override
   Widget build(BuildContext context) {
@@ -48,33 +38,18 @@ class AnimatedEvalPill extends StatelessWidget {
       builder: (_, _) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: pill.color.withValues(
-            alpha: 0.07 + 0.04 * pulseAnimation.value,
-          ),
+          color: pill.color.withValues(alpha: 0.07 + 0.04 * pulseAnimation.value),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: pill.color.withValues(
-              alpha: 0.2 + 0.1 * pulseAnimation.value,
-            ),
-          ),
+          border: Border.all(color: pill.color.withValues(alpha: 0.2 + 0.1 * pulseAnimation.value)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              pill.icon,
-              size: 12,
-              color: pill.color.withValues(alpha: 0.85),
-            ),
+            Icon(pill.icon, size: 12, color: pill.color.withValues(alpha: 0.85)),
             const SizedBox(width: 5),
             Text(
               pill.label,
-              style: TextStyle(
-                fontSize: 11,
-                color: pill.color.withValues(alpha: 0.9),
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
+              style: TextStyle(fontSize: 11, color: pill.color.withValues(alpha: 0.9), fontWeight: FontWeight.w600, letterSpacing: 0.3),
             ),
           ],
         ),

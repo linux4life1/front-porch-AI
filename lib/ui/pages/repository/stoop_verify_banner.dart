@@ -54,17 +54,13 @@ class _StoopVerifyBannerState extends State<StoopVerifyBanner> {
     }
     if (!mounted) return;
     setState(() => _sending = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthState>();
     final user = auth.user;
-    // Nothing to say when verified — or when talking to an older server that
-    // doesn't report the field (the model defaults it true).
     if (user == null || user.emailVerified) return const SizedBox.shrink();
 
     final amber = AppColors.porchAmberOf(context);
@@ -84,18 +80,11 @@ class _StoopVerifyBannerState extends State<StoopVerifyBanner> {
               Container(width: 3, color: amber),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.mark_email_unread_outlined,
-                        size: 20,
-                        color: amber,
-                      ),
+                      Icon(Icons.mark_email_unread_outlined, size: 20, color: amber),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -103,24 +92,14 @@ class _StoopVerifyBannerState extends State<StoopVerifyBanner> {
                           children: [
                             Text(
                               'Confirm your email to share cards, report characters, and set a profile photo.',
-                              style: TextStyle(
-                                color: amber,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
+                              style: TextStyle(color: amber, fontWeight: FontWeight.w600, fontSize: 14),
                             ),
                             const SizedBox(height: 3),
                             Text(
                               'We sent a link to ${user.email}. Browsing and downloading '
                               'work without it — confirming unlocks sharing, reporting, '
                               'and a profile photo.',
-                              style: TextStyle(
-                                color: stoopCream(
-                                  context,
-                                ).withValues(alpha: 0.85),
-                                fontSize: 12.5,
-                                height: 1.4,
-                              ),
+                              style: TextStyle(color: stoopCream(context).withValues(alpha: 0.85), fontSize: 12.5, height: 1.4),
                             ),
                           ],
                         ),
@@ -131,10 +110,7 @@ class _StoopVerifyBannerState extends State<StoopVerifyBanner> {
                         style: TextButton.styleFrom(
                           foregroundColor: AppColors.onAccentOf(context),
                           backgroundColor: amber,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                         ),
                         child: Text(_sending ? 'Sending…' : 'Send it again'),
                       ),

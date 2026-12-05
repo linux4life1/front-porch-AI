@@ -115,13 +115,11 @@ void main() {
       Map<String, int>.from(m.activeMetadata?['needs_pre_turn_vector'] as Map);
 
   test('a directed turn runs the speaker\'s own Needs and leaves bond and '
-      'trust toward the user alone', () async {
+      'trust toward the user alone, and regenerating it rewinds those Needs ' 'instead of applying them twice', () async {
     await h.groupWithTwoReplies(aOff: const []);
     // Bram has a harder day, so his live bars differ from Ayla's.
     h.llm.liveNeedsReply =
-        '{"hunger_delta": -20, "bladder_delta": -20, "energy_delta": -20, '
-        '"social_delta": -20, "fun_delta": -20, "hygiene_delta": -20, '
-        '"comfort_delta": -20, "reason": "a double shift"}';
+        '{"hunger_delta": -20, "bladder_delta": -20, "energy_delta": -20, ' '"social_delta": -20, "fun_delta": -20, "hygiene_delta": -20, ' '"comfort_delta": -20, "reason": "a double shift"}';
     h.chat.setNextCharacter(member('Bram'));
     await h.chat.sendMessage('Bram, rough one?');
     await h.settleTurn();
@@ -143,37 +141,25 @@ void main() {
     final reply = h.chat.messages.last;
     expect(reply.sender, 'Ayla');
     expect(
-      preTurnBars(reply),
-      aylaBefore,
-      reason: 'the directed speaker must start from her own bars',
+      preTurnBars(reply), aylaBefore, reason: 'the directed speaker must start from her own bars',
     );
 
     final aylaAfter = h.chat.getNeedsForGroupCharacter(member('Ayla'));
     final deltas = reply.activeMetadata?['needs_deltas'] as Map;
     expect(
-      (deltas['hunger'] as Map)['reason'],
-      'a long walk',
-      reason: 'the Needs judge must run on a directed turn',
+      (deltas['hunger'] as Map)['reason'], 'a long walk', reason: 'the Needs judge must run on a directed turn',
     );
     for (final n in kAllNeeds) {
       expect(
-        aylaAfter[n],
-        lessThan(aylaBefore[n]!),
-        reason: '$n must move and save into Ayla\'s own state',
+        aylaAfter[n], lessThan(aylaBefore[n]!), reason: '$n must move and save into Ayla\'s own state',
       );
     }
     final after = h.chat.getRealismStateForGroupCharacter(member('Ayla'))!;
     expect(after['affection'], aylaRealism['affection']);
     expect(after['trust'], aylaRealism['trust']);
-  });
 
-  test('regenerating a directed turn rewinds the speaker\'s Needs '
-      'instead of applying them twice', () async {
-    await h.groupWithTwoReplies(aOff: const []);
-    h.chat.setObserverMode(true);
-    h.chat.setNextCharacter(member('Ayla'));
-    await h.chat.sendMessage('The porch light flickers out.');
-    await h.settleTurn();
+    // Regenerating that same directed turn rewinds the speaker's Needs
+    // instead of applying them twice.
     final first = h.chat.getNeedsForGroupCharacter(member('Ayla'));
 
     await h.chat.regenerateLastMessage();
@@ -183,8 +169,8 @@ void main() {
     expect(h.chat.getNeedsForGroupCharacter(member('Ayla')), first);
   });
 
-  test('/director steps the user out with a narrated goodbye, and undo '
-      'puts them back', () async {
+  test('/director steps the user out with a narrated goodbye, undo puts them '
+      'back, and the member who leaves after /director is the one UNDO brings ' 'back', () async {
     await h.groupWithTwoReplies(aOff: const []);
     final before = h.chat.messages.length;
 
@@ -201,35 +187,26 @@ void main() {
 
     expect(h.chat.observerMode, isFalse);
     expect(h.chat.messages, hasLength(before));
+
+    h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
+    // A third member, so one can leave while the user directs.
+    final nora = needsCard('Nora');
+    await h.repo.addCharacter(nora);
+    await h.chat.joinFull(nora);
+    await h.settleTurn();
+    expect(h.chat.groupCharacters, hasLength(3));
+    await h.chat.sendMessage('/director');
+    await h.settleTurn();
+    await h.chat.sendMessage('/exit Bram');
+    await h.settleTurn();
+    expect(h.chat.groupCharacters.map((c) => c.name), isNot(contains('Bram')));
+
+    await h.chat.undoLastExit();
+    await h.settleTurn();
+
+    expect(h.chat.groupCharacters.map((c) => c.name), contains('Bram'));
+    expect(h.chat.observerMode, isTrue, reason: 'the user stays off stage');
   });
-
-  test(
-    'a member who leaves after /director is the one UNDO brings back',
-    () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
-      // A third member, so one can leave while the user directs.
-      final nora = needsCard('Nora');
-      await h.repo.addCharacter(nora);
-      await h.chat.joinFull(nora);
-      await h.settleTurn();
-      expect(h.chat.groupCharacters, hasLength(3));
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
-      await h.chat.sendMessage('/exit Bram');
-      await h.settleTurn();
-      expect(
-        h.chat.groupCharacters.map((c) => c.name),
-        isNot(contains('Bram')),
-      );
-
-      await h.chat.undoLastExit();
-      await h.settleTurn();
-
-      expect(h.chat.groupCharacters.map((c) => c.name), contains('Bram'));
-      expect(h.chat.observerMode, isTrue, reason: 'the user stays off stage');
-    },
-  );
 
   test('/director off brings the user back with a greeting', () async {
     await h.groupWithTwoReplies(aOff: const []);
@@ -245,7 +222,8 @@ void main() {
     expect(llm.replyPrompts.last, contains('comes back into the scene'));
   });
 
-  test('/director in a plain 1:1 is refused', () async {
+  test('/director in a plain 1:1 is refused, and in a 1:1 with a guest it '
+      'makes it a group first, then directs', () async {
     await h.oneToOneWithStampedReply(needsCard('Mara'));
     final before = h.chat.messages.length;
 
@@ -256,29 +234,20 @@ void main() {
     expect(h.chat.observerMode, isFalse);
     expect(h.chat.messages, hasLength(before));
     expect(h.chat.guestActivityStatus, contains('needs a cast'));
+
+    await h.repo.addCharacter(needsCard('Nora'));
+    h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
+    await h.chat.sendMessage('/join Nora');
+    await h.settleTurn();
+    expect(h.chat.isGroupMode, isFalse);
+
+    await h.chat.sendMessage('/director');
+    await h.settleTurn();
+
+    expect(h.chat.isGroupMode, isTrue);
+    expect(h.chat.observerMode, isTrue);
+    expect(llm.replyPrompts.last, contains('is stepping away from the scene'));
   });
-
-  test(
-    '/director in a 1:1 with a guest makes it a group, then directs',
-    () async {
-      await h.repo.addCharacter(needsCard('Nora'));
-      h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
-      await h.oneToOneWithStampedReply(needsCard('Mara'));
-      await h.chat.sendMessage('/join Nora');
-      await h.settleTurn();
-      expect(h.chat.isGroupMode, isFalse);
-
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
-
-      expect(h.chat.isGroupMode, isTrue);
-      expect(h.chat.observerMode, isTrue);
-      expect(
-        llm.replyPrompts.last,
-        contains('is stepping away from the scene'),
-      );
-    },
-  );
 
   test('Director Mode survives a reload; a new chat starts from the '
       'group default', () async {
@@ -296,37 +265,12 @@ void main() {
     expect(h.chat.observerMode, isTrue);
   });
 
-  test('while directing, the second-to-last character cannot leave', () async {
+  // The undo half runs first: the offer is only open on the first /director,
+  // and the note that closes it also closes the second-to-last rule's turn.
+  test('the open undo names the user until a note closes it, a refusal shows '
+      'one warning sign, and while directing the second-to-last character ' 'cannot leave', () async {
     await h.groupWithTwoReplies(aOff: const []);
     h.chat.setGroupChatRepository(GroupChatRepository(h.storage, h.db));
-    await h.chat.sendMessage('/director');
-    await h.settleTurn();
-    expect(h.chat.canRemoveCastMember, isFalse);
-    final before = h.chat.messages.length;
-
-    await h.chat.sendMessage('/exit Bram');
-    await h.settleTurn();
-
-    expect(h.chat.groupCharacters.map((c) => c.name), contains('Bram'));
-    expect(h.chat.messages, hasLength(before), reason: 'no goodbye turn');
-    expect(h.chat.guestActivityStatus, contains('at least two characters'));
-    expect(h.chat.guestActivityIsError, isTrue);
-
-    // The next note is still a director's note in the same group.
-    h.chat.setNextCharacter(member('Ayla'));
-    await h.chat.sendMessage('The porch light flickers out.');
-    await h.settleTurn();
-    expect(h.chat.isGroupMode, isTrue);
-    expect(h.chat.observerMode, isTrue);
-    expect(
-      h.chat.messages[h.chat.messages.length - 2].characterId,
-      kDirectorCharacterId,
-    );
-  });
-
-  test('the open undo names the user until a note closes it, and a refusal '
-      'shows one warning sign', () async {
-    await h.groupWithTwoReplies(aOff: const []);
     await h.chat.sendMessage('/director');
     await h.settleTurn();
     expect(h.chat.exitUndoIsUserStep, isTrue);
@@ -346,6 +290,27 @@ void main() {
     await h.settleTurn();
     expect(h.chat.guestActivityStatus, startsWith('Use /director'));
     expect(h.chat.guestActivityIsError, isTrue);
+
+    expect(h.chat.canRemoveCastMember, isFalse);
+    final before = h.chat.messages.length;
+
+    await h.chat.sendMessage('/exit Bram');
+    await h.settleTurn();
+
+    expect(h.chat.groupCharacters.map((c) => c.name), contains('Bram'));
+    expect(h.chat.messages, hasLength(before), reason: 'no goodbye turn');
+    expect(h.chat.guestActivityStatus, contains('at least two characters'));
+    expect(h.chat.guestActivityIsError, isTrue);
+
+    // The next note is still a director's note in the same group.
+    h.chat.setNextCharacter(member('Ayla'));
+    await h.chat.sendMessage('The porch light flickers out.');
+    await h.settleTurn();
+    expect(h.chat.isGroupMode, isTrue);
+    expect(h.chat.observerMode, isTrue);
+    expect(
+      h.chat.messages[h.chat.messages.length - 2].characterId, kDirectorCharacterId,
+    );
   });
 
   test('the auto-chat delay saves and applies to the running scene', () async {
@@ -369,14 +334,8 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             child: SizedBox(
-              width: 320,
-              child: GroupMemberCard(
-                character: member('Ayla'),
-                chatService: h.chat,
-                avatarColor: AppColors.formMasterAccent,
-                isNextSpeaker: false,
-                isExpanded: true,
-                onTap: () {},
+              width: 320, child: GroupMemberCard(
+                character: member('Ayla'), chatService: h.chat, avatarColor: AppColors.formMasterAccent, isNextSpeaker: false, isExpanded: true, onTap: () {},
               ),
             ),
           ),
@@ -423,9 +382,7 @@ void main() {
       await h.settleTurn();
       expect(scene.replyPrompts.last, contains('Find the lost key'));
       expect(
-        scene.replyPrompts.last,
-        isNot(contains('You took the key yourself.')),
-        reason: 'a whisper is for one member only',
+        scene.replyPrompts.last, isNot(contains('You took the key yourself.')), reason: 'a whisper is for one member only',
       );
 
       final sid = h.chat.currentSessionId!;
@@ -436,8 +393,7 @@ void main() {
       await h.settleTurn();
       expect(h.chat.directorGoal, 'Find the lost key before dawn');
       expect(
-        h.chat.directorWhisperRows.single.text,
-        'You took the key yourself.',
+        h.chat.directorWhisperRows.single.text, 'You took the key yourself.',
       );
 
       await h.chat.sendMessage('/whisper Ayla off');
@@ -446,7 +402,7 @@ void main() {
     });
 
     test('/narrate lands a narrator beat in the transcript and the cast '
-        'answers it', () async {
+        'answers it, and while the narrator writes a note or a turn waits ' 'for the beat to land before its one reply', () async {
       await h.groupWithTwoReplies(aOff: const []);
       await h.chat.sendMessage('/director');
       await h.settleTurn();
@@ -464,42 +420,35 @@ void main() {
       expect(h.chat.messages, hasLength(before + 2));
       expect(h.chat.messages.last.isUser, isFalse);
       expect(
-        scene.replyPrompts.last,
-        contains('[Narration: Rain starts drumming on the porch roof.]'),
+        scene.replyPrompts.last, contains('[Narration: Rain starts drumming on the porch roof.]'),
       );
-    });
 
-    test('while the narrator writes, a note or a turn waits, and the beat '
-        'then lands before its one reply', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
-      final before = h.chat.messages.length;
+      final held = h.chat.messages.length;
       scene.holdNarration = Completer<void>();
 
       final narrating = h.chat.sendMessage('/narrate a storm rolls in');
-      for (var i = 0; i < 200 && scene.narrationPrompts.isEmpty; i++) {
+      for (var i = 0; i < 200 && scene.narrationPrompts.length < 2; i++) {
         await Future<void>.delayed(Duration.zero);
       }
       expect(h.chat.isNarrating, isTrue);
       await h.chat.sendMessage('The porch light flickers out.');
       await h.chat.triggerNextCharacter();
-      expect(h.chat.messages, hasLength(before), reason: 'nothing ran yet');
+      expect(h.chat.messages, hasLength(held), reason: 'nothing ran yet');
 
       scene.holdNarration!.complete();
       await narrating;
       await h.settleTurn();
 
-      expect(h.chat.messages, hasLength(before + 2));
-      expect(h.chat.messages[before].isDirectorNarration, isTrue);
+      expect(h.chat.messages, hasLength(held + 2));
+      expect(h.chat.messages[held].isDirectorNarration, isTrue);
       expect(h.chat.messages.last.isUser, isFalse);
       expect(
-        h.chat.messages.map((m) => m.text),
-        isNot(contains('The porch light flickers out.')),
+        h.chat.messages.map((m) => m.text), isNot(contains('The porch light flickers out.')),
       );
     });
 
-    test('auto-chat stops itself when its run of turns is spent', () async {
+    test('auto-chat stops itself when its run of turns is spent, and pauses '
+        'when a character speaks to the user', () async {
       await h.groupWithTwoReplies(aOff: const []);
       await h.chat.sendMessage('/director');
       await h.settleTurn();
@@ -516,16 +465,10 @@ void main() {
       expect(h.chat.autoPlayActive, isFalse);
       expect(h.chat.messages, hasLength(before + 2));
       expect(h.chat.guestActivityStatus, contains('run of turns is done'));
-    });
 
-    test('auto-chat pauses when a character speaks to the user', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
-      h.chat.directorDelaySec = 0;
       scene.mouth =
           '*She squints at the dark yard.* "User, are you out there?"';
-      final before = h.chat.messages.length;
+      final spoken = h.chat.messages.length;
 
       h.chat.startAutoPlay();
       for (var i = 0; i < 20 && h.chat.autoPlayActive; i++) {
@@ -533,7 +476,7 @@ void main() {
       }
 
       expect(h.chat.autoPlayActive, isFalse);
-      expect(h.chat.messages, hasLength(before + 1));
+      expect(h.chat.messages, hasLength(spoken + 1));
       expect(h.chat.guestActivityStatus, contains('spoke to you'));
     });
 
@@ -557,9 +500,7 @@ void main() {
 
       expect(scene.castFeelingsCalls, greaterThan(0));
       expect(
-        rel.getInterCharacterRelationships(aylaId)[bramKey],
-        before[bramKey]! + kCastFeelingsMaxDelta,
-        reason: 'the judged delta, clamped, moves Ayla toward Bram',
+        rel.getInterCharacterRelationships(aylaId)[bramKey], before[bramKey]! + kCastFeelingsMaxDelta, reason: 'the judged delta, clamped, moves Ayla toward Bram',
       );
     });
   });
@@ -629,8 +570,7 @@ void main() {
     }
 
     test(
-      'Pause keeps the run\'s turns for Resume; Stop ends the run',
-      () async {
+      'Pause keeps the run\'s turns for Resume; Stop ends the run', () async {
         await h.groupWithTwoReplies(aOff: const []);
         await h.chat.sendMessage('/director');
         await h.settleTurn();
@@ -656,9 +596,7 @@ void main() {
         expect(h.chat.autoChatTurnsLeft, isNull);
         h.chat.startAutoPlay();
         expect(
-          h.chat.autoChatTurnsLeft,
-          3,
-          reason: 'a stopped run starts over',
+          h.chat.autoChatTurnsLeft, 3, reason: 'a stopped run starts over',
         );
         h.chat.stopAutoPlay();
       },
@@ -696,7 +634,7 @@ void main() {
     });
 
     test('a pause and resume inside the wait between turns plays one turn, '
-        'not two', () async {
+        'not two, and a Pause pressed while an auto-chat reply is being ' 'written still counts that reply as one of the run\'s turns', () async {
       await h.groupWithTwoReplies(aOff: const []);
       await h.chat.sendMessage('/director');
       await h.settleTurn();
@@ -715,23 +653,15 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       await h.settleTurn();
       expect(
-        h.chat.messages,
-        hasLength(afterFirst + 1),
-        reason: 'the paused run\'s wait must not start a turn',
+        h.chat.messages, hasLength(afterFirst + 1), reason: 'the paused run\'s wait must not start a turn',
       );
       expect(h.chat.autoChatTurnsLeft, 1);
       h.chat.stopAutoPlay();
-    });
 
-    test('Pause pressed while an auto-chat reply is being written still '
-        'counts that reply as one of the run\'s turns', () async {
       final hanging = _HangingLlm();
       llm = hanging;
       h.llm = hanging;
       h.chat.testLlmServiceOverride = hanging;
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
       h.chat.directorDelaySec = 3600;
       await h.chat.setSavedDirectorTurnBudget(3);
       final before = h.chat.messages.length;
@@ -796,8 +726,7 @@ void main() {
       await h.settleTurn();
       expect(h.chat.messages, hasLength(before), reason: 'as saved');
       expect(
-        h.chat.messages.where((m) => !m.isUser && m.displayText.isEmpty),
-        isEmpty,
+        h.chat.messages.where((m) => !m.isUser && m.displayText.isEmpty), isEmpty,
       );
     });
   });
@@ -805,48 +734,45 @@ void main() {
   group('director rules under any group prompt', () {
     String systemOf(String full) => full.split('\n<START>').first;
 
-    test('a custom group prompt keeps the director rules, the user is not '
-        '"the human you are talking with", and stepping back in removes '
-        'both', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      h.chat.activeGroup!.systemPrompt =
-          'Write in novel style. Quotes for dialogue.';
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
+    // The built-in-prompt half runs first: a custom group prompt replaces the
+    // built-in one, so the count can only be read before it is set.
+    test(
+      'the built-in director prompt carries the rules once, and a custom ' 'group prompt keeps the director rules with the user out of the '
+      '"the human you are talking with" line until stepping back in', () async {
+        await h.groupWithTwoReplies(aOff: const []);
+        await h.chat.sendMessage('/director');
+        await h.settleTurn();
+        h.chat.setNextCharacter(member('Ayla'));
+        await h.chat.sendMessage('Somebody knocks.');
+        await h.settleTurn();
+        final builtIn = systemOf(llm.replyPrompts.last);
+        expect('[Director Mode]'.allMatches(builtIn), hasLength(1));
+        expect(builtIn, isNot(contains('human you are talking with')));
 
-      h.chat.setNextCharacter(member('Ayla'));
-      await h.chat.sendMessage('The porch light flickers out.');
-      await h.settleTurn();
-      final directed = systemOf(llm.replyPrompts.last);
-      expect(directed, contains('Write in novel style.'));
-      expect(directed, contains('[Director Mode]'));
-      expect(directed, contains('is directing this scene from outside it'));
-      expect(directed, isNot(contains('{{user}}')));
-      expect(directed, isNot(contains('human you are talking with')));
-      expect(directed, isNot(contains('*asterisks*')));
+        h.chat.activeGroup!.systemPrompt =
+            'Write in novel style. Quotes for dialogue.';
+        h.chat.setNextCharacter(member('Ayla'));
+        await h.chat.sendMessage('The porch light flickers out.');
+        await h.settleTurn();
+        final directed = systemOf(llm.replyPrompts.last);
+        expect(directed, contains('Write in novel style.'));
+        expect(directed, contains('[Director Mode]'));
+        expect(directed, contains('is directing this scene from outside it'));
+        expect(directed, isNot(contains('{{user}}')));
+        expect(directed, isNot(contains('human you are talking with')));
+        expect(directed, isNot(contains('*asterisks*')));
 
-      await h.chat.sendMessage('/director off');
-      await h.settleTurn();
-      h.chat.setNextCharacter(member('Bram'));
-      await h.chat.sendMessage('Evening, Bram.');
-      await h.settleTurn();
-      final back = systemOf(llm.replyPrompts.last);
-      expect(back, contains('Write in novel style.'));
-      expect(back, isNot(contains('[Director Mode]')));
-      expect(back, contains('human you are talking with'));
-    });
-
-    test('the built-in director prompt carries the rules once', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
-      h.chat.setNextCharacter(member('Ayla'));
-      await h.chat.sendMessage('Somebody knocks.');
-      await h.settleTurn();
-      final directed = systemOf(llm.replyPrompts.last);
-      expect('[Director Mode]'.allMatches(directed), hasLength(1));
-      expect(directed, isNot(contains('human you are talking with')));
-    });
+        await h.chat.sendMessage('/director off');
+        await h.settleTurn();
+        h.chat.setNextCharacter(member('Bram'));
+        await h.chat.sendMessage('Evening, Bram.');
+        await h.settleTurn();
+        final back = systemOf(llm.replyPrompts.last);
+        expect(back, contains('Write in novel style.'));
+        expect(back, isNot(contains('[Director Mode]')));
+        expect(back, contains('human you are talking with'));
+      },
+    );
 
     test('the Settings group prompt is every group\'s base, a group\'s own '
         'prompt overrides it, and Director rules ride on either', () async {
@@ -903,8 +829,11 @@ void main() {
   group('group turn layout', () {
     String userOf(String full) => full.split('\n<START>').last;
 
-    test('the turn card starts its own line above the state notes, and '
-        'the Author\'s Note stays below them', () async {
+    // The plain-group halves run before /director: the turn-card layout and
+    // the group Impersonate note are read off a turn the user is still in.
+    test('the turn card starts its own line above the state notes and the '
+        'Author\'s Note stays below them, a group Impersonate opens that note ' 'on its own line, a directed Continue bans the cast and not the '
+        'absent user, the director goal keeps one full stop, and Impersonate ' 'while directing writes a stage direction cut at its close', () async {
       await h.groupWithTwoReplies(aOff: const []);
       h.chat.setAuthorNote('Keep it cozy.');
       h.chat.setNextCharacter(member('Ayla'));
@@ -915,17 +844,18 @@ void main() {
       expect(user, contains('\n[GROUP TURN. You are Ayla.'));
       expect(user, isNot(matches(RegExp(r'[^\n]\[(Author|GROUP)'))));
       expect(
-        user.indexOf('[GROUP TURN'),
-        lessThan(user.indexOf('[Story state')),
+        user.indexOf('[GROUP TURN'), lessThan(user.indexOf('[Story state')),
       );
       expect(
-        user.indexOf('[Author\'s Note'),
-        greaterThan(user.indexOf('[Story state')),
+        user.indexOf('[Author\'s Note'), greaterThan(user.indexOf('[Story state')),
       );
-    });
 
-    test('a directed Continue bans the cast, not the absent user', () async {
-      await h.groupWithTwoReplies(aOff: const []);
+      llm.mouth = 'Evening, all.';
+      await h.chat.impersonateUser(onToken: (_) {});
+      final noteFull = llm.replyPrompts.last;
+      expect(noteFull, contains('\n[Author\'s Note: Keep it cozy.]'));
+      expect(noteFull, isNot(matches(RegExp(r"[^\n]\[Author's Note"))));
+
       await h.chat.sendMessage('/director');
       await h.settleTurn();
       h.chat.setNextCharacter(member('Ayla'));
@@ -933,33 +863,22 @@ void main() {
       await h.settleTurn();
       await h.chat.continueGeneration();
       await h.settleTurn();
-      final user = userOf(llm.replyPrompts.last);
-      final rule = RegExp(r'\[CRITICAL RULE[^\]]*\]').firstMatch(user)!;
+      final continued = userOf(llm.replyPrompts.last);
+      final rule = RegExp(r'\[CRITICAL RULE[^\]]*\]').firstMatch(continued)!;
       expect(rule[0], contains('incomplete reply from Ayla only'));
       expect(rule[0], contains('for Bram.'));
-    });
 
-    test('the director goal keeps one full stop', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
       await h.chat.setDirectorGoal('Get Bram to admit he sold the truck.');
       h.chat.setNextCharacter(member('Bram'));
       await h.chat.sendMessage('A truck pulls up.');
       await h.settleTurn();
-      final user = userOf(llm.replyPrompts.last);
-      expect(user, contains('sold the truck. Let the scene'));
-      expect(user, isNot(contains('truck..')));
+      final goal = userOf(llm.replyPrompts.last);
+      expect(goal, contains('sold the truck. Let the scene'));
+      expect(goal, isNot(contains('truck..')));
       expect(
-        user.indexOf('sold the truck.'),
-        greaterThan(user.indexOf('[GROUP TURN')),
+        goal.indexOf('sold the truck.'), greaterThan(goal.indexOf('[GROUP TURN')),
       );
-    });
 
-    test('impersonate while directing writes a stage direction', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
       llm.mouth = 'Bram finally admits it.]';
       var draft = '';
       await h.chat.impersonateUser(onToken: (t) => draft = t);
@@ -968,37 +887,16 @@ void main() {
       expect(full, isNot(contains('human in this scene')));
       expect(full.trimRight(), endsWith('[Director:'));
       expect(draft, 'Bram finally admits it.');
-    });
 
-    test('a director note that runs on is cut at its close', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
+      // A director note that runs on is cut at its close.
       llm.mouth = 'Bram finally admits it.] Misty laughs at him.';
-      var draft = '';
+      draft = '';
       await h.chat.impersonateUser(onToken: (t) => draft = t);
       expect(draft, 'Bram finally admits it.');
-    });
 
-    test(
-      'group Impersonate opens the Author\'s Note on its own line',
-      () async {
-        await h.groupWithTwoReplies(aOff: const []);
-        h.chat.setAuthorNote('Keep it cozy.');
-        llm.mouth = 'Evening, all.';
-        await h.chat.impersonateUser(onToken: (_) {});
-        final full = llm.replyPrompts.last;
-        expect(full, contains('\n[Author\'s Note: Keep it cozy.]'));
-        expect(full, isNot(matches(RegExp(r"[^\n]\[Author's Note"))));
-      },
-    );
-
-    test('a typed start with a bracket survives the cut', () async {
-      await h.groupWithTwoReplies(aOff: const []);
-      await h.chat.sendMessage('/director');
-      await h.settleTurn();
+      // A typed start with a bracket survives the cut.
       llm.mouth = ' storms out.] Misty laughs.';
-      var draft = '';
+      draft = '';
       await h.chat.impersonateUser(prefix: '[Bram]', onToken: (t) => draft = t);
       expect(draft, '[Bram] storms out.');
     });

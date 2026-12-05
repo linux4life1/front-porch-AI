@@ -5,32 +5,24 @@
 
 part of 'database.dart';
 
-/// v43→v44: sessions.context_budget_json for Context Viewer backfill.
 Future<void> migrateSessionsContextBudgetV44(AppDatabase db) async {
   try {
-    await db.customStatement(
-      'ALTER TABLE sessions ADD COLUMN context_budget_json TEXT',
-    );
+    await db.customStatement('ALTER TABLE sessions ADD COLUMN context_budget_json TEXT');
     debugPrint('[DB] v44: added sessions.context_budget_json');
   } catch (_) {
-    // already present (re-run / dual-version)
   }
 }
 
 extension AppDatabaseContextBudget on AppDatabase {
-  Future<void> setContextBudgetJson(
-    String sessionId,
-    String? contextBudgetJson,
-  ) async {
+  Future<void> setContextBudgetJson(String sessionId, String? contextBudgetJson) async {
     Future<void> write() => customUpdate(
-          'UPDATE sessions SET context_budget_json = ? WHERE id = ?',
-          variables: [Variable(contextBudgetJson), Variable(sessionId)],
-          updates: {sessions},
-        );
+      'UPDATE sessions SET context_budget_json = ? WHERE id = ?',
+      variables: [Variable(contextBudgetJson), Variable(sessionId)],
+      updates: {sessions},
+    );
     try {
       await write();
     } catch (e) {
-      // Test DBs / incomplete migrations may lack the column until repair.
       await migrateSessionsContextBudgetV44(this);
       try {
         await write();
@@ -44,13 +36,8 @@ extension AppDatabaseContextBudget on AppDatabase {
 
   Future<String?> getContextBudgetJson(String sessionId) async {
     try {
-      final rows = await customSelect(
-        'SELECT context_budget_json FROM sessions WHERE id = ?',
-        variables: [Variable(sessionId)],
-      ).get();
-      return rows.isNotEmpty
-          ? rows.first.read<String?>('context_budget_json')
-          : null;
+      final rows = await customSelect('SELECT context_budget_json FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).get();
+      return rows.isNotEmpty ? rows.first.read<String?>('context_budget_json') : null;
     } catch (_) {
       return null;
     }

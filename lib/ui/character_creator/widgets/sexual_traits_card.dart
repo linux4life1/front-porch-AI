@@ -7,21 +7,12 @@ import 'package:front_porch_ai/ui/character_creator/widgets/chip_select_row.dart
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_hint_field.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Terracotta-edged "Sexual Traits" card shown only when NSFW is enabled. Restored
-/// from the pre-refactor automated config step: experience, dominance, kinks
-/// (+ custom), and outfit vibe.
 class SexualTraitsCard extends StatelessWidget {
   final CreatorState state;
 
-  /// Accepted for API symmetry with the other automated cards, but this card is
-  /// intrinsically nsfw (NSFW) and ignores the mode accent for its theming.
   final Color accent;
 
-  const SexualTraitsCard({
-    super.key,
-    required this.state,
-    required this.accent,
-  });
+  const SexualTraitsCard({super.key, required this.state, required this.accent});
 
   void _set(VoidCallback apply) {
     apply();
@@ -48,20 +39,10 @@ class SexualTraitsCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Sexual Traits',
-                style: TextStyle(
-                  color: nsfw,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: nsfw, fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(
-                'All optional',
-                style: TextStyle(
-                  color: StudioColors.mutedOf(context),
-                  fontSize: 10,
-                ),
-              ),
+              Text('All optional', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 10)),
             ],
           ),
           const SizedBox(height: 12),
@@ -100,20 +81,12 @@ class SexualTraitsCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Text(
                       'Custom Kinks',
-                      style: TextStyle(
-                        color: nsfw,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: TextStyle(color: nsfw, fontSize: 12, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                CreatorHintField(
-                  state: state,
-                  controller: state.customKinksController,
-                  hint: 'e.g. foot worship, roleplay, praise kink...',
-                ),
+                CreatorHintField(state: state, controller: state.customKinksController, hint: 'e.g. foot worship, roleplay, praise kink...'),
               ],
             ),
           ),

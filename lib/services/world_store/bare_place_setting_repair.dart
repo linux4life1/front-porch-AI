@@ -17,20 +17,14 @@ import 'package:front_porch_ai/services/world_repository.dart';
 
 const _repairPrefKey = 'gave_bare_place_chats_a_setting_v1';
 
-/// A Setting the user clears afterwards stays cleared: this runs once.
-Future<void> repairBarePlaceSettings(
-  WorldRepository repo,
-  AppDatabase db,
-) async {
+Future<void> repairBarePlaceSettings(WorldRepository repo, AppDatabase db) async {
   try {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_repairPrefKey) == true) return;
     var repaired = 0;
     for (final chatId in await db.chatIdsWithoutSetting()) {
       final slots = await repo.getChatWorldAttachments(chatId);
-      final place = slots.loreIds
-          .where((id) => _promotableToSetting(id, repo))
-          .firstOrNull;
+      final place = slots.loreIds.where((id) => _promotableToSetting(id, repo)).firstOrNull;
       if (place == null) continue;
       await repo.setChatWorldAttachments(
         chatId,
@@ -51,8 +45,6 @@ Future<void> repairBarePlaceSettings(
   }
 }
 
-/// A place inside a world whose chain authors a climate: what a bare place
-/// link should have seeded as the chat's Setting.
 bool _promotableToSetting(String id, WorldRepository repo) {
   final w = repo.worldById(id);
   if (w == null || topWorldOf(w, repo.worldById).id == w.id) return false;
@@ -60,6 +52,5 @@ bool _promotableToSetting(String id, WorldRepository repo) {
 }
 
 extension LinkableWorlds on WorldRepository {
-  /// Top-level worlds only: what a character or group links.
   List<World> get linkableWorlds => linkableWorldsOf(placeWorlds, worldById);
 }

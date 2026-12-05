@@ -18,14 +18,7 @@
 
 import 'package:front_porch_ai/models/lorebook.dart';
 
-/// Encode as a native SillyTavern world info file: `{"entries": {"0": {…}}}`
-/// with ST's exact field names. Round-trips losslessly through
-/// `Lorebook.fromJson`, and old FPAI versions can still re-import it.
-Map<String, dynamic> encodeStWorldInfo(
-  Lorebook book, {
-  String name = '',
-  String description = '',
-}) {
+Map<String, dynamic> encodeStWorldInfo(Lorebook book, {String name = '', String description = ''}) {
   final entries = <String, dynamic>{};
   final usedUids = <int>{};
   for (var i = 0; i < book.entries.length; i++) {
@@ -37,16 +30,11 @@ Map<String, dynamic> encodeStWorldInfo(
     usedUids.add(uid);
     entries['$uid'] = _stEntry(e, uid, i);
   }
-  return {
-    if (name.isNotEmpty) 'name': name,
-    if (description.isNotEmpty) 'description': description,
-    'entries': entries,
-  };
+  return {if (name.isNotEmpty) 'name': name, if (description.isNotEmpty) 'description': description, 'entries': entries};
 }
 
 Map<String, dynamic> _stEntry(LorebookEntry e, int uid, int index) {
   return {
-    // Unknown imported data first — known fields overwrite on collision.
     ...e.extensions,
     'uid': uid,
     'key': _stKeys(e),
@@ -77,8 +65,7 @@ Map<String, dynamic> _stEntry(LorebookEntry e, int uid, int index) {
     'matchWholeWords': e.matchWholeWords,
     'excludeRecursion': e.excludeRecursion,
     'preventRecursion': e.preventRecursion,
-    'delayUntilRecursion':
-        e.delayUntilRecursion == 0 ? false : e.delayUntilRecursion,
+    'delayUntilRecursion': e.delayUntilRecursion == 0 ? false : e.delayUntilRecursion,
     'ignoreBudget': e.ignoreBudget,
     'matchPersonaDescription': e.matchPersonaDescription,
     'matchCharacterDescription': e.matchCharacterDescription,
@@ -90,33 +77,18 @@ Map<String, dynamic> _stEntry(LorebookEntry e, int uid, int index) {
     'triggers': e.triggers,
     if (e.characterFilter != null) 'characterFilter': e.characterFilter,
     'displayIndex': e.displayIndex ?? index,
-    // FPAI extra: sticky-turns; ST ignores it, FPAI re-imports it.
     'sticky_depth': e.stickyDepth,
   };
 }
 
-/// ST has no `use_regex` flag — regex keys are inline `/pattern/flags`.
-/// When a V3 book marked useRegex is exported to ST form, wrap bare patterns
-/// so they stay regexes.
 List<String> _stKeys(LorebookEntry e) {
   if (!e.useRegex) return e.keys;
-  return e.keys
-      .map((k) => k.startsWith('/') && k.contains(RegExp(r'/[gimsuy]*$'))
-          ? k
-          : '/$k/')
-      .toList();
+  return e.keys.map((k) => k.startsWith('/') && k.contains(RegExp(r'/[gimsuy]*$')) ? k : '/$k/').toList();
 }
 
-/// Encode as a V2-spec `character_book` for embedding in exported cards.
-/// Everything beyond the V2 base rides `entries[].extensions.*` using the
-/// exact key names ST and Chub exchange (note the camelCase exceptions
-/// `useProbability` and `selectiveLogic` — that is the de-facto standard).
 Map<String, dynamic> encodeCharacterBook(Lorebook book) {
   return {
-    'entries': [
-      for (var i = 0; i < book.entries.length; i++)
-        _bookEntry(book.entries[i], i),
-    ],
+    'entries': [for (var i = 0; i < book.entries.length; i++) _bookEntry(book.entries[i], i)],
     'name': '',
     'description': '',
     if (book.scanDepth != null) 'scan_depth': book.scanDepth,
@@ -173,7 +145,6 @@ Map<String, dynamic> _bookEntry(LorebookEntry e, int index) {
       'match_creator_notes': e.matchCreatorNotes,
       'triggers': e.triggers,
       'ignore_budget': e.ignoreBudget,
-      // FPAI extra so card sharing between FPAI users keeps sticky-turns.
       'sticky_depth': e.stickyDepth,
     },
   };

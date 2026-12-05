@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Phase-4b verification (docs/design/sidecar-retirement.md): the layout
+// Phase-4b verification: the layout
 // test always runs; the closed-loop test runs ONLY when FP_TTS_TEST_ROOT
 // contains the sherpa vits-piper export for en_US-lessac-medium AND
 // FP_STT_TEST_MODEL_DIR has the phase-3 whisper model — Piper speaks and

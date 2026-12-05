@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// Barrel for the stages behind CharacterGenService. Callers outside the
-/// service reach these through character_gen_service.dart, which re-exports
-/// only the values they pass in and get back (the recipe, the run inputs,
-/// the paused run, the profile rewrite).
 library;
 
 export 'creator_inputs_stamp.dart';

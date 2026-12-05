@@ -35,8 +35,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Lore & continuity (sketch T): the facts the story must keep straight,
-/// the lore (bible + dropped-in files), and the story so far.
 class LoreSection extends StatefulWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
@@ -50,13 +48,11 @@ class LoreSection extends StatefulWidget {
 class _LoreSectionState extends State<LoreSection> {
   String _tab = 'continuity';
 
-  /// A world save in flight: Refresh and Detach are disabled meanwhile.
   bool _worldBusy = false;
 
   StoryProject get p => widget.project;
 
-  Future<void> _save() =>
-      Provider.of<StoryRepository>(context, listen: false).saveProject(p);
+  Future<void> _save() => Provider.of<StoryRepository>(context, listen: false).saveProject(p);
 
   Future<void> _refreshWorld() async {
     if (_worldBusy) return;
@@ -120,42 +116,20 @@ class _LoreSectionState extends State<LoreSection> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             StorySegmented(
-              options: const {
-                'continuity': 'Continuity',
-                'lore': 'Lore',
-                'sofar': 'Story so far',
-              },
+              options: const {'continuity': 'Continuity', 'lore': 'Lore', 'sofar': 'Story so far'},
               selected: _tab,
               onSelect: (v) => setState(() => _tab = v),
             ),
-            StoryButton(
-              'Add fact',
-              key: const ValueKey('lore-add-fact'),
-              icon: Icons.add,
-              onPressed: () => _editFact(null),
-            ),
-            StoryButton(
-              'Add lore file',
-              key: const ValueKey('lore-add-file'),
-              onPressed: _addFile,
-            ),
-            StoryButton(
-              'Test search',
-              key: const ValueKey('lore-search'),
-              onPressed: p.lore.isEmpty ? null : _testSearch,
-            ),
+            StoryButton('Add fact', key: const ValueKey('lore-add-fact'), icon: Icons.add, onPressed: () => _editFact(null)),
+            StoryButton('Add lore file', key: const ValueKey('lore-add-file'), onPressed: _addFile),
+            StoryButton('Test search', key: const ValueKey('lore-search'), onPressed: p.lore.isEmpty ? null : _testSearch),
           ],
         ),
         const SizedBox(height: 12),
         switch (_tab) {
           'lore' => _loreTab(),
           'sofar' => _soFarTab(),
-          _ => StoryContinuityLedger(
-            project: p,
-            onEdit: _editFact,
-            onRetire: _retireFact,
-            onForget: _forgetFact,
-          ),
+          _ => StoryContinuityLedger(project: p, onEdit: _editFact, onRetire: _retireFact, onForget: _forgetFact),
         },
       ],
     );
@@ -165,23 +139,12 @@ class _LoreSectionState extends State<LoreSection> {
     final muted = StudioColors.mutedOf(context);
     final worlds = worldsOrNull(context);
     final hasWorld = p.worldId?.isNotEmpty ?? false;
-    final worldCard = hasWorld
-        ? LoreWorldCard(
-            project: p,
-            worlds: worlds,
-            busy: _worldBusy,
-            onRefresh: _refreshWorld,
-            onDetach: _detachWorld,
-          )
-        : null;
+    final worldCard = hasWorld ? LoreWorldCard(project: p, worlds: worlds, busy: _worldBusy, onRefresh: _refreshWorld, onDetach: _detachWorld) : null;
     if (p.lore.isEmpty) {
       return Column(
         children: [
           if (worldCard != null) ...[worldCard, const SizedBox(height: 10)],
-          const StoryEmptyState(
-            title: 'No lore yet',
-            detail: 'Add a file, or let the story bible create some.',
-          ),
+          const StoryEmptyState(title: 'No lore yet', detail: 'Add a file, or let the story bible create some.'),
         ],
       );
     }
@@ -200,26 +163,13 @@ class _LoreSectionState extends State<LoreSection> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          l.topic,
-                          style: StudioType.ui(
-                            context,
-                            size: 12.5,
-                            weight: FontWeight.w700,
-                          ),
-                        ),
+                        Text(l.topic, style: StudioType.ui(context, size: 12.5, weight: FontWeight.w700)),
                         ...loreSourceChips(context, p, l, worlds),
                         if (l.validFromAct > 1 || l.validFromScene > 1)
-                          Text(
-                            'from act ${l.validFromAct}, scene ${l.validFromScene}',
-                            style: StudioType.mono(context, size: 11),
-                          ),
+                          Text('from act ${l.validFromAct}, scene ${l.validFromScene}', style: StudioType.mono(context, size: 11)),
                       ],
                     ),
-                    Text(
-                      l.detail,
-                      style: StudioType.ui(context, size: 12.5, color: muted),
-                    ),
+                    Text(l.detail, style: StudioType.ui(context, size: 12.5, color: muted)),
                   ],
                 ),
               ),
@@ -270,26 +220,17 @@ class _LoreSectionState extends State<LoreSection> {
           children: [
             Text(
               'Sequence ${seq.number}${seq.title.isEmpty ? '' : ' · ${seq.title}'}',
-              style: StudioType.ui(
-                context,
-                weight: FontWeight.w600,
-                color: StudioColors.honeyOf(context),
-              ),
+              style: StudioType.ui(context, weight: FontWeight.w600, color: StudioColors.honeyOf(context)),
             ),
-            if (seq.summary.isNotEmpty)
-              Text(seq.summary, style: StudioType.prose(context, size: 13.5)),
-            for (final l in lines)
-              Text(l, style: StudioType.ui(context, size: 12.5, color: muted)),
+            if (seq.summary.isNotEmpty) Text(seq.summary, style: StudioType.prose(context, size: 13.5)),
+            for (final l in lines) Text(l, style: StudioType.ui(context, size: 12.5, color: muted)),
           ],
         ),
       );
       blocks.add(const SizedBox(height: 10));
     }
     if (blocks.isEmpty) {
-      return const StoryEmptyState(
-        title: 'Nothing written yet',
-        detail: 'Each sequence gets a summary once its scenes are written.',
-      );
+      return const StoryEmptyState(title: 'Nothing written yet', detail: 'Each sequence gets a summary once its scenes are written.');
     }
     return Column(children: blocks);
   }
@@ -298,15 +239,7 @@ class _LoreSectionState extends State<LoreSection> {
     final input = await showContinuityFactDialog(context, f);
     if (input == null || !mounted) return;
     if (f == null) {
-      StoryContinuity.record(
-        p,
-        ContinuityFact(
-          category: input.category,
-          key: input.key,
-          value: input.value,
-          entity: input.entity,
-        ),
-      );
+      StoryContinuity.record(p, ContinuityFact(category: input.category, key: input.key, value: input.value, entity: input.entity));
     } else {
       f
         ..category = input.category
@@ -357,22 +290,14 @@ class _LoreSectionState extends State<LoreSection> {
       if (filePath == null || filePath.isEmpty) continue;
       try {
         final text = await File(filePath).readAsString();
-        added += await widget.pipeline.addLoreDocument(
-          p,
-          path.basename(filePath),
-          text,
-        );
+        added += await widget.pipeline.addLoreDocument(p, path.basename(filePath), text);
       } catch (e) {
         if (mounted) showAiErrorSnackBar(context, e);
       }
     }
     if (!mounted) return;
     setState(() => _tab = 'lore');
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Added $added lore entr${added == 1 ? 'y' : 'ies'}.'),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added $added lore entr${added == 1 ? 'y' : 'ies'}.')));
   }
 
   Future<void> _testSearch() async {
@@ -387,34 +312,21 @@ class _LoreSectionState extends State<LoreSection> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StoryTextArea(
-              controller: controller,
-              hint: 'Describe a beat, e.g. "Mara haggles at the salt market"',
-              minLines: 2,
-            ),
+            StoryTextArea(controller: controller, hint: 'Describe a beat, e.g. "Mara haggles at the salt market"', minLines: 2),
             const SizedBox(height: 8),
             Row(
               children: [
                 StoryButton.primary(
                   'Search',
                   onPressed: () async {
-                    final found = await widget.pipeline.searchLore(
-                      p,
-                      controller.text,
-                    );
+                    final found = await widget.pipeline.searchLore(p, controller.text);
                     setLocal(() => hits = found);
                   },
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  widget.pipeline.loreSearchIsSemantic
-                      ? 'by meaning (embeddings)'
-                      : 'by word overlap (embedding model not set up)',
-                  style: StudioType.ui(
-                    ctx,
-                    size: 11.5,
-                    color: StudioColors.mutedOf(ctx),
-                  ),
+                  widget.pipeline.loreSearchIsSemantic ? 'by meaning (embeddings)' : 'by word overlap (embedding model not set up)',
+                  style: StudioType.ui(ctx, size: 11.5, color: StudioColors.mutedOf(ctx)),
                 ),
               ],
             ),
@@ -425,28 +337,15 @@ class _LoreSectionState extends State<LoreSection> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      width: 40,
-                      child: Text(
-                        '${(h.score * 100).round()}%',
-                        style: StudioType.mono(ctx),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${h.entry.topic}: ${h.entry.detail}',
-                        style: StudioType.ui(ctx, size: 12.5),
-                      ),
-                    ),
+                    SizedBox(width: 40, child: Text('${(h.score * 100).round()}%', style: StudioType.mono(ctx))),
+                    Expanded(child: Text('${h.entry.topic}: ${h.entry.detail}', style: StudioType.ui(ctx, size: 12.5))),
                   ],
                 ),
               ),
           ],
         ),
       ),
-      actions: (ctx) => [
-        StoryButton.ghost('Close', onPressed: () => Navigator.pop(ctx)),
-      ],
+      actions: (ctx) => [StoryButton.ghost('Close', onPressed: () => Navigator.pop(ctx))],
     );
   }
 }

@@ -21,45 +21,25 @@ import 'package:front_porch_ai/services/services.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_inherit_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_inherit_').path;
+    }
+    return null;
+  });
 
   test('a GroupChat built in code starts off', () {
     expect(GroupChat(id: 'g', name: 'G').inheritCharacterLorebooks, isFalse);
   });
 
   test('stored group JSON without the field reads off; a saved on stays', () {
-    expect(
-      GroupChat.fromJson({'id': 'g', 'name': 'G'}).inheritCharacterLorebooks,
-      isFalse,
-    );
-    expect(
-      GroupChat.fromJson({
-        'id': 'g',
-        'name': 'G',
-        'inherit_character_lorebooks': true,
-      }).inheritCharacterLorebooks,
-      isTrue,
-    );
+    expect(GroupChat.fromJson({'id': 'g', 'name': 'G'}).inheritCharacterLorebooks, isFalse);
+    expect(GroupChat.fromJson({'id': 'g', 'name': 'G', 'inherit_character_lorebooks': true}).inheritCharacterLorebooks, isTrue);
   });
 
   test('a Group Card without the field imports off; one with it keeps it', () {
-    expect(
-      GroupCard.fromJson({'name': 'G'}).inheritCharacterLorebooks,
-      isFalse,
-    );
-    expect(
-      GroupCard.fromJson({
-        'name': 'G',
-        'inherit_character_lorebooks': true,
-      }).inheritCharacterLorebooks,
-      isTrue,
-    );
+    expect(GroupCard.fromJson({'name': 'G'}).inheritCharacterLorebooks, isFalse);
+    expect(GroupCard.fromJson({'name': 'G', 'inherit_character_lorebooks': true}).inheritCharacterLorebooks, isTrue);
   });
 
   group('library', () {
@@ -83,17 +63,9 @@ void main() {
     test('a repository save keeps what the group says', () async {
       final repo = GroupChatRepository(storage, db);
       await repo.save(GroupChat(id: 'new', name: 'New'));
-      await repo.save(
-        GroupChat(id: 'kept', name: 'Kept', inheritCharacterLorebooks: true),
-      );
-      expect(
-        (await db.getGroupById('new'))!.inheritCharacterLorebooks,
-        isFalse,
-      );
-      expect(
-        (await db.getGroupById('kept'))!.inheritCharacterLorebooks,
-        isTrue,
-      );
+      await repo.save(GroupChat(id: 'kept', name: 'Kept', inheritCharacterLorebooks: true));
+      expect((await db.getGroupById('new'))!.inheritCharacterLorebooks, isFalse);
+      expect((await db.getGroupById('kept'))!.inheritCharacterLorebooks, isTrue);
       repo.dispose();
     });
   });

@@ -31,11 +31,9 @@ class WorldChatAttachments {
     );
   }
 
-  Future<List<String>> chatWorldIds(String chatId) =>
-      _db().getWorldIdsForChat(chatId);
+  Future<List<String>> chatWorldIds(String chatId) => _db().getWorldIdsForChat(chatId);
 
-  Future<ChatPlaceSlots> chatWorldAttachments(String chatId) =>
-      _db().getChatWorldAttachments(chatId);
+  Future<ChatPlaceSlots> chatWorldAttachments(String chatId) => _db().getChatWorldAttachments(chatId);
 
   Future<List<model.World>> chatWorlds(String chatId) async {
     final ids = await _repo.getChatWorldIds(chatId);
@@ -45,34 +43,15 @@ class WorldChatAttachments {
     ];
   }
 
-  Future<void> setAttachments(
-    String chatId, {
-    String? primaryId,
-    List<String> loreIds = const [],
-  }) async {
+  Future<void> setAttachments(String chatId, {String? primaryId, List<String> loreIds = const []}) async {
     final db = _db();
-    await db.setChatWorldAttachments(
-      chatId,
-      primaryId: primaryId,
-      loreIds: loreIds,
-    );
+    await db.setChatWorldAttachments(chatId, primaryId: primaryId, loreIds: loreIds);
     await db.markChatWorldsInitialized(chatId);
     _repo.notify();
   }
 
-  Future<void> setFlat(
-    String chatId,
-    List<String> worldIds, {
-    bool startAtStar = true,
-  }) async {
-    // Seed-style flat write: first climate-enabled → Primary, rest → Lore.
+  Future<void> setFlat(String chatId, List<String> worldIds, {bool startAtStar = true}) async {
     await _repo.ready;
-    // A world with a starred place starts the chat there: the place takes
-    // the world's slot (its chain still brings the world's lore and
-    // weather) and may hold the Setting even when the world is lore-only,
-    // because the author chose it as the start. An older link that names a
-    // place inside a world starts there the same way. Otherwise the Setting
-    // goes to the first id whose chain authors a climate, inherited or not.
     final starts = <String>{};
     final ids = <String>[];
     for (final id in worldIds) {
@@ -84,28 +63,15 @@ class WorldChatAttachments {
         ids.add(id);
       }
     }
-    final slots = partitionLinkedPlaces(
-      worldIds: ids,
-      isClimateEnabled: (id) =>
-          starts.contains(id) || _repo.climateAuthorFor(id) != null,
-    );
-    await _repo.setChatWorldAttachments(
-      chatId,
-      primaryId: slots.primaryId,
-      loreIds: slots.loreIds,
-    );
+    final slots = partitionLinkedPlaces(worldIds: ids, isClimateEnabled: (id) => starts.contains(id) || _repo.climateAuthorFor(id) != null);
+    await _repo.setChatWorldAttachments(chatId, primaryId: slots.primaryId, loreIds: slots.loreIds);
   }
 
   bool _isPlace(model.World w) => topWorldOf(w, _repo.worldById).id != w.id;
 
-  Future<void> markDecided(String chatId) =>
-      _db().markChatWorldsInitialized(chatId);
+  Future<void> markDecided(String chatId) => _db().markChatWorldsInitialized(chatId);
 
-  Future<bool> backfillFromCharacter({
-    required String chatId,
-    required List<String> characterWorldRefs,
-    List<String>? characterLoreRefs,
-  }) async {
+  Future<bool> backfillFromCharacter({required String chatId, required List<String> characterWorldRefs, List<String>? characterLoreRefs}) async {
     if (characterWorldRefs.isEmpty && (characterLoreRefs?.isEmpty ?? true)) {
       return false;
     }
@@ -116,12 +82,7 @@ class WorldChatAttachments {
     }
     await _repo.ready;
     if (characterLoreRefs != null) {
-      // A split card seeds its Setting and Lore apart, as a new chat does.
-      await applyTemplate(
-        chatId,
-        characterWorldRefs,
-        loreRefs: characterLoreRefs,
-      );
+      await applyTemplate(chatId, characterWorldRefs, loreRefs: characterLoreRefs);
       debugPrint('[Worlds] back-filled chat $chatId from its character');
       return true;
     }
@@ -132,24 +93,16 @@ class WorldChatAttachments {
     return true;
   }
 
-  Future<List<String>> applyAddedCharacterWorlds({
-    required String characterId,
-    required List<String> addedRefs,
-    List<String>? addedLoreRefs,
-  }) async {
+  Future<List<String>> applyAddedCharacterWorlds({required String characterId, required List<String> addedRefs, List<String>? addedLoreRefs}) async {
     if (addedRefs.isEmpty && (addedLoreRefs?.isEmpty ?? true)) {
       return const [];
     }
     await _repo.ready;
     final unresolved = <String>[];
     final ids = _resolveRefs(addedRefs, unresolved);
-    final lore = addedLoreRefs == null
-        ? null
-        : _resolveRefs(addedLoreRefs, unresolved);
+    final lore = addedLoreRefs == null ? null : _resolveRefs(addedLoreRefs, unresolved);
     if (unresolved.isNotEmpty) {
-      debugPrint(
-        '[Worlds] unresolved refs on character $characterId: $unresolved',
-      );
+      debugPrint('[Worlds] unresolved refs on character $characterId: $unresolved');
     }
     if (ids.isEmpty && (lore?.isEmpty ?? true)) return const [];
 
@@ -158,7 +111,6 @@ class WorldChatAttachments {
       final existing = await _repo.getChatWorldIds(session.id);
       if (existing.isNotEmpty) continue; // the chat has its own opinion
       if (lore != null) {
-        // A split card keeps each added world in its role.
         await applyTemplate(session.id, ids, loreRefs: lore);
       } else {
         await _repo.setChatWorlds(session.id, ids);
@@ -174,98 +126,50 @@ class WorldChatAttachments {
     return touched;
   }
 
-  Future<void> applyTemplate(
-    String chatId,
-    List<String> templateWorldIds, {
-    bool startAtStar = true,
-    List<String>? loreRefs,
-  }) async {
-    // New-session seeding can fire moments after a cold launch; resolving
-    // against a not-yet-loaded cache would silently seed nothing, permanently.
+  Future<void> applyTemplate(String chatId, List<String> templateWorldIds, {bool startAtStar = true, List<String>? loreRefs}) async {
     await _repo.ready;
     final unresolved = <String>[];
     final ids = _resolveRefs(templateWorldIds, unresolved);
     final lore = loreRefs == null ? null : _resolveRefs(loreRefs, unresolved);
     if (unresolved.isNotEmpty) {
-      debugPrint(
-        '[Worlds] template had unresolved refs for chat $chatId: $unresolved',
-      );
+      debugPrint('[Worlds] template had unresolved refs for chat $chatId: $unresolved');
     }
     if (lore == null) {
       await _repo.setChatWorlds(chatId, ids, startAtStar: startAtStar);
       return;
     }
-    // A split template names its Setting outright, so climate never moves
-    // it. A world starts at its star; a place the author picked starts
-    // there. Lore worlds map to their star exactly as the flat seed does,
-    // so a legacy group re-saved unchanged seeds the same slots.
-    final setting = ids.isEmpty
-        ? null
-        : (_isPlace(_repo.worldById(ids.first)!)
-              ? ids.first
-              : _startOf(ids.first));
+    final setting = ids.isEmpty ? null : (_isPlace(_repo.worldById(ids.first)!) ? ids.first : _startOf(ids.first));
     final loreIds = <String>[];
     for (final id in lore) {
       final slot = _startOf(id);
       if (slot != setting && !loreIds.contains(slot)) loreIds.add(slot);
     }
-    await _repo.setChatWorldAttachments(
-      chatId,
-      primaryId: setting,
-      loreIds: loreIds,
-    );
+    await _repo.setChatWorldAttachments(chatId, primaryId: setting, loreIds: loreIds);
   }
 
-  /// The slot a template ref takes: its starred place when it has one.
   String _startOf(String id) {
     final start = _repo.startingPlaceFor(id);
     return start != null && _isPlace(start) ? start.id : id;
   }
 
-  Future<void> setBiome({
-    required String chatId,
-    required int dayCount,
-    required Biome biome,
-  }) async {
-    await _db().insertBiomeSpan(
-      chatId: chatId,
-      effectiveFromDay: dayCount,
-      biomeJson: biome.toJsonString(),
-    );
+  Future<void> setBiome({required String chatId, required int dayCount, required Biome biome}) async {
+    await _db().insertBiomeSpan(chatId: chatId, effectiveFromDay: dayCount, biomeJson: biome.toJsonString());
   }
 
-  /// Copy every climate changeover from [fromChatId] onto [toChatId], for a
-  /// new session that continues the same story (1:1 -> group conversion).
   Future<void> copyBiomeSpans(String fromChatId, String toChatId) async {
     final db = _db();
     for (final s in await db.getBiomeSpansForChat(fromChatId)) {
-      await db.insertBiomeSpan(
-        chatId: toChatId,
-        effectiveFromDay: s.effectiveFromDay,
-        biomeJson: s.biomeJson,
-      );
+      await db.insertBiomeSpan(chatId: toChatId, effectiveFromDay: s.effectiveFromDay, biomeJson: s.biomeJson);
     }
   }
 
-  Future<List<({int effectiveFromDay, String biomeJson})>> biomeSpanRows(
-    String chatId,
-  ) async {
+  Future<List<({int effectiveFromDay, String biomeJson})>> biomeSpanRows(String chatId) async {
     final spans = await _db().getBiomeSpansForChat(chatId);
-    return [
-      for (final s in spans)
-        (effectiveFromDay: s.effectiveFromDay, biomeJson: s.biomeJson),
-    ];
+    return [for (final s in spans) (effectiveFromDay: s.effectiveFromDay, biomeJson: s.biomeJson)];
   }
 
-  Future<Biome> biomeAt({
-    required String chatId,
-    required int day,
-    Biome? worldDefault,
-  }) async {
+  Future<Biome> biomeAt({required String chatId, required int day, Biome? worldDefault}) async {
     final rows = await _repo.getChatBiomeSpanRows(chatId);
-    return BiomeSchedule.fromJsonSpans(
-      rows: rows,
-      worldDefault: worldDefault,
-    ).biomeAt(day);
+    return BiomeSchedule.fromJsonSpans(rows: rows, worldDefault: worldDefault).biomeAt(day);
   }
 }

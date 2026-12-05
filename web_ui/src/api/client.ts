@@ -49,11 +49,6 @@ async function handle<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-// Reads (GET) are never legitimately long, but they hang forever when the
-// desktop's engine is busy — which read as a frozen app on the iPad. Bound
-// them at 30s so a stall surfaces as an ApiError instead of dead air. POSTs
-// stay unbounded on purpose: several (journal regen, objective task-gen,
-// growth pass) legitimately await minutes of local-LLM work.
 const READ_TIMEOUT_MS = 30_000;
 
 function timeoutSignal(ms: number): AbortSignal | undefined {
@@ -72,8 +67,6 @@ export interface RequestOptions {
 /** The request ran out of time without an answer ([RequestOptions.timeoutMs],
  *  or the 30s bound on reads). The host may still finish it afterwards. */
 export const isTimeout = (e: unknown): boolean => {
-  // By name, not instanceof: the DOMException a timed-out fetch throws is
-  // not always this realm's class (test runners, some embedded browsers).
   const name = typeof e === 'object' && e !== null ? (e as { name?: unknown }).name : undefined;
   return name === 'TimeoutError' || name === 'AbortError';
 };

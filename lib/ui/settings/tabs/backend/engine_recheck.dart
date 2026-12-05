@@ -23,9 +23,6 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Looks for the KoboldCpp engine again each time [child] opens, so an
-/// engine file removed since the last look shows as missing straight away
-/// rather than "Ready" with the old path until Start is pressed.
 class EngineRecheck extends StatefulWidget {
   const EngineRecheck({super.key, required this.child});
 
@@ -39,11 +36,7 @@ class _EngineRecheckState extends State<EngineRecheck> {
   @override
   void initState() {
     super.initState();
-    unawaited(
-      context.read<BackendManager>().checkBackendAvailability().catchError(
-        (Object e) => debugPrint('[Backend] engine re-check failed: $e'),
-      ),
-    );
+    unawaited(context.read<BackendManager>().checkBackendAvailability().catchError((Object e) => debugPrint('[Backend] engine re-check failed: $e')));
   }
 
   @override

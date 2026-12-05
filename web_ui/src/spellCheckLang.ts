@@ -22,14 +22,10 @@ const STORAGE_KEY = 'fpai_spell_check_language';
 export function applySpellCheckLang(tag: string | undefined | null): void {
   if (!tag) return;
   if (tag === 'off') {
-    // No dictionary can express "off", so strip the hint and let the elements'
-    // own spellCheck={false} handle it; nothing here can force a browser to
-    // stop checking entirely.
     document.documentElement.removeAttribute('lang');
     localStorage.setItem(STORAGE_KEY, tag);
     return;
   }
-  // BCP 47 wants a hyphen; the desktop stores dictionary tags (en_US).
   document.documentElement.lang = tag.replace('_', '-');
   localStorage.setItem(STORAGE_KEY, tag);
 }

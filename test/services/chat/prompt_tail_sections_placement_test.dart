@@ -26,6 +26,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// Records the reply calls' system and user text; the reply is filler.
 class _RecordingLlm extends LLMService {
@@ -89,16 +90,7 @@ void main() {
     db = AppDatabase.forTesting();
     final storage = StorageService();
     llm = _RecordingLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
     await storage.initialized;
 
     final card = CharacterCard(

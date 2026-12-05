@@ -23,10 +23,6 @@ import 'package:drift/drift.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
-/// What you and one character have said to each other, across their 1:1 chats.
-///
-/// Group chats are not counted: a group member is a copy of the card that
-/// lives inside the group, not the library character.
 class CharacterStats {
   final int chats;
   final int theirMessages;
@@ -62,24 +58,11 @@ class CharacterStats {
   };
 }
 
-/// One stored message, reduced to what the counts need.
-typedef StatsMessageRow = ({
-  String sessionId,
-  bool isUser,
-  String? characterId,
-  String swipes,
-  int swipeIndex,
-});
+typedef StatsMessageRow = ({String sessionId, bool isUser, String? characterId, String swipes, int swipeIndex});
 
 final _wordRe = RegExp(r'\S+');
 
-/// Counts [rows] (one character's 1:1 messages). Pure; runs off the UI isolate.
-CharacterStats countCharacterStats(
-  List<StatsMessageRow> rows, {
-  required int chats,
-  DateTime? firstChat,
-  DateTime? lastChat,
-}) {
+CharacterStats countCharacterStats(List<StatsMessageRow> rows, {required int chats, DateTime? firstChat, DateTime? lastChat}) {
   var theirMessages = 0, yourMessages = 0, theirWords = 0, yourWords = 0;
   final perChat = <String, int>{};
   for (final r in rows) {
@@ -122,24 +105,11 @@ String _shownSwipe(StatsMessageRow r) {
   }
 }
 
-/// Loads and counts the stats for the library character [characterId]
-/// (`characters.id`, the id 1:1 sessions are bound to).
-Future<CharacterStats> loadCharacterStats(
-  AppDatabase db,
-  String characterId,
-) => _loadStats(db, 'character_id', characterId);
+Future<CharacterStats> loadCharacterStats(AppDatabase db, String characterId) => _loadStats(db, 'character_id', characterId);
 
-/// The same counts over the chats of group [groupId]: Edit group's "Your
-/// chats together".
-Future<CharacterStats> loadGroupStats(AppDatabase db, String groupId) =>
-    _loadStats(db, 'group_id', groupId);
+Future<CharacterStats> loadGroupStats(AppDatabase db, String groupId) => _loadStats(db, 'group_id', groupId);
 
-/// [column] is one of the two session columns above, never user input.
-Future<CharacterStats> _loadStats(
-  AppDatabase db,
-  String column,
-  String characterId,
-) async {
+Future<CharacterStats> _loadStats(AppDatabase db, String column, String characterId) async {
   final sessions = await db
       .customSelect(
         'SELECT COUNT(*) AS n, MIN(created_at) AS first_at, '
@@ -173,25 +143,11 @@ Future<CharacterStats> _loadStats(
   ];
   final firstChat = sessions.readNullable<DateTime>('first_at');
   final lastChat = sessions.readNullable<DateTime>('last_at');
-  return Isolate.run(
-    () => countCharacterStats(
-      reduced,
-      chats: chats,
-      firstChat: firstChat,
-      lastChat: lastChat,
-    ),
-  );
+  return Isolate.run(() => countCharacterStats(reduced, chats: chats, firstChat: firstChat, lastChat: lastChat));
 }
 
-/// The web editor's "Your chats together" payload, or null when [id] is not a
-/// library character. Same counts as the desktop Details tab.
-Future<Map<String, dynamic>?> characterStatsJson(
-  AppDatabase db,
-  String id,
-) async {
-  final exists = await (db.select(
-    db.characters,
-  )..where((c) => c.id.equals(id))).getSingleOrNull();
+Future<Map<String, dynamic>?> characterStatsJson(AppDatabase db, String id) async {
+  final exists = await (db.select(db.characters)..where((c) => c.id.equals(id))).getSingleOrNull();
   if (exists == null) return null;
   return (await loadCharacterStats(db, id)).toJson();
 }

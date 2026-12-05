@@ -88,11 +88,6 @@ interface Settings {
   reasoningEffort: string;
   reasoningMandatory?: boolean;
   reasoningEfforts?: string[];
-  // KoboldCpp / oMLX / LM Studio template verdict: what this model actually
-  // supports — 'graded' | 'toggle' | 'always' | 'none'. Absent on remote
-  // hosted backends and until the template has been read, which is the
-  // signal to fall back to the generic chips instead of claiming knowledge
-  // we do not have.
   reasoningLocalSupport?: string;
   /** The host's samplerKnobsFor: what this backend's requests carry.
    *  Absent on older hosts (the old KoboldCpp-only rule then applies). */
@@ -130,8 +125,6 @@ interface Settings {
   workerGpuSwapAvailable?: boolean;
 }
 
-// Legacy-engine model files still on the host (desktop parity: the Reclaim
-// Disk Space card in Settings → Voice & Media). Absent/empty → no section.
 interface LegacyModels {
   groups: { label: string; bytes: number }[];
   totalBytes: number;
@@ -140,7 +133,6 @@ interface LegacyModels {
 const fmtBytes = (b: number) =>
   b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${Math.round(b / 1024 ** 2)} MB`;
 
-// What the Save button writes. The sub-panels above it save on their own.
 const savedFields = (s: Settings) =>
   JSON.stringify([
     s.backend,
@@ -181,14 +173,6 @@ function RemoteReachabilityBadge({
   );
 }
 
-// The desktop's Settings tabs the web shows, in its order
-// (lib/ui/pages/settings_page.dart:230-280): the web tab strip renders
-// these and shows one section at a time. The desktop's Advanced tab stays
-// desktop-only (maintainer ruling, 2026-11-13): its content is the web
-// server's tunnel setup, and a browser session exists only because one of
-// those tunnels is already up. The tab's one non-tunnel control, the
-// legacy-models cleanup, lives in Voice & Media here, as its
-// LegacyCleanupCard twin lives in the desktop's Voice tab.
 const SECTIONS: [string, string][] = [
   ['general', 'General'],
   ['appearance', 'Appearance'],
@@ -199,7 +183,6 @@ const SECTIONS: [string, string][] = [
 ];
 
 export function SettingsPage() {
-  // Active tab, the desktop's first. Each section mounts only while active.
   const [tab, setTab] = useState('general');
   const [s, setS] = useState<Settings | null>(null);
   const [apiKey, setApiKey] = useState('');
@@ -219,13 +202,9 @@ export function SettingsPage() {
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [totpEnabled, setTotpEnabled] = useState(false);
-  // savedFields of the last load or save.
   const [savedForm, setSavedForm] = useState('');
-  // The last load or save as the host holds it, which a preset write moves.
   const base = useRef<Settings | null>(null);
   const genPresets = useGenPresets();
-  // A preset write (or a model switch) changed the host's values: show
-  // them, and count them as saved.
   const adoptPreset = useCallback((live: SamplerValues) => {
     setS((prev) => (prev ? withValues(prev, live) : prev));
     if (base.current) {
@@ -263,8 +242,6 @@ export function SettingsPage() {
       .then((st) => setTotpEnabled(!!st.totpEnabled))
       .catch((e) => console.warn('[settings] auth state load failed', e));
   }, []);
-  // An Intel Mac host cannot run KoboldCpp: greyed out in the Backend
-  // picker, with the desktop's sentence beside it.
   const localUnsupported = useLocalUnsupported();
 
   const reclaim = async () => {
@@ -345,7 +322,6 @@ export function SettingsPage() {
       setSavedForm(savedFields(next));
       setSavedRemoteApiUrl(next.remoteApiUrl);
       setSavedWorkerRemoteApiUrl(next.workerRemoteApiUrl ?? '');
-      // Take effect on this device immediately rather than at next reload.
       applySpellCheckLang(next.spellCheckLanguage);
       setApiKey('');
       setWorkerApiKey('');
@@ -365,11 +341,6 @@ export function SettingsPage() {
 
   const currentBackendId = (): string => backendOptionId(s.backend, s.remoteApiUrl);
 
-  // Switching backend sets the BackendType and, for fixed-URL providers, the API
-  // URL; Custom clears the URL so it doesn't masquerade as a named provider and
-  // the model dropdown refetches off the new endpoint. The model last used
-  // on the new host comes back (blank when it has none) — never the
-  // previous host's id, which is not valid there.
   const onBackendChange = (id: string) => {
     const opt = BACKEND_OPTIONS.find((o) => o.id === id);
     if (!opt) return;
@@ -413,21 +384,16 @@ export function SettingsPage() {
     }
   };
 
-  // Control visibility keys off the *selected* backend so it updates the instant
-  // the dropdown changes (before saving). Local backends are host subprocesses;
-  // the API ones connect to an OpenAI-compatible server.
   const selectedId = currentBackendId();
   const visibleBackends = BACKEND_OPTIONS.filter(
     (o) => o.id !== 'omlx' || s.omlxAvailable === true,
   );
   const isApi = s.backend === 'openRouter' || s.backend === 'omlx';
-  // Not on an Intel Mac, as the Models page's KoboldCpp cards.
   const isManagedLocal = s.backend === 'kobold' && !localUnsupported;
   const showUrlField = selectedId === 'custom';
   const showKeyField =
     selectedId === 'openrouter' ||
     selectedId === 'nanogpt' ||
-    // xAI: sign-in first; the key box only once asked for or already saved.
     (selectedId === 'xai' &&
       !superGrokSignedIn &&
       (xaiKeyOpen || urlHasStoredApiKey(s.remoteApiUrl, s.remoteApiUrlsWithKeys))) ||

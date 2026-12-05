@@ -8,12 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/models.dart';
 
 void main() {
-  test(
-    'alignGreetingSeeds with no alts is growable so Add greeting can append',
-    () {
-      final seeds = alignGreetingSeeds(const [], 0);
-      seeds.add(null);
-      expect(seeds, [null]);
-    },
-  );
+  test('alignGreetingSeeds with no alts is growable so Add greeting can append', () {
+    final seeds = alignGreetingSeeds(const [], 0);
+    seeds.add(null);
+    expect(seeds, [null]);
+  });
 }

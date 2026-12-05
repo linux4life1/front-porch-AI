@@ -17,17 +17,8 @@ const List<String> kStudioSamplerChoices = [
   'LCM',
 ];
 
-const List<String> kStudioSchedulerChoices = [
-  'Automatic',
-  'normal',
-  'karras',
-  'exponential',
-  'sgm_uniform',
-  'simple',
-  'beta',
-];
+const List<String> kStudioSchedulerChoices = ['Automatic', 'normal', 'karras', 'exponential', 'sgm_uniform', 'simple', 'beta'];
 
-/// Sampler label Draw Things already uses. The name includes the scheduler.
 String studioDrawThingsLabel(int value) {
   for (final row in kDrawThingsSamplers) {
     if (row.value == value) return row.label;
@@ -35,8 +26,6 @@ String studioDrawThingsLabel(int value) {
   return 'Draw Things';
 }
 
-/// Advanced knobs. Draw Things is one sampler list. Other backends are
-/// steps, CFG, sampler, and scheduler.
 class StudioStoveKnobs extends StatelessWidget {
   const StudioStoveKnobs({
     super.key,
@@ -58,7 +47,6 @@ class StudioStoveKnobs extends StatelessWidget {
 
   final bool drawThings;
 
-  /// False on an edit: it takes no sampler or scheduler.
   final bool showSampler;
   final int drawThingsSampler;
   final ValueChanged<int>? onDrawThingsSampler;
@@ -79,10 +67,7 @@ class StudioStoveKnobs extends StatelessWidget {
       return DropdownButton<int>(
         value: drawThingsSampler,
         isExpanded: true,
-        items: [
-          for (final row in kDrawThingsSamplers)
-            DropdownMenuItem(value: row.value, child: Text(row.label)),
-        ],
+        items: [for (final row in kDrawThingsSamplers) DropdownMenuItem(value: row.value, child: Text(row.label))],
         onChanged: (value) {
           if (value != null) onDrawThingsSampler?.call(value);
         },
@@ -94,59 +79,25 @@ class StudioStoveKnobs extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Steps'),
-        Slider(
-          value: stepValue,
-          min: 1,
-          max: 50,
-          divisions: 49,
-          label: '${stepValue.round()}',
-          onChanged: (value) => onSteps('${value.round()}'),
-        ),
+        Slider(value: stepValue, min: 1, max: 50, divisions: 49, label: '${stepValue.round()}', onChanged: (value) => onSteps('${value.round()}')),
         const Text('CFG'),
-        Slider(
-          value: cfgValue,
-          min: 1,
-          max: 20,
-          divisions: 38,
-          label: cfgValue.toStringAsFixed(1),
-          onChanged: (value) => onCfg(value.toStringAsFixed(1)),
-        ),
+        Slider(value: cfgValue, min: 1, max: 20, divisions: 38, label: cfgValue.toStringAsFixed(1), onChanged: (value) => onCfg(value.toStringAsFixed(1))),
         if (showSampler) ...[
           const Text('Sampler'),
-          _choice(
-            sampler,
-            samplers.isEmpty ? kStudioSamplerChoices : samplers,
-            onSampler,
-          ),
+          _choice(sampler, samplers.isEmpty ? kStudioSamplerChoices : samplers, onSampler),
           const Text('Scheduler'),
-          _choice(
-            scheduler,
-            schedulers.isEmpty
-                ? kStudioSchedulerChoices
-                : ['Automatic', ...schedulers.where((s) => s != 'Automatic')],
-            onScheduler,
-          ),
+          _choice(scheduler, schedulers.isEmpty ? kStudioSchedulerChoices : ['Automatic', ...schedulers.where((s) => s != 'Automatic')], onScheduler),
         ],
       ],
     );
   }
 
-  Widget _choice(
-    String value,
-    List<String> choices,
-    ValueChanged<String> onChanged,
-  ) {
-    final items = [
-      if (value.isNotEmpty && !choices.contains(value)) value,
-      ...choices,
-    ];
+  Widget _choice(String value, List<String> choices, ValueChanged<String> onChanged) {
+    final items = [if (value.isNotEmpty && !choices.contains(value)) value, ...choices];
     return DropdownButton<String>(
       isExpanded: true,
       value: items.contains(value) ? value : items.first,
-      items: [
-        for (final name in items)
-          DropdownMenuItem(value: name, child: Text(name)),
-      ],
+      items: [for (final name in items) DropdownMenuItem(value: name, child: Text(name))],
       onChanged: (next) {
         if (next != null) onChanged(next);
       },

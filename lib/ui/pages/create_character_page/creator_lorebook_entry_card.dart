@@ -20,16 +20,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One lorebook entry row in the Lorebook step: state badge, enable switch,
-/// edit / delete, and its key chips.
 class CreatorLorebookEntryCard extends StatelessWidget {
-  const CreatorLorebookEntryCard({
-    super.key,
-    required this.entry,
-    required this.onEnabledChanged,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const CreatorLorebookEntryCard({super.key, required this.entry, required this.onEnabledChanged, required this.onEdit, required this.onDelete});
 
   final LorebookEntry entry;
   final ValueChanged<bool> onEnabledChanged;
@@ -72,9 +64,7 @@ class CreatorLorebookEntryCard extends StatelessWidget {
                 child: Text(
                   entry.displayName,
                   style: TextStyle(
-                    color: entry.enabled
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textTertiary(context),
+                    color: entry.enabled ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
                     fontWeight: FontWeight.w600,
                     fontSize: 13,
                   ),
@@ -82,68 +72,36 @@ class CreatorLorebookEntryCard extends StatelessWidget {
               ),
               if (entry.constant)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(
-                      context,
-                    ).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Always Active',
-                    style: TextStyle(
-                      color: AppColors.porchAmberOf(context),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 9, fontWeight: FontWeight.w600),
                   ),
                 ),
               if (!entry.constant)
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Depth ${entry.stickyDepth}',
-                    style: TextStyle(
-                      color: AppColors.formAccentOf(context),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 9, fontWeight: FontWeight.w600),
                   ),
                 ),
               const SizedBox(width: 4),
               Tooltip(
-                message: entry.enabled
-                    ? 'Disable — entry won\'t be matched'
-                    : 'Enable — entry will match on its keys',
+                message: entry.enabled ? 'Disable — entry won\'t be matched' : 'Enable — entry will match on its keys',
                 child: Switch(
                   value: entry.enabled,
                   onChanged: onEnabledChanged,
-                  activeTrackColor: AppColors.formAccentOf(
-                    context,
-                  ).withValues(alpha: 0.5),
+                  activeTrackColor: AppColors.formAccentOf(context).withValues(alpha: 0.5),
                   activeThumbColor: AppColors.formAccentOf(context),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
               ),
               IconButton(
                 onPressed: onEdit,
-                icon: Icon(
-                  Icons.edit_outlined,
-                  size: 16,
-                  color: AppColors.textTertiary(context),
-                ),
+                icon: Icon(Icons.edit_outlined, size: 16, color: AppColors.textTertiary(context)),
                 tooltip: 'Edit entry',
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(),
@@ -151,11 +109,7 @@ class CreatorLorebookEntryCard extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onDelete,
-                icon: Icon(
-                  Icons.delete_outline,
-                  size: 16,
-                  color: AppColors.negativeAccentOf(context),
-                ),
+                icon: Icon(Icons.delete_outline, size: 16, color: AppColors.negativeAccentOf(context)),
                 tooltip: 'Delete entry',
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(),
@@ -171,21 +125,9 @@ class CreatorLorebookEntryCard extends StatelessWidget {
               children: entry.keys
                   .map(
                     (k) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.hairlineOf(context, 0.05),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        k.trim(),
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 10,
-                        ),
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(color: AppColors.hairlineOf(context, 0.05), borderRadius: BorderRadius.circular(4)),
+                      child: Text(k.trim(), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 10)),
                     ),
                   )
                   .toList(),

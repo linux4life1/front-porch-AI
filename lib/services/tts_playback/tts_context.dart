@@ -29,8 +29,6 @@ import 'tts_replay_cache.dart';
 import 'tts_text.dart';
 import 'tts_wav_player.dart';
 
-/// What TtsService shows its listeners. The pipelines write it; every write
-/// that should be heard is followed by [notify].
 class TtsPlaybackState {
   TtsPlaybackState(this._notify);
 
@@ -39,24 +37,16 @@ class TtsPlaybackState {
   bool isSpeaking = false;
   bool isGenerating = false;
   String? currentMessageId;
-  // The exact sentence the streaming (call-mode) playback is voicing right
-  // now — the call overlay's live caption. Null outside streaming playback,
-  // so captions can never show a line the character is not saying.
   String? nowSpeaking;
   double generationProgress = 0.0;
   double modelDownloadProgress = 0.0;
   bool isDownloadingModel = false;
 
-  /// Last error message from a TTS engine (e.g. quota exceeded).
   String? lastError;
 
   void notify() => _notify();
 }
 
-/// Everything the speak, streaming and headless pipelines share: settings,
-/// voices, the observable state, the player, the replay cache, and the
-/// in-process Piper engine. [activeEngine] and [stop] call back into
-/// TtsService so its own members stay the ones that answer.
 class TtsContext {
   TtsContext({
     required this.storage,
@@ -88,19 +78,9 @@ class TtsContext {
 
   String sanitize(String text) {
     final s = storage.ttsSettings;
-    return sanitizeTtsText(
-      text,
-      replaceCurlyQuotes: s.ttsReplaceCurlyQuotes,
-      ignoreAsterisks: s.ttsIgnoreAsterisks,
-      narrateQuotedOnly: s.ttsNarrateQuotedOnly,
-    );
+    return sanitizeTtsText(text, replaceCurlyQuotes: s.ttsReplaceCurlyQuotes, ignoreAsterisks: s.ttsIgnoreAsterisks, narrateQuotedOnly: s.ttsNarrateQuotedOnly);
   }
 
-  /// Makes sure the sherpa re-export for [voice] is on disk (downloading it
-  /// on first use). Returns false — with [TtsPlaybackState.lastError] set and
-  /// the failure tallied — when the voice can't be played: there is no
-  /// legacy piper binary anymore, so a voice with no sherpa export (e.g. a
-  /// hand-made custom voice) simply cannot speak.
   Future<bool> ensurePiperVoice(String voice) async {
     final root = storage.rootPath;
     if (root == null) return false;
@@ -111,50 +91,30 @@ class TtsContext {
             'The voice "$voice" has no engine model on this machine. '
             'Official voices re-download from the Voice Model Browser; a '
             'custom voice can be re-imported there via "Add custom voice".';
-        EngineHealth.instance.reportFailure(
-          EngineHealth.piper,
-          'no sherpa export for "$voice"',
-          expected: true,
-        );
+        EngineHealth.instance.reportFailure(EngineHealth.piper, 'no sherpa export for "$voice"', expected: true);
       }
       return ok;
     } catch (e) {
       state.lastError = 'Piper voice download failed: $e';
-      EngineHealth.instance.reportFailure(
-        EngineHealth.piper,
-        'voice download failed: $e',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.piper, 'voice download failed: $e');
       return false;
     }
   }
 
-  /// Generates one chunk of [text] with the in-process sherpa engine.
-  /// Callers run [ensurePiperVoice] first (once per utterance).
-  Future<File?> piperGenerateWav(
-    String voice,
-    String text,
-    int index,
-    double speed,
-  ) async {
+  Future<File?> piperGenerateWav(String voice, String text, int index, double speed) async {
     try {
       final wav = await _piper.generate(
         root: storage.rootPath!,
         voiceKey: voice,
         text: text,
         speed: speed,
-        outputPath: p.join(
-          Directory.systemTemp.path,
-          'piper_tts_${DateTime.now().millisecondsSinceEpoch}_$index.wav',
-        ),
+        outputPath: p.join(Directory.systemTemp.path, 'piper_tts_${DateTime.now().millisecondsSinceEpoch}_$index.wav'),
       );
       EngineHealth.instance.reportNative(EngineHealth.piper);
       return wav;
     } catch (e) {
       print('[TTS-Native] piper generation failed: $e');
-      EngineHealth.instance.reportFailure(
-        EngineHealth.piper,
-        'generation failed: $e',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.piper, 'generation failed: $e');
       return null;
     }
   }

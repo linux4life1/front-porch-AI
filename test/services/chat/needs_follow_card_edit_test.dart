@@ -17,12 +17,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
-import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
-import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/web/facade/character_facade.dart';
-import 'package:front_porch_ai/services/world_repository.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -67,12 +65,7 @@ void main() {
       Directory.systemTemp.createTempSync('fpai_needs_card_').path,
     );
     final repo = CharacterRepository(db, storage);
-    chat = ChatService(
-      KoboldService(storage),
-      UserPersonaService(db),
-      storage,
-      WorldRepository(storage, db),
-    )..setDatabase(db);
+    chat = buildTestChatService(db, storage);
     chars = CharacterFacade(db, storage, null, chat, repo);
     final made = await chars.create({
       'name': 'Misty',

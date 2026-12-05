@@ -190,8 +190,6 @@ const _slapstick = <String>[
   '{{char}} is covered in something — paint, mud, ink, flour — and cannot explain how it happened',
 ];
 
-/// The original Chance Time pool: lucky breaks, mishaps, oddities, inner
-/// moments and slapstick, all aimed at the responding character.
 final List<ChaosEvent> kChaosClassicEvents = [
   for (final t in _fortune) ChaosEvent(ChaosCategory.fortune, t),
   for (final t in _misfortune) ChaosEvent(ChaosCategory.misfortune, t),

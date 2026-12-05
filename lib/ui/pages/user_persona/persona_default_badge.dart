@@ -18,7 +18,6 @@
 
 import 'package:flutter/material.dart';
 
-/// "Default" pill shown on the active persona (hero header + grid card).
 class PersonaDefaultBadge extends StatelessWidget {
   const PersonaDefaultBadge({super.key, required this.color});
 
@@ -29,9 +28,7 @@ class PersonaDefaultBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [color.withValues(alpha: 0.25), color.withValues(alpha: 0.1)],
-        ),
+        gradient: LinearGradient(colors: [color.withValues(alpha: 0.25), color.withValues(alpha: 0.1)]),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
@@ -42,12 +39,7 @@ class PersonaDefaultBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             'Default',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: color,
-              letterSpacing: 0.3,
-            ),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color, letterSpacing: 0.3),
           ),
         ],
       ),

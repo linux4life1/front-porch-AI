@@ -27,30 +27,15 @@ import 'package:front_porch_ai/ui/pages/worlds/worlds.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Custom climate editor. Desktop authoring; biome JSON is consumed everywhere.
-/// Anchors are typed in the user's °C/°F unit and stored as °C.
-Future<String?> showClimateEditorDialog(
-  BuildContext context, {
-  required String worldName,
-  String? existingBiomeJson,
-  required bool fahrenheit,
-}) {
+Future<String?> showClimateEditorDialog(BuildContext context, {required String worldName, String? existingBiomeJson, required bool fahrenheit}) {
   return showDialog<String?>(
     context: context,
-    builder: (_) => _ClimateEditorDialog(
-      worldName: worldName,
-      existingBiomeJson: existingBiomeJson,
-      fahrenheit: fahrenheit,
-    ),
+    builder: (_) => _ClimateEditorDialog(worldName: worldName, existingBiomeJson: existingBiomeJson, fahrenheit: fahrenheit),
   );
 }
 
 class _ClimateEditorDialog extends StatefulWidget {
-  const _ClimateEditorDialog({
-    required this.worldName,
-    required this.existingBiomeJson,
-    required this.fahrenheit,
-  });
+  const _ClimateEditorDialog({required this.worldName, required this.existingBiomeJson, required this.fahrenheit});
 
   final String worldName;
   final String? existingBiomeJson;
@@ -63,34 +48,16 @@ class _ClimateEditorDialog extends StatefulWidget {
 class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
   late String _templateId;
   final Map<String, TempBand> _seasonBand = {};
-  final Map<String, TextEditingController> _anchorCtls = {
-    for (final s in kSeasons) s: TextEditingController(),
-  };
-  final Map<String, TextEditingController> _labelCtls = {
-    for (final s in kSeasons) s: TextEditingController(),
-  };
-  final Map<String, int> _startMonth = {
-    for (final s in kSeasons) s: monthDayFromDoy(kEarthSeasonStarts[s]!).$1,
-  };
-  final Map<String, int> _startDay = {
-    for (final s in kSeasons) s: monthDayFromDoy(kEarthSeasonStarts[s]!).$2,
-  };
+  final Map<String, TextEditingController> _anchorCtls = {for (final s in kSeasons) s: TextEditingController()};
+  final Map<String, TextEditingController> _labelCtls = {for (final s in kSeasons) s: TextEditingController()};
+  final Map<String, int> _startMonth = {for (final s in kSeasons) s: monthDayFromDoy(kEarthSeasonStarts[s]!).$1};
+  final Map<String, int> _startDay = {for (final s in kSeasons) s: monthDayFromDoy(kEarthSeasonStarts[s]!).$2};
   final Map<String, List<TextEditingController>> _weightCtls = {
-    for (final s in kSeasons)
-      s: [
-        for (var i = 0; i < kWeatherConditions.length; i++)
-          TextEditingController(),
-      ],
+    for (final s in kSeasons) s: [for (var i = 0; i < kWeatherConditions.length; i++) TextEditingController()],
   };
-  final Map<String, SkinDraft> _skins = {
-    for (final c in kWeatherConditions) c: SkinDraft(),
-  };
-  final Map<String, TextEditingController> _skinLabelCtls = {
-    for (final c in kWeatherConditions) c: TextEditingController(),
-  };
-  final Map<String, TextEditingController> _skinFlavourCtls = {
-    for (final c in kWeatherConditions) c: TextEditingController(),
-  };
+  final Map<String, SkinDraft> _skins = {for (final c in kWeatherConditions) c: SkinDraft()};
+  final Map<String, TextEditingController> _skinLabelCtls = {for (final c in kWeatherConditions) c: TextEditingController()};
+  final Map<String, TextEditingController> _skinFlavourCtls = {for (final c in kWeatherConditions) c: TextEditingController()};
   double _diurnal = 1.0;
   BiomePreview? _preview;
   List<String> _ids = List<String>.from(kSeasons);
@@ -105,16 +72,12 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
     final existing = Biome.tryParse(widget.existingBiomeJson);
     _templateId = existing != null ? 'custom' : Biome.desert.id;
     _seedFrom(existing ?? Biome.desert);
-    // The mockup opens with the preview already computed.
     _preview = previewBiome(_buildDraft());
     _startState = _editState;
   }
 
   String get _draftJson => jsonEncode(_buildDraft().toJson());
-  String get _editState => climateEditState(_draftJson, _skins, [
-    _anchorCtls,
-    _labelCtls,
-  ], _weightCtls);
+  String get _editState => climateEditState(_draftJson, _skins, [_anchorCtls, _labelCtls], _weightCtls);
   late final String _startState;
 
   void _ensureSeason(String id) {
@@ -124,10 +87,7 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
     _seasonBand[id] = TempBand.mild;
     _startMonth[id] = 6;
     _startDay[id] = 1;
-    _weightCtls[id] = [
-      for (var i = 0; i < kWeatherConditions.length; i++)
-        TextEditingController(),
-    ];
+    _weightCtls[id] = [for (var i = 0; i < kWeatherConditions.length; i++) TextEditingController()];
   }
 
   void _dropSeason(String id) {
@@ -152,21 +112,15 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
     _ids = next;
     for (final season in _ids) {
       _ensureSeason(season);
-      final idx = (b.baseTemp[season] ?? 2).clamp(
-        0,
-        TempBand.values.length - 1,
-      );
+      final idx = (b.baseTemp[season] ?? 2).clamp(0, TempBand.values.length - 1);
       _seasonBand[season] = TempBand.values[idx];
       final anchor = b.displayAnchorsC[season];
       _anchorCtls[season]!.text = anchor != null ? '${_toDisplay(anchor)}' : '';
       _labelCtls[season]!.text = b.seasonLabels[season] ?? '';
-      final md = monthDayFromDoy(
-        b.seasonStarts[season] ?? kEarthSeasonStarts[season] ?? 1,
-      );
+      final md = monthDayFromDoy(b.seasonStarts[season] ?? kEarthSeasonStarts[season] ?? 1);
       _startMonth[season] = md.$1;
       _startDay[season] = md.$2;
-      final weights =
-          b.weights[season] ?? List<int>.filled(kWeatherConditions.length, 0);
+      final weights = b.weights[season] ?? List<int>.filled(kWeatherConditions.length, 0);
       for (var i = 0; i < kWeatherConditions.length; i++) {
         _weightCtls[season]![i].text = '${i < weights.length ? weights[i] : 0}';
       }
@@ -208,54 +162,35 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
 
   (int, int) _derivedRange() {
     final ranks = [for (final s in _ids) _seasonBand[s]!.rank];
-    final anyExtreme = ranks.any(
-      (r) => r < kClassicBandRange.$1 || r > kClassicBandRange.$2,
-    );
+    final anyExtreme = ranks.any((r) => r < kClassicBandRange.$1 || r > kClassicBandRange.$2);
     if (!anyExtreme) return kClassicBandRange;
     final lo = ranks.reduce((a, b) => a < b ? a : b) - 1;
     final hi = ranks.reduce((a, b) => a > b ? a : b) + 1;
-    return (
-      lo.clamp(kFullBandRange.$1, kFullBandRange.$2),
-      hi.clamp(kFullBandRange.$1, kFullBandRange.$2),
-    );
+    return (lo.clamp(kFullBandRange.$1, kFullBandRange.$2), hi.clamp(kFullBandRange.$1, kFullBandRange.$2));
   }
 
   Biome _buildDraft() {
     final range = _derivedRange();
     return Biome(
       id: 'custom',
-      displayName: widget.worldName.trim().isEmpty
-          ? 'Custom climate'
-          : widget.worldName.trim(),
+      displayName: widget.worldName.trim().isEmpty ? 'Custom climate' : widget.worldName.trim(),
       description: 'Custom climate for ${widget.worldName}',
       weights: {
-        for (final s in _ids)
-          s: [
-            for (final ctl in _weightCtls[s]!)
-              (int.tryParse(ctl.text.trim()) ?? 0).clamp(0, 999),
-          ],
+        for (final s in _ids) s: [for (final ctl in _weightCtls[s]!) (int.tryParse(ctl.text.trim()) ?? 0).clamp(0, 999)],
       },
       baseTemp: {for (final s in _ids) s: _seasonBand[s]!.index},
       bandRange: range,
       displayAnchorsC: {
         for (final s in _ids)
-          if (_needsAnchor(s) &&
-              int.tryParse(_anchorCtls[s]!.text.trim()) != null)
-            s: _fromDisplay(
-              int.parse(_anchorCtls[s]!.text.trim()),
-            ).clamp(-273, 2000),
+          if (_needsAnchor(s) && int.tryParse(_anchorCtls[s]!.text.trim()) != null) s: _fromDisplay(int.parse(_anchorCtls[s]!.text.trim())).clamp(-273, 2000),
       },
       diurnalAmplitude: _diurnal,
       seasonLabels: {
         for (final s in _ids)
-          if (_labelCtls[s]!.text.trim().isNotEmpty)
-            s: _labelCtls[s]!.text.trim(),
+          if (_labelCtls[s]!.text.trim().isNotEmpty) s: _labelCtls[s]!.text.trim(),
       },
       seasonStarts: () {
-        final starts = {
-          for (final s in _ids)
-            s: doyFromMonthDay(_startMonth[s]!, _startDay[s]!),
-        };
+        final starts = {for (final s in _ids) s: doyFromMonthDay(_startMonth[s]!, _startDay[s]!)};
         return seasonStartsEqualEarth(starts) ? const <String, int>{} : starts;
       }(),
       conditionSkin: {
@@ -265,9 +200,7 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
               label: e.value.label.trim(),
               emoji: e.value.emoji.trim().isEmpty ? null : e.value.emoji.trim(),
               stance: e.value.stance!,
-              flavour: e.value.flavour.trim().isEmpty
-                  ? null
-                  : e.value.flavour.trim(),
+              flavour: e.value.flavour.trim().isEmpty ? null : e.value.flavour.trim(),
             ),
       },
     );
@@ -286,18 +219,14 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
     return [for (final e in errors) displayUnitError(e, widget.fahrenheit)];
   }
 
-  void _refreshPreview() =>
-      setState(() => _preview = previewBiome(_buildDraft()));
+  void _refreshPreview() => setState(() => _preview = previewBiome(_buildDraft()));
 
   void _addSeason() {
     if (_ids.length >= kMaxSeasons) return;
     setState(() {
       final id = allocSeasonId(_ids);
       _ensureSeason(id);
-      final starts = {
-        for (final s in _ids)
-          s: doyFromMonthDay(_startMonth[s]!, _startDay[s]!),
-      };
+      final starts = {for (final s in _ids) s: doyFromMonthDay(_startMonth[s]!, _startDay[s]!)};
       final md = monthDayFromDoy(startInLongestGap(starts));
       _startMonth[id] = md.$1;
       _startDay[id] = md.$2;
@@ -336,7 +265,6 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
           constraints: const BoxConstraints(maxWidth: 1120, maxHeight: 760),
           child: Column(
             children: [
-              // ── Header with the mockup's amber wash ──
               ClimateEditorHeader(
                 worldName: widget.worldName,
                 templateId: _templateId,
@@ -356,28 +284,16 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(flex: 5, child: _leftColumn(context)),
-                    VerticalDivider(
-                      width: 1,
-                      color: AppColors.borderOf(context),
-                    ),
-                    // The mockup's darker inset preview column.
+                    VerticalDivider(width: 1, color: AppColors.borderOf(context)),
                     Expanded(
                       flex: 4,
-                      child: ColoredBox(
-                        color: InkColors.dim(0.14),
-                        child: _rightColumn(context),
-                      ),
+                      child: ColoredBox(color: InkColors.dim(0.14), child: _rightColumn(context)),
                     ),
                   ],
                 ),
               ),
               Divider(height: 1, color: AppColors.borderOf(context)),
-              // ── Footer pills ──
-              ClimateEditorFooter(
-                canSave: errors.isEmpty,
-                onCancel: () => Navigator.maybePop(context),
-                onSave: () => Navigator.pop(context, _draftJson),
-              ),
+              ClimateEditorFooter(canSave: errors.isEmpty, onCancel: () => Navigator.maybePop(context), onSave: () => Navigator.pop(context, _draftJson)),
             ],
           ),
         ),
@@ -417,32 +333,22 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
           onAdd: _addSeason,
         ),
         const SizedBox(height: 20),
-        ClimateSectionHeader(
-          'Weather odds',
-          hint: 'Per season — higher numbers are more common.',
-        ),
+        ClimateSectionHeader('Weather odds', hint: 'Per season — higher numbers are more common.'),
         WeightsGrid(
           controllers: _weightCtls,
           seasons: _ids,
           labels: {
             for (final s in _ids)
-              if (_labelCtls[s]!.text.trim().isNotEmpty)
-                s: _labelCtls[s]!.text.trim(),
+              if (_labelCtls[s]!.text.trim().isNotEmpty) s: _labelCtls[s]!.text.trim(),
           },
         ),
         const SizedBox(height: 20),
         ClimateSectionHeader('Day–night swing'),
-        SwingSlider(
-          value: _diurnal,
-          onChanged: (v) => setState(() => _diurnal = v),
-        ),
+        SwingSlider(value: _diurnal, onChanged: (v) => setState(() => _diurnal = v)),
         Text(
           'How hard the temperature drops after sundown. Deserts and thin '
           'atmospheres swing hard.',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         ),
         const SizedBox(height: 20),
         ClimateSectionHeader(
@@ -467,11 +373,7 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
           'Standing facts about the place — air, gravity, what\'s '
           'underfoot — don\'t belong to the climate. They live in the '
           'world\'s Place traits, right below the climate picker.',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.4,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textTertiary(context)),
         ),
       ],
     );

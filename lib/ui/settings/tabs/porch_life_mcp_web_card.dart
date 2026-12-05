@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Web Search plus custom wikis and notes about the library `tools/` &
-/// `skills/` folders.
 class PorchLifeMcpWebCard extends StatelessWidget {
   const PorchLifeMcpWebCard({super.key, this.expandDetailsSignal});
 
@@ -43,8 +41,7 @@ class PorchLifeMcpWebCard extends StatelessWidget {
         FeatureRow(
           icon: Icons.travel_explore,
           label: 'Web Search',
-          subtitle:
-              'Lets characters look up unfamiliar words via Wikipedia or Tavily.',
+          subtitle: 'Lets characters look up unfamiliar words via Wikipedia or Tavily.',
           need: FeatureNeed.alone,
           blurb:
               'When they hit a word or event they don\'t know, they can '

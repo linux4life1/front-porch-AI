@@ -5,12 +5,9 @@ import 'image_gen_types.dart';
 import 'image_studio_remote.dart';
 import 'xai_image.dart';
 
-/// What Image Studio's Remote panel says about the chosen host and model.
-/// Desktop and the web relay both read these, so the words match.
 class RemoteStudioCopy {
   const RemoteStudioCopy._();
 
-  /// The line under a host tile.
   static String hostSub({required bool signedIn, required bool hasKey}) {
     if (signedIn) return 'SuperGrok sign-in';
     return hasKey ? 'Key saved' : 'Add a key';
@@ -32,8 +29,7 @@ class RemoteStudioCopy {
     }
   }
 
-  static String keyPrompt(ImageStudioRemoteHost host) =>
-      'Paste your ${host.label} key to use it here';
+  static String keyPrompt(ImageStudioRemoteHost host) => 'Paste your ${host.label} key to use it here';
 
   static String keyHint(ImageStudioRemoteHost host) => switch (host.id) {
     'openrouter' => 'sk-or-…',
@@ -41,11 +37,9 @@ class RemoteStudioCopy {
     _ => 'sk-…',
   };
 
-  static const keyNote =
-      'Saved in the same key vault as chat. It does not change chat\'s provider.';
+  static const keyNote = 'Saved in the same key vault as chat. It does not change chat\'s provider.';
 
-  static String needsKey(ImageStudioRemoteHost host) =>
-      'Add ${_article(host.label)} ${host.label} key, or pick another host.';
+  static String needsKey(ImageStudioRemoteHost host) => 'Add ${_article(host.label)} ${host.label} key, or pick another host.';
 
   static List<String> badges(ImageStudioRemoteHost host, ImageModelInfo m) => [
     'Text to image',
@@ -53,11 +47,7 @@ class RemoteStudioCopy {
     if (host.id == 'nano' && !m.isPaid) 'Pro included',
   ];
 
-  static String price(
-    ImageStudioRemoteHost host,
-    ImageModelInfo m, {
-    String size = '',
-  }) {
+  static String price(ImageStudioRemoteHost host, ImageModelInfo m, {String size = ''}) {
     switch (host.id) {
       case 'openrouter':
         return 'Price per image comes from OpenRouter’s catalog.';
@@ -70,15 +60,9 @@ class RemoteStudioCopy {
     return '\$${_money(cost)} per image.';
   }
 
-  static String sizeTitle(ImageStudioRemoteHost host) =>
-      host.id == 'xai' ? 'Aspect ratio' : 'Size';
+  static String sizeTitle(ImageStudioRemoteHost host) => host.id == 'xai' ? 'Aspect ratio' : 'Size';
 
-  static String sizeNote(
-    ImageStudioRemoteHost host,
-    ImageModelInfo? m, {
-    String aspect = '',
-    String resolution = '',
-  }) {
+  static String sizeNote(ImageStudioRemoteHost host, ImageModelInfo? m, {String aspect = '', String resolution = ''}) {
     if (host.id == 'xai') {
       return 'Sends ${remoteSizeLabel(aspect)} at $resolution. xAI takes a '
           'shape and a resolution, not exact pixels.';
@@ -91,11 +75,7 @@ class RemoteStudioCopy {
       'OpenRouter does not take a size. The model picks one, so describe the '
       'shape you want in the prompt (for example "tall portrait").';
 
-  static String _article(String word) =>
-      RegExp('^[AEIOUaeiou]').hasMatch(word) ||
-          word.toLowerCase().startsWith('x')
-      ? 'an'
-      : 'a';
+  static String _article(String word) => RegExp('^[AEIOUaeiou]').hasMatch(word) || word.toLowerCase().startsWith('x') ? 'an' : 'a';
 
   static String _money(double value) {
     var text = value.toStringAsFixed(4);
@@ -106,7 +86,6 @@ class RemoteStudioCopy {
   }
 }
 
-/// `1024x1536` and `1024*1536` read as `1024×1536`; `auto` as `Auto`.
 String remoteSizeLabel(String value) {
   final pixels = RegExp(r'^(\d+)\s*[x*×]\s*(\d+)$').firstMatch(value.trim());
   if (pixels != null) return '${pixels[1]}×${pixels[2]}';
@@ -114,9 +93,6 @@ String remoteSizeLabel(String value) {
   return value.trim();
 }
 
-/// The `size` a Nano model is sent: [stored] when the model lists it, else
-/// the listed value that matches the Studio's [studioSize], else the first
-/// listed value that is not `auto`. Empty when the model lists none.
 String remoteSizeFor(ImageModelInfo? model, String stored, String studioSize) {
   final listed = model?.resolutions ?? const <String>[];
   if (listed.isEmpty) return '';
@@ -125,13 +101,7 @@ String remoteSizeFor(ImageModelInfo? model, String stored, String studioSize) {
   for (final value in listed) {
     if (remoteSizeLabel(value) == want) return value;
   }
-  return listed.firstWhere(
-    (v) => v.toLowerCase() != 'auto',
-    orElse: () => listed.first,
-  );
+  return listed.firstWhere((v) => v.toLowerCase() != 'auto', orElse: () => listed.first);
 }
 
-/// The xAI choices in display order with their labels.
-List<(String, String)> xaiAspectChoices() => [
-  for (final r in kXaiAspectRatios) (r, remoteSizeLabel(r)),
-];
+List<(String, String)> xaiAspectChoices() => [for (final r in kXaiAspectRatios) (r, remoteSizeLabel(r))];

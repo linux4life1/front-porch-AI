@@ -23,10 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_world_lookup.dart';
 
-/// The chat a story starts from (sketch I): one character and one session,
-/// or a group chat with its roster (docs/design/stories-from-group-chats.md):
-/// then [characterName] is the group's name, [characterId] its first
-/// member's id (the default lead) and [members] the roster, cards included.
 class StoryChatSource {
   final String characterId;
   final String characterName;
@@ -54,37 +50,25 @@ class StoryChatSource {
 
   bool get isGroup => groupId != null;
 
-  /// Who joins the cast: the roster, or the one character.
-  List<String> get castIds =>
-      isGroup ? [for (final m in members) m.id] : [characterId];
+  List<String> get castIds => isGroup ? [for (final m in members) m.id] : [characterId];
 
-  /// "Mira, Dov & Ash", or the character's name.
-  String get castLine =>
-      isGroup ? joinCastNames(members.map((m) => m.name)) : characterName;
+  String get castLine => isGroup ? joinCastNames(members.map((m) => m.name)) : characterName;
 }
 
-/// Everything the New Story flow collects (Idea → Cast → Shape → Engine),
-/// held mutably while the user walks the steps. The page saves the project
-/// after every step, so backing out keeps the draft and the shelf shows
-/// where it stopped.
 class StorySetupDraft {
   final titleController = TextEditingController();
   final conceptController = TextEditingController();
 
-  // Idea.
   StoryChatSource? chatSource;
 
-  /// Where the story happens: a Living World, as the Idea step picked it.
   StoryWorldPick? world;
 
-  // Cast.
   final Set<String> selectedCharacterIds = {};
   final Map<String, String> characterRoles = {}; // charDbId -> role
   bool includeUserPersona = false;
   String userPersonaRole = 'Love Interest';
   bool useChatHistory = false;
 
-  // Shape.
   String proseLength = 'Standard';
   StoryFormat storyFormat = StoryFormat.novel;
   String pov = 'Third Person Limited';
@@ -95,7 +79,6 @@ class StorySetupDraft {
   String dialogueDensity = 'Balanced';
   String maturityRating = 'Mature';
 
-  // Engine.
   StoryEngineMode engineMode = StoryEngineMode.studio;
   int actCount = 3;
   bool reviewEnabled = true;
@@ -107,28 +90,17 @@ class StorySetupDraft {
 
   int get targetWords => targetWordsForLength(proseLength);
 
-  /// A faithful retelling takes its genre and mood from the chat: the Shape
-  /// step hides both pickers and nothing picked earlier is saved.
   bool get toneFromChat => chatSource?.faithful ?? false;
 
-  /// Shown under Length when a faithful chat is too small for it.
-  String? get lengthWarning => toneFromChat
-      ? chatLengthWarning(chatSource!.messageCount, proseLength)
-      : null;
+  String? get lengthWarning => toneFromChat ? chatLengthWarning(chatSource!.messageCount, proseLength) : null;
 
   void dispose() {
     titleController.dispose();
     conceptController.dispose();
   }
 
-  void loadFrom(
-    StoryProject project,
-    CharacterRepository charRepo, {
-    WorldRepository? worlds,
-  }) {
-    titleController.text = project.title == 'Untitled Story'
-        ? ''
-        : project.title;
+  void loadFrom(StoryProject project, CharacterRepository charRepo, {WorldRepository? worlds}) {
+    titleController.text = project.title == 'Untitled Story' ? '' : project.title;
     conceptController.text = project.concept;
     world = storyWorldPickFromProject(project, worlds);
     tier = project.promptTier;
@@ -152,12 +124,7 @@ class StorySetupDraft {
       final name = snap['name'] ?? '';
       final role = snap['role'] ?? 'Supporting';
       final id = snap['id'];
-      // A group member's snapshot carries its id and its card: the roster
-      // is rebuilt from the snapshots, not the library.
-      if (groupId != null &&
-          id != null &&
-          snap['self_insert'] != 'true' &&
-          selectedCharacterIds.contains(id)) {
+      if (groupId != null && id != null && snap['self_insert'] != 'true' && selectedCharacterIds.contains(id)) {
         characterRoles[id] = role;
         members.add(
           StoryChatMember(
@@ -173,27 +140,17 @@ class StorySetupDraft {
         continue;
       }
       for (final c in charRepo.characters) {
-        if (c.dbId != null &&
-            c.name == name &&
-            selectedCharacterIds.contains(c.dbId)) {
+        if (c.dbId != null && c.name == name && selectedCharacterIds.contains(c.dbId)) {
           characterRoles[c.dbId!] = role;
         }
       }
     }
-    if (project.chatHistorySessionIds.isNotEmpty &&
-        project.chatHistoryCharacterIds.isNotEmpty) {
+    if (project.chatHistorySessionIds.isNotEmpty && project.chatHistoryCharacterIds.isNotEmpty) {
       final id = project.chatHistoryCharacterIds.first;
-      final name = charRepo.characters
-          .where((c) => c.dbId == id)
-          .map((c) => c.name)
-          .firstOrNull;
+      final name = charRepo.characters.where((c) => c.dbId == id).map((c) => c.name).firstOrNull;
       chatSource = StoryChatSource(
         characterId: id,
-        characterName: groupId != null
-            ? (project.chatGroupName.isEmpty
-                  ? 'the group'
-                  : project.chatGroupName)
-            : name ?? 'the chat',
+        characterName: groupId != null ? (project.chatGroupName.isEmpty ? 'the group' : project.chatGroupName) : name ?? 'the chat',
         sessionId: project.chatHistorySessionIds.first,
         recap: '',
         userName: '',
@@ -213,24 +170,14 @@ class StorySetupDraft {
     maturityRating = project.maturityRating;
   }
 
-  /// Start from a chat: the character joins the cast as protagonist, the
-  /// chat becomes canon, and the title/concept get a sensible seed if empty.
-  /// A group's whole roster joins; its first member leads and the rest are
-  /// Supporting (docs/design/stories-from-group-chats.md §1).
   void adoptChat(StoryChatSource source) {
     chatSource = source;
     useChatHistory = true;
     for (final id in source.castIds) {
       selectedCharacterIds.add(id);
-      characterRoles.putIfAbsent(
-        id,
-        () => id == source.characterId ? 'Protagonist' : 'Supporting',
-      );
+      characterRoles.putIfAbsent(id, () => id == source.characterId ? 'Protagonist' : 'Supporting');
     }
-    // Fit the length to the chat unless one was already chosen.
-    if (source.faithful &&
-        source.messageCount > 0 &&
-        proseLength == 'Standard') {
+    if (source.faithful && source.messageCount > 0 && proseLength == 'Standard') {
       proseLength = suggestedLengthForChat(source.messageCount);
     }
     if (conceptController.text.trim().isEmpty) {
@@ -255,20 +202,11 @@ class StorySetupDraft {
         characterRoles.remove(id);
       }
     }
-    // A world that only came along with the chat leaves with it.
     if (world?.fromChat ?? false) world = null;
   }
 
-  /// Write every choice onto [project], including the character/persona
-  /// card snapshots the pipeline reads (roles ride along).
-  void applyTo(
-    StoryProject project,
-    CharacterRepository charRepo,
-    UserPersonaService personaService,
-  ) {
-    project.title = titleController.text.trim().isEmpty
-        ? 'Untitled Story'
-        : titleController.text.trim();
+  void applyTo(StoryProject project, CharacterRepository charRepo, UserPersonaService personaService) {
+    project.title = titleController.text.trim().isEmpty ? 'Untitled Story' : titleController.text.trim();
     project.concept = conceptController.text.trim();
     project.promptTier = tier;
     project.engineMode = engineMode;
@@ -285,19 +223,14 @@ class StorySetupDraft {
     project.chatHistorySessionIds = source == null ? [] : [source.sessionId];
     project.faithfulMode = source?.faithful ?? false;
     project.chatGroupId = source?.groupId;
-    project.chatGroupName = source?.isGroup ?? false
-        ? source!.characterName
-        : '';
+    project.chatGroupName = source?.isGroup ?? false ? source!.characterName : '';
     project.worldId = world?.placeId;
     project.worldName = world?.worldName ?? '';
     project.includeUserPersona = includeUserPersona;
     project.userPersonaRole = userPersonaRole;
 
     project.pov = pov;
-    // Studio always builds three acts and eight sequences.
-    project.actCount = engineMode == StoryEngineMode.studio
-        ? StoryPacing.actCount
-        : actCount;
+    project.actCount = engineMode == StoryEngineMode.studio ? StoryPacing.actCount : actCount;
     project.selectedGenres = toneFromChat ? [] : selectedGenres.toList();
     project.selectedMoods = toneFromChat ? [] : selectedMoods.toList();
     project.writingStyle = writingStyle;
@@ -307,8 +240,6 @@ class StorySetupDraft {
     project.maturityRating = maturityRating;
 
     final snapshots = <Map<String, String>>[];
-    // The group's members first, in roster order, from the roster's own
-    // cards; the id on each is what rebuilds the roster on reopen.
     for (final m in source?.members ?? const <StoryChatMember>[]) {
       if (!selectedCharacterIds.contains(m.id)) continue;
       snapshots.add(m.snapshot(characterRoles[m.id] ?? 'Supporting'));
@@ -343,23 +274,9 @@ class StorySetupDraft {
   }
 }
 
-// ── Option lists shared by the setup steps ──────────────────────────────────
-// Stored values are what the prompts read; the labels are what the user
-// sees (sketches J–L).
+const storyRoleOptions = ['Protagonist', 'Antagonist', 'Supporting', 'Love Interest', 'Mentor'];
 
-const storyRoleOptions = [
-  'Protagonist',
-  'Antagonist',
-  'Supporting',
-  'Love Interest',
-  'Mentor',
-];
-
-const storyPovOptions = {
-  'First Person': 'First person',
-  'Third Person Limited': 'Third person, close',
-  'Third Person Omniscient': 'Third person, wide',
-};
+const storyPovOptions = {'First Person': 'First person', 'Third Person Limited': 'Third person, close', 'Third Person Omniscient': 'Third person, wide'};
 
 const storyGenreOptions = [
   'Fantasy',
@@ -408,32 +325,12 @@ const storyWritingStyles = [
   'Fairy-Tale',
 ];
 
-const storyLengthOptions = {
-  'Short': 'Novella · 30k',
-  'Standard': 'Novel · 80k',
-  'Epic': 'Epic · 120k',
-};
+const storyLengthOptions = {'Short': 'Novella · 30k', 'Standard': 'Novel · 80k', 'Epic': 'Epic · 120k'};
 
-const storyPaceOptions = {
-  'Slow Burn': 'Slow',
-  'Balanced': 'Even',
-  'Fast-Paced': 'Fast',
-};
+const storyPaceOptions = {'Slow Burn': 'Slow', 'Balanced': 'Even', 'Fast-Paced': 'Fast'};
 
-const storyDialogueOptions = {
-  'Sparse': 'Sparse',
-  'Balanced': 'Balanced',
-  'Dialogue-Heavy': 'Heavy',
-};
+const storyDialogueOptions = {'Sparse': 'Sparse', 'Balanced': 'Balanced', 'Dialogue-Heavy': 'Heavy'};
 
-const storyMaturityOptions = {
-  'Clean': 'All ages',
-  'Mature': 'Mature',
-  'Explicit': '18+',
-};
+const storyMaturityOptions = {'Clean': 'All ages', 'Mature': 'Mature', 'Explicit': '18+'};
 
-const storyTierOptions = {
-  PromptTier.frontier: 'Full detail',
-  PromptTier.largLocal: 'Rich',
-  PromptTier.smallLocal: 'Simplified',
-};
+const storyTierOptions = {PromptTier.frontier: 'Full detail', PromptTier.largLocal: 'Rich', PromptTier.smallLocal: 'Simplified'};

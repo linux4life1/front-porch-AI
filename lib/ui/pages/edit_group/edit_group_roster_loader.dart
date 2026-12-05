@@ -23,14 +23,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// A group's members as the editor needs them: their cards, with each
-/// card's `dbId` the member's id in the group. A member whose private avatar
-/// is gone is skipped.
-Future<List<CharacterCard>> loadEditGroupRoster(
-  GroupChatRepository groupRepo,
-  StorageService storage,
-  String groupId,
-) async {
+Future<List<CharacterCard>> loadEditGroupRoster(GroupChatRepository groupRepo, StorageService storage, String groupId) async {
   final cards = <CharacterCard>[];
   for (final m in await groupRepo.getMembersForGroup(groupId)) {
     final fn = m.avatarFilename;

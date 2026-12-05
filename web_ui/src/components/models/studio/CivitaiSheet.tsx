@@ -52,7 +52,6 @@ export function CivitaiSheet(props: {
   const [baseNote, setBaseNote] = useState('');
   const [installed, setInstalled] = useState<{ bases: string[]; models: string[]; loras: string[] } | null>(null);
   const [rows, setRows] = useState<CivitaiRow[]>([]);
-  // What the rows on screen were searched for, and where Load more starts.
   const [asked, setAsked] = useState<{ query: string; base: string; adult: boolean } | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -94,7 +93,6 @@ export function CivitaiSheet(props: {
 
   useEffect(() => {
     dropHidden(installedOnly, installed?.bases ?? null);
-    // Only when the installed list arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installed]);
 
@@ -165,7 +163,6 @@ export function CivitaiSheet(props: {
     void saveKey(t, password, props.totpEnabled ? totp : undefined)
       .then((stored) => {
         if (!live.current) return;
-        // "Saved" is what the computer says, not that the request went through.
         if (stored.saved !== true) {
           setNote('Could not save the API key.');
           return;
@@ -245,7 +242,6 @@ export function CivitaiSheet(props: {
   const pick = (row: CivitaiRow) => (have(row.filename) ? finish(row) : download(row));
   const label = (row: CivitaiRow) => (have(row.filename) ? 'Installed' : row.filename);
   const percent = job ? Math.max(0, Math.min(100, Math.round(job.percent))) : 0;
-  // Rows fetched with adult results on go away when it is turned off.
   const results = rows.filter((row) => adult || !row.adult);
 
   return (

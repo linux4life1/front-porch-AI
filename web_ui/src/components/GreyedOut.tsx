@@ -18,11 +18,6 @@ export function GreyedOut({ tooltip, children }: { tooltip: string; children: Re
   const [shown, setShown] = useState(false);
   const press = useRef<number | undefined>(undefined);
   const hide = useRef<number | undefined>(undefined);
-  // Native controls are disabled by the fieldset (not focusable, not
-  // changeable, whatever the input). Custom ones (role=slider and the like)
-  // are taken out of the tab order here, and the capture handlers below stop
-  // a click or key reaching them. Nothing covers the controls, so a person
-  // or a test sees exactly what is there.
   useEffect(() => {
     body.current?.querySelectorAll(FOCUSABLE).forEach((el) => {
       el.setAttribute('tabindex', '-1');

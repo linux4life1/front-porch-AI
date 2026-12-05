@@ -21,11 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 
-/// Apply a provider-bar tap: backend + named URL, then restore that
-/// host's key and the model last used there (blank when it has none), so
-/// the previous host's id never rides the new host. oMLX does not write
-/// [remoteApiUrl] so OpenRouter/Nano stay parked. Custom clears a named
-/// URL so the bar does not keep highlighting OpenRouter.
 Future<void> applyRemoteProvider({
   required RemoteProviderKind kind,
   required StorageService storage,
@@ -34,10 +29,7 @@ Future<void> applyRemoteProvider({
   TextEditingController? keyController,
   TextEditingController? modelController,
 }) async {
-  final current = resolveRemoteProviderKind(
-    backendType: storage.backendSettings.backendType,
-    url: storage.backendSettings.remoteApiUrl,
-  );
+  final current = resolveRemoteProviderKind(backendType: storage.backendSettings.backendType, url: storage.backendSettings.remoteApiUrl);
   if (current == kind) return;
 
   final backend = switch (kind) {
@@ -49,8 +41,7 @@ Future<void> applyRemoteProvider({
 
   if (kind == RemoteProviderKind.custom) {
     await storage.backendSettings.setRemoteApiUrl('');
-  } else if (kind != RemoteProviderKind.kobold &&
-      kind != RemoteProviderKind.omlx) {
+  } else if (kind != RemoteProviderKind.kobold && kind != RemoteProviderKind.omlx) {
     final url = urlForRemoteProvider(kind);
     if (url != null && storage.backendSettings.remoteApiUrl != url) {
       await storage.backendSettings.setRemoteApiUrl(url);

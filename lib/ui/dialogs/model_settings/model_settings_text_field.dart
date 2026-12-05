@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The filled, borderless text field the Model Settings dialog uses for its
-/// context size, API URL and API key boxes.
 class ModelSettingsTextField extends StatelessWidget {
   const ModelSettingsTextField({
     super.key,
@@ -54,10 +52,7 @@ class ModelSettingsTextField extends StatelessWidget {
         labelStyle: TextStyle(color: AppColors.textSecondary(context)),
         filled: true,
         fillColor: AppColors.surfaceContainerOf(context),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide.none,
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       ),
     );
   }

@@ -24,9 +24,6 @@ import 'package:front_porch_ai/services/porch/porch.dart';
 import 'package:front_porch_ai/services/web/facade/porch_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Web twin of the desktop library's Export (multi-select) and Import
-/// `.porch` / `.porchpack`. Its own `/api/porch/` prefix, so the character
-/// routes' `/api/characters/<id>` can never catch these.
 class WebPorchRoutes {
   WebPorchRoutes(this._facade, Router router) {
     router.post('/api/porch/export', _export);
@@ -35,9 +32,6 @@ class WebPorchRoutes {
 
   final PorchFacade _facade;
 
-  /// Body `{ "ids": [...] }` → the file to save. `X-Porch-Count` says how
-  /// many characters went in, `X-Porch-Groups-Left-Out` how many selected
-  /// groups were not (the phone words both as the desktop does).
   Future<shelf.Response> _export(shelf.Request request) async {
     final List<String> ids;
     try {
@@ -52,8 +46,7 @@ class WebPorchRoutes {
         out.bytes,
         headers: {
           'Content-Type': 'application/octet-stream',
-          'Content-Disposition':
-              "attachment; filename*=UTF-8''${Uri.encodeComponent(out.fileName)}",
+          'Content-Disposition': "attachment; filename*=UTF-8''${Uri.encodeComponent(out.fileName)}",
           'Cache-Control': 'no-store',
           'X-Porch-Count': '${out.count}',
           'X-Porch-Groups-Left-Out': '${out.groupsLeftOut}',
@@ -71,15 +64,11 @@ class WebPorchRoutes {
     }
   }
 
-  /// Raw file body; the name rides as `?filename=`.
   Future<shelf.Response> _import(shelf.Request request) async {
     final name = request.url.queryParameters['filename'] ?? 'characters.porch';
     final List<int> bytes;
     try {
-      bytes = await RequestBody.readBytes(
-        request,
-        maxBytes: RequestBody.packageMaxBytes,
-      );
+      bytes = await RequestBody.readBytes(request, maxBytes: RequestBody.packageMaxBytes);
     } on BodyTooLarge {
       return JsonResponse.error(
         413,
@@ -91,10 +80,7 @@ class WebPorchRoutes {
       return JsonResponse.badRequest('That file is empty. Pick another one.');
     }
     try {
-      final report = await _facade.import(
-        name,
-        bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
-      );
+      final report = await _facade.import(name, bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
       return JsonResponse.ok(report.toJson());
     } on PorchRefused catch (e) {
       return JsonResponse.error(409, e.message);

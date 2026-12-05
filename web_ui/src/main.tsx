@@ -12,15 +12,10 @@ import { applyCachedTheme } from './theme/appTheme';
 import { applyCachedAppearance } from './theme/appearance';
 import './styles.css';
 
-// Apply the last theme and appearance the desktop sent, and the user's
-// reading size, before first paint, so nothing flashes the default palette,
-// face or corners.
 applyCachedTheme();
 applyCachedAppearance();
 applyReadingSize(loadReadingSize());
 
-// A data router (rather than <HashRouter>) so pages with unsaved edits can
-// block leaving them (useUnsavedChanges). App keeps its own <Routes>.
 const router = createHashRouter([
   {
     path: '*',

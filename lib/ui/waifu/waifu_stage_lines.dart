@@ -21,8 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Stage directions under a bubble: centred italic narration, no avatar.
-/// The plain technical line folds underneath and opens on tap.
 class WaifuStageLines extends StatelessWidget {
   const WaifuStageLines({super.key, required this.lines});
 
@@ -61,11 +59,7 @@ class _WaifuStageLineState extends State<_WaifuStageLine> {
       widget.message.text,
       key: const Key('waifu-stage-line'),
       textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 13,
-        fontStyle: FontStyle.italic,
-        color: AppColors.textSecondary(context),
-      ),
+      style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
     );
     if (detail.isEmpty) {
       return Padding(padding: const EdgeInsets.only(top: 2), child: line);
@@ -86,11 +80,7 @@ class _WaifuStageLineState extends State<_WaifuStageLine> {
                 children: [
                   Flexible(child: line),
                   const SizedBox(width: 4),
-                  Icon(
-                    _open ? Icons.expand_less : Icons.expand_more,
-                    size: 16,
-                    color: muted,
-                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 16, color: muted),
                 ],
               ),
             ),

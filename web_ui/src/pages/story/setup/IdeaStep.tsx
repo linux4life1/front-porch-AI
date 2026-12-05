@@ -43,11 +43,9 @@ export function IdeaStep({ draft, set, chars, userName }: {
   const [pickingWorld, setPickingWorld] = useState(false);
   const chat = draft.chatSource;
   const world = draft.world;
-  // The latest draft, for the two relay answers that land after a tap.
   const latest = useRef(draft);
   latest.current = draft;
 
-  // A reopened story knows only its place id: ask the relay for the card's line.
   const needsDetail = !!world && !world.detail ? world.placeId : '';
   useEffect(() => {
     if (!needsDetail) return;

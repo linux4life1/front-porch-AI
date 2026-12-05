@@ -21,24 +21,15 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The search tab's filter row: sort order, Roleplay only, and a size
-/// bucket. Wraps onto more lines in a narrow window.
 class ModelSearchFilters extends StatelessWidget {
-  const ModelSearchFilters({
-    super.key,
-    required this.options,
-    required this.onChanged,
-  });
+  const ModelSearchFilters({super.key, required this.options, required this.onChanged});
 
   final HfSearchOptions options;
   final ValueChanged<HfSearchOptions> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle = TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 12,
-    );
+    final labelStyle = TextStyle(color: AppColors.textSecondary(context), fontSize: 12);
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -48,27 +39,16 @@ class ModelSearchFilters extends StatelessWidget {
           tooltip: 'Sort results',
           initialValue: options.sort,
           onSelected: (sort) => onChanged(options.copyWith(sort: sort)),
-          itemBuilder: (_) => [
-            for (final sort in HfSort.values)
-              PopupMenuItem(value: sort, child: Text(sort.label)),
-          ],
+          itemBuilder: (_) => [for (final sort in HfSort.values) PopupMenuItem(value: sort, child: Text(sort.label))],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.sort_rounded,
-                  size: 16,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(Icons.sort_rounded, size: 16, color: AppColors.iconSecondary(context)),
                 const SizedBox(width: 4),
                 Text(options.sort.label, style: labelStyle),
-                Icon(
-                  Icons.arrow_drop_down_rounded,
-                  size: 18,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(Icons.arrow_drop_down_rounded, size: 18, color: AppColors.iconSecondary(context)),
               ],
             ),
           ),

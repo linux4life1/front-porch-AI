@@ -21,43 +21,27 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_progress_log.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_wizard_source.dart';
 
-/// The wizard's context for one run: the Book step's own pick, or chat's
-/// when the pick is "Same as chat". Read at Scout and Write time, never
-/// cached, so a changed setting is the one that runs.
-int worldWizardContextTokens(StorageService storage) => worldWikiContextTokens(
-  setting: storage.webSearchSettings.worldWikiContextSize,
-  chatContext: storage.backendSettings.contextSize,
-);
+int worldWizardContextTokens(StorageService storage) =>
+    worldWikiContextTokens(setting: storage.webSearchSettings.worldWikiContextSize, chatContext: storage.backendSettings.contextSize);
 
-/// The wizard's depth for one run, from the Book step's stored pick.
-WorldWikiDepth worldWizardDepth(StorageService storage) =>
-    WorldWikiDepthX.fromIndex(storage.webSearchSettings.worldWikiDepth);
+WorldWikiDepth worldWizardDepth(StorageService storage) => WorldWikiDepthX.fromIndex(storage.webSearchSettings.worldWikiDepth);
 
-/// Wizard state for World from wiki. Setup reuses [CreatorState].
 class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
-  WorldFromWikiState({DateTime Function()? now})
-    : progress = WorldProgressLog(now: now);
+  WorldFromWikiState({DateTime Function()? now}) : progress = WorldProgressLog(now: now);
 
   int currentStep = 0;
 
-  /// What the run has been doing, line by line, with the time taken; the
-  /// panel under the spinner reads it. [status] stays the current line.
   final WorldProgressLog progress;
   Timer? _ticker;
 
-  /// The Review step: entries the author pinned (a send-back never touches
-  /// them), by lowercase name; the direction note; whether it is running.
   final Set<String> pinned = {};
 
-  /// The shelf reviewer's findings from the scout, for the Review step.
   List<String> shelfNotes = const [];
   bool shelfRevised = false;
   final directionController = TextEditingController();
   bool directionWholeWorld = false;
   bool reviewing = false;
 
-  /// A scout, write or review run begins: the log restarts and a
-  /// once-a-second tick keeps the elapsed time moving.
   void beginRun(String first) {
     progress.start();
     status = first;
@@ -72,7 +56,6 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     progress.stop();
   }
 
-  /// One line from the engine: shown now, and kept for the panel.
   void noteProgress(String msg) {
     status = msg;
     progress.note(msg);
@@ -83,11 +66,8 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   final premiseController = TextEditingController();
   final descController = TextEditingController();
 
-  /// The Moment: when in the story the scene starts. Every card is
-  /// written as things stand then; later events are unknown.
   final momentController = TextEditingController();
 
-  /// What this run builds from; the Book step's second card follows it.
   WorldWizardSource wizardSource = WorldWizardSource.wiki;
   final characterPick = WorldCharacterPick();
 
@@ -103,21 +83,15 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   String? error;
   int catalogTitleCount = 0;
 
-  /// The wiki's own article count and whether the catalog is its
-  /// most-linked pages (a big wiki) rather than a complete listing.
   int? catalogArticleCount;
   bool catalogRanked = false;
 
   List<WorldProposedCard> proposed = [];
   final Set<int> signed = {};
 
-  /// The Shelf step's kind filter: '' shows every card.
   String shelfFilter = '';
   List<LorebookEntry> entries = [];
 
-  /// Slice 8 (design §9): scout-named places (empty on an untagged wiki
-  /// — the flat path), the per-place "own climate" switches (defaults
-  /// follow the scout's climate hints), and the written tree.
   List<WorldProposedPlace> places = [];
   final Set<String> placeClimate = {};
   WorldWriteTree? tree;
@@ -126,7 +100,6 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
 
   WorldFromWikiEngine? engine;
 
-  /// Test seams.
   WikiSearchService Function(String url)? wikiFactory;
   Future<http.Response> Function(http.BaseRequest request)? sendRequest;
   @override
@@ -137,20 +110,13 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
 
   bool get busy => scouting || writing || reviewing;
 
-  /// Chat's tool check passed for this wizard's model.
   @override
   bool get toolsReady => toolsGate == WorldToolsGate.ready;
 
-  /// Anything the Review step may act on is running.
   bool get busyReviewing => reviewing;
 
   bool get canSave =>
-      worldFromWikiCanSave(
-        aborted: engine?.aborted ?? false,
-        lorebooksOn: lorebooksOn,
-        entries: entries,
-      ) &&
-      startPick.problem(writtenPlaceNames) == null;
+      worldFromWikiCanSave(aborted: engine?.aborted ?? false, lorebooksOn: lorebooksOn, entries: entries) && startPick.problem(writtenPlaceNames) == null;
 
   void abortWrite() {
     engine?.abort();
@@ -172,8 +138,6 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     notify();
   }
 
-  /// Review shelf order: root cards first, then each place's. Cards
-  /// naming an unknown place ride the root bucket, never vanish.
   Map<String, List<int>> get indicesByPlace {
     final out = <String, List<int>>{'': []};
     for (final p in places) {
@@ -235,10 +199,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     notify();
     try {
       engine = await engineFor(svc, contextTokens: contextTokens, depth: depth);
-      final result = await engine!.scout(
-        worldName: nameController.text,
-        premise: premiseController.text,
-      );
+      final result = await engine!.scout(worldName: nameController.text, premise: premiseController.text);
       takeShelf(result);
       status =
           '${proposed.length} cards from $catalogTitleCount pages'
@@ -247,12 +208,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
           '${worldScoutPartsNote(parts: result.parts, partsCut: result.partsCut)}'
           '${worldScoutShelfNote(revised: result.revised, auditNotes: result.auditNotes)}';
       if (proposed.isEmpty) {
-        // The engine says why when the model never answered (token limit,
-        // busy server, unreadable call); the premise line is for a real
-        // empty answer only.
-        error =
-            result.failure ??
-            'The scout returned no cards. Try a clearer premise, or another wiki.';
+        error = result.failure ?? 'The scout returned no cards. Try a clearer premise, or another wiki.';
       } else {
         currentStep = 2;
       }
@@ -312,13 +268,9 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
         status = 'Stopped.';
       } else {
         tree = t;
-        entries = t.root.entries.followedBy([
-          for (final p in t.places) ...p.entries,
-        ]).toList();
+        entries = t.root.entries.followedBy([for (final p in t.places) ...p.entries]).toList();
         if (descController.text.trim().isEmpty) {
-          descController.text = t.root.description.isNotEmpty
-              ? t.root.description
-              : premiseController.text.trim();
+          descController.text = t.root.description.isNotEmpty ? t.root.description : premiseController.text.trim();
         }
         currentStep = 4;
       }
@@ -332,8 +284,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     }
   }
 
-  World previewWorld() =>
-      characterPick.stamp(_previewRoot(), active: wizardSource.isCharacter);
+  World previewWorld() => characterPick.stamp(_previewRoot(), active: wizardSource.isCharacter);
 
   World _previewRoot() {
     final t = tree;
@@ -355,36 +306,22 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     );
   }
 
-  /// Preview rows for the tree: root first, then places in build order
-  /// — what Save will create, names and depths visible.
   List<World> previewTreeWorlds() {
     final t = tree;
     if (t == null || t.isFlat) return [previewWorld()];
     return [
       previewWorld(),
-      for (final p in t.places)
-        worldFromWikiDraft(
-          name: p.name,
-          description: p.description,
-          entries: p.entries,
-          climateEnabled: p.hasClimate,
-          biome: p.biome,
-        ),
+      for (final p in t.places) worldFromWikiDraft(name: p.name, description: p.description, entries: p.entries, climateEnabled: p.hasClimate, biome: p.biome),
     ];
   }
 
-  /// Where chats in the minted world start; Mint waits for it.
   final startPick = WorldStartPick();
 
-  /// The written places' names, for the starting-place pick.
-  List<String> get writtenPlaceNames => [
-    for (final p in tree?.places ?? const <WorldPlaceWrite>[]) p.name,
-  ];
+  List<String> get writtenPlaceNames => [for (final p in tree?.places ?? const <WorldPlaceWrite>[]) p.name];
 
   Future<bool> save(WorldRepository repo) async {
     if (!canSave) {
-      error =
-          startPick.problem(writtenPlaceNames) ?? 'Write a signed shelf first.';
+      error = startPick.problem(writtenPlaceNames) ?? 'Write a signed shelf first.';
       notify();
       return false;
     }
@@ -411,10 +348,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   Future<String> _extractFiles() async {
     if (loreFiles.isEmpty) return '';
     try {
-      final raw = await LoreExtractionService.extractAll(
-        urls: const [],
-        files: loreFiles,
-      );
+      final raw = await LoreExtractionService.extractAll(urls: const [], files: loreFiles);
       if (raw.length <= 4000) return raw;
       return raw.substring(0, 4000);
     } catch (e) {
@@ -424,13 +358,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   }
 }
 
-/// "(478 index pages)" or, for a big wiki, "(top 478 of 3,005 pages by
-/// links)" — one wording for the desktop header and the phone.
-String worldCatalogCountCopy({
-  required int titles,
-  required int? articles,
-  required bool ranked,
-}) {
+String worldCatalogCountCopy({required int titles, required int? articles, required bool ranked}) {
   if (titles <= 0) return '';
   if (ranked && articles != null && articles > titles) {
     return ' (top $titles of ${worldWikiThousands(articles)} pages by links).';
@@ -438,7 +366,6 @@ String worldCatalogCountCopy({
   return ' ($titles index pages).';
 }
 
-/// 3005 → "3,005".
 String worldWikiThousands(int n) {
   final s = n.toString();
   final buf = StringBuffer();

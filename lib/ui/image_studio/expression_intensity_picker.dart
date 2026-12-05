@@ -6,13 +6,7 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class ExpressionIntensityPicker extends StatelessWidget {
-  const ExpressionIntensityPicker({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    this.onFollowPack,
-    this.followsPack = false,
-  });
+  const ExpressionIntensityPicker({super.key, required this.value, required this.onChanged, this.onFollowPack, this.followsPack = false});
   final ExpressionIntensity value;
   final ValueChanged<ExpressionIntensity>? onChanged;
   final VoidCallback? onFollowPack;
@@ -24,19 +18,14 @@ class ExpressionIntensityPicker extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Expression intensity',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        Text('Expression intensity', style: TextStyle(color: AppColors.textPrimary(context))),
         DropdownButton<String>(
           value: followsPack && onFollowPack != null ? 'pack' : value.name,
           isExpanded: true,
           style: TextStyle(color: AppColors.textPrimary(context)),
           items: [
-            if (onFollowPack != null)
-              const DropdownMenuItem(value: 'pack', child: Text('Follow pack')),
-            for (final level in ExpressionIntensity.values)
-              DropdownMenuItem(value: level.name, child: Text(level.label)),
+            if (onFollowPack != null) const DropdownMenuItem(value: 'pack', child: Text('Follow pack')),
+            for (final level in ExpressionIntensity.values) DropdownMenuItem(value: level.name, child: Text(level.label)),
           ],
           onChanged: onChanged == null
               ? null
@@ -48,10 +37,7 @@ class ExpressionIntensityPicker extends StatelessWidget {
                   }
                 },
         ),
-        Text(
-          'Adjusts expression wording. Results depend on the model.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Adjusts expression wording. Results depend on the model.', style: TextStyle(color: AppColors.textSecondary(context))),
       ],
     ),
   );

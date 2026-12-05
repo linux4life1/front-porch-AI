@@ -18,8 +18,7 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabaseMemoryQueries, Objective;
+import 'package:front_porch_ai/database/database.dart' show AppDatabaseMemoryQueries, Objective;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/edits/edit_deps.dart';
@@ -28,8 +27,6 @@ import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 
 export 'package:front_porch_ai/services/chat/doors/edits/reprocess_targets.dart';
 
-/// The registers the Realism judges write, as `realism_state` names them.
-/// A Feelings re-score rewinds exactly these and stamps them back.
 const List<String> _kJudgedRegisters = [
   'affectionScore',
   'relationshipTier',
@@ -47,7 +44,6 @@ const List<String> _kJudgedRegisters = [
   'emotionHeldTurns',
 ];
 
-/// Reply metadata the judges own. A re-score replaces all of it.
 const List<String> _kJudgedMetaKeys = [
   'bond_delta',
   'trust_delta',
@@ -62,43 +58,15 @@ const List<String> _kJudgedMetaKeys = [
   kFeelingsUnscoredMeta,
 ];
 
-/// What Manual Reprocess → Feelings did.
-enum FeelingsRescore {
-  /// The judges answered; the reply carries the new score.
-  scored,
+enum FeelingsRescore { scored, refused, unreadable }
 
-  /// Not on offer right now (not the last reply, Realism off, a turn still
-  /// running, no record to rewind to). Nothing ran.
-  refused,
-
-  /// The judges ran but nothing readable came back, or the pass failed. The
-  /// reply keeps what it had.
-  unreadable,
-}
-
-/// Manual Reprocess: Needs (forwarded to [NeedsReprocess]) and Feelings.
-///
-/// Feelings asks the Realism judges again about the user line the LAST
-/// reply answers, without touching the reply's text or the clock. Same
-/// input, same answer, like a regen: the judged registers rewind to the
-/// stamp the user line carries (`realism_pre_turn`, per speaker in a group),
-/// the turn's mood decay replays, and the judges run through the one shared
-/// dispatch a send uses ([RealismJudges.runPreGenJudges] — one-shot or
-/// three calls, tools first). What the judges do not own stays as the turn
-/// left it: needs, clock, pockets, posture, the decay cadence and the
-/// group's hidden feelings, a climax's arousal reset, and the turn's quests.
-/// A pass that cannot read an answer, or fails, puts everything back.
 class Reprocessor {
   Reprocessor(this._d) : targets = ReprocessTargets(_d.view);
 
   final EditDeps _d;
 
-  /// Which reprocess choices a reply offers, and as whom.
   final ReprocessTargets targets;
 
-  /// True while Manual Reprocess → Feelings runs the judges again. They may
-  /// not start quests then, and tier crossings wait in [rescoreCrossings]
-  /// until the new score is kept.
   bool rescoringFeelings = false;
   final List<TierCrossing> rescoreCrossings = [];
 
@@ -115,21 +83,10 @@ class Reprocessor {
   String _getCharacterIdFromCard(CharacterCard c) => _d.characterIdFor(c);
   void notifyListeners() => _d.notify();
 
-  /// Re-evaluate a message's needs deltas under a user critique; see
-  /// [NeedsReprocess.manualReprocessNeeds] for [onlyNeeds] scoping.
-  Future<bool> manualReprocessNeeds(
-    int index,
-    String critique, {
-    Set<String> onlyNeeds = const <String>{},
-  }) => _s.graph().needsReprocess.manualReprocessNeeds(
-    index,
-    critique,
-    onlyNeeds: onlyNeeds,
-  );
+  Future<bool> manualReprocessNeeds(int index, String critique, {Set<String> onlyNeeds = const <String>{}}) =>
+      _s.graph().needsReprocess.manualReprocessNeeds(index, critique, onlyNeeds: onlyNeeds);
 
-  /// Revert a prior manual reprocess on the given message.
-  Future<bool> revertNeedsReprocess(int index) =>
-      _s.graph().needsReprocess.revertNeedsReprocess(index);
+  Future<bool> revertNeedsReprocess(int index) => _s.graph().needsReprocess.revertNeedsReprocess(index);
 
   Future<FeelingsRescore> reprocessFeelings(int index) async {
     const refused = FeelingsRescore.refused;
@@ -138,27 +95,20 @@ class Reprocessor {
     }
     if (targets.reprocessFeelingsTargetFor(index) == null) return refused;
     final msg = _session.messages[index];
-    final userMsg = _session
-        .messages[_session.messages.lastIndexWhere((m) => m.isUser, index - 1)];
+    final userMsg = _session.messages[_session.messages.lastIndexWhere((m) => m.isUser, index - 1)];
     final inGroup = _activeGroup != null;
-    final speaker = inGroup
-        ? resolveGroupSpeakerForMessage(_session.groupCharacters, msg)
-        : _session.activeCharacter;
+    final speaker = inGroup ? resolveGroupSpeakerForMessage(_session.groupCharacters, msg) : _session.activeCharacter;
     if (speaker == null) return refused;
     final sid = inGroup ? _getCharacterIdFromCard(speaker) : '';
     final userMeta = userMsg.metadata ?? const <String, dynamic>{};
     final bySpeaker = userMeta[kRealismPreTurnBySpeaker];
-    final rawStamp = !inGroup
-        ? userMeta[kRealismPreTurn]
-        : (bySpeaker is Map ? bySpeaker[sid] : null);
+    final rawStamp = !inGroup ? userMeta[kRealismPreTurn] : (bySpeaker is Map ? bySpeaker[sid] : null);
     if (rawStamp is! Map) return refused;
 
     final objectives = _s.objectives();
     final preActive = _session.activeCharacter;
     final prePin = _groupStore.turnSpeakerId;
     final preObjectives = objectives.activeObjectives;
-    // Both held for the whole pass: settling keeps every mutation out, and
-    // "evaluating" is what the bubble can read to hide the pill meanwhile.
     _d.engine().progress.holdPostGenerating();
     _s.graph().evalStatus.evaluating = true;
     _d.engine().stops.clearPostGenAbortFlags();
@@ -166,17 +116,10 @@ class Reprocessor {
     var result = FeelingsRescore.unreadable;
     try {
       final ok = await _d.services.lanes.withWorkerLane(
-        () => _rescoreFeelingsHeld(
-          msg,
-          index: index,
-          speaker: speaker,
-          sid: sid,
-          stamp: Map<String, dynamic>.from(rawStamp),
-        ),
+        () => _rescoreFeelingsHeld(msg, index: index, speaker: speaker, sid: sid, stamp: Map<String, dynamic>.from(rawStamp)),
       );
       if (ok) result = FeelingsRescore.scored;
     } catch (e, st) {
-      // _rescoreFeelingsHeld already put the registers back.
       debugPrint('[Realism:Rescore] failed, reply kept as it was: $e\n$st');
     } finally {
       rescoringFeelings = false;
@@ -209,17 +152,10 @@ class Reprocessor {
       _groupStore.turnSpeakerId = sid;
       _s.graph().dance.loadIntoScalars(sid);
     }
-    _s.objectives().activeObjectives = await _objectivesBeforeTurn(
-      speaker,
-      msg.activeMetadata?['objective_turn_ops'],
-    );
+    _s.objectives().activeObjectives = await _objectivesBeforeTurn(speaker, msg.activeMetadata?['objective_turn_ops']);
     final now = _s.graph().snapshot.capture();
     final nowCadence = _relationshipService.captureCadenceAndFeelings();
-    final nowTiers = {
-      'bond': _relationshipService.relationshipTier,
-      'long_term': _relationshipService.longTermTier,
-      'trust': _relationshipService.trustTier,
-    };
+    final nowTiers = {'bond': _relationshipService.relationshipTier, 'long_term': _relationshipService.longTermTier, 'trust': _relationshipService.trustTier};
 
     try {
       return await _rescoreFromSnapshot(
@@ -233,20 +169,11 @@ class Reprocessor {
         groupSid: groupSid,
       );
     } catch (_) {
-      // Whatever threw, the snapshot goes back before anything is saved.
-      _putJudgedRegisters(
-        now,
-        now['arousalLevel'],
-        groupSid,
-        heat: now['heatLevel'],
-      );
+      _putJudgedRegisters(now, now['arousalLevel'], groupSid, heat: now['heatLevel']);
       rethrow;
     }
   }
 
-  /// Everything after the snapshot: rewind, judges, keep or put back. The
-  /// reply's metadata is written last, so a throw before it leaves the reply
-  /// untouched.
   Future<bool> _rescoreFromSnapshot(
     ChatMessage msg, {
     required int index,
@@ -257,7 +184,6 @@ class Reprocessor {
     required Map<String, int> nowTiers,
     required String? groupSid,
   }) async {
-    // Rewind to where the judges stood when the line was first scored.
     _putJudgedRegisters(
       {
         for (final k in [..._kJudgedRegisters, 'turnsSinceDecayCheck'])
@@ -269,10 +195,7 @@ class Reprocessor {
     );
     _s.graph().restores.applyMoodDecay();
     if (groupSid != null) _s.graph().dance.loadIntoScalars(groupSid);
-    // Posture is written after the reply; the one-shot judge read the
-    // position the turn began in.
-    final stanceBefore =
-        msg.activeMetadata?[kSpatialStancePreTurn] ?? stamp['spatialStance'];
+    final stanceBefore = msg.activeMetadata?[kSpatialStancePreTurn] ?? stamp['spatialStance'];
     if (stanceBefore is String) {
       _relationshipService.setSpatialStance(stanceBefore);
     }
@@ -284,30 +207,20 @@ class Reprocessor {
     notifyListeners();
     final idle = _d.services.lanes.mouthIdle();
     if (idle != null) await idle;
-    await _s.graph().judges.runPreGenJudges(
-      onChunk: _s.graph().evalStatus.onChunk,
-      logSpeakerName: speaker.name,
-    );
+    await _s.graph().judges.runPreGenJudges(onChunk: _s.graph().evalStatus.onChunk, logSpeakerName: speaker.name);
     rescoringFeelings = false;
 
     final pending = _pendingRealismMetadata ?? const <String, dynamic>{};
     final scored =
         !_d.services.graph().evalStatus.cancelled &&
         pending[kFeelingsUnscoredMeta] != true &&
-        (pending.containsKey('bond_delta') ||
-            pending.containsKey('trust_delta') ||
-            pending.containsKey('trust_repair_verdict'));
+        (pending.containsKey('bond_delta') || pending.containsKey('trust_delta') || pending.containsKey('trust_repair_verdict'));
     if (!scored) {
       debugPrint(
         '[Realism:Rescore] ${speaker.name}: no readable answer — the reply '
         'keeps what it had',
       );
-      _putJudgedRegisters(
-        now,
-        now['arousalLevel'],
-        groupSid,
-        heat: now['heatLevel'],
-      );
+      _putJudgedRegisters(now, now['arousalLevel'], groupSid, heat: now['heatLevel']);
       return false;
     }
 
@@ -315,24 +228,12 @@ class Reprocessor {
     final nowArousal = (now['arousalLevel'] as num?)?.toInt() ?? 0;
     final oldArousal = (meta['arousal_delta'] as num?)?.toInt() ?? 0;
     final newArousal = (pending['arousal_delta'] as num?)?.toInt() ?? 0;
-    // A climax already reset arousal after this reply; that reset stands.
-    final arousal = meta['climax_triggered'] == true
-        ? nowArousal
-        : nowArousal - oldArousal + newArousal;
-    // Heat the same way, beside Lust (docs/design/heat-meter.md).
+    final arousal = meta['climax_triggered'] == true ? nowArousal : nowArousal - oldArousal + newArousal;
     final nowHeat = (now['heatLevel'] as num?)?.toInt() ?? 0;
     final heat = meta['climax_triggered'] == true
         ? nowHeat
-        : nowHeat -
-              ((meta['heat_delta'] as num?)?.toInt() ?? 0) +
-              ((pending['heat_delta'] as num?)?.toInt() ?? 0);
-    // Cadence, the hidden group feelings and posture are the turn's.
-    _putJudgedRegisters(
-      {...nowCadence, 'spatialStance': now['spatialStance']},
-      arousal,
-      groupSid,
-      heat: heat,
-    );
+        : nowHeat - ((meta['heat_delta'] as num?)?.toInt() ?? 0) + ((pending['heat_delta'] as num?)?.toInt() ?? 0);
+    _putJudgedRegisters({...nowCadence, 'spatialStance': now['spatialStance']}, arousal, groupSid, heat: heat);
 
     meta.removeWhere((k, _) => _kJudgedMetaKeys.contains(k));
     for (final k in _kJudgedMetaKeys) {
@@ -342,10 +243,7 @@ class Reprocessor {
     _s.graph().mood.stampCause(meta);
     final verdict = pending[RealismVerification.kMetaKey];
     if (verdict is Map) {
-      meta[RealismVerification.kMetaKey] = {
-        ...?(meta[RealismVerification.kMetaKey] as Map?),
-        ...verdict,
-      };
+      meta[RealismVerification.kMetaKey] = {...?(meta[RealismVerification.kMetaKey] as Map?), ...verdict};
     }
     final live = _s.graph().snapshot.capture();
     meta['realism_state'] = {
@@ -353,14 +251,11 @@ class Reprocessor {
       for (final k in [..._kJudgedRegisters, 'arousalLevel', 'heatLevel'])
         if (live.containsKey(k)) k: live[k],
     };
-    // Our Story cards only for a tier the old score had not already reached,
-    // cited at the reply (a length one past its index).
     for (final c in rescoreCrossings) {
       if (c.newTier != nowTiers[c.axis]) {
         _s.graph().plantTierCrossing(c, citeLength: index + 1);
       }
     }
-    // In place: the reply's metadata and its swipe slot share one map.
     msg.activeMetadata!
       ..clear()
       ..addAll(meta);
@@ -371,13 +266,7 @@ class Reprocessor {
     return true;
   }
 
-  /// The speaker's quests as the judges saw them before this reply's turn:
-  /// the turn's own new quest hidden, any it demoted or set aside put back.
-  /// The judge prompt names the main quest, so this is part of "same input".
-  Future<List<Objective>> _objectivesBeforeTurn(
-    CharacterCard speaker,
-    Object? turnOps,
-  ) async {
+  Future<List<Objective>> _objectivesBeforeTurn(CharacterCard speaker, Object? turnOps) async {
     final created = <String>{};
     final demoted = <String>{};
     final setAside = <String>{};
@@ -401,36 +290,20 @@ class Reprocessor {
     try {
       all = setAside.isEmpty
           ? await _s.objectives().getActiveObjectivesFor(speaker)
-          : await _s.db().getObjectivesForCharacter(
-              _getCharacterIdFromCard(speaker),
-              chatId: session,
-            );
+          : await _s.db().getObjectivesForCharacter(_getCharacterIdFromCard(speaker), chatId: session);
     } catch (e) {
       debugPrint('[Realism:Rescore] Could not read quests: $e');
       return _s.objectives().activeObjectives;
     }
     return [
       for (final o in all)
-        if ((o.active || setAside.contains(o.id)) && !created.contains(o.id))
-          demoted.contains(o.id) ? o.copyWith(isPrimary: true) : o,
+        if ((o.active || setAside.contains(o.id)) && !created.contains(o.id)) demoted.contains(o.id) ? o.copyWith(isPrimary: true) : o,
     ];
   }
 
-  /// Writes [state]'s judged registers into the live scalars (and, in a
-  /// group, the speaker's own entry). Keys [state] lacks keep their value.
-  void _putJudgedRegisters(
-    Map<String, dynamic> state,
-    Object? arousal,
-    String? groupSid, {
-    Object? heat,
-  }) {
-    _relationshipService.restoreFromMessageState(
-      state,
-      groupSpeakerId: groupSid,
-    );
+  void _putJudgedRegisters(Map<String, dynamic> state, Object? arousal, String? groupSid, {Object? heat}) {
+    _relationshipService.restoreFromMessageState(state, groupSpeakerId: groupSid);
     _s.graph().mood.restoreFromStamp(state);
-    // Lust and Heat are scored only while Afterglow runs; a re-score leaves
-    // them alone otherwise.
     if (arousal is num && _nsfwService.nsfwCooldownEnabled) {
       _nsfwService.setArousalLevel(arousal.toInt());
     }
@@ -439,7 +312,6 @@ class Reprocessor {
     }
     if (groupSid == null) return;
     _s.graph().dance.saveScalarsIntoGroup(groupSid);
-    // The save skips an empty mood; a first-turn member had none.
     _s.graph().mood.saveToMember(groupSid, evenIfEmpty: true);
   }
 }

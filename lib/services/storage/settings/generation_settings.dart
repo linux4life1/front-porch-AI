@@ -24,12 +24,6 @@ import 'package:front_porch_ai/models/models.dart';
 
 import 'settings_base.dart';
 
-/// Generation / sampling settings (system prompt, temperature, penalties,
-/// stop sequences, context/max length, etc.).
-///
-/// Lifted mechanically from StorageService (Stage 7). Direct use via
-/// StorageService.generationSettings after final shim migration cleanup.
-/// All sets persist with beta_ prefix and call notify() on owner.
 class GenerationSettings with SettingsBase {
   static const String defaultSystemPrompt =
       "You are an immersive roleplay partner. Embody {{char}} completely — personality, appearance, thought processes, emotions, behaviors, and speech patterns. You may also roleplay as any side characters introduced.\n\nEngage with {{user}} by depicting {{char}}'s actions, emotions, and dialogue. Develop the plot slowly and organically while driving the scenario forward. Never write {{user}}'s speech, actions, or decisions — allow them full control of their character.\n\nWrite in a vivid, creative, varied, and descriptive style. Use rich sensory detail for the environment, people, and events. Make each reply unique and end with an action or dialogue to keep momentum.\n\nMaintain consistency with established details — clothing, time of day, location, and prior events. Stay in character at all times.";
@@ -39,22 +33,13 @@ class GenerationSettings with SettingsBase {
   String _groupSystemPrompt = '';
   String _additionalPostHistoryInstructions = '';
 
-  /// Prompt-picker SOW: stableGroupId → preset ('card+amend' | 'card' |
-  /// 'user'). A character with an entry never gets asked again; the entry
-  /// is applied to each new chat instead.
   Map<String, String> _promptPickerChoices = {};
   double _minP = 0.1;
-  // 0.9 matches what the transport always hardcoded before Top-P became a
-  // real setting, so existing chats feel identical until the slider moves.
   double _topP = 0.9;
   int _topK = 0; // 0 = disabled (both KoboldCpp and remote APIs treat it so)
   double _temperature = 0.7;
   double _repeatPenalty = 1.1;
-  // Penalty look-back window. 1024 per community standard (360–2048);
-  // the old 64 (~50 words) let anything two paragraphs back repeat
-  // penalty-free (defaults audit, maintainer-approved 2026-07-15).
   int _repeatPenaltyTokens = 1024;
-  // DRY anti-repetition (KoboldCpp only). 0 = off; ~0.8 is the usual dose.
   double _dryMultiplier = 0.0;
   bool _dynamicTempEnabled = false;
   double _dynamicTempRange = 0.7;
@@ -62,26 +47,12 @@ class GenerationSettings with SettingsBase {
   int _dynamicResponseInterval = 60;
   int _dynamicResponseMaxMessages = 3;
 
-  /// Away pace (Living Time): story periods each AFK snapshot advances.
-  /// 1 = a few hours (legacy default), 3 = half the day, 6 = a full day.
-  /// Deterministic by design — the model never chooses the span.
   int _dynamicResponsePacePeriods = 1;
   double _xtcThreshold = 0.1;
-  // 0 = XTC off. The old default was 0.5, but XTC never actually reached the
-  // model back then — now that samplers are delivered, defaulting it ON would
-  // surprise-activate it. Users who explicitly set a value keep theirs.
   double _xtcProbability = 0.0;
-  // 2048 (was 1024): thinking models spend their reasoning stream against
-  // this same cap, so 1024 could leave a heavy thinker a truncated one-liner.
-  // The generation reserve subtracts this from the history budget, which the
-  // 16k default context (backend_settings.dart) absorbs comfortably.
   int _maxLength = 2048;
   int _minLength = 0;
 
-  /// Shipped default stop strings. Public + const so the prioritized stop
-  /// builder (lib/services/chat/stop_sequences.dart) can tell user-added
-  /// custom stops (higher priority) apart from these defaults (lowest
-  /// priority) — the stored list holds both mixed together.
   static const List<String> kDefaultStopSequences = [
     "\nUser:",
     "\n###",
@@ -99,58 +70,39 @@ class GenerationSettings with SettingsBase {
 
   List<String> _stopSequences = List.of(kDefaultStopSequences);
 
-  static const List<OutputSanitizerRule> kDefaultSanitizerRules = [
-    OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - '),
-  ];
+  static const List<OutputSanitizerRule> kDefaultSanitizerRules = [OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - ')];
 
   bool _outputSanitizerEnabled = false;
   bool _sanitiseExistingHistory = false;
-  List<OutputSanitizerRule> _outputSanitizerRules = List.of(
-    kDefaultSanitizerRules,
-  );
+  List<OutputSanitizerRule> _outputSanitizerRules = List.of(kDefaultSanitizerRules);
 
   String get systemPrompt => _systemPrompt;
   String get additionalSystemPrompt => _additionalSystemPrompt;
 
-  /// Base prompt for every group chat; empty uses the built-in one. A
-  /// group's own prompt overrides it.
   String get groupSystemPrompt => _groupSystemPrompt;
-  String get additionalPostHistoryInstructions =>
-      _additionalPostHistoryInstructions;
+  String get additionalPostHistoryInstructions => _additionalPostHistoryInstructions;
 
-  Map<String, String> get promptPickerChoices =>
-      Map.unmodifiable(_promptPickerChoices);
+  Map<String, String> get promptPickerChoices => Map.unmodifiable(_promptPickerChoices);
 
   Future<void> setPromptPickerChoice(String characterKey, String preset) async {
     _promptPickerChoices[characterKey] = preset;
-    await prefs?.setString(
-      k('prompt_picker_choices'),
-      jsonEncode(_promptPickerChoices),
-    );
+    await prefs?.setString(k('prompt_picker_choices'), jsonEncode(_promptPickerChoices));
     notify();
   }
 
   Future<void> clearPromptPickerChoice(String characterKey) async {
     if (_promptPickerChoices.remove(characterKey) == null) return;
-    await prefs?.setString(
-      k('prompt_picker_choices'),
-      jsonEncode(_promptPickerChoices),
-    );
+    await prefs?.setString(k('prompt_picker_choices'), jsonEncode(_promptPickerChoices));
     notify();
   }
 
-  String withSystemPromptAddition(String base) =>
-      _appendPrompt(base, _additionalSystemPrompt);
+  String withSystemPromptAddition(String base) => _appendPrompt(base, _additionalSystemPrompt);
   String withPostHistoryAddition(String base) =>
-      _additionalPostHistoryInstructions.trim().isEmpty
-      ? base
-      : '${_appendPrompt(base, _additionalPostHistoryInstructions)}\n';
+      _additionalPostHistoryInstructions.trim().isEmpty ? base : '${_appendPrompt(base, _additionalPostHistoryInstructions)}\n';
 
   static String _appendPrompt(String base, String addition) {
     if (addition.trim().isEmpty) return base;
-    return base.trim().isEmpty
-        ? addition.trim()
-        : '${base.trimRight()}\n\n${addition.trim()}';
+    return base.trim().isEmpty ? addition.trim() : '${base.trimRight()}\n\n${addition.trim()}';
   }
 
   double get minP => _minP;
@@ -173,22 +125,17 @@ class GenerationSettings with SettingsBase {
   List<String> get stopSequences => List.unmodifiable(_stopSequences);
   bool get outputSanitizerEnabled => _outputSanitizerEnabled;
   bool get sanitiseExistingHistory => _sanitiseExistingHistory;
-  List<OutputSanitizerRule> get outputSanitizerRules =>
-      List.unmodifiable(_outputSanitizerRules);
+  List<OutputSanitizerRule> get outputSanitizerRules => List.unmodifiable(_outputSanitizerRules);
 
   void load() {
-    _additionalSystemPrompt =
-        prefs?.getString(k('additional_system_prompt')) ?? '';
+    _additionalSystemPrompt = prefs?.getString(k('additional_system_prompt')) ?? '';
     _groupSystemPrompt = prefs?.getString(k('group_system_prompt')) ?? '';
-    _additionalPostHistoryInstructions =
-        prefs?.getString(k('additional_post_history_instructions')) ?? '';
+    _additionalPostHistoryInstructions = prefs?.getString(k('additional_post_history_instructions')) ?? '';
     final pickerJson = prefs?.getString(k('prompt_picker_choices'));
     if (pickerJson != null) {
       try {
-        _promptPickerChoices = (jsonDecode(pickerJson) as Map)
-            .cast<String, String>();
+        _promptPickerChoices = (jsonDecode(pickerJson) as Map).cast<String, String>();
       } catch (e) {
-        // Corrupt data: every new chat asks again rather than failing load.
         debugPrint('[GenerationSettings] unreadable prompt_picker_choices: $e');
       }
     }
@@ -200,29 +147,18 @@ class GenerationSettings with SettingsBase {
     _dryMultiplier = prefs?.getDouble(k('dry_multiplier')) ?? _dryMultiplier;
     _temperature = prefs?.getDouble(k('temperature')) ?? _temperature;
     _repeatPenalty = prefs?.getDouble(k('repeat_penalty')) ?? _repeatPenalty;
-    _repeatPenaltyTokens =
-        prefs?.getInt(k('repeat_penalty_tokens')) ?? _repeatPenaltyTokens;
-    _dynamicTempEnabled =
-        prefs?.getBool(k('dynamic_temp_enabled')) ?? _dynamicTempEnabled;
-    _dynamicTempRange =
-        prefs?.getDouble(k('dynamic_temp_range')) ?? _dynamicTempRange;
-    _dynamicResponses =
-        prefs?.getBool(k('dynamic_responses')) ?? _dynamicResponses;
-    _dynamicResponseInterval =
-        prefs?.getInt(k('dynamic_response_interval')) ??
-        _dynamicResponseInterval;
-    _dynamicResponsePacePeriods =
-        (prefs?.getInt(k('dynamic_response_pace_periods')) ?? 1).clamp(1, 6);
-    _dynamicResponseMaxMessages =
-        prefs?.getInt(k('dynamic_response_max_messages')) ??
-        _dynamicResponseMaxMessages;
+    _repeatPenaltyTokens = prefs?.getInt(k('repeat_penalty_tokens')) ?? _repeatPenaltyTokens;
+    _dynamicTempEnabled = prefs?.getBool(k('dynamic_temp_enabled')) ?? _dynamicTempEnabled;
+    _dynamicTempRange = prefs?.getDouble(k('dynamic_temp_range')) ?? _dynamicTempRange;
+    _dynamicResponses = prefs?.getBool(k('dynamic_responses')) ?? _dynamicResponses;
+    _dynamicResponseInterval = prefs?.getInt(k('dynamic_response_interval')) ?? _dynamicResponseInterval;
+    _dynamicResponsePacePeriods = (prefs?.getInt(k('dynamic_response_pace_periods')) ?? 1).clamp(1, 6);
+    _dynamicResponseMaxMessages = prefs?.getInt(k('dynamic_response_max_messages')) ?? _dynamicResponseMaxMessages;
     _xtcThreshold = prefs?.getDouble(k('xtc_threshold')) ?? _xtcThreshold;
     _xtcProbability = prefs?.getDouble(k('xtc_probability')) ?? _xtcProbability;
     _maxLength = prefs?.getInt(k('max_length')) ?? _maxLength;
     _minLength = prefs?.getInt(k('min_length')) ?? _minLength;
-    _stopSequences =
-        prefs?.getStringList(k('stop_sequences')) ?? _stopSequences;
-    // Ensure essential stop sequences are always present (migration for existing users)
+    _stopSequences = prefs?.getStringList(k('stop_sequences')) ?? _stopSequences;
     const essentialStops = ['</END>', '[END]', '<|end|>', '<START>'];
     bool added = false;
     for (final s in essentialStops) {
@@ -235,20 +171,14 @@ class GenerationSettings with SettingsBase {
       prefs?.setStringList(k('stop_sequences'), _stopSequences);
     }
 
-    _outputSanitizerEnabled =
-        prefs?.getBool(k('output_sanitizer_enabled')) ??
-        _outputSanitizerEnabled;
-    _sanitiseExistingHistory =
-        prefs?.getBool(k('sanitise_existing_history')) ??
-        _sanitiseExistingHistory;
+    _outputSanitizerEnabled = prefs?.getBool(k('output_sanitizer_enabled')) ?? _outputSanitizerEnabled;
+    _sanitiseExistingHistory = prefs?.getBool(k('sanitise_existing_history')) ?? _sanitiseExistingHistory;
     final rulesJson = prefs?.getString(k('output_sanitizer_rules'));
     if (rulesJson != null) {
       try {
-        _outputSanitizerRules = OutputSanitizerRule.listFromJson(
-          jsonDecode(rulesJson) as List,
-        );
+        _outputSanitizerRules = OutputSanitizerRule.listFromJson(jsonDecode(rulesJson) as List);
       } catch (_) {
-        // Keep default on corrupt data
+        /* no-op */
       }
     }
   }
@@ -351,10 +281,7 @@ class GenerationSettings with SettingsBase {
 
   Future<void> setDynamicResponsePacePeriods(int value) async {
     _dynamicResponsePacePeriods = value.clamp(1, 6);
-    await prefs?.setInt(
-      k('dynamic_response_pace_periods'),
-      _dynamicResponsePacePeriods,
-    );
+    await prefs?.setInt(k('dynamic_response_pace_periods'), _dynamicResponsePacePeriods);
     notify();
   }
 
@@ -421,10 +348,7 @@ class GenerationSettings with SettingsBase {
 
   Future<void> setOutputSanitizerRules(List<OutputSanitizerRule> value) async {
     _outputSanitizerRules = value;
-    await prefs?.setString(
-      k('output_sanitizer_rules'),
-      jsonEncode(value.map((r) => r.toJson()).toList()),
-    );
+    await prefs?.setString(k('output_sanitizer_rules'), jsonEncode(value.map((r) => r.toJson()).toList()));
     notify();
   }
 }

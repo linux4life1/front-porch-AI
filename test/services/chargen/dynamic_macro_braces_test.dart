@@ -11,57 +11,40 @@ import 'package:front_porch_ai/services/chargen/char_macro.dart';
 
 void main() {
   group('fixDynamicMacroBraces', () {
-    test('converts single-brace pick/roll/random/dice to double braces', () {
-      expect(fixDynamicMacroBraces('today: {pick:stew, pie, wine}'),
-          'today: {{pick:stew, pie, wine}}');
+    test('a macro attempt is doubled, and prose that is not one is left alone', () {
+      // The four macro names, plus the roll arg syntaxes the parser accepts.
+      expect(fixDynamicMacroBraces('today: {pick:stew, pie, wine}'), 'today: {{pick:stew, pie, wine}}');
       expect(fixDynamicMacroBraces('{roll:d20}'), '{{roll:d20}}');
       expect(fixDynamicMacroBraces('{random:a,b}'), '{{random:a,b}}');
       expect(fixDynamicMacroBraces('{dice:2d6}'), '{{dice:2d6}}');
-    });
-
-    test('preserves roll arg syntax (colons, plus, spaces)', () {
       expect(fixDynamicMacroBraces('{roll::1d20+5}'), '{{roll::1d20+5}}');
       expect(fixDynamicMacroBraces('{roll d6}'), '{{roll d6}}');
-    });
 
-    test('lowercases the macro name', () {
+      // The name is lowercased on the way through.
       expect(fixDynamicMacroBraces('{Pick:A, B}'), '{{pick:A, B}}');
       expect(fixDynamicMacroBraces('{ROLL:d4}'), '{{roll:d4}}');
-    });
 
-    test('leaves already-doubled macros untouched (no triple braces)', () {
-      const s = 'board reads {{pick:stew, pie}}';
-      expect(fixDynamicMacroBraces(s), s);
-    });
+      // Several in one string.
+      expect(fixDynamicMacroBraces('{pick:a,b} then {roll:d6} guards'), '{{pick:a,b}} then {{roll:d6}} guards');
 
-    test('never touches {{char}} / {{user}} or other macros', () {
-      const s = 'Hello {{user}}, I am {{char}}. {{time}} now.';
-      expect(fixDynamicMacroBraces(s), s);
-    });
+      // Already doubled: no triple braces.
+      const doubled = 'board reads {{pick:stew, pie}}';
+      expect(fixDynamicMacroBraces(doubled), doubled);
+      // The built-in macros are never touched.
+      const builtIn = 'Hello {{user}}, I am {{char}}. {{time}} now.';
+      expect(fixDynamicMacroBraces(builtIn), builtIn);
 
-    test('leaves genuine single braces in prose alone', () {
-      const s = 'She whispered {softly} and left a {note} on the desk.';
-      expect(fixDynamicMacroBraces(s), s);
-    });
+      // Genuine single braces in prose stay single.
+      const prose = 'She whispered {softly} and left a {note} on the desk.';
+      expect(fixDynamicMacroBraces(prose), prose);
 
-    test('converts multiple macros in one string', () {
-      expect(
-        fixDynamicMacroBraces('{pick:a,b} then {roll:d6} guards'),
-        '{{pick:a,b}} then {{roll:d6}} guards',
-      );
-    });
-
-    test('leaves malformed (mismatched) braces as-is', () {
-      // 2-open / 1-close and 1-open / 2-close both stay untouched rather than
-      // being "fixed" into something wrong.
+      // Malformed braces stay as they are rather than being "fixed" into
+      // something wrong: 2-open/1-close and 1-open/2-close both pass through.
       expect(fixDynamicMacroBraces('{{pick:a,b}'), '{{pick:a,b}');
       expect(fixDynamicMacroBraces('{pick:a,b}}'), '{pick:a,b}}');
-    });
 
-    test('empty / no-macro content is returned unchanged', () {
       expect(fixDynamicMacroBraces(''), '');
-      expect(fixDynamicMacroBraces('plain world lore text'),
-          'plain world lore text');
+      expect(fixDynamicMacroBraces('plain world lore text'), 'plain world lore text');
     });
   });
 }

@@ -23,17 +23,11 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 
-/// The character editor's Dialogue tab: first message, alternate greetings
-/// (each with its realism seed) and example dialogue.
 class EditCharacterDialogueTab extends StatelessWidget {
   final EditCharacterDraft draft;
   final VoidCallback onChanged;
 
-  const EditCharacterDialogueTab({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-  });
+  const EditCharacterDialogueTab({super.key, required this.draft, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +41,6 @@ class EditCharacterDialogueTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── First Message ──
               kit.sectionCard(
                 icon: Icons.chat_bubble_outline,
                 title: d.isScenario ? 'Opening message' : 'First Message',
@@ -67,7 +60,6 @@ class EditCharacterDialogueTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Alternate Greetings ──
               kit.sectionCard(
                 icon: Icons.swap_horiz,
                 title: 'Alternate Greetings',
@@ -79,22 +71,14 @@ class EditCharacterDialogueTab extends StatelessWidget {
                   },
                   icon: const Icon(Icons.add, size: 16),
                   label: const Text('Add'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.formAccentOf(context),
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.formAccentOf(context)),
                 ),
                 children: [
                   if (d.altGreetingControllers.isEmpty)
                     Container(
                       padding: const EdgeInsets.all(24),
                       child: Center(
-                        child: Text(
-                          'No alternate greetings yet',
-                          style: TextStyle(
-                            color: InkColors.washOf(context, 0.25, 0.25),
-                            fontSize: 13,
-                          ),
-                        ),
+                        child: Text('No alternate greetings yet', style: TextStyle(color: InkColors.washOf(context, 0.25, 0.25), fontSize: 13)),
                       ),
                     )
                   else
@@ -102,11 +86,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                       final idx = entry.key;
                       final ctrl = entry.value;
                       return Padding(
-                        padding: EdgeInsets.only(
-                          bottom: idx < d.altGreetingControllers.length - 1
-                              ? 12
-                              : 0,
-                        ),
+                        padding: EdgeInsets.only(bottom: idx < d.altGreetingControllers.length - 1 ? 12 : 0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -114,12 +94,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: kit.styledField(
-                                    controller: ctrl,
-                                    label: 'Greeting ${idx + 2}',
-                                    maxLines: 4,
-                                    expandable: true,
-                                  ),
+                                  child: kit.styledField(controller: ctrl, label: 'Greeting ${idx + 2}', maxLines: 4, expandable: true),
                                 ),
                                 const SizedBox(width: 8),
                                 Padding(
@@ -129,13 +104,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                                       d.removeAltGreeting(idx);
                                       onChanged();
                                     },
-                                    icon: Icon(
-                                      Icons.remove_circle_outline,
-                                      color: AppColors.negativeAccentOf(
-                                        context,
-                                      ),
-                                      size: 20,
-                                    ),
+                                    icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 20),
                                     tooltip: 'Remove greeting',
                                   ),
                                 ),
@@ -143,16 +112,14 @@ class EditCharacterDialogueTab extends StatelessWidget {
                             ),
                             if (!d.isScenario)
                               GreetingSeedForm(
-                                seed: idx < d.altGreetingSeeds.length
-                                    ? d.altGreetingSeeds[idx]
-                                    : null,
-                                showNeeds: true,
-                                showInventory: true,
-                                onChanged: (next) {
-                                  d.setAltGreetingSeed(idx, next);
-                                  onChanged();
-                                },
-                              ),
+                              seed: idx < d.altGreetingSeeds.length ? d.altGreetingSeeds[idx] : null,
+                              showNeeds: true,
+                              showInventory: true,
+                              onChanged: (next) {
+                                d.setAltGreetingSeed(idx, next);
+                                onChanged();
+                              },
+                            ),
                           ],
                         ),
                       );
@@ -161,7 +128,6 @@ class EditCharacterDialogueTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── Example Dialogue ──
               kit.sectionCard(
                 icon: Icons.format_quote_outlined,
                 title: d.isScenario ? 'Reply examples' : 'Example Dialogue',

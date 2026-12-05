@@ -20,8 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/image/image.dart'
-    show ImageSource, ImageSourceKind, withImageSource;
+import 'package:front_porch_ai/services/image/image.dart' show ImageSource, ImageSourceKind, withImageSource;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_buttons.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_cards.dart';
@@ -30,8 +29,6 @@ import 'package:front_porch_ai/ui/story_studio/studio_widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The portrait: the story's own, else the library card's art for a
-/// character of the same name, else initials on the warm gradient.
 class StoryPortrait extends StatelessWidget {
   final StoryCastMember member;
   final bool large;
@@ -41,19 +38,11 @@ class StoryPortrait extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = Provider.of<CharacterRepository>(context, listen: false);
-    final path =
-        member.portrait ??
-        repo.characters
-            .where((c) => c.name == member.name)
-            .map((c) => c.imagePath)
-            .whereType<String>()
-            .firstOrNull;
+    final path = member.portrait ?? repo.characters.where((c) => c.name == member.name).map((c) => c.imagePath).whereType<String>().firstOrNull;
     return StoryAvatar(member.name, imagePath: path, large: large);
   }
 }
 
-/// Cast (sketch R): one dossier per character, add / edit / remove here so
-/// the Cast step and this screen are the same list.
 class CastSection extends StatefulWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
@@ -65,13 +54,11 @@ class CastSection extends StatefulWidget {
 }
 
 class _CastSectionState extends State<CastSection> {
-  /// Names whose portrait is being painted right now.
   final Set<String> _painting = {};
 
   StoryProject get p => widget.project;
 
-  Future<void> _save() =>
-      Provider.of<StoryRepository>(context, listen: false).saveProject(p);
+  Future<void> _save() => Provider.of<StoryRepository>(context, listen: false).saveProject(p);
 
   @override
   Widget build(BuildContext context) {
@@ -86,27 +73,15 @@ class _CastSectionState extends State<CastSection> {
             Expanded(
               child: Text(
                 '${p.cast.length} character${p.cast.length == 1 ? '' : 's'}',
-                style: StudioType.ui(
-                  context,
-                  size: 12.5,
-                  color: StudioColors.mutedOf(context),
-                ),
+                style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
               ),
             ),
-            StoryButton(
-              'Add character',
-              key: const ValueKey('cast-add'),
-              icon: Icons.add,
-              onPressed: () => _edit(null),
-            ),
+            StoryButton('Add character', key: const ValueKey('cast-add'), icon: Icons.add, onPressed: () => _edit(null)),
           ],
         ),
         const SizedBox(height: 12),
         if (p.cast.isEmpty)
-          const StoryEmptyState(
-            title: 'No cast yet',
-            detail: 'The story bible creates it, or add someone yourself.',
-          )
+          const StoryEmptyState(title: 'No cast yet', detail: 'The story bible creates it, or add someone yourself.')
         else if (wide)
           for (var i = 0; i < cards.length; i += 2) ...[
             Row(
@@ -114,11 +89,7 @@ class _CastSectionState extends State<CastSection> {
               children: [
                 Expanded(child: cards[i]),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: i + 1 < cards.length
-                      ? cards[i + 1]
-                      : const SizedBox.shrink(),
-                ),
+                Expanded(child: i + 1 < cards.length ? cards[i + 1] : const SizedBox.shrink()),
               ],
             ),
             const SizedBox(height: 12),
@@ -138,11 +109,7 @@ class _CastSectionState extends State<CastSection> {
     final voices = tts.activeVoices;
     final voice = voices.where((v) => v.id == m.voiceModel).firstOrNull;
     final secret = m.details['secret'] ?? '';
-    final meta = [
-      if (m.role.isNotEmpty) m.role,
-      if (m.desire.isNotEmpty) 'wants ${m.desire}',
-      if (m.flaw.isNotEmpty) 'flaw: ${m.flaw}',
-    ].join(' · ');
+    final meta = [if (m.role.isNotEmpty) m.role, if (m.desire.isNotEmpty) 'wants ${m.desire}', if (m.flaw.isNotEmpty) 'flaw: ${m.flaw}'].join(' · ');
     return StoryCard(
       key: ValueKey('cast-${m.name}'),
       children: [
@@ -155,126 +122,70 @@ class _CastSectionState extends State<CastSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    m.name,
-                    style: StudioType.ui(context, weight: FontWeight.w700),
-                  ),
-                  if (meta.isNotEmpty)
-                    Text(
-                      meta,
-                      style: StudioType.ui(context, size: 12, color: muted),
-                    ),
-                  if (m.description.isNotEmpty)
-                    Text(
-                      m.description,
-                      style: StudioType.ui(context, size: 12.5),
-                    ),
+                  Text(m.name, style: StudioType.ui(context, weight: FontWeight.w700)),
+                  if (meta.isNotEmpty) Text(meta, style: StudioType.ui(context, size: 12, color: muted)),
+                  if (m.description.isNotEmpty) Text(m.description, style: StudioType.ui(context, size: 12.5)),
                 ],
               ),
             ),
             StoryMenuButton(
               key: ValueKey('cast-menu-${m.name}'),
               entries: [
-                StoryMenuEntry(
-                  m.interview.isEmpty ? 'Interview' : 'Interview again…',
-                  enabled: studio && !running,
-                  onSelect: () => _interview(m),
-                ),
-                StoryMenuEntry(
-                  'Generate portrait',
-                  enabled: igs.isConfigured && !_painting.contains(m.name),
-                  onSelect: () => _paint(m),
-                ),
+                StoryMenuEntry(m.interview.isEmpty ? 'Interview' : 'Interview again…', enabled: studio && !running, onSelect: () => _interview(m)),
+                StoryMenuEntry('Generate portrait', enabled: igs.isConfigured && !_painting.contains(m.name), onSelect: () => _paint(m)),
                 StoryMenuEntry('Edit…', onSelect: () => _edit(m)),
-                StoryMenuEntry(
-                  'Remove from cast…',
-                  danger: true,
-                  divider: true,
-                  onSelect: () => _remove(m),
-                ),
+                StoryMenuEntry('Remove from cast…', danger: true, divider: true, onSelect: () => _remove(m)),
               ],
             ),
           ],
         ),
         if (m.interview.isNotEmpty) ...[
           const StoryKeyLabel('From their interview'),
-          Text(
-            '“${_excerpt(m.interview)}”',
-            style: StudioType.prose(context, size: 13.5),
-          ),
+          Text('“${_excerpt(m.interview)}”', style: StudioType.prose(context, size: 13.5)),
           StoryButton.ghost(
             'Read the whole interview',
             onPressed: () => showStoryDialog<void>(
               context,
               title: '${m.name}, interviewed',
               width: 560,
-              body: Text(
-                m.interview,
-                style: StudioType.prose(context, size: 13.5),
-              ),
-              actions: (ctx) => [
-                StoryButton.ghost('Close', onPressed: () => Navigator.pop(ctx)),
-              ],
+              body: Text(m.interview, style: StudioType.prose(context, size: 13.5)),
+              actions: (ctx) => [StoryButton.ghost('Close', onPressed: () => Navigator.pop(ctx))],
             ),
           ),
         ] else if (studio)
           Row(
             children: [
-              StoryButton(
-                'Interview ${m.name.split(' ').first}',
-                key: ValueKey('cast-interview-${m.name}'),
-                onPressed: running ? null : () => _interview(m),
-              ),
+              StoryButton('Interview ${m.name.split(' ').first}', key: ValueKey('cast-interview-${m.name}'), onPressed: running ? null : () => _interview(m)),
               const SizedBox(width: 8),
               if (igs.isConfigured && m.portrait == null)
-                StoryButton.ghost(
-                  'Generate portrait',
-                  onPressed: _painting.contains(m.name)
-                      ? null
-                      : () => _paint(m),
-                ),
-              if (_painting.contains(m.name)) ...[
-                const SizedBox(width: 8),
-                const StoryChip('● painting portrait', tone: 'amber'),
-              ],
+                StoryButton.ghost('Generate portrait', onPressed: _painting.contains(m.name) ? null : () => _paint(m)),
+              if (_painting.contains(m.name)) ...[const SizedBox(width: 8), const StoryChip('● painting portrait', tone: 'amber')],
             ],
           ),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
-            if ((m.voiceSample ?? '').isNotEmpty)
-              StoryChip('Voice: ${_short(m.voiceSample!)}'),
-            if (secret.isNotEmpty)
-              StoryChip('Secret: ${_short(secret)}', tone: 'honey'),
-            if (_painting.contains(m.name) && m.interview.isNotEmpty)
-              const StoryChip('● painting portrait', tone: 'amber'),
+            if ((m.voiceSample ?? '').isNotEmpty) StoryChip('Voice: ${_short(m.voiceSample!)}'),
+            if (secret.isNotEmpty) StoryChip('Secret: ${_short(secret)}', tone: 'honey'),
+            if (_painting.contains(m.name) && m.interview.isNotEmpty) const StoryChip('● painting portrait', tone: 'amber'),
           ],
         ),
         if (voices.isNotEmpty)
           Row(
             children: [
-              Text(
-                'Reads aloud as',
-                style: StudioType.ui(context, size: 12, color: muted),
-              ),
+              Text('Reads aloud as', style: StudioType.ui(context, size: 12, color: muted)),
               const SizedBox(width: 8),
-              StoryChip(
-                voice == null ? 'Default narrator' : voice.name,
-                key: ValueKey('cast-voice-${m.name}'),
-                onTap: () => _pickVoice(m, voices),
-              ),
+              StoryChip(voice == null ? 'Default narrator' : voice.name, key: ValueKey('cast-voice-${m.name}'), onTap: () => _pickVoice(m, voices)),
             ],
           ),
       ],
     );
   }
 
-  static String _short(String s) =>
-      s.length > 40 ? '${s.substring(0, 40)}…' : s;
+  static String _short(String s) => s.length > 40 ? '${s.substring(0, 40)}…' : s;
 
-  static String _excerpt(String s) =>
-      s.length > 420 ? '${s.substring(0, 420)}…' : s;
+  static String _excerpt(String s) => s.length > 420 ? '${s.substring(0, 420)}…' : s;
 
   Future<void> _interview(StoryCastMember m) async {
     if (m.interview.isNotEmpty) {
@@ -299,10 +210,7 @@ class _CastSectionState extends State<CastSection> {
     final prompt = StoryPipelineStudioBible.portraitPrompt(p, m);
     setState(() => _painting.add(m.name));
     try {
-      final bytes = await withImageSource(
-        ImageSource(ImageSourceKind.story, p.title),
-        () => igs.generateImage(prompt: prompt, isPortrait: true),
-      );
+      final bytes = await withImageSource(ImageSource(ImageSourceKind.story, p.title), () => igs.generateImage(prompt: prompt, isPortrait: true));
       final path = await igs.saveAvatarToDisk(bytes, characterName: m.name);
       if (path == null) throw Exception('The image could not be saved.');
       m.portrait = path;
@@ -333,32 +241,17 @@ class _CastSectionState extends State<CastSection> {
                     Expanded(
                       child: Text(
                         v == null ? 'Default narrator' : v.name,
-                        style: StudioType.ui(
-                          context,
-                          weight: (v?.id ?? '') == (m.voiceModel ?? '')
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                        ),
+                        style: StudioType.ui(context, weight: (v?.id ?? '') == (m.voiceModel ?? '') ? FontWeight.w700 : FontWeight.w400),
                       ),
                     ),
-                    if (v != null)
-                      Text(
-                        v.engine,
-                        style: StudioType.ui(
-                          context,
-                          size: 12,
-                          color: StudioColors.mutedOf(context),
-                        ),
-                      ),
+                    if (v != null) Text(v.engine, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                   ],
                 ),
               ),
             ),
         ],
       ),
-      actions: (ctx) => [
-        StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-      ],
+      actions: (ctx) => [StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx))],
     );
     if (picked == null || !mounted) return;
     m.voiceModel = picked.isEmpty ? null : picked;
@@ -392,19 +285,12 @@ class _CastSectionState extends State<CastSection> {
         ],
       ),
       actions: (ctx) => [
-        StoryButton.ghost(
-          'Cancel',
-          onPressed: () => Navigator.maybePop(ctx, false),
-        ),
-        StoryButton.primary(
-          m == null ? 'Add' : 'Save',
-          onPressed: () => Navigator.pop(ctx, true),
-        ),
+        StoryButton.ghost('Cancel', onPressed: () => Navigator.maybePop(ctx, false)),
+        StoryButton.primary(m == null ? 'Add' : 'Save', onPressed: () => Navigator.pop(ctx, true)),
       ],
     );
     if (ok != true || !mounted || name.text.trim().isEmpty) return;
-    final target =
-        m ?? StoryCastMember(name: name.text.trim(), role: '', description: '');
+    final target = m ?? StoryCastMember(name: name.text.trim(), role: '', description: '');
     target
       ..name = name.text.trim()
       ..role = role.text.trim()

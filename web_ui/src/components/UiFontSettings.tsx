@@ -23,7 +23,6 @@ export function UiFontSettings() {
   const [pick, setPick] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
 
-  // The host answered (or another tab changed it): stop shadowing.
   useEffect(() => setPick(undefined), [wire?.uiFont]);
 
   const choose = (uiFont: string) => {

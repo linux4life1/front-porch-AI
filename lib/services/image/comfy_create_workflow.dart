@@ -16,20 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Create-family metadata + img2img / LoRA knobs on an adapted stock graph.
-// Graphs themselves live in Comfy templates or replaceable starters — not here.
-
 import 'comfy_edit_workflow.dart';
 
-/// Thin pointer at a Comfy template (live `/templates/{name}` or a starter).
 class ComfyCreatePreset {
   final String id;
   final String label;
 
-  /// Official Comfy template file stem (`image_z_image_turbo`). Empty for SD.
   final String comfyTemplateName;
 
-  /// Kept on the wire for older panels. Create no longer takes this branch.
   final bool usesCheckpointBuilder;
 
   final List<ComfyModelSlot> modelSlots;
@@ -45,7 +39,6 @@ class ComfyCreatePreset {
   });
 }
 
-/// Resolved Create graph (or the SD-builder flag).
 class ComfyCreateRequest {
   final Map<String, dynamic> template;
   final Map<String, Object?> values;
@@ -57,8 +50,6 @@ class ComfyCreateRequest {
   final String modelNodeId;
   final String clipNodeId;
 
-  /// Output index on [clipNodeId] that is CLIP. 1 for a checkpoint, 0 for a
-  /// CLIP loader.
   final int clipOutputIndex;
 
   const ComfyCreateRequest({
@@ -77,12 +68,7 @@ class ComfyCreateRequest {
 
 const String kComfyCheckpointToken = '%MODEL_CHECKPOINT%';
 
-/// Swap Empty*Latent for LoadImage → VAEEncode. Deep-copies [template].
-Map<String, dynamic> applyCreateImg2Img(
-  Map<String, dynamic> template, {
-  required String vaeNodeId,
-  int vaeOutputIndex = 0,
-}) {
+Map<String, dynamic> applyCreateImg2Img(Map<String, dynamic> template, {required String vaeNodeId, int vaeOutputIndex = 0}) {
   final out = substituteComfyWorkflow(template, const {});
   String? latentId;
   for (final e in out.entries) {
@@ -108,7 +94,6 @@ Map<String, dynamic> applyCreateImg2Img(
   return out;
 }
 
-/// Insert one LoraLoader and rewire MODEL/CLIP consumers to it.
 Map<String, dynamic> spliceComfyLora(
   Map<String, dynamic> graph, {
   required String loraName,
@@ -126,8 +111,6 @@ Map<String, dynamic> spliceComfyLora(
   );
 }
 
-/// Stack LoRAs. The first loader is node `lora` (same as [spliceComfyLora]).
-/// Each later loader reads the previous loader's MODEL and CLIP outputs.
 Map<String, dynamic> spliceComfyLoraChain(
   Map<String, dynamic> graph, {
   required List<({String name, double weight})> loras,
@@ -166,22 +149,14 @@ Map<String, dynamic> spliceComfyLoraChain(
   return out;
 }
 
-void _rewire(
-  Map<String, dynamic> graph, {
-  required List<Object> from,
-  required List<Object> to,
-  required String skip,
-}) {
+void _rewire(Map<String, dynamic> graph, {required List<Object> from, required List<Object> to, required String skip}) {
   for (final e in graph.entries) {
     if (e.key == skip || e.value is! Map) continue;
     final inputs = (e.value as Map)['inputs'];
     if (inputs is! Map) continue;
     for (final k in inputs.keys.toList()) {
       final v = inputs[k];
-      if (v is List &&
-          v.length == 2 &&
-          '${v[0]}' == '${from[0]}' &&
-          v[1] == from[1]) {
+      if (v is List && v.length == 2 && '${v[0]}' == '${from[0]}' && v[1] == from[1]) {
         inputs[k] = to;
       }
     }

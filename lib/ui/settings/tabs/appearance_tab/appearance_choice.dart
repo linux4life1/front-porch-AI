@@ -20,16 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// A small caption over a segmented control, for one Appearance choice.
 class AppearanceChoice<T> extends StatelessWidget {
-  const AppearanceChoice({
-    super.key,
-    required this.label,
-    required this.values,
-    required this.selected,
-    required this.labelOf,
-    required this.onChanged,
-  });
+  const AppearanceChoice({super.key, required this.label, required this.values, required this.selected, required this.labelOf, required this.onChanged});
 
   final String label;
   final List<T> values;
@@ -46,30 +38,18 @@ class AppearanceChoice<T> extends StatelessWidget {
         AppearanceCaption(label),
         const SizedBox(height: 6),
         LayoutBuilder(
-          builder: (context, constraints) =>
-              constraints.maxWidth >= _segmentedWidth(context)
+          builder: (context, constraints) => constraints.maxWidth >= _segmentedWidth(context)
               ? SegmentedButton<T>(
                   showSelectedIcon: false,
-                  segments: [
-                    for (final v in values)
-                      ButtonSegment<T>(value: v, label: Text(labelOf(v))),
-                  ],
+                  segments: [for (final v in values) ButtonSegment<T>(value: v, label: Text(labelOf(v)))],
                   selected: {selected},
                   onSelectionChanged: (picked) => onChanged(picked.first),
                 )
-              // Too narrow for one row of segments, which would wrap their
-              // labels a letter at a time: chips wrap whole.
               : Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final v in values)
-                      ChoiceChip(
-                        label: Text(labelOf(v)),
-                        selected: v == selected,
-                        showCheckmark: false,
-                        onSelected: (_) => onChanged(v),
-                      ),
+                    for (final v in values) ChoiceChip(label: Text(labelOf(v)), selected: v == selected, showCheckmark: false, onSelected: (_) => onChanged(v)),
                   ],
                 ),
         ),
@@ -77,7 +57,6 @@ class AppearanceChoice<T> extends StatelessWidget {
     );
   }
 
-  /// What the segments need on one row: each label plus its padding.
   double _segmentedWidth(BuildContext context) {
     final style = Theme.of(context).textTheme.labelLarge;
     final scaler = MediaQuery.textScalerOf(context);
@@ -96,7 +75,6 @@ class AppearanceChoice<T> extends StatelessWidget {
   }
 }
 
-/// The small upper-case caption over each Appearance control.
 class AppearanceCaption extends StatelessWidget {
   const AppearanceCaption(this.text, {super.key});
 
@@ -105,11 +83,6 @@ class AppearanceCaption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 11,
-      letterSpacing: 0.8,
-      fontWeight: FontWeight.w600,
-    ),
+    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w600),
   );
 }

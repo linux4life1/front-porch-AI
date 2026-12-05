@@ -33,62 +33,39 @@ void main() {
   setupPathProviderMock();
 
   group('StorageService — characterAvatarDir', () {
-    test('returns correct avatars path for a character name', () async {
+    test('the name is sanitised into the avatars folder, spaces becoming underscores', () async {
       final svc = await createStorageService();
-      final dir = svc.characterAvatarDir('Carly');
-      expect(dir.path.contains('Carly'), isTrue);
-      expect(dir.path.contains('avatars'), isTrue);
-    });
 
-    test('sanitizes special characters from character name', () async {
-      final svc = await createStorageService();
-      final dir = svc.characterAvatarDir('Carly @#\$%');
-      expect(dir.path.contains('@'), isFalse);
-      expect(dir.path.contains('#'), isFalse);
-      expect(dir.path.contains('%'), isFalse);
-    });
+      final plain = svc.characterAvatarDir('Carly');
+      expect(plain.path.contains('Carly'), isTrue);
+      expect(plain.path.contains('avatars'), isTrue);
 
-    test('handles spaces in character name', () async {
-      final svc = await createStorageService();
-      final dir = svc.characterAvatarDir('Maggie the Cat');
-      expect(dir.path.contains('Maggie_the_Cat'), isTrue);
-    });
+      // Characters a filename cannot hold are dropped.
+      final dirty = svc.characterAvatarDir('Carly @#\$%');
+      expect(dirty.path.contains('@'), isFalse);
+      expect(dirty.path.contains('#'), isFalse);
+      expect(dirty.path.contains('%'), isFalse);
 
-    test('handles hyphens in character name', () async {
-      final svc = await createStorageService();
-      final dir = svc.characterAvatarDir('Dark-Signer Carly');
-      expect(dir.path.contains('Dark-Signer'), isTrue);
-    });
+      // Spaces become underscores; a hyphen survives.
+      expect(svc.characterAvatarDir('Maggie the Cat').path.contains('Maggie_the_Cat'), isTrue);
+      expect(svc.characterAvatarDir('Dark-Signer Carly').path.contains('Dark-Signer'), isTrue);
 
-    test('handles empty character name', () async {
-      final svc = await createStorageService();
-      final dir = svc.characterAvatarDir('');
-      expect(dir.path.contains('avatars'), isTrue);
+      // An empty name still resolves inside avatars.
+      expect(svc.characterAvatarDir('').path.contains('avatars'), isTrue);
     });
   });
 
   group('StorageService — resolveCharacterImage', () {
-    test('resolves basename to full path', () async {
+    test('a basename and a subdirectory both resolve, and an absolute path is left alone', () async {
       final svc = await createStorageService();
-      final file = svc.resolveCharacterImage('Carly.png');
-      expect(file.path.contains('Carly.png'), isTrue);
-    });
-
-    test('returns absolute path unchanged', () async {
-      final svc = await createStorageService();
-      final file = svc.resolveCharacterImage('/absolute/path/to/image.png');
-      expect(file.path, '/absolute/path/to/image.png');
-    });
-
-    test('resolves subdirectory path correctly', () async {
-      final svc = await createStorageService();
-      final file = svc.resolveCharacterImage('Carly/avatars/avatar_1.png');
-      expect(file.path.contains('Carly/avatars/avatar_1.png'), isTrue);
+      expect(svc.resolveCharacterImage('Carly.png').path.contains('Carly.png'), isTrue);
+      expect(svc.resolveCharacterImage('/absolute/path/to/image.png').path, '/absolute/path/to/image.png');
+      expect(svc.resolveCharacterImage('Carly/avatars/avatar_1.png').path.contains('Carly/avatars/avatar_1.png'), isTrue);
     });
   });
 
   group('StorageService — charactersDir', () {
-    test('returns characters directory path', () async {
+    test('points at the KoboldManager characters folder', () async {
       final svc = await createStorageService();
       expect(svc.charactersDir.path.contains('KoboldManager'), isTrue);
       expect(svc.charactersDir.path.contains('Characters'), isTrue);

@@ -1,21 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Renders chat message text with:
-//  - inline markdown images (![alt](https://...)) shown as actual images after
-//    session consent (parity with the desktop ExternalImageWidget), and
-//  - RP text coloring (parity with the desktop AppColors): "quoted dialogue" →
-//    amber, *actions* → italic blue, **emphasis** → bold blue. The coloring
-//    itself lives in the shared renderRpInline (also used by the composer).
-// No HTML injection — only https?:// image src/alt are extracted, and the
-// colored spans carry plain text content, never markup. img src is never set
-// until the user consents (session flag).
 
 import { memo, useEffect, useState, type ReactNode } from 'react';
 import { renderRpInline } from './rpText';
 import { markRanges, type FindSurface } from './chatSearch';
 
-// Desktop only matches http(s) — data:/javascript:/relative stay as text.
 const IMAGE_RE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
 
 const CONSENT_KEY = 'fpai_external_image_consent';
@@ -70,14 +60,6 @@ function ExternalChatImage({ url, alt }: { url: string; alt: string }) {
   );
 }
 
-// Memoised: the chat refreshes its whole state on every WS event (token / done /
-// chat_updated / realism processing), which re-renders the message list. Skipping
-// re-render for messages whose text is unchanged stops the transcript re-parsing
-// every bubble. ExternalChatImage owns consent state so a grant still updates
-// already-mounted placeholders without busting this memo.
-//
-// ⌘F parity with the desktop: each colored run paints the slice of the
-// server's hit ranges that falls inside it, by its offset into [text].
 function MessageContentImpl({
   text,
   find,

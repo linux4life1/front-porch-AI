@@ -26,10 +26,6 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// User impersonation: a message in the user's voice, answering the
-/// character they are talking to (the last group member who spoke, the
-/// open character in 1:1). Read-only on the chat: no lore trigger scan, no
-/// Realism, nothing saved.
 class Impersonator {
   Impersonator(this._d);
 
@@ -45,14 +41,8 @@ class Impersonator {
   bool get _observerMode => _session.groupManager?.observerMode ?? false;
   bool get _directing => _activeGroup != null && _observerMode;
 
-  /// Writes the user's next line in their voice, streamed to [onToken].
-  Future<void> impersonateUser({
-    String prefix = '',
-    required Function(String accumulated) onToken,
-  }) async {
-    if ((_session.activeCharacter == null && _activeGroup == null) ||
-        _d.engine().isTurnBusy ||
-        _d.cast.guestBusy()) {
+  Future<void> impersonateUser({String prefix = '', required Function(String accumulated) onToken}) async {
+    if ((_session.activeCharacter == null && _activeGroup == null) || _d.engine().isTurnBusy || _d.cast.guestBusy()) {
       return;
     }
     if (await _d.engine().entry.abortIfBackendDown()) return;
@@ -65,13 +55,9 @@ class Impersonator {
     try {
       final userName = _s.personas().persona.name;
 
-      // The person the user is answering, not whoever happens to be first
-      // on the roster. 1:1 is the open character.
       CharacterCard speakingCharacter;
       if (_activeGroup != null) {
-        speakingCharacter =
-            _impersonateGroupSpeaker() ??
-            _d.send().speakers.pickPresentGroupSpeaker();
+        speakingCharacter = _impersonateGroupSpeaker() ?? _d.send().speakers.pickPresentGroupSpeaker();
       } else {
         speakingCharacter = _session.activeCharacter!;
       }
@@ -84,29 +70,17 @@ class Impersonator {
       } else if (_activeGroup != null) {
         systemPrompt = _p.source.groupBasePrompt;
       } else {
-        // All backends speak the OpenAI chat protocol now (KoboldCpp via its
-        // /v1/chat/completions door), so use the chat-style default prompt.
         systemPrompt = _p.source.resolveOneToOneBase(speakingCharacter);
       }
 
-      // A group keeps the reply path's system head (base, additions, the
-      // mode's FPAI rules). The answered character's card instructions are
-      // theirs, not the user's, so they stay out.
       if (facilitator == null && _p.source.amendmentsAllowed) {
-        systemPrompt = _storage.generationSettings.withSystemPromptAddition(
-          systemPrompt,
-        );
+        systemPrompt = _storage.generationSettings.withSystemPromptAddition(systemPrompt);
       }
       if (facilitator == null && _activeGroup != null) {
         systemPrompt = withGroupSceneRules(systemPrompt, directing: _directing);
       }
-      // Directing, the user's next line is a stage direction, not a line
-      // spoken in a scene they are not in.
       final directorNote = _activeGroup != null && _directing;
 
-      // Lorebook via the shared injector — the same positioned buckets the
-      // main generation path uses. Read-only: impersonation never scans or
-      // mutates trigger state.
       final loreInjection = _s.graph().lore.injector.buildInjection(
         sessionSeed: _session.currentSessionId ?? '',
         contextSize: _genSettings.resolveContextSize(_storage),
@@ -119,8 +93,6 @@ class Impersonator {
       String loreExBottom = loreInjection.examplesBottom;
       List<LoreDepthEntry> loreDepth = loreInjection.depthEntries;
 
-      // Persona & scenario
-      // Use evolved versions if character evolution is enabled and available
       String personaBlock;
       if (_activeGroup != null) {
         personaBlock = buildGroupRosterLine(
@@ -135,32 +107,19 @@ class Impersonator {
       } else if (facilitator != null) {
         personaBlock = '';
       } else {
-        personaBlock =
-            "${speakingCharacter.name}'s Persona: ${_s.graph().growthDesk.resolvedCardPersonality(speakingCharacter, userName)}";
+        personaBlock = "${speakingCharacter.name}'s Persona: ${_s.graph().growthDesk.resolvedCardPersonality(speakingCharacter, userName)}";
       }
       final growthBlock = facilitator == null
-          ? _s.graph().growthDesk.resolvedGrowthBlock(
-              speakingCharacter,
-              userName,
-            )
+          ? _s.graph().growthDesk.resolvedGrowthBlock(speakingCharacter, userName)
           : '';
 
-      // User persona — inject user's self-description + learned facts
-      final userPersonaBlock = _directing
-          ? ''
-          : await _p.blocks.userPersonaBlock(userName);
+      final userPersonaBlock = _directing ? '' : await _p.blocks.userPersonaBlock(userName);
 
-      // Same shared-scene rule as the reply path: the group's scenario,
-      // else the anchor member's original one.
       String rawScenario = '';
       if (_activeGroup != null) {
-        rawScenario = _activeGroup!.scenario.isNotEmpty
-            ? _activeGroup!.scenario
-            : (_groupCharacters.firstOrNull?.scenario ?? '');
+        rawScenario = _activeGroup!.scenario.isNotEmpty ? _activeGroup!.scenario : (_groupCharacters.firstOrNull?.scenario ?? '');
       } else {
-        rawScenario = _s.graph().growthDesk.effectiveScenario(
-          speakingCharacter,
-        );
+        rawScenario = _s.graph().growthDesk.effectiveScenario(speakingCharacter);
       }
       String scenario = _activeGroup?.scenario.isNotEmpty == true
           ? rawScenario
@@ -168,102 +127,44 @@ class Impersonator {
 
       String history = _p.history.buildChatHistory();
 
-      // Suffix + prefix rule: a typed start is an incomplete USER line
-      // (Continue-shaped). Character examples / post-history few-shot the
-      // character's voice and often repeat "do not write for the user".
-      final suffix = directorNote
-          ? impersonateDirectorSuffix(prefix: prefix)
-          : impersonateSuffix(userName: userName, prefix: prefix);
+      final suffix = directorNote ? impersonateDirectorSuffix(prefix: prefix) : impersonateSuffix(userName: userName, prefix: prefix);
       const mesExampleBlock = '';
-      var postHistoryBlock = _p.source.amendmentsAllowed
-          ? _storage.generationSettings.withPostHistoryAddition('')
-          : '';
+      var postHistoryBlock = _p.source.amendmentsAllowed ? _storage.generationSettings.withPostHistoryAddition('') : '';
 
       String authorNoteBlock = '';
       if (_d.sessions().authorNote.isNotEmpty) {
         authorNoteBlock = _p.blocks.authorNoteBlock();
       }
 
-      // ── Macro resolution pass ──
-      // Same full chat context the main generation path uses.
       final macroCtx = _p.macroContext(speakingCharacter, scenario: scenario);
-      systemPrompt = _s.macroResolver().resolve(
-        systemPrompt,
-        macroCtx,
-        section: 'systemPrompt',
-      );
-      String loreMacro(String s) => s.isEmpty
-          ? s
-          : _s.macroResolver().resolve(s, macroCtx, section: 'lore');
+      systemPrompt = _s.macroResolver().resolve(systemPrompt, macroCtx, section: 'systemPrompt');
+      String loreMacro(String s) => s.isEmpty ? s : _s.macroResolver().resolve(s, macroCtx, section: 'lore');
       loreBefore = loreMacro(loreBefore);
       loreAfter = loreMacro(loreAfter);
       loreAnTop = loreMacro(loreAnTop);
       loreAnBottom = loreMacro(loreAnBottom);
       loreExTop = loreMacro(loreExTop);
       loreExBottom = loreMacro(loreExBottom);
-      loreDepth = [
-        for (final d in loreDepth)
-          LoreDepthEntry(
-            depth: d.depth,
-            role: d.role,
-            content: loreMacro(d.content),
-          ),
-      ];
+      loreDepth = [for (final d in loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
       final loreDepthJoined = loreDepth.map((d) => d.content).join('\n');
-      scenario = _s.macroResolver().resolve(
-        scenario,
-        macroCtx,
-        section: 'scenario',
-      );
-      postHistoryBlock = _s.macroResolver().resolve(
-        postHistoryBlock,
-        macroCtx,
-        section: 'postHistory',
-      );
-      // Same pass as the reply path: the note is the user's text and may
-      // name {{char}} or {{user}}.
+      scenario = _s.macroResolver().resolve(scenario, macroCtx, section: 'scenario');
+      postHistoryBlock = _s.macroResolver().resolve(postHistoryBlock, macroCtx, section: 'postHistory');
       if (authorNoteBlock.isNotEmpty) {
-        authorNoteBlock = _s.macroResolver().resolve(
-          authorNoteBlock,
-          macroCtx,
-          section: 'authorNote',
-        );
+        authorNoteBlock = _s.macroResolver().resolve(authorNoteBlock, macroCtx, section: 'authorNote');
       }
       final identity = directorNote
           ? impersonateDirectorBlock(userName: userName)
-          : impersonateIdentityBlock(
-              userName: userName,
-              characterName: speakingCharacter.name,
-            );
+          : impersonateIdentityBlock(userName: userName, characterName: speakingCharacter.name);
       final cardFrame = directorNote
           ? ''
           : _activeGroup != null
-          ? impersonateGroupFrame(
-              userName: userName,
-              characterName: speakingCharacter.name,
-            )
-          : impersonateCardFrame(
-              userName: userName,
-              characterName: speakingCharacter.name,
-            );
+          ? impersonateGroupFrame(userName: userName, characterName: speakingCharacter.name)
+          : impersonateCardFrame(userName: userName, characterName: speakingCharacter.name);
       final prefixRule = directorNote
           ? impersonateDirectorPrefixRule(prefix: prefix)
-          : impersonatePrefixRule(
-              userName: userName,
-              characterName: speakingCharacter.name,
-              prefix: prefix,
-            );
+          : impersonatePrefixRule(userName: userName, characterName: speakingCharacter.name, prefix: prefix);
       systemPrompt = '$identity$cardFrame$systemPrompt';
 
-      // ── Context Shift: budget-aware history trimming ──
-      // Same single-source PromptPlan as the main generation path (spec §7):
-      // one section list renders the system text, user text, and fixed count.
-      // No state zone here, and that is not a divergence from §6.1: writing
-      // the USER's next line needs the card, the scene and the transcript,
-      // never the character's private feelings, needs or objectives — this
-      // path has never registered those sections at all. Identity + card
-      // frame ride the system message (they must outrank "do not write
-      // for {{user}}"). Character examples and card post-history are omitted; global additions remain.
       final plan = PromptPlan();
       plan.add(id: 'system', inSystem: true, text: '$systemPrompt\n');
       plan.add(id: 'persona', inSystem: true, text: '$personaBlock\n');
@@ -275,12 +176,7 @@ class Impersonator {
         loreBefore,
         growthBlock,
         loreAfter,
-        ScenarioFade.wrapScenario(
-          scenario,
-          ScenarioFade.strengthForUserMessageCount(
-            _session.messages.where((m) => m.isUser).length,
-          ),
-        ),
+        ScenarioFade.wrapScenario(scenario, ScenarioFade.strengthForUserMessageCount(_session.messages.where((m) => m.isUser).length)),
         loreExTop,
         loreExBottom,
         postHistoryBlock,
@@ -309,29 +205,19 @@ class Impersonator {
       if (historyBudget > 0) {
         history = await _p.historyWithin(historyBudget, loreDepth);
       } else if (_session.messages.isNotEmpty) {
-        // Same overflow floor as the main generate path: last user line +
-        // everything after (think-stripped). Not raw .text (Nina-class hole).
         history = _p.history.overflowContinuityHistory().history;
       }
 
-      // Every backend now speaks the OpenAI chat protocol (local KoboldCpp via
-      // its /v1/chat/completions door), so the plan's system zone rides a
-      // proper 'system' role message and the transcript zone the 'user' one.
       plan.section('history').text = history;
       final chatSystemPrompt = plan.systemText;
       final prompt = plan.userText;
 
-      // Stop sequences: character names only (not user — we ARE the user).
-      // Same prioritized builder as the main generation path — no second
-      // stop-assembly path (spec §5e).
       final g = _genSettings;
       final stopList = buildPrioritizedStops(
         configured: g.resolveStopSequences(_storage),
         userName: userName,
         impersonating: true,
-        characterNames: _activeGroup != null
-            ? _groupCharacters.map((c) => c.name).toList()
-            : [_session.activeCharacter!.name],
+        characterNames: _activeGroup != null ? _groupCharacters.map((c) => c.name).toList() : [_session.activeCharacter!.name],
       );
 
       final genParams = GenerationParams(
@@ -346,17 +232,13 @@ class Impersonator {
         temperature: g.resolveTemperature(_storage),
         repeatPenalty: g.resolveRepeatPenalty(_storage),
         repPenTokens: g.resolveRepeatPenaltyTokens(_storage),
-        dynatempRange: g.resolveDynamicTempEnabled(_storage)
-            ? g.resolveDynamicTempRange(_storage)
-            : null,
+        dynatempRange: g.resolveDynamicTempEnabled(_storage) ? g.resolveDynamicTempRange(_storage) : null,
         xtcThreshold: g.resolveXtcThreshold(_storage),
         xtcProbability: g.resolveXtcProbability(_storage),
         stopSequences: stopList,
         reasoningEnabled: false,
         reasoningEffort: g.resolveReasoningEffort(_storage),
-        bannedPhrases: g.resolveBannedPhrases(_storage).isNotEmpty
-            ? g.resolveBannedPhrases(_storage)
-            : null,
+        bannedPhrases: g.resolveBannedPhrases(_storage).isNotEmpty ? g.resolveBannedPhrases(_storage) : null,
         kvChat: _session.currentSessionId,
         stillWant: () => !_d.engine().progress.cancelRequested,
       );
@@ -367,7 +249,6 @@ class Impersonator {
 
       await for (final token in stream) {
         if (_d.engine().progress.cancelRequested) break;
-        // Filter out <think>...</think> reasoning blocks entirely
         if (token.contains('<think>')) {
           inThinkBlock = true;
           continue;
@@ -378,7 +259,6 @@ class Impersonator {
         }
         if (inThinkBlock) continue;
         accumulated += token;
-        // Server stop lists are capped; trim "\nChar:" bleed ourselves.
         final trimmed = trimAtFirstStop(accumulated, stopList);
         if (trimmed != accumulated) {
           accumulated = trimmed;
@@ -388,10 +268,6 @@ class Impersonator {
         onToken(accumulated);
       }
 
-      // Sanitize once at completion (or after user cancel).
-      // During streaming the raw text is shown — acceptable because the
-      // user can only edit AFTER generation finishes, at which point
-      // the sanitized form is presented.
       if (_genSettings.resolveOutputSanitizerEnabled(_storage)) {
         final rules = _genSettings.resolveOutputSanitizerRules(_storage);
         final sanitized = sanitizeOutput(accumulated, rules);
@@ -413,8 +289,6 @@ class Impersonator {
     }
   }
 
-  /// Last character line the user is answering. Skips banners and the
-  /// director. Null when nobody has spoken yet.
   CharacterCard? _impersonateGroupSpeaker() {
     for (var i = _session.messages.length - 1; i >= 0; i--) {
       final message = _session.messages[i];

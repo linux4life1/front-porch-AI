@@ -22,9 +22,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Glassmorphic overlay widget showing ONNX model download progress.
-///
-/// Displays: download speed, total size, progress bar, and ETA.
 class OnnxDownloadOverlay extends StatefulWidget {
   final ExpressionClassifierService classifierService;
 
@@ -103,46 +100,25 @@ class _OnnxDownloadOverlayState extends State<OnnxDownloadOverlay> {
               decoration: BoxDecoration(
                 color: InkColors.glassOf(context),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: InkColors.glassEdgeOf(context),
-                  width: 1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    blurRadius: 24,
-                    spreadRadius: 4,
-                  ),
-                ],
+                border: Border.all(color: InkColors.glassEdgeOf(context), width: 1),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 24, spreadRadius: 4)],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     'Downloading Emotion Model',
-                    style: TextStyle(
-                      color: StatusColors.progressOf(context),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: StatusColors.progressOf(context), fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    progress.file,
-                    style: TextStyle(
-                      color: InkColors.mutedTextOf(context, 0.6),
-                      fontSize: 12,
-                    ),
-                  ),
+                  Text(progress.file, style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 12)),
                   const SizedBox(height: 20),
                   LinearProgressIndicator(
                     value: progress.fraction,
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(3),
                     backgroundColor: InkColors.trackOf(context),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      StatusColors.progressOf(context),
-                    ),
+                    valueColor: AlwaysStoppedAnimation<Color>(StatusColors.progressOf(context)),
                   ),
                   const SizedBox(height: 16),
                   Row(
@@ -150,38 +126,17 @@ class _OnnxDownloadOverlayState extends State<OnnxDownloadOverlay> {
                     children: [
                       Text(
                         '${formatBytes(progress.downloaded)} / ${formatBytes(progress.total)}',
-                        style: TextStyle(
-                          color: StatusColors.progressOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: StatusColors.progressOf(context), fontSize: 13),
                       ),
-                      Text(
-                        '${(progress.fraction * 100).toStringAsFixed(0)}%',
-                        style: TextStyle(
-                          color: StatusColors.progressOf(context),
-                          fontSize: 13,
-                        ),
-                      ),
+                      Text('${(progress.fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: StatusColors.progressOf(context), fontSize: 13)),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Speed: ${formatBytes(_currentSpeed.toInt())}/s',
-                        style: TextStyle(
-                          color: InkColors.mutedTextOf(context, 0.7),
-                          fontSize: 12,
-                        ),
-                      ),
-                      Text(
-                        'ETA: ${_formatETA(progress)}',
-                        style: TextStyle(
-                          color: InkColors.mutedTextOf(context, 0.7),
-                          fontSize: 12,
-                        ),
-                      ),
+                      Text('Speed: ${formatBytes(_currentSpeed.toInt())}/s', style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12)),
+                      Text('ETA: ${_formatETA(progress)}', style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12)),
                     ],
                   ),
                 ],

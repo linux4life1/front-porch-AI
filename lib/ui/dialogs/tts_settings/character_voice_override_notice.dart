@@ -23,10 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Amber notice naming the open character when THEIR voice overrides the
-/// global one, with a jump to where it can be changed. Renders nothing
-/// when no character is open or the character follows the global voice —
-/// the common case must stay quiet.
 class CharacterVoiceOverrideNotice extends StatelessWidget {
   const CharacterVoiceOverrideNotice({super.key, required this.voices});
 
@@ -34,15 +30,9 @@ class CharacterVoiceOverrideNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Chat is optional in the tree — Settings can open without one, and then
-    // there is no "open character" to warn about, so the notice is simply
-    // absent rather than an exception that takes the dialog down with it.
     CharacterCard? character;
     try {
-      character = Provider.of<ChatService>(
-        context,
-        listen: false,
-      ).activeCharacter;
+      character = Provider.of<ChatService>(context, listen: false).activeCharacter;
     } on ProviderNotFoundException {
       character = null;
     }
@@ -69,11 +59,7 @@ class CharacterVoiceOverrideNotice extends StatelessWidget {
               '(${CharacterVoicePicker.labelFor(assigned, voices)}), so the '
               'voice above will not be used for them. Change it in Edit '
               'Character → Details → Voice.',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 11,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11, height: 1.35),
             ),
           ),
         ],

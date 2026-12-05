@@ -36,8 +36,6 @@ export function AutoCheckSettings() {
       if (e.event === 'connected') read();
     });
     socket.connect();
-    // A desktop toggle fires no event this page hears; coming back to the
-    // tab re-reads instead of showing a stale switch.
     const onVisible = () => {
       if (document.visibilityState === 'visible') read();
     };

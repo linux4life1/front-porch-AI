@@ -33,11 +33,6 @@ import 'avatar_generation_panel/avatar_generation_panel.dart';
 import 'expressions_section.dart';
 import 'portrait_section.dart';
 
-/// The ONE shared "Portrait & Avatars" panel (phase #12), hosted by BOTH
-/// creators — the manual wizard's final step and the AI Character Creator's
-/// review screen. Portrait section + independent Expressions section + the
-/// generate CTA and live progress. All engine controls are views over Image
-/// Studio's config; all results land via the existing gallery plumbing.
 class AvatarGenerationPanel extends StatefulWidget {
   const AvatarGenerationPanel({
     super.key,
@@ -48,23 +43,14 @@ class AvatarGenerationPanel extends StatefulWidget {
     this.onBusyChanged,
   });
 
-  /// Host guarantee: returns a persisted card (dbId set), saving it first if
-  /// needed, or null on failure. Called before ANY image lands.
   final Future<CharacterCard?> Function() ensureCardSaved;
 
-  /// Portrait-prompt seed from the host's appearance/description fields.
   final String initialPrompt;
 
-  /// Already-saved card, when the host saved before showing the panel.
   final CharacterCard? card;
 
-  /// A picture the new card already has (made from a persona): the panel
-  /// opens on Upload with it in the portrait slot, not on Generate.
   final String? existingPortraitPath;
 
-  /// Fires on run start/stop so the host can lock its own exits (e.g. the
-  /// manual wizard's Done) — leaving mid-run disposes the panel and drops
-  /// whatever the engine was still finishing.
   final ValueChanged<bool>? onBusyChanged;
 
   @override
@@ -96,10 +82,7 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
       },
       peekVisionSupport: () {
         final llm = Provider.of<LLMProvider>(context, listen: false);
-        return VisionSupportResolver.instance.peekForActiveLlm(
-          backend: llm.activeBackend,
-          storage: storage,
-        );
+        return VisionSupportResolver.instance.peekForActiveLlm(backend: llm.activeBackend, storage: storage);
       },
       initialPrompt: widget.initialPrompt,
       card: widget.card,
@@ -112,7 +95,6 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
   @override
   void dispose() {
     _c.removeListener(_reportBusy);
-    // A host that outlives the panel must never be stuck on busy == true.
     if (_lastBusy) widget.onBusyChanged?.call(false);
     _c.dispose();
     super.dispose();
@@ -120,8 +102,6 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
 
   @override
   Widget build(BuildContext context) {
-    // Storage is in the merge so gear-dialog edits (backend/model/URL) and
-    // slot changes repaint the strip and the edit-model row live.
     final storage = Provider.of<StorageService>(context, listen: false);
     return AnimatedBuilder(
       animation: Listenable.merge([_c, _c.promptController, storage]),
@@ -129,27 +109,15 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           PortraitSection(controller: _c, onZoom: _showPortraitFullSize),
-          // Veto gate: its own card right above the expressions, so the
-          // portrait is reviewed (and regenerated) before the pack config —
-          // not buried under it in the bottom progress card.
           if (_c.stage == AvatarRunStage.portraitReview) ...[
             const SizedBox(height: 16),
-            AvatarPortraitReviewCard(
-              controller: _c,
-              onZoom: _showPortraitFullSize,
-            ),
+            AvatarPortraitReviewCard(controller: _c, onZoom: _showPortraitFullSize),
           ],
           const SizedBox(height: 16),
           ExpressionsSection(controller: _c),
           const SizedBox(height: 16),
           if (_c.ctaLabel != null && !_c.running) _cta(context),
-          // Live progress during an active run / terminal state — never the
-          // review pause, whose card sits above the expressions instead.
-          if (_c.stage != AvatarRunStage.idle &&
-              _c.stage != AvatarRunStage.portraitReview) ...[
-            const SizedBox(height: 14),
-            AvatarRunProgress(controller: _c),
-          ],
+          if (_c.stage != AvatarRunStage.idle && _c.stage != AvatarRunStage.portraitReview) ...[const SizedBox(height: 14), AvatarRunProgress(controller: _c)],
         ],
       ),
     );
@@ -162,47 +130,26 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
         ElevatedButton(
           onPressed: _c.canRun ? _c.run : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor:
-                context.creatorPalette?.amber ??
-                AppColors.formAccentOf(context),
-            foregroundColor:
-                context.creatorPalette?.amberInk ??
-                AppColors.onAccentOf(context),
-            disabledBackgroundColor:
-                context.creatorPalette?.raise ??
-                AppColors.surfaceContainerOf(context),
-            disabledForegroundColor:
-                context.creatorPalette?.muted ??
-                AppColors.textTertiary(context),
+            backgroundColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
+            foregroundColor: context.creatorPalette?.amberInk ?? AppColors.onAccentOf(context),
+            disabledBackgroundColor: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
+            disabledForegroundColor: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
             padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text(
-            _c.ctaLabel!,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-          ),
+          child: Text(_c.ctaLabel!, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 6),
         Text(
           'Runs in order, cancel anytime — whatever finished stays in the '
           'gallery.',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            color:
-                context.creatorPalette?.muted ??
-                AppColors.textTertiary(context),
-            fontSize: 11,
-          ),
+          style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11),
         ),
       ],
     );
   }
 
-  /// Full-size zoomable portrait viewer (same interaction as the chat image
-  /// viewer): pinch/scroll to zoom + pan, tap anywhere to close. Takes the
-  /// in-memory bytes since the portrait may not be on disk as a standalone file.
   void _showPortraitFullSize(BuildContext context, Uint8List bytes) {
     showDialog(
       context: context,
@@ -211,11 +158,7 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
         insetPadding: const EdgeInsets.all(24),
         child: GestureDetector(
           onTap: () => Navigator.of(ctx).pop(),
-          child: InteractiveViewer(
-            minScale: 0.8,
-            maxScale: 6,
-            child: Image.memory(bytes, fit: BoxFit.contain),
-          ),
+          child: InteractiveViewer(minScale: 0.8, maxScale: 6, child: Image.memory(bytes, fit: BoxFit.contain)),
         ),
       ),
     );

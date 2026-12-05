@@ -28,25 +28,11 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/world_cover.dart';
 import 'scene_backdrop_game.dart';
 
-/// The Setting place's picture behind the chat, under the Ambient Stage,
-/// on a Flame game of its own ([SceneBackdropGame]) that plays the move
-/// from one place to the next by the story's weather
-/// (`scene_backdrop_transition.dart`), with the place's name on a card
-/// while the move runs. The first picture of a chat shows at once; under
-/// reduce motion a move is a still swap and the name shows briefly. The
-/// cover is decoded once per picture off the UI thread; the game ticks
-/// only while a move runs. Nothing here is a tap or a Tab stop.
 class SceneBackdropLayer extends StatefulWidget {
-  const SceneBackdropLayer({
-    super.key,
-    required this.backdrop,
-    required this.conditionOf,
-  });
+  const SceneBackdropLayer({super.key, required this.backdrop, required this.conditionOf});
 
   final SceneBackdrop backdrop;
 
-  /// The story's weather condition when a move starts (null: none), which
-  /// picks the move. Called then, not on every rebuild.
   final String? Function() conditionOf;
 
   @override
@@ -55,11 +41,7 @@ class SceneBackdropLayer extends StatefulWidget {
 
 class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
   late final SceneBackdropGame _game = SceneBackdropGame(
-    paints: (
-      veil: InkColors.dim(0.45),
-      light: kSceneEffectPaintsDark.flash,
-      fog: kSceneEffectPaintsDark.fog,
-    ),
+    paints: (veil: InkColors.dim(0.45), light: kSceneEffectPaintsDark.flash, fog: kSceneEffectPaintsDark.fog),
   )..onMoving = _onMoving;
 
   String? _shownCover;
@@ -99,9 +81,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
     try {
       image = await decodeImageFromList(bytes);
     } catch (e, st) {
-      debugPrint(
-        'SceneBackdropLayer: could not decode a place picture: $e\n$st',
-      );
+      debugPrint('SceneBackdropLayer: could not decode a place picture: $e\n$st');
       return;
     }
     if (!mounted || request != _request) {
@@ -115,12 +95,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
     _retiring?.dispose();
     _retiring = _image;
     _image = image;
-    _game.show(
-      image,
-      kind: kind,
-      seed: fnv1a32(backdrop.placeId),
-      instant: instant,
-    );
+    _game.show(image, kind: kind, seed: fnv1a32(backdrop.placeId), instant: instant);
     if (instant) {
       _retiring?.dispose();
       _retiring = null;
@@ -128,9 +103,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
     } else {
       setState(() {
         _title = backdrop.placeName;
-        _titleFor = Duration(
-          milliseconds: (sceneMoveDuration(kind) * 1000).round(),
-        );
+        _titleFor = Duration(milliseconds: (sceneMoveDuration(kind) * 1000).round());
       });
     }
   }
@@ -148,9 +121,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
   void _showStillTitle(String name) {
     setState(() {
       _title = name;
-      _titleFor = const Duration(
-        milliseconds: (kSceneMoveStillTitle * 1000) ~/ 1,
-      );
+      _titleFor = const Duration(milliseconds: (kSceneMoveStillTitle * 1000) ~/ 1);
     });
   }
 
@@ -169,13 +140,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
           children: [
             ExcludeFocus(child: GameWidget(game: _game, autofocus: false)),
             if (title != null && (_moving || _still))
-              _PlaceTitleCard(
-                key: ValueKey('scene_move_title_$title'),
-                name: title,
-                duration: _titleFor,
-                still: _still,
-                onEnd: _titleDone,
-              ),
+              _PlaceTitleCard(key: ValueKey('scene_move_title_$title'), name: title, duration: _titleFor, still: _still, onEnd: _titleDone),
           ],
         ),
       ),
@@ -183,23 +148,13 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
   }
 }
 
-/// The place's name on a pill over the picture while the move runs: in
-/// by a quarter of the move, out from four fifths, on the timeline both
-/// surfaces share. A still swap fades it in and out over its own time.
 class _PlaceTitleCard extends StatelessWidget {
-  const _PlaceTitleCard({
-    super.key,
-    required this.name,
-    required this.duration,
-    required this.still,
-    required this.onEnd,
-  });
+  const _PlaceTitleCard({super.key, required this.name, required this.duration, required this.still, required this.onEnd});
 
   final String name;
   final Duration duration;
   final bool still;
 
-  /// Called when the card's time is up, on the widget clock.
   final VoidCallback onEnd;
 
   @override
@@ -211,9 +166,7 @@ class _PlaceTitleCard extends StatelessWidget {
         duration: duration,
         onEnd: onEnd,
         builder: (context, p, child) {
-          final alpha = still
-              ? (p < 0.2 ? p / 0.2 : (p > 0.75 ? (1 - p) / 0.25 : 1.0))
-              : sceneMoveTitle(p);
+          final alpha = still ? (p < 0.2 ? p / 0.2 : (p > 0.75 ? (1 - p) / 0.25 : 1.0)) : sceneMoveTitle(p);
           return Opacity(opacity: alpha.clamp(0, 1), child: child);
         },
         child: Semantics(
@@ -221,17 +174,11 @@ class _PlaceTitleCard extends StatelessWidget {
           label: name,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            decoration: BoxDecoration(
-              color: InkColors.dim(0.6),
-              borderRadius: BorderRadius.circular(999),
-            ),
+            decoration: BoxDecoration(color: InkColors.dim(0.6), borderRadius: BorderRadius.circular(999)),
             child: Text(
               name,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: InkColors.onImage,
-                letterSpacing: 0.4,
-              ),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: InkColors.onImage, letterSpacing: 0.4),
             ),
           ),
         ),

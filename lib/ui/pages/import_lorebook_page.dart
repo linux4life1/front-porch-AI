@@ -30,10 +30,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'import_lorebook/import_destination_step.dart';
 import 'import_lorebook/import_review_step.dart';
 
-/// The one Import Lorebook flow: pick a file → review what was detected →
-/// choose where it lives (World / character(s) / this group / this chat).
-/// Follows the mandatory create-wizard chrome (step dots in the AppBar,
-/// AnimatedSwitcher steps, bottom nav buttons) in warm-porch colors.
 class ImportLorebookPage extends StatefulWidget {
   const ImportLorebookPage({super.key});
 
@@ -58,9 +54,6 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
   @override
   void initState() {
     super.initState();
-    // The Import button's enabled state is computed from this field's text
-    // (_canProceed), so the nav bar has to rebuild as it is typed in or
-    // cleared — otherwise an emptied name leaves the button enabled.
     _worldNameCtrl.addListener(_onWorldNameChanged);
   }
 
@@ -77,18 +70,11 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
   }
 
   Future<void> _pickFile() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
     if (result == null || result.files.isEmpty) return;
     final pickedName = result.files.single.name;
     try {
-      final raw = jsonDecode(
-        utf8.decode(await result.files.single.readAsBytes()),
-      );
+      final raw = jsonDecode(utf8.decode(await result.files.single.readAsBytes()));
       if (raw is! Map<String, dynamic>) {
         throw const FormatException('Not a JSON object');
       }
@@ -143,17 +129,8 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
       switch (_destination) {
         case LoreImportDestination.world:
           final taken = worlds.worlds.map((w) => w.name).toSet();
-          final candidate = uniqueWorldName(
-            _worldNameCtrl.text.trim(),
-            taken.contains,
-          );
-          await worlds.saveWorld(
-            World(
-              name: candidate,
-              description: _worldDescCtrl.text.trim(),
-              lorebook: _clonedBook(),
-            ),
-          );
+          final candidate = uniqueWorldName(_worldNameCtrl.text.trim(), taken.contains);
+          await worlds.saveWorld(World(name: candidate, description: _worldDescCtrl.text.trim(), lorebook: _clonedBook()));
           where = 'the world "$candidate"';
         case LoreImportDestination.characters:
           var count = 0;
@@ -173,10 +150,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
           where = '$count character${count == 1 ? '' : 's'}';
         case LoreImportDestination.group:
           final g = chat.activeGroup!;
-          g.groupLorebook = appendToGroupLorebookJson(
-            g.groupLorebook,
-            _clonedEntries(),
-          );
+          g.groupLorebook = appendToGroupLorebookJson(g.groupLorebook, _clonedEntries());
           await groups.save(g);
           where = 'the group "${g.name}"';
         case LoreImportDestination.chat:
@@ -187,20 +161,14 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _importing = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e')));
       }
       return;
     }
 
     if (!mounted) return;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Imported ${_book!.entries.length} entries into $where.'),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported ${_book!.entries.length} entries into $where.')));
   }
 
   @override
@@ -212,10 +180,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop()),
         title: Row(
           children: [
             Icon(Icons.auto_stories, color: honey, size: 22),
@@ -240,14 +205,10 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
                       onSelect: (d) => setState(() => _destination = d),
                       worldNameCtrl: _worldNameCtrl,
                       worldDescCtrl: _worldDescCtrl,
-                      allCharacters: Provider.of<CharacterRepository>(
-                        context,
-                      ).characters,
+                      allCharacters: Provider.of<CharacterRepository>(context).characters,
                       selectedCharacterIds: _selectedCharacterIds,
                       onToggleCharacter: (id, sel) => setState(() {
-                        sel
-                            ? _selectedCharacterIds.add(id)
-                            : _selectedCharacterIds.remove(id);
+                        sel ? _selectedCharacterIds.add(id) : _selectedCharacterIds.remove(id);
                       }),
                       activeGroupName: chat.activeGroup?.name,
                       chatAvailable: chat.currentSessionId != null,
@@ -263,13 +224,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
   Widget _buildStepIndicator() {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        _stepDot(0, 'Pick a file'),
-        _stepLine(),
-        _stepDot(1, 'Review'),
-        _stepLine(),
-        _stepDot(2, 'Destination'),
-      ],
+      children: [_stepDot(0, 'Pick a file'), _stepLine(), _stepDot(1, 'Review'), _stepLine(), _stepDot(2, 'Destination')],
     );
   }
 
@@ -289,45 +244,22 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
             color: dotColor,
             border: isCurrent
                 ? Border.all(color: AppColors.textPrimary(context), width: 2)
-                : Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                  ),
+                : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           child: Center(
             child: isActive && !isCurrent
                 ? const Icon(Icons.check, size: 14, color: StatusColors.onFill)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isActive
-                          ? StatusColors.onFill
-                          : AppColors.textTertiary(context),
-                    ),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 11, color: isActive ? StatusColors.onFill : AppColors.textTertiary(context))),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: isActive
-                ? AppColors.textSecondary(context)
-                : AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 10, color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context))),
       ],
     );
   }
 
   Widget _stepLine() {
-    return Container(
-      width: 24,
-      height: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.borderOf(context).withValues(alpha: 0.35),
-    );
+    return Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35));
   }
 
   Widget _buildPickStep() {
@@ -350,21 +282,14 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
                     const SizedBox(height: 12),
                     Text(
                       _fileName ?? 'Choose a lorebook file',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'JSON from SillyTavern, Chub, NovelAI, AgnAI, RisuAI, '
                       'or Front Porch — the format is detected automatically.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
                     ),
                   ],
                 ),
@@ -374,10 +299,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
                 Text(
                   _pickError!,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: AppColors.negativeAccentOf(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.negativeAccentOf(context)),
                 ),
               ],
             ],
@@ -393,19 +315,13 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceOf(context),
-        border: Border(
-          top: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.3),
-          ),
-        ),
+        border: Border(top: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.3))),
       ),
       child: Row(
         children: [
           if (_currentStep > 0)
             TextButton.icon(
-              onPressed: _importing
-                  ? null
-                  : () => setState(() => _currentStep--),
+              onPressed: _importing ? null : () => setState(() => _currentStep--),
               icon: const Icon(Icons.arrow_back, size: 16),
               label: const Text('Back'),
             ),
@@ -416,14 +332,8 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
                 : _currentStep < 2
                 ? () => setState(() => _currentStep++)
                 : _runImport,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: amber,
-              foregroundColor: StatusColors.onFill,
-            ),
-            icon: Icon(
-              _currentStep < 2 ? Icons.arrow_forward : Icons.download_done,
-              size: 16,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: amber, foregroundColor: StatusColors.onFill),
+            icon: Icon(_currentStep < 2 ? Icons.arrow_forward : Icons.download_done, size: 16),
             label: Text(
               _currentStep < 2
                   ? 'Next'

@@ -4,8 +4,6 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 
-/// Slide every clock stamp by [delta] (calendar re-anchor).
-/// Each map (top-level and inner `realism_state`) moves once.
 void shiftMessageClockStamps(List<ChatMessage> messages, Duration delta) {
   if (delta == Duration.zero) return;
   final seen = Set<Map>.identity();
@@ -17,12 +15,7 @@ void shiftMessageClockStamps(List<ChatMessage> messages, Duration delta) {
   }
 }
 
-/// Shift clock keys on [map]. Returns whether anything changed.
-bool shiftClockFields(
-  Map<String, dynamic>? map,
-  Duration delta,
-  Set<Map> seen,
-) {
+bool shiftClockFields(Map<String, dynamic>? map, Duration delta, Set<Map> seen) {
   if (map == null || !seen.add(map)) return false;
   var changed = false;
   String? shift(Object? raw) {

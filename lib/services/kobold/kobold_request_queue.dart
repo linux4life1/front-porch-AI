@@ -7,7 +7,6 @@
 
 import 'dart:async';
 
-/// A place in the line. [turn] completes when everyone before it has let go.
 class KoboldQueueTicket {
   KoboldQueueTicket._(this.turn, this._behind);
 
@@ -15,9 +14,6 @@ class KoboldQueueTicket {
   final Completer<void> _behind;
   bool _released = false;
 
-  /// Lets the next request go. Safe to call twice. Safe before [turn] has
-  /// come: whoever is behind still waits for this place to be reached, so a
-  /// request that gave up waiting never lets the others pass.
   void release() {
     if (_released) return;
     _released = true;
@@ -28,8 +24,6 @@ class KoboldQueueTicket {
 class KoboldRequestQueue {
   Future<void> _last = Future<void>.value();
 
-  /// Takes the next place. The caller owns it until [KoboldQueueTicket.release],
-  /// so it belongs in a `finally`.
   KoboldQueueTicket enter() {
     final behind = Completer<void>();
     final ticket = KoboldQueueTicket._(_last, behind);
@@ -37,8 +31,6 @@ class KoboldRequestQueue {
     return ticket;
   }
 
-  /// Runs [body] when its turn comes, and gives the place back however it
-  /// ends.
   Future<T> run<T>(Future<T> Function() body) async {
     final ticket = enter();
     try {
@@ -49,7 +41,5 @@ class KoboldRequestQueue {
     }
   }
 
-  /// Completes when everything in line now has finished. Later arrivals do
-  /// not count.
   Future<void> waitForIdle() => _last;
 }

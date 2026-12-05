@@ -21,11 +21,6 @@ import {
   persistComposerDraft,
 } from '../composerDraft';
 
-// The sheet's rows come from the host (`GET /api/chat/slash-commands`), which
-// serves kSlashCommands — the same list the desktop "type /" helper renders —
-// so this copy can never drift from it (drift ledger #14). Display-only cheat
-// sheet (clicking inserts the command); no autocomplete/filtering. All are
-// dispatched server-side in ChatService.
 type SlashCommand = { command: string; example: string; description: string };
 
 /** The in-progress "@" token ending at `caret`, or null. Mirrors the engine's
@@ -36,8 +31,6 @@ function activeMentionQuery(
   caret: number,
 ): { start: number; prefix: string } | null {
   const head = text.slice(0, Math.max(0, Math.min(caret, text.length)));
-  // Unicode letters/digits so accented names filter too — kept in lock-step
-  // with the desktop MentionAutocomplete twin.
   const m = /(?:^|[^\w.+-])@([\p{L}\p{N}_]*)$/u.exec(head);
   if (!m) return null;
   const prefix = m[1];
@@ -132,14 +125,6 @@ export function ChatComposer({
     [onDraftChange],
   );
 
-  // Draft persistence — the desktop ComposerDraftKeeper twin. The text
-  // belongs to the key it was typed under: a never-sent new chat rides
-  // the owner mailbox, a chat that has sent a message rides its session
-  // (the same split the desktop store routes by, and the same moment —
-  // the first send — where the desktop row materializes). A chat switch
-  // puts the old line away BEFORE the new draft touches the box, and a
-  // cleared box clears both keys so a sent line never haunts a reopen.
-  // Keystrokes persist on a 500ms pause, as on the desktop.
   const boxKey = draftBox
     ? draftBox.fresh
       ? draftBox.ownerKey
@@ -154,16 +139,11 @@ export function ChatComposer({
     const prevKey = activeKeyRef.current;
     const prevBox = activeBoxRef.current;
     if (prevBox && prevKey && prevKey !== boxKey) {
-      // The box still carries the OLD chat's line — file it under the
-      // old key before anything new touches it (idempotent if already
-      // saved by the debounce).
       persistComposerDraft(prevBox, prevKey, lastTextRef.current);
     }
     activeKeyRef.current = boxKey;
     activeBoxRef.current = draftBox ?? null;
     const stored = boxKey ? loadComposerDraft(boxKey) : '';
-    // Seed from storage only while the box is empty or still carries the
-    // just-filed old line; fresh typing by the user outranks a draft.
     if (draft === '' || draft === lastTextRef.current) {
       lastTextRef.current = stored;
       setDraftState(stored);
@@ -171,7 +151,6 @@ export function ChatComposer({
     } else {
       lastTextRef.current = draft;
     }
-    // Re-sync on chat identity only — keystrokes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boxKey]);
 
@@ -187,8 +166,6 @@ export function ChatComposer({
     };
   }, [draft]);
 
-  // Leaving the chat (route change, session switch tearing the subtree
-  // down): flush what the debounce has not written yet.
   useEffect(
     () => () => {
       if (draftTimer.current) window.clearTimeout(draftTimer.current);
@@ -199,10 +176,6 @@ export function ChatComposer({
   );
 
   const [slashDismissed, setSlashDismissed] = useState(false);
-  // The cheat-sheet rows are the host's catalog (drift ledger #14): a small
-  // static JSON fetched once per mount, the same list the desktop "type /"
-  // helper paints. While the host has not answered (or is offline) the sheet
-  // stays hidden rather than showing a stale hand-copy.
   const [slashCommands, setSlashCommands] = useState<SlashCommand[]>([]);
   useEffect(() => {
     let live = true;
@@ -216,16 +189,9 @@ export function ChatComposer({
       live = false;
     };
   }, []);
-  // Desktop composer folder menu (Chat Management).
   const [folderMenu, setFolderMenu] = useState<MenuState | null>(null);
   const folderRef = useRef<HTMLButtonElement>(null);
 
-  // "@" cast autocomplete — the cast-name twin of the slash cheat sheet
-  // (same panel styles). Tracks the caret so a token being typed mid-draft
-  // still resolves; picking a row splices "@Name " and the engine's
-  // direct-address router makes that character answer the turn. An active
-  // @ token outranks the slash sheet (so "/speak @Ev" shows the cast, as on
-  // desktop, where the slash helper only matches a bare "/command" field).
   const [caret, setCaret] = useState(0);
   const [mentionDismissed, setMentionDismissed] = useState(false);
   const mentionable = (cast ?? []).length > 1 ? cast! : [];
@@ -258,10 +224,6 @@ export function ChatComposer({
     });
   };
 
-  // Auto-grow the textarea with content, capped at ~40% of the viewport (then it
-  // scrolls). Resets to one line after sending (draft clears). The transparent
-  // textarea sits over a coloured backdrop (live dialogue/action coloring); both
-  // are kept the same height so the caret stays glued to the coloured glyphs.
   const taRef = useRef<HTMLTextAreaElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -279,7 +241,6 @@ export function ChatComposer({
     }
   }, [draft]);
 
-  // Server-driven Impersonate fill (full snapshot each tick, not a delta).
   useEffect(() => {
     if (impersonateFill == null) return;
     setDraft(impersonateFill);
@@ -292,7 +253,6 @@ export function ChatComposer({
     });
   }, [impersonateFill, setDraft]);
 
-  // Keep the coloured backdrop scrolled in lock-step with the textarea.
   const syncScroll = () => {
     const bd = backdropRef.current;
     const ta = taRef.current;
@@ -319,8 +279,6 @@ export function ChatComposer({
   const send = () => {
     const text = draft.trim();
     if (!text && !photo) return;
-    // Enter while a reply streams: the app would drop the line, so it stays
-    // in the box, as on the desktop.
     if (isGenerating) return;
     const pending = photo;
     setDraft('');
@@ -335,8 +293,6 @@ export function ChatComposer({
     }
     setPhotoBusy(true);
     setPhotoError('');
-    // A photo that can't be read must not quietly become a text-only send:
-    // hand both back and say so.
     void prepareChatPhotoBase64(pending.file)
       .then((b64) => {
         URL.revokeObjectURL(pending.preview);
@@ -353,10 +309,6 @@ export function ChatComposer({
       .finally(() => setPhotoBusy(false));
   };
 
-  // What the mic heard. The desktop (chat_page.input_actions.dart) sends it
-  // straight away when Auto-send is on and the box is empty; otherwise it
-  // joins whatever is typed. A pending photo also keeps it in the box, so the
-  // picture is never sent apart from the words meant for it.
   const onMicText = (t: string) => {
     if (autoSendMic && !draft.trim() && !photo && !isGenerating) {
       setSlashDismissed(false);
@@ -424,8 +376,6 @@ export function ChatComposer({
               key={c.command}
               className="cheatsheet-row"
               onClick={() => {
-                // Same insert as the desktop helper: the full example
-                // skeleton, so the argument shape arrives with the command.
                 setDraft(c.example);
                 setSlashDismissed(true);
               }}
@@ -485,7 +435,6 @@ export function ChatComposer({
             setDraft(v);
             setCaret(c);
             if (!v.trimStart().startsWith('/')) setSlashDismissed(false);
-            // A dismissed "@" popup comes back once the token is left/retyped.
             if (!activeMentionQuery(v, c)) setMentionDismissed(false);
           }}
           onSelect={(e) => {
@@ -503,8 +452,6 @@ export function ChatComposer({
               setSlashDismissed(true);
               return;
             }
-            // Enter that confirms an IME candidate (Japanese, Chinese,
-            // Korean…) is not a send. Safari flags it only via keyCode 229.
             const composing = e.nativeEvent.isComposing || e.keyCode === 229;
             if (e.key === 'Enter' && !e.shiftKey && !composing) {
               e.preventDefault();

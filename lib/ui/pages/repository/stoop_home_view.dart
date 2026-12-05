@@ -26,10 +26,6 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_upload_page.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verify_banner.dart';
 
-/// The signed-in @you tab, per the approved profile mockup: a real identity
-/// header (avatar, join date, followers + lifetime stats, bio, links) with
-/// Edit profile + Share, then your uploads with moderation status, the
-/// creators you follow, and your download history.
 class StoopHomeView extends StatefulWidget {
   const StoopHomeView({super.key});
 
@@ -50,7 +46,6 @@ class _StoopHomeViewState extends State<StoopHomeView> {
   @override
   void initState() {
     super.initState();
-    // Live vote/download counters on the download-history tiles.
     _statsSub = StoopMessageSocket.onCardStats.listen((s) {
       if (s.applyTo(_downloads) && mounted) setState(() {});
     });
@@ -74,20 +69,24 @@ class _StoopHomeViewState extends State<StoopHomeView> {
     });
     try {
       final items = await _api.myCharacters(token);
-      // Identity/stats, downloads, and following are non-critical extras: the
-      // uploads list still renders when any of them fails.
       StoopCreator? profile;
       List<StoopCard> downloads = const [];
       List<StoopFollowedCreator> followed = const [];
       try {
         profile = await _api.creatorProfile(token, userId);
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
       try {
         downloads = await _api.myDownloads(token);
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
       try {
         followed = await _api.myFollowing(token);
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
       if (mounted) {
         setState(() {
           _mine = items;
@@ -108,13 +107,9 @@ class _StoopHomeViewState extends State<StoopHomeView> {
   }
 
   Future<void> _startUpload() async {
-    final shared = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => const StoopUploadPage()));
+    final shared = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const StoopUploadPage()));
     if (shared == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Submitted for review.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submitted for review.')));
       _load();
     }
   }
@@ -129,10 +124,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
     return ColoredBox(
       color: stoopBg0(context),
       child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: _body(),
-        ),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: _body()),
       ),
     );
   }
@@ -145,8 +137,6 @@ class _StoopHomeViewState extends State<StoopHomeView> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
-          // Self-hides once the email is confirmed. Surfaced here (not just on
-          // the upload page) because sharing AND profile photos both need it.
           const StoopVerifyBanner(),
           _profileHeader(),
           const SizedBox(height: 18),
@@ -170,8 +160,6 @@ class _StoopHomeViewState extends State<StoopHomeView> {
               ),
             )
           else
-            // Art-forward grid (not a list): with many uploads a text list
-            // reads terribly, and the art is the identity anyway.
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -182,26 +170,14 @@ class _StoopHomeViewState extends State<StoopHomeView> {
                 mainAxisSpacing: 12,
               ),
               itemCount: _mine.length,
-              itemBuilder: (_, i) =>
-                  StoopMyUploadTile(character: _mine[i], onChanged: _load),
+              itemBuilder: (_, i) => StoopMyUploadTile(character: _mine[i], onChanged: _load),
             ),
           if (_followed.isNotEmpty) ...[
             const SizedBox(height: 14),
-            _sectionRow(
-              'Following',
-              hint: 'tap a creator to visit their porch',
-            ),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [for (final f in _followed) _followedChip(f)],
-            ),
+            _sectionRow('Following', hint: 'tap a creator to visit their porch'),
+            Wrap(spacing: 10, runSpacing: 10, children: [for (final f in _followed) _followedChip(f)]),
           ],
-          if (_downloads.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            _sectionRow('Downloads', hint: 'cards you’ve brought home'),
-            _downloadsGrid(),
-          ],
+          if (_downloads.isNotEmpty) ...[const SizedBox(height: 22), _sectionRow('Downloads', hint: 'cards you’ve brought home'), _downloadsGrid()],
         ],
       ),
     );
@@ -210,8 +186,6 @@ class _StoopHomeViewState extends State<StoopHomeView> {
   Widget _profileHeader() {
     final user = context.watch<AuthState>().user;
     if (user == null) return const SizedBox.shrink();
-    // The server profile carries the stats; the AuthState user is the fresher
-    // identity (an Edit Profile save updates it instantly, no reload needed).
     final p = _profile;
     final creator = StoopCreator(
       id: user.id,
@@ -237,11 +211,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         ),
         OutlinedButton.icon(
-          onPressed: () => stoopCopyCreatorLink(
-            context,
-            id: user.id,
-            displayName: user.displayName,
-          ),
+          onPressed: () => stoopCopyCreatorLink(context, id: user.id, displayName: user.displayName),
           icon: const Icon(Icons.link_rounded, size: 16),
           label: const Text('Share'),
           style: OutlinedButton.styleFrom(
@@ -281,9 +251,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
   Widget _followedChip(StoopFollowedCreator f) {
     return InkWell(
       borderRadius: BorderRadius.circular(999),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => StoopCreatorPage(creatorId: f.id)),
-      ),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StoopCreatorPage(creatorId: f.id))),
       child: Container(
         padding: const EdgeInsets.fromLTRB(6, 5, 13, 5),
         decoration: BoxDecoration(
@@ -294,22 +262,12 @@ class _StoopHomeViewState extends State<StoopHomeView> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            StoopCreatorAvatar(
-              assetId: f.avatarAssetId,
-              name: f.displayName,
-              size: 26,
-            ),
+            StoopCreatorAvatar(assetId: f.avatarAssetId, name: f.displayName, size: 26),
             const SizedBox(width: 9),
-            Text(
-              f.displayName,
-              style: TextStyle(color: stoopCream(context), fontSize: 13),
-            ),
+            Text(f.displayName, style: TextStyle(color: stoopCream(context), fontSize: 13)),
             StoopVerifiedBadge(verification: f.verification, size: 13),
             const SizedBox(width: 8),
-            Text(
-              '${f.followers} ${f.followers == 1 ? 'follower' : 'followers'}',
-              style: TextStyle(color: stoopFaint(context), fontSize: 11.5),
-            ),
+            Text('${f.followers} ${f.followers == 1 ? 'follower' : 'followers'}', style: TextStyle(color: stoopFaint(context), fontSize: 11.5)),
           ],
         ),
       ),
@@ -327,24 +285,16 @@ class _StoopHomeViewState extends State<StoopHomeView> {
         mainAxisSpacing: 12,
       ),
       itemCount: _downloads.length,
-      itemBuilder: (_, i) => StoopCardTile(
-        card: _downloads[i],
-        onTap: () => showStoopDetail(context, _downloads[i].id),
-      ),
+      itemBuilder: (_, i) => StoopCardTile(card: _downloads[i], onTap: () => showStoopDetail(context, _downloads[i].id)),
     );
   }
 
   Widget _hint(String glyph, String text, {bool retry = false}) {
     return ListView(
-      // ListView so RefreshIndicator/scroll works for the empty + error states.
       padding: const EdgeInsets.all(40),
       children: [
         const SizedBox(height: 60),
-        Text(
-          glyph,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 34),
-        ),
+        Text(glyph, textAlign: TextAlign.center, style: const TextStyle(fontSize: 34)),
         const SizedBox(height: 14),
         Text(
           text,

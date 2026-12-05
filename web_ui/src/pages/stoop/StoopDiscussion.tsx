@@ -51,7 +51,6 @@ export function StoopDiscussion({ detail }: { detail: StoopCardDetail }) {
       })
       .catch((e) => {
         if (!cancelled) {
-          // Fail-closed: a 403/error is "discussion is not on", not an empty thread.
           setEnabled(false);
           setError(stoopErrorText(e));
         }

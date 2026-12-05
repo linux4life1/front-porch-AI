@@ -22,8 +22,6 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// The phone's "Use as Persona" and "Make a Character": the same
-/// [PersonaConversion] the desktop library and Persona page call.
 class PersonaConversionFacade {
   PersonaConversionFacade(this._repo, this._personas, this._storage);
 
@@ -31,21 +29,13 @@ class PersonaConversionFacade {
   final UserPersonaService _personas;
   final StorageService _storage;
 
-  /// What the confirm dialog needs before converting a character.
   Future<Map<String, dynamic>?> characterPreview(String characterId) async {
     final card = await _repo.getCharacterCardById(characterId);
     if (card == null) return null;
-    return {
-      'name': card.name,
-      'hasMacros': PersonaConversion.characterHasMacros(card),
-    };
+    return {'name': card.name, 'hasMacros': PersonaConversion.characterHasMacros(card)};
   }
 
-  /// Saves the character as a persona; null when the character is unknown.
-  Future<Map<String, dynamic>?> characterToPersona(
-    String characterId, {
-    required bool swapMacros,
-  }) async {
+  Future<Map<String, dynamic>?> characterToPersona(String characterId, {required bool swapMacros}) async {
     final card = await _repo.getCharacterCardById(characterId);
     if (card == null) return null;
     final root = _storage.rootPath;
@@ -58,17 +48,10 @@ class PersonaConversionFacade {
     return {'id': persona.id, 'name': persona.name};
   }
 
-  /// The wizards' starting fields for a character made from [personaId].
-  Map<String, dynamic>? characterSeed(
-    String personaId, {
-    required bool swapMacros,
-  }) {
+  Map<String, dynamic>? characterSeed(String personaId, {required bool swapMacros}) {
     final persona = _find(personaId);
     if (persona == null) return null;
-    final seed = PersonaConversion.characterSeedFromPersona(
-      persona,
-      swapMacros: swapMacros,
-    );
+    final seed = PersonaConversion.characterSeedFromPersona(persona, swapMacros: swapMacros);
     return {
       'personaId': persona.id,
       'name': seed.name,
@@ -81,14 +64,9 @@ class PersonaConversionFacade {
     };
   }
 
-  /// The persona's picture, for a character created from it.
   String? portraitPathFor(String personaId) => _find(personaId)?.avatarPath;
 
-  /// The persona's picture as served to the phone's wizards; null when it
-  /// has none or the file is gone.
-  Future<({List<int> bytes, String contentType})?> portrait(
-    String personaId,
-  ) async {
+  Future<({List<int> bytes, String contentType})?> portrait(String personaId) async {
     final path = portraitPathFor(personaId);
     if (path == null || path.isEmpty) return null;
     final file = File(path);

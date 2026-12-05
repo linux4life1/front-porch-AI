@@ -29,9 +29,6 @@ import 'package:front_porch_ai/services/chat/wiki_search_service/wiki_search_ser
 
 export 'package:front_porch_ai/services/chat/wiki_search_service/wiki_search_service.dart';
 
-/// Same turn window as [shouldAdvertiseWebSearch], but the switch is "this
-/// chat has a usable wiki URL" instead of the Porch Life web-search global.
-/// Regen advertises (directUserSend on that path). Continue does not.
 bool shouldAdvertiseWikiSearch({
   required String wikiUrl,
   required bool directUserSend,
@@ -39,28 +36,18 @@ bool shouldAdvertiseWikiSearch({
   required bool toolsUnsupported,
   bool autonomousMode = false,
 }) {
-  return parseWikiBaseUrl(wikiUrl) != null &&
-      directUserSend &&
-      !continueMode &&
-      !autonomousMode &&
-      !toolsUnsupported;
+  return parseWikiBaseUrl(wikiUrl) != null && directUserSend && !continueMode && !autonomousMode && !toolsUnsupported;
 }
 
-/// Wiki lookup against the pasted host. MediaWiki/Fandom or TiddlyWiki.
-/// Session cache of the tiddler index; HTTP only on a miss.
 class WikiSearchService {
   WikiSearchService({required this.getBaseUrl, this.sendRequest});
 
   final String Function() getBaseUrl;
 
-  /// Request-level test seam. Production leaves this null.
   final Future<http.Response> Function(http.BaseRequest request)? sendRequest;
 
   late final WikiHttpClient _http = WikiHttpClient(sendRequest: sendRequest);
-  late final WikiStudioLister _studio = WikiStudioLister(
-    http: _http,
-    onHttpCall: () => httpCalls++,
-  );
+  late final WikiStudioLister _studio = WikiStudioLister(http: _http, onHttpCall: () => httpCalls++);
 
   bool get isActive => parseWikiBaseUrl(getBaseUrl()) != null;
 
@@ -85,66 +72,33 @@ class WikiSearchService {
     return _run(query, page: false);
   }
 
-  /// `wiki_page` / get_article: open this title on the detected backend.
-  Future<WebSearchResult> getArticle(
-    String title, {
-    bool honorSendCap = true,
-  }) async {
+  Future<WebSearchResult> getArticle(String title, {bool honorSendCap = true}) async {
     return _run(title, page: true, honorSendCap: honorSendCap);
   }
 
-  /// Studio bake: full article, not the chat 3500 clip. Does not spend
-  /// the per-send HTTP cap (chat stays at 6).
   Future<WebSearchResult> getArticleFull(String title) {
-    return _run(
-      title,
-      page: true,
-      clipChars: kWorldWikiArticleCharCap,
-      honorSendCap: false,
-    );
+    return _run(title, page: true, clipChars: kWorldWikiArticleCharCap, honorSendCap: false);
   }
 
-  /// Tiddly: index titles. MediaWiki: allpages (index analog), seed search
-  /// as a fallback. Skips `$:/`, media, galleries. Cap is the catalog, not 3.
   Future<WikiStudioCatalog> listStudioTitles({String? seedQuery}) async {
     final base = parseWikiBaseUrl(getBaseUrl());
     if (base == null) {
       return const WikiStudioCatalog(backend: WikiBackend.unknown, titles: []);
     }
     final kind = await _ensureBackend(base, honorSendCap: false);
-    return _studio.listStudioTitles(
-      base,
-      kind,
-      tiddlyIndex: kind == WikiBackend.tiddly ? _tiddly[_cacheKey(base)] : null,
-      seedQuery: seedQuery,
-    );
+    return _studio.listStudioTitles(base, kind, tiddlyIndex: kind == WikiBackend.tiddly ? _tiddly[_cacheKey(base)] : null, seedQuery: seedQuery);
   }
 
-  Future<WebSearchResult> _run(
-    String rawIn, {
-    required bool page,
-    int? clipChars,
-    bool honorSendCap = true,
-  }) async {
+  Future<WebSearchResult> _run(String rawIn, {required bool page, int? clipChars, bool honorSendCap = true}) async {
     final base = parseWikiBaseUrl(getBaseUrl());
     if (base == null) {
       debugPrint('[Wiki] miss/fail reason=junk url page=$page');
-      return const WebSearchResult(
-        query: '',
-        snippet: '',
-        fromCache: false,
-        httpAttempted: false,
-      );
+      return const WebSearchResult(query: '', snippet: '', fromCache: false, httpAttempted: false);
     }
     final raw = WebSearchService.prepareQuery(rawIn);
     if (raw.isEmpty) {
       debugPrint('[Wiki] miss/fail reason=empty page=$page');
-      return const WebSearchResult(
-        query: '',
-        snippet: '',
-        fromCache: false,
-        httpAttempted: false,
-      );
+      return const WebSearchResult(query: '', snippet: '', fromCache: false, httpAttempted: false);
     }
     final clip = clipChars ?? (page ? kWikiExtractCharCap : 0);
     final key =
@@ -152,12 +106,7 @@ class WikiSearchService {
         '${WebSearchService.normalizeQuery(raw)}';
     final cached = _cache[key];
     if (cached != null) {
-      return WebSearchResult(
-        query: raw,
-        snippet: cached,
-        fromCache: true,
-        httpAttempted: false,
-      );
+      return WebSearchResult(query: raw, snippet: cached, fromCache: true, httpAttempted: false);
     }
     final kind = await _ensureBackend(base, honorSendCap: honorSendCap);
     debugPrint(
@@ -166,44 +115,22 @@ class WikiSearchService {
     );
     if (kind == WikiBackend.unknown) {
       debugPrint('[Wiki] miss/fail reason=no store');
-      return WebSearchResult(
-        query: raw,
-        snippet: '',
-        fromCache: false,
-        httpAttempted: true,
-      );
+      return WebSearchResult(query: raw, snippet: '', fromCache: false, httpAttempted: true);
     }
     String snippet;
     if (kind == WikiBackend.tiddly) {
-      snippet = page
-          ? _tiddlyPage(base, raw, clipChars: clip)
-          : _tiddlySearch(base, raw);
+      snippet = page ? _tiddlyPage(base, raw, clipChars: clip) : _tiddlySearch(base, raw);
     } else if (page) {
-      snippet = await _mediawikiPage(
-        base,
-        raw,
-        clipChars: clip,
-        honorSendCap: honorSendCap,
-      );
+      snippet = await _mediawikiPage(base, raw, clipChars: clip, honorSendCap: honorSendCap);
     } else {
       snippet = await _mediawikiLookup(base, raw);
     }
     if (snippet.trim().isEmpty) {
       debugPrint('[Wiki] miss/fail reason=empty page=$page');
-      return WebSearchResult(
-        query: raw,
-        snippet: '',
-        fromCache: false,
-        httpAttempted: true,
-      );
+      return WebSearchResult(query: raw, snippet: '', fromCache: false, httpAttempted: true);
     }
     _cache[key] = snippet;
-    return WebSearchResult(
-      query: raw,
-      snippet: snippet,
-      fromCache: false,
-      httpAttempted: true,
-    );
+    return WebSearchResult(query: raw, snippet: snippet, fromCache: false, httpAttempted: true);
   }
 
   String _cacheKey(Uri base) => '${base.origin}${base.path}';
@@ -222,11 +149,7 @@ class WikiSearchService {
     return formatTiddlySearchHits(hits);
   }
 
-  String _tiddlyPage(
-    Uri base,
-    String title, {
-    int clipChars = kWikiExtractCharCap,
-  }) {
+  String _tiddlyPage(Uri base, String title, {int clipChars = kWikiExtractCharCap}) {
     final index = _tiddly[_cacheKey(base)];
     if (index == null) {
       debugPrint('[WikiPage] miss/fail reason=no store title="$title"');
@@ -237,10 +160,7 @@ class WikiSearchService {
     return text;
   }
 
-  Future<WikiBackend> _ensureBackend(
-    Uri base, {
-    bool honorSendCap = true,
-  }) async {
+  Future<WikiBackend> _ensureBackend(Uri base, {bool honorSendCap = true}) async {
     final key = _cacheKey(base);
     final cached = _backend[key];
     if (cached != null) return cached;
@@ -274,10 +194,7 @@ class WikiSearchService {
     return _backend[key] = WikiBackend.unknown;
   }
 
-  Future<TiddlyIndex?> _loadTiddlyIndex(
-    Uri base, {
-    bool honorSendCap = true,
-  }) async {
+  Future<TiddlyIndex?> _loadTiddlyIndex(Uri base, {bool honorSendCap = true}) async {
     if (honorSendCap && _httpThisSend >= 6) {
       debugPrint('[Tiddly] miss/fail reason=cap');
       return null;
@@ -286,12 +203,7 @@ class WikiSearchService {
     httpCalls++;
     _httpThisSend++;
     try {
-      final resp = await _http.get(
-        uri,
-        kind: 'html',
-        cap: kTiddlyMaxBodyBytes,
-        followRedirects: true,
-      );
+      final resp = await _http.get(uri, kind: 'html', cap: kTiddlyMaxBodyBytes, followRedirects: true);
       if (resp.statusCode != 200) {
         debugPrint('[Tiddly] miss/fail reason=status ${resp.statusCode}');
         return null;
@@ -312,21 +224,11 @@ class WikiSearchService {
 
   Future<bool> _apiPhpWorks(Uri wikiBase) async {
     if (_httpThisSend >= 6) return false;
-    final uri = mediawikiActionApiUri(wikiBase).replace(
-      queryParameters: {
-        'action': 'query',
-        'meta': 'siteinfo',
-        'format': 'json',
-      },
-    );
+    final uri = mediawikiActionApiUri(wikiBase).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'format': 'json'});
     httpCalls++;
     _httpThisSend++;
     try {
-      final resp = await _http.get(
-        uri,
-        kind: 'search',
-        cap: kMediaWikiMaxBodyBytes,
-      );
+      final resp = await _http.get(uri, kind: 'search', cap: kMediaWikiMaxBodyBytes);
       if (resp.statusCode != 200) return false;
       if (resp.bodyBytes.length > kMediaWikiMaxBodyBytes) return false;
       final dynamic json;
@@ -347,11 +249,7 @@ class WikiSearchService {
     _httpThisSend++;
     final searchUri = mediawikiSearchUri(wikiBase, query);
     try {
-      final searchResp = await _http.get(
-        searchUri,
-        kind: 'search',
-        cap: kMediaWikiMaxBodyBytes,
-      );
+      final searchResp = await _http.get(searchUri, kind: 'search', cap: kMediaWikiMaxBodyBytes);
       if (searchResp.statusCode != 200) return '';
       if (searchResp.bodyBytes.length > kMediaWikiMaxBodyBytes) {
         debugPrint('[Wiki] miss/fail reason=cap');
@@ -365,13 +263,8 @@ class WikiSearchService {
         httpCalls++;
         _httpThisSend++;
         final extractUri = mediawikiExtractUri(wikiBase, titles);
-        final extractResp = await _http.get(
-          extractUri,
-          kind: 'parse',
-          cap: kMediaWikiMaxBodyBytes,
-        );
-        if (extractResp.statusCode == 200 &&
-            extractResp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
+        final extractResp = await _http.get(extractUri, kind: 'parse', cap: kMediaWikiMaxBodyBytes);
+        if (extractResp.statusCode == 200 && extractResp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
           final extract = parseMediaWikiExtracts(extractResp.body);
           if (extract.trim().isNotEmpty) return extract;
         }
@@ -386,12 +279,7 @@ class WikiSearchService {
     }
   }
 
-  Future<String> _mediawikiPage(
-    Uri wikiBase,
-    String title, {
-    int clipChars = kWikiExtractCharCap,
-    bool honorSendCap = true,
-  }) async {
+  Future<String> _mediawikiPage(Uri wikiBase, String title, {int clipChars = kWikiExtractCharCap, bool honorSendCap = true}) async {
     if (honorSendCap && _httpThisSend >= 6) {
       debugPrint('[WikiPage] miss/fail reason=cap title="$title"');
       return '';
@@ -401,22 +289,13 @@ class WikiSearchService {
     return parsed;
   }
 
-  Future<String> _mediawikiParse(
-    Uri wikiBase,
-    String title, {
-    int clipChars = kWikiExtractCharCap,
-  }) async {
+  Future<String> _mediawikiParse(Uri wikiBase, String title, {int clipChars = kWikiExtractCharCap}) async {
     httpCalls++;
     _httpThisSend++;
     final parseUri = mediawikiParseUri(wikiBase, title);
     try {
-      final parseResp = await _http.get(
-        parseUri,
-        kind: 'parse',
-        cap: kMediaWikiMaxBodyBytes,
-      );
-      if (parseResp.statusCode == 200 &&
-          parseResp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
+      final parseResp = await _http.get(parseUri, kind: 'parse', cap: kMediaWikiMaxBodyBytes);
+      if (parseResp.statusCode == 200 && parseResp.bodyBytes.length <= kMediaWikiMaxBodyBytes) {
         return parseMediaWikiParseHtml(parseResp.body, clipChars: clipChars);
       }
       if (parseResp.bodyBytes.length > kMediaWikiMaxBodyBytes) {

@@ -18,19 +18,5 @@
 
 import 'package:front_porch_ai/services/chat_service.dart';
 
-/// The boon link's one write (docs/design/boons-and-bogies.md phase 7):
-/// the desktop card's Link / Change picker and the web facade's `link`
-/// action both call this, so the two surfaces cannot diverge. A plain
-/// function, not a ChatService member, so the shell's public surface
-/// (`test/baselines/chat_service_api.json`) is unchanged; tap-only, so the
-/// golden fakes never meet it.
-///
-/// Links [ringId] (one of [ownerId]'s bogeys) to the boon [boonRingId], or
-/// unlinks it with null. A boon from another owner, or one retired
-/// meanwhile, is ignored.
-Future<void> setBogeyLink(
-  ChatService chat,
-  String ownerId,
-  String ringId,
-  String? boonRingId,
-) => chat.realism.growthDesk.setBogeyLink(ownerId, ringId, boonRingId);
+Future<void> setBogeyLink(ChatService chat, String ownerId, String ringId, String? boonRingId) =>
+    chat.realism.growthDesk.setBogeyLink(ownerId, ringId, boonRingId);

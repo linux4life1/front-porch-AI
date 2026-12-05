@@ -16,29 +16,19 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The confirmed-token samples of ONE prompt pass, and the prefill speed they
-/// prove. The speed comes from this pass alone: a previous request's speed
-/// (Kobold's `last_process_speed`) was usually a smaller, shallower pass and
-/// ran the bar far ahead of the console (Discord report, 2026-10-19).
 class PrefillAnchors {
   final List<(int, DateTime)> _samples = [];
 
-  /// When the latest confirmed count arrived, or null before the first.
   DateTime? get lastAt => _samples.lastOrNull?.$2;
 
   void clear() => _samples.clear();
 
-  /// Record [tokens] confirmed at [at]. Only growth is a new sample.
   void add(int tokens, DateTime at) {
     final last = _samples.lastOrNull;
     if (last != null && tokens <= last.$1) return;
     _samples.add((tokens, at));
   }
 
-  /// Tokens per second over the latest interval, slowed by the trend across
-  /// the pass: prefill gets slower per token as the context deepens, so the
-  /// batch still running is slower than the one that just finished. Null
-  /// until the pass has two samples.
   double? get rate {
     if (_samples.length < 2) return null;
     final latest = _speed(_samples[_samples.length - 2], _samples.last);

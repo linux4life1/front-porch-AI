@@ -25,61 +25,38 @@ import 'world_from_wiki_budget.dart';
 import 'world_from_wiki_ops.dart';
 import 'world_progress_copy.dart';
 
-/// The Skim's tool: the named things one part of the chat shows.
 const String kWorldSkimToolName = 'skim_chat';
 
-/// Names one part may list at most; the parts merge after.
 const int kWorldSkimNamesPerPart = 20;
 
-/// One named thing the chat shows, merged across the parts that name it.
 class WorldSkimName {
-  WorldSkimName({
-    required this.name,
-    required this.kind,
-    this.aliases = const [],
-    this.parent = '',
-    this.note = '',
-    this.mentions = 1,
-    Set<int>? parts,
-  }) : parts = parts ?? {};
+  WorldSkimName({required this.name, required this.kind, this.aliases = const [], this.parent = '', this.note = '', this.mentions = 1, Set<int>? parts})
+    : parts = parts ?? {};
 
   final String name;
 
-  /// One of [kWorldCardKinds]; the Skim maps anything else to concept.
   final String kind;
   final List<String> aliases;
 
-  /// The place this lies inside when the chat says so ("the Tea Rooms in
-  /// Bletchfield"); '' otherwise.
   final String parent;
 
-  /// One line of what it is, in the chat's own words.
   final String note;
 
-  /// How many parts named it: the index is ranked by this.
   int mentions;
   final Set<int> parts;
 
   String get key => name.trim().toLowerCase();
 
-  /// Whether [other] is the same thing under another spelling.
   bool matches(WorldSkimName other) {
     final mine = {key, for (final a in aliases) a.trim().toLowerCase()};
-    final theirs = {
-      other.key,
-      for (final a in other.aliases) a.trim().toLowerCase(),
-    };
+    final theirs = {other.key, for (final a in other.aliases) a.trim().toLowerCase()};
     return mine.intersection(theirs).isNotEmpty;
   }
 
   WorldSkimName merged(WorldSkimName other) => WorldSkimName(
     name: name,
     kind: kind,
-    aliases: {
-      ...aliases,
-      if (other.name.trim().toLowerCase() != key) other.name.trim(),
-      ...other.aliases,
-    }.toList(),
+    aliases: {...aliases, if (other.name.trim().toLowerCase() != key) other.name.trim(), ...other.aliases}.toList(),
     parent: parent.isNotEmpty ? parent : other.parent,
     note: note.isNotEmpty ? note : other.note,
     mentions: mentions + other.mentions,
@@ -87,18 +64,11 @@ class WorldSkimName {
   );
 }
 
-/// What a whole Skim produced.
 class WorldSkimResult {
-  const WorldSkimResult({
-    required this.names,
-    required this.weather,
-    required this.parts,
-  });
+  const WorldSkimResult({required this.names, required this.weather, required this.parts});
 
-  /// Named things, most-mentioned first.
   final List<WorldSkimName> names;
 
-  /// The weather and season words each part showed; '' for none.
   final List<String> weather;
   final int parts;
 
@@ -126,20 +96,14 @@ List<Map<String, dynamic>> worldSkimToolSchema() => [
               'properties': {
                 'name': {'type': 'string'},
                 'kind': {'type': 'string', 'enum': kWorldCardKinds},
-                'aliases': {
-                  'description':
-                      'Other spellings the chat uses, string or array.',
-                },
+                'aliases': {'description': 'Other spellings the chat uses, string or array.'},
                 'parent': {
                   'type': 'string',
                   'description':
                       'For a place: the place it lies inside when the '
                       'text says so; else empty.',
                 },
-                'note': {
-                  'type': 'string',
-                  'description': 'One line of what it is, from the chat alone.',
-                },
+                'note': {'type': 'string', 'description': 'One line of what it is, from the chat alone.'},
               },
               'required': ['name', 'kind'],
             },
@@ -157,8 +121,6 @@ List<Map<String, dynamic>> worldSkimToolSchema() => [
   },
 ];
 
-/// The names the Skim must never list, lowercase: the character, the
-/// user, and their first names.
 Set<String> worldSkimExclusions(String characterName, String userName) {
   final out = <String>{'user', 'you', kWorldUserMacro.toLowerCase()};
   for (final n in [characterName, userName]) {
@@ -192,12 +154,7 @@ String worldSkimPrompt({
     'uses, the parent place when the text says where a place lies, and '
     'the weather or season words if any. Up to $kWorldSkimNamesPerPart.';
 
-/// The names and weather one part answered, [exclude]d names dropped.
-({List<WorldSkimName> names, String weather}) parseWorldSkimCalls(
-  List<LlmToolCall> calls, {
-  required Set<String> exclude,
-  required int part,
-}) {
+({List<WorldSkimName> names, String weather}) parseWorldSkimCalls(List<LlmToolCall> calls, {required Set<String> exclude, required int part}) {
   final names = <WorldSkimName>[];
   var weather = '';
   for (final call in calls) {
@@ -211,12 +168,7 @@ String worldSkimPrompt({
       final name = item['name']?.toString().trim() ?? '';
       if (name.isEmpty || exclude.contains(name.toLowerCase())) continue;
       final kindRaw = item['kind']?.toString().trim().toLowerCase() ?? '';
-      final aliases = _strings(item['aliases'])
-        ..removeWhere(
-          (a) =>
-              a.toLowerCase() == name.toLowerCase() ||
-              exclude.contains(a.toLowerCase()),
-        );
+      final aliases = _strings(item['aliases'])..removeWhere((a) => a.toLowerCase() == name.toLowerCase() || exclude.contains(a.toLowerCase()));
       names.add(
         WorldSkimName(
           name: name,
@@ -233,8 +185,6 @@ String worldSkimPrompt({
   return (names: names, weather: weather);
 }
 
-/// Every part's names as one list, the same thing under two spellings
-/// merged, most-mentioned first.
 List<WorldSkimName> mergeWorldSkimNames(Iterable<List<WorldSkimName>> parts) {
   final out = <WorldSkimName>[];
   for (final list in parts) {
@@ -267,9 +217,6 @@ List<String> _strings(dynamic raw) {
   return [];
 }
 
-/// Runs the Skim: one tool call per part of [record], each with that
-/// stretch's Journal and Growth notes, the parts merged after. Progress
-/// goes through [onProgress] like every other pass.
 Future<WorldSkimResult> runWorldSkim(
   WorldChatRecord record, {
   required LLMService llm,
@@ -283,27 +230,14 @@ Future<WorldSkimResult> runWorldSkim(
   final chunks = record.chunks;
   final memory = record.memory();
   final exclude = worldSkimExclusions(record.characterName, userName);
-  onProgress?.call(
-    worldProgressSkimPlan(
-      record.messageCount,
-      chunks.length,
-      record.objectives.length,
-    ),
-  );
+  onProgress?.call(worldProgressSkimPlan(record.messageCount, chunks.length, record.objectives.length));
   final partNames = <List<WorldSkimName>>[];
   final weather = <String>[];
   for (var i = 0; i < chunks.length; i++) {
     if (isAborted?.call() ?? false) break;
     final chunk = chunks[i];
     final start = i * kWorldSkimChunk;
-    onProgress?.call(
-      worldProgressSkimPart(
-        i + 1,
-        chunks.length,
-        start + 1,
-        start + chunk.length,
-      ),
-    );
+    onProgress?.call(worldProgressSkimPart(i + 1, chunks.length, start + 1, start + chunk.length));
     final notes = memory.chunkNotes(start, start + chunk.length);
     final head = worldSkimPrompt(
       characterName: record.characterName,
@@ -314,11 +248,7 @@ Future<WorldSkimResult> runWorldSkim(
       notes: notes,
       chunk: '',
     );
-    final text = budget.clipForReply(
-      [for (final l in chunk) '${l.sender}: ${l.text}'].join('\n'),
-      want: 1024,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
+    final text = budget.clipForReply([for (final l in chunk) '${l.sender}: ${l.text}'].join('\n'), want: 1024, fixedTokens: worldWikiEstimateTokens(head) + 64);
     final prompt = worldSkimPrompt(
       characterName: record.characterName,
       index: i + 1,
@@ -354,14 +284,7 @@ Future<WorldSkimResult> runWorldSkim(
     final got = parseWorldSkimCalls(resp.calls, exclude: exclude, part: i);
     partNames.add(got.names);
     weather.add(got.weather);
-    onProgress?.call(
-      worldProgressSkimDone(
-        i + 1,
-        chunks.length,
-        got.names.length,
-        got.names.map((n) => n.name).take(6).join(', '),
-      ),
-    );
+    onProgress?.call(worldProgressSkimDone(i + 1, chunks.length, got.names.length, got.names.map((n) => n.name).take(6).join(', ')));
     if (got.weather.isNotEmpty) {
       onProgress?.call(worldProgressSkimWeather(got.weather));
     }

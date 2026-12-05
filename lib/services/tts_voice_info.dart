@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Voice info used across all TTS engines.
 class TtsVoiceInfo {
   final String id;
   final String name;
@@ -24,11 +23,5 @@ class TtsVoiceInfo {
   final String language;
   final String engine; // 'kokoro', 'openai', 'piper'
 
-  const TtsVoiceInfo({
-    required this.id,
-    required this.name,
-    required this.gender,
-    required this.language,
-    required this.engine,
-  });
+  const TtsVoiceInfo({required this.id, required this.name, required this.gender, required this.language, required this.engine});
 }

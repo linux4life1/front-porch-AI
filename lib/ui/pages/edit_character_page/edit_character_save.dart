@@ -29,33 +29,21 @@ List<String> _trimmed(List<String> items) => [
     if (a.trim().isNotEmpty) a.trim(),
 ];
 
-/// Writes an [EditCharacterDraft] back onto its [CharacterCard]: the field
-/// write-back, the PNG re-embed and the lorebook. Persisting the row (library
-/// or group override) stays with the page, which owns context and `mounted`.
 class EditCharacterCardWriter {
   final CharacterCard character;
   final EditCharacterDraft draft;
 
   const EditCharacterCardWriter({required this.character, required this.draft});
 
-  /// The world fields Save writes; an untouched choice keeps them as stored.
-  ({List<String> worldIds, List<String>? loreWorldIds}) get worldFields =>
-      groupWorldFieldsToSave(
-        storedWorldIds: draft.initialWorldNames,
-        storedLoreWorldIds: draft.initialLoreWorldNames,
-        chosen: draft.worldChoice,
-        asLoaded: draft.worldsAsLoaded,
-      );
+  ({List<String> worldIds, List<String>? loreWorldIds}) get worldFields => groupWorldFieldsToSave(
+    storedWorldIds: draft.initialWorldNames,
+    storedLoreWorldIds: draft.initialLoreWorldNames,
+    chosen: draft.worldChoice,
+    asLoaded: draft.worldsAsLoaded,
+  );
 
-  /// Worlds linked in THIS edit (not present when the editor opened), in
-  /// their roles. [lore] is null for a card that stays unsplit.
   ({List<String> setting, List<String>? lore}) get addedWorlds {
-    final before = {
-      ...draft.initialWorldNames,
-      ...?draft.initialLoreWorldNames,
-      ?draft.worldsAsLoaded.settingId,
-      ...draft.worldsAsLoaded.loreIds,
-    };
+    final before = {...draft.initialWorldNames, ...?draft.initialLoreWorldNames, ?draft.worldsAsLoaded.settingId, ...draft.worldsAsLoaded.loreIds};
     final f = worldFields;
     return (
       setting: [
@@ -83,39 +71,14 @@ class EditCharacterCardWriter {
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;
     character.postHistoryInstructions = d.postHistoryController.text;
-    final greetingPairs = compactGreetingPairs([
-      for (final c in d.altGreetingControllers) c.text,
-    ], d.altGreetingSeeds);
+    final greetingPairs = compactGreetingPairs([for (final c in d.altGreetingControllers) c.text], d.altGreetingSeeds);
     character.alternateGreetings = greetingPairs.greetings;
     character.tags = List.from(d.tags);
-    // Empty clears the per-character override so the character
-    // follows the global Settings voice again (null, not '', so
-    // the card round-trip omits the field entirely).
     character.ttsVoice = d.ttsVoice.isEmpty ? null : d.ttsVoice;
     final worlds = worldFields;
     character.worldNames = worlds.worldIds;
     character.loreWorldNames = worlds.loreWorldIds;
 
-    // Always persist extensions — even when realism is disabled — so that
-    // configured-but-disabled values survive the PNG round-trip.
-    // The identity chips — Ambitions, Likes & Dislikes, the 18+ pair and
-    // Pockets & Wardrobe kit — live OUTSIDE the realism section. The
-    // per-character Pockets switch on that panel sets
-    // `realismSettingsModified` so turning it off still writes. The rest
-    // of the chips do not; they persist via hasIdentityContent below.
-    //
-    // So for a character with the Realism Engine off, no realism control
-    // touched, and no extensions yet, this whole block was skipped: everything
-    // typed into those chips was discarded before the PNG was written. The
-    // symptom is exactly what the report showed —
-    //   About to save PNG with extensions: false
-    //   ✗ PNG verification FAILED: no extensions in saved file!
-    // — with no "Saving realism:" line above it, because the block never ran.
-    //
-    // Checked as DATA rather than by setting the modified flag in seven
-    // callbacks. A flag has to be remembered by every chip added later; "did
-    // the user author any of this" cannot be forgotten. Clearing the last item
-    // on a card that HAS extensions still writes, via the clause below it.
     final hasIdentityContent =
         d.ambitions.isNotEmpty ||
         d.traitKit.any((e) => e.text.trim().isNotEmpty) ||
@@ -131,26 +94,15 @@ class EditCharacterCardWriter {
         d.worn.isNotEmpty ||
         d.carrying.isNotEmpty;
 
-    final hasGreetingSeeds = compactGreetingSeeds(
-      d.altGreetingSeeds,
-    ).isNotEmpty;
-    if (d.realismEnabled ||
-        d.realismSettingsModified ||
-        hasIdentityContent ||
-        hasGreetingSeeds ||
-        character.frontPorchExtensions != null) {
-      debugPrint(
-        '[_saveCharacter] Saving realism: enabled=${d.realismEnabled}, modified=${d.realismSettingsModified}',
-      );
+    final hasGreetingSeeds = compactGreetingSeeds(d.altGreetingSeeds).isNotEmpty;
+    if (d.realismEnabled || d.realismSettingsModified || hasIdentityContent || hasGreetingSeeds || character.frontPorchExtensions != null) {
+      debugPrint('[_saveCharacter] Saving realism: enabled=${d.realismEnabled}, modified=${d.realismSettingsModified}');
       _writeExtensions(greetingPairs.seeds);
     }
   }
 
   void _writeExtensions(List<GreetingRealismSeed?> greetingSeeds) {
     final d = draft;
-    // Use copyWith from existing (if any) to preserve non-realism FP state
-    // (colors, font, avatarLocked, etc.) that the bare ctor would drop.
-    // stableId is carried by copyWith; ensure after (addresses review Issue 1).
     final base = character.frontPorchExtensions ?? FrontPorchExtensions();
     character.frontPorchExtensions = base.copyWith(
       realismEnabled: d.realismEnabled,
@@ -166,17 +118,10 @@ class EditCharacterCardWriter {
       chaosModeEnabled: d.realismChaosMode,
       afterglowEnabled: d.realismAfterglow,
       startsAway: d.realismStartsAway,
-      // Null keeps a silent card silent (copyWith keeps the base's null)
-      // unless the switch moved off the Porch Life value it showed.
-      needsSimEnabled: d.realismNeedsSim == d.needsSimShownForSilent
-          ? null
-          : d.realismNeedsSim,
+      needsSimEnabled: d.realismNeedsSim == d.needsSimShownForSilent ? null : d.realismNeedsSim,
       pocketsEnabled: d.realismPocketsEnabled,
       enjoysLowHygiene: d.realismEnjoysLowHygiene,
       ambitions: _trimmed(d.ambitions),
-      // Re-parse through the card codec's reader: one blank text dropped,
-      // the 6-entry budget truncated, tier normalized — same rule as an
-      // import from anywhere (trait_kit.dart).
       traitKit: TraitKitEntry.parse([for (final e in d.traitKit) e.toJson()]),
       boonsBogiesChoice: d.boonsBogiesChoice,
       planLines: _trimmed(d.planLines),
@@ -191,12 +136,6 @@ class EditCharacterCardWriter {
       intimateNotInto: _trimmed(d.intimateNotInto),
       sex: normalizeCharacterSex(d.sex),
       recovery: d.recovery,
-      // Not the inline trim the lists above use: wardrobe entries carry a
-      // condition, so normalizing them means parsing `name (state)` apart,
-      // capping both halves and applying the per-list caps. That belongs in
-      // one place shared with the two creators, not copied three times with
-      // three slightly different rules — which is exactly how the lists
-      // above ended up disagreeing.
       inventory: Pockets.cardJsonFrom(worn: d.worn, carrying: d.carrying),
       currentTask: d.realismCurrentTask,
       greetingSeeds: greetingSeeds,
@@ -214,62 +153,37 @@ class EditCharacterCardWriter {
       needsBaselineHygiene: d.needsBaselineHygiene,
       needsBaselineComfort: d.needsBaselineComfort,
     );
-    // Direct assignment (not copyWith): its `?? this.x` pattern cannot
-    // CLEAR a nullable field, and "clear the fixed start date back to 'the
-    // day the chat starts'" is a real edit.
     character.frontPorchExtensions!
       ..storyStartDate = d.realismStoryStartDate
       ..storyStartTime = d.realismStoryStartTime;
     character.frontPorchExtensions!.ensureStableId();
   }
 
-  /// The portrait is no longer changed from this page (managed in the Avatar
-  /// Gallery) — re-embed the V2 card data into the current imagePath PNG to
-  /// preserve the edited extensions/fields.
   Future<void> embedPng(StorageService storage) async {
     String? targetPngPath;
     if (character.imagePath != null && character.imagePath!.isNotEmpty) {
       final img = character.imagePath!;
-      targetPngPath = p.isAbsolute(img)
-          ? img
-          : p.join(storage.charactersDir.path, img);
+      targetPngPath = p.isAbsolute(img) ? img : p.join(storage.charactersDir.path, img);
     }
 
     if (targetPngPath == null) {
-      debugPrint(
-        '[_saveCharacter] WARNING: targetPngPath is null, skipping PNG save!',
-      );
+      debugPrint('[_saveCharacter] WARNING: targetPngPath is null, skipping PNG save!');
       return;
     }
     try {
-      debugPrint(
-        '[_saveCharacter] About to save PNG with extensions: ${character.frontPorchExtensions != null}',
-      );
-      await V2CardService().saveCardAsPng(
-        character,
-        targetPngPath,
-        targetPngPath,
-      );
-      debugPrint(
-        '[_saveCharacter] PNG saved successfully for ${character.name} to $targetPngPath',
-      );
+      debugPrint('[_saveCharacter] About to save PNG with extensions: ${character.frontPorchExtensions != null}');
+      await V2CardService().saveCardAsPng(character, targetPngPath, targetPngPath);
+      debugPrint('[_saveCharacter] PNG saved successfully for ${character.name} to $targetPngPath');
 
-      // Verify PNG was written by reading it back immediately
       try {
         final reloaded = await V2CardService().readCard(targetPngPath);
         if (reloaded?.frontPorchExtensions != null) {
-          debugPrint(
-            '[_saveCharacter] ✓ PNG verification successful: extensions found in saved file',
-          );
+          debugPrint('[_saveCharacter] ✓ PNG verification successful: extensions found in saved file');
         } else {
-          debugPrint(
-            '[_saveCharacter] ✗ PNG verification FAILED: no extensions in saved file!',
-          );
+          debugPrint('[_saveCharacter] ✗ PNG verification FAILED: no extensions in saved file!');
         }
       } catch (verifyError) {
-        debugPrint(
-          '[_saveCharacter] PNG verification read failed: $verifyError',
-        );
+        debugPrint('[_saveCharacter] PNG verification read failed: $verifyError');
       }
     } catch (e) {
       debugPrint('Failed to embed V2 card data: $e');

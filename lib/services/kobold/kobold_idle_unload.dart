@@ -16,30 +16,20 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// "Free the graphics memory when KoboldCpp sits idle": the choices and the
-// words the app says about it. The clock itself is KoboldService's
-// (kobold_service_idle.dart).
-
-/// Minutes the app's KoboldCpp may sit idle before its model is unloaded to
-/// free the graphics memory: 0 (off, the default), 10, 30 or 60.
 const List<int> kKoboldIdleUnloadChoices = [0, 10, 30, 60];
 
-/// One of [kKoboldIdleUnloadChoices] as Settings names it.
 String koboldIdleUnloadLabel(int minutes) => switch (minutes) {
   0 => 'Off',
   60 => '1 hour',
   _ => '$minutes min',
 };
 
-/// The status line once the model has been unloaded.
 String koboldIdleUnloadedWords(int minutes) =>
     'The model was unloaded after $minutes idle minutes to free graphics '
     'memory. It loads again with your next message.';
 
-/// The status line while it loads again.
 String koboldIdleLoadingWords(String model) => 'Loading $model again…';
 
-/// What a request says when the model could not be loaded again.
 String koboldIdleWakeFailedWords(String model) =>
     '$model was unloaded to free graphics memory and could not be loaded '
     'again. If another program is using the graphics memory, close it and '

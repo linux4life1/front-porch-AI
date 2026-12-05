@@ -27,8 +27,6 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../expression_pack_setup.dart';
 
-/// The pack's setup step, before a session exists: the scrolling
-/// [ExpressionPackSetup] with the per-emotion original prompts it previews.
 class ExpressionPackSetupPane extends StatelessWidget {
   const ExpressionPackSetupPane({
     super.key,
@@ -59,13 +57,7 @@ class ExpressionPackSetupPane extends StatelessWidget {
   final Set<String> existingEmotions;
   final String? note;
   final VoidCallback onCancel;
-  final void Function({
-    required bool fullSet,
-    required double denoise,
-    required bool replaceExisting,
-    required bool skipExisting,
-  })
-  onStart;
+  final void Function({required bool fullSet, required double denoise, required bool replaceExisting, required bool skipExisting}) onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -84,10 +76,7 @@ class ExpressionPackSetupPane extends StatelessWidget {
               intensity: intensity,
               basePrompt: '$basePrompt, $kExpressionFraming',
               editMode:
-                  ImageGenBackend.fromKey(
-                        storage.imageGenSettings.imageGenBackend,
-                      ) ==
-                      ImageGenBackend.comfyUi ||
+                  ImageGenBackend.fromKey(storage.imageGenSettings.imageGenBackend) == ImageGenBackend.comfyUi ||
                   ImageReferenceResolver.packEditMode(storage.imageGenSettings),
             ),
         },

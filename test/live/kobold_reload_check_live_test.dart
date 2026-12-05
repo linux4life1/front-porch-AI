@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// A reload is checked against what the real KoboldCpp loaded: a config it
-// cannot load (here, one with a broken vision file) is reported as such,
-// and chat's prompts are held to the context the engine really runs. Run:
-//   KOBOLD_LIVE_BIN=… KOBOLD_LIVE_MODEL=… flutter test --tags kobold_live \
-//     test/live/kobold_reload_check_live_test.dart
-
 @Tags(['kobold_live'])
 library;
 
@@ -47,12 +41,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -69,12 +60,7 @@ void main() {
     exe = await copyEngineInto(storage.binDir);
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
-    provider = LLMProvider(
-      kobold,
-      OpenRouterService(apiUrl: '', apiKey: '', modelName: ''),
-      storage,
-      _Engine(storage, exe),
-    );
+    provider = LLMProvider(kobold, OpenRouterService(apiUrl: '', apiKey: '', modelName: ''), storage, _Engine(storage, exe));
   });
 
   tearDown(() async {
@@ -94,14 +80,9 @@ void main() {
     expect(kobold.modelReady, isTrue);
   }
 
-  /// A vision file KoboldCpp cannot read.
-  String brokenVision() => (File(
-    p.join(root.path, 'broken-mmproj.gguf'),
-  )..writeAsStringSync('not a vision model')).path;
+  String brokenVision() => (File(p.join(root.path, 'broken-mmproj.gguf'))..writeAsStringSync('not a vision model')).path;
 
-  String preset(String name, Map<String, dynamic> config) => (File(
-    p.join(storage.binDir.path, '$name.kcpps'),
-  )..writeAsStringSync(jsonEncode(config))).path;
+  String preset(String name, Map<String, dynamic> config) => (File(p.join(storage.binDir.path, '$name.kcpps'))..writeAsStringSync(jsonEncode(config))).path;
 
   test(
     'a trial KoboldCpp could not load did not run, and chat\'s prompts are '
@@ -110,11 +91,7 @@ void main() {
       await start();
       final before = await liveLoadedModel(port);
 
-      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {
-        'model_param': liveEngineModel,
-        'contextsize': 8192,
-        'mmproj': brokenVision(),
-      });
+      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {'model_param': liveEngineModel, 'contextsize': 8192, 'mmproj': brokenVision()});
 
       expect(ran, isFalse);
       expect(await liveLoadedModel(port), before);
@@ -130,10 +107,7 @@ void main() {
     () async {
       await start();
 
-      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {
-        'model_param': liveEngineModel,
-        'contextsize': 8192,
-      });
+      final ran = await provider.loadKoboldTrial('fpai-trial.kcpps', {'model_param': liveEngineModel, 'contextsize': 8192});
 
       expect(ran, isTrue);
       expect(await liveContextSize(port), 8192);
@@ -148,9 +122,7 @@ void main() {
   test(
     'a preset with no context: prompts are held to what KoboldCpp runs',
     () async {
-      await storage.backendSettings.setActiveKcppsPath(
-        preset('No context', {'model_param': liveEngineModel}),
-      );
+      await storage.backendSettings.setActiveKcppsPath(preset('No context', {'model_param': liveEngineModel}));
       await start();
 
       final engine = await liveContextSize(port);
@@ -171,24 +143,14 @@ void main() {
     'what KoboldCpp runs (its default differs by version)',
     () async {
       await start();
-      await storage.backendSettings.setActiveKcppsPath(
-        preset('No context', {'model_param': liveEngineModel}),
-      );
+      await storage.backendSettings.setActiveKcppsPath(preset('No context', {'model_param': liveEngineModel}));
 
       await provider.reloadChatKobold();
 
-      expect(
-        kobold.logs.join('\n'),
-        isNot(contains('KoboldCpp could not load')),
-      );
-      final staged = File(
-        p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-      ).readAsStringSync();
+      expect(kobold.logs.join('\n'), isNot(contains('KoboldCpp could not load')));
+      final staged = File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync();
       expect(kobold.isResident(staged), isTrue);
-      expect(
-        storage.backendSettings.engineContextSize,
-        await liveContextSize(port),
-      );
+      expect(storage.backendSettings.engineContextSize, await liveContextSize(port));
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -199,20 +161,12 @@ void main() {
     'chat starts again',
     () async {
       await start();
-      await storage.backendSettings.setActiveKcppsPath(
-        preset('Broken vision', {
-          'model_param': liveEngineModel,
-          'contextsize': 8192,
-          'mmproj': brokenVision(),
-        }),
-      );
+      await storage.backendSettings.setActiveKcppsPath(preset('Broken vision', {'model_param': liveEngineModel, 'contextsize': 8192, 'mmproj': brokenVision()}));
 
       await provider.reloadChatKobold();
 
       expect(kobold.logs.join('\n'), contains('KoboldCpp could not load'));
-      final staged = File(
-        p.join(koboldAdminDirFor(storage), kStagedChatConfig),
-      ).readAsStringSync();
+      final staged = File(p.join(koboldAdminDirFor(storage), kStagedChatConfig)).readAsStringSync();
       expect(kobold.isResident(staged), isFalse);
     },
     timeout: _slow,

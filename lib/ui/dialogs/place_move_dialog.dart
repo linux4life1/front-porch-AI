@@ -14,9 +14,6 @@ import 'package:front_porch_ai/models/models.dart' show World;
 import 'package:front_porch_ai/services/chat/scene_move_state.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The dialog's question, phrased against where the scene is now. Paired
-/// with the Stay / Move-there actions in [PlaceMoveDialog.actions]; kept
-/// separate from [showWarmDialog] so the copy is unit-testable in one spot.
 class PlaceMoveDialog {
   const PlaceMoveDialog({required this.move, required this.setting});
 
@@ -43,28 +40,13 @@ class PlaceMoveDialog {
               'lore for the rest of the scene.';
   }
 
-  /// The body widget; the surrounding chrome (title, actions) is the
-  /// warm dialog's, so this stays a plain column.
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        question,
-        style: TextStyle(
-          color: AppColors.textSecondary(context),
-          height: 1.4,
-        ),
-      ),
+      Text(question, style: TextStyle(color: AppColors.textSecondary(context), height: 1.4)),
       const SizedBox(height: 8),
-      Text(
-        consequence,
-        style: TextStyle(
-          color: AppColors.textTertiary(context),
-          fontSize: 12,
-          height: 1.35,
-        ),
-      ),
+      Text(consequence, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35)),
     ],
   );
 }

@@ -33,8 +33,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Streams a reply into its captured message. [consume] returns true when
-/// the turn was halted and should skip finalization.
 class TurnStream {
   TurnStream(this._e);
 
@@ -49,15 +47,12 @@ class TurnStream {
   UserPersonaService get _userPersonaService => _d.services.personas;
   KoboldService get _koboldService => _d.services.kobold;
   LLMProvider? get _llmProvider => _d.services.llmProvider();
-  String? _getCharacterIdForCard(CharacterCard card) =>
-      _session.characterIdFor(card);
+  String? _getCharacterIdForCard(CharacterCard card) => _session.characterIdFor(card);
 
   MoodRegisters get _mood => _g.mood;
   Map<String, dynamic>? get _pendingRealismMetadata => _g.registers.pending;
-  set _pendingRealismMetadata(Map<String, dynamic>? v) =>
-      _g.registers.pending = v;
-  void _stampReplyContext(ChatMessage target, {required bool continuing}) =>
-      _prompts.budget.stampReplyContext(target, continuing: continuing);
+  set _pendingRealismMetadata(Map<String, dynamic>? v) => _g.registers.pending = v;
+  void _stampReplyContext(ChatMessage target, {required bool continuing}) => _prompts.budget.stampReplyContext(target, continuing: continuing);
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
@@ -94,12 +89,10 @@ class TurnStream {
     bool _thinkStarted = false;
     bool _thinkEnded = false;
 
-    // Later writes use the captured message even if the transcript moves.
     String originalText = '';
     String targetSender;
     bool isUserTarget;
 
-    // Stamp the mood before attaching pending metadata to a new reply.
     if (!retryingScenario && _pendingRealismMetadata != null) {
       _standingMood.stamp(_pendingRealismMetadata!);
       _mood.stampCause(_pendingRealismMetadata!);
@@ -109,19 +102,16 @@ class TurnStream {
       if (!retryingScenario) {
         final captured = t.scenarioContinueTarget;
         t.streamTarget = captured?.reply ?? _session.messages.last;
-        t.continuePrefix = closeOpenThink(
+      t.continuePrefix = closeOpenThink(
           captured?.text ?? t.streamTarget.text,
         );
       }
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
       isUserTarget = t.streamTarget.isUser;
-      // Continue leaves the reply's existing realism metadata in place.
     } else {
       originalText = t.continuePrefix; // a rewrite's seed; else empty
-      targetSender = t.mode == GenerationMode.normal
-          ? t.speakingCharacter.name
-          : _userPersonaService.persona.name;
+      targetSender = t.mode == GenerationMode.normal ? t.speakingCharacter.name : _userPersonaService.persona.name;
       isUserTarget = t.mode == GenerationMode.impersonate;
       // Lite turns inherit only the chat's time-skip stamp from the
       // pending metadata or the previous reply.
@@ -140,13 +130,7 @@ class TurnStream {
       } else if (_pendingRealismMetadata == null) {
         initialMetadata = null;
       } else {
-        // needs_time_wear is post-gen scratch (the chip step reads it),
-        // written after this reset, so a value here is the previous
-        // turn's and would ride onto this reply: with the global Needs
-        // switch turned off mid-chat, the new reply wore nothing and
-        // showed last turn's wear.
-        initialMetadata = Map<String, dynamic>.from(_pendingRealismMetadata!)
-          ..remove('needs_time_wear');
+        initialMetadata = Map<String, dynamic>.from(_pendingRealismMetadata!)..remove('needs_time_wear');
       }
       if (t.facilitatesScenario && !isUserTarget) {
         initialMetadata = {
@@ -164,9 +148,7 @@ class TurnStream {
         text: "",
         sender: targetSender,
         isUser: isUserTarget,
-        characterId: t.mode == GenerationMode.normal
-            ? _getCharacterIdForCard(t.speakingCharacter)
-            : null,
+        characterId: t.mode == GenerationMode.normal ? _getCharacterIdForCard(t.speakingCharacter) : null,
         metadata: initialMetadata,
         swipeMetadata: initialMetadata != null ? [initialMetadata] : null,
       );
@@ -175,29 +157,19 @@ class TurnStream {
       _pendingRealismMetadata = null;
     }
     stampTurnReceipts(t);
-    _stampReplyContext(
-      t.streamTarget,
-      continuing: t.mode == GenerationMode.continue_,
-    );
-    // Who is in the scene for this line, for per-member memory. Continue
-    // extends a reply that already carries its stamp.
+    _stampReplyContext(t.streamTarget, continuing: t.mode == GenerationMode.continue_);
     if (t.mode != GenerationMode.continue_) {
-      _d.doors.cast().memory.stamp(
-        t.streamTarget,
-        speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null,
-      );
+      _d.doors.cast().memory.stamp(t.streamTarget, speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null);
     }
     final streamTarget = t.streamTarget;
     _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
-    // Append newly displayed tokens without rejoining the full buffer.
     final displayedBuf = StringBuffer();
     var displayedInBuf = 0;
     void _flushBufferToDisplay() {
       if (t.epoch != _p.generationEpoch) return; // stale generation
       if (_p.tokenBuffer.isEmpty && _p.displayedTokenCount == 0) return;
-      while (displayedInBuf < _p.displayedTokenCount &&
-          displayedInBuf < _p.tokenBuffer.length) {
+      while (displayedInBuf < _p.displayedTokenCount && displayedInBuf < _p.tokenBuffer.length) {
         displayedBuf.write(_p.tokenBuffer[displayedInBuf++]);
       }
       final displayTokens = displayedBuf.toString();
@@ -207,21 +179,14 @@ class TurnStream {
       } else {
         displayText = (originalText + displayTokens).trimLeft();
       }
-      // CRITICAL: Modify the captured stream target in place (never
-      // _session.messages.last — the list can shift mid-turn) to preserve
-      // thinkingStartTime and other metadata.
       streamTarget.text = displayText;
       _p.notifyStreamListeners();
     }
 
-    // Read display buffer settings — disable for remote APIs (they're fast enough)
     final isRemoteBackend = _llmProvider != null && !_llmProvider!.isLocal;
-    final bufferEnabled = isRemoteBackend
-        ? false
-        : _storageService.uiSettings.displayBufferEnabled;
+    final bufferEnabled = isRemoteBackend ? false : _storageService.uiSettings.displayBufferEnabled;
     final targetTps = _storageService.uiSettings.targetDisplayTps;
 
-    // Drain timer: displays tokens at the user-configured constant rate
     void _startDrainTimer() {
       if (_p.drainTimer != null) return;
       final interval = Duration(milliseconds: (1000.0 / targetTps).round());
@@ -235,25 +200,15 @@ class TurnStream {
           _p.displayedTokenCount++;
           _flushBufferToDisplay();
         } else if (streamDone) {
-          // Stream finished and buffer fully drained
           _p.drainTimer?.cancel();
           _p.drainTimer = null;
         }
-        // If buffer is caught up but stream still running, timer ticks idly until more tokens arrive
       });
     }
 
-    // Scan only the tail where this token could complete a stop match.
-    final maxStopLen = t.stopList.fold<int>(
-      0,
-      (m, s) => s.length > m ? s.length : m,
-    );
-    // Cursor for the rolling-TPS window: timestamps are appended in order,
-    // so entries before the cutoff can be skipped permanently instead of
-    // re-filtered with two O(n) where() passes per token.
+    final maxStopLen = t.stopList.fold<int>(0, (m, s) => s.length > m ? s.length : m);
     var tpsWindowStart = 0;
 
-    // Consume the stream — tokens go into buffer (or display immediately)
     final sceneReply = t.facilitatesScenario
         ? ScenarioReplyStream(t.stopList)
         : null;
@@ -279,18 +234,11 @@ class TurnStream {
       t.accumulatedResponse += token;
       _p.tokensGenerated++;
       _p.tokenTimestamps.add(DateTime.now());
-      final tailStart =
-          (t.accumulatedResponse.length -
-                  token.length -
-                  (maxStopLen > 8 ? maxStopLen : 8) +
-                  1)
-              .clamp(0, t.accumulatedResponse.length);
+      final tailStart = (t.accumulatedResponse.length - token.length - (maxStopLen > 8 ? maxStopLen : 8) + 1).clamp(0, t.accumulatedResponse.length);
 
-      // ── Phase transition: first token marks end of prefill ──
       if (_p.tokensGenerated == 1) {
         t.perfPoller?.cancel();
         t.perfPoller = null;
-        // Fetch final perf data so we know how long prefill really took
         if (t.isLocalBackend) {
           _koboldService.fetchPerf().then((perf) {
             if (perf != null) {
@@ -302,19 +250,9 @@ class TurnStream {
       }
 
       if (sceneReply == null) _p.publishReplyText(token);
-      _p.generationProgress = _p.maxTokens > 0
-          ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0)
-          : 0.0;
+      _p.generationProgress = _p.maxTokens > 0 ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0) : 0.0;
 
-      // Track think timing (tail-window scans, same reasoning as above).
-      // Runs BEFORE the stop-sequence scan so the scan knows the model is
-      // inside an open <think> block for this very chunk. Case-INSENSITIVE
-      // like ChatMessage.displayText's strip (<THINK> is valid there) — a
-      // case-sensitive tracker here would leave uppercase think blocks
-      // unprotected from the trim below.
-      final tailLower = t.accumulatedResponse
-          .substring(tailStart)
-          .toLowerCase();
+      final tailLower = t.accumulatedResponse.substring(tailStart).toLowerCase();
       if (!_thinkStarted && tailLower.contains('<think>')) {
         _thinkStarted = true;
         final startedAt = t.thinkStartedAt = DateTime.now();
@@ -323,29 +261,17 @@ class TurnStream {
           streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
         }
       }
-      final closeIdxInTail = (_thinkStarted && !_thinkEnded)
-          ? tailLower.indexOf('</think>')
-          : -1;
+      final closeIdxInTail = (_thinkStarted && !_thinkEnded) ? tailLower.indexOf('</think>') : -1;
       final thinkClosedThisChunk = closeIdxInTail != -1;
 
-      // Client-side safety trim check (mid-stream). Tail-window scan: a
-      // match ending before this token was already caught last iteration.
-      // SKIPPED inside an open <think> block (and scanning only AFTER a
-      // close seen this chunk): models draft dialogue ("Name: …") while
-      // thinking, and trimming there strands an unclosed <think> whose
-      // displayText strips to an empty bubble (Discord report 2026-08-04).
       if (!_thinkStarted || _thinkEnded || thinkClosedThisChunk) {
-        final scanFrom = thinkClosedThisChunk
-            ? tailStart + closeIdxInTail + '</think>'.length
-            : tailStart;
+        final scanFrom = thinkClosedThisChunk ? tailStart + closeIdxInTail + '</think>'.length : tailStart;
         for (final stop in t.stopList) {
           final index = t.accumulatedResponse.indexOf(stop, scanFrom);
           if (index != -1) {
             final trimmedTotal = t.accumulatedResponse.substring(0, index);
             final previousTotal = _p.tokenBuffer.join();
-            final lastTokenContribution = trimmedTotal.substring(
-              previousTotal.length.clamp(0, trimmedTotal.length),
-            );
+            final lastTokenContribution = trimmedTotal.substring(previousTotal.length.clamp(0, trimmedTotal.length));
             if (sceneReply == null && lastTokenContribution.isNotEmpty) {
               _p.tokenBuffer.add(lastTokenContribution);
             }
@@ -364,62 +290,34 @@ class TurnStream {
 
       if (thinkClosedThisChunk) {
         _thinkEnded = true;
-        // Transition out of thinking to buffering/generating
-        _p.generationPhase = bufferEnabled
-            ? GenerationPhase.buffering
-            : GenerationPhase.generating;
+        _p.generationPhase = bufferEnabled ? GenerationPhase.buffering : GenerationPhase.generating;
         final startedAt = t.thinkStartedAt;
         if (!t.continuesScenario && startedAt != null) {
-          streamTarget.thinkingDurationMs = DateTime.now()
-              .difference(startedAt)
-              .inMilliseconds;
-          // Keep thinkingStartTime for fallback display logic in UI
+          streamTarget.thinkingDurationMs = DateTime.now().difference(startedAt).inMilliseconds;
         }
       }
-      // If no thinking involved, first token transitions directly
       if (!_thinkStarted && _p.tokensGenerated == 1) {
-        _p.generationPhase = bufferEnabled
-            ? GenerationPhase.buffering
-            : GenerationPhase.generating;
+        _p.generationPhase = bufferEnabled ? GenerationPhase.buffering : GenerationPhase.generating;
       }
 
       if (bufferEnabled) {
-        // Calculate current rolling TPS (last 3 seconds). Timestamps are
-        // appended in order, so advance a cursor past expired entries once
-        // instead of re-filtering the whole list twice per token.
         final now = DateTime.now();
         final cutoff = now.subtract(const Duration(seconds: 3));
-        while (tpsWindowStart < _p.tokenTimestamps.length &&
-            !_p.tokenTimestamps[tpsWindowStart].isAfter(cutoff)) {
+        while (tpsWindowStart < _p.tokenTimestamps.length && !_p.tokenTimestamps[tpsWindowStart].isAfter(cutoff)) {
           tpsWindowStart++;
         }
         final recentCount = _p.tokenTimestamps.length - tpsWindowStart;
-        final windowStart = tpsWindowStart < _p.tokenTimestamps.length
-            ? _p.tokenTimestamps[tpsWindowStart]
-            : _p.generationStartTime!;
-        final windowElapsed =
-            now.difference(windowStart).inMilliseconds / 1000.0;
+        final windowStart = tpsWindowStart < _p.tokenTimestamps.length ? _p.tokenTimestamps[tpsWindowStart] : _p.generationStartTime!;
+        final windowElapsed = now.difference(windowStart).inMilliseconds / 1000.0;
         final currentTps = (recentCount >= 2 && windowElapsed > 0)
             ? recentCount / windowElapsed
-            : (_p.tokensGenerated > 0
-                  ? _p.tokensGenerated /
-                        (now
-                                .difference(_p.generationStartTime!)
-                                .inMilliseconds /
-                            1000.0)
-                  : 0.0);
+            : (_p.tokensGenerated > 0 ? _p.tokensGenerated / (now.difference(_p.generationStartTime!).inMilliseconds / 1000.0) : 0.0);
 
         if (_p.drainTimer == null && _p.tokensGenerated >= 10) {
-          // Not yet draining — calculate when to start
-          // Buffer target = how many tokens fill the configured duration
-          final bufferDuration =
-              _storageService.uiSettings.bufferDurationSeconds;
+          final bufferDuration = _storageService.uiSettings.bufferDurationSeconds;
           int bufferTarget;
           if (currentTps > 0) {
-            bufferTarget = (currentTps * bufferDuration).round().clamp(
-              5,
-              _p.maxTokens,
-            );
+            bufferTarget = (currentTps * bufferDuration).round().clamp(5, _p.maxTokens);
           } else {
             bufferTarget = 30; // Fallback if TPS unknown
           }
@@ -429,55 +327,42 @@ class TurnStream {
             _startDrainTimer();
           }
         } else if (_p.drainTimer != null) {
-          // Already draining — check if buffer is running low
           final remaining = _p.tokenBuffer.length - _p.displayedTokenCount;
           if (remaining <= 3 && !streamDone) {
-            // Buffer critically low — pause drain to rebuild
             _p.drainTimer?.cancel();
             _p.drainTimer = null;
             _p.generationPhase = GenerationPhase.buffering;
           }
         }
       } else {
-        // No buffer: display tokens immediately
         _p.generationPhase = GenerationPhase.generating;
         _p.displayedTokenCount = _p.tokenBuffer.length;
         _flushBufferToDisplay();
       }
 
-      // Update TPS/progress in the bar even during buffering — coalesced;
-      // the non-buffered flush above already went through the throttle, so
-      // this is a no-op there unless the interval elapsed.
       _p.notifyStreamListeners();
 
       if (stopFound) break;
     }
 
-    // Finalize or Stop sends the terminal notification directly.
     streamDone = true;
     _p.cancelStreamNotifyThrottle();
+
     if (!_p.cancelRequested) publishScene(done: true);
 
     if (_p.cancelRequested) {
-      // Stop keeps only the displayed text, without draining the backlog.
     } else if (!bufferEnabled) {
-      // No buffer: everything already displayed
       _p.displayedTokenCount = _p.tokenBuffer.length;
       _flushBufferToDisplay();
     } else if (_p.drainTimer == null) {
-      // Buffer never started draining (genTps < targetTps) — start now with all tokens ready
       _startDrainTimer();
-      // Wait for drain to complete (Stop pressed mid-drain halts it)
-      while (_p.displayedTokenCount < _p.tokenBuffer.length &&
-          !_p.cancelRequested) {
+      while (_p.displayedTokenCount < _p.tokenBuffer.length && !_p.cancelRequested) {
         await Future.delayed(const Duration(milliseconds: 16));
       }
       _p.drainTimer?.cancel();
       _p.drainTimer = null;
     } else {
-      // Drain already running — wait for it to finish (or Stop to halt it)
-      while (_p.displayedTokenCount < _p.tokenBuffer.length &&
-          !_p.cancelRequested) {
+      while (_p.displayedTokenCount < _p.tokenBuffer.length && !_p.cancelRequested) {
         await Future.delayed(const Duration(milliseconds: 16));
       }
       _p.drainTimer?.cancel();
@@ -485,8 +370,7 @@ class TurnStream {
     }
 
     if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(
-        t,
+      await _e.stops.haltStoppedTurn(t,
         t.continuesScenario ? null : streamTarget,
       );
       return true;

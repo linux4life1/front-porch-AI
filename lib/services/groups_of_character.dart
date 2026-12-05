@@ -18,19 +18,11 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase, AppDatabaseGroupQueries;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase, AppDatabaseGroupQueries;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The names of the groups [character] (a library character) is a member of,
-/// by the origin each member's copy records, in the order the groups list.
-/// A failed read is logged and reads as none: the 1:1 editor then shows no
-/// line, as it would for a character in no group.
-Future<List<String>> groupNamesOfCharacter(
-  AppDatabase db,
-  CharacterCard? character,
-) async {
+Future<List<String>> groupNamesOfCharacter(AppDatabase db, CharacterCard? character) async {
   if (character == null) return const [];
   final stable = character.stableGroupId;
   final dbId = character.dbId;
@@ -40,8 +32,7 @@ Future<List<String>> groupNamesOfCharacter(
       final members = await db.getGroupMembers(group.id);
       final inIt = members.any((row) {
         final m = GroupMember.fromRow(row);
-        return (dbId != null && m.originLibraryDbId == dbId) ||
-            m.originStableId == stable;
+        return (dbId != null && m.originLibraryDbId == dbId) || m.originStableId == stable;
       });
       if (inIt) names.add(group.name);
     }

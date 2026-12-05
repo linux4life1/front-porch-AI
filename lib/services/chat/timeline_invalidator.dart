@@ -22,10 +22,6 @@ import 'package:front_porch_ai/services/chat/journal_maintenance.dart';
 import 'package:front_porch_ai/services/chat/journal_review.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 
-/// Journal / Growth / RAG timeline invalidation: an edit, regenerate or
-/// delete rewrites history from a persist position, and every memory
-/// citing that region is purged (cards, rings, embedded windows), the
-/// recap cursor rolls back, and this swipe's item cards can be re-sown.
 class TimelineInvalidator {
   TimelineInvalidator({
     required this.messages,
@@ -48,12 +44,9 @@ class TimelineInvalidator {
     required this.notify,
   });
 
-  /// The chat's in-memory message list (the same list object, not a copy).
   final List<ChatMessage> messages;
   final String? Function() currentSessionId;
 
-  /// The "Where we are" recap and its cursor (`_summary`,
-  /// `_summaryLastIndex`); [armRecapClear] sets `_recapClearArmed`.
   final String Function() summary;
   final void Function(String) setSummary;
   final void Function() armRecapClear;
@@ -67,8 +60,6 @@ class TimelineInvalidator {
   final GrowthDesk Function() growth;
   final ItemCardJournal Function() itemCards;
 
-  /// Boons & Bogies: drop pending milestones citing the rewritten region
-  /// (or whose ring the sweep just removed). Runs after the ring sweep.
   final Future<void> Function(String sessionId, int position) invalidateMoments;
   final AppDatabase Function() db;
   final bool Function() disposed;
@@ -83,9 +74,6 @@ class TimelineInvalidator {
   GrowthReview get _growthReview => growthReview();
   bool get _disposed => disposed();
 
-  /// Cards/rings citing positions ≥ [position] describe events that no
-  /// longer happened. Cursor rollback stays gated on recap window.
-  /// [thenReplantPlanted] re-sows this swipe's item cards after the purge.
   void invalidateFrom(int position, {ChatMessage? thenReplantPlanted}) {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
@@ -118,10 +106,7 @@ class TimelineInvalidator {
           .then((removed) async {
             if (_disposed) return;
             if (thenReplantPlanted != null) {
-              await itemCards().replant(
-                thenReplantPlanted,
-                key: 'item_cards_planted',
-              );
+              await itemCards().replant(thenReplantPlanted, key: 'item_cards_planted');
             }
             if (removed > 0 || recapCleared) {
               _journalMaintenance.eventKickPending = true;
@@ -135,9 +120,7 @@ class TimelineInvalidator {
             if (removed > 0 || recapCleared) notify();
           })
           .catchError((Object e) {
-            debugPrint(
-              '[Journal] ⚠ card invalidation at $position skipped: $e',
-            );
+            debugPrint('[Journal] ⚠ card invalidation at $position skipped: $e');
             if (!_disposed && recapCleared) {
               _journalMaintenance.eventKickPending = true;
               notify();
@@ -164,11 +147,7 @@ class TimelineInvalidator {
           'from $cursor',
         );
       }
-      final removed = await _growthStore.invalidateRingsCitingFrom(
-        sessionId,
-        position,
-        caller: 'timeline-sweep',
-      );
+      final removed = await _growthStore.invalidateRingsCitingFrom(sessionId, position, caller: 'timeline-sweep');
       if (_disposed) return;
       if (removed > 0) {
         debugPrint(
@@ -178,7 +157,6 @@ class TimelineInvalidator {
         await growth().refreshCache();
         notify();
       }
-      // After the sweep, so a Master or overcome whose ring went goes too.
       if (!_disposed) await invalidateMoments(sessionId, position);
     } catch (e) {
       debugPrint('[Growth] ⚠ ring invalidation at $position skipped: $e');

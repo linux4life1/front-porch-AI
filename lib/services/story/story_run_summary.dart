@@ -18,7 +18,6 @@
 
 import 'story_studio_store.dart';
 
-/// Where a story's model time went, per job (planning, prose, review).
 class StoryJobTime {
   StoryJobTime(this.role);
 
@@ -29,7 +28,6 @@ class StoryJobTime {
 
   double get averageSeconds => calls == 0 ? 0 : millis / calls / 1000;
 
-  /// "Review · 28 calls · 34 min · 74s each · grok-4.7"
   String get line => [
     role.isEmpty ? 'Other' : role[0].toUpperCase() + role.substring(1),
     '$calls call${calls == 1 ? '' : 's'}',
@@ -39,13 +37,11 @@ class StoryJobTime {
   ].join(' · ');
 }
 
-/// "48s" under a minute and a half, else whole minutes.
 String storyDuration(int millis) {
   final seconds = millis / 1000;
   return seconds < 90 ? '${seconds.round()}s' : '${(seconds / 60).round()} min';
 }
 
-/// Time per job, in the order planning, prose, review, then anything else.
 List<StoryJobTime> storyJobTimes(Iterable<StoryRunEntry> entries) {
   const order = ['planning', 'prose', 'review'];
   final byRole = <String, StoryJobTime>{};
@@ -60,21 +56,16 @@ List<StoryJobTime> storyJobTimes(Iterable<StoryRunEntry> entries) {
     return i < 0 ? order.length : i;
   }
 
-  return byRole.values.toList()
-    ..sort((a, b) => rank(a.role).compareTo(rank(b.role)));
+  return byRole.values.toList()..sort((a, b) => rank(a.role).compareTo(rank(b.role)));
 }
 
-/// Plain words when checking takes far longer than writing: the Review job
-/// runs after every beat, so a slow model there dominates the whole story.
-/// Null until there are enough calls to judge, or when checks are not slow.
 String? slowChecksNote(Iterable<StoryRunEntry> entries) {
   final jobs = {for (final j in storyJobTimes(entries)) j.role: j};
   final review = jobs['review'];
   final prose = jobs['prose'];
   if (review == null || prose == null) return null;
   if (review.calls < 3 || prose.calls < 3) return null;
-  if (review.averageSeconds < 20 ||
-      review.averageSeconds < prose.averageSeconds * 3) {
+  if (review.averageSeconds < 20 || review.averageSeconds < prose.averageSeconds * 3) {
     return null;
   }
   return 'Checks average ${review.averageSeconds.round()}s each; writing '

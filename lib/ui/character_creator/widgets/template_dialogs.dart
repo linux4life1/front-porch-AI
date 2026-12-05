@@ -26,21 +26,11 @@ import 'package:front_porch_ai/ui/character_creator/widgets/template_name_dialog
 import 'package:front_porch_ai/ui/character_creator/widgets/template_tile.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-// The templates' dialogs, all through the warm dialog, which takes the
-// creator's Dialog shape inside the creator (docs/design/creator-ui-spec.md).
-
-/// Fills the form from [t]. A persona the template names that this app
-/// does not have is dropped.
 void loadTemplate(BuildContext context, CreatorState state, CreatorTemplate t) {
   final personas = Provider.of<UserPersonaService?>(context, listen: false);
-  state.templates.load(
-    state,
-    t,
-    personaIds: [for (final p in personas?.personas ?? const []) p.id],
-  );
+  state.templates.load(state, t, personaIds: [for (final p in personas?.personas ?? const []) p.id]);
 }
 
-/// `Save as a template`, prefilled with the name the form was started from.
 Future<void> showSaveTemplateDialog(BuildContext context, CreatorState state) {
   final templates = state.templates;
   return showWarmDialogOf<bool>(
@@ -58,12 +48,7 @@ Future<void> showSaveTemplateDialog(BuildContext context, CreatorState state) {
   );
 }
 
-/// Renames one of yours through the same name field.
-Future<void> showRenameTemplateDialog(
-  BuildContext context,
-  CreatorState state,
-  CreatorTemplate t,
-) {
+Future<void> showRenameTemplateDialog(BuildContext context, CreatorState state, CreatorTemplate t) {
   final templates = state.templates;
   return showWarmDialogOf<bool>(
     context,
@@ -78,20 +63,13 @@ Future<void> showRenameTemplateDialog(
   );
 }
 
-/// `Delete this template?`, the warm dialog's destructive form. A delete
-/// that fails says so in a dialog of its own.
-Future<void> confirmDeleteTemplate(
-  BuildContext context,
-  CreatorState state,
-  CreatorTemplate t,
-) async {
+Future<void> confirmDeleteTemplate(BuildContext context, CreatorState state, CreatorTemplate t) async {
   final ok = await showWarmDialogOf<bool>(
     context,
     builder: (ctx) => WarmDialog(
       title: 'Delete this template?',
       icon: Icons.delete_outline,
       destructive: true,
-      // The body is the template's name, as on the phone.
       content: WarmDialogText(t.name),
       actions: [
         warmDialogCancel(ctx, value: false),
@@ -116,26 +94,14 @@ Future<void> confirmDeleteTemplate(
       builder: (ctx) => WarmDialog(
         title: "That template wasn't deleted",
         icon: Icons.error_outline,
-        content: WarmDialogText(
-          e is TemplateRefused ? e.message : 'Something went wrong. Try again.',
-        ),
-        actions: [
-          warmDialogConfirm(
-            ctx,
-            label: 'OK',
-            onPressed: () => Navigator.of(ctx).pop(),
-          ),
-        ],
+        content: WarmDialogText(e is TemplateRefused ? e.message : 'Something went wrong. Try again.'),
+        actions: [warmDialogConfirm(ctx, label: 'OK', onPressed: () => Navigator.of(ctx).pop())],
       ),
     );
   }
 }
 
-/// `Built-in templates`: the fifteen archetypes; a tap loads one.
-Future<void> showBuiltInTemplatesDialog(
-  BuildContext context,
-  CreatorState state,
-) {
+Future<void> showBuiltInTemplatesDialog(BuildContext context, CreatorState state) {
   final start = state.templates.startedFrom;
   return showWarmDialogOf<void>(
     context,
@@ -145,8 +111,6 @@ Future<void> showBuiltInTemplatesDialog(
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 460),
         child: SingleChildScrollView(
-          // Two to a row in the 472 body, as tall as each other, in the
-          // picker card's line height.
           child: DefaultTextStyle.merge(
             style: const TextStyle(height: 1.2),
             child: TemplateTileGrid(
@@ -157,8 +121,7 @@ Future<void> showBuiltInTemplatesDialog(
                   TemplateTile(
                     key: ValueKey('template-tile-${t.slug}'),
                     template: t,
-                    selected:
-                        start != null && start.builtIn && start.slug == t.slug,
+                    selected: start != null && start.builtIn && start.slug == t.slug,
                     onLoad: () {
                       loadTemplate(context, state, t);
                       Navigator.of(ctx).pop();

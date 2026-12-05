@@ -19,19 +19,13 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Opt-in two-factor (TOTP) management for a Stoop account. Opens the enrollment
-/// flow when 2FA is off (QR + secret + confirm a code), or the turn-off flow
-/// when it's on (confirm a current code). Reachable any time from the account
-/// sheet — never a hard gate.
 Future<void> showStoopTwoFactor(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: stoopCard2(context),
     showDragHandle: true,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => const _TwoFactorSheet(),
   );
 }
@@ -48,7 +42,6 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
   bool _busy = false;
   String? _error;
 
-  // Enrollment material (only loaded when turning 2FA on).
   ({String secret, String otpauthUrl, String qrDataUrl})? _setup;
   bool _loadingSetup = false;
 
@@ -103,21 +96,13 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       }
       navigator.pop();
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            enabling
-                ? 'Two-factor authentication is on. You’ll enter a code at sign-in.'
-                : 'Two-factor authentication is off.',
-          ),
-        ),
+        SnackBar(content: Text(enabling ? 'Two-factor authentication is on. You’ll enter a code at sign-in.' : 'Two-factor authentication is off.')),
       );
     } on BackporchApiException catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = e.code == 'invalid_code'
-              ? 'That code didn’t match. Try again.'
-              : 'Couldn’t update 2FA. Try again.';
+          _error = e.code == 'invalid_code' ? 'That code didn’t match. Try again.' : 'Couldn’t update 2FA. Try again.';
         });
       }
     } catch (_) {
@@ -135,24 +120,14 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
     final enabled = context.watch<AuthState>().user?.twoFactorEnabled ?? false;
     return SafeArea(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          4,
-          20,
-          20 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: enabled ? _disableBody() : _enableBody(),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: enabled ? _disableBody() : _enableBody()),
         ),
       ),
     );
   }
 
-  // ---- turn ON (enrollment) ----
   List<Widget> _enableBody() {
     final setup = _setup;
     return [
@@ -177,16 +152,13 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: _busy ? null : () => _submit(enabling: true),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
+          style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
           child: _busy ? _spinner() : const Text('Turn on 2FA'),
         ),
       ],
     ];
   }
 
-  // ---- turn OFF ----
   List<Widget> _disableBody() {
     return [
       _title('Two-factor is on'),
@@ -200,10 +172,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       const SizedBox(height: 16),
       FilledButton(
         onPressed: _busy ? null : () => _submit(enabling: false),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.stoopEmber,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber, padding: const EdgeInsets.symmetric(vertical: 14)),
         child: _busy ? _spinner() : const Text('Turn off 2FA'),
       ),
     ];
@@ -219,12 +188,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Image.memory(
-          bytes,
-          width: 180,
-          height: 180,
-          gaplessPlayback: true,
-        ),
+        child: Image.memory(bytes, width: 180, height: 180, gaplessPlayback: true),
       );
     } catch (_) {
       return const SizedBox.shrink();
@@ -237,12 +201,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
         Expanded(
           child: SelectableText(
             secret,
-            style: TextStyle(
-              color: stoopCream2(context),
-              fontFamily: 'monospace',
-              fontSize: 13,
-              letterSpacing: 1,
-            ),
+            style: TextStyle(color: stoopCream2(context), fontFamily: 'monospace', fontSize: 13, letterSpacing: 1),
           ),
         ),
         IconButton(
@@ -250,9 +209,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
           icon: Icon(Icons.copy_rounded, size: 18, color: stoopMute(context)),
           onPressed: () {
             Clipboard.setData(ClipboardData(text: secret));
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Setup key copied.')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Setup key copied.')));
           },
         ),
       ],
@@ -286,11 +243,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
 
   Widget _title(String t) => Text(
     t,
-    style: TextStyle(
-      color: stoopCream(context),
-      fontWeight: FontWeight.bold,
-      fontSize: 18,
-    ),
+    style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.bold, fontSize: 18),
   );
 
   Widget _subtitle(String t) => Padding(
@@ -300,15 +253,8 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
 
   Widget _errorText() => Padding(
     padding: const EdgeInsets.only(top: 10),
-    child: Text(
-      _error!,
-      style: TextStyle(color: stoopEmberText(context), fontSize: 13),
-    ),
+    child: Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
   );
 
-  Widget _spinner() => const SizedBox(
-    width: 18,
-    height: 18,
-    child: CircularProgressIndicator(strokeWidth: 2),
-  );
+  Widget _spinner() => const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
 }

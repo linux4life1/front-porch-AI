@@ -9,7 +9,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'kcpps_editor_controller.dart';
 import 'kcpps_editor_style.dart';
 
-/// The model a preset loads, with what the app knows about it.
 class KcppsModelField extends StatelessWidget {
   const KcppsModelField({super.key, required this.c});
 
@@ -17,9 +16,7 @@ class KcppsModelField extends StatelessWidget {
 
   String _label(String path) {
     final size = c.modelSizes[path];
-    return size == null
-        ? p.basename(path)
-        : '${p.basename(path)} (${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB)';
+    return size == null ? p.basename(path) : '${p.basename(path)} (${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB)';
   }
 
   @override
@@ -44,14 +41,7 @@ class KcppsModelField extends StatelessWidget {
               key: const ValueKey('kcpps-model'),
               value: current.isEmpty ? null : current,
               isExpanded: true,
-              hint: Text(
-                'Choose a model',
-                style: keText(
-                  context,
-                  size: 15,
-                  color: AppColors.slateFaintOf(context),
-                ),
-              ),
+              hint: Text('Choose a model', style: keText(context, size: 15, color: AppColors.slateFaintOf(context))),
               dropdownColor: AppColors.sunkenSurfaceOf(context),
               iconEnabledColor: AppColors.slateMutedOf(context),
               style: keText(context, size: 15),
@@ -70,11 +60,7 @@ class KcppsModelField extends StatelessWidget {
         ),
         if (c.modelFacts.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final f in c.modelFacts) KeChip(f)],
-          ),
+          Wrap(spacing: 8, runSpacing: 8, children: [for (final f in c.modelFacts) KeChip(f)]),
         ],
       ],
     );

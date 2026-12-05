@@ -23,36 +23,25 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/download_queue_panel/download_queue_panel.dart';
 
-/// Collapsible panel showing active downloads with controls.
 class DownloadQueuePanel extends StatefulWidget {
-  /// List of active download tasks.
   final List<DownloadTask> activeDownloads;
 
-  /// List of pending download tasks.
   final List<DownloadTask> pendingDownloads;
 
-  /// Overall progress (0.0 to 1.0).
   final double overallProgress;
 
-  /// Overall speed in bytes per second.
   final double overallSpeed;
 
-  /// Callback to pause a specific download.
   final ValueChanged<String> onPause;
 
-  /// Callback to resume a specific download.
   final ValueChanged<String> onResume;
 
-  /// Callback to cancel a specific download.
   final ValueChanged<String> onCancel;
 
-  /// Callback to pause all downloads.
   final VoidCallback onPauseAll;
 
-  /// Callback to resume all downloads.
   final VoidCallback onResumeAll;
 
-  /// Callback to clear completed downloads.
   final VoidCallback? onClearCompleted;
 
   const DownloadQueuePanel({
@@ -73,8 +62,7 @@ class DownloadQueuePanel extends StatefulWidget {
   State<DownloadQueuePanel> createState() => _DownloadQueuePanelState();
 }
 
-class _DownloadQueuePanelState extends State<DownloadQueuePanel>
-    with SingleTickerProviderStateMixin {
+class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTickerProviderStateMixin {
   bool _isExpanded = true;
   late AnimationController _expandController;
   late Animation<double> _expandAnimation;
@@ -82,14 +70,8 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
   @override
   void initState() {
     super.initState();
-    _expandController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _expandAnimation = CurvedAnimation(
-      parent: _expandController,
-      curve: Curves.easeInOut,
-    );
+    _expandController = AnimationController(vsync: this, duration: const Duration(milliseconds: 300));
+    _expandAnimation = CurvedAnimation(parent: _expandController, curve: Curves.easeInOut);
     _expandController.forward();
   }
 
@@ -110,58 +92,37 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
     });
   }
 
-  bool get hasDownloads =>
-      widget.activeDownloads.isNotEmpty || widget.pendingDownloads.isNotEmpty;
+  bool get hasDownloads => widget.activeDownloads.isNotEmpty || widget.pendingDownloads.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
     if (!hasDownloads) return const SizedBox.shrink();
 
     return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(12),
-        topRight: Radius.circular(12),
-      ),
+      borderRadius: const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.isLight(context)
-                ? AppColors.surfaceContainerOf(context)
-                : AppColors.porchAmberOf(context).withValues(alpha: 0.1),
+            color: AppColors.isLight(context) ? AppColors.surfaceContainerOf(context) : AppColors.porchAmberOf(context).withValues(alpha: 0.1),
             border: Border(top: BorderSide(color: AppColors.borderOf(context))),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Header bar
               InkWell(
                 onTap: _toggleExpanded,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      // Download icon with animation
                       Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.porchAmberOf(
-                            context,
-                          ).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Icon(
-                          Icons.download_rounded,
-                          color: DownloadStatusColors.downloadingOf(context),
-                          size: 18,
-                        ),
+                        decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
+                        child: Icon(Icons.download_rounded, color: DownloadStatusColors.downloadingOf(context), size: 18),
                       ),
                       const SizedBox(width: 10),
 
-                      // Status text
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,32 +130,20 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
                           children: [
                             Text(
                               '${widget.activeDownloads.length} downloading${widget.pendingDownloads.isNotEmpty ? ' • ${widget.pendingDownloads.length} queued' : ''}',
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               '${formatDownloadSpeed(widget.overallSpeed)} • ${(widget.overallProgress * 100).toStringAsFixed(1)}% complete',
-                              style: TextStyle(
-                                color: AppColors.textTertiary(context),
-                                fontSize: 10,
-                              ),
+                              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
                             ),
                           ],
                         ),
                       ),
 
-                      // Global controls
                       if (widget.activeDownloads.isNotEmpty) ...[
                         IconButton(
-                          icon: Icon(
-                            Icons.pause_circle_rounded,
-                            color: AppColors.iconSecondary(context),
-                            size: 20,
-                          ),
+                          icon: Icon(Icons.pause_circle_rounded, color: AppColors.iconSecondary(context), size: 20),
                           onPressed: widget.onPauseAll,
                           tooltip: 'Pause all',
                           constraints: const BoxConstraints(),
@@ -203,50 +152,37 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
                         const SizedBox(width: 4),
                       ],
 
-                      // Expand arrow
                       AnimatedRotation(
                         turns: _isExpanded ? 0.5 : 0,
                         duration: const Duration(milliseconds: 300),
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.iconSecondary(context),
-                          size: 18,
-                        ),
+                        child: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.iconSecondary(context), size: 18),
                       ),
                     ],
                   ),
                 ),
               ),
 
-              // Overall progress bar
               LinearProgressIndicator(
                 value: widget.overallProgress,
                 minHeight: 3,
                 backgroundColor: InkColors.trackOf(context, dark: 0.05),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  DownloadStatusColors.downloadingOf(context),
-                ),
+                valueColor: AlwaysStoppedAnimation<Color>(DownloadStatusColors.downloadingOf(context)),
               ),
 
-              // Expanded content
               SizeTransition(
                 sizeFactor: _expandAnimation,
-                // Old axisAlignment: -1 (vertical) per the SDK migration formula.
                 alignment: Alignment.topLeft,
                 child: Container(
                   constraints: const BoxConstraints(maxHeight: 300),
                   padding: const EdgeInsets.all(12),
                   child: ListView.separated(
                     shrinkWrap: true,
-                    itemCount:
-                        widget.activeDownloads.length +
-                        widget.pendingDownloads.length,
+                    itemCount: widget.activeDownloads.length + widget.pendingDownloads.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final task = index < widget.activeDownloads.length
                           ? widget.activeDownloads[index]
-                          : widget.pendingDownloads[index -
-                                widget.activeDownloads.length];
+                          : widget.pendingDownloads[index - widget.activeDownloads.length];
                       return _buildTaskRow(task);
                     },
                   ),
@@ -272,30 +208,22 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
         children: [
           Row(
             children: [
-              // Status icon
               Icon(
                 downloadStatusIcon(task.state),
-                color:
-                    (task.state == DownloadTaskState.pending ||
-                        task.state == DownloadTaskState.cancelled)
+                color: (task.state == DownloadTaskState.pending || task.state == DownloadTaskState.cancelled)
                     ? AppColors.iconSecondary(context)
                     : downloadStatusColor(context, task.state),
                 size: 16,
               ),
               const SizedBox(width: 8),
 
-              // Task info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       task.filename,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -303,9 +231,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
                     Text(
                       task.statusString,
                       style: TextStyle(
-                        color:
-                            (task.state == DownloadTaskState.pending ||
-                                task.state == DownloadTaskState.cancelled)
+                        color: (task.state == DownloadTaskState.pending || task.state == DownloadTaskState.cancelled)
                             ? AppColors.textTertiary(context)
                             : downloadStatusInk(context, task.state),
                         fontSize: 10,
@@ -315,27 +241,17 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel>
                 ),
               ),
 
-              // Controls
-              DownloadTaskControls(
-                task: task,
-                onPause: widget.onPause,
-                onResume: widget.onResume,
-                onCancel: widget.onCancel,
-              ),
+              DownloadTaskControls(task: task, onPause: widget.onPause, onResume: widget.onResume, onCancel: widget.onCancel),
             ],
           ),
 
-          // Progress bar for active tasks
-          if (task.state.isActive ||
-              task.state == DownloadTaskState.paused) ...[
+          if (task.state.isActive || task.state == DownloadTaskState.paused) ...[
             const SizedBox(height: 6),
             LinearProgressIndicator(
               value: task.progress,
               minHeight: 3,
               backgroundColor: InkColors.trackOf(context),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                downloadStatusColor(context, task.state),
-              ),
+              valueColor: AlwaysStoppedAnimation<Color>(downloadStatusColor(context, task.state)),
             ),
           ],
         ],

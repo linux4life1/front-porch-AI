@@ -25,8 +25,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// One beat card (sketch O): quality chips, the continuity fix with Undo,
-/// and the beat being written streaming in place.
 class StoryBeatCard extends StatelessWidget {
   final StoryProject project;
   final int actIndex;
@@ -57,16 +55,10 @@ class StoryBeatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = beatIndex;
     final beat = beats[b];
-    final prose =
-        project.prose[StoryProjectShape.beatKey(actIndex, sceneIndex, b)];
+    final prose = project.prose[StoryProjectShape.beatKey(actIndex, sceneIndex, b)];
     final text = prose?.final_ ?? prose?.draft ?? '';
     final written = project.beatsWritten(actIndex, sceneIndex);
-    // The beat being written right now streams in place.
-    final streaming =
-        pipeline.isRunning &&
-        text.isEmpty &&
-        b == written &&
-        pipeline.streamingText.isNotEmpty;
+    final streaming = pipeline.isRunning && text.isEmpty && b == written && pipeline.streamingText.isNotEmpty;
     final muted = StudioColors.mutedOf(context);
     final fix = prose?.fix;
     return StoryCard(
@@ -93,26 +85,13 @@ class StoryBeatCard extends StatelessWidget {
               StoryMenuButton(
                 key: ValueKey('story-beat-menu-$b'),
                 entries: [
-                  StoryMenuEntry(
-                    'Edit text by hand',
-                    enabled: text.isNotEmpty,
-                    onSelect: () => onEditByHand(text),
-                  ),
-                  StoryMenuEntry(
-                    text.isEmpty ? 'Write' : 'Rewrite',
-                    enabled: !pipeline.isRunning,
-                    onSelect: () => text.isEmpty ? onWrite() : onRewrite(),
-                  ),
-                  StoryMenuEntry(
-                    'Rewrite with a note…',
-                    enabled: !pipeline.isRunning && text.isNotEmpty,
-                    onSelect: onRewriteWithNote,
-                  ),
+                  StoryMenuEntry('Edit text by hand', enabled: text.isNotEmpty, onSelect: () => onEditByHand(text)),
+                  StoryMenuEntry(text.isEmpty ? 'Write' : 'Rewrite', enabled: !pipeline.isRunning, onSelect: () => text.isEmpty ? onWrite() : onRewrite()),
+                  StoryMenuEntry('Rewrite with a note…', enabled: !pipeline.isRunning && text.isNotEmpty, onSelect: onRewriteWithNote),
                   StoryMenuEntry(
                     'Copy',
                     enabled: text.isNotEmpty,
-                    onSelect: () =>
-                        Clipboard.setData(ClipboardData(text: text)),
+                    onSelect: () => Clipboard.setData(ClipboardData(text: text)),
                   ),
                 ],
               ),
@@ -138,33 +117,17 @@ class StoryBeatCard extends StatelessWidget {
         else if (beat.anchor.isNotEmpty)
           Text(
             'Anchor: ${beat.anchor}',
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: muted,
-            ).copyWith(fontStyle: FontStyle.italic),
+            style: StudioType.ui(context, size: 12, color: muted).copyWith(fontStyle: FontStyle.italic),
           ),
       ],
     );
   }
 
   Widget _qualityChips(String prose) {
-    final quality = StoryQuality.analyze(
-      prose,
-      bannedPhrases: [...project.bannedPhrases, ...project.autoBannedPhrases],
-    );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        for (final chip in quality.chips)
-          StoryChip(chip.label, tone: chip.tone.name),
-      ],
-    );
+    final quality = StoryQuality.analyze(prose, bannedPhrases: [...project.bannedPhrases, ...project.autoBannedPhrases]);
+    return Wrap(spacing: 6, runSpacing: 6, children: [for (final chip in quality.chips) StoryChip(chip.label, tone: chip.tone.name)]);
   }
 
-  /// "Continuity: fixed" with the reason, the patched lines as
-  /// strike-through / insert, and Undo.
   Widget _fixCard(BuildContext context, ContinuityFix fix) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -173,26 +136,12 @@ class StoryBeatCard extends StatelessWidget {
           const StoryChip('Continuity: fixed', tone: 'bad'),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              fix.reason,
-              style: StudioType.ui(
-                context,
-                size: 12,
-                color: StudioColors.mutedOf(context),
-              ),
-            ),
+            child: Text(fix.reason, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
           ),
           StoryButton.ghost(
             'Undo fix',
             key: ValueKey('story-undo-fix-$beatIndex'),
-            onPressed: pipeline.isRunning
-                ? null
-                : () => pipeline.undoContinuityFix(
-                    project,
-                    actIndex,
-                    sceneIndex,
-                    beatIndex,
-                  ),
+            onPressed: pipeline.isRunning ? null : () => pipeline.undoContinuityFix(project, actIndex, sceneIndex, beatIndex),
           ),
         ],
       ),
@@ -204,19 +153,12 @@ class StoryBeatCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text: edit.find,
-                  style: const TextStyle(
-                    decoration: TextDecoration.lineThrough,
-                    color: StudioColors.diffDelFg,
-                    backgroundColor: StudioColors.diffDelBg,
-                  ),
+                  style: const TextStyle(decoration: TextDecoration.lineThrough, color: StudioColors.diffDelFg, backgroundColor: StudioColors.diffDelBg),
                 ),
                 const TextSpan(text: ' '),
                 TextSpan(
                   text: edit.replace,
-                  style: const TextStyle(
-                    color: StudioColors.diffInsFg,
-                    backgroundColor: StudioColors.diffInsBg,
-                  ),
+                  style: const TextStyle(color: StudioColors.diffInsFg, backgroundColor: StudioColors.diffInsBg),
                 ),
               ],
             ),

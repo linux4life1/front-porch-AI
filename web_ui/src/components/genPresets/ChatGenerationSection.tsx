@@ -22,7 +22,6 @@ import { useGenPresets } from './useGenPresets';
 
 type Slider = [SamplerKey, string, number, number, number, SamplerKnob | null, boolean?];
 
-// key, label, min, max, step, the knob that hides it, whole numbers.
 const SLIDERS: Slider[] = [
   ['temperature', 'Temperature', 0, 2, 0.05, null],
   ['minP', 'Min-P', 0, 1, 0.01, 'minP'],
@@ -43,7 +42,6 @@ export function ChatGenerationSection() {
   const { data: presets } = useGenPresets(false);
   const [chat, setChat] = useState<ChatGeneration | null>(null);
   const [error, setError] = useState('');
-  // The stop list as typed, blank lines and all, while the box has focus.
   const [stopDraft, setStopDraft] = useState<string | null>(null);
   const pending = useRef<Record<string, unknown>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,7 +78,6 @@ export function ChatGenerationSection() {
     [flush],
   );
 
-  // Shows the change at once; a slider's drag is sent once it settles.
   const set = (patch: Record<string, unknown>) => {
     setError('');
     setChat((c) => {

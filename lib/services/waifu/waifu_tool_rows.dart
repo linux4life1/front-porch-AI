@@ -18,9 +18,6 @@
 
 import 'package:front_porch_ai/services/waifu/waifu_session.dart';
 
-/// One transcript row per OpenCode tool call. OpenCode re-sends the part as
-/// it goes pending → running → completed; a known [callId] in the current
-/// turn is updated in place instead of stacking a row per status.
 void waifuUpsertToolRow(
   List<WaifuMessage> transcript, {
   required String name,
@@ -29,12 +26,7 @@ void waifuUpsertToolRow(
   required bool pending,
   required String callId,
 }) {
-  final row = WaifuMessage.tool(
-    name: name,
-    output: detail,
-    ok: pending ? true : ok,
-    callId: callId.isEmpty ? null : callId,
-  );
+  final row = WaifuMessage.tool(name: name, output: detail, ok: pending ? true : ok, callId: callId.isEmpty ? null : callId);
   if (callId.isNotEmpty) {
     for (var i = transcript.length - 1; i >= 0; i--) {
       final m = transcript[i];
@@ -48,8 +40,6 @@ void waifuUpsertToolRow(
   transcript.add(row);
 }
 
-/// [message] with [chip] replacing the chip for the same call (by id, else
-/// the pending chip of the same tool), or appended.
 WaifuMessage waifuWithToolChip(WaifuMessage message, WaifuToolChip chip) {
   final chips = [...message.chips];
   var i = -1;

@@ -24,11 +24,6 @@ import 'package:flame/game.dart';
 import 'package:front_porch_ai/services/chat/milestone_burst.dart';
 import 'package:front_porch_ai/ui/theme/milestone_palette.dart';
 
-/// Flame paints the milestone celebration on desktop (ruling 12 as amended):
-/// the shared [MilestoneBurst] sim stepped on a fixed 1/60 s clock, drawn at
-/// the card's width with the card's centre as origin. The web canvas paints
-/// the same sim (milestoneBurstPaint.ts) — the look is the painters', the
-/// motion is the sim's and is identical.
 class MilestoneBurstGame extends FlameGame {
   MilestoneBurstGame({required this.burst, required this.cardWidth}) {
     pauseWhenBackgrounded = false;
@@ -36,11 +31,8 @@ class MilestoneBurstGame extends FlameGame {
 
   final MilestoneBurst burst;
 
-  /// The card's width in logical pixels: one sim unit.
   double cardWidth;
 
-  /// The card's centre, as a fraction of the game's height (the card sits
-  /// slightly above centre on a tall screen).
   double centreY = 0.5;
 
   double _acc = 0;
@@ -56,8 +48,6 @@ class MilestoneBurstGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    // Fixed steps: a slow frame catches up, a fast one waits — the motion
-    // is the sim's, never the frame rate's.
     _acc += dt.clamp(0, 0.25);
     while (_acc >= kBurstDt && !burst.done) {
       burst.step();
@@ -79,9 +69,7 @@ class _BurstNode extends Component {
     final cy = game.size.y * game.centreY;
     for (final p in game.burst.particles) {
       if (p.alpha <= 0) continue;
-      final colour = MilestonePalette.slots[p.color].withValues(
-        alpha: p.alpha.clamp(0.0, 1.0),
-      );
+      final colour = MilestonePalette.slots[p.color].withValues(alpha: p.alpha.clamp(0.0, 1.0));
       final x = cx + p.x * w;
       final y = cy + p.y * w;
       final s = p.size * w;
@@ -91,10 +79,7 @@ class _BurstNode extends Component {
         ..color = colour;
       switch (p.shape) {
         case BurstShape.glow:
-          _paint.shader = Gradient.radial(Offset(x, y), s, [
-            colour,
-            colour.withValues(alpha: 0),
-          ]);
+          _paint.shader = Gradient.radial(Offset(x, y), s, [colour, colour.withValues(alpha: 0)]);
           canvas.drawCircle(Offset(x, y), s, _paint);
         case BurstShape.smoke:
           _paint.maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.45);
@@ -110,10 +95,7 @@ class _BurstNode extends Component {
             ..save()
             ..translate(x, y)
             ..rotate(p.rot)
-            ..drawRect(
-              Rect.fromCenter(center: Offset.zero, width: s, height: s * 0.5),
-              _paint,
-            )
+            ..drawRect(Rect.fromCenter(center: Offset.zero, width: s, height: s * 0.5), _paint)
             ..restore();
         case BurstShape.shard:
           canvas

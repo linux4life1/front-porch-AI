@@ -84,7 +84,6 @@ export function resolveMode(wire: ThemeWire | null, choice: ThemeChoice): ThemeM
  * still win over the theme's bubble defaults.
  */
 export function applyTheme(wire: ThemeWire | null, choice: ThemeChoice): ThemeMode {
-  // Nothing from the desktop yet: the stylesheet's own (dark) defaults.
   const mode = wire ? resolveMode(wire, choice) : 'dark';
   const root = document.documentElement;
   root.dataset.theme = mode;
@@ -114,8 +113,6 @@ export function applyTheme(wire: ThemeWire | null, choice: ThemeChoice): ThemeMo
 export const THEME_EVENT = 'fpai-theme';
 
 /** Remember and paint a wire the desktop sent. */
-// The last wire this page heard, so a reader never depends on storage
-// (which a browser may refuse) to know the desktop has spoken.
 let heard: ThemeWire | null = null;
 
 /** The desktop's latest wire: heard on this page, else the cached one. */
@@ -136,8 +133,6 @@ export function receiveThemeWire(raw: unknown): ThemeWire | null {
 export function saveThemeChoice(choice: ThemeChoice): ThemeMode {
   write(CHOICE_KEY, choice);
   const mode = applyTheme(loadThemeWire(), choice);
-  // Readers of the painted mode (the chat's ambient scene) follow a device
-  // choice as they follow a new wire.
   window.dispatchEvent(new Event(THEME_EVENT));
   return mode;
 }

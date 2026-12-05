@@ -63,8 +63,6 @@ export function StoopProvider({ children }: { children: ReactNode }) {
   const userRef = useRef<StoopUser | null>(null);
   userRef.current = user;
 
-  // Restore the saved browser session on entry (access token first, refresh
-  // fallback handled inside the api layer).
   useEffect(() => {
     if (!hasStoopSession()) return;
     let cancelled = false;
@@ -76,8 +74,6 @@ export function StoopProvider({ children }: { children: ReactNode }) {
         setPolicyVersion(r.policyVersion);
       })
       .catch((e) => {
-        // Same 401-only wipe as tryRefresh / desktop AuthState. A 502 or
-        // dropped packet must not delete the saved phone login.
         if (!cancelled && shouldWipeStoopSessionAfterRestoreError(e)) {
           clearStoopSession();
         }
@@ -90,9 +86,6 @@ export function StoopProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Live messaging socket + unread badge, held while signed in. First frame
-  // authenticates the relay; reconnects every few seconds on drop with the
-  // freshest token (matching the desktop StoopMessageSocket).
   useEffect(() => {
     if (!user) return;
     let closed = false;

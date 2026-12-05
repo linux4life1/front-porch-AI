@@ -21,20 +21,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/character_grid_card_face.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/home_card_menu.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/library_drag_ghost.dart';
 import 'package:front_porch_ai/ui/pages/home/cards/library_drag_payload.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
-import 'package:front_porch_ai/ui/widgets/character_card_grid.dart'
-    show kFolderDragHoldDelay;
+import 'package:front_porch_ai/ui/widgets/character_card_grid.dart' show kFolderDragHoldDelay;
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// A single character card in the home grid: draggable (for folder organizing),
-/// selectable, with the avatar/name/message-count body and a right-click
-/// context menu. Scene Guests (Lite NPCs) get a "Guest" badge. Extracted
-/// verbatim from CharacterCardGrid — behavior-preserving.
 class CharacterGridCard extends StatelessWidget {
   const CharacterGridCard({
     super.key,
@@ -63,32 +57,22 @@ class CharacterGridCard extends StatelessWidget {
   final Set<String> selectedCharacterIds;
   final Future<void> Function(CharacterCard character) onTapCharacter;
   final void Function(CharacterCard character) onToggleSelect;
-  final void Function(String action, CharacterCard character)
-  onContextMenuAction;
+  final void Function(String action, CharacterCard character) onContextMenuAction;
   final File Function(CharacterCard card) onResolveCharImage;
 
-  /// From [CharacterRepository.coverEpoch] — forces [Image.file] to drop a
-  /// stale frame when the portrait is rewritten in place (same path).
   final int imageCacheEpoch;
 
-  /// Set while this card is picked: holding it then drags every pick, with
-  /// the stacked ghost. Null keeps the one-card drag.
   final LibraryDragPayload? dragSelection;
 
-  /// Drawn at 40% while the picks it belongs to are being dragged.
   final bool dimmed;
   final VoidCallback? onDragStarted;
   final VoidCallback? onDragEnded;
 
-  /// Delegates to the canonical stable group ID.
   String _getCharacterIdFromCard(CharacterCard card) => card.stableGroupId;
 
   @override
   Widget build(BuildContext context) {
     final picks = dragSelection;
-    // Scene Guests (Lite NPCs) are real library cards (so they persist and
-    // can be deleted here), but badge them so they're distinguishable from
-    // regular characters in the grid.
     final face = character.isLite
         ? Stack(
             children: [
@@ -97,28 +81,14 @@ class CharacterGridCard extends StatelessWidget {
             ],
           )
         : _buildCharacterCardInner(context, character);
-    // Always an Opacity, so dimming mid-drag never rebuilds the draggable.
     return Opacity(
       opacity: dimmed ? 0.4 : 1,
       child: LongPressDraggable<Object>(
         data: picks ?? character,
         delay: kFolderDragHoldDelay,
-        dragAnchorStrategy: picks == null
-            ? childDragAnchorStrategy
-            : LibraryDragGhost.anchor,
-        feedback: picks == null
-            ? _singleFeedback(context)
-            : LibraryDragGhost(
-                count: picks.count,
-                name: character.name,
-                cover: _ghostCover(context),
-              ),
-        childWhenDragging: picks == null
-            ? Opacity(
-                opacity: 0.3,
-                child: _buildCharacterCardInner(context, character),
-              )
-            : face,
+        dragAnchorStrategy: picks == null ? childDragAnchorStrategy : LibraryDragGhost.anchor,
+        feedback: picks == null ? _singleFeedback(context) : LibraryDragGhost(count: picks.count, name: character.name, cover: _ghostCover(context)),
+        childWhenDragging: picks == null ? Opacity(opacity: 0.3, child: _buildCharacterCardInner(context, character)) : face,
         onDragStarted: onDragStarted,
         onDragEnd: (_) => onDragEnded?.call(),
         child: face,
@@ -127,19 +97,10 @@ class CharacterGridCard extends StatelessWidget {
   }
 
   Widget _ghostCover(BuildContext context) => character.imagePath != null
-      ? CharacterGridCardCover(
-          character: character,
-          file: onResolveCharImage(character),
-          imageCacheEpoch: imageCacheEpoch,
-          size: 32,
-        )
+      ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 32)
       : ColoredBox(
           color: AppColors.surfaceContainerOf(context),
-          child: Icon(
-            Icons.person,
-            size: 40,
-            color: AppColors.iconSecondary(context),
-          ),
+          child: Icon(Icons.person, size: 40, color: AppColors.iconSecondary(context)),
         );
 
   Widget _singleFeedback(BuildContext context) => Material(
@@ -150,46 +111,24 @@ class CharacterGridCard extends StatelessWidget {
       child: Card(
         color: AppColors.cardOf(context),
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppCorners.of(context).circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: AppCorners.of(context).circular(12)),
         child: character.imagePath != null
-            ? CharacterGridCardCover(
-                character: character,
-                file: onResolveCharImage(character),
-                imageCacheEpoch: imageCacheEpoch,
-                size: 48,
-              )
-            : Icon(
-                Icons.person,
-                size: 64,
-                color: AppColors.iconSecondary(context),
-              ),
+            ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 48)
+            : Icon(Icons.person, size: 64, color: AppColors.iconSecondary(context)),
       ),
     ),
   );
 
-  /// Small "Guest" chip overlaid on Scene Guest (Lite NPC) cards in the grid.
   Widget _guestBadge(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.relationshipAccent.withValues(alpha: 0.9),
-      borderRadius: BorderRadius.circular(6),
-    ),
+    decoration: BoxDecoration(color: AppColors.relationshipAccent.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
     child: const Text(
       'Guest',
-      style: TextStyle(
-        fontSize: 9,
-        fontWeight: FontWeight.bold,
-        color: StatusColors.onFill,
-      ),
+      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: StatusColors.onFill),
     ),
   );
 
-  Widget _buildCharacterCardInner(
-    BuildContext context,
-    CharacterCard character,
-  ) {
+  Widget _buildCharacterCardInner(BuildContext context, CharacterCard character) {
     final charId = _getCharacterIdFromCard(character);
     final msgCount = messageCountCache[charId] ?? 0;
 
@@ -202,21 +141,12 @@ class CharacterGridCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(context).circular(16),
         side: BorderSide(
-          color: isSelectedCard
-              ? AppColors.porchTerracottaOf(context)
-              : AppColors.borderOf(context).withValues(alpha: 0.3),
+          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : AppColors.borderOf(context).withValues(alpha: 0.3),
           width: isSelectedCard ? 2.5 : 1,
         ),
       ),
       child: Stack(
         children: [
-          // Positioned.fill for the same reason folder_grid_card needs it: a
-          // bare Stack child gets LOOSE constraints and top-left alignment, so
-          // the InkWell shrink-wraps its content instead of covering the card.
-          // This one hides the bug today because its content is an image that
-          // fills anyway — but it leaves LayoutBuilder measuring the wrong
-          // width, and the tap target would collapse the moment this card ever
-          // renders text-sized content. Same defect, caught before it shipped.
           Positioned.fill(
             child: InkWell(
               onTap: () async {
@@ -232,11 +162,7 @@ class CharacterGridCard extends StatelessWidget {
                   final isTiny = constraints.maxWidth < 160;
 
                   if (isTiny) {
-                    return CharacterGridCardTinyBody(
-                      character: character,
-                      onResolveCharImage: onResolveCharImage,
-                      imageCacheEpoch: imageCacheEpoch,
-                    );
+                    return CharacterGridCardTinyBody(character: character, onResolveCharImage: onResolveCharImage, imageCacheEpoch: imageCacheEpoch);
                   }
                   return CharacterGridCardFullBody(
                     character: character,
@@ -258,27 +184,17 @@ class CharacterGridCard extends StatelessWidget {
                 height: 28,
                 decoration: BoxDecoration(
                   color: isSelectedCard
-                      ? (isOrganizing
-                            ? AppColors.porchHoneyOf(context)
-                            : AppColors.porchTerracottaOf(context))
+                      ? (isOrganizing ? AppColors.porchHoneyOf(context) : AppColors.porchTerracottaOf(context))
                       : InkColors.checkWellOf(context),
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: isSelectedCard
-                        ? (isOrganizing
-                              ? AppColors.porchHoneyOf(context)
-                              : AppColors.porchTerracottaOf(context))
+                        ? (isOrganizing ? AppColors.porchHoneyOf(context) : AppColors.porchTerracottaOf(context))
                         : InkColors.checkRimOf(context),
                     width: 2,
                   ),
                 ),
-                child: isSelectedCard
-                    ? const Icon(
-                        Icons.check,
-                        size: 16,
-                        color: StatusColors.onFill,
-                      )
-                    : null,
+                child: isSelectedCard ? const Icon(Icons.check, size: 16, color: StatusColors.onFill) : null,
               ),
             ),
           if (!isSelecting && !isOrganizing)
@@ -289,20 +205,10 @@ class CharacterGridCard extends StatelessWidget {
                   final position = details.globalPosition;
                   showMenu<String>(
                     context: context,
-                    position: RelativeRect.fromLTRB(
-                      position.dx,
-                      position.dy,
-                      position.dx,
-                      position.dy,
-                    ),
+                    position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
                     color: AppColors.surfaceContainerOf(context),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    items: characterCardMenuItems(
-                      context,
-                      inFolder: activeFolderId != null,
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    items: characterCardMenuItems(context, inFolder: activeFolderId != null),
                   ).then((value) {
                     if (value == null) return;
                     onContextMenuAction(value, character);

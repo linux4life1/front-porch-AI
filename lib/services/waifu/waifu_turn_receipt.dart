@@ -18,8 +18,6 @@
 
 import 'package:front_porch_ai/services/waifu/waifu_session.dart';
 
-/// Unique relative paths in write order. One path can appear twice if
-/// they patched it, then wrote again — chrome still lists it once.
 List<String> waifuTurnTouchedPaths(Iterable<WaifuWriteRecord> writes) {
   final seen = <String>{};
   final out = <String>[];
@@ -31,12 +29,7 @@ List<String> waifuTurnTouchedPaths(Iterable<WaifuWriteRecord> writes) {
   return out;
 }
 
-/// "Mira changed lib/a.dart" or "Mira changed 3 files": the turn's
-/// receipt, told with the coworker's name.
-String waifuTurnReceiptHeadline(
-  Iterable<WaifuWriteRecord> writes, {
-  required String name,
-}) {
+String waifuTurnReceiptHeadline(Iterable<WaifuWriteRecord> writes, {required String name}) {
   final paths = waifuTurnTouchedPaths(writes);
   if (paths.isEmpty) return '';
   if (paths.length == 1) return '$name changed ${paths.single}';
@@ -55,7 +48,5 @@ String waifuTurnVerifyLine(Iterable<String> paths) {
   return 'Verified: ${out.join(', ')}';
 }
 
-bool waifuTurnReceiptVisible({
-  WaifuWriteRecord? lastWrite,
-  Iterable<WaifuWriteRecord> writes = const [],
-}) => lastWrite != null || waifuTurnTouchedPaths(writes).isNotEmpty;
+bool waifuTurnReceiptVisible({WaifuWriteRecord? lastWrite, Iterable<WaifuWriteRecord> writes = const []}) =>
+    lastWrite != null || waifuTurnTouchedPaths(writes).isNotEmpty;

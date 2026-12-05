@@ -26,10 +26,6 @@ import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 import 'package:front_porch_ai/services/web/tunnels/tunnels.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Builds every service facade the routes need from the services the host
-/// was given, and bundles them into [WebServerDeps]. A facade whose services
-/// are missing is left null, which switches its routes off. Also returns the
-/// story facade, which the host re-points when the story pipeline changes.
 ({WebServerDeps deps, StoryFacade? storyFacade}) assembleWebServerDeps({
   required WebHostServices services,
   required StorageService storage,
@@ -54,160 +50,64 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
   final stories = services.stories;
   final storyPipeline = services.storyPipeline;
 
-  // Built before ChatFacade so its saved-image resolver (basename → File
-  // with the traversal guard) can be shared for chat image messages.
-  final imageFacade = imageGen != null
-      ? ImageFacade(imageGen, storage, characters)
-      : null;
+  final imageFacade = imageGen != null ? ImageFacade(imageGen, storage, characters) : null;
   imageFacade?.promptLlm = () {
     final service = services.llm?.activeService;
     return service?.isReady == true ? service : null;
   };
 
   final chatFacade = (chatService != null && characters != null)
-      ? ChatFacade(
-          chatService,
-          characters,
-          personas,
-          streamHub,
-          groups,
-          resolveSavedImage: imageFacade?.chatImageFile,
-          llm: llm,
-        )
+      ? ChatFacade(chatService, characters, personas, streamHub, groups, resolveSavedImage: imageFacade?.chatImageFile, llm: llm)
       : null;
 
-  final personaConversionFacade = (characters != null && personas != null)
-      ? PersonaConversionFacade(characters, personas, storage)
-      : null;
-  // "Make a Character" from a persona keeps the persona's picture.
+  final personaConversionFacade = (characters != null && personas != null) ? PersonaConversionFacade(characters, personas, storage) : null;
   characterFacade.personaPortrait = personaConversionFacade?.portraitPathFor;
   characterFacade.worlds = worlds;
   characterFacade.importPersonas = personas;
-  // Web persona JSON import unpacks avatars to the desktop's directory,
-  // the same path user_persona_page.dart passes to the same import.
-  chatFacade?.personaOps.avatarSaveDir = storage.rootPath == null
-      ? null
-      : '${storage.rootPath}/persona_avatars';
+  chatFacade?.personaOps.avatarSaveDir = storage.rootPath == null ? null : '${storage.rootPath}/persona_avatars';
 
-  final characterAuthoringFacade = characters != null
-      ? CharacterAuthoringFacade(characters, storage)
-      : null;
+  final characterAuthoringFacade = characters != null ? CharacterAuthoringFacade(characters, storage) : null;
 
-  final characterLibraryFacade = (characters != null && folders != null)
-      ? CharacterLibraryFacade(characters, folders, storage, groups)
-      : null;
+  final characterLibraryFacade = (characters != null && folders != null) ? CharacterLibraryFacade(characters, folders, storage, groups) : null;
 
-  final chargenFacade = llm != null
-      ? ChargenFacade(
-          llm,
-          characterFacade,
-          streamHub,
-          imageGen,
-          storage,
-          chatService,
-        )
-      : null;
+  final chargenFacade = llm != null ? ChargenFacade(llm, characterFacade, streamHub, imageGen, storage, chatService) : null;
 
   final chatToolsFacade = chatService != null
-      ? ChatToolsFacade(
-          chatService,
-          storage,
-          streamHub,
-          storyRepo: stories,
-          personas: personas,
-          db: db,
-          library: characters,
-        )
+      ? ChatToolsFacade(chatService, storage, streamHub, storyRepo: stories, personas: personas, db: db, library: characters)
       : null;
 
-  final groupFacade = groups != null
-      ? GroupFacade(groups, storage, characters, db, folders, worlds)
-      : null;
-  // A member picture found to be the no-portrait placeholder asks for one
+  final groupFacade = groups != null ? GroupFacade(groups, storage, characters, db, folders, worlds) : null;
   // library refetch, through the same debounce as the character list.
-  groupFacade?.onPlaceholderPortraitsFound =
-      characterFacade.onPlaceholderPortraitsFound;
+  groupFacade?.onPlaceholderPortraitsFound = characterFacade.onPlaceholderPortraitsFound;
   if (llm != null) {
     groupFacade?.opening = GroupDraftOpening(llm, characters, worlds);
   }
-  groupFacade?.memberEdit = GroupMemberEdit(
-    db,
-    storage,
-    chatService,
-    worlds,
-    groupFacade.groups,
-  );
+  groupFacade?.memberEdit = GroupMemberEdit(db, storage, chatService, worlds, groupFacade.groups);
 
   groupFacade?.editor.chat = chatService;
 
-  final settingsFacade = llm != null
-      ? SettingsFacade(storage, llm, chat: chatService, update: services.update)
-      : null;
+  final settingsFacade = llm != null ? SettingsFacade(storage, llm, chat: chatService, update: services.update) : null;
 
-  // The Stoop relay. The web client keeps its own Stoop session (tokens in
-  // browser localStorage, sent per-request); the facade only relays calls
-  // and runs the local import chain on downloads.
-  final stoopFacade = StoopFacade(
-    storage,
-    db,
-    characters: characters,
-    groups: groups,
-    worlds: worlds,
-  );
+  final stoopFacade = StoopFacade(storage, db, characters: characters, groups: groups, worlds: worlds);
 
-  final worldFacade = worlds != null
-      ? WorldFacade(worlds, characters, chatService, groups)
-      : null;
+  final worldFacade = worlds != null ? WorldFacade(worlds, characters, chatService, groups) : null;
 
   final worldFromWikiFacade = (llm != null && chatService != null)
-      ? WorldFromWikiFacade(
-          llm,
-          storage,
-          streamHub,
-          chatService,
-          db: db,
-          characters: characters,
-        )
+      ? WorldFromWikiFacade(llm, storage, streamHub, chatService, db: db, characters: characters)
       : null;
 
-  final backendFacade = (llm != null && models != null)
-      ? BackendFacade(llm, storage, models, services.hardware)
-      : null;
+  final backendFacade = (llm != null && models != null) ? BackendFacade(llm, storage, models, services.hardware) : null;
 
-  // The photo helper is the same singleton the desktop's card configures.
   final voiceFacade = (tts != null && stt != null)
-      ? VoiceFacade(
-          tts,
-          stt,
-          storage,
-          chat: chatService,
-          expressions: services.expressions,
-          caption: LocalCaptionService.instance..configure(storage.rootPath),
-        )
+      ? VoiceFacade(tts, stt, storage, chat: chatService, expressions: services.expressions, caption: LocalCaptionService.instance..configure(storage.rootPath))
       : null;
 
-  // Snapshots are rebuilt server-side from authoritative card text + roles, so
-  // "seed from chats" / "include persona" actually carry data into the
-  // pipeline (the web client has no card text to send).
-  final snapshotBuilder = characters != null
-      ? StorySnapshotBuilder(characters, personas)
-      : null;
+  final snapshotBuilder = characters != null ? StorySnapshotBuilder(characters, personas) : null;
   final storyFacade = (stories != null && storyPipeline != null)
-      ? StoryFacade(
-          stories,
-          storyPipeline,
-          streamHub,
-          snapshotBuilder: snapshotBuilder,
-          tts: tts,
-          storage: storage,
-          llm: llm,
-          imageGen: imageGen,
-        )
+      ? StoryFacade(stories, storyPipeline, streamHub, snapshotBuilder: snapshotBuilder, tts: tts, storage: storage, llm: llm, imageGen: imageGen)
       : null;
 
-  final storyExportFacade = (stories != null && tts != null)
-      ? StoryExportFacade(stories, tts, storage, streamHub)
-      : null;
+  final storyExportFacade = (stories != null && tts != null) ? StoryExportFacade(stories, tts, storage, streamHub) : null;
 
   final deps = WebServerDeps(
     storage: storage,
@@ -219,12 +119,8 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
     characterLibraryFacade: characterLibraryFacade,
     chargenFacade: chargenFacade,
     chatFacade: chatFacade,
-    chatPackageFacade: chatService != null
-        ? ChatPackageFacade(chatService)
-        : null,
-    porchFacade: (chatService != null && characters != null)
-        ? PorchFacade(characters, chatService, storage)
-        : null,
+    chatPackageFacade: chatService != null ? ChatPackageFacade(chatService) : null,
+    porchFacade: (chatService != null && characters != null) ? PorchFacade(characters, chatService, storage) : null,
     personaConversionFacade: personaConversionFacade,
     chatToolsFacade: chatToolsFacade,
     groupFacade: groupFacade,

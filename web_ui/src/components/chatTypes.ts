@@ -29,8 +29,6 @@ export interface Chips {
   wikiOk?: boolean;
   toolName?: string;
   toolOk?: boolean;
-  // Tolerate the legacy int shape and the new {delta, reason} shape so a
-  // frontend rebuild doesn't blank the Needs chips before the backend restarts.
   needsDeltas?: Record<string, number | { delta: number; reason?: string }>;
   /** Short no-action turn: Needs ran, bars did not move. */
   needsUnaffected?: boolean;

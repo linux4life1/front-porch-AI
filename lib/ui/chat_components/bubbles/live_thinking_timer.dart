@@ -24,12 +24,9 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Live "Thinking Ns..." while a think block is open. Chat drives
-/// [generating] from [ChatService.isGenerating]; Waifu Coder passes it.
 class LiveThinkingTimer extends StatefulWidget {
   const LiveThinkingTimer({super.key, required this.startMs, this.generating});
 
-  /// [ChatMessage.thinkingStartTime] — epoch millis the think block opened.
   final int startMs;
   final bool? generating;
 
@@ -83,11 +80,7 @@ class _LiveThinkingTimerState extends State<LiveThinkingTimer> {
           const SizedBox(width: 6),
           Text(
             'Thinking ${(elapsed / 1000).toStringAsFixed(0)}s...',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textTertiary(context),
-              fontStyle: FontStyle.italic,
-            ),
+            style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
           ),
         ],
       ),

@@ -294,12 +294,9 @@ export function createBody(args: {
         .map((id) => [id, (d.memberPrompts[id] ?? '').trim()] as const)
         .filter(([, text]) => text !== ''),
     ),
-    // '' is a pick (the global voice), so only members without one drop out.
     memberVoices: Object.fromEntries(
       memberIds.filter((id) => id in d.memberVoices).map((id) => [id, d.memberVoices[id]]),
     ),
-    // The Members step's Starts Away pick per member: touched switches ride
-    // (true or false), untouched members keep their card's own.
     memberStartsAway: Object.fromEntries(
       memberIds.filter((id) => id in d.memberStartsAway).map((id) => [id, d.memberStartsAway[id]]),
     ),
@@ -325,8 +322,6 @@ export function createBody(args: {
       dayCount: d.dayCount,
       ...(d.storyStartDate ? { storyStartDate: d.storyStartDate } : {}),
       ...(d.storyStartTime ? { storyStartTime: d.storyStartTime } : {}),
-      // Only what the wizard changed: the relay lays it over each card, so
-      // nothing the step did not show ever travels.
       members: Object.fromEntries(memberIds.filter((id) => id in d.members).map((id) => [id, d.members[id]])),
       relationships: liveRelationships(d, memberIds),
     },

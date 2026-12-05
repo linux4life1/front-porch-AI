@@ -24,31 +24,19 @@ import 'package:front_porch_ai/services/chat/journal_store.dart';
 
 import 'promise_debt_service/promise_ledger_applier.dart';
 
-/// One open (or recently resolved) commitment tracked as a journal card
-/// (`metadata.kind = 'promise'`). Train B — promise & debt ledger.
 class OpenPromise {
   final String cardId;
   final String text;
 
-  /// Who made the commitment: `'user'` or `'char'`.
   final String party;
 
-  /// `'open'` | `'kept'` | `'broken'`.
   final String status;
 
-  /// Story day the promise was made on, when the card was stamped.
   final int? storyDay;
 
-  const OpenPromise({
-    required this.cardId,
-    required this.text,
-    required this.party,
-    required this.status,
-    this.storyDay,
-  });
+  const OpenPromise({required this.cardId, required this.text, required this.party, required this.status, this.storyDay});
 }
 
-/// Verdict from the tiny post-turn eval (pure parse target).
 sealed class PromiseVerdict {
   const PromiseVerdict();
 }
@@ -69,19 +57,6 @@ class PromiseResolved extends PromiseVerdict {
   const PromiseResolved({required this.index, required this.kept});
 }
 
-/// Promise & debt ledger (Train B): characters track commitments the way real
-/// relationships do — kept words warm trust, broken ones scar it, and open
-/// ones quietly color the next reply.
-///
-/// Storage is zero-schema: one journal card per commitment with
-/// `metadata.kind = 'promise'`, `party`, `status`. Per-chat, per-character
-/// (speaker diary owner), deleted with the chat. Visible in the diary and
-/// Our Story. Injection is one natural line for open items only — never a
-/// quest log. Message chips still show live bond/trust deltas; this ledger
-/// is the long-horizon scar surface.
-///
-/// Cost floor: keyword prefilter OR any open promise; most turns are free.
-/// Local-model floor: strict one-line protocol + silent skip on garbage.
 class PromiseDebtService {
   final JournalStore journalStore;
   final Future<String?> Function(String prompt) fireEval;
@@ -89,7 +64,6 @@ class PromiseDebtService {
   final void Function(int delta) applyTrustDelta;
   final void Function(int delta) applyBondDelta;
 
-  /// Journal/growth salience kick on kept/broken (same signal as objectives).
   final VoidCallback? onSalienceKick;
   final VoidCallback? onCacheWarmed;
 
@@ -103,7 +77,6 @@ class PromiseDebtService {
     this.onCacheWarmed,
   });
 
-  /// Plant / resolve applier (journal writes, deltas, cache refresh).
   late final PromiseLedgerApplier _ledger = PromiseLedgerApplier(
     journalStore: journalStore,
     getMaxCards: getMaxCards,
@@ -118,8 +91,6 @@ class PromiseDebtService {
   static const int kMaxOpen = 3;
   static const int kMaxTextChars = 120;
 
-  /// Trust/bond deltas — user party only moves trust (Realism rule: only the
-  /// user's behavior moves trust). Char-party outcomes move bond only.
   static const int kKeptUserTrust = 12;
   static const int kKeptUserBond = 6;
   static const int kBrokenUserTrust = -22; // arms trust-repair window
@@ -127,24 +98,13 @@ class PromiseDebtService {
   static const int kKeptCharBond = 5;
   static const int kBrokenCharBond = -8;
 
-  /// In-memory open list for the SYNC injection path (ambition-cache pattern).
   final Map<String, List<OpenPromise>> _openCache = {};
   final Set<String> _warming = {};
 
-  /// Anti-nag injection cadence (maintainer report 2026-08-04: with any open
-  /// promise the injection line rode EVERY prompt, so characters brought
-  /// promises up every single turn — and a stuck-open promise made them
-  /// DENY ever keeping it, which the next eval then read as confirmation).
-  /// Ledger activity (plant/resolve) injects for the next [kFreshBuilds]
-  /// prompt builds so it colors the immediate scene; after that the line
-  /// goes quiet and resurfaces every [kReminderEvery]th build as background
-  /// weight, not a nag.
   static const int kFreshBuilds = 2;
   static const int kReminderEvery = 5;
   final Map<String, int> _injectCountdown = {};
 
-  /// Called once per prompt build by the injection builder. Mutating —
-  /// advances this diary's cadence counter.
   bool shouldInjectNow(String sessionId, String characterId) {
     final key = '$sessionId|$characterId';
     final c = _injectCountdown[key] ?? 0;
@@ -156,11 +116,9 @@ class PromiseDebtService {
     return false;
   }
 
-  void _markLedgerActivity(String sessionId, String characterId) =>
-      _injectCountdown['$sessionId|$characterId'] = -(kFreshBuilds - 1);
+  void _markLedgerActivity(String sessionId, String characterId) => _injectCountdown['$sessionId|$characterId'] = -(kFreshBuilds - 1);
 
-  List<OpenPromise>? cachedOpen(String sessionId, String characterId) =>
-      _openCache['$sessionId|$characterId'];
+  List<OpenPromise>? cachedOpen(String sessionId, String characterId) => _openCache['$sessionId|$characterId'];
 
   void ensureCacheWarm(String sessionId, String characterId) {
     final key = '$sessionId|$characterId';
@@ -176,15 +134,12 @@ class PromiseDebtService {
     if (raw == null || raw.isEmpty) return const {};
     try {
       final d = jsonDecode(raw);
-      return d is Map<String, dynamic>
-          ? Map<String, dynamic>.from(d)
-          : const {};
+      return d is Map<String, dynamic> ? Map<String, dynamic>.from(d) : const {};
     } catch (_) {
       return const {};
     }
   }
 
-  /// Cheap gate so most turns never spend an eval call.
   static bool warrantsEval(String recentText, {required bool hasOpen}) {
     if (hasOpen) return true;
     final t = recentText.toLowerCase();
@@ -205,18 +160,10 @@ class PromiseDebtService {
     ).hasMatch(t);
   }
 
-  /// Token-overlap duplicate check for NEW plants (field incident,
-  /// 2026-08-04: the eval re-planted already-KEPT commitments as new every
-  /// few turns — 9 promise cards for one chat, several the same pledge —
-  /// saturating the journal with promise talk). Pure + exposed for testing.
   static bool isDuplicatePromise(String candidate, Iterable<String> existing) {
     const stop = {'promised', 'promise', 'word', 'their', 'they', 'will'};
-    Set<String> toks(String s) => s
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.length > 2 && !stop.contains(w))
-        .toSet();
+    Set<String> toks(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').split(RegExp(r'\s+')).where((w) => w.length > 2 && !stop.contains(w)).toSet();
     final c = toks(candidate);
     if (c.isEmpty) return false;
     for (final e in existing) {
@@ -229,25 +176,16 @@ class PromiseDebtService {
     return false;
   }
 
-  /// Parse one-line verdict. Returns [PromiseNone] on garbage (local floor).
   static PromiseVerdict parseVerdict(String? raw, {required int openCount}) {
     if (raw == null) return const PromiseNone();
-    final line = raw
-        .trim()
-        .split(RegExp(r'[\r\n]+'))
-        .map((s) => s.trim())
-        .firstWhere((s) => s.isNotEmpty, orElse: () => '');
+    final line = raw.trim().split(RegExp(r'[\r\n]+')).map((s) => s.trim()).firstWhere((s) => s.isNotEmpty, orElse: () => '');
     if (line.isEmpty) return const PromiseNone();
     final upper = line.toUpperCase();
     if (upper.startsWith('NONE') || upper == 'N/A' || upper == 'NA') {
       return const PromiseNone();
     }
 
-    // NEW user|char description
-    final newM = RegExp(
-      r'^NEW\s+(user|char|character)\s*[:\-—]?\s*(.+)$',
-      caseSensitive: false,
-    ).firstMatch(line);
+    final newM = RegExp(r'^NEW\s+(user|char|character)\s*[:\-—]?\s*(.+)$', caseSensitive: false).firstMatch(line);
     if (newM != null) {
       final partyRaw = newM.group(1)!.toLowerCase();
       final party = partyRaw == 'user' ? 'user' : 'char';
@@ -260,11 +198,7 @@ class PromiseDebtService {
       return PromiseNew(party: party, text: text);
     }
 
-    // KEPT/BROKEN n
-    final resM = RegExp(
-      r'^(KEPT|BROKEN|BROKE|HONORED|FULFILLED)\s*[:\-—]?\s*(\d+)\b',
-      caseSensitive: false,
-    ).firstMatch(line);
+    final resM = RegExp(r'^(KEPT|BROKEN|BROKE|HONORED|FULFILLED)\s*[:\-—]?\s*(\d+)\b', caseSensitive: false).firstMatch(line);
     if (resM != null) {
       final idx = int.tryParse(resM.group(2)!);
       if (idx == null || idx < 1 || idx > openCount) return const PromiseNone();
@@ -275,10 +209,7 @@ class PromiseDebtService {
     return const PromiseNone();
   }
 
-  Future<List<OpenPromise>> listOpen(
-    String sessionId,
-    String characterId,
-  ) async {
+  Future<List<OpenPromise>> listOpen(String sessionId, String characterId) async {
     final out = <OpenPromise>[];
     for (final card in await journalStore.cardsFor(sessionId, characterId)) {
       final meta = metaOf(card.metadata);
@@ -286,7 +217,6 @@ class PromiseDebtService {
       final status = (meta['status'] as String?) ?? 'open';
       if (status != 'open') continue;
       final party = (meta['party'] as String?) ?? 'user';
-      // Prefer the short description stamp; fall back to diary prose.
       final desc = meta['description'];
       out.add(
         OpenPromise(
@@ -302,8 +232,6 @@ class PromiseDebtService {
     return out;
   }
 
-  /// Post-turn pass: detect a new commitment or resolve an open one.
-  /// Silent on failure; never throws into generation.
   Future<void> evaluateTurn({
     required String sessionId,
     required String characterId,
@@ -326,9 +254,6 @@ class PromiseDebtService {
                     '${open[i].text}',
             ].join('\n');
 
-      // Already-settled commitments — shown to the model so it stops
-      // re-reporting them as new, and used by the code-side dedup guard
-      // below (field incident: the same pledge planted 4x in one evening).
       final settled = <String>[];
       for (final card in await journalStore.cardsFor(sessionId, characterId)) {
         final meta = metaOf(card.metadata);
@@ -371,10 +296,7 @@ class PromiseDebtService {
             debugPrint('[PromiseDebt] at cap ($kMaxOpen open) — skip NEW');
             return;
           }
-          if (isDuplicatePromise(text, [
-            for (final p in open) p.text,
-            ...settled,
-          ])) {
+          if (isDuplicatePromise(text, [for (final p in open) p.text, ...settled])) {
             debugPrint('[PromiseDebt] duplicate of an existing card — skip');
             return;
           }
@@ -406,13 +328,6 @@ class PromiseDebtService {
     }
   }
 
-  /// Manual "Mark kept / broken" from the diary's Promises tab — the escape
-  /// hatch for fulfillments the post-turn eval missed (2026-08-04 report:
-  /// once the moment scrolls out of the eval window it can never be
-  /// re-detected). Routes through the SAME [PromiseLedgerApplier.resolve]
-  /// applier as automatic detection, so the trust/bond deltas, the milestone
-  /// card, salience kick, and cache refresh are identical. Returns false if [cardId] is not an
-  /// open promise of this diary.
   Future<bool> resolveManually({
     required String sessionId,
     required String characterId,
@@ -424,14 +339,7 @@ class PromiseDebtService {
     final open = await listOpen(sessionId, characterId);
     for (final item in open) {
       if (item.cardId != cardId) continue;
-      await _ledger.resolve(
-        sessionId: sessionId,
-        characterId: characterId,
-        item: item,
-        kept: kept,
-        storyDay: storyDay,
-        storyClock: storyClock,
-      );
+      await _ledger.resolve(sessionId: sessionId, characterId: characterId, item: item, kept: kept, storyDay: storyDay, storyClock: storyClock);
       return true;
     }
     return false;

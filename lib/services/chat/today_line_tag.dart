@@ -6,18 +6,11 @@
 
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 
-/// Parses and strips `[today: …]` from a model reply.
 class TodayLineTag {
   TodayLineTag._();
 
-  static final RegExp pattern = RegExp(
-    r'\[today:\s*(.*?)\]',
-    caseSensitive: false,
-    dotAll: true,
-  );
+  static final RegExp pattern = RegExp(r'\[today:\s*(.*?)\]', caseSensitive: false, dotAll: true);
 
-  /// [line] is null when no tag was present (keep whatever is held).
-  /// Empty string means the tag was present but blank (abandon / clear).
   static ({String visible, String? line}) parse(String raw) {
     final matches = pattern.allMatches(raw).toList();
     if (matches.isEmpty) return (visible: raw, line: null);
@@ -31,11 +24,6 @@ class TodayLineTag {
     return (visible: visible, line: line);
   }
 
-  /// Scene-time / one-shot `today_sentence` field.
-  ///
-  /// Returns null when the field is omitted (keep the current hold).
-  /// Returns '' for empty or "none" (abandon). Otherwise the trimmed
-  /// sentence, collapsed whitespace, capped at 140.
   static String? parseEvalSentence(String raw) {
     final hasKey = RegExp(r'"today_sentence"\s*:').hasMatch(raw);
     final String value;
@@ -53,8 +41,6 @@ class TodayLineTag {
     return line;
   }
 
-  /// Same-turn collision: proposed_objective must not claim the today line
-  /// as a new main quest.
   static bool proposedCollidesWithToday(String proposed, String evalText) {
     final today = parseEvalSentence(evalText);
     if (today == null || today.isEmpty) return false;

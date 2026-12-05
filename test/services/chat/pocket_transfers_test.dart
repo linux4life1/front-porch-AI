@@ -40,19 +40,13 @@ void main() {
   const roster = ['Alice', 'Bob Vance', 'Samantha'];
 
   group('the resolver refuses to guess', () {
-    test('an exact name matches, whatever the casing', () {
+    test('exact and unique names match; ambiguous, partial, pronoun and empty match nobody', () {
       expect(resolveRecipient('Alice', roster), 'Alice');
       expect(resolveRecipient('alice', roster), 'Alice');
       expect(resolveRecipient('  ALICE  ', roster), 'Alice');
-    });
-
-    test('a unique first name matches the full name', () {
       expect(resolveRecipient('Bob', roster), 'Bob Vance');
-    });
 
-    test('an ambiguous first name matches NOBODY', () {
       const twoBobs = ['Bob Vance', 'Bob Kelso'];
-
       expect(
         resolveRecipient('Bob', twoBobs),
         isNull,
@@ -60,9 +54,7 @@ void main() {
             "person's pocket — the whole failure this feature avoids",
       );
       expect(resolveRecipient('Bob Kelso', twoBobs), 'Bob Kelso');
-    });
 
-    test('it never matches on a substring', () {
       expect(
         resolveRecipient('Sam', roster),
         isNull,
@@ -74,9 +66,7 @@ void main() {
         isNull,
         reason: 'and a contains-rule would find Ann inside Joanne',
       );
-    });
 
-    test('pronouns, roles and strangers resolve to nobody', () {
       for (final raw in const ['him', 'her', 'them', 'the barkeep', 'you', '']) {
         expect(
           resolveRecipient(raw, roster),
@@ -85,9 +75,7 @@ void main() {
               'nowhere, which is exactly what every build before this did',
         );
       }
-    });
 
-    test('an empty roster resolves nothing at all', () {
       expect(
         resolveRecipient('Alice', const []),
         isNull,

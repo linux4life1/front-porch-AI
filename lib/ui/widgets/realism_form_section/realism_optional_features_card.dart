@@ -27,8 +27,6 @@ import 'member_starts_away_row.dart';
 import 'realism_form_controls.dart';
 import 'recovery_block.dart';
 
-/// The card's Afterglow switch and its Recovery, Chaos and Realism
-/// Verification (engine on).
 class RealismOptionalFeaturesCard extends StatelessWidget {
   const RealismOptionalFeaturesCard({
     super.key,
@@ -59,15 +57,10 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
     this.onNeedsDirectorAuthorityChanged,
   });
 
-  /// A group member's editor: Chaos Mode is the group's for now, so its row
-  /// is greyed out with this tooltip.
   final String? chaosLockedTooltip;
 
-  /// Realism Verification is the group's too: its controls grey out.
   final String? verificationLockedTooltip;
 
-  /// The Director's authority over Needs scores; it acts only with
-  /// Verification on.
   final bool needsDirectorAuthority;
   final ValueChanged<bool>? onNeedsDirectorAuthorityChanged;
 
@@ -82,12 +75,6 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
   final bool showChaosToggle;
   final bool showVerificationToggle;
 
-  /// Recovery block (recovery overhaul PR 2). Rendered only when a caller
-  /// supplies the value + setter (the group editors pass neither: per
-  /// ruling, members follow their own cards, and the block would be a lie
-  /// there), Porch Life Afterglow is on (which needs 18+) and the card's own
-  /// [afterglowEnabled] is on. Otherwise the settings stay on the card,
-  /// hidden.
   final RecoveryProfile? recovery;
   final ValueChanged<RecoveryProfile>? onRecoveryChanged;
   final String sex;
@@ -95,42 +82,25 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
   final List<String> intimateNotInto;
   final bool showChargenSuggestion;
 
-  /// How new chats with this character start Afterglow; each chat keeps its
-  /// own switch from then on. Only the character editors pass a setter. The
-  /// row is absent, not greyed, unless Porch Life (with 18+) allows
-  /// Afterglow.
   final bool afterglowEnabled;
   final ValueChanged<bool>? onAfterglowChanged;
 
-  /// How this group member starts in every chat the group CREATES: Away at
-  /// the door, before any turn runs (docs/design/group-initial-presence.md).
-  /// Only the member editor passes a setter — the hold is a group fact, so
-  /// the row is absent for a 1:1 card (the wizard's Members step picks it
-  /// there too). Only the member's Back at the door lifts it, and a chat
-  /// you reopen keeps its own.
   final bool startsAwayEnabled;
   final ValueChanged<bool>? onStartsAwayChanged;
 
-  /// The member's name as the editor has it now, for the row's hint.
   final String? startsAwayMemberName;
 
   @override
   Widget build(BuildContext context) {
     final allowed = afterglowEnabledOf(context);
     final showSwitch = allowed && onAfterglowChanged != null;
-    final showRecovery =
-        recovery != null &&
-        onRecoveryChanged != null &&
-        allowed &&
-        afterglowEnabled;
+    final showRecovery = recovery != null && onRecoveryChanged != null && allowed && afterglowEnabled;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Column(
         children: [
@@ -157,55 +127,25 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
             ),
             if (onStartsAwayChanged == null) const SizedBox(height: 4),
           ],
-          // Starts away (docs/design/group-initial-presence.md) rides after
-          // the complete Afterglow unit - the switch and its Recovery block
-          // - above Chaos: a door fact, not a feature inside that unit, and
-          // not an 18+ one, so it shows even when Porch Life keeps the rows
-          // above hidden.
           if (onStartsAwayChanged != null) ...[
             if (showSwitch || showRecovery) const SizedBox(height: 12),
-            memberStartsAwayRow(
-              context,
-              startsAwayEnabled,
-              onStartsAwayChanged!,
-              memberName: startsAwayMemberName,
-            ),
+            memberStartsAwayRow(context, startsAwayEnabled, onStartsAwayChanged!, memberName: startsAwayMemberName),
           ],
           if (showChaosToggle) ...[
-            if (showSwitch || showRecovery)
-              Divider(
-                color:
-                    (context.creatorPalette?.line ??
-                            AppColors.borderOf(context))
-                        .withValues(alpha: 0.4),
-                height: 24,
-              ),
-            realismChaosRow(
-              context,
-              value: chaosModeEnabled,
-              onChanged: onChaosModeChanged,
-              lockedTooltip: chaosLockedTooltip,
-            ),
+            if (showSwitch || showRecovery) Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4), height: 24),
+            realismChaosRow(context, value: chaosModeEnabled, onChanged: onChaosModeChanged, lockedTooltip: chaosLockedTooltip),
           ],
 
-          // Realism Verification toggle (last optional; independent of needs).
           if (showVerificationToggle) ...[
             if (showChaosToggle || showRecovery || showSwitch)
-              Divider(
-                color:
-                    (context.creatorPalette?.line ??
-                            AppColors.borderOf(context))
-                        .withValues(alpha: 0.4),
-                height: 24,
-              ),
+              Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4), height: 24),
             _lockIf(
               verificationLockedTooltip,
               RealismVerificationControls(
                 enabled: realismVerificationEnabled,
                 onEnabledChanged: onRealismVerificationChanged,
                 maxReprocesses: realismVerificationMaxReprocesses,
-                onMaxReprocessesChanged:
-                    onRealismVerificationMaxReprocessesChanged,
+                onMaxReprocessesChanged: onRealismVerificationMaxReprocessesChanged,
                 strictness: realismVerificationStrictness,
                 onStrictnessChanged: onRealismVerificationStrictnessChanged,
                 directorAuthority: needsDirectorAuthority,
@@ -219,14 +159,7 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
   }
 }
 
-/// The Chaos Mode switch row; greyed out with [lockedTooltip] when it is
-/// not this editor's to set.
-Widget realismChaosRow(
-  BuildContext context, {
-  required bool value,
-  required ValueChanged<bool> onChanged,
-  String? lockedTooltip,
-}) {
+Widget realismChaosRow(BuildContext context, {required bool value, required ValueChanged<bool> onChanged, String? lockedTooltip}) {
   final row = buildRealismToggleRow(
     icon: Icons.casino,
     label: 'Chaos Mode (Chance Time)',
@@ -235,14 +168,9 @@ Widget realismChaosRow(
     onChanged: onChanged,
     context: context,
   );
-  return lockedTooltip == null
-      ? row
-      : GreyedOut(tooltip: lockedTooltip, child: row);
+  return lockedTooltip == null ? row : GreyedOut(tooltip: lockedTooltip, child: row);
 }
 
-/// Realism Verification (Director/Verifier): the switch, the two tunables and,
-/// with Verification on, the Director's authority over Needs scores. The
-/// character editor and the group editor show this same block.
 class RealismVerificationControls extends StatelessWidget {
   const RealismVerificationControls({
     super.key,
@@ -279,19 +207,13 @@ class RealismVerificationControls extends StatelessWidget {
           onChanged: onEnabledChanged,
           context: context,
         ),
-        // Compact sliders for the 2 tunables (shown in forms including group per-member when toggle visible).
-        // 1-5 range; onChanged provided by caller (pages, group seed); defaults safe if not.
-        // With Verification off they only tune a switched-off pass:
-        // disabled and dimmed, values kept for when it comes back on.
         const SizedBox(height: 8),
         Text(
           'Max reprocess passes: $maxReprocesses',
           style: TextStyle(
             color: enabled
-                ? context.creatorPalette?.prose ??
-                      AppColors.textSecondary(context)
-                : context.creatorPalette?.muted ??
-                      AppColors.textTertiary(context),
+                ? context.creatorPalette?.prose ?? AppColors.textSecondary(context)
+                : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
             fontSize: 11,
           ),
         ),
@@ -301,19 +223,15 @@ class RealismVerificationControls extends StatelessWidget {
           max: 5,
           divisions: 4,
           label: '$maxReprocesses',
-          onChanged: enabled
-              ? (d) => onMaxReprocessesChanged?.call(d.round())
-              : null,
+          onChanged: enabled ? (d) => onMaxReprocessesChanged?.call(d.round()) : null,
         ),
         const SizedBox(height: 4),
         Text(
           'Strictness (1=lenient … 5=strict): $strictness',
           style: TextStyle(
             color: enabled
-                ? context.creatorPalette?.prose ??
-                      AppColors.textSecondary(context)
-                : context.creatorPalette?.muted ??
-                      AppColors.textTertiary(context),
+                ? context.creatorPalette?.prose ?? AppColors.textSecondary(context)
+                : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
             fontSize: 11,
           ),
         ),
@@ -323,12 +241,8 @@ class RealismVerificationControls extends StatelessWidget {
           max: 5,
           divisions: 4,
           label: '$strictness',
-          onChanged: enabled
-              ? (d) => onStrictnessChanged?.call(d.round())
-              : null,
+          onChanged: enabled ? (d) => onStrictnessChanged?.call(d.round()) : null,
         ),
-        // It acts only through Verification, so it shows with it on (as
-        // the web editor and Group Settings show it).
         if (onDirectorAuthorityChanged != null && enabled)
           buildRealismToggleRow(
             icon: Icons.gavel,
@@ -345,5 +259,4 @@ class RealismVerificationControls extends StatelessWidget {
   }
 }
 
-Widget _lockIf(String? tooltip, Widget child) =>
-    tooltip == null ? child : GreyedOut(tooltip: tooltip, child: child);
+Widget _lockIf(String? tooltip, Widget child) => tooltip == null ? child : GreyedOut(tooltip: tooltip, child: child);

@@ -9,13 +9,6 @@
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/world_chain.dart';
 
-/// Places the clock judge may SUGGEST this turn: the current Setting's
-/// reachable set (the ONE law, [reachablePlaces]) minus the Setting
-/// itself (you are already there) minus everything declined since the
-/// last Setting change. `enabled` is the global Scene suggestions switch
-/// — false here and the prompt never mentions scene_place at all.
-/// Returns null (not an empty list) when there is nothing to offer, so
-/// callers keep one `?? null`-shaped branch.
 List<({String id, String label})>? buildScenePlaceOffer({
   required bool enabled,
   required String? primaryId,

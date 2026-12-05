@@ -23,20 +23,11 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/expression_pack_qc.dart';
 
-/// The vision QC toggle and the vision call it resolves.
 class AvatarQcGate {
-  AvatarQcGate({
-    required this.resolveVisionFire,
-    required this.peekVisionSupport,
-    required this.isDisposed,
-    required this.notify,
-  });
+  AvatarQcGate({required this.resolveVisionFire, required this.peekVisionSupport, required this.isDisposed, required this.notify});
 
-  /// Click-time vision resolve with the Studio's warm explainer (never called
-  /// automatically — probes cost a request and mis-verdict while models load).
   final Future<VisionEvalFn?> Function() resolveVisionFire;
 
-  /// Zero-network-cost verdict for the QC gate (null = nothing known yet).
   final Future<VisionSupport?> Function() peekVisionSupport;
   final bool Function() isDisposed;
   final VoidCallback notify;
@@ -47,21 +38,15 @@ class AvatarQcGate {
   bool resolving = false;
   VisionEvalFn? _visionFire;
 
-  /// The resolved vision call, resolving it now when the toggle never did.
   Future<VisionEvalFn?> visionFire() async {
     _visionFire ??= await resolveVisionFire();
     return _visionFire;
   }
 
-  /// Hidden/shown per the shipped VisionSupportResolver, WITHOUT probing:
-  /// known-unsupported → the toggle doesn't exist; known-supported → shown
-  /// (default off); unknown → shown, resolved on toggle.
   Future<void> init() async {
     final support = await peekVisionSupport();
     if (isDisposed()) return;
-    if (support != null &&
-        !support.supported &&
-        support.source != VisionSource.unknown) {
+    if (support != null && !support.supported && support.source != VisionSource.unknown) {
       visible = false;
     } else {
       visible = true;
@@ -70,8 +55,6 @@ class AvatarQcGate {
     notify();
   }
 
-  /// Vision QC toggle per the capability-gating design: known-supported flips
-  /// directly; unknown resolves ON CLICK (warm explainer + revert on failure).
   Future<void> setEnabled(bool v) async {
     if (!v) {
       enabled = false;

@@ -30,28 +30,18 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The Director (sketch Q): describe a change in plain words, get a plan,
-/// tick what you want, apply it, undo it. The directive and the protect
-/// switch are remembered on the project; an applied plan folds into the
-/// "Last applied" line.
 class DirectorSection extends StatefulWidget {
   final StoryProject project;
   final StoryPipelineService pipeline;
 
-  const DirectorSection({
-    super.key,
-    required this.project,
-    required this.pipeline,
-  });
+  const DirectorSection({super.key, required this.project, required this.pipeline});
 
   @override
   State<DirectorSection> createState() => _DirectorSectionState();
 }
 
 class _DirectorSectionState extends State<DirectorSection> {
-  late final TextEditingController _directive = TextEditingController(
-    text: widget.project.directorDraft,
-  );
+  late final TextEditingController _directive = TextEditingController(text: widget.project.directorDraft);
 
   StoryProject get p => widget.project;
   StoryPipelineService get pipeline => widget.pipeline;
@@ -60,7 +50,6 @@ class _DirectorSectionState extends State<DirectorSection> {
   void dispose() {
     if (p.directorDraft != _directive.text) {
       p.directorDraft = _directive.text;
-      // Remember the box without blocking the pop.
       Provider.of<StoryRepository>(context, listen: false).saveProject(p);
     }
     _directive.dispose();
@@ -111,8 +100,7 @@ class _DirectorSectionState extends State<DirectorSection> {
                             setState(() => p.directorProtect = v);
                             _run(() => pipeline.setDirectorProtection(p, v));
                           },
-                    label:
-                        'Protect written prose (only touch unwritten scenes)',
+                    label: 'Protect written prose (only touch unwritten scenes)',
                   ),
                 ),
                 StoryButton.primary(
@@ -120,13 +108,7 @@ class _DirectorSectionState extends State<DirectorSection> {
                   key: const ValueKey('director-plan'),
                   onPressed: p.acts.isEmpty || running
                       ? null
-                      : () => _run(
-                          () => pipeline.runDirectorPlan(
-                            p,
-                            _directive.text,
-                            protectWrittenProse: p.directorProtect,
-                          ),
-                        ),
+                      : () => _run(() => pipeline.runDirectorPlan(p, _directive.text, protectWrittenProse: p.directorProtect)),
                 ),
               ],
             ),
@@ -138,10 +120,7 @@ class _DirectorSectionState extends State<DirectorSection> {
               ),
           ],
         ),
-        if (plan != null && !applied) ...[
-          const SizedBox(height: 12),
-          _planCard(plan, running),
-        ],
+        if (plan != null && !applied) ...[const SizedBox(height: 12), _planCard(plan, running)],
         if (p.directorApplied != null) ...[
           const SizedBox(height: 10),
           Row(
@@ -197,39 +176,22 @@ class _DirectorSectionState extends State<DirectorSection> {
             if (plan.review == 'consistent')
               const StoryChip('Reviewed: consistent', tone: 'teal')
             else if (plan.review.isNotEmpty)
-              Flexible(
-                child: StoryChip('Review: ${plan.review}', tone: 'honey'),
-              ),
+              Flexible(child: StoryChip('Review: ${plan.review}', tone: 'honey')),
           ],
         ),
-        if (plan.evaluation.isNotEmpty)
-          Text(
-            plan.evaluation,
-            style: StudioType.ui(context, size: 12.5, color: muted),
-          ),
-        for (var i = 0; i < plan.actions.length; i++)
-          _actionRow(plan, i, running),
+        if (plan.evaluation.isNotEmpty) Text(plan.evaluation, style: StudioType.ui(context, size: 12.5, color: muted)),
+        for (var i = 0; i < plan.actions.length; i++) _actionRow(plan, i, running),
         Row(
           children: [
-            StoryButton.ghost(
-              'Refine…',
-              icon: Icons.tune,
-              onPressed: running ? null : _refine,
-            ),
+            StoryButton.ghost('Refine…', icon: Icons.tune, onPressed: running ? null : _refine),
             const Spacer(),
-            StoryButton(
-              'Discard…',
-              key: const ValueKey('director-discard'),
-              onPressed: running ? null : _discard,
-            ),
+            StoryButton('Discard…', key: const ValueKey('director-discard'), onPressed: running ? null : _discard),
             const SizedBox(width: 8),
             StoryButton.primary(
               'Apply ${plan.applicableCount} change'
               '${plan.applicableCount == 1 ? '' : 's'}',
               key: const ValueKey('director-apply'),
-              onPressed: running || plan.applicableCount == 0
-                  ? null
-                  : () => _run(() => pipeline.applyDirectorPlan(p)),
+              onPressed: running || plan.applicableCount == 0 ? null : () => _run(() => pipeline.applyDirectorPlan(p)),
             ),
           ],
         ),
@@ -248,11 +210,7 @@ class _DirectorSectionState extends State<DirectorSection> {
           child: FittedBox(
             child: Switch(
               value: a.enabled && !a.locked,
-              onChanged: a.locked || running
-                  ? null
-                  : (v) => _run(
-                      () => pipeline.setDirectorActionEnabled(p, index, v),
-                    ),
+              onChanged: a.locked || running ? null : (v) => _run(() => pipeline.setDirectorActionEnabled(p, index, v)),
             ),
           ),
         ),
@@ -271,18 +229,10 @@ class _DirectorSectionState extends State<DirectorSection> {
                 TextSpan(text: a.summary),
               ],
             ),
-            style: StudioType.ui(
-              context,
-              color: a.locked
-                  ? StudioColors.faintOf(context)
-                  : StudioColors.inkOf(context),
-            ),
+            style: StudioType.ui(context, color: a.locked ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
           ),
         ),
-        if (a.locked) ...[
-          const SizedBox(width: 6),
-          const StoryChip('locked — written', tone: 'bad'),
-        ],
+        if (a.locked) ...[const SizedBox(width: 6), const StoryChip('locked — written', tone: 'bad')],
         if (a.result.startsWith('failed')) ...[
           const SizedBox(width: 6),
           Tooltip(
@@ -320,36 +270,19 @@ class _DirectorSectionState extends State<DirectorSection> {
           Text(
             'Say what to change about the plan, e.g. “keep him sympathetic” '
             'or “do it in Sequence 4 instead”.',
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
           ),
           const SizedBox(height: 10),
           StoryTextArea(controller: controller, minLines: 3),
         ],
       ),
       actions: (ctx) => [
-        StoryButton.ghost(
-          'Cancel',
-          onPressed: () => Navigator.maybePop(ctx, false),
-        ),
-        StoryButton.primary(
-          'Revise plan',
-          onPressed: () => Navigator.pop(ctx, true),
-        ),
+        StoryButton.ghost('Cancel', onPressed: () => Navigator.maybePop(ctx, false)),
+        StoryButton.primary('Revise plan', onPressed: () => Navigator.pop(ctx, true)),
       ],
     );
     if (ok != true || controller.text.trim().isEmpty) return;
     final plan = p.directorPlan;
-    await _run(
-      () => pipeline.runDirectorPlan(
-        p,
-        plan?.directive ?? _directive.text,
-        protectWrittenProse: p.directorProtect,
-        refinement: controller.text,
-      ),
-    );
+    await _run(() => pipeline.runDirectorPlan(p, plan?.directive ?? _directive.text, protectWrittenProse: p.directorProtect, refinement: controller.text));
   }
 }

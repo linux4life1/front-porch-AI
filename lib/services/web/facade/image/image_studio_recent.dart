@@ -25,8 +25,6 @@ import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart';
 
-/// The phone's side of Image Studio's Recent shelf. It reads and changes the
-/// same [StudioRecentStore] the desktop Studio shows.
 class ImageStudioRecent {
   ImageStudioRecent(this._storage);
 
@@ -34,16 +32,9 @@ class ImageStudioRecent {
 
   StudioRecentStore get store => StudioRecentStore.of(_storage);
 
-  /// The shelf entry for a fresh Studio result: the one the generator kept
-  /// for it, never a second copy. Null when there is no storage root.
-  Future<StudioRecentEntry?> remember(
-    Uint8List png, {
-    required String prompt,
-    required bool edit,
-  }) => claimStudioResult(_storage, png, prompt: prompt, edit: edit);
+  Future<StudioRecentEntry?> remember(Uint8List png, {required String prompt, required bool edit}) =>
+      claimStudioResult(_storage, png, prompt: prompt, edit: edit);
 
-  /// The shelf as the phone draws it: newest first, with the limit and how
-  /// much room the pictures take.
   Future<Map<String, Object?>> view() async {
     final entries = await store.list();
     final limit = _storage.imageGenSettings.studioRecentLimit;
@@ -51,29 +42,19 @@ class ImageStudioRecent {
       'limit': limit,
       'choices': kStudioRecentChoices,
       'folder': store.folderPath,
-      'usage': {
-        'bytes': entries.fold<int>(0, (sum, e) => sum + e.bytes),
-        'count': entries.length,
-        'kept': entries.where((e) => e.kept).length,
-      },
+      'usage': {'bytes': entries.fold<int>(0, (sum, e) => sum + e.bytes), 'count': entries.length, 'kept': entries.where((e) => e.kept).length},
       'entries': [
-        for (final e in entries)
-          {
-            ...e.toJson(),
-            'url': '/api/image/saved/${Uri.encodeComponent(e.name)}',
-          },
+        for (final e in entries) {...e.toJson(), 'url': '/api/image/saved/${Uri.encodeComponent(e.name)}'},
       ],
     };
   }
 
-  Future<Map<String, Object?>?> setKept(String name, bool kept) async =>
-      (await store.setKept(name, kept))?.toJson();
+  Future<Map<String, Object?>?> setKept(String name, bool kept) async => (await store.setKept(name, kept))?.toJson();
 
   Future<bool> delete(String name) => store.delete(name);
 
   Future<int> clearUnkept() => store.clearUnkept();
 
-  /// False when [limit] is not one the shelf offers.
   Future<bool> setLimit(int limit) async {
     if (!await _storage.imageGenSettings.setStudioRecentLimit(limit)) {
       return false;
@@ -82,9 +63,6 @@ class ImageStudioRecent {
     return true;
   }
 
-  /// A file a chat message can point at for good. A Recent picture is copied
-  /// into the chat pictures folder ([imagesDir]) first, so trimming the shelf
-  /// later never breaks the chat. Null when [name] is not a Recent picture.
   File? chatCopy(String name, Directory imagesDir) {
     if (!StudioRecentStore.isRecentName(name)) return null;
     final copy = File(p.join(imagesDir.path, name));

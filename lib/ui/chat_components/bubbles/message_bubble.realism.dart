@@ -26,11 +26,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'message_bubble.realism_chips.dart';
 import 'message_bubble.realism_layout.dart';
 
-/// Parses a message's realism/needs metadata into the chip widgets shown
-/// under the bubble (bond / trust / mood / lust / time-skip / time-reversal /
-/// Chance Time / Director-verifier chips, plus the per-need delta chips),
-/// then hands the two chip lists to [MessageRealismChipLayout]
-/// (`message_bubble.realism_layout.dart`) for final layout.
 class MessageRealismIndicator extends StatelessWidget {
   const MessageRealismIndicator({
     super.key,
@@ -41,19 +36,15 @@ class MessageRealismIndicator extends StatelessWidget {
     required this.onReprocess,
   });
 
-  /// The shown swipe's metadata.
   final Map<String, dynamic> metadata;
   final ChatMessage message;
   final int index;
   final ChatService? chatService;
 
-  /// Opens Manual Reprocess for this message.
   final VoidCallback onReprocess;
 
   @override
   Widget build(BuildContext context) {
-    // A present key means the relationship judge ran, even when it
-    // returned 0. A missing key is an older turn or a skipped judge.
     final bondRecorded = metadata.containsKey('bond_delta');
     final trustRecorded = metadata.containsKey('trust_delta');
     final bondDelta = metadata['bond_delta'] as int? ?? 0;
@@ -80,40 +71,17 @@ class MessageRealismIndicator extends StatelessWidget {
     final toolOk = toolReceipt?['ok'] == true;
     final needsDeltas = metadata['needs_deltas'] as Map<String, dynamic>?;
     final needsUnaffected = metadata[kNeedsUnaffectedMeta] == true;
-    // The judge ran and its answer could not be read. One plain chip says so
-    // instead of "unchanged", which would claim a score nobody gave.
-    final feelingsUnscored =
-        metadata[kFeelingsUnscoredMeta] == true &&
-        !bondRecorded &&
-        !trustRecorded;
+    final feelingsUnscored = metadata[kFeelingsUnscoredMeta] == true && !bondRecorded && !trustRecorded;
 
-    // Pockets & Wardrobe receipts, read BEFORE the early return below: Pockets
-    // answers to its own switch and runs with the Realism Engine off, so a
-    // message can legitimately carry receipts and no realism/needs keys at all.
-    // Bailing out on the realism keys alone dropped the chip entirely for
-    // exactly those users.
     final rawPocketChanges = metadata['pocket_changes'];
     final pocketReceipts = rawPocketChanges is List
-        ? rawPocketChanges
-              .map((raw) => raw is String ? raw.trim() : '')
-              .where((text) => text.isNotEmpty)
-              .toList()
+        ? rawPocketChanges.map((raw) => raw is String ? raw.trim() : '').where((text) => text.isNotEmpty).toList()
         : const <String>[];
 
-    // Verifier result (attached by realism_verification leaf when feature active for the turn).
-    // status: 'accepted' | 'corrected'; passes: reprocess count; reason optional for tooltip.
-    final verifData =
-        metadata[RealismVerification.kMetaKey] as Map<String, dynamic>?;
+    final verifData = metadata[RealismVerification.kMetaKey] as Map<String, dynamic>?;
     final verifStatus = (verifData?['status'] as String? ?? '').trim();
     final verifPasses = (verifData?['passes'] as num?)?.toInt() ?? 0;
     final verifReason = (verifData?['reason'] as String? ?? '').trim();
-    // Mood, needs, or the verifier mean the engine scored this reply. A
-    // missing bond/trust key on that reply is a dropped zero, not a
-    // skipped judge. Say so, the same way Needs says nothing moved. The
-    // clock is not on that list: Passage of Time runs without the engine
-    // (2026-08-06), so a time chip alone proves nothing about the judge,
-    // and counting it put "Bond unchanged" on every reply of a chat with
-    // Realism off (a user's report on v1.5.0).
     final realismTouched =
         emotionLabel.isNotEmpty ||
         needsUnaffected ||
@@ -158,8 +126,6 @@ class MessageRealismIndicator extends StatelessWidget {
 
     final chips = <Widget>[];
 
-    // ── Needs Simulation Chips (deltas + reasons) — built into a separate list
-    // so we can render them on their own row underneath the classic realism chips.
     final List<Widget> needsChipList = [];
 
     if (needsDeltas != null && needsDeltas.isNotEmpty) {
@@ -208,13 +174,7 @@ class MessageRealismIndicator extends StatelessWidget {
             color = RealismColors.otherNeedOf(context);
         }
 
-        final chip = realismDeltaChip(
-          context,
-          icon: icon,
-          label: '$label ${delta > 0 ? '+$delta' : '$delta'}',
-          color: color,
-          hasReason: reason.isNotEmpty,
-        );
+        final chip = realismDeltaChip(context, icon: icon, label: '$label ${delta > 0 ? '+$delta' : '$delta'}', color: color, hasReason: reason.isNotEmpty);
 
         needsChipList.add(maybeTooltip(chip, reason));
       });
@@ -230,11 +190,7 @@ class MessageRealismIndicator extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               kNeedsUnaffectedLabel,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: amber,
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
             ),
           ],
         ),
@@ -252,11 +208,7 @@ class MessageRealismIndicator extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 kFeelingsUnscoredLabel,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: amber,
-                ),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
               ),
             ],
           ),
@@ -278,9 +230,7 @@ class MessageRealismIndicator extends StatelessWidget {
             : bondDelta > 0
             ? Icons.favorite
             : Icons.heart_broken,
-        label: bondUnchanged
-            ? 'Bond unchanged'
-            : 'Bond: ${bondDelta > 0 ? '+$bondDelta' : '$bondDelta'}',
+        label: bondUnchanged ? 'Bond unchanged' : 'Bond: ${bondDelta > 0 ? '+$bondDelta' : '$bondDelta'}',
         color: bondColor,
         hasReason: bondReason.isNotEmpty,
       );
@@ -288,15 +238,8 @@ class MessageRealismIndicator extends StatelessWidget {
     }
 
     if (emotionLabel.isNotEmpty) {
-      // Why they feel this (the judge's cause, filed with this reply), then
-      // what they walked in carrying (Standing Mood). The sidebar no longer
-      // prints the cause, so this hover is where it lives.
-      final standing =
-          MoodBaseline.fromJson(metadata['mood_context'])?.summary ?? '';
-      final moodTip = [
-        if (emotionCause.isNotEmpty) 'Because $emotionCause',
-        if (standing.isNotEmpty) 'Came in $standing',
-      ].join('\n');
+      final standing = MoodBaseline.fromJson(metadata['mood_context'])?.summary ?? '';
+      final moodTip = [if (emotionCause.isNotEmpty) 'Because $emotionCause', if (standing.isNotEmpty) 'Came in $standing'].join('\n');
       chips.add(
         maybeTooltip(
           realismDeltaChip(
@@ -316,14 +259,9 @@ class MessageRealismIndicator extends StatelessWidget {
         maybeTooltip(
           realismDeltaChip(
             context,
-            icon: arousalDelta > 0
-                ? Icons.local_fire_department
-                : Icons.ac_unit,
-            label:
-                'Lust: ${arousalDelta > 0 ? '+$arousalDelta' : '$arousalDelta'}',
-            color: arousalDelta > 0
-                ? RealismColors.lustUpOf(context)
-                : RealismColors.lustDownOf(context),
+            icon: arousalDelta > 0 ? Icons.local_fire_department : Icons.ac_unit,
+            label: 'Lust: ${arousalDelta > 0 ? '+$arousalDelta' : '$arousalDelta'}',
+            color: arousalDelta > 0 ? RealismColors.lustUpOf(context) : RealismColors.lustDownOf(context),
             hasReason: arousalReason.isNotEmpty,
           ),
           arousalReason,
@@ -344,9 +282,7 @@ class MessageRealismIndicator extends StatelessWidget {
             : trustDelta > 0
             ? Icons.handshake
             : Icons.gavel,
-        label: trustUnchanged
-            ? 'Trust unchanged'
-            : 'Trust: ${trustDelta > 0 ? '+$trustDelta' : '$trustDelta'}',
+        label: trustUnchanged ? 'Trust unchanged' : 'Trust: ${trustDelta > 0 ? '+$trustDelta' : '$trustDelta'}',
         color: trustColor,
         hasReason: trustReason.isNotEmpty,
       );

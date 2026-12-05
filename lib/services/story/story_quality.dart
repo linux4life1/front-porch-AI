@@ -20,8 +20,6 @@ import 'dart:math';
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// good = healthy, warn = worth a look, bad = should be fixed, plain = a
-/// neutral count. Both surfaces colour the chip from this.
 enum QualityTone { plain, good, warn, bad }
 
 class QualityChip {
@@ -33,14 +31,11 @@ class QualityChip {
   Map<String, String> toJson() => {'label': label, 'tone': tone.name};
 }
 
-/// Measurements of one passage. Pure counting — no model call.
 class ProseQuality {
   final int wordCount;
 
-  /// Share of words inside quotation marks, 0–1.
   final double dialogueRatio;
 
-  /// Standard deviation of sentence length in words; low means monotone.
   final double rhythm;
   final double sensoryPer100;
   final double adverbsPer100;
@@ -62,28 +57,11 @@ class ProseQuality {
     final dialoguePct = (dialogueRatio * 100).round();
     return [
       QualityChip('$wordCount words'),
-      QualityChip(
-        'Dialogue $dialoguePct%',
-        dialoguePct >= 10 && dialoguePct <= 70
-            ? QualityTone.good
-            : QualityTone.warn,
-      ),
-      rhythm >= 5
-          ? const QualityChip('Rhythm varied', QualityTone.good)
-          : const QualityChip('Rhythm flat', QualityTone.warn),
-      QualityChip(
-        'Sensory ${sensoryPer100.toStringAsFixed(1)} / 100',
-        sensoryPer100 >= 5 ? QualityTone.good : QualityTone.warn,
-      ),
-      QualityChip(
-        'Adverbs ${adverbsPer100.toStringAsFixed(1)}',
-        adverbsPer100 > 3 ? QualityTone.warn : QualityTone.plain,
-      ),
-      if (bannedCount > 0)
-        QualityChip(
-          '$bannedCount banned phrase${bannedCount == 1 ? '' : 's'}',
-          QualityTone.bad,
-        ),
+      QualityChip('Dialogue $dialoguePct%', dialoguePct >= 10 && dialoguePct <= 70 ? QualityTone.good : QualityTone.warn),
+      rhythm >= 5 ? const QualityChip('Rhythm varied', QualityTone.good) : const QualityChip('Rhythm flat', QualityTone.warn),
+      QualityChip('Sensory ${sensoryPer100.toStringAsFixed(1)} / 100', sensoryPer100 >= 5 ? QualityTone.good : QualityTone.warn),
+      QualityChip('Adverbs ${adverbsPer100.toStringAsFixed(1)}', adverbsPer100 > 3 ? QualityTone.warn : QualityTone.plain),
+      if (bannedCount > 0) QualityChip('$bannedCount banned phrase${bannedCount == 1 ? '' : 's'}', QualityTone.bad),
     ];
   }
 
@@ -105,8 +83,6 @@ abstract final class StoryQuality {
     caseSensitive: false,
   );
 
-  // Word lists are space-separated strings so the formatter cannot explode
-  // them to one word per line.
   static final _notAdverbs =
       ('only early family friendly daily lonely holy ugly deadly lively '
               'likely unlikely anomaly ally belly rally bully supply apply '
@@ -132,13 +108,9 @@ abstract final class StoryQuality {
           .split(' ')
           .toSet();
 
-  static List<String> _words(String text) =>
-      text.trim().split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
+  static List<String> _words(String text) => text.trim().split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
 
-  static ProseQuality analyze(
-    String prose, {
-    List<String> bannedPhrases = const [],
-  }) {
+  static ProseQuality analyze(String prose, {List<String> bannedPhrases = const []}) {
     final words = _words(prose);
     if (words.isEmpty) return const ProseQuality();
     final count = words.length;
@@ -148,24 +120,15 @@ abstract final class StoryQuality {
       dialogueWords += _words(m.group(1) ?? m.group(2) ?? '').length;
     }
 
-    final lengths = prose
-        .split(RegExp(r'(?<=[.!?]["”]?)\s+'))
-        .map((s) => _words(s).length)
-        .where((n) => n > 0)
-        .toList();
+    final lengths = prose.split(RegExp(r'(?<=[.!?]["”]?)\s+')).map((s) => _words(s).length).where((n) => n > 0).toList();
     var rhythm = 0.0;
     if (lengths.length > 1) {
       final mean = lengths.reduce((a, b) => a + b) / lengths.length;
-      final variance =
-          lengths.fold<double>(0, (v, n) => v + pow(n - mean, 2)) /
-          lengths.length;
+      final variance = lengths.fold<double>(0, (v, n) => v + pow(n - mean, 2)) / lengths.length;
       rhythm = sqrt(variance);
     }
 
-    final adverbs = RegExp(r'\b[a-zA-Z]+ly\b')
-        .allMatches(prose)
-        .where((m) => !_notAdverbs.contains(m.group(0)!.toLowerCase()))
-        .length;
+    final adverbs = RegExp(r'\b[a-zA-Z]+ly\b').allMatches(prose).where((m) => !_notAdverbs.contains(m.group(0)!.toLowerCase())).length;
 
     final lower = prose.toLowerCase();
     var bannedCount = 0;
@@ -173,9 +136,7 @@ abstract final class StoryQuality {
     for (final phrase in bannedPhrases) {
       final p = phrase.trim().toLowerCase();
       if (p.isEmpty) continue;
-      final hits = RegExp(
-        '(?<![a-z])${RegExp.escape(p)}(?![a-z])',
-      ).allMatches(lower).length;
+      final hits = RegExp('(?<![a-z])${RegExp.escape(p)}(?![a-z])').allMatches(lower).length;
       if (hits > 0) {
         bannedCount += hits;
         matches.add(p);
@@ -194,27 +155,13 @@ abstract final class StoryQuality {
     );
   }
 
-  /// Phrases the model has started leaning on: 2–4 word runs that recur at
-  /// least [threshold] times in [recentProse]. Names in [exclude] (the cast)
-  /// are never banned, and a short run already covered by a longer one that
-  /// recurs as often is dropped so the list is not three views of one tic.
-  static List<String> overusedPhrases(
-    String recentProse, {
-    Iterable<String> exclude = const [],
-    int threshold = 3,
-    int limit = 12,
-  }) {
+  static List<String> overusedPhrases(String recentProse, {Iterable<String> exclude = const [], int threshold = 3, int limit = 12}) {
     final excluded = {
       for (final e in exclude)
         for (final part in e.toLowerCase().split(RegExp(r'\s+')))
           if (part.isNotEmpty) part,
     };
-    final words = recentProse
-        .toLowerCase()
-        .replaceAll(RegExp("[^a-z0-9'\\s]"), ' ')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
+    final words = recentProse.toLowerCase().replaceAll(RegExp("[^a-z0-9'\\s]"), ' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final counts = <String, int>{};
     for (var size = 2; size <= 4; size++) {
       for (var i = 0; i + size <= words.length; i++) {
@@ -235,30 +182,15 @@ abstract final class StoryQuality {
       });
     final kept = <MapEntry<String, int>>[];
     for (final e in repeated) {
-      final covered = kept.any(
-        (k) => k.key.contains(e.key) && k.value >= e.value - 1,
-      );
+      final covered = kept.any((k) => k.key.contains(e.key) && k.value >= e.value - 1);
       if (!covered) kept.add(e);
     }
     kept.sort((a, b) => b.value.compareTo(a.value));
     return kept.take(limit).map((e) => e.key).toList();
   }
 
-  /// Prose from the scenes just before ([act], [scene]) — the window the
-  /// rolling ban list is computed from.
-  static String recentProse(
-    StoryProject project,
-    int act,
-    int scene, {
-    int scenesBack = 4,
-  }) {
-    final before = project.orderedScenes
-        .takeWhile((r) => !(r.act == act && r.index == scene))
-        .toList();
-    return before.reversed
-        .take(scenesBack)
-        .map((r) => project.sceneText(r.act, r.index))
-        .where((t) => t.isNotEmpty)
-        .join('\n\n');
+  static String recentProse(StoryProject project, int act, int scene, {int scenesBack = 4}) {
+    final before = project.orderedScenes.takeWhile((r) => !(r.act == act && r.index == scene)).toList();
+    return before.reversed.take(scenesBack).map((r) => project.sceneText(r.act, r.index)).where((t) => t.isNotEmpty).join('\n\n');
   }
 }

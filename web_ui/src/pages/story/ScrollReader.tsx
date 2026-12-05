@@ -47,7 +47,6 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
   }, [chapters, jump]);
   const narration = useSceneNarration(id, narrationScenes, onNarrationJump);
 
-  // Resume once, then follow the reader: the chapter in view, how far down, and (debounced) the saved position.
   const savedScroll = project.reader_scroll ?? 0;
   useEffect(() => {
     const scroller = scrollParent(root.current);
@@ -81,7 +80,6 @@ export function ScrollReader({ id, project, chrome }: { id: string; project: Sto
     return () => { target.removeEventListener('scroll', onScroll); clearTimeout(timer); };
   }, [id, savedScroll]);
 
-  // A tap in the middle third hides or shows the bars (not while selecting text or tapping a control).
   const toggleHud = (e: React.MouseEvent<HTMLDivElement>) => {
     const w = window.innerWidth;
     if (e.clientX <= w * 0.3 || e.clientX >= w * 0.7) return;

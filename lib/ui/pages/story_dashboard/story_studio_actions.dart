@@ -30,35 +30,22 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Pipeline actions and exports for the studio. Every destructive action
-/// confirms in the studio dialog and says what is lost (sketch V).
-///
-/// [context] is the studio page's own; [onChanged] asks the page to
-/// rebuild after a run or a save lands.
 class StoryStudioActions {
   final BuildContext context;
   final String projectId;
   final VoidCallback onChanged;
 
-  const StoryStudioActions({
-    required this.context,
-    required this.projectId,
-    required this.onChanged,
-  });
+  const StoryStudioActions({required this.context, required this.projectId, required this.onChanged});
 
-  StoryProject? get _project =>
-      Provider.of<StoryRepository>(context, listen: false).getById(projectId);
+  StoryProject? get _project => Provider.of<StoryRepository>(context, listen: false).getById(projectId);
 
-  StoryPipelineService get _pipeline =>
-      Provider.of<StoryPipelineService>(context, listen: false);
+  StoryPipelineService get _pipeline => Provider.of<StoryPipelineService>(context, listen: false);
 
   Future<void> runStoryArchitect() async {
     final project = _project;
     if (project == null) return;
     try {
-      if (project.useChatHistory &&
-          project.chatHistoryCharacterIds.isNotEmpty &&
-          project.distilledTimeline.isEmpty) {
+      if (project.useChatHistory && project.chatHistoryCharacterIds.isNotEmpty && project.distilledTimeline.isEmpty) {
         await _pipeline.runChatDistiller(project);
       }
       await _pipeline.runStoryArchitect(project);
@@ -69,9 +56,7 @@ class StoryStudioActions {
   }
 
   Future<void> regenerateBible(StoryProject project) async {
-    final written = project.orderedScenes
-        .where((s) => project.beatsWritten(s.act, s.index) > 0)
-        .length;
+    final written = project.orderedScenes.where((s) => project.beatsWritten(s.act, s.index) > 0).length;
     final ok = await showStoryConfirm(
       context,
       title: 'Regenerate the bible?',
@@ -87,9 +72,7 @@ class StoryStudioActions {
   }
 
   Future<void> rewriteArc(StoryProject project) async {
-    final written = project.orderedScenes
-        .where((s) => project.beatsWritten(s.act, s.index) > 0)
-        .length;
+    final written = project.orderedScenes.where((s) => project.beatsWritten(s.act, s.index) > 0).length;
     final ok = await showStoryConfirm(
       context,
       title: 'Rewrite the arc?',
@@ -142,9 +125,7 @@ class StoryStudioActions {
       final wrote = await _pipeline.writeNextScene(project);
       if (!context.mounted) return;
       if (!wrote) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('The whole story is written.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The whole story is written.')));
       }
       onChanged();
     } catch (e) {
@@ -154,9 +135,7 @@ class StoryStudioActions {
 
   Future<void> autopilot(StoryProject project) async {
     final total = project.orderedScenes.length;
-    final written = project.orderedScenes
-        .where((s) => project.beatsWritten(s.act, s.index) > 0)
-        .length;
+    final written = project.orderedScenes.where((s) => project.beatsWritten(s.act, s.index) > 0).length;
     final left = total - written;
     final ok = await showStoryConfirm(
       context,
@@ -195,20 +174,12 @@ class StoryStudioActions {
       destructive: true,
     );
     if (!ok || !context.mounted) return;
-    await Provider.of<StoryRepository>(
-      context,
-      listen: false,
-    ).deleteProject(project.dbId!);
+    await Provider.of<StoryRepository>(context, listen: false).deleteProject(project.dbId!);
     if (context.mounted) Navigator.of(context).pop();
   }
 
-  // ── Exports: one implementation, reached from the header ⋯ and the reader.
-
   Future<void> exportAudiobook(StoryProject project) async {
-    final service = Provider.of<AudiobookGeneratorService>(
-      context,
-      listen: false,
-    );
+    final service = Provider.of<AudiobookGeneratorService>(context, listen: false);
     try {
       final audiobook = await service.generateAudiobook(project);
       if (audiobook == null || !context.mounted) return;
@@ -265,16 +236,9 @@ class StoryStudioActions {
     }
   }
 
-  void _saved(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+  void _saved(String message) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 
-  Future<void> editBibleField(
-    StoryProject project,
-    String label,
-    String value,
-    void Function(String) set,
-  ) async {
+  Future<void> editBibleField(StoryProject project, String label, String value, void Function(String) set) async {
     final ctl = TextEditingController(text: value);
     final ok = await showStoryDialog<bool>(
       context,
@@ -288,10 +252,7 @@ class StoryStudioActions {
     );
     if (ok != true || !context.mounted) return;
     set(ctl.text.trim());
-    await Provider.of<StoryRepository>(
-      context,
-      listen: false,
-    ).saveProject(project);
+    await Provider.of<StoryRepository>(context, listen: false).saveProject(project);
     onChanged();
   }
 }

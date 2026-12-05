@@ -19,8 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A short note in a member's editor (why a section is hidden, or what the
-/// group does with a tab's settings).
 class MemberEditorNote extends StatelessWidget {
   const MemberEditorNote(this.text, {super.key});
 
@@ -35,14 +33,9 @@ class MemberEditorNote extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.formAccentOf(context).withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: AppColors.formAccentOf(context).withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.2)),
       ),
-      child: Text(
-        text,
-        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-      ),
+      child: Text(text, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
     );
   }
 }

@@ -12,10 +12,6 @@ import 'package:front_porch_ai/ui/widgets/first_message_length_dropdown.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_tone_selector.dart';
 import 'package:front_porch_ai/ui/widgets/persona_selector_dropdown.dart';
 
-/// The "Output Settings" card of the guided creator: persona, greeting tones,
-/// first-message length, alternate greetings, art style, description detail,
-/// and the auto-generate world lore toggle with depth chips. Extracted from
-/// the guided config step to keep that file under the size cap.
 class GuidedOutputSettings extends StatelessWidget {
   final CreatorState state;
 
@@ -29,11 +25,7 @@ class GuidedOutputSettings extends StatelessWidget {
   Widget _inputLabel(BuildContext context, String text) {
     return Text(
       text,
-      style: TextStyle(
-        color: StudioColors.proseOf(context),
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-      ),
+      style: TextStyle(color: StudioColors.proseOf(context), fontSize: 13, fontWeight: FontWeight.w500),
     );
   }
 
@@ -48,13 +40,9 @@ class GuidedOutputSettings extends StatelessWidget {
       icon: Icons.tune,
       accentColor: guidedAccent,
       children: [
-        // Persona selector
         _inputLabel(context, '{{user}} Persona for Greetings'),
         const SizedBox(height: 4),
-        Text(
-          'Select a persona to tailor greetings, or "None" for public cards.',
-          style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
-        ),
+        Text('Select a persona to tailor greetings, or "None" for public cards.', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11)),
         const SizedBox(height: 8),
         PersonaSelectorDropdown(
           selectedPersonaId: state.selectedPersonaId,
@@ -65,7 +53,6 @@ class GuidedOutputSettings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Greeting tones
         _inputLabel(context, 'Greeting Tones'),
         const SizedBox(height: 4),
         GreetingToneSelector(
@@ -80,7 +67,6 @@ class GuidedOutputSettings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Greeting length + alt count
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -150,7 +136,6 @@ class GuidedOutputSettings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Art style
         _inputLabel(context, 'Avatar Art Style'),
         const SizedBox(height: 8),
         AvatarArtStyleSelector(
@@ -163,7 +148,6 @@ class GuidedOutputSettings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Description detail
         _inputLabel(context, 'Description Detail'),
         const SizedBox(height: 8),
         DescriptionDetailChipRow(
@@ -177,7 +161,6 @@ class GuidedOutputSettings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // Lorebook toggle
         Row(
           children: [
             Icon(Icons.menu_book, color: accent, size: 18),
@@ -185,11 +168,7 @@ class GuidedOutputSettings extends StatelessWidget {
             Expanded(
               child: Text(
                 'Auto-generate World Lore',
-                style: TextStyle(
-                  color: StudioColors.inkOf(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
             ),
             Switch(
@@ -202,10 +181,7 @@ class GuidedOutputSettings extends StatelessWidget {
             ),
           ],
         ),
-        if (state.generateLorebook) ...[
-          const SizedBox(height: 8),
-          _depthChips(context, accent),
-        ],
+        if (state.generateLorebook) ...[const SizedBox(height: 8), _depthChips(context, accent)],
         const SizedBox(height: 16),
         DynamicMacrosToggle(
           value: state.includeDynamicMacros,
@@ -225,19 +201,12 @@ class GuidedOutputSettings extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        Text(
-          'Depth:',
-          style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12),
-        ),
+        Text('Depth:', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12)),
         Tooltip(
           message:
               'Controls how many consecutive generation steps the Lore Engine processes. '
               'Deep = more expansive lore structure but longer wait time.',
-          child: Icon(
-            Icons.info_outline,
-            size: 14,
-            color: StudioColors.mutedOf(context),
-          ),
+          child: Icon(Icons.info_outline, size: 14, color: StudioColors.mutedOf(context)),
         ),
         ...CreatorState.loreDepths.map((depth) {
           final isSelected = state.loreDepth == depth;
@@ -247,10 +216,7 @@ class GuidedOutputSettings extends StatelessWidget {
               ? '10-15'
               : '5-8';
           return ChoiceChip(
-            label: Text(
-              '$depth ($count)',
-              style: const TextStyle(fontSize: 11),
-            ),
+            label: Text('$depth ($count)', style: const TextStyle(fontSize: 11)),
             selected: isSelected,
             onSelected: (_) {
               state.loreDepth = depth;
@@ -258,14 +224,8 @@ class GuidedOutputSettings extends StatelessWidget {
             },
             selectedColor: StudioColors.amberOf(context),
             backgroundColor: StudioColors.raiseOf(context),
-            labelStyle: TextStyle(
-              color: isSelected
-                  ? StudioColors.amberInkOf(context)
-                  : StudioColors.proseOf(context),
-            ),
-            side: BorderSide(
-              color: isSelected ? accent : StudioColors.lineOf(context),
-            ),
+            labelStyle: TextStyle(color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context)),
+            side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
             visualDensity: VisualDensity.compact,
           );
         }),

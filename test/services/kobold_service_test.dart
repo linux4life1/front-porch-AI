@@ -60,210 +60,117 @@ void main() {
     kobold.dispose();
   });
 
-  // ─── Readiness Regex Patterns (Bug 2 core fix) ─────────────────────
-  //
-  // These tests exercise the static RegExp patterns directly.
-  // KoboldService._parseLoadingStatus is a void method on a private field
-  // so we test the patterns themselves, which is what matters for
-  // preventing regressions on wording changes across KoboldCPP versions.
-
+  // The readiness patterns are private static fields on KoboldService, and
+  // _parseLoadingStatus is a void method on a private field, so the compiled
+  // patterns are what get exercised here. They guard against wording changes
+  // across KoboldCPP versions.
   group('Readiness regex patterns', () {
-    // The regex patterns are private static fields on KoboldService.
-    // We replicate them here to test independently — if someone changes
-    // the patterns in the source, these tests must be updated too, which
-    // is exactly the regression safety net we want.
-
     final readyPattern = RegExp(
-      r'(please connect|server listen|starting server|ready to)',
-      caseSensitive: false,
+      r'(please connect|server listen|starting server|ready to)', caseSensitive: false,
     );
     final loadModelPattern = RegExp(
-      r'loading (the )?model',
-      caseSensitive: false,
+      r'loading (the )?model', caseSensitive: false,
     );
     final loadFilePattern = RegExp(
-      r'loading (hf|gguf|safetensors|model file)',
-      caseSensitive: false,
+      r'loading (hf|gguf|safetensors|model file)', caseSensitive: false,
     );
     final mappingPattern = RegExp(
-      r'(mapping model|ggml_backend|allocat)',
-      caseSensitive: false,
+      r'(mapping model|ggml_backend|allocat)', caseSensitive: false,
     );
     final warmupPattern = RegExp(r'warm(ing)? up', caseSensitive: false);
 
-    // ── readyPattern ──
+    test(
+      'each phase pattern matches the wording KoboldCPP emits and refuses the rest', () {
+        // ready
+        expect(
+          readyPattern.hasMatch('Please connect to http://localhost:5001'),
+          isTrue,
+        );
+        expect(readyPattern.hasMatch('server listening on port 5001'), isTrue);
+        expect(
+          readyPattern.hasMatch('Server Listening on 0.0.0.0:5001'), isTrue,
+        ); // mixed case
+        expect(readyPattern.hasMatch('starting server on port 5001'), isTrue);
+        expect(readyPattern.hasMatch('ready to accept connections'), isTrue);
+        expect(readyPattern.hasMatch('model loaded successfully'), isFalse);
 
-    test('matches "Please connect to custom_endpoint..."', () {
-      expect(
-        readyPattern.hasMatch('Please connect to http://localhost:5001'),
-        isTrue,
-      );
-    });
+        // loadModel is the weights phase, distinct from loading a file
+        expect(loadModelPattern.hasMatch('loading model weights'), isTrue);
+        expect(
+          loadModelPattern.hasMatch('Loading the model from disk'), isTrue,
+        );
+        expect(loadModelPattern.hasMatch('loading gguf file'), isFalse);
 
-    test('matches "server listening on port 5001"', () {
-      expect(readyPattern.hasMatch('server listening on port 5001'), isTrue);
-    });
+        // loadFile
+        expect(loadFilePattern.hasMatch('loading gguf from /path'), isTrue);
+        expect(loadFilePattern.hasMatch('loading hf model from /repo'), isTrue);
+        expect(loadFilePattern.hasMatch('Loading safetensors weights'), isTrue);
+        expect(loadFilePattern.hasMatch('loading model file'), isTrue);
 
-    test('matches "Server Listening on 0.0.0.0:5001" (mixed case)', () {
-      expect(readyPattern.hasMatch('Server Listening on 0.0.0.0:5001'), isTrue);
-    });
+        // mapping
+        expect(
+          mappingPattern.hasMatch('mapping model tensors to memory'), isTrue,
+        );
+        expect(
+          mappingPattern.hasMatch('ggml_backend_cuda_buffer_type'), isTrue,
+        );
+        expect(mappingPattern.hasMatch('allocating 4096 MB'), isTrue);
 
-    test('matches "starting server on port 5001"', () {
-      expect(readyPattern.hasMatch('starting server on port 5001'), isTrue);
-    });
-
-    test('matches "ready to accept connections"', () {
-      expect(readyPattern.hasMatch('ready to accept connections'), isTrue);
-    });
-
-    test('does not match random text', () {
-      expect(readyPattern.hasMatch('model loaded successfully'), isFalse);
-    });
-
-    // ── loadModelPattern ──
-
-    test('matches "loading model weights"', () {
-      expect(loadModelPattern.hasMatch('loading model weights'), isTrue);
-    });
-
-    test('matches "Loading the model from disk"', () {
-      expect(loadModelPattern.hasMatch('Loading the model from disk'), isTrue);
-    });
-
-    test('does not match "loading gguf" (different phase)', () {
-      expect(loadModelPattern.hasMatch('loading gguf file'), isFalse);
-    });
-
-    // ── loadFilePattern ──
-
-    test('matches "loading gguf from /path/to/file"', () {
-      expect(loadFilePattern.hasMatch('loading gguf from /path'), isTrue);
-    });
-
-    test('matches "loading hf model from..."', () {
-      expect(loadFilePattern.hasMatch('loading hf model from /repo'), isTrue);
-    });
-
-    test('matches "Loading safetensors weights"', () {
-      expect(loadFilePattern.hasMatch('Loading safetensors weights'), isTrue);
-    });
-
-    test('matches "loading model file"', () {
-      expect(loadFilePattern.hasMatch('loading model file'), isTrue);
-    });
-
-    // ── mappingPattern ──
-
-    test('matches "mapping model tensors to memory"', () {
-      expect(
-        mappingPattern.hasMatch('mapping model tensors to memory'),
-        isTrue,
-      );
-    });
-
-    test('matches "ggml_backend_cuda_buffer_type"', () {
-      expect(mappingPattern.hasMatch('ggml_backend_cuda_buffer_type'), isTrue);
-    });
-
-    test('matches "allocating 4096 MB"', () {
-      expect(mappingPattern.hasMatch('allocating 4096 MB'), isTrue);
-    });
-
-    // ── warmupPattern ──
-
-    test('matches "Warming up the model..."', () {
-      expect(warmupPattern.hasMatch('Warming up the model...'), isTrue);
-    });
-
-    test('matches "warm up complete"', () {
-      expect(warmupPattern.hasMatch('warm up complete'), isTrue);
-    });
+        // warmup
+        expect(warmupPattern.hasMatch('Warming up the model...'), isTrue);
+        expect(warmupPattern.hasMatch('warm up complete'), isTrue);
+      },
+    );
   });
-
-  // ─── KoboldService state machine ───────────────────────────────────
 
   group('KoboldService state', () {
-    test('initial state is not running and not ready', () async {
-      expect(kobold.isRunning, isFalse);
-      expect(kobold.isReady, isFalse);
-      expect(kobold.modelReady, isFalse);
-      expect(kobold.modelLoadingStatus, isEmpty);
-    });
+    test(
+      'a fresh service is not running, and the base URL normalises', () async {
+        expect(kobold.isRunning, isFalse);
+        expect(kobold.isReady, isFalse);
+        expect(kobold.modelReady, isFalse);
+        expect(kobold.modelLoadingStatus, isEmpty);
+        // isReady needs both isRunning and modelReady.
+        expect(kobold.isReady, isFalse);
 
-    test('isReady requires both isRunning and modelReady', () async {
-      // Neither running nor model ready
-      expect(kobold.isReady, isFalse);
-    });
+        kobold.setBaseUrl('http://localhost:5001');
+        expect(kobold.baseUrl, 'http://127.0.0.1:5001');
+        kobold.setBaseUrl('http://127.0.0.1:5001/');
+        expect(kobold.baseUrl, 'http://127.0.0.1:5001');
 
-    test('setBaseUrl normalizes localhost to 127.0.0.1', () async {
-      kobold.setBaseUrl('http://localhost:5001');
-      expect(kobold.baseUrl, 'http://127.0.0.1:5001');
-    });
-
-    test('setBaseUrl strips trailing slash', () async {
-      kobold.setBaseUrl('http://127.0.0.1:5001/');
-      expect(kobold.baseUrl, 'http://127.0.0.1:5001');
-    });
-
-    test('backendName is KoboldCPP', () async {
-      expect(kobold.backendName, 'KoboldCPP');
-    });
+        expect(kobold.backendName, 'KoboldCPP');
+      },
+    );
   });
-
-  // ─── Async readiness state mocking ─────────────────────────────────
-  //
-  // New stabilized tests for async readiness transitions.
-  // Uses helper to avoid flakiness from real timers/probes/processes.
 
   group('Async readiness states (mocked)', () {
-    test('simulate readiness transition does not throw', () async {
-      await simulateAsyncReadiness(kobold);
-      // State remains false until real logs/process would set it
-      expect(kobold.isReady, isFalse);
-    });
-
-    test('modelReady flag can be observed after simulated load', () async {
-      // Direct state observation (service exposes getters)
-      // In production this would be set by _parseLoadingStatus + probe
-      await simulateAsyncReadiness(kobold);
-      expect(kobold.modelReady, isFalse); // still not loaded in unit test
-    });
+    test(
+      'a simulated readiness transition leaves the observable state alone', () async {
+        await simulateAsyncReadiness(kobold);
+        // Real logs and the probe drive these; a unit test cannot.
+        expect(kobold.isReady, isFalse);
+        expect(kobold.modelReady, isFalse);
+      },
+    );
   });
-
-  // ─── Log-parsing integration via simulation ────────────────────────
-  //
-  // We can't call _parseLoadingStatus directly since it's private.
-  // But we can verify the patterns match the actual strings KoboldCPP
-  // emits in different versions by testing the compiled regex objects
-  // (covered above). The group below documents the expected wording
-  // variants for future reference.
 
   group('KoboldCPP version coverage', () {
     final readyPattern = RegExp(
-      r'(please connect|server listen|starting server|ready to)',
-      caseSensitive: false,
+      r'(please connect|server listen|starting server|ready to)', caseSensitive: false,
     );
 
-    // KoboldCPP v1.80+
-    test('v1.80: "Please connect to custom endpoint..."', () {
+    test('the ready pattern covers every wording across versions', () {
+      // v1.80+
       expect(
         readyPattern.hasMatch(
           'Please connect to custom endpoint at http://localhost:5001',
-        ),
-        isTrue,
+        ), isTrue,
       );
-    });
-
-    // KoboldCPP v1.76
-    test('v1.76: "Server listening on port..."', () {
+      // v1.76
       expect(readyPattern.hasMatch('Server listening on port 5001'), isTrue);
-    });
-
-    // Hypothetical future version
-    test('future: "Server is now ready to accept requests"', () {
+      // A hypothetical future wording the alternation still catches.
       expect(
-        readyPattern.hasMatch('Server is now ready to accept requests'),
-        isTrue,
+        readyPattern.hasMatch('Server is now ready to accept requests'), isTrue,
       );
     });
   });

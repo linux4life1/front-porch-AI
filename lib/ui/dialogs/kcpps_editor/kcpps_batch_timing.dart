@@ -9,9 +9,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'kcpps_editor_controller.dart';
 import 'kcpps_editor_style.dart';
 
-/// Under the batch field: whether the batch was measured on this card, and
-/// "Time batch sizes", which tries the sizes that fit and keeps the fastest
-/// in the preset being edited.
 class KcppsBatchTiming extends StatelessWidget {
   const KcppsBatchTiming({super.key, required this.c});
 
@@ -25,11 +22,7 @@ class KcppsBatchTiming extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          koboldMeasuredWords(
-            c.config,
-            card: c.hardware.hardwareInfo?.gpuName ?? '',
-            backend: c.backendChoice.label,
-          ),
+          koboldMeasuredWords(c.config, card: c.hardware.hardwareInfo?.gpuName ?? '', backend: c.backendChoice.label),
           key: const ValueKey('kcpps-batch-measured'),
           style: keText(context, size: 12, color: faint),
         ),
@@ -46,13 +39,9 @@ class KcppsBatchTiming extends StatelessWidget {
               height: 36,
               padding: 12,
               fontSize: 13,
-              onPressed:
-                  busy || c.draft.modelPath.isEmpty || !c.canWrite || !c.hasCard
-                  ? null
-                  : c.timeBatch,
+              onPressed: busy || c.draft.modelPath.isEmpty || !c.canWrite || !c.hasCard ? null : c.timeBatch,
             ),
-            if (c.batchStatus case final status?)
-              Text(status, style: keText(context, size: 12, color: faint)),
+            if (c.batchStatus case final status?) Text(status, style: keText(context, size: 12, color: faint)),
           ],
         ),
       ],

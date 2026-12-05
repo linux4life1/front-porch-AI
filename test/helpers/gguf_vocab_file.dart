@@ -4,18 +4,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// A real GGUF header: a vocabulary and an embedded template, no tensors.
-Uint8List ggufWithVocab({
-  required List<String> tokens,
-  required String template,
-}) {
+Uint8List ggufWithVocab({required List<String> tokens, required String template}) {
   final out = BytesBuilder();
-  void u32(int v) => out.add(
-    (ByteData(4)..setUint32(0, v, Endian.little)).buffer.asUint8List(),
-  );
-  void u64(int v) => out.add(
-    (ByteData(8)..setUint64(0, v, Endian.little)).buffer.asUint8List(),
-  );
+  void u32(int v) => out.add((ByteData(4)..setUint32(0, v, Endian.little)).buffer.asUint8List());
+  void u64(int v) => out.add((ByteData(8)..setUint64(0, v, Endian.little)).buffer.asUint8List());
   void str(String v) {
     final bytes = utf8.encode(v);
     u64(bytes.length);

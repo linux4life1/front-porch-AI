@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Lenient JSON readers shared by the story models.
-
-/// The enum value named [name], or [fallback].
 T storyEnumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   for (final v in values) {
     if (v.name == name) return v;
@@ -26,7 +23,6 @@ T storyEnumByName<T extends Enum>(List<T> values, Object? name, T fallback) {
   return fallback;
 }
 
-List<String> storyStringList(Object? raw) =>
-    (raw as List?)?.map((e) => e.toString()).toList() ?? [];
+List<String> storyStringList(Object? raw) => (raw as List?)?.map((e) => e.toString()).toList() ?? [];
 
 String storyStr(Object? raw) => raw?.toString() ?? '';

@@ -37,13 +37,10 @@ export function CardMenu({
   /** The creator's template menu is narrower (its spec draws 150px). */
   width?: number;
 }) {
-  // Clamp inside the safe area so a kebab near an edge, the notch or the
-  // home bar opens a menu a finger can reach.
   const [pos] = useState(() => placeInSafeArea(menu.x, menu.y, width, menu.items.length * ITEM_H));
 
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard: the first item takes focus on open; arrows move between items.
   useEffect(() => {
     listRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
   }, []);
@@ -56,8 +53,6 @@ export function CardMenu({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Arrows only while focus is in the menu (handled on the menu itself), so
-  // a field outside keeps its own arrow keys while the menu is open.
   const onMenuKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];

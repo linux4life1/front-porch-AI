@@ -21,20 +21,8 @@ import 'dart:convert';
 import 'package:front_porch_ai/models/group_chat.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-/// [parseGroupTimeSeed] for [group], with the Story Calendar start its own
-/// columns hold (Edit group → Realism Engine, schema v66) over the blob's.
-/// A group that set only a start still seeds one, on the default morning.
-({
-  int dayCount,
-  String timeOfDay,
-  String? storyStartDate,
-  String? storyStartTime,
-})?
-parseGroupTimeSeedOf(GroupChat group) {
-  final blob = parseGroupTimeSeed(
-    group.defaultMemberRealismState,
-    group.baselineRealismState,
-  );
+({int dayCount, String timeOfDay, String? storyStartDate, String? storyStartTime})? parseGroupTimeSeedOf(GroupChat group) {
+  final blob = parseGroupTimeSeed(group.defaultMemberRealismState, group.baselineRealismState);
   final date = group.storyStartDate;
   final time = group.storyStartTime;
   if (date == null && time == null) return blob;
@@ -46,14 +34,7 @@ parseGroupTimeSeedOf(GroupChat group) {
   );
 }
 
-/// [definitionJson] with the scene time new chats start at set on its
-/// top-level keys, where [parseGroupTimeSeed] reads it. Seeds and every
-/// other key are kept; a blob that is not a map starts a fresh one.
-String withGroupSceneTime(
-  String definitionJson, {
-  required String timeOfDay,
-  required int dayCount,
-}) {
+String withGroupSceneTime(String definitionJson, {required String timeOfDay, required int dayCount}) {
   Map<String, dynamic> map;
   try {
     final raw = jsonDecode(definitionJson);

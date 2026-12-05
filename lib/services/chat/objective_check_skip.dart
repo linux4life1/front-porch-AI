@@ -18,40 +18,23 @@
 
 import 'package:front_porch_ai/services/llm_service.dart' show LlmRequestCancel;
 
-/// What a tap on "Skip goal check" did.
-enum ObjectiveSkip {
-  /// No goal check was running.
-  notRunning,
+enum ObjectiveSkip { notRunning, skipped, tooLate }
 
-  /// The check was stopped before it changed anything.
-  skipped,
-
-  /// The check had its answer and was already applying it; it finishes.
-  tooLate,
-}
-
-/// The running goal check's off switch. Skip is honoured until the check
-/// starts applying its verdicts; from then on they apply whole, so a skip
-/// never leaves half of them applied while saying none were.
 class ObjectiveCheckSkip {
   LlmRequestCancel? _cancel;
   bool _applying = false;
 
-  /// A check starts: the handle its request carries.
   LlmRequestCancel begin() {
     _applying = false;
     return _cancel = LlmRequestCancel();
   }
 
-  /// Synchronous with [skip] (one isolate): true when [cancel] was not
-  /// skipped, and from now on a skip is too late.
   bool startApplying(LlmRequestCancel cancel) {
     if (cancel.isCancelled) return false;
     _applying = true;
     return true;
   }
 
-  /// The check that took [cancel] has ended.
   void end(LlmRequestCancel cancel) {
     if (!identical(_cancel, cancel)) return;
     _cancel = null;

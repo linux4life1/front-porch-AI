@@ -15,13 +15,8 @@ Future<ExpressionPromptRules?> showExpressionPromptRulesEditor(
   String Function(String emotion, ExpressionPromptRules rules)? previewPrompt,
 }) => showWarmDialogOf<ExpressionPromptRules>(
   context,
-  builder: (_) => ExpressionPromptRulesEditor(
-    rules: rules,
-    globalDefaults: globalDefaults,
-    saveDefaults: saveDefaults,
-    originals: originals,
-    previewPrompt: previewPrompt,
-  ),
+  builder: (_) =>
+      ExpressionPromptRulesEditor(rules: rules, globalDefaults: globalDefaults, saveDefaults: saveDefaults, originals: originals, previewPrompt: previewPrompt),
 );
 
 class ExpressionPromptRulesEditor extends StatefulWidget {
@@ -37,21 +32,14 @@ class ExpressionPromptRulesEditor extends StatefulWidget {
   final ExpressionPromptRules Function() globalDefaults;
   final Future<void> Function(ExpressionPromptRules) saveDefaults;
   final Map<String, String> originals;
-  final String Function(String emotion, ExpressionPromptRules rules)?
-  previewPrompt;
+  final String Function(String emotion, ExpressionPromptRules rules)? previewPrompt;
   @override
-  State<ExpressionPromptRulesEditor> createState() =>
-      _ExpressionPromptRulesEditorState();
+  State<ExpressionPromptRulesEditor> createState() => _ExpressionPromptRulesEditorState();
 }
 
-class _ExpressionPromptRulesEditorState
-    extends State<ExpressionPromptRulesEditor> {
-  late final TextEditingController _prefix = TextEditingController(
-    text: widget.rules.prefix,
-  );
-  late final TextEditingController _suffix = TextEditingController(
-    text: widget.rules.suffix,
-  );
+class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEditor> {
+  late final TextEditingController _prefix = TextEditingController(text: widget.rules.prefix);
+  late final TextEditingController _suffix = TextEditingController(text: widget.rules.suffix);
   late List<ExpressionPromptReplacement> _rows = [...widget.rules.replacements];
   String? _error;
   String? _status;
@@ -63,11 +51,7 @@ class _ExpressionPromptRulesEditorState
     super.dispose();
   }
 
-  ExpressionPromptRules _rules() => ExpressionPromptRules(
-    prefix: _prefix.text,
-    suffix: _suffix.text,
-    replacements: _rows,
-  );
+  ExpressionPromptRules _rules() => ExpressionPromptRules(prefix: _prefix.text, suffix: _suffix.text, replacements: _rows);
   void _reset() {
     final r = widget.globalDefaults();
     setState(() {
@@ -83,8 +67,6 @@ class _ExpressionPromptRulesEditorState
     final row = index == null ? null : _rows[index];
     final find = TextEditingController(text: row?.find ?? '');
     final replace = TextEditingController(text: row?.replace ?? '');
-    // The buttons live outside the body, so the two values they share with
-    // it are notifiers rather than a StatefulBuilder's locals.
     final sensitive = ValueNotifier<bool>(row?.caseSensitive ?? true);
     final error = ValueNotifier<String?>(null);
     final result = await showWarmDialog<ExpressionPromptReplacement>(
@@ -106,17 +88,9 @@ class _ExpressionPromptRulesEditorState
           ),
           ValueListenableBuilder<bool>(
             valueListenable: sensitive,
-            builder: (_, value, _) => CheckboxListTile(
-              value: value,
-              title: const Text('Case sensitive'),
-              onChanged: (v) => sensitive.value = v ?? true,
-            ),
+            builder: (_, value, _) => CheckboxListTile(value: value, title: const Text('Case sensitive'), onChanged: (v) => sensitive.value = v ?? true),
           ),
-          ValueListenableBuilder<String?>(
-            valueListenable: error,
-            builder: (_, message, _) =>
-                message == null ? const SizedBox.shrink() : Text(message),
-          ),
+          ValueListenableBuilder<String?>(valueListenable: error, builder: (_, message, _) => message == null ? const SizedBox.shrink() : Text(message)),
         ],
       ),
       actions: [
@@ -126,14 +100,7 @@ class _ExpressionPromptRulesEditorState
           label: 'Use replacement',
           onPressed: () {
             try {
-              Navigator.pop(
-                context,
-                ExpressionPromptReplacement(
-                  find: find.text,
-                  replace: replace.text,
-                  caseSensitive: sensitive.value,
-                ),
-              );
+              Navigator.pop(context, ExpressionPromptReplacement(find: find.text, replace: replace.text, caseSensitive: sensitive.value));
             } on FormatException catch (e) {
               error.value = e.message;
             }
@@ -169,8 +136,7 @@ class _ExpressionPromptRulesEditorState
     try {
       preview = _rules();
       for (final original in widget.originals.entries) {
-        widget.previewPrompt?.call(original.key, preview) ??
-            preview.apply(original.value);
+        widget.previewPrompt?.call(original.key, preview) ?? preview.apply(original.value);
       }
     } on FormatException catch (e) {
       validationError = e.message;
@@ -192,9 +158,7 @@ class _ExpressionPromptRulesEditorState
                 controller: _prefix,
                 enabled: !_saving,
                 maxLength: 4096,
-                decoration: const InputDecoration(
-                  labelText: 'Text before each prompt',
-                ),
+                decoration: const InputDecoration(labelText: 'Text before each prompt'),
                 onChanged: (_) => setState(() {
                   _error = null;
                   _status = null;
@@ -204,9 +168,7 @@ class _ExpressionPromptRulesEditorState
                 controller: _suffix,
                 enabled: !_saving,
                 maxLength: 4096,
-                decoration: const InputDecoration(
-                  labelText: 'Text after each prompt',
-                ),
+                decoration: const InputDecoration(labelText: 'Text after each prompt'),
                 onChanged: (_) => setState(() {
                   _error = null;
                   _status = null;
@@ -225,18 +187,10 @@ class _ExpressionPromptRulesEditorState
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Move up',
-                      onPressed: !_saving && i > 0
-                          ? () => _move(i, i - 1)
-                          : null,
-                      icon: const Icon(Icons.arrow_upward),
-                    ),
+                    IconButton(tooltip: 'Move up', onPressed: !_saving && i > 0 ? () => _move(i, i - 1) : null, icon: const Icon(Icons.arrow_upward)),
                     IconButton(
                       tooltip: 'Move down',
-                      onPressed: !_saving && i < _rows.length - 1
-                          ? () => _move(i, i + 1)
-                          : null,
+                      onPressed: !_saving && i < _rows.length - 1 ? () => _move(i, i + 1) : null,
                       icon: const Icon(Icons.arrow_downward),
                     ),
                     IconButton(
@@ -251,10 +205,7 @@ class _ExpressionPromptRulesEditorState
                     ),
                   ],
                 ),
-              TextButton(
-                onPressed: !_saving && _rows.length < 32 ? () => _edit() : null,
-                child: const Text('Add replacement'),
-              ),
+              TextButton(onPressed: !_saving && _rows.length < 32 ? () => _edit() : null, child: const Text('Add replacement')),
               if (validationError != null) Text(validationError),
               if (_error != null) Text(_error!),
               if (_status != null) Text(_status!),
@@ -265,12 +216,7 @@ class _ExpressionPromptRulesEditorState
                     const Text('Original'),
                     SelectableText(e.value),
                     const Text('Effective'),
-                    SelectableText(
-                      preview == null
-                          ? e.value
-                          : (widget.previewPrompt?.call(e.key, preview) ??
-                                preview.apply(e.value)),
-                    ),
+                    SelectableText(preview == null ? e.value : (widget.previewPrompt?.call(e.key, preview) ?? preview.apply(e.value))),
                   ],
                 ),
             ],
@@ -278,10 +224,7 @@ class _ExpressionPromptRulesEditorState
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: _saving ? null : _reset,
-          child: const Text('Reset to global defaults'),
-        ),
+        TextButton(onPressed: _saving ? null : _reset, child: const Text('Reset to global defaults')),
         TextButton(
           onPressed: _saving || preview == null
               ? null
@@ -304,18 +247,10 @@ class _ExpressionPromptRulesEditorState
                 },
           child: const Text('Save as global defaults'),
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
-          onPressed: preview == null || _saving
-              ? null
-              : () => Navigator.pop(context, _rules()),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
+          onPressed: preview == null || _saving ? null : () => Navigator.pop(context, _rules()),
           child: const Text('Use for this pack'),
         ),
       ],

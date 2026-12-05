@@ -21,12 +21,8 @@ export function LocalModels({
 }) {
   const [models, setModels] = useState<LocalModelFile[]>([]);
   const [folder, setFolder] = useState<string>('');
-  // Local list filter — same field and semantics as the desktop's
-  // "Filter models…" box (case-insensitive filename substring).
   const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
-  // Why the running KoboldCpp could not load the model just switched to, shown
-  // in that model's row.
   const [refused, setRefused] = useState<{ path: string; words: string } | null>(null);
 
   const load = () => api.get<{ models: LocalModelFile[] }>('/api/backend/models').then((r) => setModels(r.models)).catch(() => {});
@@ -35,9 +31,6 @@ export function LocalModels({
     api.get<{ path: string }>('/api/backend/models-folder').then((r) => setFolder(r.path)).catch(() => {});
   }, []);
 
-  // The host scans the models folder on every list request, so a file copied
-  // in while the app runs shows up here (the desktop's Backend tab has the same
-  // Rescan). A second tap while one is on its way is ignored.
   const [rescanning, setRescanning] = useState(false);
   const rescan = () => {
     if (rescanning) return;
@@ -70,8 +63,6 @@ export function LocalModels({
       .finally(() => setBusy(false));
   };
 
-  // `name` is the file's name on the wire (backend_facade.localModels maps
-  // filename → name), so this matches the same text the desktop filters.
   const shown = filter
     ? models.filter((m) => m.name.toLowerCase().includes(filter.toLowerCase()))
     : models;

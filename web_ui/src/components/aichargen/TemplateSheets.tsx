@@ -57,7 +57,6 @@ export function CreatorSheet({
   const titleId = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // The name field takes the focus; else the dialog, so Escape reaches it.
     const el = box.current;
     (el?.querySelector<HTMLElement>('input') ?? el)?.focus();
   }, []);
@@ -136,7 +135,6 @@ function NameSheet({
   const [touched, setTouched] = useState(initial !== '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  // Set in the handler, so a second tap before the render cannot pass.
   const busyRef = useRef(false);
   const problem = problemOf(name);
   const shown = touched ? problem : null;

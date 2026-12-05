@@ -21,8 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/home/enhance/wizard/enhance_wizard_chrome.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Step 5 of the AI Enhance wizard: the copy is saved; offer to bring the
-/// base character's chats along onto it.
 class EnhanceChatsCopyStep extends StatelessWidget {
   const EnhanceChatsCopyStep({
     super.key,
@@ -39,14 +37,12 @@ class EnhanceChatsCopyStep extends StatelessWidget {
 
   final String characterName;
 
-  /// The saved "(Enhanced)" copy's name; null falls back to the default.
   final String? savedCopyName;
   final int chatCount;
   final bool copying;
   final int copyDone;
   final int copyTotal;
 
-  /// Chats copied so far; null until a copy has finished.
   final int? copiedCount;
   final String? copyError;
   final VoidCallback onCopy;
@@ -61,11 +57,7 @@ class EnhanceChatsCopyStep extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(
-              Icons.check_circle,
-              size: 22,
-              color: AppColors.porchAmberOf(context),
-            ),
+            Icon(Icons.check_circle, size: 22, color: AppColors.porchAmberOf(context)),
             const SizedBox(width: 8),
             Expanded(child: EnhanceStepHeading(text: '"$copyName" is saved!')),
           ],
@@ -83,32 +75,13 @@ class EnhanceChatsCopyStep extends StatelessWidget {
             height: 48,
             child: FilledButton.icon(
               onPressed: copying ? null : onCopy,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
-              icon: copying
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.copy_all, size: 18),
-              label: Text(
-                copying
-                    ? 'Copying... $copyDone of $copyTotal'
-                    : 'Copy my $chatWord over',
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
+              icon: copying ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.copy_all, size: 18),
+              label: Text(copying ? 'Copying... $copyDone of $copyTotal' : 'Copy my $chatWord over'),
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Or just hit Finish to skip this.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text('Or just hit Finish to skip this.', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
         ] else
           EnhanceCallout(
             icon: Icons.check_circle_outline,
@@ -119,11 +92,7 @@ class EnhanceChatsCopyStep extends StatelessWidget {
           ),
         if (copyError != null) ...[
           const SizedBox(height: 8),
-          EnhanceCallout(
-            icon: Icons.error_outline,
-            text: copyError!,
-            accent: AppColors.porchTerracottaOf(context),
-          ),
+          EnhanceCallout(icon: Icons.error_outline, text: copyError!, accent: AppColors.porchTerracottaOf(context)),
         ],
       ],
     );
