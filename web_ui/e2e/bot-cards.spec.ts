@@ -41,8 +41,14 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   const reviewRules = page.locator('.review').getByRole('textbox', { name: 'Behavior instructions', exact: true });
   await reviewRules.fill('Offer one written step at a time.');
   await expect(reviewRules).toBeFocused();
+  const previewPath = '/api/characters/opening-preview';
+  allowHttp((url, status) => status === 503 && new URL(url).pathname === previewPath);
+  await page.route(`**${previewPath}`, (route) => route.fulfill({ status: 503 }), { times: 1 });
   await page.getByText('Opening preview', { exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Could not load the opening preview.');
+  await page.getByRole('button', { name: 'Retry preview' }).press('Enter');
   await expect(page.locator('.review .bubble')).toContainText(opening);
+  await expect(reviewRules).toHaveValue('Offer one written step at a time.');
   if (process.env.FPAI_BOT_CAPTURE_DIR) {
     await page.screenshot({ path: `${process.env.FPAI_BOT_CAPTURE_DIR}/${info.project.name}-bot-review.png` });
   }

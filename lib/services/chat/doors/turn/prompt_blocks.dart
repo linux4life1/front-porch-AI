@@ -163,6 +163,9 @@ class PromptBlocks {
         : _loreTimedEffects.localMacroVars;
     final settings = _storageService.lorebookSettings;
     final previewGlobals = <String, String>{};
+    final macroScenario = bot != null && (scenario == null || scenario.trim().isEmpty)
+        ? bot.scope
+        : scenario ?? speaking.scenario;
     return MacroContext(
       userName: _userPersonaService.persona.name,
       characterName: speaking.name,
@@ -170,7 +173,7 @@ class PromptBlocks {
       characterId: speaking.dbId,
       description: bot?.description ?? speaking.description,
       personality: bot?.personality ?? _growthDesk.effectivePersonality(speaking),
-      scenario: scenario ?? bot?.scope ?? speaking.scenario,
+      scenario: macroScenario,
       userPersona: _userPersonaService.persona.persona,
       groupMemberNames: _activeGroup != null ? [for (final c in _groupCharacters) c.name] : null,
       lastMessage: _session.messages.isNotEmpty ? _session.messages.last.displayText : null,

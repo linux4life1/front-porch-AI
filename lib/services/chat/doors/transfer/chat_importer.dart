@@ -161,8 +161,8 @@ class ChatImporter {
     final msgs = messagesFromPackage(
       laneA: laneA,
       extras: extras,
-      fallbackPresentation: !full && sessions.genSettings.soloBot != null
-          ? botPresentation
+      fallbackBotName: !full && sessions.genSettings.soloBot != null
+          ? _session.activeCharacter?.name
           : null,
     );
 

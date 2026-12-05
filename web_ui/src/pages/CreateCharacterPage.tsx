@@ -333,22 +333,27 @@ function ReviewTextField({ label, value, rows = 3, help, onChange }: {
 
 function BotOpeningPreview({ name, opening }: { name: string; opening?: string }) {
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<{ source: string; name: string; text?: string }>({ source: '', name: '' });
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{ source: string; name: string; attempt: number; text?: string }>();
   useEffect(() => {
     if (!open || !opening) return;
     let superseded = false;
+    const request = { source: opening, name, attempt };
     api.post<{ text: string }>('/api/characters/opening-preview', { name, text: opening }, { timeoutMs: 8000 })
-      .then(({ text }) => { if (!superseded) setResult({ source: opening, name, text }); })
-      .catch(() => { if (!superseded) setResult({ source: opening, name }); });
+      .then(({ text }) => { if (!superseded) setResult({ ...request, text }); })
+      .catch(() => { if (!superseded) setResult(request); });
     return () => { superseded = true; };
-  }, [open, opening, name]);
+  }, [open, opening, name, attempt]);
   if (!opening) return null;
-  const current = result.source === opening && result.name === name;
+  const current = result?.source === opening && result.name === name && result.attempt === attempt;
   return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Opening preview</summary>
     {open && <div aria-live="polite">
       {!current ? <p className="muted">Loading preview…</p>
-        : result.text == null ? <p role="alert">Could not load the opening preview.</p>
+        : result.text == null ? <>
+          <p role="alert">Could not load the opening preview.</p>
+          <button type="button" onClick={() => setAttempt((previous) => previous + 1)}>Retry preview</button>
+        </>
           : <>
             <strong>{name}</strong>
             <div className="bubble ai"><MessageContent text={result.text} plainProse /></div>

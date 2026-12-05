@@ -131,12 +131,49 @@ class CreatorReviewStep extends StatelessWidget {
                 if (d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
                 if (d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
+                if (d.isBot)
+                  Row(
+                    children: [
+                      const CreatorInputLabel('Alternate Greetings', required: false),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () {
+                          d.addAltGreeting();
+                          onChanged();
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add Greeting'),
+                      ),
+                    ],
+                  ),
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
+                  final field = CreatorReviewField(
+                    d.isBot ? 'Alternate greeting ${idx + 1}' : 'Alt Greeting ${idx + 1}',
+                    entry.value,
+                    maxLines: 3,
+                  );
                   return Column(
+                    key: ObjectKey(entry.value),
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreatorReviewField('Alt Greeting ${idx + 1}', entry.value, maxLines: 3),
+                      if (d.isBot)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: field),
+                            IconButton(
+                              onPressed: () {
+                                d.removeAltGreeting(idx);
+                                onChanged();
+                              },
+                              icon: const Icon(Icons.remove_circle_outline),
+                              tooltip: 'Remove greeting ${idx + 1}',
+                            ),
+                          ],
+                        )
+                      else
+                        field,
                       GreetingSeedForm(
                         seed: d.altGreetingSeedAt(idx),
                         showNeeds: true,

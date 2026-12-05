@@ -32,27 +32,37 @@ void main() {
   testWidgets('Bot review previews the first alternate with active names', (
     tester,
   ) async {
-    final draft = CreateCharacterDraft()
-      ..isBot = true
-      ..addAltGreeting();
+    final draft = CreateCharacterDraft()..isBot = true;
     addTearDown(draft.dispose);
     draft.nameController.text = 'Juniper';
-    draft.altGreetingControllers.single.text = 'Hello {{user}}, I am {{char}}.';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: ChangeNotifierProvider.value(
             value: storage,
-            child: CreatorReviewStep(
-              draft: draft,
-              onChanged: () {},
-              onCreate: () {},
-              onBackToEdit: () {},
+            child: StatefulBuilder(
+              builder: (context, refresh) => CreatorReviewStep(
+                draft: draft,
+                onChanged: () => refresh(() {}),
+                onCreate: () {},
+                onBackToEdit: () {},
+              ),
             ),
           ),
         ),
       ),
     );
+    final add = find.text('Add Greeting');
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final controller = draft.altGreetingControllers.single;
+    final field = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.controller == controller,
+    );
+    await tester.ensureVisible(field);
+    await tester.enterText(field, 'Hello {{user}}, I am {{char}}.');
+    await tester.pumpAndSettle();
     final preview = find.text('Opening preview');
     await tester.ensureVisible(preview);
     await tester.tap(preview);
@@ -62,5 +72,11 @@ void main() {
     );
     expect(bubble.text, 'Hello User, I am Juniper.');
     expect(bubble.plainProse, isTrue);
+    final remove = find.byTooltip('Remove greeting 1');
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(draft.altGreetingControllers, isEmpty);
+    expect(preview, findsNothing);
   });
 }

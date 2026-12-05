@@ -17,6 +17,14 @@ const int kFpchatFormatVersion = 1;
 
 const int kFpchatStampVersion = 2;
 
+const _presentationKey = 'front_porch_presentation';
+const _characterPresentation = 'character';
+
+String? _transcriptPresentation(ChatMessage message) {
+  if (message.isUser || message.isStatusBanner) return null;
+  return message.isBotProse ? botPresentation : _characterPresentation;
+}
+
 const Set<String> kFpchatRealismStateCoreKeys = {
   'affectionScore',
   'relationshipTier',
@@ -76,7 +84,7 @@ Map<String, dynamic> laneAMessage(ChatMessage m) => {
   'is_user': m.isUser,
   'mes': m.text,
   'send_date': DateTime.now().millisecondsSinceEpoch,
-  if (m.isBotProse) 'front_porch_presentation': botPresentation,
+  _presentationKey: ?_transcriptPresentation(m),
 };
 
 String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'User', String characterName = 'Character'}) {
@@ -87,7 +95,13 @@ String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'Us
     final m = messages[i];
     final cleanMes = stripThinkTags(m.text);
     final cleanSwipes = [for (final s in m.swipes) stripThinkTags(s)];
-    final line = <String, dynamic>{'name': m.sender, 'is_user': m.isUser, 'mes': cleanMes, 'send_date': created + i, 'extra': <String, dynamic>{}};
+    final line = <String, dynamic>{
+      'name': m.sender,
+      'is_user': m.isUser,
+      'mes': cleanMes,
+      'send_date': created + i,
+      'extra': <String, dynamic>{_presentationKey: ?_transcriptPresentation(m)},
+    };
     if (cleanSwipes.length > 1) {
       line['swipes'] = cleanSwipes;
       final idx = m.swipeIndex.clamp(0, cleanSwipes.length - 1);
@@ -134,11 +148,14 @@ Map<String, dynamic>? tryParseSillyTavernJsonl(String text) {
     final mes = (obj['mes'] ?? obj['message'] ?? '').toString();
     final name = (obj['name'] ?? obj['send_name'] ?? '').toString();
     final isUser = obj['is_user'] == true || obj['isUser'] == true || (obj['is_name'] == true && name.toLowerCase() == (userName ?? 'user').toLowerCase());
+    final extra = obj['extra'];
+    final presentation = obj[_presentationKey] ?? (extra is Map ? extra[_presentationKey] : null);
     final entry = <String, dynamic>{
       'name': name.isEmpty ? (isUser ? (userName ?? 'User') : (charName ?? 'Char')) : name,
       'is_user': isUser,
       'mes': mes,
       'send_date': ?obj['send_date'],
+      if (presentation == botPresentation || presentation == _characterPresentation) _presentationKey: presentation,
     };
     final swipes = obj['swipes'];
     if (swipes is List && swipes.isNotEmpty) {
@@ -172,7 +189,7 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
 List<ChatMessage> messagesFromPackage({
   required List<dynamic> laneA,
   List<dynamic>? extras,
-  String? fallbackPresentation,
+  String? fallbackBotName,
 }) {
   final byIndex = <int, Map<String, dynamic>>{};
   if (extras != null) {
@@ -184,6 +201,7 @@ List<ChatMessage> messagesFromPackage({
     }
   }
 
+  final fallbackSpeaker = fallbackBotName?.trim().toLowerCase();
   final out = <ChatMessage>[];
   for (var i = 0; i < laneA.length; i++) {
     final raw = laneA[i];
@@ -212,9 +230,14 @@ List<ChatMessage> messagesFromPackage({
         ),
       );
     } else {
-      final botProse = !isUser && sender != 'System' &&
-          (a['front_porch_presentation'] == botPresentation ||
-              fallbackPresentation == botPresentation);
+      final presentation = a[_presentationKey];
+      final botProse = !isUser &&
+          (presentation == botPresentation ||
+              (presentation == null &&
+                  fallbackSpeaker != null &&
+                  fallbackSpeaker.isNotEmpty &&
+                  sender != 'System' &&
+                  sender.trim().toLowerCase() == fallbackSpeaker));
       final metadata = botProse ? {'presentation': botPresentation} : null;
       final swipesRaw = a['swipes'];
       if (swipesRaw is List && swipesRaw.isNotEmpty) {

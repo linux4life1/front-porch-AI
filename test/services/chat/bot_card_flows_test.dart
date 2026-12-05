@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/fpchat_format.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
@@ -51,6 +52,68 @@ void main() {
     expect(chat.messages.last.displayText, 'Please come in.');
     expect(chat.messages.last.isBotProse, isTrue);
     expect(chat.messages.first.isBotProse, isFalse);
+  });
+
+  test('mixed transcript fallback keeps the source presentation', () async {
+    final (chat, _, library, _) = await openIsolatedChat();
+    final card = CharacterCard(name: 'Juniper')..setBotCard(true, 'Coach.');
+    await library.addCharacter(card);
+    await chat.setActiveCharacter(card);
+
+    final source = [
+      ChatMessage(
+        text: 'Start here.',
+        sender: 'Juniper',
+        isUser: false,
+        metadata: {'presentation': botPresentation},
+      ),
+      ChatMessage(text: '*nods* "Welcome."', sender: 'Lookout', isUser: false),
+      ChatMessage(text: '*walks away*', sender: 'Juniper', isUser: false),
+    ];
+    final transcript = Uint8List.fromList(
+      utf8.encode(
+        jsonEncode({
+          'fpai': {
+            'version': 1,
+            'stamp_version': kFpchatStampVersion,
+            'character': {'group_id': 'synthetic-group'},
+          },
+          'messages': source.map(laneAMessage).toList(),
+        }),
+      ),
+    );
+
+    final result = await chat.importChatPackage(transcript);
+    expect(result.fullRestore, isFalse);
+    expect(chat.sessionGenSettings.soloBot?.instructions, 'Coach.');
+    expect(chat.messages.map((message) => message.isBotProse), [
+      true,
+      false,
+      false,
+    ]);
+    expect(
+      chat.messages.map((message) => message.text),
+      source.map((message) => message.text),
+    );
+  });
+
+  test('JSONL keeps Bot prose when imported into a Character chat', () async {
+    final (chat, _, library, _) = await openIsolatedChat();
+    final card = CharacterCard(name: 'Lookout');
+    await library.addCharacter(card);
+    await chat.setActiveCharacter(card);
+    final transcript = encodeSillyTavernJsonl([
+      ChatMessage(
+        text: 'Let us practice.',
+        sender: 'Juniper',
+        isUser: false,
+        metadata: {'presentation': botPresentation},
+      ),
+      ChatMessage(text: '*opens a notebook*', sender: 'Lookout', isUser: false),
+    ]);
+    await chat.importChatPackage(Uint8List.fromList(utf8.encode(transcript)));
+    expect(chat.sessionGenSettings.soloBot, isNull);
+    expect(chat.messages.map((message) => message.isBotProse), [true, false]);
   });
 
   test(
@@ -118,29 +181,39 @@ void main() {
     expect(BotCardSnapshot.fromCard(card)!.instructions, '🧭' * 2000);
   });
 
-  test('Bot and foreign Scenario mode survive a persisted PNG round trip', () async {
-    final (_, storage, library, _) = await openIsolatedChat();
-    final service = V2CardService();
-    final bot = CharacterCard(name: 'Juniper', scenario: 'Interview coaching')
-      ..setBotCard(true, 'Offer one question.');
-    expect(await persistCharacterCard(library, storage, bot), isNotNull);
-    final reopenedBot = (await service.readCard(bot.imagePath!))!;
-    expect(reopenedBot.isBotCard, isTrue);
-    expect(reopenedBot.behaviorInstructions, 'Offer one question.');
-    expect(reopenedBot.scenario, 'Interview coaching');
+  test(
+    'Bot and foreign Scenario mode survive a persisted PNG round trip',
+    () async {
+      final (_, storage, library, _) = await openIsolatedChat();
+      final service = V2CardService();
+      final bot = CharacterCard(name: 'Juniper', scenario: 'Interview coaching')
+        ..setBotCard(true, 'Offer one question.');
+      expect(await persistCharacterCard(library, storage, bot), isNotNull);
+      final reopenedBot = (await service.readCard(bot.imagePath!))!;
+      expect(reopenedBot.isBotCard, isTrue);
+      expect(reopenedBot.behaviorInstructions, 'Offer one question.');
+      expect(reopenedBot.scenario, 'Interview coaching');
 
-    const foreign = {'version': 1, 'kind': 'scenario', 'facilitation_rules': 'Leave the next move open.'};
-    final card = CharacterCard(name: 'Quiet Station')
-      ..rawExtensions = {botCardExtension: foreign};
-    expect(await persistCharacterCard(library, storage, card), isNotNull);
-    final read = (await service.readCard(card.imagePath!))!;
-    expect(read.cardTypeLabel, 'unsupported');
-    applyCharacterFields(read, {'name': 'New Station', 'cardType': 'character'}, needsSimDefault: false);
-    await service.saveCardAsPng(read, card.imagePath!, null);
-    final roundTrip = (await service.readCard(card.imagePath!))!;
-    expect(roundTrip.rawExtensions?[botCardExtension], foreign);
-    expect(roundTrip.name, 'New Station');
-  });
+      const foreign = {
+        'version': 1,
+        'kind': 'scenario',
+        'facilitation_rules': 'Leave the next move open.',
+      };
+      final card = CharacterCard(name: 'Quiet Station')
+        ..rawExtensions = {botCardExtension: foreign};
+      expect(await persistCharacterCard(library, storage, card), isNotNull);
+      final read = (await service.readCard(card.imagePath!))!;
+      expect(read.cardTypeLabel, 'unsupported');
+      applyCharacterFields(read, {
+        'name': 'New Station',
+        'cardType': 'character',
+      }, needsSimDefault: false);
+      await service.saveCardAsPng(read, card.imagePath!, null);
+      final roundTrip = (await service.readCard(card.imagePath!))!;
+      expect(roundTrip.rawExtensions?[botCardExtension], foreign);
+      expect(roundTrip.name, 'New Station');
+    },
+  );
 
   test('Old Bot rules survive a saved card edit and a new chat', () async {
     final (chat, _, library, _) = await openIsolatedChat();
@@ -258,17 +331,27 @@ void main() {
     );
   });
 
-  test('Bot macro context keeps the shared setting when supplied', () async {
-    final (chat, _, _, _) = await openIsolatedChat();
-    final card = CharacterCard(name: 'Coach', scenario: 'Individual scope')
-      ..setBotCard(true, 'Help plan the next step.');
-    final context = chat.promptAssembler.blocks.macroContext(
-      card,
-      scenario: 'Shared setting',
-      bot: BotCardSnapshot.fromCard(card),
-    );
-    expect(context.scenario, 'Shared setting');
-  });
+  test(
+    'Bot macro context uses the shared setting or its captured scope',
+    () async {
+      final (chat, _, _, _) = await openIsolatedChat();
+      final card = CharacterCard(name: 'Coach', scenario: 'Individual scope')
+        ..setBotCard(true, 'Help plan the next step.');
+      final context = chat.promptAssembler.blocks.macroContext(
+        card,
+        scenario: 'Shared setting',
+        bot: BotCardSnapshot.fromCard(card),
+      );
+      expect(context.scenario, 'Shared setting');
+      final emptySetting = chat.promptAssembler.blocks.macroContext(
+        card,
+        scenario: ' ',
+        bot: BotCardSnapshot.fromCard(card),
+        preview: true,
+      );
+      expect(emptySetting.scenario, 'Individual scope');
+    },
+  );
 
   test(
     'Bot private thought stays out of replies and streamed speech',
@@ -314,8 +397,11 @@ void main() {
     'Director and away turns use Bot instructions for their audience',
     () async {
       final (chat, storage, library, groups) = await openIsolatedChat();
-      final coach = CharacterCard(name: 'Juniper', firstMessage: 'Welcome.')
-        ..setBotCard(true, 'Offer one step.');
+      final coach = CharacterCard(
+        name: 'Juniper',
+        firstMessage: 'Welcome.',
+        scenario: 'Quiet interview practice',
+      )..setBotCard(true, 'Use this scope: {{scenario}}.');
       final companion = CharacterCard(name: 'Mara', firstMessage: 'Hello.');
       await persistCharacterCard(library, storage, coach);
       await persistCharacterCard(library, storage, companion);
@@ -331,6 +417,10 @@ void main() {
       await chat.turnEngine.generate(GenerationMode.normal, forceSpeaker: bot);
       final directed = chat.lastPromptSections.values.join('\n');
       expect(directed, contains('Address the other participants directly.'));
+      expect(
+        provider.mouthPrompt,
+        contains('Use this scope: Quiet interview practice.'),
+      );
       expect(directed, isNot(contains('Speak directly to User')));
       expect(directed, isNot(contains('collaborative roleplay style')));
 
