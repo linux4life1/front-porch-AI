@@ -189,6 +189,23 @@ class PromptBlocks {
     );
   }
 
+  String botSpeakerCard(CharacterCard speaker, BotCardSnapshot bot) {
+    final group = _activeGroup;
+    if (group == null) return bot.promptRole(speaker.name);
+    final memberPrompt = _members.getSystemPromptForGroupCharacter(speaker).trim();
+    final groupPersonality = group.personality.trim();
+    return [
+      if (groupPersonality.isNotEmpty) "The group's personality: $groupPersonality",
+      memberPrompt.isEmpty ? speaker.systemPrompt : memberPrompt,
+      bot.promptRole(speaker.name),
+    ].where((part) => part.trim().isNotEmpty).join('\n');
+  }
+
+  String botGroupPostHistory(CharacterCard speaker) => [
+    _activeGroup?.postHistoryInstructions ?? '',
+    speaker.postHistoryInstructions,
+  ].where((part) => part.trim().isNotEmpty).join('\n');
+
   String realismStateInjection() => _realismStateInjection.buildRealismStateInjection();
 
   String _buildGroupSpeakerCard(CharacterCard speaker, {required String userName}) {

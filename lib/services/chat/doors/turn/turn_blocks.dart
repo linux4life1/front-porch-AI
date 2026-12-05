@@ -201,7 +201,9 @@ class TurnBlocks {
       t.mesExampleBlock = '${t.speakingCharacter.mesExample}\n';
     }
 
-    if (_activeGroup == null && t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
+    if (_activeGroup != null && bot != null) {
+      t.postHistoryBlock = _blocks.botGroupPostHistory(t.speakingCharacter);
+    } else if (_activeGroup == null && t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
       t.postHistoryBlock = '${t.speakingCharacter.postHistoryInstructions}\n';
     }
 
@@ -290,11 +292,7 @@ class TurnBlocks {
     }
 
     if (bot != null) {
-      t.speakerCardBlock = [
-        if (_activeGroup != null)
-          _members.getSystemPromptForGroupCharacter(t.speakingCharacter),
-        bot.promptRole(t.speakingCharacter.name),
-      ].where((part) => part.isNotEmpty).join('\n');
+      t.speakerCardBlock = _blocks.botSpeakerCard(t.speakingCharacter, bot);
     } else if (_activeGroup != null) {
       t.speakerCardBlock = _blocks.groupSpeakerCard(t.speakingCharacter, userName: t.userName);
     }

@@ -111,8 +111,12 @@ class ContextBudget {
             if (c.isLite) c.name,
         },
       );
-      if (speaker != null && bot == null) {
-        speakerCard = _a.blocks.groupSpeakerCard(speaker, userName: _userPersonaService.persona.name);
+      if (speaker != null) {
+        if (bot == null) {
+          speakerCard = _a.blocks.groupSpeakerCard(speaker, userName: _userPersonaService.persona.name);
+        } else {
+          postHistory = _a.blocks.botGroupPostHistory(speaker);
+        }
       }
     } else if (_session.activeCharacter != null) {
       final c = _session.activeCharacter!;
@@ -136,9 +140,6 @@ class ContextBudget {
 
     if (bot != null && speaker != null) {
       systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
-      final memberPrompt = _activeGroup == null
-          ? ''
-          : _d.doors.entry().members.getSystemPromptForGroupCharacter(speaker);
       final macroCtx = _a.blocks.macroContext(
         speaker,
         scenario: _activeGroup == null ? null : scenario,
@@ -151,12 +152,14 @@ class ContextBudget {
         section: 'systemPrompt',
       );
       speakerCard = _a.macros.resolve(
-        [
-          memberPrompt,
-          bot.promptRole(speaker.name),
-        ].where((part) => part.isNotEmpty).join('\n'),
+        _a.blocks.botSpeakerCard(speaker, bot),
         macroCtx,
         section: 'speaker',
+      );
+      postHistory = _a.macros.resolve(
+        postHistory,
+        macroCtx,
+        section: 'postHistory',
       );
       examples = _a.macros.resolve(
         bot.examples,

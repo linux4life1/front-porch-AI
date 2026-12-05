@@ -401,6 +401,8 @@ void main() {
         name: 'Juniper',
         firstMessage: 'Welcome.',
         scenario: 'Quiet interview practice',
+        systemPrompt: 'CARD_PROMPT for {{char}}.',
+        postHistoryInstructions: 'CARD_POST for {{char}}.',
       )..setBotCard(true, 'Use this scope: {{scenario}}.');
       final companion = CharacterCard(name: 'Mara', firstMessage: 'Hello.');
       await persistCharacterCard(library, storage, coach);
@@ -413,6 +415,16 @@ void main() {
         (member) => member.name == coach.name,
       );
 
+      chat.activeGroup!
+        ..personality = 'GROUP_PERSONALITY'
+        ..postHistoryInstructions = 'GROUP_POST for {{char}}.';
+      await chat.estimateContextBudgetNow();
+      final preview = chat.lastPromptSections.values.join('\n');
+      expect(preview, contains('CARD_PROMPT for Juniper.'));
+      expect(preview, contains('CARD_POST for Juniper.'));
+      expect(preview, contains('GROUP_POST for Juniper.'));
+      expect(preview, contains('GROUP_PERSONALITY'));
+
       chat.setObserverMode(true);
       await chat.turnEngine.generate(GenerationMode.normal, forceSpeaker: bot);
       final directed = chat.lastPromptSections.values.join('\n');
@@ -423,7 +435,12 @@ void main() {
       );
       expect(directed, isNot(contains('Speak directly to User')));
       expect(directed, isNot(contains('collaborative roleplay style')));
+      expect(provider.mouthPrompt, contains('CARD_PROMPT for Juniper.'));
+      expect(provider.mouthPrompt, contains('CARD_POST for Juniper.'));
+      expect(provider.mouthPrompt, contains('GROUP_POST for Juniper.'));
+      expect(provider.mouthPrompt, contains('GROUP_PERSONALITY'));
 
+      chat.setSystemPromptForGroupCharacter(bot, 'OVERRIDE for {{char}}.');
       chat.setObserverMode(false);
       chat.turnEngine.deps.doors.cast().idle.pendingIdleCue =
           'Only narrate your actions.';
@@ -435,6 +452,10 @@ void main() {
       final away = provider.mouthPrompt;
       expect(away, contains('The conversation has gone quiet.'));
       expect(away, isNot(contains('Only narrate your actions')));
+      expect(away, contains('OVERRIDE for Juniper.'));
+      expect(away, isNot(contains('CARD_PROMPT')));
+      expect(away, contains('CARD_POST for Juniper.'));
+      expect(away, contains('GROUP_POST for Juniper.'));
       expect(chat.messages.last.isBotProse, isTrue);
     },
   );
