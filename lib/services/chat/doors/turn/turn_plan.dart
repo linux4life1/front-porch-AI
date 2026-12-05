@@ -90,7 +90,7 @@ class TurnPlan {
       }
     }
 
-    final macroCtx = _a.blocks.macroContext(
+    var macroCtx = _a.blocks.macroContext(
       t.speakingCharacter,
       scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
       bot: t.botCard,
@@ -105,8 +105,12 @@ class TurnPlan {
     t.loreExBottom = loreMacro(t.loreExBottom);
     t.loreDepth = [for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
     final loreDepthJoined = t.loreDepth.map((d) => d.content).join('\n');
+    final hasSharedBotSetting = t.speaksAsBot && t.scenario.trim().isNotEmpty;
     t.scenario = _macroResolver.resolve(t.scenario, macroCtx, section: 'scenario');
     if (t.speaksAsBot) {
+      if (hasSharedBotSetting) {
+        macroCtx = macroCtx.withScenario(t.scenario.trim());
+      }
       t.speakerCardBlock = _macroResolver.resolve(
         t.speakerCardBlock,
         macroCtx,

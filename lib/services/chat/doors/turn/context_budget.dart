@@ -140,7 +140,7 @@ class ContextBudget {
 
     if (bot != null && speaker != null) {
       systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
-      final macroCtx = _a.blocks.macroContext(
+      var macroCtx = _a.blocks.macroContext(
         speaker,
         scenario: _activeGroup == null ? null : scenario,
         bot: bot,
@@ -151,7 +151,10 @@ class ContextBudget {
         macroCtx,
         section: 'systemPrompt',
       );
-      scenario = _a.macros.resolve(scenario, macroCtx, section: 'scenario');
+      if (scenario.trim().isNotEmpty) {
+        scenario = _a.macros.resolve(scenario, macroCtx, section: 'scenario');
+        macroCtx = macroCtx.withScenario(scenario.trim());
+      }
       speakerCard = _a.macros.resolve(
         _a.blocks.botSpeakerCard(speaker, bot),
         macroCtx,

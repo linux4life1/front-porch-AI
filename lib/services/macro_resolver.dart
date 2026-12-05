@@ -49,6 +49,26 @@ class MacroContext {
     this.getGlobalVar,
     this.setGlobalVar,
   });
+
+  MacroContext withScenario(String scenario) => MacroContext(
+    userName: userName,
+    characterName: characterName,
+    chatId: chatId,
+    characterId: characterId,
+    description: description,
+    personality: personality,
+    scenario: scenario,
+    userPersona: userPersona,
+    groupMemberNames: groupMemberNames,
+    lastMessage: lastMessage,
+    lastUserMessage: lastUserMessage,
+    lastCharMessage: lastCharMessage,
+    idleDuration: idleDuration,
+    getLocalVar: getLocalVar,
+    setLocalVar: setLocalVar,
+    getGlobalVar: getGlobalVar,
+    setGlobalVar: setGlobalVar,
+  );
 }
 
 class _MacroEntry {

@@ -435,9 +435,12 @@ void main() {
       chat.activeGroup!.scenario = sharedSetting;
       await chat.estimateContextBudgetNow();
       final updatedPreview = chat.lastPromptSections.values.join('\n');
-      expect(updatedPreview, contains('Shared workshop.'));
-      expect(updatedPreview, isNot(contains('{{setvar::bot_room')));
+      expect(
+        chat.lastPromptSections.values.map((section) => section.trim()),
+        contains('Shared workshop.'),
+      );
       expect(updatedPreview, contains('Room: quiet.'));
+      expect(updatedPreview, isNot(contains('{{setvar::bot_room')));
       expect(
         chat.promptAssembler.blocks.macroContext(bot).getLocalVar!('bot_room'),
         isNull,
@@ -478,6 +481,7 @@ void main() {
       expect(away, contains('The conversation has gone quiet.'));
       expect(away, isNot(contains('Only narrate your actions')));
       expect(away, contains('OVERRIDE for Juniper. Room: quiet.'));
+      expect(away, isNot(contains('{{setvar::bot_room')));
       expect(away, isNot(contains('CARD_PROMPT')));
       expect(away, contains('CARD_POST for Juniper.'));
       expect(away, contains('GROUP_POST for Juniper.'));
