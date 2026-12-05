@@ -96,6 +96,7 @@ class GroupDirector {
   /// Set observer mode on/off.
   void setObserverMode(bool value) {
     observerMode = value;
+    _s.send().speakers.discardUnavailableScenarioHold();
     if (!value) {
       autoPlayActive = false;
     }
@@ -109,6 +110,16 @@ class GroupDirector {
   /// resumes with the turns it had left.
   void startAutoPlay() {
     if (_activeGroup == null || !observerMode) return;
+    final sessions = _d.sessions();
+    if (_session.groupCharacters.every(
+      (card) => sessions.scenarioFor(card) != null,
+    )) {
+      _cast.guests.setStatus(
+        'Director auto-chat needs at least one Character in the cast.',
+        isError: true,
+      );
+      return;
+    }
     if (!_door.autoChat.resume()) {
       _door.autoChat.arm(_s.storage.ttsSettings.directorTurnBudget);
     }

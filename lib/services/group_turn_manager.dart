@@ -78,7 +78,9 @@ class GroupTurnManager extends ChangeNotifier {
     // The chip queue shows first: it is the newest user intent (queueing
     // clears a hand pick, and vice versa), and the pill reads this getter.
     if (_queuedSpeakerId != null) {
-      final q = _characters.where((c) => _getId(c) == _queuedSpeakerId).firstOrNull;
+      final q = _characters
+          .where((c) => _getId(c) == _queuedSpeakerId)
+          .firstOrNull;
       if (q != null) return q;
     }
 
@@ -127,9 +129,7 @@ class GroupTurnManager extends ChangeNotifier {
     // as after any hand-picked turn. If the id is gone (member removed
     // mid-hold), the pick falls through to the normal order.
     if (_queuedSpeakerId != null) {
-      final qIdx = _characters.indexWhere(
-        (c) => _getId(c) == _queuedSpeakerId,
-      );
+      final qIdx = _characters.indexWhere((c) => _getId(c) == _queuedSpeakerId);
       _queuedSpeakerId = null;
       if (qIdx >= 0) {
         if (_group!.turnOrder == TurnOrder.roundRobin) {
@@ -222,7 +222,8 @@ class GroupTurnManager extends ChangeNotifier {
   void advanceAfterRegeneration(CharacterCard character) {
     if (!isActive || _characters.isEmpty) return;
     if (_group!.turnOrder != TurnOrder.roundRobin) return;
-    final idx = _characters.indexWhere((c) => c.name == character.name);
+    final id = _getId(character);
+    final idx = _characters.indexWhere((c) => _getId(c) == id);
     if (idx < 0) return;
     _turnIndex = (idx + 1) % _characters.length;
     notifyListeners();

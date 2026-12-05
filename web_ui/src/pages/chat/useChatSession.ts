@@ -50,6 +50,7 @@ export function useChatSession() {
   // otherwise never resolve.
   const [loadError, setLoadError] = useState('');
   const [streaming, setStreaming] = useState('');
+  const [streamingScenarioProse, setStreamingScenarioProse] = useState(false);
   // Chaos "Chance Time" reveal modal. Opened by the `chance_time` WS event (or a
   // reconnect that finds the engine still parked); `revealed` is the pure-UI
   // flip from the teaser to the event card. Null = no modal.
@@ -199,6 +200,7 @@ export function useChatSession() {
         ) {
           return;
         }
+        setStreamingScenarioProse(e.scenarioProse === true);
         setStreaming((prev) => prev + e.data);
       } else if (e.event === 'done' || e.event === 'error') {
         // Refresh FIRST, then drop the live streaming bubble — so the finalized
@@ -461,6 +463,7 @@ export function useChatSession() {
     state,
     loadError,
     streaming,
+    streamingScenarioProse,
     // A reply is on its way. state.isGenerating is only as fresh as the last
     // refresh, and nothing refreshes while tokens stream.
     replying: !!state?.isGenerating || streaming !== '',

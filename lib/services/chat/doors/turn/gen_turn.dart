@@ -20,6 +20,7 @@ import 'dart:async';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 
 /// Per-turn mutable state for one `_generateResponse` run. It holds the
@@ -65,6 +66,19 @@ class GenTurn {
 
   // ── entry / speaker pick (shell) ──
   late CharacterCard speakingCharacter;
+  ScenarioCardSnapshot? scenarioCard;
+  bool get facilitatesScenario => scenarioCard != null;
+  bool get continuesScenario =>
+      facilitatesScenario && mode == GenerationMode.continue_;
+
+  /// Continue can reuse an imported assistant message with no presentation.
+  void stampScenarioContinuation() {
+    if (!facilitatesScenario || mode != GenerationMode.continue_) return;
+    streamTarget.activeMetadata = {
+      ...?streamTarget.activeMetadata,
+      'presentation': scenarioPresentation,
+    };
+  }
 
   /// The group rotation before this turn picked its speaker. Put back when
   /// the turn ends before its reply bubble lands ([replyLanded]).
@@ -91,6 +105,23 @@ class GenTurn {
   late String userPersonaBlock;
   late String scenario;
   late String suffix;
+
+  /// History-safe narrator prose sent separately from the Continue request.
+  String? scenarioContinueSeed;
+  List<ChatMessage>? scenarioContinueHistory;
+  ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
+
+  bool matchesScenarioDraftTarget(ChatMessage? current) {
+    if (!continuesScenario) {
+      return identical(current, streamTarget) && streamTarget.editRevision == 0;
+    }
+    final target = scenarioContinueTarget;
+    return target != null &&
+        identical(current, target.reply) &&
+        target.reply.text == target.text &&
+        target.reply.editRevision == target.revision;
+  }
+
   String mesExampleBlock = '';
   String speakerCardBlock = '';
   String toolRulesBlock = ''; // after-lookup lines; seat in plan_register
@@ -149,6 +180,34 @@ class GenTurn {
   // ── request phase → stream/postgen phases ──
   late List<String> stopList;
   late Stream<String> stream;
+  Future<bool> Function(bool Function() stillWant)? startScenarioRetry;
+  bool scenarioCallReply = false;
+  List<OutputSanitizerRule>? scenarioSanitizerRules;
+  bool get buffersScenarioReply => facilitatesScenario;
+
+  String assembleReply(String prefix, String newPart) =>
+      mode == GenerationMode.continue_
+      ? glueContinueText(
+          prefix,
+          newPart,
+          attachLeadingPunctuation: continuesScenario,
+        )
+      : (continuePrefix + newPart).trim();
+
+  ScreenedScenario screenScenarioDraft() => continuesScenario
+      ? screenScenarioContinuation(
+          continuePrefix,
+          accumulatedResponse,
+          playerName: userName,
+          rules: scenarioSanitizerRules,
+        )
+      : screenScenarioReply(
+          scenarioCallReply
+              ? scenarioContinuationProse(accumulatedResponse)
+              : accumulatedResponse,
+          playerName: userName,
+          rules: scenarioSanitizerRules,
+        );
   late ChatGenerationSettings g2; // alias of _sessionGenSettings
   bool isLocalBackend = false;
   Timer? perfPoller; // cancelled at first-token, cancel-path, and postgen (H7)
@@ -156,6 +215,17 @@ class GenTurn {
   // ── stream phase → postgen phase ──
   String accumulatedResponse = '';
   late ChatMessage streamTarget;
+
+  void discardEmptyScenarioDraft(List<ChatMessage> messages) {
+    if (facilitatesScenario &&
+        !continuesScenario &&
+        replyLanded &&
+        streamTarget.text.isEmpty &&
+        streamTarget.editRevision == 0 &&
+        messages.remove(streamTarget)) {
+      replyLanded = false;
+    }
+  }
 
   /// When this stream's `<think>` opened; null until it does.
   DateTime? thinkStartedAt;

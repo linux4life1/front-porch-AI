@@ -98,6 +98,9 @@ void main() {
 
     tearDown(() async {
       await fake.close();
+      // The generator returns before it finishes recording the image in Recent.
+      // A shelf read queues behind that write before cleanup starts.
+      await StudioRecentStore.of(storage).list();
       await tempDir.delete(recursive: true);
     });
 

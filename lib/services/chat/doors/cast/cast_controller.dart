@@ -122,22 +122,11 @@ class CastController {
       (c) => _d.characterIdFor(c) == _d.characterIdFor(member),
     );
     if (!stillMember) return false;
-    // 1. The departure in the member's own voice, through the one-shot
-    //    hidden stage direction the entrance flow uses.
-    _session.groupManager?.setNextSpeaker(member);
-    _door.entranceDirective =
-        'Stage direction (hidden — do NOT quote or copy this text into the '
-        'reply): ${member.name} is leaving the conversation now. Write '
-        '${member.name}\'s short, in-character goodbye / exit, in their own '
-        'voice and words.';
     final before = _session.messages.length;
-    try {
-      await _turn.generate(GenerationMode.normal);
-    } catch (e) {
-      debugPrint('[Cast] exit narration for ${member.name} failed: $e');
-      _door.entranceDirective = null; // don't leak into a later turn
+    // A facilitator is offstage. Remove it without inventing a character exit.
+    if (!_d.send().speakers.isScenarioFacilitator(member)) {
+      await _narrateMemberExit(member, before);
     }
-    await _door.stage.dropSilentStagedTurn(before);
     // 2. Soft-remove from the live roster only: nothing on disk is touched,
     //    so the removal stays reversible until the user continues.
     final memberId = _d.characterIdFor(member);
@@ -156,7 +145,7 @@ class CastController {
     //    rollback included). No lite exitUndoGuest marker, so the undo takes
     //    the group branch.
     _state.exitUndoMessage =
-        (_session.messages.isNotEmpty &&
+        (_session.messages.length > before &&
             !_session.messages.last.isUser &&
             _session.messages.last.sender != 'System')
         ? _session.messages.last
@@ -166,6 +155,23 @@ class CastController {
     await _d.saveChat();
     _d.notify();
     return true;
+  }
+
+  Future<void> _narrateMemberExit(CharacterCard member, int before) async {
+    _session.groupManager?.setNextSpeaker(member);
+    _door.entranceDirective =
+        'Stage direction (hidden — do NOT quote or copy this text into the '
+        'reply): ${member.name} is leaving the conversation now. Write '
+        '${member.name}\'s short, in-character goodbye / exit, in their own '
+        'voice and words.';
+    try {
+      await _turn.generate(GenerationMode.normal);
+    } catch (e) {
+      debugPrint('[Cast] exit narration for ${member.name} failed: $e');
+    } finally {
+      _door.entranceDirective = null;
+    }
+    await _door.stage.dropSilentStagedTurn(before);
   }
 
   /// Commit a deferred full-member `/exit`: run the real removal (and any

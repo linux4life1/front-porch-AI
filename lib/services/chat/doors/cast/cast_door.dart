@@ -94,9 +94,14 @@ class CastDoor {
   /// Empty only when no chat is loaded.
   List<ChatParticipant> get participants {
     if (_d.session.groupManager?.isActive ?? false) {
+      final speakers = _d.send().speakers;
       return [
         for (final c in _d.session.groupCharacters)
-          ChatParticipant(card: c, isHost: false),
+          ChatParticipant(
+            card: c,
+            isHost: false,
+            canQueue: speakers.canQueueSpeaker(c),
+          ),
       ];
     }
     final host = _d.session.activeCharacter;

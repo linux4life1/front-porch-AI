@@ -20,6 +20,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
+
+import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
@@ -31,15 +33,8 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Phase 5 of a turn: stream target identity, the display-buffer and
-/// drain-timer machinery, the per-token consume loop (stop-sequence and
-/// think-tag tracking, TPS pacing). The body is the one the stream part
-/// held (`x` → `t.x` carrier names, see [GenTurn]); zero behaviour change.
-///
-/// [consume] returns `true` when the user cancelled the turn (the caller
-/// must stop — no finalize, no lorebook scan, no post-turn evals run on an
-/// aborted reply) and `false` when the stream finished normally and
-/// finalization should proceed (hazard H2).
+/// Streams a reply into its captured message. [consume] returns true when
+/// the turn was halted and should skip finalization.
 class TurnStream {
   TurnStream(this._e);
 
@@ -66,6 +61,30 @@ class TurnStream {
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
+    if (await _consumeDraft(t)) return true;
+    final retry = t.startScenarioRetry;
+    if (retry == null) return false;
+    if (t.epoch != _p.generationEpoch) return true;
+    final screened = t.screenScenarioDraft();
+    if (screened.rejection == null || screened.text.trim().isNotEmpty) {
+      return false;
+    }
+
+    bool stillWant() =>
+        !_p.cancelRequested &&
+        t.epoch == _p.generationEpoch &&
+        t.matchesScenarioDraftTarget(_session.messages.lastOrNull);
+
+    final started = stillWant() && await retry(stillWant);
+    if (t.epoch != _p.generationEpoch) return true;
+    if (_p.cancelRequested) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return true;
+    }
+    return started && await _consumeDraft(t, retryingScenario: true);
+  }
+
+  Future<bool> _consumeDraft(GenTurn t, {bool retryingScenario = false}) async {
     t.accumulatedResponse = "";
     bool stopFound = false;
     _p.tokenBuffer.clear();
@@ -75,55 +94,38 @@ class TurnStream {
     bool _thinkStarted = false;
     bool _thinkEnded = false;
 
-    // Determine message identity. The stream target is captured ONCE by
-    // reference — every later write (flush, think timestamps, sanitizer,
-    // needs re-stamp, TTS) goes through it instead of _session.messages.last. The
-    // list can shift under a long turn (dream insert, deletes, another
-    // send: none of those are hard-blocked while a turn winds down), and
-    // positional writes are how an aborted reply overwrote a dream banner
-    // (2026-07-28). A write to a message deleted mid-turn lands on the
-    // detached object — harmless and invisible.
+    // Later writes use the captured message even if the transcript moves.
     String originalText = '';
     String targetSender;
     bool isUserTarget;
 
-    // Standing Mood and the mood's cause ride the turn's metadata so the
-    // mood chip can explain itself. Stamped HERE, the single funnel every
-    // path attaches through (one-shot, multi-call, group per-speaker,
-    // reprocess), not beside each site that writes 'emotion_label', which
-    // is how one of them would eventually be missed.
-    if (_pendingRealismMetadata != null) {
+    // Stamp the mood before attaching pending metadata to a new reply.
+    if (!retryingScenario && _pendingRealismMetadata != null) {
       _standingMood.stamp(_pendingRealismMetadata!);
       _mood.stampCause(_pendingRealismMetadata!);
     }
 
-    if (t.mode == GenerationMode.continue_) {
-      t.streamTarget = _session.messages.last;
-      // Capture before any tokens arrive — postgen re-merges this with
-      // accumulatedResponse (new tokens only) after strip/sanitize.
-      t.continuePrefix = closeOpenThink(t.streamTarget.text);
+    if (t.mode == GenerationMode.continue_ || retryingScenario) {
+      if (!retryingScenario) {
+        final captured = t.scenarioContinueTarget;
+        t.streamTarget = captured?.reply ?? _session.messages.last;
+        t.continuePrefix = closeOpenThink(
+          captured?.text ?? t.streamTarget.text,
+        );
+      }
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
       isUserTarget = t.streamTarget.isUser;
-      // Continue extends the reply already on screen. It does not re-eval,
-      // so leftover `_pendingRealismMetadata` (a cancelled regen's chips /
-      // realism_state) must not stamp this bubble. Cancel paths null it;
-      // do not merge it here.
+      // Continue leaves the reply's existing realism metadata in place.
     } else {
       originalText = t.continuePrefix; // a rewrite's seed; else empty
       targetSender = t.mode == GenerationMode.normal
           ? t.speakingCharacter.name
           : _userPersonaService.persona.name;
       isUserTarget = t.mode == GenerationMode.impersonate;
-      // A Scene Guest / soft roster turn carries NO Realism/Needs, so its
-      // message must never inherit `_pendingRealismMetadata` — leftover
-      // host/full-member `needs_pre_turn_vector` and chips. 1:1 guests
-      // already skipped via `guestSpeaker`; group lite must too.
-      // time_skip_to is chat-scoped skip ownership, not speaker Realism:
-      // keep only that key so an OOC / AFK snap still chips the guest
-      // reply. Pending is consumed by the host attach, so also read the
-      // last bot slot when the key is no longer pending.
-      final Map<String, dynamic>? initialMetadata;
+      // Lite turns inherit only the chat's time-skip stamp from the
+      // pending metadata or the previous reply.
+      Map<String, dynamic>? initialMetadata;
       if (_e.entry.isLiteTurn(t)) {
         var skip = _pendingRealismMetadata?['time_skip_to'] as String? ?? '';
         if (skip.isEmpty) {
@@ -145,6 +147,12 @@ class TurnStream {
         // showed last turn's wear.
         initialMetadata = Map<String, dynamic>.from(_pendingRealismMetadata!)
           ..remove('needs_time_wear');
+      }
+      if (t.facilitatesScenario && !isUserTarget) {
+        initialMetadata = {
+          ...?initialMetadata,
+          'presentation': scenarioPresentation,
+        };
       }
       debugPrint(
         '[Realism:Metadata] PRE-GEN attach (needs_deltas + any post-gen '
@@ -180,11 +188,9 @@ class TurnStream {
       );
     }
     final streamTarget = t.streamTarget;
+    _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
-    // Helper to update the visible message from buffer. Incremental: only
-    // tokens newly admitted to display are appended to the running buffer
-    // (the old `.take(n).join()` re-joined the ENTIRE response per token —
-    // O(n²) over a long reply and the largest allocator on this path).
+    // Append newly displayed tokens without rejoining the full buffer.
     final displayedBuf = StringBuffer();
     var displayedInBuf = 0;
     void _flushBufferToDisplay() {
@@ -237,10 +243,7 @@ class TurnStream {
       });
     }
 
-    // Scan window for stop sequences / think tags: only the newly-appended
-    // token can COMPLETE a match, so scanning the trailing
-    // (token + longestNeedle - 1) chars finds exactly what a full scan
-    // would — without re-reading the whole response per token (O(n²)).
+    // Scan only the tail where this token could complete a stop match.
     final maxStopLen = t.stopList.fold<int>(
       0,
       (m, s) => s.length > m ? s.length : m,
@@ -251,7 +254,27 @@ class TurnStream {
     var tpsWindowStart = 0;
 
     // Consume the stream — tokens go into buffer (or display immediately)
+    final sceneReply = t.facilitatesScenario
+        ? ScenarioReplyStream(t.stopList)
+        : null;
+    if (sceneReply != null &&
+        t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+      t.scenarioSanitizerRules = t.g2.resolveOutputSanitizerRules(
+        _storageService,
+      );
+    }
+    void publishScene({bool done = false}) {
+      if (sceneReply == null || t.buffersScenarioReply) return;
+      final accepted = sceneReply.take(t.accumulatedResponse, done: done);
+      if (accepted.isNotEmpty) _p.tokenBuffer.add(accepted);
+      _p.publishReplyText(
+        accepted,
+        speech: sceneReply.speechText(accepted, done: done),
+      );
+    }
+
     await for (final token in t.stream) {
+      if (retryingScenario && t.epoch != _p.generationEpoch) return true;
       if (_p.cancelRequested) break;
       t.accumulatedResponse += token;
       _p.tokensGenerated++;
@@ -278,18 +301,10 @@ class TurnStream {
         _p.prefillStartTime = null;
       }
 
-      // Broadcast token to external listeners (SSE bridge)
-      _p.tokenBroadcast.add(token);
+      if (sceneReply == null) _p.publishReplyText(token);
       _p.generationProgress = _p.maxTokens > 0
           ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0)
           : 0.0;
-
-      // Sentence streaming: emit complete sentences for live TTS (split
-      // logic extracted verbatim to sentence_stream.dart).
-      _p.sentenceBuffer = drainCompleteSentences(
-        _p.sentenceBuffer + token,
-        _p.sentenceBroadcast.add,
-      );
 
       // Track think timing (tail-window scans, same reasoning as above).
       // Runs BEFORE the stop-sequence scan so the scan knows the model is
@@ -304,7 +319,9 @@ class TurnStream {
         _thinkStarted = true;
         final startedAt = t.thinkStartedAt = DateTime.now();
         _p.generationPhase = GenerationPhase.thinking;
-        streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        if (!t.continuesScenario) {
+          streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        }
       }
       final closeIdxInTail = (_thinkStarted && !_thinkEnded)
           ? tailLower.indexOf('</think>')
@@ -329,7 +346,7 @@ class TurnStream {
             final lastTokenContribution = trimmedTotal.substring(
               previousTotal.length.clamp(0, trimmedTotal.length),
             );
-            if (lastTokenContribution.isNotEmpty) {
+            if (sceneReply == null && lastTokenContribution.isNotEmpty) {
               _p.tokenBuffer.add(lastTokenContribution);
             }
             t.accumulatedResponse = trimmedTotal;
@@ -339,12 +356,12 @@ class TurnStream {
         }
       }
 
-      if (!stopFound) {
+      if (sceneReply != null) {
+        publishScene(done: stopFound);
+      } else if (!stopFound) {
         _p.tokenBuffer.add(token);
       }
 
-      // The trim can only cut AFTER the closing tag, so a close seen this
-      // chunk always survives it.
       if (thinkClosedThisChunk) {
         _thinkEnded = true;
         // Transition out of thinking to buffering/generating
@@ -352,7 +369,7 @@ class TurnStream {
             ? GenerationPhase.buffering
             : GenerationPhase.generating;
         final startedAt = t.thinkStartedAt;
-        if (startedAt != null) {
+        if (!t.continuesScenario && startedAt != null) {
           streamTarget.thinkingDurationMs = DateTime.now()
               .difference(startedAt)
               .inMilliseconds;
@@ -436,18 +453,13 @@ class TurnStream {
       if (stopFound) break;
     }
 
-    // Mark stream as done. From here on state changes are terminal, so
-    // drop any pending throttled notify — the finalize paths below (cancel
-    // AND normal) both end in an unthrottled notifyListeners().
+    // Finalize or Stop sends the terminal notification directly.
     streamDone = true;
     _p.cancelStreamNotifyThrottle();
+    if (!_p.cancelRequested) publishScene(done: true);
 
     if (_p.cancelRequested) {
-      // Cancelled mid-stream: do NOT drain the undisplayed backlog. A
-      // think-heavy turn can hold minutes of buffered tokens, and draining
-      // them after Stop is how an aborted reply kept "dumping" (and, via
-      // the positional last-message writes, how one landed inside a dream
-      // banner — 2026-07-28). Keep exactly what's on screen.
+      // Stop keeps only the displayed text, without draining the backlog.
     } else if (!bufferEnabled) {
       // No buffer: everything already displayed
       _p.displayedTokenCount = _p.tokenBuffer.length;
@@ -472,15 +484,14 @@ class TurnStream {
       _p.drainTimer = null;
     }
 
-    // User cancel (stream-loop break above, or Stop during the drain):
-    // halt the turn HERE — no finalize, no lorebook scan, no post-turn
-    // evals on an aborted reply. Mirrors the catch path's treatAsCancel:
-    // keep the displayed partial so regen/continue work, save, signal done.
     if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(t, streamTarget);
+      await _e.stops.haltStoppedTurn(
+        t,
+        t.continuesScenario ? null : streamTarget,
+      );
       return true;
     }
-    t.sealThinkClock();
+    if (!t.continuesScenario) t.sealThinkClock();
     return false;
   }
 }

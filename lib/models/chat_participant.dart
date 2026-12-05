@@ -47,10 +47,14 @@ class ChatParticipant {
   /// keeps its own full-tier card, yet its turns run as a guest's.
   final bool isSceneGuest;
 
+  /// Whether this speaker can be held for the next turn in the current mode.
+  final bool canQueue;
+
   const ChatParticipant({
     required this.card,
     required this.isHost,
     this.isSceneGuest = false,
+    this.canQueue = true,
   });
 
   /// Per-participant state key. Matches `_getCharacterIdFromCard`:

@@ -62,6 +62,8 @@ class TurnTokenAlts {
     return _editsDoor.tokenAlts.sinkFor(t);
   }
 
+  void discardDraft(GenTurn t) => _editsDoor.tokenAlts.discardDraft(t);
+
   /// Keeps the unsure places of the finished reply on its swipe.
   void stamp(GenTurn t) => _editsDoor.tokenAlts.stamp(
     t,

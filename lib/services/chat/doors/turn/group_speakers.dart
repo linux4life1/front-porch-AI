@@ -40,8 +40,45 @@ class GroupSpeakers {
   TimeService get _timeService => _s.graph.time;
   Map<String, GroupMemberRealism> get _groupRealism => _s.graph.groups.members;
   bool get _isTurnBusy => turnEngine.isTurnBusy;
+  bool isScenarioFacilitator(CharacterCard card) =>
+      _s.deps.doors.sessions().scenarioFor(card) != null;
   String _getCharacterIdFromCard(CharacterCard card) => _s.characterIdFor(card);
   void notifyListeners() => _s.notify();
+
+  bool _scenarioUnavailable(CharacterCard? card) =>
+      card != null &&
+      (_session.groupManager?.observerMode ?? false) &&
+      isScenarioFacilitator(card);
+
+  bool canQueueSpeaker(CharacterCard card) => !_scenarioUnavailable(card);
+
+  bool rejectUnavailableScenarioSpeaker(CharacterCard card) {
+    if (canQueueSpeaker(card)) return false;
+    _s.cast.guests.setStatus(
+      'Switch to Player mode to address a Scenario facilitator.',
+      isError: true,
+    );
+    return true;
+  }
+
+  bool wasSpeakerExplicitlyPicked(CharacterCard? forced) {
+    discardUnavailableScenarioHold();
+    return forced != null || queuedSpeaker != null;
+  }
+
+  /// A stage entrance or exit uses Character dialogue in either group mode.
+  void discardUnavailableScenarioHold({bool stageBeat = false}) {
+    final manager = _session.groupManager;
+    final held = queuedSpeaker;
+    if (manager == null ||
+        held == null ||
+        (!stageBeat && !manager.observerMode) ||
+        !isScenarioFacilitator(held)) {
+      return;
+    }
+    manager.clearQueuedSpeaker();
+    manager.clearForcedSpeaker();
+  }
 
   /// Trigger the next character to speak in group mode.
   Future<void> triggerNextCharacter() async {
@@ -56,6 +93,7 @@ class GroupSpeakers {
   /// Manually select which character speaks next in group mode.
   /// Delegated to GroupTurnManager.
   void setNextCharacter(CharacterCard character) {
+    if (rejectUnavailableScenarioSpeaker(character)) return;
     _session.groupManager?.setNextSpeaker(character);
     notifyListeners(); // ensure UI updates even if manager didn't notify
 
@@ -77,6 +115,7 @@ class GroupSpeakers {
   /// queueing the host releases the hold.
   void queueSpeaker(CharacterCard character) {
     if (_activeGroup != null) {
+      if (rejectUnavailableScenarioSpeaker(character)) return;
       _s.cast.away.releaseHeldAway(character);
       _session.groupManager?.queueSpeaker(character);
     } else if (character.dbId != null &&
@@ -142,6 +181,7 @@ class GroupSpeakers {
   /// turn order must not re-roll the same At-work member and miss the
   /// only free one — walk the roster once.
   CharacterCard pickPresentGroupSpeaker() {
+    discardUnavailableScenarioHold();
     // Forced / @ of a present member wins over a quiet Away return — and
     // so does a chip queue: the user named them, At work speaks anyway
     // (same rule as a forced @). Serving pendingReturnSpeakId first stole
@@ -155,7 +195,8 @@ class GroupSpeakers {
     final returnId = _awayPulse.pendingReturnSpeakId;
     if (returnId != null) {
       for (final card in _groupCharacters) {
-        if (_getCharacterIdFromCard(card) == returnId) {
+        if (!isScenarioFacilitator(card) &&
+            _getCharacterIdFromCard(card) == returnId) {
           _awayPulse.consumingReturnSpeak = true;
           _session.groupManager?.advanceAfterRegeneration(card);
           return card;
@@ -163,7 +204,12 @@ class GroupSpeakers {
       }
     }
     final first = _pickNextGroupCharacter();
-    final present = _presentFrom(first);
+    var present = _presentFrom(first);
+    if (present == null && isScenarioFacilitator(first)) {
+      present = _groupCharacters
+          .where((card) => !isScenarioFacilitator(card))
+          .firstOrNull;
+    }
     if (present == null || identical(present, first)) return first;
     _session.groupManager?.advanceAfterRegeneration(present);
     return present;
@@ -180,15 +226,26 @@ class GroupSpeakers {
     // present-walk must not skip an At-work member who was explicitly
     // queued (the pick speaks them anyway — same rule, or the tooltip
     // and the turn disagree).
-    if (manager.hasForcedSpeaker || manager.hasQueuedSpeaker) return head;
+    if ((manager.hasForcedSpeaker || manager.hasQueuedSpeaker) &&
+        !_scenarioUnavailable(head)) {
+      return head;
+    }
     final returnId = _awayPulse.pendingReturnSpeakId;
     if (returnId != null) {
       for (final card in _groupCharacters) {
-        if (_getCharacterIdFromCard(card) == returnId) return card;
+        if (!isScenarioFacilitator(card) &&
+            _getCharacterIdFromCard(card) == returnId) {
+          return card;
+        }
       }
     }
     if (head == null) return null;
-    return _presentFrom(head) ?? head;
+    return _presentFrom(head) ??
+        (isScenarioFacilitator(head)
+            ? _groupCharacters
+                  .where((card) => !isScenarioFacilitator(card))
+                  .firstOrNull
+            : head);
   }
 
   /// First member With you walking the rotation from [head]: the member
@@ -198,10 +255,14 @@ class GroupSpeakers {
   CharacterCard? _presentFrom(CharacterCard head) {
     final cast = _groupCharacters;
     final start = cast.indexWhere((c) => identical(c, head));
-    if (start < 0) return groupSpeakerSkips(head) ? null : head;
+    if (start < 0) {
+      return isScenarioFacilitator(head) || groupSpeakerSkips(head)
+          ? null
+          : head;
+    }
     for (var i = 0; i < cast.length; i++) {
       final card = cast[(start + i) % cast.length];
-      if (!groupSpeakerSkips(card)) return card;
+      if (!isScenarioFacilitator(card) && !groupSpeakerSkips(card)) return card;
     }
     return null;
   }

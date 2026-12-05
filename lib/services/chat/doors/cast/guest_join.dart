@@ -119,9 +119,16 @@ class GuestJoin {
 
   /// Bring a library [card] into the scene as a Scene Guest (the picker's
   /// selection handler; the same enter path as `/create`).
-  Future<void> joinSceneGuest(CharacterCard card) {
+  Future<void> joinSceneGuest(CharacterCard card) async {
     dismissGuestPicker();
-    return _guests.addGuestWithStatus(displayName: card.name, existing: card);
+    if (card.isScenarioCard) {
+      _guests.setStatus(
+        'Scenario cards join as group facilitators. Use /join --full ${card.name}.',
+        isError: true,
+      );
+      return;
+    }
+    await _guests.addGuestWithStatus(displayName: card.name, existing: card);
   }
 
   /// Bring a library [card] in as a FULL participant (realism-bearing).
@@ -196,7 +203,7 @@ class GuestJoin {
             _d.characterIdFor(g) != cardId)
           g.dbId!,
     };
-    final CastEntrances entrances = isPresentGuest
+    final CastEntrances entrances = isPresentGuest || card.isScenarioCard
         ? const <String, ({String text, bool creative})>{}
         : {
             cardId: (
@@ -295,6 +302,7 @@ class GuestJoin {
     CharacterCard resolved,
     String intent,
   ) async {
+    if (resolved.isScenarioCard) return false;
     final safeText = intent
         .replaceAll(']', ')')
         .replaceAll(RegExp(r'\s+'), ' ')

@@ -19,6 +19,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
+import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/media/media_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
@@ -72,6 +73,7 @@ class TurnRequest {
   set _callEvalModelOriginal(String? v) => _a.callSwap.parkedOriginal = v;
 
   Future<void> dispatch(GenTurn t) async {
+    t.scenarioCallReply = t.facilitatesScenario && _callMode;
     // Realism injection was already computed above for budget
 
     // Inject fourth-wall idle cue if Dynamic Responses triggered.
@@ -79,7 +81,7 @@ class TurnRequest {
     // before the generation point — local models often ignore system-role
     // instructions but follow the last content in the user message.
     final idleCue = _pendingIdleCue;
-    if (idleCue != null) {
+    if (idleCue != null && !t.facilitatesScenario) {
       t.suffix = '\n${t.speakingCharacter.name}: *';
     }
 
@@ -104,15 +106,58 @@ class TurnRequest {
     // same text (one count; Kobold's own tokenizer, chars/4 elsewhere), so
     // the Total a user compares with the context size is what the send
     // weighs, not an estimate that drifts by model (issue #550's reading).
-    final sectionMap = t.plan.sectionTexts();
-    final sentTokens = await _transcript.countTokens(sectionMap.values.join());
-    _contextBudget.recordLastSend(
-      budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
-      sectionMap: sectionMap,
-      contextLimit: _a.contextSize,
-      droppedMessages: t.droppedMessages,
-    );
+    Future<bool> recordRequest({
+      String? instruction,
+      bool Function()? stillWant,
+    }) async {
+      final sentTokens = await _transcript.countTokens(
+        t.facilitatesScenario
+            ? [
+                chatSystemPrompt,
+                prompt,
+                if (t.scenarioContinueSeed case final seed?) ...[
+                  seed,
+                  instruction ?? scenarioContinueRequest(seed),
+                ] else
+                  ?instruction,
+              ].join('\n')
+            : t.plan.sectionTexts().values.join(),
+      );
+      if (stillWant?.call() == false ||
+          (t.facilitatesScenario &&
+              sentTokens +
+                      _sessionGenSettings.resolveMaxLength(_storageService) +
+                      50 >
+                  _a.contextSize)) {
+        return false;
+      }
+      if (instruction != null) {
+        if (t.continuesScenario) {
+          t.plan.section('scenario_continue_request').text = instruction;
+        } else {
+          t.plan.add(
+            id: 'scenario_reply_retry',
+            label: 'Scenario retry instructions',
+            text: instruction,
+            rendered: false,
+          );
+        }
+      }
+      _contextBudget.recordLastSend(
+        budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
+        sectionMap: t.plan.sectionTexts(),
+        contextLimit: _a.contextSize,
+        droppedMessages: t.droppedMessages,
+      );
+      return true;
+    }
 
+    if (!await recordRequest()) {
+      throw Exception(
+        'The Scenario and latest turn exceed the model context. Shorten the '
+        'latest message or Scenario instructions, or increase Context Size.',
+      );
+    }
     // Stop sequences, priority-ordered (stop_sequences.dart) so transports
     // that cap the server-side list keep the most important entries: user
     // stops, then custom stops, then character names, then defaults. The
@@ -150,14 +195,16 @@ class TurnRequest {
       stopCharacterNames = [_session.activeCharacter!.name];
     }
 
-    final stopList = t.stopList = buildPrioritizedStops(
-      configured: g2.resolveStopSequences(_storageService),
-      userName: _userPersonaService.persona.name,
-      // In impersonate mode the model IS the user, so don't stop on user name
-      impersonating: t.mode == GenerationMode.impersonate,
-      characterNames: stopCharacterNames,
-      continueSpeakerName: continueSpeakerName,
-    );
+    final stopList = t.stopList = t.facilitatesScenario
+        ? scenarioStops(g2.resolveStopSequences(_storageService))
+        : buildPrioritizedStops(
+            configured: g2.resolveStopSequences(_storageService),
+            userName: _userPersonaService.persona.name,
+            // In impersonate mode the model IS the user, so don't stop on user name
+            impersonating: t.mode == GenerationMode.impersonate,
+            characterNames: stopCharacterNames,
+            continueSpeakerName: continueSpeakerName,
+          );
 
     // Mouth speaks. Side-lane (clerk) may be a different host.
     final llmService = _lanes.mouth;
@@ -194,6 +241,8 @@ class TurnRequest {
       String? systemPrompt,
       bool? reasoningEnabled,
       int? reasoningMaxTokens,
+      String? continueInstruction,
+      bool Function()? stillWant,
     }) {
       // A rewrite from a word also writes inside the answer: no thinking.
       final callOrContinue =
@@ -201,7 +250,11 @@ class TurnRequest {
           t.mode == GenerationMode.continue_ ||
           _a.tokenAlts.isSeeded(t);
       return GenerationParams(
-        prompt: p,
+        prompt: scenarioContinueTextPrompt(
+          p,
+          t.scenarioContinueSeed,
+          instruction: continueInstruction,
+        ),
         systemPrompt: systemPrompt ?? chatSystemPrompt,
         maxLength: g2.resolveMaxLength(_storageService),
         minLength: g2.resolveMinLength(_storageService),
@@ -239,8 +292,14 @@ class TurnRequest {
             : null,
         images: turnImages,
         kvChat: _session.currentSessionId,
-        stillWant: () => !_d.doors.turn().progress.cancelRequested,
-        chatMessages: _a.tokenAlts.seededMessages(t, p),
+        stillWant: stillWant ?? () => !_d.doors.turn().progress.cancelRequested,
+        chatMessages:
+            scenarioContinueMessages(
+              p,
+              t.scenarioContinueSeed,
+              instruction: continueInstruction,
+            ) ??
+            _a.tokenAlts.seededMessages(t, p),
         onLogprobs: _a.tokenAlts.logprobsSink(t),
       );
     }
@@ -258,6 +317,7 @@ class TurnRequest {
     final globalDefault = _storageService.webSearchSettings.webSearchDefault;
     final xmlOnly = _toolProbe.isXmlOnly(_evalBackendIdentity);
     final includeSearch =
+        !t.facilitatesScenario &&
         t.forcedWebQuery == null &&
         shouldAdvertiseWebSearch(
           globalDefault: globalDefault,
@@ -267,14 +327,17 @@ class TurnRequest {
           autonomousMode: t.autonomous,
         );
     final userCards = t.userToolCards;
-    final includeUser = shouldAdvertiseUserTools(
-      hasCards: userCards.isNotEmpty,
-      directUserSend: t.directUserSend,
-      continueMode: t.mode == GenerationMode.continue_,
-      toolsUnsupported: xmlOnly,
-      autonomousMode: t.autonomous,
-    );
+    final includeUser =
+        !t.facilitatesScenario &&
+        shouldAdvertiseUserTools(
+          hasCards: userCards.isNotEmpty,
+          directUserSend: t.directUserSend,
+          continueMode: t.mode == GenerationMode.continue_,
+          toolsUnsupported: xmlOnly,
+          autonomousMode: t.autonomous,
+        );
     final includeWiki =
+        !t.facilitatesScenario &&
         t.forcedWikiQuery == null &&
         shouldAdvertiseWikiSearch(
           wikiUrl: _mediaDoor.wikiBaseUrl,
@@ -339,10 +402,16 @@ class TurnRequest {
         });
       }
     }
-    final forced = await _mediaDoor.runForcedLookup(
-      webQuery: t.forcedWebQuery,
-      wikiQuery: t.forcedWikiQuery,
-    );
+    if (t.facilitatesScenario &&
+        (t.forcedWebQuery != null || t.forcedWikiQuery != null)) {
+      _mediaDoor.announceLookupForce(scenarioLookupUnavailable);
+    }
+    final forced = t.facilitatesScenario
+        ? null
+        : await _mediaDoor.runForcedLookup(
+            webQuery: t.forcedWebQuery,
+            wikiQuery: t.forcedWikiQuery,
+          );
     if (forced != null) {
       final injection = forced.injection;
       if (injection != null && injection.isNotEmpty) scraps.add(injection);
@@ -363,6 +432,35 @@ class TurnRequest {
     await _llmProvider?.waitForWorkerLaneIdle(pinSpeech: true);
     t.stream = llmService.generateStream(genParams);
     _d.doors.turn().enterPrefill(t, prompt);
+    if (t.facilitatesScenario) {
+      t.startScenarioRetry = (stillWant) async {
+        final seed = t.scenarioContinueSeed;
+        final instruction = seed == null
+            ? scenarioReplyRetryRequest
+            : scenarioContinueRetryRequest(seed);
+        if (!await recordRequest(
+          instruction: instruction,
+          stillWant: stillWant,
+        )) {
+          return false;
+        }
+        final progress = _d.doors.turn().progress;
+        progress.tokensGenerated = 0;
+        progress.generationProgress = 0;
+        t.perfPoller?.cancel();
+        _a.tokenAlts.discardDraft(t);
+        final retryPrompt = seed == null ? '$prompt\n[$instruction]' : prompt;
+        t.stream = llmService.generateStream(
+          paramsOf(
+            retryPrompt,
+            continueInstruction: instruction,
+            stillWant: stillWant,
+          ),
+        );
+        _d.doors.turn().enterPrefill(t, retryPrompt);
+        return true;
+      };
+    }
   }
 
   /// Latest user line for the web-search doorbell. promptText, so a photo

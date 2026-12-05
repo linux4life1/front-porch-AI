@@ -54,7 +54,7 @@ export function ChatPage() {
   const session = useChatSession();
   const send = useChatSend(session.refresh);
   const {
-    opening, switching, state, loadError, streaming, chance, imageProg, genStatus,
+    opening, switching, state, loadError, streaming, streamingScenarioProse, chance, imageProg, genStatus,
     processing, showSessions, setShowSessions, sessions, loadingSessions,
     toolsBump, voice, impersonateFill, scrollRef, onTranscriptScroll, refresh, stop, revealFate,
     acceptFate, cancelRealism, dismissStoppedReply, skipObjectiveCheck, openSessions, loadSession, newChat,
@@ -272,6 +272,9 @@ export function ChatPage() {
   }
 
   const cast = state.cast ?? [];
+  const showCastBar = state.isGroupMode || cast.length > 1;
+  const guestActivity = state.guestActivity;
+  const composerNotice = guestActivity?.atComposer ? guestActivity : null;
   // One Director setting to the app, then a refresh (or the failure shown).
   const postDirector = (path: string, body: object, what: string) => {
     api
@@ -324,8 +327,8 @@ export function ChatPage() {
       focusedId={focusedId}
       busy={state.isGenerating}
       settling={!!state.isSettlingTurn}
-      guestStatus={state.guestActivity?.status ?? null}
-      guestIsError={state.guestActivity?.isError ?? false}
+      guestStatus={composerNotice ? null : guestActivity?.status ?? null}
+      guestIsError={guestActivity?.isError ?? false}
       pendingDetection={state.pendingDetection ?? null}
       onFocus={focusParticipant}
       onAdd={() => setShowPicker(true)}
@@ -352,15 +355,12 @@ export function ChatPage() {
       director={state.director}
       busy={state.isGenerating}
       onCommand={sendMessage}
-      // The desktop's cue list is groupCharacters: the host (you) never
-      // queues, so neither does the web's.
-      memberNames={cast.filter((c) => !c.isHost).map((c) => c.name)}
-      queuedName={cast.find((c) => c.queued)?.name ?? null}
-      onCueQueue={(name, queue) => {
-        const member = cast.find((c) => c.name === name);
-        if (!member) return;
+      cueMembers={cast.filter((c) => !c.isHost && c.canQueue !== false)}
+      hasUnavailableFacilitators={cast.some((c) => c.canQueue === false)}
+      queuedMemberId={cast.find((c) => c.queued)?.id ?? null}
+      onCueQueue={(id, queue) => {
         api
-          .post('/api/chat/cast/queue', { id: member.id, queue })
+          .post('/api/chat/cast/queue', { id, queue })
           .then(() => refresh())
           .catch((e) => reportActionFailure(queue ? 'queue them next' : 'cancel the queue', e));
       }}
@@ -405,7 +405,7 @@ export function ChatPage() {
       groupId={state.groupId ?? null}
       onCommand={sendMessage}
       toolSupport={state.toolSupport}
-      castBar={state.isGroupMode || cast.length > 1 ? castBar : undefined}
+      castBar={showCastBar ? castBar : undefined}
       focusedName={state.isGroupMode && cast.length > 1 ? focused?.name : undefined}
       portraitName={focused?.name ?? title}
       director={director}
@@ -521,6 +521,7 @@ export function ChatPage() {
               settling={!!state.isSettlingTurn}
               regenerableHostBelowGuests={state.regenerableHostBelowGuests ?? null}
               streaming={streaming}
+              streamingScenarioProse={streamingScenarioProse}
               followStreamingReplies={followStreamingReplies}
               genStatus={state.isGenerating ? genStatus : null}
               scrollRef={scrollRef}
@@ -584,6 +585,14 @@ export function ChatPage() {
           </div>
         )}
 
+        {composerNotice?.status && (
+          <div
+            className={`cast-banner${composerNotice.isError ? ' error' : ''}`}
+            role={composerNotice.isError ? 'alert' : 'status'}
+          >
+            {composerNotice.status}
+          </div>
+        )}
         <ChatComposer
           onSend={sendMessage}
           onStop={stop}

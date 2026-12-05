@@ -158,6 +158,9 @@ class TurnEngine {
   ChatGenerationSettings get _sessionGenSettings => _sessions.genSettings;
   TimeService get _timeService => _g.time;
 
+  CharacterCard? get upcomingGroupSpeaker =>
+      _send.speakers.upcomingGroupSpeaker;
+
   Future<void> generate(
     GenerationMode mode, {
     CharacterCard? guestSpeaker,
@@ -210,6 +213,8 @@ class TurnEngine {
       t.userName = userName;
 
       // Determine the speaking character first (needed for system prompt priority)
+      final pickedScenarioExplicitly = _send.speakers
+          .wasSpeakerExplicitlyPicked(forceSpeaker);
       CharacterCard speakingCharacter;
       if (guestSpeaker != null) {
         // Scene Guest (Lite NPC) turn — stays in 1:1 (_activeGroup remains null),
@@ -238,8 +243,13 @@ class TurnEngine {
         speakingCharacter = _session.activeCharacter!;
       }
       t.speakingCharacter = speakingCharacter;
+      if (guestSpeaker == null && mode != GenerationMode.impersonate) {
+        t.scenarioCard = _sessions.scenarioFor(speakingCharacter);
+      }
+      if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
 
-      if (guestSpeaker == null &&
+      if (!t.facilitatesScenario &&
+          guestSpeaker == null &&
           _activeGroup != null &&
           mode != GenerationMode.continue_ &&
           forceSpeaker == null &&
@@ -357,8 +367,7 @@ class TurnEngine {
       await postGen.finalize(t);
     } catch (e) {
       _clockWriter.restoreCapturedThroughReader();
-      // A stream that threw mid-think must not leave its live start behind.
-      if (t.thinkStartedAt != null) t.sealThinkClock();
+      if (!t.continuesScenario && t.thinkStartedAt != null) t.sealThinkClock();
       final wasCancelled = _p.cancelRequested;
       _p.drainTimer?.cancel();
       _p.drainTimer = null;
@@ -382,13 +391,14 @@ class TurnEngine {
         // thought like the stream-loop Stop does.
         await stops.haltStoppedTurn(
           t,
-          t.thinkStartedAt != null ? t.streamTarget : null,
+          !t.continuesScenario && t.thinkStartedAt != null
+              ? t.streamTarget
+              : null,
         );
         return;
       }
 
-      // Build user-friendly error message (mapping lives in the pure leaf
-      // generation_error_messages.dart, not a door — no chat service access).
+      t.discardEmptyScenarioDraft(_session.messages);
       final errorMsg = friendlyGenerationError(e.toString());
 
       _session.messages.add(statusBannerMessage(errorMsg));

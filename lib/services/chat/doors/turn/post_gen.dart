@@ -28,6 +28,7 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
@@ -97,12 +98,7 @@ class PostGen {
     // Leftover abort from a prior yield/regen hold must not skip THIS
     // turn's clock. A user abort during this finalize re-sets the flags.
     _e.stops.clearPostGenAbortFlags();
-    // Settling starts the instant the last token lands — the finalization
-    // below (sanitizer, lorebook, _saveChat, post-gen checks, chip attach)
-    // is still the turn; the old late raise let a new turn interleave
-    // (message_actions Windows CI). The lease is taken by the ENGINE at
-    // the finalize call site and released in its finally; this method
-    // must not assign the flag directly.
+    // The engine holds the settling lease throughout finalization.
     _p.cancelRequested = false;
     _p.generationProgress = 0.0;
     _p.generationPhase = GenerationPhase.idle;
@@ -111,12 +107,17 @@ class PostGen {
     _p.generationStartTime = null;
     t.perfPoller?.cancel();
     t.perfPoller = null;
-
-    // Fetch final perf stats from KoboldCPP for post-generation display
     if (t.isLocalBackend) {
       _koboldService.fetchPerf().then((perf) {
         if (perf != null) _p.lastPerfData = perf;
       });
+    }
+
+    if (t.facilitatesScenario &&
+        t.epoch == _p.generationEpoch &&
+        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return;
     }
 
     if (t.epoch == _p.generationEpoch &&
@@ -135,47 +136,46 @@ class PostGen {
       return;
     }
 
-    // Signal generation complete to SSE listeners
-    _p.tokenBroadcast.add('__DONE__');
-
-    // Flush remaining sentence buffer and signal done to sentence listeners
-    if (_p.sentenceBuffer.trim().isNotEmpty) {
-      _p.sentenceBroadcast.add(_p.sentenceBuffer.trim());
-      _p.sentenceBuffer = '';
+    final deferredScenario = t.buffersScenarioReply;
+    if (!deferredScenario || t.epoch != _p.generationEpoch) {
+      _p.finishReplyStream();
     }
-    _p.sentenceBroadcast.add('__DONE__');
-
-    _d.notify();
-
-    // Only finalize if this generation is still current
+    if (!deferredScenario) _d.notify();
     if (t.epoch == _p.generationEpoch) {
-      // New tokens only from the stream. Continue paints
-      // `glueContinueText(continuePrefix, tokens)` mid-stream; we must
-      // re-merge the same way before write-back or sanitize, or the saved
-      // bubble collapses to the continuation fragment (audit 2026-08-11 P0.1).
       String newPart = t.accumulatedResponse;
 
-      // SillyTavern-like safety net for Continue (and call mode): even after
-      // requesting enabled:false + max_tokens:0 + exclude:true on the
-      // provider, some thinking models still emit stray <think> text. Strip
-      // from the NEW portion only — never re-strip the pre-continue body.
-      if (t.mode == GenerationMode.continue_ || _callMode) {
+      if (!t.facilitatesScenario &&
+          (t.mode == GenerationMode.continue_ || _callMode)) {
         newPart = stripEvalThinkBlocks(newPart);
       }
 
-      // Close an open think on the PREFIX before glue — closing after
-      // concat put Continue's new words inside the thought (empty bubble).
       final prefix = t.mode == GenerationMode.continue_
           ? closeOpenThink(t.continuePrefix)
           : '';
-      String finalResponse = t.mode == GenerationMode.continue_
-          ? glueContinueText(prefix, newPart)
-          : (t.continuePrefix + newPart).trim(); // prefix: a rewrite's seed
+      ScenarioContinueRejection? scenarioRejection;
+      if (t.facilitatesScenario) {
+        final screened = t.screenScenarioDraft();
+        newPart = screened.text;
+        scenarioRejection = screened.rejection;
+        if (!t.continuesScenario &&
+            scenarioRejection != null &&
+            newPart.trim().isEmpty) {
+          t.discardEmptyScenarioDraft(_session.messages);
+          _p.finishReplyStream();
+          _cast.guests.setStatus(
+            'The narrator is waiting for the player’s next action.',
+            atComposer: true,
+          );
+          await _saveChat();
+          return;
+        }
+      }
+      String finalResponse = t.assembleReply(prefix, newPart);
 
-      // Close a dangling think. Lift only a short closed think-only line.
-      // A long reasoning dump stays tagged. An unclosed cut-off stays tagged.
+      String finishSpeech(String text) =>
+          resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);
       final mouthIn = finalResponse;
-      finalResponse = resolveMouthSpeech(mouthIn);
+      finalResponse = finishSpeech(mouthIn);
       final mouthParts = splitMessageForEdit(closeOpenThink(mouthIn));
       if (mouthParts.body.trim().isEmpty &&
           mouthParts.thinking.trim().isNotEmpty) {
@@ -188,18 +188,13 @@ class PostGen {
         );
       }
 
-      // ── Output Sanitizer ──────────────────────────────────────────────
-      // NOTE: This runs BEFORE _lorebookScanner.scanLatest() below, so
-      // lorebook keyword triggers operate on the sanitized text. If a rule
-      // replaces text that a lorebook keyword was matching, the trigger
-      // would stop matching. This is intentional — sanitized output is the
-      // "final" text that enters history and is scanned for lore.
-      if (t.g2.resolveOutputSanitizerEnabled(_storageService)) {
-        final rules = t.g2.resolveOutputSanitizerRules(_storageService);
-        final sanitized = sanitizeOutput(finalResponse, rules);
+      if (!t.facilitatesScenario &&
+          t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+        final sanitized = sanitizeOutput(
+          finalResponse,
+          t.g2.resolveOutputSanitizerRules(_storageService),
+        );
         if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
-          // A runaway rule ate the entire reply — keep the original text
-          // rather than persisting an empty message the user can't recover.
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
             'keeping the unsanitized text.',
@@ -209,21 +204,33 @@ class PostGen {
         }
       }
 
-      // Leftover [today: …] — strip so it never shows in the bubble.
-      // Do not write todaySentence / abandonToday from the tag; the
-      // scene-time eval owns that via TimeService.onTodayEval.
+      // The scene-time eval owns today's state. Strip stale tags from prose.
       final todayParsed = TodayLineTag.parse(finalResponse);
       finalResponse = todayParsed.visible;
 
-      // Always persist the finalized body. Continue + strip without sanitizer
-      // used to leave streamTarget alone after mutating only finalResponse —
-      // and when sanitizer DID run it wrote new-tokens-only. One write-back.
       if (finalResponse.isNotEmpty || t.mode == GenerationMode.continue_) {
         t.streamTarget.text = finalResponse;
       }
+      t.stampScenarioContinuation();
+      if (deferredScenario) {
+        _p.finishScenarioReply(
+          t.streamTarget.displayText,
+          stripThinkTags(prefix),
+        );
+        _d.notify();
+      }
       _stampTokenAlts(t);
+      if (scenarioRejection != null) {
+        _cast.guests.setStatus(switch (scenarioRejection) {
+          ScenarioContinueRejection.playerTurn =>
+            t.continuesScenario
+                ? 'Continue stopped at the player’s turn.'
+                : 'The narrator is waiting for the player’s next action.',
+          ScenarioContinueRejection.sentenceRestart =>
+            'Continue couldn’t finish the sentence.',
+        }, atComposer: true);
+      }
 
-      // Turn taken = durable, before lorebook/evals.
       await _saveChat();
 
       // Snapshot which entries were already triggered before scanning the AI response.
@@ -274,7 +281,9 @@ class PostGen {
         final scored = t.mode == GenerationMode.continue_
             ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim())
             : finalResponse;
-        await _e.group.runLiteGroupGlancePass(t, scored);
+        if (!t.facilitatesScenario) {
+          await _e.group.runLiteGroupGlancePass(t, scored);
+        }
         if (t.mode == GenerationMode.continue_ || !_clockRunning) {
           _timeService.clearBodyBeat();
         }
@@ -302,9 +311,11 @@ class PostGen {
               isContinue: t.mode == GenerationMode.continue_,
             );
           } else {
-            _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
-            _e.entry.tickRefractoryAfterClock(t);
-            _e.side.maybeKickDreamPrefetch();
+            if (!t.facilitatesScenario) {
+              _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
+              _e.entry.tickRefractoryAfterClock(t);
+              _e.side.maybeKickDreamPrefetch();
+            }
             await _saveChat();
           }
         }

@@ -301,12 +301,10 @@ class _ParticipantRoster extends StatelessWidget {
           final img = (path != null && path.isNotEmpty)
               ? resolveCharImage(path)
               : null;
-          // Queued state by name: the hold slot keys on name (the manager's
-          // match rule), so the pill and the hold can never disagree. In
-          // 1:1 the slot is the Scene Guest door's hold — same read.
-          final queued = chatService.queuedSpeaker?.name == p.name;
+          final queued = identical(chatService.queuedSpeaker, p.card);
           final turnBusy = chatService.isTurnBusy;
           return CastRosterChip(
+            key: ValueKey('cast-member-${p.id}'),
             name: p.name,
             color: groupCharacterColor(i),
             isFocused: p.id == focused.id,
@@ -333,13 +331,15 @@ class _ParticipantRoster extends StatelessWidget {
             // service refuses mid-flight). In 1:1 the hold routes the next
             // send like an `@name` would; the host answers by default, so
             // their pill releases the hold rather than arming one.
-            onQueue: () {
-              if (queued) {
-                chatService.clearQueuedSpeaker();
-              } else {
-                chatService.queueSpeaker(p.card);
-              }
-            },
+            onQueue: p.canQueue
+                ? () {
+                    if (queued) {
+                      chatService.clearQueuedSpeaker();
+                    } else {
+                      chatService.queueSpeaker(p.card);
+                    }
+                  }
+                : null,
             queued: queued,
             onFocus: () => onFocus(p.id),
             onPromote: p.isLite

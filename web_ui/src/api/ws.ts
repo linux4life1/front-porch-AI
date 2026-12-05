@@ -8,6 +8,7 @@
 export type WsEvent = {
   event: string;
   data?: string;
+  scenarioProse?: boolean;
   // Extra fields carried by non-token events (e.g. chargen_done id/name,
   // chargen_error error).
   id?: string | number;

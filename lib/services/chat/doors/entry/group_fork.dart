@@ -172,9 +172,13 @@ class GroupFork {
     // WITHOUT an entrance at the end. Member insertion order *is* the
     // round-robin order (the members table has no explicit sort column), so we
     // insert in exactly that order.
-    bool hasEntrance(CharacterCard c) =>
-        (entrances[_getCharacterIdFromCard(c)]?.text.trim().isNotEmpty) ??
-        false;
+    bool hasEntrance(CharacterCard c) {
+      final entry = entrances[_getCharacterIdFromCard(c)];
+      return entry != null &&
+          entry.text.trim().isNotEmpty &&
+          !(c.isScenarioCard && entry.creative);
+    }
+
     final entranceArrivals = arrivals.where(hasEntrance).toList();
     final silentArrivals = arrivals.where((c) => !hasEntrance(c)).toList();
     final orderedArrivals = [...entranceArrivals, ...silentArrivals];
@@ -183,13 +187,29 @@ class GroupFork {
     // and every additional character. Without this, the group loads empty
     // (setActiveGroup / GroupTurnManager will have no one to speak).
     // Ported from the fix originally contributed in PR #44 by @MisterLotto.
-    await _door.roster.createGroupMember(group.id, _session.activeCharacter!);
+    final hostMemberId = await _door.roster.createGroupMember(
+      group.id,
+      _session.activeCharacter!,
+    );
+    final scenarioSettings = ChatGenerationSettings();
+    if (_store.genSettings.soloScenario case final hostScenario?) {
+      scenarioSettings.groupScenarios[hostMemberId] = hostScenario;
+    }
+    final arrivalIds = <String, String>{};
     for (final c in orderedArrivals) {
       final key = _getCharacterIdFromCard(c);
       final asLite =
           liteArrivalKeys.contains(key) ||
           (c.dbId != null && liteArrivalKeys.contains(c.dbId));
-      await _door.roster.createGroupMember(group.id, c, asLite: asLite);
+      final memberId = await _door.roster.createGroupMember(
+        group.id,
+        c,
+        asLite: asLite,
+      );
+      arrivalIds[key] = memberId;
+      if (ScenarioCardSnapshot.fromCard(c) case final arrivalScenario?) {
+        scenarioSettings.groupScenarios[memberId] = arrivalScenario;
+      }
     }
 
     // Create a new session for the group and copy all messages
@@ -199,7 +219,9 @@ class GroupFork {
       final m = _session.messages[i];
       // Back-fill characterId on AI messages (null in 1:1 mode)
       String? charId = m.characterId;
-      if (!m.isUser && charId == null) {
+      if (m.isScenarioProse && (charId == null || charId == originalCharId)) {
+        charId = hostMemberId;
+      } else if (!m.isUser && charId == null) {
         charId = originalCharId;
       }
       copiedMessages.add(
@@ -238,6 +260,7 @@ class GroupFork {
       SessionsCompanion.insert(
         id: newSessionId,
         groupId: drift.Value(group.id),
+        generationSettings: drift.Value(scenarioSettings.toJsonString()),
         name: drift.Value(_store.sessionName),
         description: drift.Value(_store.sessionDescription),
         authorNote: drift.Value(_store.authorNote),
@@ -318,21 +341,21 @@ class GroupFork {
     // the now-visible chat instead of waiting behind a spinner. Entrants cut in
     // one-by-one in the order they were added.
     if (entranceArrivals.isNotEmpty) {
+      CharacterCard? resolveArrival(CharacterCard source) {
+        if (_activeGroup?.id != group.id) return null;
+        final id = arrivalIds[_getCharacterIdFromCard(source)];
+        return _groupCharacters.where((c) => c.dbId == id).firstOrNull;
+      }
+
       // Block user turns until the sequence finishes.
       _door.entrancesInFlight = true;
       unawaited(() async {
         try {
           for (final addCard in entranceArrivals) {
+            final resolved = resolveArrival(addCard);
+            if (resolved == null) break;
             final entry = entrances[_getCharacterIdFromCard(addCard)]!;
             final text = entry.text.trim();
-
-            // Members are copied under fresh UUIDs on fork, so resolve by name
-            // (stable) and use the resolved member's id — else the entrance
-            // attributes to the wrong member.
-            final resolved = _groupCharacters.firstWhere(
-              (c) => c.name == addCard.name,
-              orElse: () => addCard,
-            );
             final resolvedId = _getCharacterIdFromCard(resolved);
 
             if (entry.creative) {
@@ -362,6 +385,9 @@ class GroupFork {
                   sender: resolved.name,
                   isUser: false,
                   characterId: resolvedId,
+                  metadata: resolved.isScenarioCard
+                      ? {'presentation': scenarioPresentation}
+                      : null,
                 ),
               );
               await _store.save();
@@ -378,12 +404,8 @@ class GroupFork {
           // none. advanceAfterRegeneration parks the pointer at last-entrant + 1.
           // Done in `finally` so a generation hiccup can't leave the rotation
           // stuck on the entrant. Random needs no fix-up.
-          final lastEntrantName = entranceArrivals.last.name;
-          if (turnOrder == TurnOrder.roundRobin &&
-              _groupCharacters.any((c) => c.name == lastEntrantName)) {
-            final lastEntrant = _groupCharacters.firstWhere(
-              (c) => c.name == lastEntrantName,
-            );
+          final lastEntrant = resolveArrival(entranceArrivals.last);
+          if (turnOrder == TurnOrder.roundRobin && lastEntrant != null) {
             _session.groupManager?.advanceAfterRegeneration(lastEntrant);
           }
           _door.entrancesInFlight = false; // user turns allowed again

@@ -59,7 +59,7 @@ export interface ChatState {
   absencePhrase?: string | null;
   summary?: string;
   cast?: CastMember[];
-  guestActivity?: { status: string | null; isError: boolean; busy: boolean };
+  guestActivity?: { status: string | null; isError: boolean; busy: boolean; atComposer?: boolean };
   /** Index of the host reply buried under trailing Scene Guest chimes — the
    *  bubble that gets the desktop's "Regenerate main character" (the host
    *  index, never 0-as-truthy). Absent/null when it does not apply. */

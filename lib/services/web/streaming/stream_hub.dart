@@ -33,11 +33,16 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// ChatService) so it stays unit-testable. Chargen/story progress are pushed
 /// via [broadcast] from their facades.
 class StreamHub {
-  StreamHub(Stream<String> tokenStream, this._isGenerating) {
+  StreamHub(
+    Stream<String> tokenStream,
+    this._isGenerating, {
+    bool Function()? isScenarioProse,
+  }) : _isScenarioProse = isScenarioProse {
     _tokenSub = tokenStream.listen(_onToken);
   }
 
   final bool Function() _isGenerating;
+  final bool Function()? _isScenarioProse;
   final Set<WebSocketChannel> _clients = {};
 
   /// Whether any web client is connected (someone may be there to answer
@@ -55,6 +60,7 @@ class StreamHub {
   // token frames, so batching is transparent to them.
   final StringBuffer _pendingTokens = StringBuffer();
   Timer? _tokenFlushTimer;
+  bool _pendingScenarioProse = false;
 
   // Impersonate sends the FULL accumulated composer text each tick (not a
   // delta). Keep the latest snapshot and flush on the same 33ms cadence so
@@ -145,6 +151,9 @@ class StreamHub {
       _flushPendingTokens();
       broadcast({'event': 'error'});
     } else {
+      if (_pendingTokens.isEmpty) {
+        _pendingScenarioProse = _isScenarioProse?.call() ?? false;
+      }
       _pendingTokens.write(token);
       _tokenFlushTimer ??= Timer(
         const Duration(milliseconds: 33),
@@ -159,7 +168,11 @@ class StreamHub {
     if (_pendingTokens.isEmpty) return;
     final data = _pendingTokens.toString();
     _pendingTokens.clear();
-    broadcast({'event': 'token', 'data': data});
+    broadcast({
+      'event': 'token',
+      'data': data,
+      if (_pendingScenarioProse) 'scenarioProse': true,
+    });
   }
 
   void _onClientMessage(WebSocketChannel channel, dynamic raw) {

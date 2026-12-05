@@ -24,7 +24,7 @@ import { MessageActions, BubbleActions, ReplyActions } from './MessageActions';
 import { type CastMember } from './CastBar';
 import { type Message } from './chatTypes';
 import { cardLookStyle, loadCardFonts } from './cardLook';
-import { canonicalizeReasoning } from '../utils/reasoningMarkers';
+import { splitStreamingReasoning } from '../utils/reasoningMarkers';
 import { DIRECTOR_CHARACTER_ID } from './DirectorStrip';
 import { IconTrash } from './chatLineIcons';
 
@@ -341,7 +341,7 @@ const TranscriptRows = memo(function TranscriptRows({
                     />
                   )}
                   {m.text ? (
-                    <MessageContent text={m.text} find={find} msgIndex={m.index} />
+                    <MessageContent text={m.text} plainProse={m.scenarioProse} find={find} msgIndex={m.index} />
                   ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                     <span className="muted small">
                       💭 Only thoughts this turn — Continue or Regenerate for a
@@ -415,7 +415,7 @@ const TranscriptRows = memo(function TranscriptRows({
                 />
               )}
               {m.text ? (
-                <MessageContent text={m.text} find={find} msgIndex={m.index} />
+                <MessageContent text={m.text} plainProse={m.scenarioProse} find={find} msgIndex={m.index} />
               ) : !m.isUser && m.thinkingContent && !(busy && m.index === lastIndex) ? (
                 // Thought-only reply (the model spent its whole turn inside a
                 // <think> block): say so instead of a bare empty bubble.
@@ -478,6 +478,7 @@ const TranscriptRows = memo(function TranscriptRows({
 export function ChatMessageList({
   sessionId,
   streaming,
+  streamingScenarioProse = false,
   genStatus,
   scrollRef,
   onScroll,
@@ -487,6 +488,7 @@ export function ChatMessageList({
 }: TranscriptProps & {
   sessionId?: string | null;
   streaming: string;
+  streamingScenarioProse?: boolean;
   genStatus: GenStatus | null;
   scrollRef: RefObject<HTMLDivElement>;
   onScroll?: () => void;
@@ -693,29 +695,13 @@ export function ChatMessageList({
         />
       </div>
       {streaming && (() => {
-        // Separate a (possibly still-open) <think> block so reasoning streams
-        // into a muted "thinking…" area and the reply shows below — mirrors how
-        // the finished message renders its collapsible thinking block.
-        // Case-INSENSITIVE like the Dart strip (<THINK> is valid there too);
-        // the old case-sensitive match streamed an uppercase think block as
-        // normal reply text that then vanished into an empty bubble at done.
-        const canonical = canonicalizeReasoning(streaming)
-        const lower = canonical.toLowerCase();
-        const open = lower.indexOf('<think>');
-        let thinking = '';
-        let rest = canonical;
-        if (open !== -1) {
-          const after = canonical.slice(open + 7);
-          const close = after.toLowerCase().indexOf('</think>');
-          thinking = close === -1 ? after : after.slice(0, close);
-          rest = canonical.slice(0, open) + (close === -1 ? '' : after.slice(close + 8));
-        }
+        const { prose, thinking } = splitStreamingReasoning(streaming);
         return (
           <div className="bubble ai streaming">
             {thinking.trim() && (
               <LiveThinkBody text={thinking} followLatest={followStreamingReplies} />
             )}
-            {rest && <MessageContent text={rest} />}
+            {prose && <MessageContent text={prose} plainProse={streamingScenarioProse} />}
           </div>
         );
       })()}

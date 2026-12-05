@@ -102,3 +102,15 @@ export function canonicalizeReasoning(text: string): string {
   }
   return out
 }
+
+/** Separate each completed or still-streaming reasoning span from the reply. */
+export function splitStreamingReasoning(text: string) {
+  const thoughts: string[] = []
+  const prose = canonicalizeReasoning(text)
+    .replace(/<think>([\s\S]*?)(?:<\/think>|$)/gi, (_match, thought: string) => {
+      thoughts.push(thought)
+      return ''
+    })
+    .replace(/<(?:t|th|thi|thin|think)$/i, '')
+  return { prose, thinking: thoughts.join('\n') }
+}

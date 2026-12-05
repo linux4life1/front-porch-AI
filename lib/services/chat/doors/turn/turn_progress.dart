@@ -130,6 +130,9 @@ class TurnProgress {
   /// Cached KoboldCPP perf data from the last /api/extra/perf poll.
   Map<String, dynamic>? lastPerfData;
 
+  /// Presentation of the reply currently publishing live tokens.
+  bool streamingScenarioProse = false;
+
   final List<String> tokenBuffer = [];
   Timer? drainTimer;
   int displayedTokenCount = 0;
@@ -156,6 +159,34 @@ class TurnProgress {
 
   /// Accumulates tokens until a sentence boundary.
   String sentenceBuffer = '';
+
+  void publishReplyText(String text, {String? speech}) {
+    if (text.isNotEmpty) tokenBroadcast.add(text);
+    final spoken = speech ?? text;
+    if (spoken.isEmpty) return;
+    sentenceBuffer = drainCompleteSentences(
+      sentenceBuffer + spoken,
+      sentenceBroadcast.add,
+    );
+  }
+
+  /// Scenario waits until filtering completes, then publishes only new prose.
+  void finishScenarioReply(String visibleReply, String visiblePrefix) {
+    final accepted = visibleReply.startsWith(visiblePrefix)
+        ? visibleReply.substring(visiblePrefix.length)
+        : '';
+    publishReplyText(accepted);
+    finishReplyStream();
+  }
+
+  void finishReplyStream() {
+    tokenBroadcast.add('__DONE__');
+    if (sentenceBuffer.trim().isNotEmpty) {
+      sentenceBroadcast.add(sentenceBuffer.trim());
+      sentenceBuffer = '';
+    }
+    sentenceBroadcast.add('__DONE__');
+  }
 
   /// Seconds elapsed since entering the prefill phase. Returns 0 if not
   /// prefilling.

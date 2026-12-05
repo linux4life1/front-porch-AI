@@ -148,8 +148,11 @@ class WebChatOverlayRoutes {
       // end is legitimate there. Anything else ending unheld is real,
       // and the UI must hear it instead of watching a pill that never
       // lights.
-      if (chat.queuedSpeaker?.name != member.card.name && !member.isHost) {
-        return JsonResponse.error(409, 'That member cannot be queued right now');
+      if (!identical(chat.queuedSpeaker, member.card) && !member.isHost) {
+        return JsonResponse.error(
+          409,
+          'That member cannot be queued right now',
+        );
       }
     } else {
       chat.clearQueuedSpeaker();
