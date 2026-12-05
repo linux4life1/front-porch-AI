@@ -38,7 +38,7 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   await page.getByLabel('Alternate greeting 1').fill('Try a short introduction with {{char}}. You can start with "My name is…".');
   for (let step = 0; step < 3; step++) await next.click();
   await expect(page.locator('.review')).toContainText('Bot');
-  const reviewRules = page.locator('.review').getByLabel('Behavior instructions', { exact: true });
+  const reviewRules = page.locator('.review').getByRole('textbox', { name: 'Behavior instructions', exact: true });
   await reviewRules.fill('Offer one written step at a time.');
   await expect(reviewRules).toBeFocused();
   await page.getByText('Opening preview', { exact: true }).click();
@@ -110,7 +110,7 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   expect(privateBot.id).not.toBe(state.character.id);
   await openRoute(page, `/groups/${group.id}/edit`);
   await page.getByRole('button', { name: `Edit ${botName}'s card` }).click();
-  const privateRules = page.getByLabel('Behavior instructions', { exact: true });
+  const privateRules = page.getByRole('textbox', { name: 'Behavior instructions', exact: true });
   await expect(privateRules).toHaveValue('Offer one written step at a time.');
   await privateRules.fill('Use examples for this group only.');
   await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
