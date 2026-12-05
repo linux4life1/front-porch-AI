@@ -24,6 +24,19 @@ final _danglingAuxiliary = RegExp(
   caseSensitive: false,
 );
 final _trailingArticle = RegExp(r'\b(?:a|an|the)$', caseSensitive: false);
+final _subjectArticle = RegExp(
+  r'^(?:(?:in|after|before|from|at|beside|beyond|on|for|without|with|under|'
+  r'over)\b[^,]+,\s*)?(?:a|an|the)$',
+  caseSensitive: false,
+);
+final _likelyPredicate = RegExp(
+  r'\b(?:is|are|was|were|has|have|had|can|could|may|might|must|will|would|'
+  r'do|does|did|break|fall|flicker|flow|groan|move|rise|shift|swirl|turn|'
+  r'[a-z]{2,}(?:ed|(?<!s)s))\b(?!\s+of\b)',
+  caseSensitive: false,
+);
+
+final _subjectFirstWord = RegExp(r'^\S+\s*');
 final _badNounPhraseStart = RegExp(
   r'^(?:[,.!?;:]|(?:a|an|the|and|or|but)\b)',
   caseSensitive: false,
@@ -40,6 +53,10 @@ final _leadingEmphasis = RegExp(r'^[*_~]+\s*');
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
 final _endOfQuote = RegExp(r'''([.!?])["'”’]$''');
 final _afterQuote = RegExp(r'^\s*[*_~]*\s*');
+const _voiceNoun =
+    r'(?:voice|words|question|shout|whisper|reply|call|answer)\b';
+final _yourVoice = RegExp(r'^your\s+' + _voiceNoun, caseSensitive: false);
+
 const _speechVerbs =
     r'says?|said|asks?|asked|replies|replied|whispers?|whispered|calls?|called|mutters?|muttered';
 final _followingSpeechTag = RegExp(
@@ -67,6 +84,9 @@ String? lastUnfinishedScenarioClause(String text) =>
 bool scenarioClauseEndsWithArticle(String clause) =>
     _trailingArticle.hasMatch(clause);
 
+bool scenarioClauseStartsSubject(String clause) =>
+    _subjectArticle.hasMatch(clause);
+
 bool restartsAfterDanglingClause(String prefix, String addition) {
   final clause = lastUnfinishedScenarioClause(prefix);
   if (clause == null) return false;
@@ -74,6 +94,10 @@ bool restartsAfterDanglingClause(String prefix, String addition) {
   return _freshSentence.hasMatch(next) ||
       (scenarioClauseEndsWithArticle(clause) &&
           _badNounPhraseStart.hasMatch(next)) ||
+      (scenarioClauseStartsSubject(clause) &&
+          !_likelyPredicate.hasMatch(
+            next.replaceFirst(_subjectFirstWord, ''),
+          )) ||
       ((_danglingSubject.hasMatch(clause) ||
               _danglingAuxiliary.hasMatch(clause)) &&
           _newSubject.hasMatch(next));
@@ -118,21 +142,27 @@ String preserveScenarioContinueAgency(
       ? appended
       : glueContinueText(visiblePrefix, appended);
   final additionStart = text.length - appended.length;
+  final name = RegExp.escape(playerName.trim());
+  final namedVoice = name.isEmpty
+      ? null
+      : RegExp('^' + name + r"['’]s\s+" + _voiceNoun, caseSensitive: false);
   final narration = text.replaceAllMapped(_dialogue, (match) {
     final quote = match[0]!;
     final punctuation = _endOfQuote.firstMatch(quote)?.group(1);
     final following = text.substring(match.end).replaceFirst(_afterQuote, '');
-    // Keep a completed quote's boundary at its closing mark unless the
-    // following words identify its speaker.
+    // Screen the attribution together with the quote if the following words
+    // identify the speaker. Otherwise this quote can end the sentence.
+    final attribution =
+        _followingSpeechTag.hasMatch(following) ||
+        _yourVoice.hasMatch(following) ||
+        (namedVoice?.hasMatch(following) ?? false);
     if (punctuation != null &&
         (following.isEmpty ||
-            (_newSubject.hasMatch(following) &&
-                !_followingSpeechTag.hasMatch(following)))) {
+            (_newSubject.hasMatch(following) && !attribution))) {
       return '${' ' * (quote.length - 1)}$punctuation';
     }
     return ' ' * quote.length;
   });
-  final name = RegExp.escape(playerName.trim());
   final playerLabel = name.isEmpty
       ? null
       : RegExp(r'^\s*' + name + r'\s*:', caseSensitive: false);

@@ -319,6 +319,51 @@ void main() {
     }
   });
 
+  test('Scenario Continue completes a subject that ends at its article', () {
+    const prefix = 'In the silence after, the';
+    final rejected = screenScenarioContinuation(
+      prefix,
+      'flicker of light in the dark corner of the room.',
+      playerName: 'Pat',
+    );
+    expect(rejected.text, isEmpty);
+    expect(rejected.rejection, ScenarioContinueRejection.sentenceRestart);
+    const next = 'light flickers again in the dark corner.';
+    final accepted = screenScenarioContinuation(
+      prefix,
+      next,
+      playerName: 'Pat',
+    );
+    expect(accepted.text, next);
+    expect(accepted.rejection, isNull);
+  });
+
+  test('Scenario drops a quote attributed to the player after it ends', () {
+    for (final attribution in [
+      'Your voice echoes back into the darkness.',
+      'Pat’s whisper carries into the next hall.',
+    ]) {
+      const world = 'The radio crackles.';
+      expect(
+        screenScenarioReply(
+          '$world “Hello?” $attribution',
+          playerName: 'Pat',
+        ).text.trim(),
+        world,
+      );
+      expect(
+        screenScenarioContinuation(
+          world,
+          '“Hello?” $attribution',
+          playerName: 'Pat',
+        ).text,
+        isEmpty,
+      );
+    }
+    const keeper = '“Hello?” The keeper’s voice echoes across the room.';
+    expect(screenScenarioReply(keeper, playerName: 'Pat').text, keeper);
+  });
+
   test('Scenario Continue retries an echo of the complete reply', () {
     const prefix = 'The lantern steadies. Beyond the window, the rain';
     final echo = screenScenarioContinuation(prefix, prefix, playerName: 'Pat');

@@ -58,9 +58,16 @@ const _finishAfterArticle =
     'existing object named by that article, then finish the sentence. '
     'Keep the player offstage.';
 
+const _finishSubjectAfterArticle =
+    'Finish the narrator’s last sentence with only the missing words. '
+    'The last article begins its subject. Name an object or NPC already '
+    'in the scene, then say what it does to finish the sentence. '
+    'Keep the player offstage.';
+
 String scenarioContinueRequest(String seed) {
   final clause = lastUnfinishedScenarioClause(seed);
   if (clause == null) return _continueScene;
+  if (scenarioClauseStartsSubject(clause)) return _finishSubjectAfterArticle;
   return scenarioClauseEndsWithArticle(clause)
       ? _finishAfterArticle
       : _finishSentence;
@@ -69,6 +76,10 @@ String scenarioContinueRequest(String seed) {
 String scenarioContinueRetryRequest(String seed) {
   final clause = lastUnfinishedScenarioClause(seed);
   if (clause == null) return scenarioReplyRetryRequest;
+  if (scenarioClauseStartsSubject(clause)) {
+    return 'Continue this unfinished sentence: “$clause” '
+        '$_finishSubjectAfterArticle';
+  }
   if (scenarioClauseEndsWithArticle(clause)) {
     return 'Complete this unfinished phrase: “$clause” '
         'The article is already written. Start with the missing noun or '
