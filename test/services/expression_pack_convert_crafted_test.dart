@@ -20,8 +20,7 @@ import '../helpers/crafted_pictures.dart';
 
 Future<void> _refusedAtOnce(
   Uint8List bytes, {
-  bool? tooLarge,
-  String? saying,
+  bool? tooLarge, String? saying,
 }) async {
   final before = ProcessInfo.maxRss;
   final watch = Stopwatch()..start();
@@ -51,17 +50,11 @@ int _find(Uint8List bytes, int a, int b) {
 void main() {
   group('a JPEG', () {
     test(
-      'of a few dozen bytes declaring 16000x16000 is refused as too large',
-      () async {
+      'declaring 16000x16000 in a few dozen bytes, or hiding a frame header in ' 'an unknown segment, is refused at once', () async {
         final tiny = tinyJpeg(16000, 16000);
         expect(tiny.length, lessThan(64));
         await _refusedAtOnce(tiny, tooLarge: true, saying: '16000x16000');
-      },
-    );
 
-    test(
-      'with a frame header hidden in an unknown segment is refused',
-      () async {
         final hidden = jpegWithHiddenFrame(_realJpeg(), 7000, 7000);
         await _refusedAtOnce(hidden, tooLarge: false);
       },
@@ -69,27 +62,27 @@ void main() {
   });
 
   group('a WebP', () {
-    test('of 74 bytes with the top bits of its size set is refused as too '
-        'large', () async {
+    test('above the 14-bit size field, chunked small-then-huge, at the largest '
+        'legal lossy size, and animated are all refused', () async {
       final bits = webpLossyTopBits(0x4000 | 64, 0x4000 | 64);
       expect(bits.length, 74);
-      await _refusedAtOnce(bits, tooLarge: true, saying: '16448x16448');
-    });
+      // image 4.13 reads only the 14 bits the format gives the size, so this
+      // is a 64 x 64 picture with nothing behind it, not an oversized one.
+      await _refusedAtOnce(bits, tooLarge: false, saying: 'could not be read');
 
-    test('with a small picture chunk and then a huge one is refused', () async {
       final dual = webpChunks([vp8l(64, 64), vp8l(16383, 16383)]);
       await _refusedAtOnce(dual, tooLarge: true, saying: '16383x16383');
-    });
 
-    test('that is animated is refused', () async {
+      final big = webpLossyTopBits(16383, 16383);
+      await _refusedAtOnce(big, tooLarge: true, saying: '16383x16383');
+
       await _refusedAtOnce(webpAnimated(), tooLarge: false, saying: 'animated');
     });
   });
 
   group('a JPEG that is read strictly', () {
-    void refused(String name, Uint8List bytes) => test('$name is refused', () {
-      expect(() => checkJpeg(bytes), throwsA(isA<PackPictureRefused>()));
-    });
+    final malformed = <(String, Uint8List)>[];
+    void refused(String name, Uint8List bytes) => malformed.add((name, bytes));
 
     final real = _realJpeg();
     final sof = _find(real, 0xFF, 0xC0);
@@ -103,40 +96,31 @@ void main() {
     });
 
     refused(
-      'a second frame header',
-      Uint8List.fromList([
-        ...real.sublist(0, sos),
-        ...real.sublist(sof, sof + 19),
-        ...real.sublist(sos),
+      'a second frame header', Uint8List.fromList([
+        ...real.sublist(0, sos), ...real.sublist(sof, sof + 19), ...real.sublist(sos),
       ]),
     );
     refused(
-      'a frame header after the scan',
-      Uint8List.fromList([
-        ...real.sublist(0, eoi),
-        ...real.sublist(sof, sof + 19),
-        ...real.sublist(eoi),
+      'a frame header after the scan', Uint8List.fromList([
+        ...real.sublist(0, eoi), ...real.sublist(sof, sof + 19), ...real.sublist(eoi),
       ]),
     );
     refused(
-      'a segment of a kind it does not know',
-      Uint8List.fromList([
+      'a segment of a kind it does not know', Uint8List.fromList([
         ...real.sublist(0, sof),
         0xFF, 0xF0, 0x00, 0x04, 1, 2, //
         ...real.sublist(sof),
       ]),
     );
     refused(
-      'an application segment after the scan',
-      Uint8List.fromList([
+      'an application segment after the scan', Uint8List.fromList([
         ...real.sublist(0, eoi),
         0xFF, 0xE1, 0x00, 0x04, 1, 2, //
         ...real.sublist(eoi),
       ]),
     );
     refused(
-      'a stray byte between two segments',
-      Uint8List.fromList([...real.sublist(0, sof), 0x00, ...real.sublist(sof)]),
+      'a stray byte between two segments', Uint8List.fromList([...real.sublist(0, sof), 0x00, ...real.sublist(sof)]),
     );
     refused('one with no end', Uint8List.sublistView(real, 0, eoi));
     refused('a scan before any frame header', () {
@@ -152,18 +136,15 @@ void main() {
     }());
 
     refused(
-      'four components',
-      Uint8List.fromList([
+      'four components', Uint8List.fromList([
         ...real.sublist(0, sof),
         0xFF, 0xC0, 0x00, 0x14, 0x08, 0x00, 0x40, 0x00, 0x40, 0x04, //
-        0x01, 0x11, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0x04, 0x11, 0x01,
-        ...real.sublist(sof + 19),
+        0x01, 0x11, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01, 0x04, 0x11, 0x01, ...real.sublist(sof + 19),
       ]),
     );
 
     for (final (name, at, value) in [
-      ('12-bit samples', 4, 12),
-      ('a sampling factor of 5', 11, 0x55),
+      ('12-bit samples', 4, 12), ('a sampling factor of 5', 11, 0x55),
     ]) {
       refused(name, () {
         final copy = Uint8List.fromList(real);
@@ -171,5 +152,13 @@ void main() {
         return copy;
       }());
     }
+
+    test('every malformed header is refused', () {
+      for (final (name, bytes) in malformed) {
+        expect(
+          () => checkJpeg(bytes), throwsA(isA<PackPictureRefused>()), reason: name,
+        );
+      }
+    });
   });
 }

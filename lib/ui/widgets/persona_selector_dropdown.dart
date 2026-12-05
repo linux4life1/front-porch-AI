@@ -7,11 +7,7 @@ import '../theme/creator_palette.dart';
 import 'styled_dropdown.dart';
 
 class PersonaSelectorDropdown extends StatelessWidget {
-  const PersonaSelectorDropdown({
-    super.key,
-    required this.selectedPersonaId,
-    required this.onChanged,
-  });
+  const PersonaSelectorDropdown({super.key, required this.selectedPersonaId, required this.onChanged});
 
   final String selectedPersonaId;
   final ValueChanged<String?> onChanged;
@@ -29,22 +25,9 @@ class PersonaSelectorDropdown extends StatelessWidget {
           value: '',
           child: Row(
             children: [
-              Icon(
-                Icons.person_off,
-                size: 16,
-                color:
-                    context.creatorPalette?.muted ??
-                    AppColors.textTertiary(context),
-              ),
+              Icon(Icons.person_off, size: 16, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
               const SizedBox(width: 8),
-              Text(
-                'None (Blank Slate)',
-                style: TextStyle(
-                  color:
-                      context.creatorPalette?.prose ??
-                      AppColors.textSecondary(context),
-                ),
-              ),
+              Text('None (Blank Slate)', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context))),
             ],
           ),
         ),
@@ -53,17 +36,9 @@ class PersonaSelectorDropdown extends StatelessWidget {
             value: p.id,
             child: Row(
               children: [
-                Icon(
-                  Icons.person,
-                  size: 16,
-                  color:
-                      context.creatorPalette?.amber ??
-                      AppColors.formAccentOf(context),
-                ),
+                Icon(Icons.person, size: 16, color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
                 const SizedBox(width: 8),
-                Flexible(
-                  child: Text(p.displayLabel, overflow: TextOverflow.ellipsis),
-                ),
+                Flexible(child: Text(p.displayLabel, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ),

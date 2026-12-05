@@ -14,7 +14,6 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_profile_header.dart';
 
-/// The creator's one-reply composer under [parent].
 class StoopCommentReplyComposer extends StatelessWidget {
   final StoopComment parent;
   final BackporchUser user;
@@ -23,7 +22,6 @@ class StoopCommentReplyComposer extends StatelessWidget {
   final String? inlineError;
   final VoidCallback onPost;
 
-  /// Fired on every keystroke so the owner rebuilds (counter + Post enable).
   final VoidCallback onDraftChanged;
 
   const StoopCommentReplyComposer({
@@ -46,11 +44,7 @@ class StoopCommentReplyComposer extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            StoopCreatorAvatar(
-              assetId: user.avatarAssetId,
-              name: user.displayName,
-              size: 28,
-            ),
+            StoopCreatorAvatar(assetId: user.avatarAssetId, name: user.displayName, size: 28),
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
@@ -60,13 +54,7 @@ class StoopCommentReplyComposer extends StatelessWidget {
                 minLines: 2,
                 maxLength: kStoopCommentMaxLength,
                 style: TextStyle(color: stoopCream(context), fontSize: 14),
-                decoration: stoopInput(
-                  context,
-                  'Write a reply',
-                  counterText: draft.text.length >= 900
-                      ? '${draft.text.length}/$kStoopCommentMaxLength'
-                      : '',
-                ),
+                decoration: stoopInput(context, 'Write a reply', counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : ''),
                 onChanged: (_) => onDraftChanged(),
               ),
             ),
@@ -77,22 +65,13 @@ class StoopCommentReplyComposer extends StatelessWidget {
                 key: Key('stoop-comment-reply-post-${parent.id}'),
                 label: 'Post',
                 busy: posting,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 onPressed: canPost ? onPost : null,
               ),
             ),
           ],
         ),
-        if (inlineError != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            inlineError!,
-            style: TextStyle(color: stoopEmberText(context), fontSize: 13),
-          ),
-        ],
+        if (inlineError != null) ...[const SizedBox(height: 6), Text(inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
       ],
     );
   }

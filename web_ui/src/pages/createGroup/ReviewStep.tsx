@@ -14,6 +14,7 @@ export function ReviewStep({
   whereLine,
   draft,
   goTo,
+  kitNotes = [],
 }: {
   name: string;
   memberNames: string[];
@@ -21,6 +22,8 @@ export function ReviewStep({
   whereLine: string;
   draft: GroupDraft;
   goTo: (step: number) => void;
+  /** One line per member who has a card kit. */
+  kitNotes?: string[];
 }) {
   const lore = draft.groupLore.filter((e) => e.content.trim() !== '').length;
   const rows: { label: string; value: string; step: number }[] = [
@@ -56,6 +59,11 @@ export function ReviewStep({
         ))}
       </dl>
       {draft.directorMode && <p className="muted small">Director Mode</p>}
+      {kitNotes.map((line) => (
+        <p className="muted small" key={line}>
+          {line}
+        </p>
+      ))}
     </div>
   );
 }

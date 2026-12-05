@@ -20,15 +20,6 @@ import 'package:shelf/shelf.dart' as shelf;
 
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Tightened, credential-aware CORS.
-///
-/// The production SPA is served same-origin, so no CORS is needed there. The
-/// only legitimate cross-origin caller is the Vite dev server on a known
-/// loopback port ([kViteDevPorts]), so we reflect that `Origin` and allow
-/// credentials (cookies). Arbitrary localhost ports are refused — reflecting
-/// them would let any local page ride the session cookie. We never emit
-/// `Access-Control-Allow-Origin: *` — that is invalid with credentials and was a
-/// security smell in the legacy server.
 class CorsMiddleware {
   const CorsMiddleware();
 

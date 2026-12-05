@@ -16,16 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel file for shared utility modules.
-//
-// Import this to reduce boilerplate when multiple utilities are needed:
-//
-// ```dart
-// import 'package:front_porch_ai/utils/utils.dart';
-// ```
-//
-// Direct imports of individual utility files remain fully supported.
-
 export 'character_sort.dart';
 export 'cpu_features.dart';
 export 'default_group_name.dart';

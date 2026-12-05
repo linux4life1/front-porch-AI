@@ -23,11 +23,8 @@ import 'package:front_porch_ai/services/group_chat_repository.dart';
 
 import 'today_sentence.dart';
 
-/// The today line's behaviour under its old mixin name, for a harness that
-/// carries it the way the chat service once did.
 typedef ChatServiceTodaySentence = TodayLine;
 
-/// Session metadata and the gallery looks (bodies in [SessionStore]).
 extension ChatServiceSessionState on ChatService {
   bool get isLoadingSession => sessionStore.isLoadingSession;
 
@@ -36,111 +33,60 @@ extension ChatServiceSessionState on ChatService {
   String? get sessionName => sessionStore.sessionName;
   String? get sessionDescription => sessionStore.sessionDescription;
 
-  /// Coarse absence bucket ("a few days"), or null under the threshold /
-  /// fresh chat. Words only — never digits (see AbsenceTracker).
   String? get absencePhrase => sessionStore.absencePhrase;
 
-  /// The per-chat gallery look for [characterId], or null (library face).
-  String? selectedLookFor(String characterId) =>
-      sessionStore.selectedLookFor(characterId);
+  String? selectedLookFor(String characterId) => sessionStore.selectedLookFor(characterId);
 
-  /// Set or clear the per-chat look for [characterId] and persist it.
-  Future<void> setLookForCharacter(String characterId, String? lookId) =>
-      sessionStore.setLookForCharacter(characterId, lookId);
+  Future<void> setLookForCharacter(String characterId, String? lookId) => sessionStore.setLookForCharacter(characterId, lookId);
 }
 
-/// Session persist (body in [SessionSaver]).
 extension ChatServiceSessionStateSave on ChatService {
-  /// Drain the save chain and write live state (window-close + session swap).
   Future<void> flushPendingSaves() => sessionStore.save();
 }
 
-/// Session load and listing (bodies in [SessionLoader]).
 extension ChatServiceSessionLoad on ChatService {
-  /// Get sessions for a given character/group ID without setting it active.
-  Future<List<Map<String, dynamic>>> getSessionsForId(String charId) =>
-      sessionStore.loader.getSessionsForId(charId);
+  Future<List<Map<String, dynamic>>> getSessionsForId(String charId) => sessionStore.loader.getSessionsForId(charId);
 
-  Future<List<Map<String, dynamic>>> getSessions() =>
-      sessionStore.loader.getSessions();
+  Future<List<Map<String, dynamic>>> getSessions() => sessionStore.loader.getSessions();
 
-  /// Open a fresh chat for the open cast (body in [NewChatOpener]).
-  Future<void> startNewChat({String? personaId}) =>
-      sessionStore.loader.startNewChat(personaId: personaId);
+  Future<void> startNewChat({String? personaId}) => sessionStore.loader.startNewChat(personaId: personaId);
 
-  Future<void> loadSession(String sessionId) =>
-      sessionStore.loader.loadSession(sessionId);
+  Future<void> loadSession(String sessionId) => sessionStore.loader.loadSession(sessionId);
 }
 
-/// The history window and find-in-chat (bodies in [ContextWindow] and
-/// [SessionHydrator]).
 extension ChatServiceSessionWindow on ChatService {
   bool get isBackfillingHistory => sessionStore.window.isBackfillingHistory;
   bool get hasOlderHistory => sessionStore.window.hasOlderHistory;
 
-  /// True when the picker must open (see [ContextWindow]).
-  Future<bool> hasMultipleSavedSessions(CharacterCard card) =>
-      sessionStore.window.hasMultipleSavedSessions(card);
+  Future<bool> hasMultipleSavedSessions(CharacterCard card) => sessionStore.window.hasMultipleSavedSessions(card);
 
-  /// One older page for scroll-up.
-  Future<void> loadOlderHistory({int count = kSessionOlderPage}) =>
-      sessionStore.hydrator.loadOlderHistory(count: count);
+  Future<void> loadOlderHistory({int count = kSessionOlderPage}) => sessionStore.hydrator.loadOlderHistory(count: count);
 }
 
-/// ⌘F find-in-chat over the open session (body in [ContextWindow]).
 extension ChatServiceFind on ChatService {
-  Future<ChatFindOutcome> findInTranscript(
-    String query, {
-    bool regexMode = false,
-    bool caseSensitive = false,
-  }) => sessionStore.window.findInTranscript(
-    query,
-    regexMode: regexMode,
-    caseSensitive: caseSensitive,
-  );
+  Future<ChatFindOutcome> findInTranscript(String query, {bool regexMode = false, bool caseSensitive = false}) =>
+      sessionStore.window.findInTranscript(query, regexMode: regexMode, caseSensitive: caseSensitive);
 
-  /// Session total for the backfill-wait progress line.
   Future<int> countAllMessages() => sessionStore.window.countAllMessages();
 }
 
-/// The explicit new chat and the persona write (bodies in [NewChatPrep]).
 extension ChatServiceSessionManage on ChatService {
-  /// Open a FRESH chat with [character] or [group] under a chosen persona.
-  Future<void> startFreshChatWith({
-    CharacterCard? character,
-    GroupChat? group,
-    GroupChatRepository? groupRepo,
-    required String personaId,
-  }) => sessionStore.prep.startFreshChatWith(
-    character: character,
-    group: group,
-    groupRepo: groupRepo,
-    personaId: personaId,
-  );
+  Future<void> startFreshChatWith({CharacterCard? character, GroupChat? group, GroupChatRepository? groupRepo, required String personaId}) =>
+      sessionStore.prep.startFreshChatWith(character: character, group: group, groupRepo: groupRepo, personaId: personaId);
 
-  /// Write the currently-active persona onto the open session right now.
-  Future<void> persistSessionPersona() =>
-      sessionStore.prep.persistSessionPersona();
+  Future<void> persistSessionPersona() => sessionStore.prep.persistSessionPersona();
 }
 
-/// Rename, description, fork and the chat's worlds (bodies in
-/// [SessionForker]).
 extension ChatServiceSessionFork on ChatService {
-  /// Re-read this chat's attached worlds from the database.
   Future<void> refreshChatWorlds() => sessionStore.forker.refreshChatWorlds();
 
-  Future<void> renameSession(String sessionId, String name) =>
-      sessionStore.forker.renameSession(sessionId, name);
+  Future<void> renameSession(String sessionId, String name) => sessionStore.forker.renameSession(sessionId, name);
 
-  Future<void> updateSessionDescription(String sessionId, String description) =>
-      sessionStore.forker.updateSessionDescription(sessionId, description);
+  Future<void> updateSessionDescription(String sessionId, String description) => sessionStore.forker.updateSessionDescription(sessionId, description);
 
-  /// Fork a new session from the message at [messageIndex].
-  Future<void> forkFromMessage(int messageIndex) =>
-      sessionStore.forker.forkFromMessage(messageIndex);
+  Future<void> forkFromMessage(int messageIndex) => sessionStore.forker.forkFromMessage(messageIndex);
 }
 
-/// The today line's held objective (the line itself is a class member).
 extension ChatServiceToday on ChatService {
   String? get todayObjectiveId => sessionStore.today.todayObjectiveId;
 }

@@ -111,8 +111,6 @@ export function AvatarRail({
     onBusyChange?.(busy || generating || importing || pack?.running === true);
   }, [busy, generating, importing, pack, onBusyChange]);
 
-  // The pack runs on the host; the rail shows its progress and imports the
-  // finished slots once, as the desktop's runner does with QC off.
   useEffect(() => {
     if (!pack?.running) return;
     const timer = window.setInterval(() => {
@@ -198,7 +196,7 @@ export function AvatarRail({
     setGenerating(true);
     setError('');
     try {
-      const r = await generatePortrait(prompt);
+      const r = await generatePortrait(prompt, id);
       setPreview(r.image);
     } catch (err) {
       setError(messageOf(err, 'The portrait could not be generated.'));

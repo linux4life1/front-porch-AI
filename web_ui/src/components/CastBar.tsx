@@ -8,7 +8,8 @@
 // in-chat slash commands (which route through ChatService), so behavior matches
 // the desktop exactly.
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { placeInSafeArea } from '../utils/safeArea';
 
 export interface CastMember {
   id: string;
@@ -64,22 +65,29 @@ function ChipMenu({
       window.removeEventListener('keydown', off);
     };
   }, [onClose]);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  useLayoutEffect(() => {
+    const box = ref.current?.getBoundingClientRect();
+    if (box) setPos(placeInSafeArea(x, y, box.width, box.height));
+  }, [x, y]);
   return (
     <div
+      ref={ref}
       className="cast-menu"
-      style={{ left: x, top: y }}
+      style={pos}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="cast-menu-head">{member.name}</div>
       <button onClick={onQueue} disabled={busy}>
         {member.queued ? 'Cancel queued turn' : 'Queue to speak next'}
       </button>
-      {member.presence === 'withYou' && !member.isLite && (
+      {member.presence === 'withYou' && (
         <button onClick={() => onAway(true)} disabled={busy}>
           Send away
         </button>
       )}
-      {member.presence === 'away' && !member.isLite && (
+      {member.presence === 'away' && (
         <button onClick={() => onAway(false)} disabled={busy}>
           Bring back
         </button>
@@ -126,19 +134,8 @@ export function CastBar({
   /** Kept for callers; removing a member is Edit group's Cast, as on desktop. */
   canRemoveMember?: boolean;
 }) {
-  // The desktop cast strip (cast_roster_chip.dart), face for face: a round
-  // avatar (the picture, else the initial) ringed when focused and ringed
-  // amber when queued, the name, the honest presence word (status only —
-  // the toggle moved to the menu), then Promote for a guest and the Next
-  // pill last: the hold sits at one height for every face. The GUEST
-  // label is gone: the wider chip with a Promote button is the guest's
-  // own sign.
   const focused = focusedId ?? cast[0]?.id ?? null;
   const [menu, setMenu] = useState<{ member: CastMember; x: number; y: number } | null>(null);
-  // Phone twin of desktop's onLongPress: iOS Safari fires contextmenu
-  // late or not at all, so hold a finger on the face to open the menu.
-  // A drag (cast-row scroll) cancels; a fired hold swallows the click
-  // that release would otherwise deliver, so focus does not ride along.
   const HOLD_MS = 500;
   const HOLD_MOVE_PX = 10;
   const holdTimer = useRef<number | null>(null);
@@ -156,7 +153,7 @@ export function CastBar({
         {cast.map((c) => {
           const isFocused = c.id === focused;
           const showPicture = c.hasAvatar && !c.placeholderPortrait && !!c.avatarUrl;
-          const showWord = !c.isLite && !!c.presence && onSetAway !== undefined;
+          const showWord = !!c.presence && onSetAway !== undefined;
           const canQueue = !!onQueue;
           return (
             <div
@@ -170,9 +167,6 @@ export function CastBar({
               }}
               onPointerDown={(e) => {
                 if (e.pointerType !== 'touch') return;
-                // A long-press whose release produced no click (iOS
-                // callout eats it) must not leave the suppression flag
-                // armed for the NEXT chip the user taps.
                 holdFired.current = false;
                 const { clientX: x, clientY: y } = e;
                 clearHold();

@@ -20,28 +20,14 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
-import 'package:front_porch_ai/services/web/facade/character/character.dart'
-    show normalizeLorebookJson;
+import 'package:front_porch_ai/services/web/facade/character/character.dart' show normalizeLorebookJson;
 import 'package:front_porch_ai/services/web/util/util.dart';
-import 'package:front_porch_ai/database/database.dart'
-    show AppDatabase;
+import 'package:front_porch_ai/database/database.dart' show AppDatabase;
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The phone's Edit group page: one read of everything the desktop page
-/// shows (additive fields; an older client ignores them) and the writes for
-/// the fields the older settings route does not take. Cast changes go
-/// through [GroupRosterEditor], the same row writers the desktop page and
-/// the chat's roster use.
 class GroupEditorRelay {
-  GroupEditorRelay(
-    this._groups,
-    this._storage,
-    this._db,
-    this._characters, [
-    this.chat,
-  ]);
+  GroupEditorRelay(this._groups, this._storage, this._db, this._characters, [this.chat]);
 
-  /// The running chat, so a cast change reaches a group that is open in it.
   ChatService? chat;
 
   final GroupChatRepository _groups;
@@ -49,11 +35,8 @@ class GroupEditorRelay {
   final AppDatabase? _db;
   final CharacterRepository? _characters;
 
-  GroupRosterEditor? get _roster => _db == null
-      ? null
-      : GroupRosterEditor(db: _db, groupsDir: _storage.groupsDir);
+  GroupRosterEditor? get _roster => _db == null ? null : GroupRosterEditor(db: _db, groupsDir: _storage.groupsDir);
 
-  /// The group's editable detail, or null when there is no such group.
   Future<Map<String, dynamic>?> detail(String groupId) async {
     final g = _groups.getById(groupId);
     if (g == null) return null;
@@ -87,9 +70,7 @@ class GroupEditorRelay {
         'verificationMaxReprocesses': g.realismVerificationMaxReprocesses,
         'directorAuthority': g.needsDirectorAuthority,
       },
-      'lorebook': normalizeLorebookJson(
-        g.groupLorebook.isEmpty ? null : g.groupLorebook,
-      ),
+      'lorebook': normalizeLorebookJson(g.groupLorebook.isEmpty ? null : g.groupLorebook),
       'members': [
         for (final m in members)
           () {
@@ -101,6 +82,7 @@ class GroupEditorRelay {
               'prompt': v.systemPrompt,
               'note': v.note,
               'strength': v.strength,
+              'noteEnabled': v.noteEnabled,
             };
           }(),
       ],
@@ -109,21 +91,17 @@ class GroupEditorRelay {
     };
   }
 
-  /// "Your chats together" over the group's chats, or null with no database.
   Future<Map<String, dynamic>?> stats(String groupId) async {
     final db = _db;
     if (db == null || _groups.getById(groupId) == null) return null;
     return (await loadGroupStats(db, groupId)).toJson();
   }
 
-  /// Applies the fields the Edit group page posts that the older settings
-  /// route does not take. Fields left out keep their value.
   void apply(GroupChat g, Map<String, dynamic> f) {
     String? s(String k) => f[k] is String ? f[k] as String : null;
     bool? b(String k) => f[k] is bool ? f[k] as bool : null;
     g.personality = s('personality') ?? g.personality;
-    g.postHistoryInstructions =
-        s('postHistoryInstructions') ?? g.postHistoryInstructions;
+    g.postHistoryInstructions = s('postHistoryInstructions') ?? g.postHistoryInstructions;
     g.mesExample = s('mesExample') ?? g.mesExample;
     if (f['tags'] is List) {
       g.tags = [for (final t in f['tags'] as List) '$t'];
@@ -131,8 +109,7 @@ class GroupEditorRelay {
     g.autoAdvance = b('autoAdvance') ?? g.autoAdvance;
     g.directorMode = b('directorMode') ?? g.directorMode;
     g.chaosModeEnabled = b('chaosModeEnabled') ?? g.chaosModeEnabled;
-    g.inheritCharacterLorebooks =
-        b('inheritCharacterLorebooks') ?? g.inheritCharacterLorebooks;
+    g.inheritCharacterLorebooks = b('inheritCharacterLorebooks') ?? g.inheritCharacterLorebooks;
     if (f.containsKey('lorebook')) {
       final book = buildLorebookFromJson(f['lorebook']);
       g.groupLorebook = book == null ? '' : jsonEncode(book.toJson());
@@ -143,12 +120,8 @@ class GroupEditorRelay {
         final seed = groupSceneOf(g);
         g.defaultMemberRealismState = withGroupSceneTime(
           g.defaultMemberRealismState,
-          timeOfDay: r['timeOfDay'] is String
-              ? r['timeOfDay'] as String
-              : seed.timeOfDay,
-          dayCount: r['dayCount'] is num
-              ? (r['dayCount'] as num).toInt().clamp(1, 100000)
-              : seed.dayCount,
+          timeOfDay: r['timeOfDay'] is String ? r['timeOfDay'] as String : seed.timeOfDay,
+          dayCount: r['dayCount'] is num ? (r['dayCount'] as num).toInt().clamp(1, 100000) : seed.dayCount,
         );
       }
       if (r.containsKey('storyStartDate')) {
@@ -157,21 +130,14 @@ class GroupEditorRelay {
       if (r.containsKey('storyStartTime')) {
         g.storyStartTime = r['storyStartTime'] as String?;
       }
-      g.realismVerificationEnabled = r['verificationEnabled'] is bool
-          ? r['verificationEnabled'] as bool
-          : g.realismVerificationEnabled;
+      g.realismVerificationEnabled = r['verificationEnabled'] is bool ? r['verificationEnabled'] as bool : g.realismVerificationEnabled;
       if (r['verificationStrictness'] is num) {
-        g.realismVerificationStrictness = (r['verificationStrictness'] as num)
-            .toInt()
-            .clamp(1, 5);
+        g.realismVerificationStrictness = (r['verificationStrictness'] as num).toInt().clamp(1, 5);
       }
       if (r['verificationMaxReprocesses'] is num) {
-        g.realismVerificationMaxReprocesses =
-            (r['verificationMaxReprocesses'] as num).toInt().clamp(1, 5);
+        g.realismVerificationMaxReprocesses = (r['verificationMaxReprocesses'] as num).toInt().clamp(1, 5);
       }
-      g.needsDirectorAuthority = r['directorAuthority'] is bool
-          ? r['directorAuthority'] as bool
-          : g.needsDirectorAuthority;
+      g.needsDirectorAuthority = r['directorAuthority'] is bool ? r['directorAuthority'] as bool : g.needsDirectorAuthority;
     }
     final notes = f['characterAuthorNotes'];
     if (notes is Map) {
@@ -194,33 +160,19 @@ class GroupEditorRelay {
     }
   }
 
-  /// The cast: {action: add|remove|bringBack, characterId?, memberId?}.
-  /// Answers the new detail, or null when nothing could be done.
-  Future<Map<String, dynamic>?> cast(
-    String groupId,
-    Map<String, dynamic> body,
-  ) async {
+  Future<Map<String, dynamic>?> cast(String groupId, Map<String, dynamic> body) async {
     final roster = _roster;
     final characters = _characters;
     if (roster == null || _groups.getById(groupId) == null) return null;
-    final ops = GroupCastOps(
-      editor: roster,
-      groups: _groups,
-      characters: characters,
-      chat: chat,
-    );
+    final ops = GroupCastOps(editor: roster, groups: _groups, characters: characters, chat: chat);
     switch (body['action']) {
       case 'add':
-        final card = characters?.characters
-            .where((c) => c.dbId == body['characterId'])
-            .firstOrNull;
+        final card = characters?.characters.where((c) => c.dbId == body['characterId']).firstOrNull;
         if (card == null || !await ops.add(groupId, card)) return null;
       case 'remove':
         if (!await ops.remove(groupId, '${body['memberId']}')) return null;
       case 'bringBack':
-        final row = (await roster.removedMembers(groupId))
-            .where((r) => body['memberId'] == null || r.id == body['memberId'])
-            .firstOrNull;
+        final row = (await roster.removedMembers(groupId)).where((r) => body['memberId'] == null || r.id == body['memberId']).firstOrNull;
         if (row == null) return null;
         await ops.bringBack(groupId, row);
       default:

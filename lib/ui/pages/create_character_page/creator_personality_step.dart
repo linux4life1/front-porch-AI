@@ -24,14 +24,8 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_wizard_chrome.dart';
 
-/// Step 1: description, personality, scenario and the collapsed advanced
-/// prompts.
 class CreatorPersonalityStep extends StatelessWidget {
-  const CreatorPersonalityStep({
-    super.key,
-    required this.draft,
-    required this.onGoToStep,
-  });
+  const CreatorPersonalityStep({super.key, required this.draft, required this.onGoToStep});
 
   final CreateCharacterDraft draft;
   final ValueChanged<int> onGoToStep;
@@ -45,37 +39,23 @@ class CreatorPersonalityStep extends StatelessWidget {
         CreatorStepLead(
           draft.isBot
               ? 'Define the Bot’s role, personality, and scope.'
-              : 'Define who your character is and the world they inhabit.',
-        ),
+              : 'Define who your character is and the world they inhabit.'),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
-          draft.isBot ? 'Role' : 'Description',
-          draft.descriptionController,
-          hint: draft.isBot
+          draft.isBot ? 'Role' : 'Description', draft.descriptionController, hint: draft.isBot
               ? 'For example, a study coach who helps plan practice.'
-              : 'Physical appearance, backstory, key traits...',
-          maxLines: 4,
-        ),
+              : 'Physical appearance, backstory, key traits...', maxLines: 4),
         const SizedBox(height: 20),
 
-        CreatorExpandableField(
-          'Personality',
-          draft.personalityController,
-          hint: draft.isBot
+        CreatorExpandableField('Personality', draft.personalityController, hint: draft.isBot
               ? 'Tone, habits, and speaking style...'
-              : 'How they act, speak, think...',
-          maxLines: 3,
-        ),
+              : 'How they act, speak, think...', maxLines: 3),
         const SizedBox(height: 20),
 
         CreatorExpandableField(
-          draft.isBot ? 'Scope' : 'Scenario',
-          draft.scenarioController,
-          hint: 'The setting, situation, or context...',
-          help: draft.isBot ? botScopeHelp : null,
-          maxLines: 3,
-        ),
+          draft.isBot ? 'Scope' : 'Scenario', draft.scenarioController, hint: 'The setting, situation, or context...',
+          help: draft.isBot ? botScopeHelp : null, maxLines: 3),
         const SizedBox(height: 24),
 
         if (draft.isBot) ...[
@@ -89,26 +69,15 @@ class CreatorPersonalityStep extends StatelessWidget {
           const SizedBox(height: 24),
         ],
 
-        // Advanced Prompts (collapsed)
         Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
             title: Row(
               children: [
-                Icon(
-                  Icons.settings_suggest,
-                  size: 18,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(Icons.settings_suggest, size: 18, color: AppColors.iconSecondary(context)),
                 const SizedBox(width: 8),
-                Text(
-                  'Advanced Prompts (optional)',
-                  style: TextStyle(
-                    color: AppColors.textSecondary(context),
-                    fontSize: 14,
-                  ),
-                ),
+                Text('Advanced Prompts (optional)', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
               ],
             ),
             children: [
@@ -116,8 +85,7 @@ class CreatorPersonalityStep extends StatelessWidget {
               CreatorExpandableField(
                 'System Prompt',
                 draft.systemPromptController,
-                hint:
-                    'Instructions for the AI about how to play this character...',
+                hint: 'Instructions for the AI about how to play this character...',
                 maxLines: 4,
               ),
               const SizedBox(height: 16),
@@ -131,11 +99,7 @@ class CreatorPersonalityStep extends StatelessWidget {
           ),
         ),
 
-        CreatorNavButtons(
-          currentStep: 1,
-          nameController: draft.nameController,
-          onGoToStep: onGoToStep,
-        ),
+        CreatorNavButtons(currentStep: 1, nameController: draft.nameController, onGoToStep: onGoToStep),
       ],
     );
   }

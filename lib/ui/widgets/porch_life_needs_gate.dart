@@ -22,11 +22,15 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Whether Porch Life runs Needs at all. While it does not, every Needs
-/// switch (a 1:1 chat's, a group chat's, a group's for new chats) greys out
-/// at its own value with [NeedsOffInPorchLifeNote]: the choice is kept for
-/// when Porch Life turns Needs back on. Listens, so a switch follows Porch
-/// Life live. Allowed without a StorageService above (widget goldens).
+bool porchLifeAllowsBbOf(BuildContext context) {
+  try {
+    final memory = Provider.of<StorageService>(context).memorySettings;
+    return memory.characterEvolutionEnabled && memory.boonsBogiesEnabled;
+  } on ProviderNotFoundException {
+    return true;
+  }
+}
+
 bool porchLifeAllowsNeedsOf(BuildContext context) {
   try {
     return Provider.of<StorageService>(context).realismSettings.needsSimDefault;
@@ -35,19 +39,12 @@ bool porchLifeAllowsNeedsOf(BuildContext context) {
   }
 }
 
-/// The line under a greyed Needs switch: where to look, and that [kept]
-/// (whose choice) is not lost.
 class NeedsOffInPorchLifeNote extends StatelessWidget {
-  const NeedsOffInPorchLifeNote({
-    super.key,
-    this.kept = "This chat's choice is kept.",
-  });
+  const NeedsOffInPorchLifeNote({super.key, this.kept = "This chat's choice is kept."});
 
   final String kept;
 
   @override
-  Widget build(BuildContext context) => Text(
-    'Off in Porch Life, so no chat runs Needs. $kept',
-    style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-  );
+  Widget build(BuildContext context) =>
+      Text('Off in Porch Life, so no chat runs Needs. $kept', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)));
 }

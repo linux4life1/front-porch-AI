@@ -40,15 +40,11 @@ export function ChatHeader({
 }) {
   const avatar =
     focused && isGroupMode ? (
-      // Groups have no single avatar and member images don't resolve in
-      // the cast — show a group glyph rather than a broken image.
       <span className="chat-header-avatar group" aria-hidden>
         👥
       </span>
     ) : focused ? (
       focused.isHost ? (
-        // A mood picture still shows; the flat no-portrait colour does not.
-        // The window's initial circle replaces it when nothing loads.
         <SmartImg
           primary={`/api/chat/expression-avatar?v=${encodeURIComponent(expressionLabel ?? '')}`}
           fallback={

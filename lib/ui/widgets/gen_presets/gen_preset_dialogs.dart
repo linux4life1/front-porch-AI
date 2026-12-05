@@ -21,18 +21,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// Asks for a new preset name. A name in [taken] is refused, so Save as new
-/// never overwrites; the bar's own Save does that. Null when cancelled.
-Future<String?> askGenPresetName(
-  BuildContext context, {
-  required Iterable<String> taken,
-  String title = 'Save as new preset',
-}) => showWarmDialogOf<String>(
+Future<String?> askGenPresetName(BuildContext context, {required Iterable<String> taken, String title = 'Save as new preset'}) => showWarmDialogOf<String>(
   context,
   builder: (_) => _NameDialog(title: title, taken: taken.toSet()),
 );
 
-/// Confirms deleting preset [name]. True to delete.
 Future<bool> confirmGenPresetDelete(BuildContext context, String name) async {
   final yes = await showWarmDialog<bool>(
     context,
@@ -45,16 +38,10 @@ Future<bool> confirmGenPresetDelete(BuildContext context, String name) async {
     ),
     actions: [
       Builder(
-        builder: (ctx) => TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancel'),
-        ),
+        builder: (ctx) => TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
       ),
       Builder(
-        builder: (ctx) => TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Delete'),
-        ),
+        builder: (ctx) => TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
       ),
     ],
   );
@@ -86,10 +73,7 @@ class _NameDialogState extends State<_NameDialog> {
     final name = _controller.text.trim();
     if (_done || name.isEmpty) return;
     if (widget.taken.contains(name)) {
-      setState(
-        () => _error =
-            'You already have a preset called “$name”. Pick another name.',
-      );
+      setState(() => _error = 'You already have a preset called “$name”. Pick another name.');
       return;
     }
     _done = true;
@@ -120,16 +104,10 @@ class _NameDialogState extends State<_NameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           onPressed: _submit,
           child: const Text('Save'),
         ),

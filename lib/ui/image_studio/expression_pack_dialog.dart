@@ -30,7 +30,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'expression_pack_dialog/expression_pack_dialog.dart';
 import 'studio_widgets.dart';
 
-/// Expression pack setup and results embedded in the Expressions workspace.
 class ExpressionPackDialog extends StatefulWidget {
   const ExpressionPackDialog.workspace({
     super.key,
@@ -64,20 +63,14 @@ class ExpressionPackDialog extends StatefulWidget {
   final StorageService storage;
   final ImageGenService imageGen;
 
-  /// The normalized base portrait; every slot generates at exactly
-  /// [baseWidth]x[baseHeight], so the pack matches the avatar's aspect.
   final Uint8List baseImage;
   final int baseWidth;
   final int baseHeight;
   final String basePrompt;
   final String negativePrompt;
 
-  /// Emotion labels this character ALREADY has expression images for —
-  /// a second pack run (Starter first, Full later) keeps them by default
-  /// and only generates the missing ones.
   final Set<String> existingEmotions;
 
-  /// Shown in the setup when the base was converted to a PNG.
   final String? note;
 
   @override
@@ -87,21 +80,14 @@ class ExpressionPackDialog extends StatefulWidget {
 class ExpressionPackDialogState extends State<ExpressionPackDialog> {
   ExpressionPackSession? _session;
   ExpressionIntensity _intensity = ExpressionIntensity.current;
-  late ExpressionPromptRules _promptRules = widget
-      .storage
-      .expressionSettings
-      .expressionPromptRules
-      .copy();
+  late ExpressionPromptRules _promptRules = widget.storage.expressionSettings.expressionPromptRules.copy();
   bool _checkingWorkflow = false;
   bool _replaceExisting = true;
   bool _cancelRequested = false;
   bool _importing = false;
   bool _imported = false;
 
-  late final ExpressionPackVisionCheck _vision = ExpressionPackVisionCheck(
-    baseImage: widget.baseImage,
-    update: setState,
-  );
+  late final ExpressionPackVisionCheck _vision = ExpressionPackVisionCheck(baseImage: widget.baseImage, update: setState);
 
   @override
   void dispose() {
@@ -113,19 +99,8 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
     super.dispose();
   }
 
-  /// Grid "Vision check": QC every generated image against the base portrait.
-  /// Advisory only — badges and the explicit "Uncheck flagged" action. The
-  /// resolve-or-explain step is the shared [resolveVisionFireWithExplainer]
-  /// (click-time only, same gate as the creator panel).
-  Future<void> _start({
-    required bool fullSet,
-    required double denoise,
-    required bool replaceExisting,
-    required bool skipExisting,
-  }) async {
-    if (_checkingWorkflow ||
-        widget.preparingPrompt ||
-        widget.imageGen.isGenerating) {
+  Future<void> _start({required bool fullSet, required double denoise, required bool replaceExisting, required bool skipExisting}) async {
+    if (_checkingWorkflow || widget.preparingPrompt || widget.imageGen.isGenerating) {
       return;
     }
     if (!_canOwnBoard()) return;
@@ -149,16 +124,12 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
           context,
           title: 'Expression pack can’t start',
           icon: Icons.warning_amber,
-          content: WarmDialogText(
-            plan.refusal ?? 'Add a pack description before generating.',
-          ),
+          content: WarmDialogText(plan.refusal ?? 'Add a pack description before generating.'),
           actions: [warmDialogCancel(context, label: 'Got it')],
         );
         return;
       }
-      final basePrompt = !plan.edit && widget.basePrompt.trim().isEmpty
-          ? await widget.preparePrompt?.call() ?? widget.basePrompt
-          : widget.basePrompt;
+      final basePrompt = !plan.edit && widget.basePrompt.trim().isEmpty ? await widget.preparePrompt?.call() ?? widget.basePrompt : widget.basePrompt;
       if (!mounted) return;
       if (!plan.edit && basePrompt.trim().isEmpty) {
         throw StateError('An image prompt could not be prepared.');
@@ -201,23 +172,15 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
         widget.onSessionChanged?.call(_session != null);
       });
       if (flight.session == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              flight.busy
-                  ? kAlreadyGeneratingMessage
-                  : (flight.error ?? 'The expression pack could not start.'),
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(flight.busy ? kAlreadyGeneratingMessage : (flight.error ?? 'The expression pack could not start.'))));
       }
     } catch (error) {
       if (!mounted) return;
       setState(() => _checkingWorkflow = false);
       widget.onSessionChanged?.call(false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Pack could not start: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Pack could not start: $error')));
     }
   }
 
@@ -236,7 +199,6 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
     return false;
   }
 
-  /// Runs what is still pending, under the same hold of the generation lock.
   Future<void> _resume(ExpressionPackSession session) async {
     if (widget.imageGen.isGenerating || _imported) return;
     setState(() => _cancelRequested = false);
@@ -254,9 +216,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
     if (!mounted) return;
     if (names == null) {
       setState(() => _cancelRequested = true);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(kAlreadyGeneratingMessage)));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(kAlreadyGeneratingMessage)));
     }
   }
 
@@ -293,9 +253,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _importing = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Import failed: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $error')));
     } finally {
       if (onBoard) expressionPackBoard.setImporting(ownedRun!, false);
     }
@@ -311,17 +269,10 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
       context,
       title: 'Discard expression pack?',
       icon: Icons.delete_outline,
-      content: const WarmDialogText(
-        'Stop this pack and discard its results? Imported expressions remain in the library.',
-      ),
+      content: const WarmDialogText('Stop this pack and discard its results? Imported expressions remain in the library.'),
       actions: [
         warmDialogCancel(context, label: 'Keep pack'),
-        warmDialogConfirm(
-          context,
-          label: 'Discard',
-          destructive: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+        warmDialogConfirm(context, label: 'Discard', destructive: true, onPressed: () => Navigator.of(context).pop(true)),
       ],
     );
     if (discard != true || !mounted) return false;
@@ -343,8 +294,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
                   preparingPrompt: widget.preparingPrompt,
                   promptRules: _promptRules,
                   intensity: _intensity,
-                  onIntensityChanged: (level) =>
-                      setState(() => _intensity = level),
+                  onIntensityChanged: (level) => setState(() => _intensity = level),
                   onRulesChanged: (rules) => _promptRules = rules,
                   basePrompt: widget.basePrompt,
                   baseImage: widget.baseImage,

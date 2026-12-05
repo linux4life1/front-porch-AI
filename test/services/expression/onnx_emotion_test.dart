@@ -17,7 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 // Cross-language goldens for the in-process emotion classifier (phase 2 of
-// docs/design/sidecar-retirement.md). Every expected value below was
+//. Every expected value below was
 // generated from the EXACT Python stack the sentiment sidecar used:
 // transformers AutoTokenizer on the model's own vocab/tokenizer files for
 // token ids, and onnxruntime + numpy float64 softmax on the real

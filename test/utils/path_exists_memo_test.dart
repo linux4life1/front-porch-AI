@@ -17,11 +17,7 @@ void main() {
     expect(memo.of(file.path), isTrue);
 
     await file.delete();
-    expect(
-      memo.of(file.path),
-      isTrue,
-      reason: 'same path must not re-stat — that is the Kobold-log-line bug',
-    );
+    expect(memo.of(file.path), isTrue, reason: 'same path must not re-stat — that is the Kobold-log-line bug');
 
     expect(memo.of('${file.path}.other'), isFalse);
     expect(memo.of(null), isFalse);

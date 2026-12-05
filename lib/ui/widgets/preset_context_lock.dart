@@ -21,23 +21,14 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// A control that sets chat's context, greyed out and closed to taps while
-/// the chosen preset sets the context ([koboldPresetOwnsContext]), with the
-/// reason under it in the words every place uses ([kPresetOwnsContext]).
-/// Said on the page, not in a tooltip, as the phone does.
 class PresetContextLock extends StatelessWidget {
-  const PresetContextLock({
-    super.key,
-    required this.locked,
-    required this.child,
-  });
+  const PresetContextLock({super.key, required this.locked, required this.child});
 
   final bool locked;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    // The same tree either way, so the control keeps its state.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -51,20 +42,13 @@ class PresetContextLock extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.lock_outline,
-                size: 14,
-                color: AppColors.porchAmberOf(context),
-              ),
+              Icon(Icons.lock_outline, size: 14, color: AppColors.porchAmberOf(context)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   kPresetOwnsContext,
                   key: const ValueKey('preset-owns-context'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                 ),
               ),
             ],

@@ -24,13 +24,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Honest library-tools opt-in. Not Docker, not extra MCP servers.
 class WaifuLibraryToolsTile extends StatelessWidget {
-  const WaifuLibraryToolsTile({
-    super.key,
-    required this.session,
-    this.onChanged,
-  });
+  const WaifuLibraryToolsTile({super.key, required this.session, this.onChanged});
 
   final WaifuSession session;
   final ValueChanged<bool>? onChanged;
@@ -47,7 +42,7 @@ class WaifuLibraryToolsTile extends StatelessWidget {
         skillsPath = p.join(root, 'skills');
       }
     } on ProviderNotFoundException {
-      // No storage in this tree: show the folder names alone.
+      /* no-op */
     }
     return Padding(
       padding: const EdgeInsets.only(top: 8),
@@ -60,17 +55,11 @@ class WaifuLibraryToolsTile extends StatelessWidget {
             onChanged: onChanged == null ? null : (v) => onChanged!(v ?? false),
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Use library tools',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            title: Text('Use library tools', style: TextStyle(color: AppColors.textPrimary(context))),
             subtitle: Text(
               'Same JSON recipe cards as character chat, from $toolsPath. '
               'Takes effect on your next message.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
             controlAffinity: ListTileControlAffinity.leading,
           ),
@@ -80,10 +69,7 @@ class WaifuLibraryToolsTile extends StatelessWidget {
               'Waifu-only skills live in $skillsPath as '
               '<name>/SKILL.md folders. Chat does not load them. Using a '
               'skill asks first, except in Yolo.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
           ),
         ],

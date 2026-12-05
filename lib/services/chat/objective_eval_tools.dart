@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Step generation's tool, parser and prompt — the same tools-vs-text fork
-/// Realism uses (`fireStructuredEval` + `preferTextEvals`). Taking up a goal
-/// stays on the narrative judge; where a goal stands is the goal sync
-/// (objective_sync_tools.dart).
 library;
 
 import 'dart:convert';
@@ -34,8 +30,7 @@ final List<Map<String, dynamic>> kObjectiveTasksEvalTools = [
     'type': 'function',
     'function': {
       'name': kObjectiveTasksTool,
-      'description':
-          'Report the character\'s own next steps for the objective.',
+      'description': 'Report the character\'s own next steps for the objective.',
       'parameters': {
         'type': 'object',
         'properties': {
@@ -66,9 +61,6 @@ List<String>? _asStringList(dynamic v) {
   return [s];
 }
 
-/// A matching step-generation tool call as the flat JSON the parser reads.
-/// An empty array is a real answer (parse-fail restore), never a reason to
-/// fall back to text.
 String? objectiveToolCallToJson(String toolName, List<LlmToolCall> calls) {
   if (toolName != kObjectiveTasksTool) return null;
   for (final call in calls) {
@@ -86,7 +78,6 @@ List<String>? _stringListFromJsonKey(String text, String key) {
   return _asStringList(decoded[key]);
 }
 
-/// Deduped, capped task maps (`description` + `completed: false`).
 List<Map<String, dynamic>> parseObjectiveTasks(String text, int taskCount) {
   final cap = taskCount < 1 ? 1 : taskCount;
   final fromJson = _stringListFromJsonKey(text, 'tasks');
@@ -115,18 +106,13 @@ List<Map<String, dynamic>> parseObjectiveTasks(String text, int taskCount) {
         addDesc(bullet.group(1)!);
         continue;
       }
-      if (trimmed.length > 15 &&
-          !trimmed.endsWith(':') &&
-          genTasks.length < cap) {
+      if (trimmed.length > 15 && !trimmed.endsWith(':') && genTasks.length < cap) {
         addDesc(trimmed);
       }
     }
   }
   final seen = <String>{};
-  return genTasks
-      .where((t) => seen.add(t['description'] as String))
-      .take(cap)
-      .toList();
+  return genTasks.where((t) => seen.add(t['description'] as String)).take(cap).toList();
 }
 
 String buildObjectiveTaskGenPrompt({

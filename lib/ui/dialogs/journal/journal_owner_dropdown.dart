@@ -21,41 +21,23 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Header dropdown that switches the Journal between group members' diaries.
-/// Reports the picked member's id through [onChanged].
 class JournalOwnerDropdown extends StatelessWidget {
   final List<ChatParticipant> owners;
   final String ownerId;
   final ValueChanged<String> onChanged;
 
-  const JournalOwnerDropdown({
-    super.key,
-    required this.owners,
-    required this.ownerId,
-    required this.onChanged,
-  });
+  const JournalOwnerDropdown({super.key, required this.owners, required this.ownerId, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    // The focused member may not be in the cast anymore (removed mid-dialog);
-    // fall back to the first owner so the dropdown always has a valid value.
-    final value = owners.any((p) => p.id == ownerId)
-        ? ownerId
-        : owners.first.id;
+    final value = owners.any((p) => p.id == ownerId) ? ownerId : owners.first.id;
     return DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,
         isDense: true,
-        style: TextStyle(
-          fontSize: 17,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary(context),
-        ),
+        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
         dropdownColor: AppColors.surfaceContainerOf(context),
-        items: [
-          for (final p in owners)
-            DropdownMenuItem(value: p.id, child: Text("${p.name}'s Journal")),
-        ],
+        items: [for (final p in owners) DropdownMenuItem(value: p.id, child: Text("${p.name}'s Journal"))],
         onChanged: (id) {
           if (id == null) return;
           onChanged(id);

@@ -20,26 +20,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// The app sidebar's width at ordinary text sizes.
 const double kSidebarWidth = 250;
 
-/// Room a nav row takes besides its label: the row's outer and inner
-/// padding (12 each side, twice), the 22 px icon, the 12 px gap, and a
-/// little slack for rounding.
 const double kSidebarRowChrome = 12 * 4 + 22 + 12 + 4;
 
-/// Widest share of the window the sidebar may take, so the page beside it
-/// keeps most of the room at the largest Reading Size.
 const double kSidebarMaxShare = 0.4;
 
-/// The sidebar width at which every one of [labels] fits on one line at the
-/// current text scale (Reading Size): [kSidebarWidth] while they already
-/// fit, wider as the text grows, never past [kSidebarMaxShare] of the window.
 double sidebarWidthFor(BuildContext context, List<String> labels) {
-  // Bold is the widest a label is drawn (the selected row).
-  final style = DefaultTextStyle.of(
-    context,
-  ).style.copyWith(fontWeight: FontWeight.w600);
+  final style = DefaultTextStyle.of(context).style.copyWith(fontWeight: FontWeight.w600);
   final scaler = MediaQuery.textScalerOf(context);
   var widest = 0.0;
   for (final label in labels) {
@@ -52,9 +40,6 @@ double sidebarWidthFor(BuildContext context, List<String> labels) {
     widest = math.max(widest, painter.width);
     painter.dispose();
   }
-  final cap = math.max(
-    kSidebarWidth,
-    MediaQuery.sizeOf(context).width * kSidebarMaxShare,
-  );
+  final cap = math.max(kSidebarWidth, MediaQuery.sizeOf(context).width * kSidebarMaxShare);
   return (widest + kSidebarRowChrome).clamp(kSidebarWidth, cap);
 }

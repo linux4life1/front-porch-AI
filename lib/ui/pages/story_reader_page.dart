@@ -25,23 +25,13 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/story_reader.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// A book-like reader for completed Porch Stories with paper aesthetic
-/// and page-by-page navigation, or a continuous scroll with chapter
-/// headings (the story remembers which).
 class StoryReaderPage extends StatefulWidget {
   final String projectId;
 
-  /// Inside the studio (sketch P): no back arrow of its own; the studio
-  /// header surrounds it and ☰ folds the sidebar away.
   final bool embedded;
   final VoidCallback? onToggleSidebar;
 
-  const StoryReaderPage({
-    super.key,
-    required this.projectId,
-    this.embedded = false,
-    this.onToggleSidebar,
-  });
+  const StoryReaderPage({super.key, required this.projectId, this.embedded = false, this.onToggleSidebar});
 
   @override
   State<StoryReaderPage> createState() => _StoryReaderPageState();
@@ -56,7 +46,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   bool _isFirstLoad = true;
   bool _lastIsTwoPageSpread = false;
 
-  // Built through AudioPlayback; null where this machine cannot play audio.
   AudioPlayer? _ambientPlayer;
   AudioPlayer? _sfxPlayer;
   bool _isAudioPlaying = true;
@@ -64,7 +53,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
 
   final _readAlong = StoryReadAlong();
 
-  // Scroll mode.
   final _scroll = StoryScrollTracker();
   int _scrollChapter = 0;
   bool _hudHidden = false;
@@ -89,7 +77,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     if (ambient == null) return;
     try {
       await ambient.setReleaseMode(ReleaseMode.loop);
-      // Try to play ambient background
       final assetSource = AssetSource('audio/ambient_reading.wav');
       await ambient.setSource(assetSource);
       await ambient.setVolume(0.3);
@@ -105,7 +92,9 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     if (_isAudioMuted) return;
     try {
       await _sfxPlayer?.play(AssetSource('audio/page_turn.wav'), volume: 0.5);
-    } catch (_) {}
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _toggleAudio() {
@@ -122,11 +111,12 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   @override
   void dispose() {
     _readAlong.isReading = false;
-    // ensure TTS stops on exit
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         Provider.of<TtsService>(context, listen: false).stop();
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     });
     _ambientPlayer?.dispose();
     _sfxPlayer?.dispose();
@@ -135,8 +125,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     super.dispose();
   }
 
-  StoryRepository get _repo =>
-      Provider.of<StoryRepository>(context, listen: false);
+  StoryRepository get _repo => Provider.of<StoryRepository>(context, listen: false);
 
   void _buildPages(BoxConstraints constraints, bool isTwoPageSpread) {
     if (_pages != null && _lastConstraints == constraints) {
@@ -156,7 +145,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     return flipPageCountFor(_pages!, MediaQuery.of(context).size.width);
   }
 
-  /// Get the text content for a given flip-page index.
   String _getPageText(int flipPage) {
     if (_pages == null) return '';
     final isTwoPageSpread = MediaQuery.of(context).size.width > 800;
@@ -173,9 +161,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     }
     if (!await AudioPlayback.available()) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(AudioPlayback.missingMessage)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AudioPlayback.missingMessage)));
       }
       return;
     }
@@ -192,7 +178,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
       currentPage: () => _currentPage,
       pageText: _getPageText,
       advancePage: () {
-        // In scroll mode there is no flip widget to advance the page.
         if (_flipKey.currentState != null) {
           _flipKey.currentState!.nextPage();
         } else {
@@ -236,8 +221,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     if (visible != _scrollChapter) setState(() => _scrollChapter = visible);
   }
 
-  /// Read aloud from the visible chapter: point the page-based read-along
-  /// at that chapter's first page and let it run.
   void _readAloudVisibleChapter(StoryProject project) {
     if (_readAlong.isReading) {
       _stopReadAlong();
@@ -246,9 +229,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     final chapters = storyChapters(project);
     if (_pages == null || chapters.isEmpty) return;
     final ref = chapters[_scrollChapter.clamp(0, chapters.length - 1)];
-    final pageIdx = _pages!.indexWhere(
-      (p) => p.actIndex == ref.act && p.sceneIndex == ref.index,
-    );
+    final pageIdx = _pages!.indexWhere((p) => p.actIndex == ref.act && p.sceneIndex == ref.index);
     if (pageIdx == -1) return;
     final isTwoPageSpread = MediaQuery.of(context).size.width > 800;
     setState(() => _currentPage = isTwoPageSpread ? pageIdx ~/ 2 : pageIdx);
@@ -257,7 +238,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
 
   void _onTocSelect(int pageIndex, int flipPage) {
     Navigator.pop(context); // Close drawer
-    // Scroll mode has no flip widget: jump to the page's chapter.
     if (_flipKey.currentState == null) {
       final page = _pages![pageIndex.clamp(0, _pages!.length - 1)];
       final act = page.actIndex;
@@ -266,9 +246,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
         final project = _repo.getById(widget.projectId);
         if (project != null) {
           final chapters = storyChapters(project);
-          final i = chapters.indexWhere(
-            (c) => c.act == act && c.index == scene,
-          );
+          final i = chapters.indexWhere((c) => c.act == act && c.index == scene);
           if (i >= 0) _scroll.jumpToChapter(i);
         }
       }
@@ -283,7 +261,6 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
       _currentPage = pageNumber;
     });
 
-    // Save reading progress seamlessly
     final repo = _repo;
     final project = repo.getById(widget.projectId);
     if (project != null) {
@@ -293,32 +270,23 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
   }
 
   Widget _tocDrawer(StoryProject? project, bool isTwoPageSpread) =>
-      StoryTocDrawer(
-        project: project,
-        pages: _pages,
-        isTwoPageSpread: isTwoPageSpread,
-        currentPage: _currentPage,
-        onSelect: _onTocSelect,
-      );
+      StoryTocDrawer(project: project, pages: _pages, isTwoPageSpread: isTwoPageSpread, currentPage: _currentPage, onSelect: _onTocSelect);
 
-  PreferredSizeWidget _studioBar(StoryProject project, String where) =>
-      StoryReaderBar(
-        project: project,
-        where: where,
-        embedded: widget.embedded,
-        onToggleSidebar: widget.onToggleSidebar,
-        onReaderModeSelected: (m) => _setReaderMode(project, m),
-        onOpenContents: () => _scaffoldKey.currentState?.openEndDrawer(),
-        isAudioMuted: _isAudioMuted,
-        onToggleAudio: _toggleAudio,
-        onExport: _exportStory,
-        isReadingAlong: _readAlong.isReading,
-        bufferedPageCount: _readAlong.bufferedPageCount,
-        onReadAloud: project.readerMode == 'scroll'
-            ? () => _readAloudVisibleChapter(project)
-            : _startReadAlong,
-        onStopReadAlong: _stopReadAlong,
-      );
+  PreferredSizeWidget _studioBar(StoryProject project, String where) => StoryReaderBar(
+    project: project,
+    where: where,
+    embedded: widget.embedded,
+    onToggleSidebar: widget.onToggleSidebar,
+    onReaderModeSelected: (m) => _setReaderMode(project, m),
+    onOpenContents: () => _scaffoldKey.currentState?.openEndDrawer(),
+    isAudioMuted: _isAudioMuted,
+    onToggleAudio: _toggleAudio,
+    onExport: _exportStory,
+    isReadingAlong: _readAlong.isReading,
+    bufferedPageCount: _readAlong.bufferedPageCount,
+    onReadAloud: project.readerMode == 'scroll' ? () => _readAloudVisibleChapter(project) : _startReadAlong,
+    onStopReadAlong: _stopReadAlong,
+  );
 
   Widget _buildScrollMode(StoryProject project) {
     final chapters = storyChapters(project);
@@ -333,21 +301,14 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
         _updateVisibleChapter();
       });
     }
-    final chapter = chapters.isEmpty
-        ? null
-        : chapters[_scrollChapter.clamp(0, chapters.length - 1)];
+    final chapter = chapters.isEmpty ? null : chapters[_scrollChapter.clamp(0, chapters.length - 1)];
     final percent = _scroll.percent;
 
     return Scaffold(
       key: _scaffoldKey,
       endDrawer: _tocDrawer(project, MediaQuery.of(context).size.width > 800),
       backgroundColor: StudioColors.bgOf(context),
-      appBar: _hudHidden
-          ? null
-          : _studioBar(
-              project,
-              chapter == null ? '' : 'Ch. ${_scrollChapter + 1} · $percent%',
-            ),
+      appBar: _hudHidden ? null : _studioBar(project, chapter == null ? '' : 'Ch. ${_scrollChapter + 1} · $percent%'),
       body: StoryScrollBody(
         project: project,
         chapters: chapters,
@@ -367,12 +328,8 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     final width = MediaQuery.of(context).size.width;
     final isTwoPageSpread = width > 800;
 
-    // We wrap everything in LayoutBuilder to measure the screen dynamically.
-    // If the window is resized, we must re-calculate pagination.
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Trigger page recalculation if size changes significantly
-        // For simplicity, we trigger build right here
         _buildPages(constraints, isTwoPageSpread);
 
         final scrollProject = _repo.getById(widget.projectId);
@@ -382,13 +339,10 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
 
         final flipCount = _getFlipPageCount();
 
-        // Handle initial load and window resizing (layout change) seamlessly
         if (_isFirstLoad) {
           final project = _repo.getById(widget.projectId);
           if (project != null) {
-            _currentPage = isTwoPageSpread
-                ? project.lastReadPageIndex ~/ 2
-                : project.lastReadPageIndex;
+            _currentPage = isTwoPageSpread ? project.lastReadPageIndex ~/ 2 : project.lastReadPageIndex;
             if (_currentPage >= flipCount) {
               _currentPage = (flipCount - 1).clamp(0, flipCount);
             }
@@ -396,10 +350,7 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
           _isFirstLoad = false;
           _lastIsTwoPageSpread = isTwoPageSpread;
         } else if (_lastIsTwoPageSpread != isTwoPageSpread) {
-          // If window was resized and changed spread type, recalculate logical page
-          int oldLogicalPage = _lastIsTwoPageSpread
-              ? _currentPage * 2
-              : _currentPage;
+          int oldLogicalPage = _lastIsTwoPageSpread ? _currentPage * 2 : _currentPage;
           _currentPage = isTwoPageSpread ? oldLogicalPage ~/ 2 : oldLogicalPage;
           if (_currentPage >= flipCount) {
             _currentPage = (flipCount - 1).clamp(0, flipCount);
@@ -407,28 +358,19 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
           _lastIsTwoPageSpread = isTwoPageSpread;
         }
 
-        // Determine current logical page to match old UI indexing roughly
-        final logicalPageLabel = isTwoPageSpread
-            ? '${(_currentPage * 2) + 1}-${((_currentPage * 2) + 2).clamp(1, _pages!.length)}'
-            : '${_currentPage + 1}';
+        final logicalPageLabel = isTwoPageSpread ? '${(_currentPage * 2) + 1}-${((_currentPage * 2) + 2).clamp(1, _pages!.length)}' : '${_currentPage + 1}';
 
         return BookReaderView(
           scaffoldKey: _scaffoldKey,
           flipKey: _flipKey,
           endDrawer: _tocDrawer(scrollProject, isTwoPageSpread),
-          appBar: scrollProject == null
-              ? null
-              : _studioBar(
-                  scrollProject,
-                  'Page $logicalPageLabel of ${_pages!.length}',
-                ),
+          appBar: scrollProject == null ? null : _studioBar(scrollProject, 'Page $logicalPageLabel of ${_pages!.length}'),
           pages: _pages!,
           isTwoPageSpread: isTwoPageSpread,
           flipCount: flipCount,
           currentPage: _currentPage,
           pageLabel: logicalPageLabel,
-          onPageFlipped: (pageNumber) =>
-              _onPageFlipped(pageNumber, isTwoPageSpread),
+          onPageFlipped: (pageNumber) => _onPageFlipped(pageNumber, isTwoPageSpread),
           onFlipStart: _playPageTurn,
         );
       },

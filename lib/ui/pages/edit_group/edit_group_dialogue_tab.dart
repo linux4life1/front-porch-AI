@@ -23,15 +23,8 @@ import 'package:front_porch_ai/ui/pages/edit_group/edit_group_draft.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/group_alternate_greetings_editor.dart';
 
-/// Dialogue tab of the group editor: First Message and Alternate Greetings
-/// (each with its opening seed). No Example Dialogue: one text cannot voice
-/// two characters, so each member's examples live in their own card.
 class EditGroupDialogueTab extends StatelessWidget {
-  const EditGroupDialogueTab({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-  });
+  const EditGroupDialogueTab({super.key, required this.draft, required this.onChanged});
 
   final EditGroupDraft draft;
   final VoidCallback onChanged;
@@ -57,8 +50,7 @@ class EditGroupDialogueTab extends StatelessWidget {
                     label: 'Opening Message',
                     maxLines: 6,
                     expandable: true,
-                    hint:
-                        "The group's opening line when a conversation starts...",
+                    hint: "The group's opening line when a conversation starts...",
                   ),
                 ],
               ),
@@ -91,10 +83,7 @@ class EditGroupDialogueTab extends StatelessWidget {
                     'Open each member on the Details tab ("Edit Ana\'s '
                     'card") to write how that character talks.',
                     key: const ValueKey('group-example-dialogue-note'),
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      height: 1.4,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), height: 1.4),
                   ),
                 ],
               ),

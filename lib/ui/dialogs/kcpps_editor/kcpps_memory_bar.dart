@@ -8,7 +8,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'kcpps_editor_style.dart';
 
-/// The card's memory as a bar, part by part, with its legend below.
 class KcppsMemoryBar extends StatelessWidget {
   const KcppsMemoryBar({super.key, required this.segments});
 
@@ -18,8 +17,7 @@ class KcppsMemoryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final shown = segments.where((s) => s.mb > 0).toList();
     final total = shown.fold(0, (sum, s) => sum + s.mb);
-    final label =
-        'Graphics memory: ${[for (final s in segments) s.legend].join(', ')}';
+    final label = 'Graphics memory: ${[for (final s in segments) s.legend].join(', ')}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -36,17 +34,7 @@ class KcppsMemoryBar extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (context, box) => Row(
-                  children: [
-                    for (final s in shown)
-                      Expanded(
-                        flex: s.mb,
-                        child: _segment(
-                          context,
-                          s,
-                          box.maxWidth * s.mb / (total == 0 ? 1 : total),
-                        ),
-                      ),
-                  ],
+                  children: [for (final s in shown) Expanded(flex: s.mb, child: _segment(context, s, box.maxWidth * s.mb / (total == 0 ? 1 : total)))],
                 ),
               ),
             ),
@@ -55,17 +43,12 @@ class KcppsMemoryBar extends StatelessWidget {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, box) {
-            final columns = box.maxWidth > 640
-                ? 3
-                : (box.maxWidth > 360 ? 2 : 1);
+            final columns = box.maxWidth > 640 ? 3 : (box.maxWidth > 360 ? 2 : 1);
             final width = (box.maxWidth - 18 * (columns - 1)) / columns;
             return Wrap(
               spacing: 18,
               runSpacing: 6,
-              children: [
-                for (final s in segments)
-                  SizedBox(width: width, child: _legend(context, s)),
-              ],
+              children: [for (final s in segments) SizedBox(width: width, child: _legend(context, s))],
             );
           },
         ),
@@ -81,25 +64,16 @@ class KcppsMemoryBar extends StatelessWidget {
             s.label,
             maxLines: 1,
             overflow: TextOverflow.clip,
-            style: keText(
-              context,
-              size: 12,
-              weight: FontWeight.w700,
-              color: ink,
-            ),
+            style: keText(context, size: 12, weight: FontWeight.w700, color: ink),
           )
         : null;
-    final striped =
-        s.part == KoboldBarPart.unused || s.part == KoboldBarPart.over;
-    final centered =
-        s.part == KoboldBarPart.cache || s.part == KoboldBarPart.engine;
+    final striped = s.part == KoboldBarPart.unused || s.part == KoboldBarPart.over;
+    final centered = s.part == KoboldBarPart.cache || s.part == KoboldBarPart.engine;
     return CustomPaint(
       painter: striped
           ? _Stripes(
               fill,
-              s.part == KoboldBarPart.over
-                  ? AppColors.loadOverStripe
-                  : AppColors.loadUnusedStripeOf(context),
+              s.part == KoboldBarPart.over ? AppColors.loadOverStripe : AppColors.loadUnusedStripeOf(context),
               s.part == KoboldBarPart.over ? 6 : 4,
             )
           : null,
@@ -114,8 +88,7 @@ class KcppsMemoryBar extends StatelessWidget {
 
   Widget _legend(BuildContext context, KoboldBarSegment s) {
     final (fill, _) = _colors(context, s.part);
-    final striped =
-        s.part == KoboldBarPart.unused || s.part == KoboldBarPart.over;
+    final striped = s.part == KoboldBarPart.unused || s.part == KoboldBarPart.over;
     final over = s.part == KoboldBarPart.over;
     return Text.rich(
       TextSpan(
@@ -131,9 +104,7 @@ class KcppsMemoryBar extends StatelessWidget {
                       child: CustomPaint(
                         painter: _Stripes(
                           over ? AppColors.loadOver : AppColors.cardOf(context),
-                          over
-                              ? AppColors.loadOverStripe
-                              : AppColors.loadUnusedStripeOf(context),
+                          over ? AppColors.loadOverStripe : AppColors.loadUnusedStripeOf(context),
                           2,
                         ),
                       ),
@@ -148,10 +119,7 @@ class KcppsMemoryBar extends StatelessWidget {
     );
   }
 
-  (Color, Color) _colors(
-    BuildContext context,
-    KoboldBarPart part,
-  ) => switch (part) {
+  (Color, Color) _colors(BuildContext context, KoboldBarPart part) => switch (part) {
     KoboldBarPart.model => (AppColors.porchAmber, AppColors.onPorchAmber),
     KoboldBarPart.experts => (AppColors.loadExperts, AppColors.onLoadExperts),
     KoboldBarPart.cache => (AppColors.journalAccent, AppColors.onJournalAccent),
@@ -162,8 +130,6 @@ class KcppsMemoryBar extends StatelessWidget {
   };
 }
 
-/// Diagonal stripes: unused memory, or memory the model would need beyond
-/// what is free.
 class _Stripes extends CustomPainter {
   _Stripes(this.base, this.stripe, this.width);
 
@@ -180,16 +146,11 @@ class _Stripes extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     for (var x = -size.height; x < size.width + size.height; x += width * 2) {
-      canvas.drawLine(
-        Offset(x, size.height),
-        Offset(x + size.height, 0),
-        paint,
-      );
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), paint);
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_Stripes old) =>
-      old.base != base || old.stripe != stripe || old.width != width;
+  bool shouldRepaint(_Stripes old) => old.base != base || old.stripe != stripe || old.width != width;
 }

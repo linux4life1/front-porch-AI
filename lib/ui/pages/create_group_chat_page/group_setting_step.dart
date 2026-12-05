@@ -25,14 +25,8 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'create_group_chat_page.dart';
 
-/// Wizard step: the one world a group's new chats meet in, the place they
-/// start at, and any lore-only worlds.
 class GroupSettingStep extends StatelessWidget {
-  const GroupSettingStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-  });
+  const GroupSettingStep({super.key, required this.draft, required this.actions});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -45,11 +39,7 @@ class GroupSettingStep extends StatelessWidget {
       children: [
         Text(
           'Where does the group meet?',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 6),
         Text(
@@ -65,11 +55,7 @@ class GroupSettingStep extends StatelessWidget {
           weatherOf: groupWeatherLabels(repo),
           suggestedBy: worldsLinkedByMembers(draft.members, repo),
         ),
-        GroupWizardNavButtons(
-          draft: draft,
-          actions: actions,
-          currentStep: GroupWizardSteps.setting,
-        ),
+        GroupWizardNavButtons(draft: draft, actions: actions, currentStep: GroupWizardSteps.setting),
       ],
     );
   }

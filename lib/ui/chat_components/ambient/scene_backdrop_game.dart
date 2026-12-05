@@ -26,11 +26,8 @@ import 'package:flutter/material.dart' show Colors;
 import 'package:front_porch_ai/services/chat/scene/scene_backdrop_transition.dart';
 import 'package:front_porch_ai/services/chat/scene/scene_rng.dart';
 
-/// The colours the move paints with: the [veil] every picture wears, the
-/// [light] of the sweep and the strike, the [fog] of the roll.
 typedef SceneMovePaints = ({ui.Color veil, ui.Color light, ui.Color fog});
 
-/// A frame at rest: the current picture alone under the veil.
 const SceneMoveFrame _rest = (
   outAlpha: 0,
   outScale: 1,
@@ -46,25 +43,14 @@ const SceneMoveFrame _rest = (
   title: 0,
 );
 
-/// The place's picture behind the chat as a Flame game under the Ambient
-/// Stage, and the move from one place to the next
-/// (`scene_backdrop_transition.dart`): the old picture drifts off under a
-/// sweep of light while the new one settles, or fog rolls over and clears
-/// on the new place, or a strike cuts there, by the weather's call. It
-/// ticks only while a move runs and pauses itself on the last frame, so
-/// a still picture costs no frames at all (the rule every stage keeps).
-/// Pictures are owned by the layer that hands them in; the game draws.
 class SceneBackdropGame extends FlameGame {
   SceneBackdropGame({required this.paints}) {
     pauseWhenBackgrounded = false;
-    // Still until a move starts; the first picture paints through
-    // repaintOnce and onAttach without the ticker.
     pauseEngine();
   }
 
   SceneMovePaints paints;
 
-  /// Told when a move starts (true) and when it has ended (false).
   void Function(bool moving)? onMoving;
 
   ui.Image? _current;
@@ -78,32 +64,19 @@ class SceneBackdropGame extends FlameGame {
   final ui.Paint _wash = ui.Paint();
   final ui.Paint _sweep = ui.Paint()..blendMode = ui.BlendMode.plus;
 
-  /// Whether a move is running now.
   bool get moving => _duration > 0;
 
-  /// The move under way, or the last one.
   SceneMoveKind get kind => _kind;
 
-  /// How far the move has run, 0 to 1.
   double get progress => moving ? _t / _duration : 1;
 
-  /// The picture on the stage now, for tests.
   @visibleForTesting
   ui.Image? get debugCurrent => _current;
 
-  /// The picture on its way out, for tests; null once the move is over.
   @visibleForTesting
   ui.Image? get debugPrevious => _previous;
 
-  /// Shows [image]: at once when it is the first picture or [instant]
-  /// (reduce motion), else as the [kind] move from the picture on the
-  /// stage. [seed] fixes the fog banks per place.
-  void show(
-    ui.Image image, {
-    required SceneMoveKind kind,
-    required int seed,
-    bool instant = false,
-  }) {
+  void show(ui.Image image, {required SceneMoveKind kind, required int seed, bool instant = false}) {
     if (identical(image, _current)) return;
     if (_current == null || instant) {
       _current = image;
@@ -118,9 +91,7 @@ class SceneBackdropGame extends FlameGame {
     _kind = kind;
     _t = 0;
     _duration = sceneMoveDuration(kind);
-    _banks = kind == SceneMoveKind.fogRoll
-        ? sceneFogBanks(Mulberry32(seed).next)
-        : const [];
+    _banks = kind == SceneMoveKind.fogRoll ? sceneFogBanks(Mulberry32(seed).next) : const [];
     onMoving?.call(true);
     if (paused) resumeEngine();
   }
@@ -133,8 +104,6 @@ class SceneBackdropGame extends FlameGame {
     }
   }
 
-  /// Paints once while paused, without starting the ticker. Before the
-  /// render box attaches there is no loop to step; [onAttach] paints then.
   void repaintOnce() {
     if (paused && isAttached) stepEngine(stepTime: 0);
   }
@@ -155,7 +124,6 @@ class SceneBackdropGame extends FlameGame {
     _t += dt;
     if (_t >= _duration) {
       _finish();
-      // One last frame at rest, then the ticker stops.
       _pauseAfterRender = true;
     }
   }
@@ -194,16 +162,7 @@ class SceneBackdropGame extends FlameGame {
     }
   }
 
-  /// Cover-fit, about the centre, scaled and nudged by the frame.
-  void _drawPicture(
-    ui.Canvas canvas,
-    ui.Image image,
-    double alpha,
-    double scale,
-    double dx,
-    double w,
-    double h,
-  ) {
+  void _drawPicture(ui.Canvas canvas, ui.Image image, double alpha, double scale, double dx, double w, double h) {
     final s = math.max(w / image.width, h / image.height) * scale;
     final dw = image.width * s;
     final dh = image.height * s;
@@ -217,37 +176,22 @@ class SceneBackdropGame extends FlameGame {
     );
   }
 
-  /// A soft band of light leaning back, crossing left to right.
   void _drawSweep(ui.Canvas canvas, SceneMoveFrame f, double w, double h) {
     final cx = -0.3 * w + f.sweep * 1.6 * w;
     final half = 0.15 * w;
     final light = paints.light.withValues(alpha: f.sweepAlpha);
     final clear = paints.light.withValues(alpha: 0);
-    _sweep.shader = ui.Gradient.linear(
-      ui.Offset(-half, 0),
-      ui.Offset(half, 0),
-      [clear, light, clear],
-    );
+    _sweep.shader = ui.Gradient.linear(ui.Offset(-half, 0), ui.Offset(half, 0), [clear, light, clear]);
     canvas
       ..save()
       ..translate(cx, h / 2)
       ..rotate(-0.35)
-      ..drawRect(
-        ui.Rect.fromCenter(
-          center: ui.Offset.zero,
-          width: half * 2,
-          height: h * 2,
-        ),
-        _sweep,
-      )
+      ..drawRect(ui.Rect.fromCenter(center: ui.Offset.zero, width: half * 2, height: h * 2), _sweep)
       ..restore();
     _sweep.shader?.dispose();
     _sweep.shader = null;
   }
 
-  /// A wash that thickens with the cover and the banks rolling in from
-  /// both sides to meet past the middle. The banks' gradients are built
-  /// per frame; the roll lasts two seconds and nothing else is moving.
   void _drawFog(ui.Canvas canvas, double cover, double w, double h) {
     _wash.color = paints.fog.withValues(alpha: sceneFogWash(cover));
     canvas.drawRect(ui.Rect.fromLTWH(0, 0, w, h), _wash);

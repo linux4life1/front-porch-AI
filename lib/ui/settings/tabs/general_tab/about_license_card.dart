@@ -23,8 +23,6 @@ import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/app_corners.dart';
 
-/// Settings → General "About & License" card: version, AGPL notice, and the
-/// source-code / license-violation links.
 class AboutLicenseCard extends StatelessWidget {
   const AboutLicenseCard({super.key});
 
@@ -44,11 +42,7 @@ class AboutLicenseCard extends StatelessWidget {
         children: [
           Text(
             'Front Porch AI v$appVersion',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 6),
           Text(
@@ -58,11 +52,7 @@ class AboutLicenseCard extends StatelessWidget {
             'source code is available below; if you received this app without '
             'that source, or as part of a closed-source product, that is a '
             'license violation.',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-              height: 1.45,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.45),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -72,18 +62,12 @@ class AboutLicenseCard extends StatelessWidget {
               ActionChip(
                 avatar: const Icon(Icons.code, size: 16),
                 label: const Text('Source code'),
-                onPressed: () => launchUrl(
-                  Uri.parse(repoUrl),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () => launchUrl(Uri.parse(repoUrl), mode: LaunchMode.externalApplication),
               ),
               ActionChip(
                 avatar: const Icon(Icons.gavel, size: 16),
                 label: const Text('Report a license violation'),
-                onPressed: () => launchUrl(
-                  Uri.parse('$repoUrl/issues'),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () => launchUrl(Uri.parse('$repoUrl/issues'), mode: LaunchMode.externalApplication),
               ),
             ],
           ),

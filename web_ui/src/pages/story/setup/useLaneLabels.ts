@@ -24,7 +24,6 @@ export function useLaneLabels(lanes: Record<StoryJob, StoryLaneChoice>): Partial
     JOBS.forEach(({ job }, i) => {
       api.post<{ label: string }>('/api/stories/lane-label', wires[i])
         .then((r) => { if (live) setNamed((prev) => ({ ...prev, [job]: { wire: JSON.stringify(wires[i]), label: r.label } })); })
-        // No name yet: the pick field shows the lane's plain name until the next change asks again.
         .catch(() => undefined);
     });
     return () => { live = false; };

@@ -7,10 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// `Consumer<ChatService>` for chat chrome that never shows streamed reply
-/// text (app bar, sidebar, composer, backdrop). It rebuilds on every
-/// ChatService change except the ~30/s streaming-text ticks, so a streaming
-/// reply rebuilds the transcript, not the whole page.
 class ChatTurnBuilder extends StatefulWidget {
   const ChatTurnBuilder({super.key, required this.builder});
 

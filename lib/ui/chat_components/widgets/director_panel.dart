@@ -5,10 +5,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The sidebar's Director card: whether the user is in the scene or off
-/// stage directing it, the one button that steps them out or back in (the
-/// same narrated exit and entrance as `/director`), and, while directing,
-/// how long auto-chat waits between replies.
 class DirectorPanel extends StatefulWidget {
   const DirectorPanel({
     super.key,
@@ -24,17 +20,14 @@ class DirectorPanel extends StatefulWidget {
 
   final bool directing;
 
-  /// A turn is running, so stepping out or in has to wait.
   final bool busy;
   final double delaySeconds;
   final VoidCallback onStepOut;
   final VoidCallback onStepIn;
   final ValueChanged<double> onDelayChanged;
 
-  /// The director's tools ([DirectorTools]), shown while directing.
   final Widget? tools;
 
-  /// The reorder grip when this card sits in the reorderable sidebar body.
   final Widget? dragHandle;
 
   @override
@@ -52,35 +45,18 @@ class _DirectorPanelState extends State<DirectorPanel> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.35),
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              if (widget.dragHandle != null)
-                // Opaque so a grip tap never reaches the card's controls.
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                  child: widget.dragHandle!,
-                ),
+              if (widget.dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.dragHandle!),
               const SizedBox(width: 8),
-              Icon(
-                Icons.movie_creation_outlined,
-                size: 16,
-                color: directing ? amber : AppColors.iconSecondary(context),
-              ),
+              Icon(Icons.movie_creation_outlined, size: 16, color: directing ? amber : AppColors.iconSecondary(context)),
               const SizedBox(width: 8),
-              Text(
-                'Director',
-                style: TextStyle(color: secondary, fontSize: 13),
-              ),
+              Text('Director', style: TextStyle(color: secondary, fontSize: 13)),
               const Spacer(),
               _StatusPill(directing: directing, amber: amber),
             ],
@@ -99,9 +75,7 @@ class _DirectorPanelState extends State<DirectorPanel> {
             width: double.infinity,
             child: OutlinedButton.icon(
               key: const ValueKey('director-step'),
-              onPressed: widget.busy
-                  ? null
-                  : (directing ? widget.onStepIn : widget.onStepOut),
+              onPressed: widget.busy ? null : (directing ? widget.onStepIn : widget.onStepOut),
               icon: Icon(directing ? Icons.login : Icons.logout, size: 16),
               label: Text(directing ? 'Step back in' : 'Step out to direct'),
               style: OutlinedButton.styleFrom(
@@ -123,29 +97,16 @@ class _DirectorPanelState extends State<DirectorPanel> {
       const SizedBox(height: 8),
       Row(
         children: [
-          Text(
-            'Auto-chat delay',
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 11,
-            ),
-          ),
+          Text('Auto-chat delay', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
           const Spacer(),
           Text(
             '${value.toStringAsFixed(1)}s',
-            style: TextStyle(
-              color: amber,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: amber, fontSize: 11, fontWeight: FontWeight.w600),
           ),
         ],
       ),
       SliderTheme(
-        data: SliderTheme.of(context).copyWith(
-          trackHeight: 3,
-          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-        ),
+        data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
         child: Slider(
           value: value.clamp(0.5, 60.0),
           min: 0.5,
@@ -182,11 +143,7 @@ class _StatusPill extends StatelessWidget {
       ),
       child: Text(
         directing ? 'You\'re directing' : 'You\'re in the scene',
-        style: TextStyle(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600),
       ),
     );
   }

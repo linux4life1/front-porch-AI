@@ -13,16 +13,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Newest / Top / Downloads sort pill.
 class StoopBrowseSortMenu extends StatelessWidget {
   final String sort;
   final ValueChanged<String> onSelected;
 
-  const StoopBrowseSortMenu({
-    super.key,
-    required this.sort,
-    required this.onSelected,
-  });
+  const StoopBrowseSortMenu({super.key, required this.sort, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -35,10 +30,7 @@ class StoopBrowseSortMenu extends StatelessWidget {
           .map(
             (e) => PopupMenuItem(
               value: e.key,
-              child: Text(
-                e.value,
-                style: TextStyle(color: stoopCream2(context)),
-              ),
+              child: Text(e.value, style: TextStyle(color: stoopCream2(context))),
             ),
           )
           .toList(),
@@ -52,10 +44,7 @@ class StoopBrowseSortMenu extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              labels[sort]!,
-              style: TextStyle(color: stoopCream2(context), fontSize: 13),
-            ),
+            Text(labels[sort]!, style: TextStyle(color: stoopCream2(context), fontSize: 13)),
             Icon(Icons.arrow_drop_down, color: stoopMute(context), size: 20),
           ],
         ),
@@ -64,41 +53,19 @@ class StoopBrowseSortMenu extends StatelessWidget {
   }
 }
 
-/// Hub filter chips (.hub-chip): quiet pills; the active one lights up on the
-/// amber gradient with dark ink.
 class StoopBrowseTypeChips extends StatelessWidget {
   final String type;
   final ValueChanged<String> onSelected;
 
-  const StoopBrowseTypeChips({
-    super.key,
-    required this.type,
-    required this.onSelected,
-  });
+  const StoopBrowseTypeChips({super.key, required this.type, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
-    const types = [
-      ('all', 'All'),
-      ('solo', 'Singles'),
-      ('group', 'Groups'),
-      ('world', 'Worlds'),
-    ];
-    return Wrap(
-      spacing: 6,
-      children: [
-        for (final (value, label) in types)
-          _chip(context, label, type == value, () => onSelected(value)),
-      ],
-    );
+    const types = [('all', 'All'), ('solo', 'Singles'), ('group', 'Groups'), ('world', 'Worlds')];
+    return Wrap(spacing: 6, children: [for (final (value, label) in types) _chip(context, label, type == value, () => onSelected(value))]);
   }
 
-  Widget _chip(
-    BuildContext context,
-    String label,
-    bool on,
-    VoidCallback onTap,
-  ) {
+  Widget _chip(BuildContext context, String label, bool on, VoidCallback onTap) {
     return InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: onTap,
@@ -112,11 +79,7 @@ class StoopBrowseTypeChips extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: on ? AppColors.stoopAmberInk : stoopCream2(context),
-            fontSize: 13,
-            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-          ),
+          style: TextStyle(color: on ? AppColors.stoopAmberInk : stoopCream2(context), fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
         ),
       ),
     );

@@ -70,7 +70,6 @@ export const posts = (path: string) =>
 export const gets = (path: string) =>
   calls.filter((c) => c.method === 'GET' && c.path.split('?')[0] === path);
 
-// ---- rendering -------------------------------------------------------------
 
 let root: Root | null = null;
 export let container: HTMLDivElement;
@@ -150,7 +149,6 @@ export const png = (name = 'me.png') => new File([new Uint8Array([137, 80, 78, 7
 
 export { createElement };
 
-// ---- fixtures --------------------------------------------------------------
 
 export const baseConfig: ImageConfig = {
   backend: 'comfyui',

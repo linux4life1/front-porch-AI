@@ -28,23 +28,12 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'group_objectives/group_objectives.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Dedicated, group-aware objectives manager.
-///
-/// Replaces the previous hack of swapping global `_activeObjectives` via
-/// `focusObjectivesForGroupCharacter` + reusing the 1:1 `_ObjectiveSection`.
-/// Each member keeps fully independent objectives; the dialog owns the
-/// per-character scoping and never pollutes the global 1:1 list.
 class GroupObjectivesDialog extends StatefulWidget {
   final ChatService chatService;
   final List<CharacterCard> groupCharacters;
   final CharacterCard? initialCharacter;
 
-  const GroupObjectivesDialog({
-    super.key,
-    required this.chatService,
-    required this.groupCharacters,
-    this.initialCharacter,
-  });
+  const GroupObjectivesDialog({super.key, required this.chatService, required this.groupCharacters, this.initialCharacter});
 
   @override
   State<GroupObjectivesDialog> createState() => _GroupObjectivesDialogState();
@@ -83,38 +72,25 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
     }
   }
 
-  Objective? get _primary =>
-      _objectives.where((o) => o.isPrimary && o.active).firstOrNull;
-  List<Objective> get _secondaries =>
-      _objectives.where((o) => !o.isPrimary && o.active).toList();
+  Objective? get _primary => _objectives.where((o) => o.isPrimary && o.active).firstOrNull;
+  List<Objective> get _secondaries => _objectives.where((o) => !o.isPrimary && o.active).toList();
 
   Future<void> _addObjective({required bool isPrimary}) async {
     final goal = _goalController.text.trim();
     if (goal.isEmpty) return;
-    await widget.chatService.setObjective(
-      goal,
-      isPrimary: isPrimary,
-      targetCharacter: _focused,
-    );
+    await widget.chatService.setObjective(goal, isPrimary: isPrimary, targetCharacter: _focused);
     _goalController.clear();
     await _loadForCurrent();
   }
 
   Future<void> _generateTasks(Objective obj) async {
     setState(() => _generatingTasks = true);
-    await widget.chatService.generateObjectiveTasks(
-      obj,
-      taskCount: _generation.taskCount,
-      nsfw: _generation.nsfw,
-    );
+    await widget.chatService.generateObjectiveTasks(obj, taskCount: _generation.taskCount, nsfw: _generation.nsfw);
     await _loadForCurrent();
     if (mounted) setState(() => _generatingTasks = false);
   }
 
   Future<void> _promoteObjective(Objective obj) async {
-    // Promote IN PLACE (keeps id + task progress; the old
-    // setObjective-with-same-text pattern inserted a duplicate
-    // primary and left this side quest active).
     await widget.chatService.promoteObjective(obj);
     await _loadForCurrent();
   }
@@ -151,46 +127,24 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
       hint: 'Goal description',
     );
     if (goal == null || !mounted) return;
-    await widget.chatService.setObjective(
-      goal,
-      isPrimary: isPrimary,
-      targetCharacter: _focused,
-    );
+    await widget.chatService.setObjective(goal, isPrimary: isPrimary, targetCharacter: _focused);
     await _loadForCurrent();
   }
 
   void _showGenerateDialog() {
-    showGenerateObjectivesDialog(
-      context,
-      settings: _generation,
-      onGenerate: _generateObjectives,
-    );
+    showGenerateObjectivesDialog(context, settings: _generation, onGenerate: _generateObjectives);
   }
 
   Future<void> _generateObjectives() async {
-    // Generate one primary if none exists, plus one secondary
     if (_primary == null) {
-      await widget.chatService.setObjective(
-        'A meaningful personal goal for this scene',
-        isPrimary: true,
-        targetCharacter: _focused,
-      );
+      await widget.chatService.setObjective('A meaningful personal goal for this scene', isPrimary: true, targetCharacter: _focused);
     }
     if (_secondaries.length < kMaxSecondaryObjectives) {
-      await widget.chatService.setObjective(
-        'A secondary supporting goal',
-        isPrimary: false,
-        targetCharacter: _focused,
-      );
+      await widget.chatService.setObjective('A secondary supporting goal', isPrimary: false, targetCharacter: _focused);
     }
     await _loadForCurrent();
-    // Optionally auto-generate tasks for the new ones
     for (final o in _objectives.take(2)) {
-      await widget.chatService.generateObjectiveTasks(
-        o,
-        taskCount: _generation.taskCount,
-        nsfw: _generation.nsfw,
-      );
+      await widget.chatService.generateObjectiveTasks(o, taskCount: _generation.taskCount, nsfw: _generation.nsfw);
     }
     await _loadForCurrent();
   }
@@ -217,39 +171,25 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
         height: 620,
         child: Column(
           children: [
-            // Header with character switcher
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
               child: Row(
                 children: [
                   Icon(Icons.flag, color: AccentColors.goldOf(context)),
                   const SizedBox(width: 8),
-                  Text(
-                    'Group Objectives',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  Text('Group Objectives', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const Spacer(),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
+                  IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
                 ],
               ),
             ),
             const Divider(height: 1),
 
-            // Character selector (compact horizontal)
             SizedBox(
               height: 72,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 itemCount: widget.groupCharacters.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (ctx, i) {
@@ -263,50 +203,25 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
                         Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: selected
-                                  ? AccentColors.goldOf(context)
-                                  : Colors.transparent,
-                              width: 2,
-                            ),
+                            border: Border.all(color: selected ? AccentColors.goldOf(context) : Colors.transparent, width: 2),
                           ),
-                          // A character made without a portrait shows its
-                          // initial, not its flat card colour.
                           child: RealPortrait(
-                            file: ch.imagePath != null
-                                ? File(ch.imagePath!)
-                                : null,
-                            portrait: (_, file) => CircleAvatar(
-                              radius: 20,
-                              backgroundImage: portraitAvatarImage(file),
-                            ),
+                            file: ch.imagePath != null ? File(ch.imagePath!) : null,
+                            portrait: (_, file) => CircleAvatar(radius: 20, backgroundImage: portraitAvatarImage(file)),
                             noPortrait: (_) => CircleAvatar(
                               radius: 20,
-                              backgroundColor: AppColors.surfaceContainerOf(
-                                context,
-                              ),
-                              child: Text(
-                                ch.name[0],
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
-                              ),
+                              backgroundColor: AppColors.surfaceContainerOf(context),
+                              child: Text(ch.name[0], style: TextStyle(color: AppColors.textSecondary(context))),
                             ),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          ch.name.length > 12
-                              ? '${ch.name.substring(0, 10)}…'
-                              : ch.name,
+                          ch.name.length > 12 ? '${ch.name.substring(0, 10)}…' : ch.name,
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: selected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            color: selected
-                                ? AccentColors.goldOf(context)
-                                : AppColors.textSecondary(context),
+                            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                            color: selected ? AccentColors.goldOf(context) : AppColors.textSecondary(context),
                           ),
                         ),
                       ],
@@ -318,7 +233,6 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
 
             const Divider(height: 1),
 
-            // Main editor area for the focused character
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -327,13 +241,9 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Primary
                           Text(
                             'Primary Objective',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textSecondary(context),
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                           ),
                           const SizedBox(height: 6),
                           if (_primary != null) ...[
@@ -344,103 +254,59 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
                               decoration: BoxDecoration(
                                 color: AppColors.cardOf(context),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: AppColors.borderOf(
-                                    context,
-                                  ).withValues(alpha: 0.2),
-                                ),
+                                border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.2)),
                               ),
-                              child: const Text(
-                                'No primary objective set.',
-                                style: TextStyle(fontStyle: FontStyle.italic),
-                              ),
+                              child: const Text('No primary objective set.', style: TextStyle(fontStyle: FontStyle.italic)),
                             ),
                           ],
 
                           const SizedBox(height: 16),
 
-                          // Secondaries
                           Row(
                             children: [
                               Text(
                                 'Secondary Objectives',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                               ),
                               const Spacer(),
                               if (_secondaries.length < kMaxSecondaryObjectives)
                                 TextButton.icon(
-                                  onPressed: () =>
-                                      _showAddDialog(isPrimary: false),
+                                  onPressed: () => _showAddDialog(isPrimary: false),
                                   icon: const Icon(Icons.add, size: 16),
-                                  label: const Text(
-                                    'Add',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
+                                  label: const Text('Add', style: TextStyle(fontSize: 12)),
                                 ),
                             ],
                           ),
                           const SizedBox(height: 6),
                           if (_secondaries.isEmpty)
-                            const Text(
-                              'None set.',
-                              style: TextStyle(
-                                fontStyle: FontStyle.italic,
-                                fontSize: 12,
-                              ),
-                            )
+                            const Text('None set.', style: TextStyle(fontStyle: FontStyle.italic, fontSize: 12))
                           else
-                            ..._secondaries.map(
-                              (s) => Padding(
-                                padding: const EdgeInsets.only(bottom: 6),
-                                child: _buildObjectiveCard(s, isPrimary: false),
-                              ),
-                            ),
+                            ..._secondaries.map((s) => Padding(padding: const EdgeInsets.only(bottom: 6), child: _buildObjectiveCard(s, isPrimary: false))),
 
                           const SizedBox(height: 20),
 
-                          // Add new
                           Container(
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardOf(context),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
+                            decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'New Objective',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
-                                ),
+                                const Text('New Objective', style: TextStyle(fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 8),
                                 TextField(
                                   controller: _goalController,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Describe the goal...',
-                                    isDense: true,
-                                    border: OutlineInputBorder(),
-                                  ),
-                                  onSubmitted: (_) => _addObjective(
-                                    isPrimary: _primary == null,
-                                  ),
+                                  decoration: const InputDecoration(hintText: 'Describe the goal...', isDense: true, border: OutlineInputBorder()),
+                                  onSubmitted: (_) => _addObjective(isPrimary: _primary == null),
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
                                   children: [
                                     ElevatedButton(
-                                      onPressed: () => _addObjective(
-                                        isPrimary: _primary == null,
-                                      ),
+                                      onPressed: () => _addObjective(isPrimary: _primary == null),
                                       child: const Text('Add'),
                                     ),
                                     const SizedBox(width: 12),
-                                    TextButton(
-                                      onPressed: () => _showGenerateDialog(),
-                                      child: const Text('Generate with AI'),
-                                    ),
+                                    TextButton(onPressed: () => _showGenerateDialog(), child: const Text('Generate with AI')),
                                   ],
                                 ),
                               ],
@@ -456,12 +322,7 @@ class _GroupObjectivesDialogState extends State<GroupObjectivesDialog> {
               padding: const EdgeInsets.all(8),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
-                  ),
-                ],
+                children: [TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
               ),
             ),
           ],

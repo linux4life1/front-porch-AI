@@ -23,26 +23,18 @@ import 'package:front_porch_ai/services/expression/onnx_emotion_classifier.dart'
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Result of emotion classification.
 class EmotionResult {
   final String emotion;
   final double confidence;
   final List<EmotionCandidate> topCandidates;
 
-  const EmotionResult({
-    required this.emotion,
-    required this.confidence,
-    this.topCandidates = const [],
-  });
+  const EmotionResult({required this.emotion, required this.confidence, this.topCandidates = const []});
 
   factory EmotionResult.fromJson(Map<String, dynamic> json) {
     final candidates =
         (json['top_3'] as List<dynamic>?)?.map((e) {
           final m = e as Map<String, dynamic>;
-          return EmotionCandidate(
-            emotion: m['emotion'] as String? ?? 'unknown',
-            confidence: (m['confidence'] as num?)?.toDouble() ?? 0.0,
-          );
+          return EmotionCandidate(emotion: m['emotion'] as String? ?? 'unknown', confidence: (m['confidence'] as num?)?.toDouble() ?? 0.0);
         }).toList() ??
         [];
 
@@ -54,7 +46,6 @@ class EmotionResult {
   }
 }
 
-/// A candidate emotion with its confidence score.
 class EmotionCandidate {
   final String emotion;
   final double confidence;
@@ -62,28 +53,17 @@ class EmotionCandidate {
   const EmotionCandidate({required this.emotion, required this.confidence});
 }
 
-/// Abstract base for expression emotion classifiers.
 abstract class ExpressionClassifier {
-  /// Classify the emotion of [text].
   Future<EmotionResult> classify(String text);
 
-  /// Returns true if this classifier is available on the current system.
   Future<bool> isAvailable();
 }
 
-/// LLM-based classifier that uses the ChatService's existing emotion tracking.
-///
-/// This is the default classifier when Realism Engine is enabled. It reuses
-/// the nuanced emotion word produced by the LLM and maps it to a standard
-/// label via [EmotionLabels.nuancedToStandard].
 class LLMExpressionClassifier implements ExpressionClassifier {
   final String Function() getCurrentEmotion;
   final Future<String> Function(String unknownEmotion) reclassify;
 
-  LLMExpressionClassifier({
-    required this.getCurrentEmotion,
-    required this.reclassify,
-  });
+  LLMExpressionClassifier({required this.getCurrentEmotion, required this.reclassify});
 
   @override
   Future<EmotionResult> classify(String text) async {
@@ -92,24 +72,19 @@ class LLMExpressionClassifier implements ExpressionClassifier {
       return const EmotionResult(emotion: 'neutral', confidence: 1.0);
     }
 
-    // Direct match
     if (EmotionLabels.all.contains(emotion)) {
       return EmotionResult(emotion: emotion, confidence: 1.0);
     }
 
-    // Nuanced mapping
     final mapped = EmotionLabels.nuancedToStandard[emotion];
     if (mapped != null) {
       return EmotionResult(emotion: mapped, confidence: 0.9);
     }
 
-    // Unmapped — trigger LLM re-classification
     try {
       final result = await reclassify(emotion);
       final normalized = result.toLowerCase().trim();
-      final label = EmotionLabels.all.contains(normalized)
-          ? normalized
-          : 'neutral';
+      final label = EmotionLabels.all.contains(normalized) ? normalized : 'neutral';
       return EmotionResult(emotion: label, confidence: 0.8);
     } catch (_) {
       return const EmotionResult(emotion: 'neutral', confidence: 0.5);
@@ -120,31 +95,21 @@ class LLMExpressionClassifier implements ExpressionClassifier {
   Future<bool> isAvailable() async => true;
 }
 
-/// Download progress state for the ONNX model.
 class OnnxDownloadProgress {
   final String file;
   final int downloaded;
   final int total;
 
-  OnnxDownloadProgress({
-    required this.file,
-    required this.downloaded,
-    required this.total,
-  });
+  OnnxDownloadProgress({required this.file, required this.downloaded, required this.total});
 
   double get fraction => total > 0 ? downloaded / total : 0.0;
 }
 
-/// Service that manages expression classification.
-///
-/// Selects the appropriate classifier based on [StorageService] settings
-/// and provides a unified [classify] method.
 class ExpressionClassifierService extends ChangeNotifier {
   final StorageService _storage;
   ExpressionClassifier? _activeClassifier;
   String _activeMode = 'llm';
 
-  // Download progress tracking
   bool _isDownloading = false;
   OnnxDownloadProgress? _downloadProgress;
   bool _modelReady = false;
@@ -156,7 +121,6 @@ class ExpressionClassifierService extends ChangeNotifier {
   OnnxDownloadProgress? get downloadProgress => _downloadProgress;
   bool get modelReady => _modelReady;
 
-  /// Returns true when the model cache directory has content.
   bool get isModelCached {
     final dir = Directory('${_storage.rootPath}/models/emotion_classifier');
     try {
@@ -166,29 +130,19 @@ class ExpressionClassifierService extends ChangeNotifier {
     }
   }
 
-  /// Initialize or re-initialize the classifier based on current settings.
-  Future<void> ensureInitialized({
-    required String Function() getCurrentEmotion,
-    required Future<String> Function(String unknownEmotion) reclassify,
-  }) async {
+  Future<void> ensureInitialized({required String Function() getCurrentEmotion, required Future<String> Function(String unknownEmotion) reclassify}) async {
     final mode = _storage.expressionSettings.expressionClassificationMode;
     if (mode == _activeMode && _activeClassifier != null) return;
 
-    debugPrint(
-      '[ExpressionClassifierService] Switching from $_activeMode to $mode',
-    );
+    debugPrint('[ExpressionClassifierService] Switching from $_activeMode to $mode');
 
     _activeMode = mode;
 
     switch (mode) {
       case 'llm':
-        _activeClassifier = LLMExpressionClassifier(
-          getCurrentEmotion: getCurrentEmotion,
-          reclassify: reclassify,
-        );
+        _activeClassifier = LLMExpressionClassifier(getCurrentEmotion: getCurrentEmotion, reclassify: reclassify);
         break;
       case 'onnx':
-        // In-process ONNX; the model auto-downloads on first classify.
         _activeClassifier = OnnxEmotionClassifier(
           storage: _storage,
           onProgress: (progress) {
@@ -213,23 +167,11 @@ class ExpressionClassifierService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Classify the emotion of [text] using the active classifier.
-  ///
-  /// Returns null if classification is disabled or in manual mode.
   Future<EmotionResult?> classify(String text) async {
     if (_activeClassifier == null) return null;
     return _activeClassifier!.classify(text);
   }
 
-  /// Triggers a background download of the ONNX model.
-  ///
-  /// Creates a dedicated [OnnxEmotionClassifier] that fetches the model
-  /// directly over HTTPS, cached to
-  /// [storage.rootPath]/models/emotion_classifier.
-  /// Progress is broadcast via [isDownloading] and [downloadProgress].
-  /// Returns false if a download is already in progress, or if the
-  /// fetch fails (truncated / tiny body / network). The settings button
-  /// nags and the user can tap again.
   Future<bool> triggerOnnxDownload() async {
     if (_isDownloading) return false;
 
@@ -254,7 +196,6 @@ class ExpressionClassifierService extends ChangeNotifier {
 
     try {
       await classifier.downloadModel();
-      // Guard: if onModelReady was never fired (already cached), finalize here
       if (_isDownloading) {
         _isDownloading = false;
         _modelReady = true;

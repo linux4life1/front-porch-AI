@@ -69,7 +69,6 @@ export function sceneCssVars(scene: SceneWire | null, mode: ThemeMode): Record<s
   if (washes.haze > 0) {
     images.push(`radial-gradient(circle at center, ${washes.hazeCentre} 15%, ${washes.hazeEdge} 100%)`);
   }
-  // CSS paints the first image on top, so reverse the desktop's bottom-first order.
   for (const layer of [...washes.layers].reverse()) {
     images.push(`linear-gradient(${layer}, ${layer})`);
   }

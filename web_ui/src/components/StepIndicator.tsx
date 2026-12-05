@@ -19,8 +19,6 @@ export function StepIndicator({
    *  ring on the current step), as the approved AI creator sketch draws them. */
   variant?: 'porch';
 }) {
-  // Past five steps the labels collide on a phone; there only the current
-  // step keeps its label (wizard.css).
   const classes = ['step-indicator', variant, steps.length > 5 ? 'many' : undefined].filter(Boolean);
   return (
     <div className={classes.join(' ')}>

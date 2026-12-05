@@ -20,42 +20,16 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_json.dart';
 
-/// The library rows the web search [term] (lowercase) finds: by name, title
-/// or tag, through the same rule as the desktop grid. Titles live on the
-/// PNG-backed cards in [byDbId], not on the rows.
-List<Character> searchCharacterRows(
-  List<Character> rows,
-  String term,
-  Map<String, CharacterCard> byDbId,
-) => [
+List<Character> searchCharacterRows(List<Character> rows, String term, Map<String, CharacterCard> byDbId) => [
   for (final c in rows)
-    if (libraryEntryMatches(
-      term,
-      name: c.name,
-      title: byDbId[c.id]?.title ?? '',
-      tags: [for (final t in decodeJsonList(c.tags)) '$t'],
-    ))
-      c,
+    if (libraryEntryMatches(term, name: c.name, title: byDbId[c.id]?.title ?? '', tags: [for (final t in decodeJsonList(c.tags)) '$t'])) c,
 ];
 
-/// Sorts [rows] in place for the web list's [sort] key.
-void sortCharacterRows(
-  List<Character> rows,
-  String sort, {
-  required Map<String, int> msgCounts,
-  required Map<String, DateTime> lastActivity,
-}) {
-  // Case-insensitive name comparison, reused as a stable tiebreak so equal
-  // keys (no activity, no messages, no import date) keep a deterministic
-  // order instead of jittering. Kept 1:1 with the desktop sort helper
-  // (lib/utils/character_sort.dart).
-  int byName(Character a, Character b) =>
-      a.name.toLowerCase().compareTo(b.name.toLowerCase());
+void sortCharacterRows(List<Character> rows, String sort, {required Map<String, int> msgCounts, required Map<String, DateTime> lastActivity}) {
+  int byName(Character a, Character b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
   final epochZero = DateTime.fromMillisecondsSinceEpoch(0);
   switch (sort) {
     case 'recent':
-      // Most recent turn first — by real per-character activity, not a bare
-      // reversal of insertion order (which ignored activity entirely).
       rows.sort((a, b) {
         final at = lastActivity[a.id] ?? epochZero;
         final bt = lastActivity[b.id] ?? epochZero;
@@ -68,8 +42,6 @@ void sortCharacterRows(
         return c != 0 ? c : byName(a, b);
       });
     case 'importDate':
-      // Newest first by the real DB createdAt (not the fragile filename
-      // epoch, which was 0 for JSON/Chub/renamed cards).
       rows.sort((a, b) {
         final c = b.createdAt.compareTo(a.createdAt);
         return c != 0 ? c : byName(a, b);

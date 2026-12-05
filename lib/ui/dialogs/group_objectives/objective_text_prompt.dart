@@ -18,18 +18,7 @@
 
 import 'package:flutter/material.dart';
 
-/// The ONE text-prompt dialog for group objectives: adding an objective and
-/// renaming a task were two copies of the same AlertDialog differing only in
-/// their labels. Returns the TRIMMED text, or null when cancelled or left
-/// blank, so no caller re-checks for empty. Disposes its controller; neither
-/// copy did.
-Future<String?> promptForObjectiveText(
-  BuildContext context, {
-  required String title,
-  required String confirmLabel,
-  String? hint,
-  String? initial,
-}) async {
+Future<String?> promptForObjectiveText(BuildContext context, {required String title, required String confirmLabel, String? hint, String? initial}) async {
   final ctrl = TextEditingController(text: initial);
   try {
     final text = await showDialog<String>(
@@ -43,14 +32,8 @@ Future<String?> promptForObjectiveText(
           onSubmitted: (v) => Navigator.pop(ctx, v),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: Text(confirmLabel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(confirmLabel)),
         ],
       ),
     );

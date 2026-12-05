@@ -7,9 +7,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/chip_select_row.dart
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_hint_field.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Blue-bordered "Backstory" card: origin / tone / era chip rows plus a
-/// free-form custom backstory notes field. Restored from the pre-refactor
-/// automated config step.
 class BackstoryCard extends StatelessWidget {
   final CreatorState state;
   final Color accent;
@@ -40,20 +37,10 @@ class BackstoryCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Backstory',
-                style: TextStyle(
-                  color: StudioColors.inkOf(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: StudioColors.inkOf(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(
-                'All optional',
-                style: TextStyle(
-                  color: StudioColors.mutedOf(context),
-                  fontSize: 10,
-                ),
-              ),
+              Text('All optional', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 10)),
             ],
           ),
           const SizedBox(height: 12),
@@ -85,11 +72,7 @@ class BackstoryCard extends StatelessWidget {
               children: [
                 Text(
                   'Custom Backstory Notes',
-                  style: TextStyle(
-                    color: StudioColors.proseOf(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 6),
                 CreatorHintField(

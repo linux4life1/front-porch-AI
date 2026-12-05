@@ -21,10 +21,6 @@ import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/vision_palette.dart';
 
-/// Shared "Vision: supported / none / unknown" pill, driven by a resolver
-/// verdict. "Unknown" (server unreachable, model still loading, inconclusive
-/// error) is rendered distinctly so a failed CHECK never reads as a
-/// definitive "this model can't see".
 Widget visionStatusPill(BuildContext context, VisionSupport support) {
   final green = VisionPalette.supportedOf(context);
   final unknown = support.source == VisionSource.unknown;
@@ -37,9 +33,7 @@ Widget visionStatusPill(BuildContext context, VisionSupport support) {
       border: Border.all(color: color.withValues(alpha: 0.4)),
     ),
     child: Text(
-      support.supported
-          ? 'Vision: supported'
-          : (unknown ? 'Vision: could not check' : 'Vision: none'),
+      support.supported ? 'Vision: supported' : (unknown ? 'Vision: could not check' : 'Vision: none'),
       style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
     ),
   );

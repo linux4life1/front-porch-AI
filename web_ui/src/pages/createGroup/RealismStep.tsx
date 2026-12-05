@@ -7,6 +7,7 @@
 // GroupRealismStep with GroupDynamicsStep inside.
 
 import { NeedsClockOffNote } from '../../components/realism/NeedsClockOffNote';
+import type { TraitKitEntry } from '../../components/realism/realismTypes';
 import { useAdultFlags } from '../../components/realism/useAdultThemes';
 import { usePassageOfTime } from '../../components/realism/usePassageOfTime';
 import { GroupChaosCard } from './GroupChaosCard';
@@ -30,6 +31,7 @@ export function RealismStep({
   set,
   members,
   cards,
+  kits = {},
   failedCards = [],
   onRetryCard,
 }: {
@@ -39,14 +41,14 @@ export function RealismStep({
   /** Library id → that member's card seed; a member starts there and can
    *  be edited once it has loaded. */
   cards: Record<string, MemberRealism>;
+  /** Library id → the card kit, shown read-only on the member card. */
+  kits?: Record<string, TraitKitEntry[]>;
   /** Library ids whose card could not be read. */
   failedCards?: string[];
   onRetryCard?: (id: string) => void;
 }) {
   const { adult, afterglow: afterglowAllowed } = useAdultFlags();
   const clockOn = usePassageOfTime();
-  // Keeps only what this edit changed against the seed shown, so a default
-  // the member never saw is never posted over their card.
   const setMember = (id: string, next: MemberRealism) =>
     set({
       members: {
@@ -55,13 +57,10 @@ export function RealismStep({
       },
     });
   const allLoaded = members.every((m) => cards[m.id] !== undefined);
-  // The desktop's Neutral, High Bond and Reset replace the member's whole
-  // seed, its Group Dynamics row included.
   const preset = (p: MemberRealism) => {
     const ids = members.map((m) => m.id);
     set({ members: membersAtPreset(ids, p), relationships: withoutFeelingsOf(draft.relationships, ids) });
   };
-  // Back to the card: the member has no entry, so they start from it.
   const reset = (id: string) =>
     set({
       members: Object.fromEntries(Object.entries(draft.members).filter(([k]) => k !== id)),
@@ -202,6 +201,7 @@ export function RealismStep({
                 needsEnabled={draft.needsEnabled}
                 setNeedsEnabled={(on) => set({ needsEnabled: on })}
                 clockOn={clockOn}
+                kit={kits[m.id] ?? []}
               />
             ),
           )}

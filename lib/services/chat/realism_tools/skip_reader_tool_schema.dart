@@ -7,9 +7,6 @@
 
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_names.dart';
 
-/// The scene-time judge's read of a jump the reply narrated
-/// (time_service/reply_jump.dart): hours beside its `days_elapsed`, and
-/// `lands_at`, the same landing words as the reader's `until`.
 const Map<String, Map<String, dynamic>> kJudgedJumpFields = {
   'hours_elapsed': {
     'type': 'integer',
@@ -54,14 +51,12 @@ final Map<String, Map<String, dynamic>> kSkipReaderFields = {
   },
 };
 
-/// The schema list [fireStructuredEval] sends for the skip reader.
 final List<Map<String, dynamic>> kSkipReaderTools = [
   {
     'type': 'function',
     'function': {
       'name': kSkipReaderTool,
-      'description':
-          'Report whether the player\'s line skips story time, and how far.',
+      'description': 'Report whether the player\'s line skips story time, and how far.',
       'parameters': {
         'type': 'object',
         'properties': kSkipReaderFields,

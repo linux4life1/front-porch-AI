@@ -83,7 +83,6 @@ export const POLL_MS = 1200;
 export function useVoiceMediaWire(): VoiceMediaWire {
   const [status, setStatus] = useState<VoiceMediaStatus | null>(null);
   const [error, setError] = useState('');
-  // Writes still in flight: a read that lands meanwhile must not undo them.
   const pending = useRef(0);
   const alive = useRef(true);
   const statusRef = useRef(status);

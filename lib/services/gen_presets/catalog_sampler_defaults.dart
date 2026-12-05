@@ -18,20 +18,14 @@
 
 import 'package:front_porch_ai/services/gen_presets/sampler_values.dart';
 
-/// Per-model `default_parameters` a provider's model list publishes
-/// (OpenRouter does). Filled as the list is fetched, read when a model is
-/// picked from it.
 class CatalogSamplerDefaults {
   CatalogSamplerDefaults._();
   static final instance = CatalogSamplerDefaults._();
 
   final Map<String, SamplerValues> _byModel = {};
 
-  SamplerValues of(String modelId) =>
-      _byModel[modelId] ?? const SamplerValues();
+  SamplerValues of(String modelId) => _byModel[modelId] ?? const SamplerValues();
 
-  /// Records [raw] (a model entry's `default_parameters`) for [modelId].
-  /// Anything unreadable is ignored.
   void remember(String modelId, Object? raw) {
     final values = fromDefaultParameters(raw);
     if (values.isEmpty) {

@@ -23,17 +23,11 @@ export interface RunArgs {
 /** Fired after a save made outside a page's own `useStory` (the studio header's Rename). */
 const SAVED_EVENT = 'story-saved';
 
-/// Save a whole project from somewhere that has no `useStory` of its own (the
-/// shell's Rename). Every `useStory` showing that story reloads, so no page
-/// keeps the old title and writes it back on its next save.
 export async function saveStoryProject(id: string, body: Record<string, unknown>): Promise<void> {
   await api.post(`/api/stories/${id}`, body);
   window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: id }));
 }
 
-/// Rename through the title-only route. A whole-project write from the shelf
-/// or the header could overwrite a run in progress; this one touches nothing
-/// else. Pages showing the story reload the same way as after a save.
 export async function renameStory(id: string, title: string): Promise<void> {
   await api.post(`/api/stories/${id}/rename`, { title });
   window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: id }));
@@ -70,9 +64,6 @@ export function useStory(id: string) {
         setStatus((s) => (s ? { ...s, running: false } : s));
         setError(e.error || 'Generation failed');
       } else if (e.event === 'connected') {
-        // (Re)connected — a `story_updated`/`story_status` may have fired while
-        // the socket was down. Re-pull status + project so a finished (or
-        // progressed) pipeline isn't shown as stuck.
         api.get<StoryStatus>('/api/stories/status').then(setStatus).catch(() => {});
         reload();
       }
@@ -92,9 +83,6 @@ export function useStory(id: string) {
     }
   }, [id]);
 
-  /// Persist the full project (in-place edits). Optionally merge a [patch] and a
-  /// [characterRoles] map (charDbId → role) that the server uses to rebuild the
-  /// card snapshots. Reloads on success so the client resyncs.
   const save = useCallback(
     async (
       patch?: Partial<StoryProject>,
@@ -115,8 +103,6 @@ export function useStory(id: string) {
     [id, project, reload],
   );
 
-  /// Ask the running stage to stop at its next safe point; the status
-  /// stream flips `stopping` until it does.
   const stop = useCallback(async () => {
     try {
       const s = await api.post<StoryStatus>(`/api/stories/${id}/stop`, {});

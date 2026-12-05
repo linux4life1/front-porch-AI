@@ -20,20 +20,12 @@ import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-/// Per-need off list on [c], or empty when there is no card.
-List<String> needsOffOf(CharacterCard? c) =>
-    c?.frontPorchExtensions?.needsOff ?? const [];
+List<String> needsOffOf(CharacterCard? c) => c?.frontPorchExtensions?.needsOff ?? const [];
 
-/// Canonical-order keys this card has on. A null card is all seven.
-List<String> enabledNeedKeys(CharacterCard? c) =>
-    needsThatAreOn(NeedsSimulation.needKeys, needsOffOf(c));
+List<String> enabledNeedKeys(CharacterCard? c) => needsThatAreOn(NeedsSimulation.needKeys, needsOffOf(c));
 
-/// Bars a person should see for [c]. Same semantics as [visibleNeeds]:
-/// an empty off list leaves the vector as-is.
-Map<String, int> visibleNeedsFor(Map<String, int> vector, CharacterCard? c) =>
-    visibleNeeds(vector, needsOffOf(c));
+Map<String, int> visibleNeedsFor(Map<String, int> vector, CharacterCard? c) => visibleNeeds(vector, needsOffOf(c));
 
-/// Title-case a need key (`hunger` → `Hunger`).
 String needTitle(String key) {
   if (key.isEmpty) return key;
   return '${key[0].toUpperCase()}${key.substring(1)}';

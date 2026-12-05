@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import '../app_palette.dart';
 import '../chat_default_colors.dart';
 
-/// Graphite: plain grey with no warm tint, keeping the porch amber.
 const AppThemePalettes graphiteTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF131313),

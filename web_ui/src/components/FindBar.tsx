@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// ⌘F find-in-chat bar — desktop-parity overlay (docs/design/mockups/
-// chat-find-bar.html): input, Aa / .* toggles, honest counter, prev/next,
-// close. Counts come from the server scan; Enter / Shift+Enter step, Esc
-// closes. Bad regex glows red and says "bad pattern"; a regex the server
-// gave up on (timeout) says "too slow".
 
 import { useEffect, useRef } from 'react';
 
@@ -31,9 +26,6 @@ export function FindBar(props: FindBarProps) {
     inputRef.current?.focus();
     inputRef.current?.select();
   }, []);
-  // A click on a toggle or arrow must leave focus in the input: Enter on a
-  // focused button would press it again (Aa flipped back off), and the
-  // Enter / Esc handlers live on the input.
   const keepFocus = (e: { preventDefault(): void }) => e.preventDefault();
   const modeChip = props.regexOn && props.value.trim()
     ? '.* regex'

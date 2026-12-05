@@ -18,38 +18,24 @@
 
 import 'package:front_porch_ai/models/group_chat.dart';
 
-/// A group chat's per-member settings that ride the session's
-/// `group_realism_state` blob: Author's Notes, system prompts and the RAG
-/// knobs. Keyed by stable member id. The session store loads and saves
-/// them with the chat; Group Settings and the prompt read them live.
 class GroupSessionConfig {
-  /// Per-character Author's Notes for group chats (independent of the
-  /// chat-level note). Keyed by stable charId.
   Map<String, String> authorNotes = {};
   Map<String, int> authorNoteStrengths = {};
 
-  /// Per-character system prompts scoped to the *current group only*,
-  /// independent of each character's card prompt. When present and
-  /// non-empty for the speaking character they take full precedence.
   Map<String, String> characterSystemPrompts = {};
 
-  // RAG settings for the active group.
   bool ragEnabled = true;
   int retrievalCount = 4;
   double memoryBudgetPercent = 10.0;
   Map<String, double> characterRAGPriorities = {};
 
-  /// A new chat of [group] starts from the group's own defaults for each
-  /// member (Edit group): their system prompt, Author's Note and Strength.
-  /// What the chat before it held does not carry over.
   void seedNewChatDefaults(GroupChat group) {
     characterSystemPrompts = Map.of(group.characterSystemPrompts);
-    authorNotes = {
-      for (final e in group.characterAuthorNotes.entries) e.key: e.value.note,
-    };
-    authorNoteStrengths = {
+    final live = [
       for (final e in group.characterAuthorNotes.entries)
-        e.key: e.value.strength,
-    };
+        if (e.value.enabled) e,
+    ];
+    authorNotes = {for (final e in live) e.key: e.value.note};
+    authorNoteStrengths = {for (final e in live) e.key: e.value.strength};
   }
 }

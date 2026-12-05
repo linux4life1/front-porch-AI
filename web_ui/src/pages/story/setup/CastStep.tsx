@@ -22,8 +22,6 @@ export function CastStep({ draft, set, chars, personaName }: {
 }) {
   const [adding, setAdding] = useState(false);
   const chat = draft.chatSource;
-  // The group chat's roster, in roster order, before the library cards
-  // (docs/design/stories-from-group-chats.md §1).
   const members = isGroupSource(chat) ? (chat?.members ?? []).filter((m) => draft.castIds.includes(m.id)) : [];
   const picked = draft.castIds.flatMap((id) => chars.find((c) => c.id === id) ?? []);
   const available = chars.filter((c) => !draft.castIds.includes(c.id));

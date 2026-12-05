@@ -25,15 +25,11 @@ import 'package:front_porch_ai/ui/pages/story_dashboard_page.dart';
 import 'package:front_porch_ai/ui/pages/story_setup_page.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 
-/// Setup still open → the wizard where it stopped; otherwise the studio.
 void openStory(BuildContext context, StoryProject p) {
-  final page = storyShelfStatus(p).setup
-      ? StorySetupPage(projectId: p.dbId!)
-      : StoryDashboardPage(projectId: p.dbId!);
+  final page = storyShelfStatus(p).setup ? StorySetupPage(projectId: p.dbId!) : StoryDashboardPage(projectId: p.dbId!);
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 }
 
-/// Open · Read · Rename · Delete story…
 class StoryShelfMenu extends StatelessWidget {
   final StoryProject project;
 
@@ -50,20 +46,12 @@ class StoryShelfMenu extends StatelessWidget {
           enabled: p.wordCount > 0,
           onSelect: () => Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => StoryDashboardPage(
-                projectId: p.dbId!,
-                openSection: StudioSection.read,
-              ),
+              builder: (_) => StoryDashboardPage(projectId: p.dbId!, openSection: StudioSection.read),
             ),
           ),
         ),
         StoryMenuEntry('Rename', onSelect: () => renameStory(context, p)),
-        StoryMenuEntry(
-          'Delete story…',
-          danger: true,
-          divider: true,
-          onSelect: () => _delete(context, p),
-        ),
+        StoryMenuEntry('Delete story…', danger: true, divider: true, onSelect: () => _delete(context, p)),
       ],
     );
   }
@@ -81,14 +69,10 @@ class StoryShelfMenu extends StatelessWidget {
       destructive: true,
     );
     if (!ok || !context.mounted) return;
-    await Provider.of<StoryRepository>(
-      context,
-      listen: false,
-    ).deleteProject(p.dbId!);
+    await Provider.of<StoryRepository>(context, listen: false).deleteProject(p.dbId!);
   }
 }
 
-/// Rename in place; the same dialog the studio header uses.
 Future<void> renameStory(BuildContext context, StoryProject p) async {
   final ctl = TextEditingController(text: p.title);
   final ok = await showStoryDialog<bool>(

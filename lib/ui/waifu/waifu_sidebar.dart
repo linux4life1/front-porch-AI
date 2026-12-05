@@ -31,9 +31,6 @@ import 'package:front_porch_ai/ui/waifu/waifu_todo_list.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Waifu Coder right pane: portrait, Main Settings (model / temp / UI),
-/// then harness info in the slot chat uses for realism. No journal, no
-/// needs, no bond.
 class WaifuSidebar extends StatelessWidget {
   const WaifuSidebar({
     super.key,
@@ -60,7 +57,6 @@ class WaifuSidebar extends StatelessWidget {
   final ValueChanged<ChatThemeOverrides>? onThemeOverrides;
   final VoidCallback? onCompact;
 
-  /// Chat Settings saved. The page persists them and re-sizes the meter.
   final ValueChanged<ChatGenerationSettings>? onGenSettings;
 
   @override
@@ -70,11 +66,7 @@ class WaifuSidebar extends StatelessWidget {
       key: const Key('waifu-sidebar'),
       decoration: BoxDecoration(
         color: AppColors.surfaceOf(context),
-        border: Border(
-          left: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.35),
-          ),
-        ),
+        border: Border(left: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
       ),
       child: Column(
         children: [
@@ -84,10 +76,7 @@ class WaifuSidebar extends StatelessWidget {
             child: Text(
               session.coworker.name,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
             ),
           ),
           ChatMainSettingsButton(
@@ -96,24 +85,15 @@ class WaifuSidebar extends StatelessWidget {
             items: const [
               PopupMenuItem(
                 value: 'chat',
-                child: SettingsMenuItem(
-                  icon: Icons.chat_bubble_outline,
-                  label: 'Chat Settings',
-                ),
+                child: SettingsMenuItem(icon: Icons.chat_bubble_outline, label: 'Chat Settings'),
               ),
               PopupMenuItem(
                 value: 'model',
-                child: SettingsMenuItem(
-                  icon: Icons.memory_outlined,
-                  label: 'Model Settings',
-                ),
+                child: SettingsMenuItem(icon: Icons.memory_outlined, label: 'Model Settings'),
               ),
               PopupMenuItem(
                 value: 'ui',
-                child: SettingsMenuItem(
-                  icon: Icons.tune_outlined,
-                  label: 'UI Settings',
-                ),
+                child: SettingsMenuItem(icon: Icons.tune_outlined, label: 'UI Settings'),
               ),
             ],
           ),
@@ -145,10 +125,7 @@ class WaifuSidebar extends StatelessWidget {
                           preserveThinking: session.preserveThinking,
                           onPreserveThinking: onPreserveThinking,
                         ),
-                        WaifuLibraryToolsTile(
-                          session: session,
-                          onChanged: onToolsOptIn,
-                        ),
+                        WaifuLibraryToolsTile(session: session, onChanged: onToolsOptIn),
                       ],
                     ),
                   ),
@@ -177,24 +154,15 @@ class WaifuSidebar extends StatelessWidget {
       case 'chat':
         showDialog<void>(
           context: context,
-          builder: (_) => ChatSettingsDialog(
-            settings: session.genSettings,
-            onSave: (next) => onGenSettings?.call(next),
-          ),
+          builder: (_) => ChatSettingsDialog(settings: session.genSettings, onSave: (next) => onGenSettings?.call(next)),
         );
       case 'model':
-        showDialog<void>(
-          context: context,
-          builder: (_) => const ModelSettingsDialog(),
-        );
+        showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
       case 'ui':
         showDialog<void>(
           context: context,
-          builder: (_) => UiSettingsDialog(
-            character: session.coworker,
-            themeOverrides: session.themeOverrides,
-            onThemeOverrides: (next) => onThemeOverrides?.call(next),
-          ),
+          builder: (_) =>
+              UiSettingsDialog(character: session.coworker, themeOverrides: session.themeOverrides, onThemeOverrides: (next) => onThemeOverrides?.call(next)),
         );
     }
   }

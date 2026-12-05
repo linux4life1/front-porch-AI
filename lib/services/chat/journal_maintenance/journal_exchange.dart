@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// One owner's journal-pass LLM exchange plus the op resolver and its
-// deterministic emotion/date stamps, pulled out of [JournalMaintenance] with
-// explicit inputs.
-
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
@@ -33,8 +29,6 @@ import '../journal_review.dart';
 import '../pass_support.dart';
 import '../tool_eval_spec.dart';
 
-/// Tools-first / XML-fallback exchange for the journal pass. Wired by
-/// [JournalMaintenance] from its own callbacks; holds no state of its own.
 class JournalExchange {
   final ToolTransportProbe probe;
   final Future<String?> Function(String prompt) fireLLMEval;
@@ -58,11 +52,6 @@ class JournalExchange {
     required this.getRecap,
   });
 
-  /// One owner's LLM exchange — tools first when the backend allows, XML
-  /// otherwise (§4.3: two front doors, same (ops, recap) out). A backend
-  /// that rejects the probe (null) or answers with neither tool calls nor
-  /// salvageable tags is remembered as XML-only for the rest of the run, so
-  /// the probe costs at most one extra round trip per backend identity.
   Future<(List<JournalOp>, String?)?> run({
     required CharacterCard owner,
     required List<JournalMemoryData> cards,
@@ -89,19 +78,9 @@ class JournalExchange {
       try {
         resp = await invokeToolEval(
           fireToolEval,
-          ToolEvalSpec(
-            prompt: prompt(toolsMode: true),
-            tools: kJournalTools,
-            maxLength: kProseToolMaxTokens,
-            repeatPenalty: kProseToolRepeatPenalty,
-          ),
+          ToolEvalSpec(prompt: prompt(toolsMode: true), tools: kJournalTools, maxLength: kProseToolMaxTokens, repeatPenalty: kProseToolRepeatPenalty),
         );
       } catch (e) {
-        // Transport failure (unreachable backend, the call torn down by an
-        // app-side abortGeneration — e.g. character creation clearing state —
-        // a whole-call timeout, or a busy/5xx server): a network event, never
-        // a capability verdict. Fall back to XML for THIS round only; the
-        // next pass probes tools again.
         debugPrint('[Journal] Tools attempt failed in transport: $e');
         transportFailure = isToolTransportFailure(e);
       }
@@ -109,7 +88,6 @@ class JournalExchange {
         if (resp.calls.isNotEmpty) probe.markSupported(backend);
         var (ops, recap) = parseJournalToolCalls(resp.calls);
         if (ops.isEmpty && recap == null && resp.text.trim().isNotEmpty) {
-          // The model ignored the tools but wrote text — salvage any tags.
           final text = stripThinkBlocks(resp.text);
           ops = parseJournalOps(text);
           recap = includeRecap ? parseRecap(text) : null;
@@ -123,8 +101,6 @@ class JournalExchange {
           return null;
         }
         if (resp.text.trim().isNotEmpty) {
-          // Prose with no tool call and no parseable tags: the model
-          // ANSWERED and chose words over tools — real capability evidence.
           probe.markXmlOnly(backend);
           debugPrint('[Journal] Tools unavailable on $backend — using XML');
         } else {
@@ -133,9 +109,7 @@ class JournalExchange {
       } else {
         probe.noteInconclusive(backend);
         if (!transportFailure) {
-          debugPrint(
-            '[Journal] Tools inconclusive on $backend — XML this round',
-          );
+          debugPrint('[Journal] Tools inconclusive on $backend — XML this round');
         }
       }
     }
@@ -148,11 +122,6 @@ class JournalExchange {
   }
 }
 
-/// Resolve parsed ops into id-addressed proposals while the pass context
-/// is live: 1-based handles become card ids (+ current text for the review
-/// UI), and the emotion stamp is read from the cited messages. The applier
-/// then needs no window, and user edits between proposal and apply can't
-/// shift what an op targets.
 List<JournalProposedOp> resolveJournalOps(
   List<JournalOp> ops,
   List<JournalMemoryData> cards,
@@ -165,19 +134,9 @@ List<JournalProposedOp> resolveJournalOps(
   for (final op in ops) {
     switch (op.action) {
       case JournalOpAction.add:
-        final cites = passAuthoredReceipts(
-          op.sourcePositions,
-          windowStart: windowStart,
-          windowLength: window.length,
-        );
+        final cites = passAuthoredReceipts(op.sourcePositions, windowStart: windowStart, windowLength: window.length);
         final stamp = _emotionStamp(cites, window, windowStart);
-        final date = _dateStamp(
-          cites,
-          window,
-          windowStart,
-          getCurrentStoryDay: getCurrentStoryDay,
-          getCurrentStoryClockIso: getCurrentStoryClockIso,
-        );
+        final date = _dateStamp(cites, window, windowStart, getCurrentStoryDay: getCurrentStoryDay, getCurrentStoryClockIso: getCurrentStoryClockIso);
         resolved.add(
           JournalProposedOp(
             action: op.action,
@@ -196,19 +155,10 @@ List<JournalProposedOp> resolveJournalOps(
       case JournalOpAction.pin:
         final card = _cardForHandle(cards, op.handle);
         if (card == null) continue;
-        if (JournalPhysics.isPassLockedCard(card) &&
-            op.action != JournalOpAction.pin) {
+        if (JournalPhysics.isPassLockedCard(card) && op.action != JournalOpAction.pin) {
           continue;
         }
-        resolved.add(
-          JournalProposedOp(
-            action: op.action,
-            cardId: card.id,
-            oldContent: card.content,
-            text: op.text,
-            feeling: op.feeling,
-          ),
-        );
+        resolved.add(JournalProposedOp(action: op.action, cardId: card.id, oldContent: card.content, text: op.text, feeling: op.feeling));
         break;
     }
   }
@@ -220,14 +170,7 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
   return cards[handle - 1];
 }
 
-/// Deterministic emotion stamp for a new card: the strongest recorded
-/// feeling among the cited messages, falling back to the last annotated
-/// message in the window. Returns (label, intensity) or null.
-(String, String?)? _emotionStamp(
-  List<int> positions,
-  List<ChatMessage> window,
-  int windowStart,
-) {
+(String, String?)? _emotionStamp(List<int> positions, List<ChatMessage> window, int windowStart) {
   (String, String?)? best;
   var bestRank = -1;
 
@@ -260,12 +203,6 @@ JournalMemoryData? _cardForHandle(List<JournalMemoryData> cards, int? handle) {
   return best;
 }
 
-/// Deterministic story-date stamp for a new card (story-calendar §4): the
-/// LATEST cited message's realism_state time (a memory happened when its
-/// last cited moment happened), falling back to the last annotated message
-/// in the window, then to the current story time. Sibling of
-/// [_emotionStamp] — different selection rule (latest vs strongest), same
-/// snapshot-while-live contract. Returns (storyDay, storyClockIso).
 (int?, String?) _dateStamp(
   List<int> positions,
   List<ChatMessage> window,

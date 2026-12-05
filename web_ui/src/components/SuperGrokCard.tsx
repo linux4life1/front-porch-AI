@@ -59,7 +59,6 @@ export function SuperGrokCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The desktop polls xAI; this only re-reads its status while waiting.
   useEffect(() => {
     if (status?.phase !== 'waiting') return;
     const timer = window.setInterval(() => void refresh(), 3000);

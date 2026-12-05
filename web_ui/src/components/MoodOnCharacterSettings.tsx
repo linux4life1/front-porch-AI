@@ -18,7 +18,6 @@ const MOOD: { value: MoodLevel; label: string }[] = [
   { value: 'all', label: 'Portrait, needs and bubbles' },
 ];
 const asMood = (v: unknown): MoodLevel => (v === 'portrait' || v === 'all' ? v : 'off');
-// The Drama slider's range, the desktop's own (kMoodDramaMin..Max).
 const asDrama = (v: unknown): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(1.6, Math.max(0.4, v)) : 1;
 /** Writes the Drama; on unmount nobody is left to show a failure, so it is logged. */
@@ -30,19 +29,11 @@ const postDrama = (value: number) =>
 
 export function MoodOnCharacterSettings() {
   const [error, setError] = useState('');
-  // Appearance → Mood on the character and its Drama (null until read).
   const [mood, setMood] = useState<MoodLevel | null>(null);
   const [drama, setDrama] = useState<number | null>(null);
-  // The Realism Engine gates this section, as on the desktop (a missing
-  // read counts as on).
   const [realismAllowed, setRealismAllowed] = useState(true);
-  // A drag of the Drama posts once it settles, not on every step; a
-  // value still waiting when the card closes is posted then.
   const dramaPost = useRef<{ timer: ReturnType<typeof setTimeout>; value: number } | null>(null);
 
-  // Live: the server broadcasts `settings_changed` whenever a setting is
-  // written (on the desktop or another browser), so the control re-reads on
-  // it and on a reconnect instead of keeping its first read.
   useEffect(() => {
     let alive = true;
     const read = () => {

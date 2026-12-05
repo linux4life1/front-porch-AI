@@ -10,27 +10,14 @@ import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form/greeting_seed_form.dart';
 import 'package:front_porch_ai/ui/widgets/identity_chip_lists.dart';
 
-/// Opening-state editor for one alternate greeting.
-///
-/// Visual twin of [RealismFormSection] + Needs (same section cards and
-/// headers). Off (null) = this alt still gets reading-the-room. On = authored
-/// seed: empty fields inherit the card/group defaults at chat start.
 class GreetingSeedForm extends StatefulWidget {
   final GreetingRealismSeed? seed;
   final ValueChanged<GreetingRealismSeed?> onChanged;
 
-  /// Kept so callers can hide Needs. Default on — alt openings seed hunger
-  /// the same way they seed bond (audit: half-baked without it).
   final bool showNeeds;
   final bool showInventory;
 
-  const GreetingSeedForm({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-    this.showNeeds = true,
-    this.showInventory = false,
-  });
+  const GreetingSeedForm({super.key, required this.seed, required this.onChanged, this.showNeeds = true, this.showInventory = false});
 
   @override
   State<GreetingSeedForm> createState() => _GreetingSeedFormState();
@@ -71,10 +58,7 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
           GreetingSeedRelationshipSection(seed: s, onChanged: widget.onChanged),
           const SizedBox(height: 20),
           GreetingSeedEmotionSection(seed: s, onChanged: widget.onChanged),
-          if (widget.showNeeds) ...[
-            const SizedBox(height: 20),
-            GreetingSeedNeedsSection(seed: s, onChanged: widget.onChanged),
-          ],
+          if (widget.showNeeds) ...[const SizedBox(height: 20), GreetingSeedNeedsSection(seed: s, onChanged: widget.onChanged)],
           if (widget.showInventory) ...[
             const SizedBox(height: 20),
             IdentityChipLists(
@@ -97,9 +81,7 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: enabled
-              ? (context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context))
-                    .withValues(alpha: 0.4)
+              ? (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.4)
               : context.creatorPalette?.line ?? AppColors.borderOf(context),
         ),
       ),
@@ -110,21 +92,15 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
             height: 44,
             decoration: BoxDecoration(
               color: enabled
-                  ? (context.creatorPalette?.amber ??
-                            AppColors.formAccentOf(context))
-                        .withValues(alpha: 0.2)
-                  : (context.creatorPalette?.raise ??
-                            AppColors.surfaceContainerOf(context))
-                        .withValues(alpha: 0.6),
+                  ? (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.2)
+                  : (context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context)).withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               Icons.tune,
               color: enabled
-                  ? context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context)
-                  : context.creatorPalette?.muted ??
-                        AppColors.iconSecondary(context),
+                  ? context.creatorPalette?.amber ?? AppColors.formAccentOf(context)
+                  : context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
               size: 24,
             ),
           ),
@@ -135,13 +111,7 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
               children: [
                 Text(
                   'Custom opening state',
-                  style: TextStyle(
-                    color:
-                        context.creatorPalette?.ink ??
-                        AppColors.textPrimary(context),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -152,10 +122,8 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
                             'greeting.',
                   style: TextStyle(
                     color: enabled
-                        ? context.creatorPalette?.amber ??
-                              AppColors.formAccentOf(context)
-                        : context.creatorPalette?.muted ??
-                              AppColors.textTertiary(context),
+                        ? context.creatorPalette?.amber ?? AppColors.formAccentOf(context)
+                        : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
                     fontSize: 12,
                   ),
                 ),
@@ -174,13 +142,8 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
                 widget.onChanged(null);
               }
             },
-            activeTrackColor:
-                (context.creatorPalette?.amber ??
-                        AppColors.formAccentOf(context))
-                    .withValues(alpha: 0.5),
-            activeThumbColor:
-                context.creatorPalette?.amber ??
-                AppColors.formAccentOf(context),
+            activeTrackColor: (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.5),
+            activeThumbColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
           ),
         ],
       ),
@@ -199,15 +162,8 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
     return Pockets.fromJson(inv).carrying.map((e) => e.display).toList();
   }
 
-  void _setWardrobe(
-    GreetingRealismSeed s, {
-    List<String>? worn,
-    List<String>? carrying,
-  }) {
-    final next = Pockets.cardJsonFrom(
-      worn: worn ?? _wornOf(s),
-      carrying: carrying ?? _carryingOf(s),
-    );
+  void _setWardrobe(GreetingRealismSeed s, {List<String>? worn, List<String>? carrying}) {
+    final next = Pockets.cardJsonFrom(worn: worn ?? _wornOf(s), carrying: carrying ?? _carryingOf(s));
     widget.onChanged(s.copyWith(inventory: next.isEmpty ? null : next));
   }
 }

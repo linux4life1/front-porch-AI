@@ -23,28 +23,16 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Entries the user ticked on one character. Nothing is included that
-/// they did not check.
 class CharacterLoreSelection {
-  const CharacterLoreSelection({
-    required this.characterName,
-    required this.entries,
-  });
+  const CharacterLoreSelection({required this.characterName, required this.entries});
 
   final String characterName;
   final List<LorebookEntry> entries;
 }
 
-/// Pick a character, then tick which of that character's lore entries to
-/// copy. Returns null when cancelled. Unlike Import from character on the
-/// card editor, this never copies the whole book.
-Future<CharacterLoreSelection?> showPickCharacterLoreEntriesDialog({
-  required BuildContext context,
-  required List<CharacterCard> characters,
-}) {
-  final candidates =
-      characters.where((c) => (c.lorebook?.entries.length ?? 0) > 0).toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+Future<CharacterLoreSelection?> showPickCharacterLoreEntriesDialog({required BuildContext context, required List<CharacterCard> characters}) {
+  final candidates = characters.where((c) => (c.lorebook?.entries.length ?? 0) > 0).toList()
+    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   return showDialog<CharacterLoreSelection>(
     context: context,
@@ -59,8 +47,7 @@ class _PickCharacterLoreDialog extends StatefulWidget {
   final List<CharacterCard> candidates;
 
   @override
-  State<_PickCharacterLoreDialog> createState() =>
-      _PickCharacterLoreDialogState();
+  State<_PickCharacterLoreDialog> createState() => _PickCharacterLoreDialogState();
 }
 
 class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
@@ -69,8 +56,6 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
   CharacterCard? _character;
   final Set<int> _checked = {};
 
-  /// One exists-check per portrait for the life of this dialog. The list
-  /// rebuilds on every search keystroke.
   final Map<String, ImageProvider?> _avatarCache = {};
 
   ImageProvider? _avatar(CharacterCard card) {
@@ -146,15 +131,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
     final character = _character;
     if (character == null || _checked.isEmpty) return;
     final indexes = _checked.toList()..sort();
-    Navigator.pop(
-      context,
-      CharacterLoreSelection(
-        characterName: character.name,
-        entries: [
-          for (final i in indexes) character.lorebook!.entries[i].clone(),
-        ],
-      ),
-    );
+    Navigator.pop(context, CharacterLoreSelection(characterName: character.name, entries: [for (final i in indexes) character.lorebook!.entries[i].clone()]));
   }
 
   @override
@@ -179,44 +156,22 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
                 child: TextField(
                   controller: _search,
                   autofocus: true,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
-                    hintText: pickingEntries
-                        ? 'Search entries…'
-                        : 'Search characters…',
-                    hintStyle: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 14,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      size: 20,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    hintText: pickingEntries ? 'Search entries…' : 'Search characters…',
+                    hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 14),
+                    prefixIcon: Icon(Icons.search, size: 20, color: AppColors.textTertiary(context)),
                     filled: true,
                     fillColor: AppColors.surfaceContainerOf(context),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                   ),
                 ),
               ),
             Flexible(
               child: widget.candidates.isEmpty
-                  ? const _EmptyLine(
-                      title: 'No lore to import',
-                      body:
-                          'None of your characters have lorebook entries yet.',
-                    )
+                  ? const _EmptyLine(title: 'No lore to import', body: 'None of your characters have lorebook entries yet.')
                   : pickingEntries
                   ? _entryList(context)
                   : _characterList(context),
@@ -240,21 +195,12 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
               children: [
                 Text(
                   pickingEntries ? 'Choose entries' : 'From character',
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  pickingEntries
-                      ? 'Tick what to copy from $name. The rest stays on the card.'
-                      : 'Pick a character, then choose entries for this place.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 12,
-                  ),
+                  pickingEntries ? 'Tick what to copy from $name. The rest stays on the card.' : 'Pick a character, then choose entries for this place.',
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                 ),
               ],
             ),
@@ -262,11 +208,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
           IconButton(
             tooltip: 'Close',
             onPressed: () => Navigator.pop(context),
-            icon: Icon(
-              Icons.close,
-              color: AppColors.textTertiary(context),
-              size: 20,
-            ),
+            icon: Icon(Icons.close, color: AppColors.textTertiary(context), size: 20),
           ),
         ],
       ),
@@ -276,10 +218,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
   Widget _characterList(BuildContext context) {
     final rows = _characters;
     if (rows.isEmpty) {
-      return const _EmptyLine(
-        title: 'No matches',
-        body: 'Try a different name.',
-      );
+      return const _EmptyLine(title: 'No matches', body: 'Try a different name.');
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -294,24 +233,16 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
           color: AppColors.surfaceContainerOf(context),
           borderRadius: BorderRadius.circular(12),
           child: ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             leading: CircleAvatar(
               radius: 18,
-              backgroundColor: AppColors.formAccentOf(
-                context,
-              ).withValues(alpha: 0.18),
+              backgroundColor: AppColors.formAccentOf(context).withValues(alpha: 0.18),
               backgroundImage: avatar,
               child: avatar != null
                   ? null
                   : Text(
                       initial,
-                      style: TextStyle(
-                        color: AppColors.formAccentOf(context),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.formAccentOf(context), fontWeight: FontWeight.w700, fontSize: 14),
                     ),
             ),
             title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -327,10 +258,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
   Widget _entryList(BuildContext context) {
     final visible = _visible;
     if (visible.isEmpty) {
-      return const _EmptyLine(
-        title: 'No matches',
-        body: 'Try a different word, or clear the search.',
-      );
+      return const _EmptyLine(title: 'No matches', body: 'Try a different word, or clear the search.');
     }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
@@ -344,14 +272,8 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
           onChanged: (_) => _toggle(index),
           controlAffinity: ListTileControlAffinity.leading,
           dense: true,
-          title: Text(
-            entry.displayName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: detail.isEmpty
-              ? null
-              : Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+          title: Text(entry.displayName, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: detail.isEmpty ? null : Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
         );
       },
     );
@@ -359,37 +281,18 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
 
   Widget _footer(BuildContext context, bool pickingEntries) {
     final n = _checked.length;
-    final addLabel = n == 0
-        ? 'Add selected'
-        : 'Add $n ${n == 1 ? 'entry' : 'entries'}';
+    final addLabel = n == 0 ? 'Add selected' : 'Add $n ${n == 1 ? 'entry' : 'entries'}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
       child: Row(
         children: [
           if (pickingEntries) ...[
-            TextButton(
-              onPressed: _backToCharacters,
-              child: const Text('Characters'),
-            ),
-            TextButton(
-              onPressed: _visible.isEmpty
-                  ? null
-                  : () => setState(() => _checked.addAll(_visible)),
-              child: const Text('Select all'),
-            ),
+            TextButton(onPressed: _backToCharacters, child: const Text('Characters')),
+            TextButton(onPressed: _visible.isEmpty ? null : () => setState(() => _checked.addAll(_visible)), child: const Text('Select all')),
           ],
           const Spacer(),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          if (pickingEntries) ...[
-            const SizedBox(width: 4),
-            FilledButton(
-              onPressed: n == 0 ? null : _import,
-              child: Text(addLabel),
-            ),
-          ],
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          if (pickingEntries) ...[const SizedBox(width: 4), FilledButton(onPressed: n == 0 ? null : _import, child: Text(addLabel))],
         ],
       ),
     );
@@ -411,21 +314,13 @@ class _EmptyLine extends StatelessWidget {
         children: [
           Text(
             title,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
             body,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-              height: 1.35,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.35),
           ),
         ],
       ),

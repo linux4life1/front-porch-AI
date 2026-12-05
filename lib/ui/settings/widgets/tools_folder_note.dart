@@ -26,8 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Dummy-proof note plus a JSON-only file picker that copies recipe cards
-/// into the library `tools/` folder.
 class ToolsFolderNote extends StatefulWidget {
   const ToolsFolderNote({super.key, this.expandDetailsSignal});
 
@@ -97,9 +95,7 @@ class _ToolsFolderNoteState extends State<ToolsFolderNote> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final storage = context.watch<StorageService>();
-    final toolsPath = storage.rootPath == null
-        ? 'tools'
-        : storage.toolsDir.path;
+    final toolsPath = storage.rootPath == null ? 'tools' : storage.toolsDir.path;
     return Padding(
       key: const Key('user-tools-folder-note'),
       padding: const EdgeInsets.only(top: 10, bottom: 8),
@@ -114,23 +110,14 @@ class _ToolsFolderNoteState extends State<ToolsFolderNote> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.folder_outlined,
-                    size: 18,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  child: Icon(Icons.folder_outlined, size: 18, color: AppColors.iconSecondary(context)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Extra Tools',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      Text('Extra Tools', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Text(
                         'JSON HTTP recipe cards shared by character chat and '
@@ -139,9 +126,7 @@ class _ToolsFolderNoteState extends State<ToolsFolderNote> {
                           fontSize: 12.5,
                           height: 1.35,
                           fontWeight: FontWeight.w500,
-                          color: AppColors.textPrimary(
-                            context,
-                          ).withValues(alpha: 0.86),
+                          color: AppColors.textPrimary(context).withValues(alpha: 0.86),
                         ),
                       ),
                     ],
@@ -165,10 +150,7 @@ class _ToolsFolderNoteState extends State<ToolsFolderNote> {
             padding: const EdgeInsets.only(left: 28),
             child: FilledButton.icon(
               key: const Key('tools-choose-json'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
               onPressed: _busy ? null : _chooseFiles,
               icon: const Icon(Icons.file_open, size: 16),
               label: Text(_busy ? 'Copying…' : 'Choose files'),

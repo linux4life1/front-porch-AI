@@ -20,18 +20,14 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Reusable multi-line text editor for banned phrases.
-///
-/// Displays a section header, description, a multi-line [TextField] in a
-/// rounded container, and an optional count footer. The parent owns the
-/// controller and persistence; this widget owns only the presentation.
 class BannedPhrasesEditor extends StatelessWidget {
   const BannedPhrasesEditor({
     super.key,
     required this.controller,
     required this.onChanged,
     required this.phraseCount,
-    this.description = 'One phrase per line. If any appear during generation '
+    this.description =
+        'One phrase per line. If any appear during generation '
         'the model backtracks and retries.',
     this.maxLines = 6,
     this.backgroundColor,
@@ -43,7 +39,6 @@ class BannedPhrasesEditor extends StatelessWidget {
   final String description;
   final int maxLines;
 
-  /// Container background color. Defaults to [AppColors.cardOf].
   final Color? backgroundColor;
 
   static const _hintText = 'shivers down\na cold shiver\nher eyes sparkled';
@@ -56,46 +51,24 @@ class BannedPhrasesEditor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 4),
-        Text(
-          description,
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 12,
-          ),
-        ),
+        Text(description, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
         const SizedBox(height: 8),
         Container(
-          decoration: BoxDecoration(
-            color: bgColor,
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.all(8),
           child: TextField(
             controller: controller,
             maxLines: maxLines,
             minLines: 2,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
             decoration: InputDecoration(
               hintText: _hintText,
-              hintStyle: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 13,
-              ),
+              hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
               border: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 4,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             ),
             onChanged: (val) {
-              final phrases = val
-                  .split('\n')
-                  .where((s) => s.trim().isNotEmpty)
-                  .map((s) => s.trim())
-                  .toList();
+              final phrases = val.split('\n').where((s) => s.trim().isNotEmpty).map((s) => s.trim()).toList();
               onChanged(phrases);
             },
           ),
@@ -103,13 +76,7 @@ class BannedPhrasesEditor extends StatelessWidget {
         if (phraseCount > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '$phraseCount phrase${phraseCount == 1 ? '' : 's'} banned',
-              style: TextStyle(
-                color: AppColors.porchHoneyOf(context),
-                fontSize: 11,
-              ),
-            ),
+            child: Text('$phraseCount phrase${phraseCount == 1 ? '' : 's'} banned', style: TextStyle(color: AppColors.porchHoneyOf(context), fontSize: 11)),
           ),
       ],
     );

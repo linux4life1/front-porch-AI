@@ -16,23 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Available image generation subjects.
-///
-/// The Image Studio and the `/image` slash command share these:
-/// - **customPrompt**: a freeform prompt. When the prompt text is empty but
-///   recent chat narrative is supplied, the builder distills the *current
-///   scene* from it (this is what the bare `/image` / `/image scene` command
-///   uses — the former standalone "Visualize Scene" mode was folded in here).
-/// - **characterPortrait**: a portrait built from a character's appearance.
-/// - **userAvatar**: a portrait built from the user persona's appearance.
-///
-/// (The old `visualizeScene` and `chatBackground` modes were removed — the
-/// former is now `customPrompt` with scene context, the latter was retired
-/// because generating a figure-free chat background confused users. Backgrounds
-/// are still chosen from the Background settings dialog.)
 enum ImageGenMode { customPrompt, characterPortrait, userAvatar }
 
-/// Local image-generation backend options.
 enum ImageGenBackend {
   remote,
   a1111,
@@ -79,27 +64,18 @@ enum ImageGenBackend {
   }
 }
 
-/// Metadata for an image model available via the remote API.
 class ImageModelInfo {
   final String id;
   final String name;
 
-  /// Whether this model costs extra per-prompt (true) or is included
-  /// with a Nano-GPT Pro subscription (false).
   final bool isPaid;
 
-  /// Pricing information from OpenRouter (if available).
-  /// Format: "prompt_cost / completion_cost per token" or raw JSON string.
   final String? pricingInfo;
 
-  /// The `size` values the host lists for this model, verbatim (`1024x1536`,
-  /// `1024*1536`, `16:9`, `2k`, `auto`). Empty when the host lists none.
   final List<String> resolutions;
 
-  /// Host price per image keyed by a [resolutions] value, in USD.
   final Map<String, double> pricePerImage;
 
-  /// Whether the host says this model takes a picture to edit.
   final bool canEdit;
 
   const ImageModelInfo({
@@ -124,7 +100,6 @@ class ImageModelInfo {
 
   String get displayName => name.isNotEmpty ? name : id;
 
-  /// Human-readable description including pricing if available.
   String get description {
     if (pricingInfo != null && pricingInfo!.isNotEmpty) {
       return '$displayName — $pricingInfo';
@@ -135,14 +110,10 @@ class ImageModelInfo {
 
 final _bundledCatalogs = Expando<bool>('bundled image catalog');
 
-/// A copy of [models] marked as the app's own list, used when a host's
-/// listing could not be read. The host was not reached, whatever its length.
 List<ImageModelInfo> bundledImageModels(Iterable<ImageModelInfo> models) {
   final copy = List<ImageModelInfo>.from(models);
   _bundledCatalogs[copy] = true;
   return copy;
 }
 
-/// Whether [models] came from [bundledImageModels], not from the host.
-bool isBundledImageCatalog(List<ImageModelInfo> models) =>
-    _bundledCatalogs[models] ?? false;
+bool isBundledImageCatalog(List<ImageModelInfo> models) => _bundledCatalogs[models] ?? false;

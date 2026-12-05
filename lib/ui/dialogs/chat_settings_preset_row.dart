@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/gen_presets/gen_presets.dart';
 
-/// The sampler values one chat holds itself; null fields follow the global
-/// ones.
 SamplerValues chatOwnSamplers(ChatGenerationSettings c) => SamplerValues(
   temperature: c.temperature,
   minP: c.minP,
@@ -44,22 +42,12 @@ SamplerValues chatOwnSamplers(ChatGenerationSettings c) => SamplerValues(
   stopSequences: c.stopSequences,
 );
 
-/// Chat Settings' "Preset for this chat": follow the model (the global
-/// values, which its linked preset or recommended values set), or copy a
-/// saved preset into this chat's own values. The same row serves a 1:1 and
-/// a group chat; both keep their values in the session's settings.
 class ChatGenPresetRow extends StatefulWidget {
-  const ChatGenPresetRow({
-    super.key,
-    required this.gen,
-    required this.storage,
-    required this.onLoaded,
-  });
+  const ChatGenPresetRow({super.key, required this.gen, required this.storage, required this.onLoaded});
 
   final ChatGenerationSettings gen;
   final StorageService storage;
 
-  /// The chat's new settings, for the dialog to keep and save.
   final ValueChanged<ChatGenerationSettings> onLoaded;
 
   @override
@@ -73,35 +61,21 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
   void _pick(GenPresetHandles handles, String? name) {
     if (name == null) return;
     final values = name == _follow ? null : handles.presets.presets[name];
-    widget.onLoaded(
-      GenPresetActions.loadIntoChat(
-        widget.gen,
-        values,
-        values == null ? null : name,
-      ),
-    );
+    widget.onLoaded(GenPresetActions.loadIntoChat(widget.gen, values, values == null ? null : name));
   }
 
   Future<void> _saveAsPreset(GenPresetHandles handles) async {
     if (_busy) return;
     _busy = true;
     try {
-      final name = await askGenPresetName(
-        context,
-        taken: handles.presets.presets.keys,
-        title: 'Save this chat’s values as a preset',
-      );
+      final name = await askGenPresetName(context, taken: handles.presets.presets.keys, title: 'Save this chat’s values as a preset');
       if (name == null) return;
-      final values = chatOwnSamplers(
-        widget.gen,
-      ).over(GenPresetActions(widget.storage).live);
+      final values = chatOwnSamplers(widget.gen).over(GenPresetActions(widget.storage).live);
       await handles.presets.savePreset(name, values);
       widget.onLoaded(GenPresetActions.loadIntoChat(widget.gen, values, name));
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save the preset: $error')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the preset: $error')));
       }
     } finally {
       _busy = false;
@@ -114,20 +88,11 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
     if (handles == null) return const SizedBox.shrink();
     final presets = handles.presets.presets;
     final own = chatOwnSamplers(widget.gen);
-    final loaded = presets.containsKey(widget.gen.genPresetName)
-        ? widget.gen.genPresetName
-        : null;
+    final loaded = presets.containsKey(widget.gen.genPresetName) ? widget.gen.genPresetName : null;
     final model = handles.follower.model;
-    final linked = model.isEmpty
-        ? null
-        : handles.presets.linkedPreset(model.key);
+    final linked = model.isEmpty ? null : handles.presets.linkedPreset(model.key);
     final badge = switch (loaded) {
-      final name? =>
-        presets[name]!.matchedBy(
-              own.over(GenPresetActions(widget.storage).live),
-            )
-            ? name
-            : '$name (edited)',
+      final name? => presets[name]!.matchedBy(own.over(GenPresetActions(widget.storage).live)) ? name : '$name (edited)',
       null => own.isEmpty ? 'Following the model' : 'This chat’s own values',
     };
     final accent = AppColors.formAccentOf(context);
@@ -143,11 +108,7 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
               'Preset for this chat',
               style: TextStyle(fontWeight: FontWeight.bold, color: accent),
             ),
-            GenPresetBadge(
-              badge,
-              key: const ValueKey('chat-gen-preset-badge'),
-              strong: loaded != null,
-            ),
+            GenPresetBadge(badge, key: const ValueKey('chat-gen-preset-badge'), strong: loaded != null),
           ],
         ),
         const SizedBox(height: 8),
@@ -159,20 +120,12 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
             filled: true,
             fillColor: AppColors.cardOf(context),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           items: [
             DropdownMenuItem<String>(
               value: _follow,
-              child: Text(
-                linked == null
-                    ? 'Follow the model'
-                    : 'Follow the model: “$linked”',
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(linked == null ? 'Follow the model' : 'Follow the model: “$linked”', overflow: TextOverflow.ellipsis),
             ),
             for (final name in presets.keys)
               DropdownMenuItem<String>(
@@ -186,17 +139,11 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
         Text(
           'Pick a preset to keep it in this chat whatever the model. '
           'Changes below are this chat’s own and sit on top.',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => _saveAsPreset(handles),
-            child: const Text('Save this chat’s values as a preset…'),
-          ),
+          child: TextButton(onPressed: () => _saveAsPreset(handles), child: const Text('Save this chat’s values as a preset…')),
         ),
       ],
     );

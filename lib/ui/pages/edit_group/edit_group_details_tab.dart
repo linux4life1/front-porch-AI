@@ -24,10 +24,6 @@ import 'package:front_porch_ai/ui/pages/edit_group/edit_group_draft.dart';
 import 'package:front_porch_ai/ui/pages/edit_group/edit_group_prompt_cards.dart';
 import 'package:front_porch_ai/ui/pages/edit_group/edit_group_realism_card.dart';
 
-/// Details tab of the group editor: the 1:1 editor's cards, in the order of
-/// docs/design/group-editor.md: Identity (with the cast), Turns, Voice,
-/// Personality & World, Advanced Prompts, Tags, Realism Engine and Your
-/// chats together.
 class EditGroupDetailsTab extends StatelessWidget {
   const EditGroupDetailsTab({
     super.key,
@@ -57,13 +53,7 @@ class EditGroupDetailsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EditGroupIdentityCard(
-                draft: draft,
-                members: members,
-                onEditMember: onEditMember,
-                cast: cast,
-                onChanged: onChanged,
-              ),
+              EditGroupIdentityCard(draft: draft, members: members, onEditMember: onEditMember, cast: cast, onChanged: onChanged),
               gap,
               EditGroupTurnsCard(draft: draft, onChanged: onChanged),
               gap,
@@ -71,19 +61,11 @@ class EditGroupDetailsTab extends StatelessWidget {
               gap,
               EditGroupPersonalityCard(draft: draft),
               gap,
-              EditGroupAdvancedPromptsCard(
-                draft: draft,
-                members: members,
-                onChanged: onChanged,
-              ),
+              EditGroupAdvancedPromptsCard(draft: draft, members: members, onChanged: onChanged),
               gap,
               EditGroupTagsCard(draft: draft, onChanged: onChanged),
               gap,
-              EditGroupRealismCard(
-                draft: draft,
-                members: members,
-                onChanged: onChanged,
-              ),
+              EditGroupRealismCard(draft: draft, members: members, onChanged: onChanged),
               gap,
               EditGroupStatsCard(groupId: groupId),
               const SizedBox(height: 80),

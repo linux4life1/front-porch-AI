@@ -22,49 +22,27 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/chat/web_search_service.dart';
 import 'package:front_porch_ai/services/chat/wiki_search_service.dart';
 
-/// Shown when `/search` or `/wiki` is missing `--` and the words to look up.
-const String kLookupForceUsage =
-    'Say what to look up after --. For example: /search -- the name';
+const String kLookupForceUsage = 'Say what to look up after --. For example: /search -- the name';
 
-const String _kLookupWebOff =
-    'Turn on Web Search in Settings → Porch Life to use /search.';
+const String _kLookupWebOff = 'Turn on Web Search in Settings → Porch Life to use /search.';
 
-const String _kLookupNoWiki =
-    'This chat has no wiki. Pick one in Porch Life to use /wiki.';
+const String _kLookupNoWiki = 'This chat has no wiki. Pick one in Porch Life to use /wiki.';
 
 const String _kLookupOnce = 'Use /search and /wiki once each.';
 
 final RegExp _lookupCmd = RegExp(r'^/(search|wiki)\b', caseSensitive: false);
 
-final RegExp _nextLookupCmd = RegExp(
-  r'\s+/(?:search|wiki)\b',
-  caseSensitive: false,
-);
+final RegExp _nextLookupCmd = RegExp(r'\s+/(?:search|wiki)\b', caseSensitive: false);
 
-/// A `/search` or `/wiki` on a message the user is sending.
 class LookupForceParse {
-  const LookupForceParse._({
-    required this.attempted,
-    this.error,
-    this.body = '',
-    this.webQuery,
-    this.wikiQuery,
-  });
+  const LookupForceParse._({required this.attempted, this.error, this.body = '', this.webQuery, this.wikiQuery});
 
-  const LookupForceParse.none()
-    : attempted = false,
-      error = null,
-      body = '',
-      webQuery = null,
-      wikiQuery = null;
+  const LookupForceParse.none() : attempted = false, error = null, body = '', webQuery = null, wikiQuery = null;
 
-  /// True when a lookup command sits at the start or the end of the line.
   final bool attempted;
 
-  /// Why the send must stop. Null when [accepted] or when this is not a command.
   final String? error;
 
-  /// The line with the command removed. Empty when the message is only a lookup.
   final String body;
 
   final String? webQuery;
@@ -72,7 +50,6 @@ class LookupForceParse {
 
   bool get accepted => attempted && error == null;
 
-  /// Text stored as the user line. A lookup with no other words keeps the query.
   String get userText {
     final line = body.trim();
     if (line.isNotEmpty) return line;
@@ -83,9 +60,6 @@ class LookupForceParse {
   }
 }
 
-/// `/search` and `/wiki` count only at the start or the end, and only with
-/// `--` plus the words to fetch. `/search *I smile*` is a rejected command,
-/// not a search for the smile.
 LookupForceParse parseLookupForce(String raw) {
   final text = raw.trim();
   if (text.isEmpty) return const LookupForceParse.none();
@@ -94,19 +68,10 @@ LookupForceParse parseLookupForce(String raw) {
   }
   final at = _commandSuffixStart(text);
   if (at < 0) return const LookupForceParse.none();
-  return _parseCommands(
-    text.substring(at).trimLeft(),
-    prefixBody: text.substring(0, at).trimRight(),
-  );
+  return _parseCommands(text.substring(at).trimLeft(), prefixBody: text.substring(0, at).trimRight());
 }
 
-/// Null when this forced lookup can run. Otherwise a line for the banner.
-String? lookupForceUnavailable({
-  required String? webQuery,
-  required String? wikiQuery,
-  required bool webEnabled,
-  required bool hasWiki,
-}) {
+String? lookupForceUnavailable({required String? webQuery, required String? wikiQuery, required bool webEnabled, required bool hasWiki}) {
   final lines = <String>[];
   if (webQuery != null && webQuery.trim().isNotEmpty && !webEnabled) {
     lines.add(_kLookupWebOff);
@@ -118,14 +83,8 @@ String? lookupForceUnavailable({
   return lines.join(' ');
 }
 
-/// Scraps and receipts for words the user named. Does not ask the model
-/// to choose a query.
 class ForcedLookupOutcome {
-  const ForcedLookupOutcome({
-    this.injection,
-    this.searchReceipt,
-    this.wikiReceipt,
-  });
+  const ForcedLookupOutcome({this.injection, this.searchReceipt, this.wikiReceipt});
 
   final String? injection;
   final Map<String, dynamic>? searchReceipt;
@@ -146,43 +105,22 @@ Future<ForcedLookupOutcome> runForcedLookups({
   if (webWords.isNotEmpty) {
     final outcome = await web.lookup(webWords);
     final query = outcome.query.isEmpty ? webWords : outcome.query;
-    parts.add(
-      outcome.ok
-          ? (bot
+    parts.add(outcome.ok ? (bot
                 ? SearchInjection.botResultFragment(outcome.snippet)
-                : SearchInjection.resultFragment(outcome.snippet))
-          : SearchInjection.emptyResultFragment(query),
-    );
-    searchReceipt = {
-      'query': query,
-      'ok': outcome.ok,
-      'cached': outcome.fromCache,
-    };
+                : SearchInjection.resultFragment(outcome.snippet)) : SearchInjection.emptyResultFragment(query));
+    searchReceipt = {'query': query, 'ok': outcome.ok, 'cached': outcome.fromCache};
   }
   final wikiWords = wikiQuery?.trim() ?? '';
   if (wikiWords.isNotEmpty) {
     final page = await _openWiki(wiki, wikiWords);
     final query = page.query.isEmpty ? wikiWords : page.query;
-    parts.add(
-      page.ok
-          ? (bot
+    parts.add(page.ok ? (bot
                 ? SearchInjection.botResultFragment(page.snippet, wiki: true)
-                : SearchInjection.wikiResultFragment(page.snippet))
-          : SearchInjection.emptyResultFragment(query),
-    );
-    wikiReceipt = {
-      'query': query,
-      'ok': page.ok,
-      'cached': page.fromCache,
-      'source': 'wiki',
-    };
+                : SearchInjection.wikiResultFragment(page.snippet)) : SearchInjection.emptyResultFragment(query));
+    wikiReceipt = {'query': query, 'ok': page.ok, 'cached': page.fromCache, 'source': 'wiki'};
     searchReceipt ??= wikiReceipt;
   }
-  return ForcedLookupOutcome(
-    injection: collateCatalogInjections(parts),
-    searchReceipt: searchReceipt,
-    wikiReceipt: wikiReceipt,
-  );
+  return ForcedLookupOutcome(injection: collateCatalogInjections(parts), searchReceipt: searchReceipt, wikiReceipt: wikiReceipt);
 }
 
 Future<WebSearchResult> _openWiki(WikiSearchService wiki, String words) async {
@@ -197,14 +135,7 @@ Future<WebSearchResult> _openWiki(WikiSearchService wiki, String words) async {
   }
   final opened = await wiki.getArticle(words);
   if (opened.ok) return opened;
-  return found.query.isEmpty
-      ? WebSearchResult(
-          query: words,
-          snippet: '',
-          fromCache: false,
-          httpAttempted: found.httpAttempted,
-        )
-      : found;
+  return found.query.isEmpty ? WebSearchResult(query: words, snippet: '', fromCache: false, httpAttempted: found.httpAttempted) : found;
 }
 
 int _commandSuffixStart(String text) {
@@ -244,27 +175,18 @@ LookupForceParse _parseCommands(String suffix, {required String prefixBody}) {
   while (rest.isNotEmpty) {
     final match = _lookupCmd.firstMatch(rest);
     if (match == null) {
-      return const LookupForceParse._(
-        attempted: true,
-        error: kLookupForceUsage,
-      );
+      return const LookupForceParse._(attempted: true, error: kLookupForceUsage);
     }
     final kind = match.group(1)!.toLowerCase();
     rest = rest.substring(match.end).trimLeft();
     if (!rest.startsWith('--')) {
-      return const LookupForceParse._(
-        attempted: true,
-        error: kLookupForceUsage,
-      );
+      return const LookupForceParse._(attempted: true, error: kLookupForceUsage);
     }
     rest = rest.substring(2).trimLeft();
     final next = rest.isEmpty ? null : _nextLookupCmd.firstMatch(rest);
     final query = (next == null ? rest : rest.substring(0, next.start)).trim();
     if (query.isEmpty) {
-      return const LookupForceParse._(
-        attempted: true,
-        error: kLookupForceUsage,
-      );
+      return const LookupForceParse._(attempted: true, error: kLookupForceUsage);
     }
     if (kind == 'search') {
       if (web != null) {
@@ -279,10 +201,5 @@ LookupForceParse _parseCommands(String suffix, {required String prefixBody}) {
     }
     rest = next == null ? '' : rest.substring(next.start).trimLeft();
   }
-  return LookupForceParse._(
-    attempted: true,
-    body: prefixBody.trim(),
-    webQuery: web,
-    wikiQuery: wiki,
-  );
+  return LookupForceParse._(attempted: true, body: prefixBody.trim(), webQuery: web, wikiQuery: wiki);
 }

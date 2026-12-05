@@ -21,12 +21,9 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The reader bar (sketch P), shared by Book and Scroll: ☰ (fold the studio
-/// sidebar), title, Book | Scroll, where you are, Read aloud, Contents, ⋯.
 class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
   final StoryProject project;
 
-  /// Where the reader is ("Page 3 of 12", "Ch. 2 · 40%"); hidden when compact.
   final String where;
   final bool embedded;
   final VoidCallback? onToggleSidebar;
@@ -64,15 +61,12 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Under 760px (the phone frame) the labels give way to icons.
         final compact = constraints.maxWidth < 760;
         return Container(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
           decoration: BoxDecoration(
             color: StudioColors.sideOf(context),
-            border: Border(
-              bottom: BorderSide(color: StudioColors.lineOf(context)),
-            ),
+            border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
           ),
           child: Row(
             children: [
@@ -84,21 +78,13 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
                   onPressed: onToggleSidebar,
                 )
               else if (!embedded)
-                StoryIconButton(
-                  Icons.arrow_back,
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                StoryIconButton(Icons.arrow_back, tooltip: 'Back', onPressed: () => Navigator.of(context).pop()),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   project.title,
                   overflow: TextOverflow.ellipsis,
-                  style: StudioType.ui(
-                    context,
-                    size: 15,
-                    weight: FontWeight.w700,
-                  ),
+                  style: StudioType.ui(context, size: 15, weight: FontWeight.w700),
                 ),
               ),
               const SizedBox(width: 10),
@@ -109,10 +95,7 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
                 onSelect: onReaderModeSelected,
               ),
               const Spacer(),
-              if (!compact) ...[
-                Text(where, style: StudioType.mono(context)),
-                const SizedBox(width: 8),
-              ],
+              if (!compact) ...[Text(where, style: StudioType.mono(context)), const SizedBox(width: 8)],
               ReadAloudButton(
                 isReadingAlong: isReadingAlong,
                 bufferedPageCount: bufferedPageCount,
@@ -121,24 +104,13 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
                 compact: compact,
               ),
               if (compact)
-                StoryIconButton(
-                  Icons.list,
-                  tooltip: 'Contents',
-                  onPressed: onOpenContents,
-                )
+                StoryIconButton(Icons.list, tooltip: 'Contents', onPressed: onOpenContents)
               else
                 StoryButton.ghost('Contents', onPressed: onOpenContents),
               StoryMenuButton(
                 entries: [
-                  StoryMenuEntry(
-                    isAudioMuted ? 'Ambient sound on' : 'Ambient sound off',
-                    onSelect: onToggleAudio,
-                  ),
-                  StoryMenuEntry(
-                    'Export text…',
-                    divider: true,
-                    onSelect: onExport,
-                  ),
+                  StoryMenuEntry(isAudioMuted ? 'Ambient sound on' : 'Ambient sound off', onSelect: onToggleAudio),
+                  StoryMenuEntry('Export text…', divider: true, onSelect: onExport),
                 ],
               ),
             ],
@@ -149,7 +121,6 @@ class StoryReaderBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Read aloud / Stop, with the buffered-pages pill while reading.
 class ReadAloudButton extends StatelessWidget {
   final bool isReadingAlong;
   final int bufferedPageCount;
@@ -172,27 +143,14 @@ class ReadAloudButton extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (bufferedPageCount > 0) ...[
-            StoryChip('$bufferedPageCount pg', tone: 'teal'),
-            const SizedBox(width: 6),
-          ],
+          if (bufferedPageCount > 0) ...[StoryChip('$bufferedPageCount pg', tone: 'teal'), const SizedBox(width: 6)],
           StoryButton.ghost('Stop', icon: Icons.stop, onPressed: onStop),
         ],
       );
     }
     if (compact) {
-      return StoryIconButton(
-        Icons.play_arrow,
-        key: const ValueKey('reader-read-aloud'),
-        tooltip: 'Read aloud',
-        onPressed: onReadAloud,
-      );
+      return StoryIconButton(Icons.play_arrow, key: const ValueKey('reader-read-aloud'), tooltip: 'Read aloud', onPressed: onReadAloud);
     }
-    return StoryButton.ghost(
-      'Read aloud',
-      key: const ValueKey('reader-read-aloud'),
-      icon: Icons.play_arrow,
-      onPressed: onReadAloud,
-    );
+    return StoryButton.ghost('Read aloud', key: const ValueKey('reader-read-aloud'), icon: Icons.play_arrow, onPressed: onReadAloud);
   }
 }

@@ -30,18 +30,13 @@ import 'porch_format.dart';
 import 'porch_import_report.dart';
 import 'porch_open_chat.dart';
 
-/// Reads `.porch` and `.porchpack` files into the library. Any other file
-/// is refused by name; a character the library already has is skipped.
 class PorchImporter {
   PorchImporter({required this.repo, required this.chat});
 
   final CharacterRepository repo;
   final ChatService chat;
 
-  Future<PorchImportReport> importFiles(
-    List<({String name, Uint8List bytes})> files, {
-    void Function(int done, int total, String name)? onProgress,
-  }) {
+  Future<PorchImportReport> importFiles(List<({String name, Uint8List bytes})> files, {void Function(int done, int total, String name)? onProgress}) {
     return keepingOpenChat(chat, () async {
       final report = PorchImportReport();
       for (final (i, f) in files.indexed) {
@@ -74,10 +69,6 @@ class PorchImporter {
     });
   }
 
-  /// "Already there" uses the identity the app already keys on: the id the
-  /// card itself carries (what a card re-import updates in place), else the
-  /// portrait basename that keys a character's chats, with the same name so
-  /// two different cards that happen to share a file name stay apart.
   CharacterCard? _alreadyInLibrary(PorchCharacter c) {
     final byCard = repo.findByStableId(c.stableId);
     if (byCard != null) return byCard;
@@ -119,12 +110,7 @@ class PorchImporter {
         if (look.starred && id.isNotEmpty) star = id;
       }
       for (final face in c.expressions) {
-        final id = await repo.addAvatar(
-          dbId,
-          card.name,
-          face.bytes,
-          face.label,
-        );
+        final id = await repo.addAvatar(dbId, card.name, face.bytes, face.label);
         if (face.starred) star = id;
       }
       await _pointStar(card, star);
@@ -139,8 +125,6 @@ class PorchImporter {
     }
   }
 
-  /// The card arrives naming the exporting library's ★ row id; point it at
-  /// the row that now holds that image, or clear it back to the portrait.
   Future<void> _pointStar(CharacterCard card, String? star) async {
     final ext = card.frontPorchExtensions;
     if (ext == null || ext.favoriteAvatarId == star) return;
@@ -149,11 +133,6 @@ class PorchImporter {
   }
 }
 
-// Top level, so each isolate closure captures only its arguments.
-Future<PorchCharacter> _decodeOff(Uint8List bytes, String name) =>
-    Isolate.run(() => decodePorch(bytes, fileName: name));
+Future<PorchCharacter> _decodeOff(Uint8List bytes, String name) => Isolate.run(() => decodePorch(bytes, fileName: name));
 
-Future<List<({String fileName, Uint8List bytes})>> _unpackOff(
-  Uint8List bytes,
-  String name,
-) => Isolate.run(() => decodePorchPack(bytes, fileName: name));
+Future<List<({String fileName, Uint8List bytes})>> _unpackOff(Uint8List bytes, String name) => Isolate.run(() => decodePorchPack(bytes, fileName: name));

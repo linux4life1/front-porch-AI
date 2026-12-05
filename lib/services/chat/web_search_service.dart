@@ -30,20 +30,10 @@ const Duration kWebSearchTimeout = Duration(seconds: 8);
 
 const String kTavilySearchEndpoint = 'https://api.tavily.com/search';
 
-/// Keyless default backend: Wikipedia REST search. Returns page titles +
-/// excerpts as plain text — encyclopedia coverage, no signup, no key.
-const String kWikipediaSearchEndpoint =
-    'https://en.wikipedia.org/w/rest.php/v1/search/page';
+const String kWikipediaSearchEndpoint = 'https://en.wikipedia.org/w/rest.php/v1/search/page';
 
-/// One lookup: snippet text (empty = nothing reliable) plus whether this
-/// call hit the session cache or the network.
 class WebSearchResult {
-  const WebSearchResult({
-    required this.query,
-    required this.snippet,
-    required this.fromCache,
-    required this.httpAttempted,
-  });
+  const WebSearchResult({required this.query, required this.snippet, required this.fromCache, required this.httpAttempted});
 
   final String query;
   final String snippet;
@@ -53,11 +43,6 @@ class WebSearchResult {
   bool get ok => snippet.trim().isNotEmpty;
 }
 
-/// Porch Life global on + direct user send + tools-capable → advertise
-/// `web_search`. Continue, autonomous, guest, cast, and group follow-up
-/// turns fail closed. Regen of a bot bubble is a new try — advertise.
-/// Read [globalDefault] at check time so flipping the
-/// setting applies to the chat already open. No per-chat flag.
 bool shouldAdvertiseWebSearch({
   required bool globalDefault,
   required bool directUserSend,
@@ -65,39 +50,20 @@ bool shouldAdvertiseWebSearch({
   required bool toolsUnsupported,
   bool autonomousMode = false,
 }) {
-  return globalDefault &&
-      directUserSend &&
-      !continueMode &&
-      !autonomousMode &&
-      !toolsUnsupported;
+  return globalDefault && directUserSend && !continueMode && !autonomousMode && !toolsUnsupported;
 }
 
-/// In-process Tavily/Wikipedia client. Session-scoped cache; HTTP only on
-/// misses from an eligible direct user send.
 class WebSearchService {
-  WebSearchService({
-    required this.getApiKey,
-    this.getGlobalDefault,
-    this.fetch,
-    this.sendRequest,
-  });
+  WebSearchService({required this.getApiKey, this.getGlobalDefault, this.fetch, this.sendRequest});
 
   final String Function() getApiKey;
 
-  /// Live read of Porch Life `webSearchDefault`. Null in unit tests
-  /// that only exercise lookup/cache.
   final bool Function()? getGlobalDefault;
 
-  /// Legacy body-only test seam for Tavily. Production leaves this null.
-  /// Returns the response body (not an [http.Response]).
   Future<String> Function(Uri uri, String apiKey)? fetch;
 
-  /// Request-level test seam. Production leaves this null and uses a fresh
-  /// [http.Client]. Requests reach this callback only after redirects are
-  /// disabled.
   Future<http.Response> Function(http.BaseRequest request)? sendRequest;
 
-  /// Porch Life global, read at check time — not seed time.
   bool get isActive => getGlobalDefault?.call() ?? false;
 
   int httpCalls = 0;
@@ -107,19 +73,13 @@ class WebSearchService {
   bool get hasKey => getApiKey().trim().isNotEmpty;
   bool get hasApiKey => hasKey;
 
-  /// Collapse whitespace and hard-truncate a model-supplied query before it
-  /// can become a cache key, log line, URL, or request body. Runes avoid
-  /// splitting a surrogate pair at the boundary.
   static String prepareQuery(String query) {
     final collapsed = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (collapsed.runes.length <= kWebSearchQueryMaxChars) return collapsed;
-    return String.fromCharCodes(
-      collapsed.runes.take(kWebSearchQueryMaxChars),
-    ).trim();
+    return String.fromCharCodes(collapsed.runes.take(kWebSearchQueryMaxChars)).trim();
   }
 
-  static String normalizeQuery(String query) =>
-      prepareQuery(query).toLowerCase();
+  static String normalizeQuery(String query) => prepareQuery(query).toLowerCase();
 
   void beginUserSend() {
     _httpThisSend = 0;
@@ -139,59 +99,31 @@ class WebSearchService {
   Future<WebSearchResult> lookup(String query) async {
     final raw = prepareQuery(query);
     if (raw.isEmpty) {
-      return const WebSearchResult(
-        query: '',
-        snippet: '',
-        fromCache: false,
-        httpAttempted: false,
-      );
+      return const WebSearchResult(query: '', snippet: '', fromCache: false, httpAttempted: false);
     }
     final key = normalizeQuery(raw);
     final cached = _cache[key];
     if (cached != null) {
       debugPrint('[WebSearch] cache hit query="$raw"');
-      return WebSearchResult(
-        query: raw,
-        snippet: cached,
-        fromCache: true,
-        httpAttempted: false,
-      );
+      return WebSearchResult(query: raw, snippet: cached, fromCache: true, httpAttempted: false);
     }
     if (_httpThisSend >= 1) {
-      debugPrint(
-        '[WebSearch] HTTP cap (already 1 this send) — skip query="$raw"',
-      );
-      return WebSearchResult(
-        query: raw,
-        snippet: '',
-        fromCache: false,
-        httpAttempted: false,
-      );
+      debugPrint('[WebSearch] HTTP cap (already 1 this send) — skip query="$raw"');
+      return WebSearchResult(query: raw, snippet: '', fromCache: false, httpAttempted: false);
     }
     _httpThisSend++;
     final snippet = await _httpLookup(raw);
     if (snippet.trim().isEmpty) {
       debugPrint('[WebSearch] empty result not cached query="$raw"');
-      return WebSearchResult(
-        query: raw,
-        snippet: '',
-        fromCache: false,
-        httpAttempted: true,
-      );
+      return WebSearchResult(query: raw, snippet: '', fromCache: false, httpAttempted: true);
     }
     _cache[key] = snippet;
-    return WebSearchResult(
-      query: raw,
-      snippet: snippet,
-      fromCache: false,
-      httpAttempted: true,
-    );
+    return WebSearchResult(query: raw, snippet: snippet, fromCache: false, httpAttempted: true);
   }
 
   Future<String> _httpLookup(String query) async {
     final key = getApiKey().trim();
     if (key.isEmpty) {
-      // Two-tier: no key → Wikipedia REST search (keyless, encyclopedia).
       debugPrint('[WebSearch] HTTP Wikipedia (no Tavily key) query="$query"');
       return _wikipediaLookup(query);
     }
@@ -200,25 +132,13 @@ class WebSearchService {
       final custom = fetch;
       if (custom != null) {
         debugPrint('[WebSearch] HTTP Tavily (test fetch) query="$query"');
-        final body = await custom(
-          Uri.parse(
-            kTavilySearchEndpoint,
-          ).replace(queryParameters: {'q': query}),
-          key,
-        ).timeout(kWebSearchTimeout);
+        final body = await custom(Uri.parse(kTavilySearchEndpoint).replace(queryParameters: {'q': query}), key).timeout(kWebSearchTimeout);
         return _parseSnippets(body);
       }
       debugPrint('[WebSearch] HTTP Tavily query="$query"');
       final request = http.Request('POST', Uri.parse(kTavilySearchEndpoint))
-        ..headers.addAll({
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $key',
-        })
-        ..body = jsonEncode({
-          'query': query,
-          'max_results': 3,
-          'search_depth': 'basic',
-        });
+        ..headers.addAll({'Content-Type': 'application/json', 'Authorization': 'Bearer $key'})
+        ..body = jsonEncode({'query': query, 'max_results': 3, 'search_depth': 'basic'});
       final response = await _sendWithoutRedirects(request);
       debugPrint(
         '[WebSearch] Tavily status=${response.statusCode} '
@@ -232,17 +152,11 @@ class WebSearchService {
     }
   }
 
-  /// Keyless Wikipedia search. Returns page titles + excerpts as text.
-  /// Uses the shared MediaWiki REST seam (same parser wiki_search uses).
   Future<String> _wikipediaLookup(String query) async {
     httpCalls++;
-    final uri = mediawikiSearchUri(
-      Uri.parse('https://en.wikipedia.org'),
-      query,
-    );
+    final uri = mediawikiSearchUri(Uri.parse('https://en.wikipedia.org'), query);
     try {
-      final request = http.Request('GET', uri)
-        ..headers['Accept'] = 'application/json';
+      final request = http.Request('GET', uri)..headers['Accept'] = 'application/json';
       final response = await _sendWithoutRedirects(request);
       debugPrint(
         '[WebSearch] Wikipedia status=${response.statusCode} '
@@ -283,7 +197,6 @@ class WebSearchService {
       return '';
     }
     if (json is! Map) return '';
-    // Tavily returns results at the top level.
     final results = json['results'];
     if (results is! List || results.isEmpty) return '';
     final buf = StringBuffer();
@@ -291,10 +204,7 @@ class WebSearchService {
       if (raw is! Map) continue;
       final title = raw['title']?.toString() ?? '';
       final desc = raw['content']?.toString() ?? '';
-      final pieces = <String>[
-        if (title.trim().isNotEmpty) title,
-        if (desc.trim().isNotEmpty) desc,
-      ];
+      final pieces = <String>[if (title.trim().isNotEmpty) title, if (desc.trim().isNotEmpty) desc];
       for (final piece in pieces) {
         final cleaned = SearchInjection.clipSnippet(piece);
         if (cleaned.isEmpty) continue;

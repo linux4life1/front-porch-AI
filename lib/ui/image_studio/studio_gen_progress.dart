@@ -7,8 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Sampling progress on the stove. Comfy reports step fraction; the
-/// remaining time is estimated from how long that fraction took.
 class StudioGenProgress extends StatefulWidget {
   const StudioGenProgress({super.key});
 
@@ -45,9 +43,7 @@ class _StudioGenProgressState extends State<StudioGenProgress> {
         final progress = igs.genProgress;
         final eta = progress == null ? '' : _eta(progress);
         final label = progress == null
-            ? (igs.statusMessage.isEmpty
-                  ? 'Sending the graph to ComfyUI…'
-                  : igs.statusMessage)
+            ? (igs.statusMessage.isEmpty ? 'Sending the graph to ComfyUI…' : igs.statusMessage)
             : 'Painting… ${(progress * 100).round()}%';
         return Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -65,8 +61,7 @@ class _StudioGenProgressState extends State<StudioGenProgress> {
               ),
               const SizedBox(height: 6),
               Text(label, style: TextStyle(color: secondary, fontSize: 13)),
-              if (eta.isNotEmpty)
-                Text(eta, style: TextStyle(color: secondary, fontSize: 12)),
+              if (eta.isNotEmpty) Text(eta, style: TextStyle(color: secondary, fontSize: 12)),
             ],
           ),
         );

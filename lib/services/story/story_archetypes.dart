@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Random story concept archetypes offered to the user on the Concept step
-/// of the Porch Stories wizard (genre / style / one-line concept). Extracted
-/// verbatim from `story_pipeline_service.dart` (Cluster C of the god-file
-/// split) — pure and static, zero pipeline state.
 abstract final class StoryArchetypes {
   static const _genres = [
     "Space Opera",
@@ -82,7 +78,6 @@ abstract final class StoryArchetypes {
     "a peaceful community is invaded by a superior force",
   ];
 
-  /// Generate random story concept archetypes for the user to choose from.
   static List<Map<String, String>> generate({int count = 10}) {
     final options = <Map<String, String>>[];
     final rng = DateTime.now().millisecondsSinceEpoch;
@@ -92,7 +87,6 @@ abstract final class StoryArchetypes {
       final concept = _concepts[(rng + i * 3) % _concepts.length];
       options.add({
         'label': '$genre / $style / ${concept.substring(0, 30)}...',
-        // The spark chip on the Idea step: the premise alone, capitalised.
         'spark': concept[0].toUpperCase() + concept.substring(1),
         'value': 'A $genre story written in a $style style, wherein $concept.',
       });

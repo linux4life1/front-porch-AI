@@ -21,9 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The warning box beside a flash attention switch for a pairing that
-/// crashed KoboldCpp in testing (see `koboldFlashAttentionRisky`): it may be
-/// turned on, but the user is told first.
 class FlashAttentionCrashWarning extends StatelessWidget {
   const FlashAttentionCrashWarning({super.key});
 
@@ -44,11 +41,7 @@ class FlashAttentionCrashWarning extends StatelessWidget {
           Expanded(
             child: Text(
               kKoboldFlashAttentionCrashWarning,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: warn,
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: warn),
             ),
           ),
         ],

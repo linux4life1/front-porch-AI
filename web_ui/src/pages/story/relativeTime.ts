@@ -18,7 +18,6 @@ function calendarDays(from: Date, to: Date): number {
 }
 
 export function formatRelativeTime(at: Date | string | number, now: Date = new Date()): string {
-  // Dart writes microseconds (".123456"); trim to the millisecond ECMAScript defines.
   const when = at instanceof Date ? at : new Date(typeof at === 'string' ? at.replace(/(\.\d{3})\d+/, '$1') : at);
   if (Number.isNaN(when.getTime())) return '';
   const diff = now.getTime() - when.getTime();

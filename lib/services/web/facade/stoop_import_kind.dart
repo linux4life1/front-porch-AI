@@ -16,17 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How a Stoop download should import.
-///
-/// Payload type (backend) wins over the client hint. A `SOLO` label — the
-/// default the phone always sends — is upgraded when the card is a world
-/// envelope or a group; otherwise the WORLD-shape fallback never ran, because
-/// the PWA always POSTs `type`.
-String stoopImportKind({
-  String? clientType,
-  String? payloadType,
-  Map<String, dynamic>? card,
-}) {
+String stoopImportKind({String? clientType, String? payloadType, Map<String, dynamic>? card}) {
   var kind = _normType(payloadType) ?? _normType(clientType);
   if (card != null) {
     if (stoopCardLooksLikeWorld(card) && (kind == null || kind == 'SOLO')) {
@@ -39,21 +29,15 @@ String stoopImportKind({
   return kind ?? 'SOLO';
 }
 
-/// True when [card] is a `.fpworld` envelope rather than a V2 character or
-/// group card. Character lorebooks use `character_book`; worlds use `biome`
-/// / `place_traits` / a top-level `lorebook`.
 bool stoopCardLooksLikeWorld(Map<String, dynamic> card) {
   if (_hasMembers(card)) return false;
   if (card.containsKey('first_mes') || card.containsKey('personality')) {
     return false;
   }
-  return card.containsKey('biome') ||
-      card.containsKey('place_traits') ||
-      card['lorebook'] is Map;
+  return card.containsKey('biome') || card.containsKey('place_traits') || card['lorebook'] is Map;
 }
 
-bool _hasMembers(Map<String, dynamic> card) =>
-    card.containsKey('members') || card.containsKey('raw_member_data');
+bool _hasMembers(Map<String, dynamic> card) => card.containsKey('members') || card.containsKey('raw_member_data');
 
 String? _normType(String? raw) {
   if (raw == null) return null;

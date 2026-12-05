@@ -26,65 +26,29 @@ import 'package:front_porch_ai/services/image_gen/image_gen.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Generation orchestration behind `ImageGenService.generateImage`: plans the
-/// job, routes it to the backend and keeps the shared [ImageGenStatus] honest.
-/// [_switchLocalModel] is the service's own (overridable) switchLocalModel.
 class ImageGenJob {
-  ImageGenJob(
-    this._storage,
-    this._status,
-    this._clients,
-    this._admin, {
-    required Future<bool> Function(String baseUrl, String modelName)
-    switchLocalModel,
-  }) : _switchLocalModel = switchLocalModel;
+  ImageGenJob(this._storage, this._status, this._clients, this._admin, {required Future<bool> Function(String baseUrl, String modelName) switchLocalModel})
+    : _switchLocalModel = switchLocalModel;
 
   final StorageService _storage;
   final ImageGenStatus _status;
   final ImageGenClients _clients;
   final ImageGenLocalAdmin _admin;
-  final Future<bool> Function(String baseUrl, String modelName)
-  _switchLocalModel;
+  final Future<bool> Function(String baseUrl, String modelName) _switchLocalModel;
 
-  /// Body of `ImageGenService.generateImage` (see its doc comment); [fromPack]
-  /// marks a frame run inside an expression pack's hold of the lock.
   Future<Uint8List?> run({
     required String prompt,
     String? negativePrompt,
     String? size,
-    Uint8List?
-    referenceImage, // img2img reference: honored by all three local backends
-    // (Draw Things, A1111, ComfyUI) at imageGenDenoise strength; remote APIs
-    // have no img2img endpoint here, so they ignore it.
+    Uint8List? referenceImage, // img2img reference: honored by all three local backends
     String? model,
     bool isPortrait = false,
-    // Per-call overrides for the stored seed/denoise settings; used by batch
-    // flows (expression packs) that need a shared fixed seed and fixed denoise
-    // across every image without touching the user's persisted settings.
-    // Remote APIs ignore them (no seed/denoise support on those endpoints).
     int? seed,
     double? denoise,
-    // Which surface asked. Create (default) keeps every existing path
-    // byte-identical; Edit routes an edit-capable model to edit-conditioning
-    // and resolves the EDIT model slot. Passed by the Studio's Edit tab and
-    // by edit-first expression packs (Studio dialog + the creator panel).
     StudioIntent intent = StudioIntent.create,
-    // Edit-only: how strongly the instruction changes the reference (higher =
-    // more change). Overrides the edit profile's default strength when set, so
-    // the Edit tab can offer a "how much should change" control. Ignored outside
-    // the edit path.
     double? editStrength,
     bool fromPack = false,
   }) async {
-    // Reentrancy guard: this service holds a SINGLE shared isGenerating /
-    // statusMessage / genPreview / genProgress ([ImageGenStatus]). Two
-    // overlapping calls (the classic case: the WebUI image panel + the desktop
-    // Studio, or /image while a Studio gen runs) would clobber each other's
-    // status and progress, the first to finish would flip isGenerating false
-    // and unlock the other
-    // mid-flight, and on Draw Things both would spawn CLI jobs against one GPU.
-    // Refuse the second start rather than corrupt the first. A pack flight
-    // already holds that lock and runs its frames inside it.
     final nested = fromPack && _status.packFlight;
     if (fromPack && !_status.packFlight) return null;
     if (!nested && _status.isGenerating) {
@@ -104,17 +68,8 @@ class ImageGenJob {
       _status.notify();
     }
 
-    // Callers that don't specify a negative prompt (guest portraits, the
-    // character creators, web chargen) get the user's configured default —
-    // previously those paths silently generated with none. An explicit ''
-    // still means "no negative". Remote APIs ignore negatives (see the
-    // remote generators below).
     negativePrompt ??= _storage.imageGenSettings.imageGenNegativePrompt;
 
-    // Portrait requests (character/persona portraits, guest card art) orient
-    // the configured size vertically when the caller didn't pass an explicit
-    // size. Previously this flag was accepted but ignored, so portraits came
-    // out landscape whenever the default size was landscape.
     if (size == null && isPortrait) {
       final (w, h) = parseImageGenSize(_storage.imageGenSettings.imageGenSize);
       if (w > h) size = '${h}x$w';
@@ -123,27 +78,16 @@ class ImageGenJob {
     try {
       Uint8List imageBytes;
 
-      final backend = ImageGenBackend.fromKey(
-        _storage.imageGenSettings.imageGenBackend,
-      );
-      final remoteAccount = backend == ImageGenBackend.remote
-          ? _clients.remoteAccount
-          : null;
+      final backend = ImageGenBackend.fromKey(_storage.imageGenSettings.imageGenBackend);
+      final remoteAccount = backend == ImageGenBackend.remote ? _clients.remoteAccount : null;
       final plan = planImageJob(
         backend: backend,
         intent: intent,
         explicitModel: model,
         createSlot: _storage.imageGenSettings.imageGenModel,
         editSlot: _storage.imageGenSettings.imageGenEditModel,
-        hostModel: remoteAccount == null
-            ? ''
-            : _storage.imageGenSettings.remoteImageModelFor(
-                remoteAccount.url,
-                edit: intent == StudioIntent.edit,
-              ),
-        attachedRefCount: (referenceImage != null && referenceImage.isNotEmpty)
-            ? 1
-            : 0,
+        hostModel: remoteAccount == null ? '' : _storage.imageGenSettings.remoteImageModelFor(remoteAccount.url, edit: intent == StudioIntent.edit),
+        attachedRefCount: (referenceImage != null && referenceImage.isNotEmpty) ? 1 : 0,
       );
       if (plan.model.clearEditSlot) {
         await _storage.imageGenSettings.setImageGenEditModel('');
@@ -162,23 +106,15 @@ class ImageGenJob {
       final refCapability = plan.capability;
       final refRole = plan.role;
 
-      if (plan.backend == ImageGenBackend.a1111 ||
-          plan.backend == ImageGenBackend.drawThings) {
+      if (plan.backend == ImageGenBackend.a1111 || plan.backend == ImageGenBackend.drawThings) {
         final isDrawThings = plan.backend == ImageGenBackend.drawThings;
 
         if (isDrawThings) {
-          // Use gRPC for Draw Things (Python client bridge)
           _status.statusMessage = 'Connecting to Draw Things...';
           _status.notify();
 
-          // Slot-resolved above (edit intent → edit slot).
           final modelCheckpoint = refModelName;
-          // Relaxed .ckpt check: gRPC file list returns the actual filenames Draw Things knows about
-          // (may be .ckpt, .safetensors, or bare names). Empty is allowed (uses current in DT).
-          if (modelCheckpoint.isNotEmpty &&
-              !modelCheckpoint.toLowerCase().contains('.')) {
-            // Only warn on clearly bad names; let the CLI/DT surface the real error
-          }
+          if (modelCheckpoint.isNotEmpty && !modelCheckpoint.toLowerCase().contains('.')) {}
 
           try {
             final grpcService = _clients.drawThingsGrpc;
@@ -186,25 +122,16 @@ class ImageGenJob {
             final (width, height) = parseImageGenSize(imageSize);
             final steps = _storage.imageGenSettings.imageGenSteps;
             final cfgScale = _storage.imageGenSettings.imageGenCfgScale;
-            final effectiveSeed =
-                seed ?? _storage.imageGenSettings.imageGenSeed;
+            final effectiveSeed = seed ?? _storage.imageGenSettings.imageGenSeed;
 
-            // DT-native advanced knobs (shared sliders still used for steps/cfg/seed/size)
             final sampler = _storage.imageGenSettings.drawThingsSampler;
             final shift = _storage.imageGenSettings.drawThingsShift;
-            // Unified img2img denoise. Draw Things only consults this when a
-            // reference image is present (pure txt2img ignores it), so it is
-            // always safe to pass. Replaces the retired drawThingsStrength knob.
-            final strength =
-                denoise ?? _storage.imageGenSettings.imageGenDenoise;
+            final strength = denoise ?? _storage.imageGenSettings.imageGenDenoise;
             final seedMode = _storage.imageGenSettings.drawThingsSeedMode;
             final teaCache = _storage.imageGenSettings.drawThingsTeaCache;
             final cfgZeroStar = _storage.imageGenSettings.drawThingsCfgZeroStar;
-            // Same shared LoRA setting the A1111 path uses; DT applies it
-            // natively via the generation config instead of a prompt tag.
             final dtLoras = [
-              for (final slot in _storage.imageGenSettings.activeImageGenLoras)
-                {'file': slot.file, 'weight': slot.weight},
+              for (final slot in _storage.imageGenSettings.activeImageGenLoras) {'file': slot.file, 'weight': slot.weight},
             ];
             final dt = drawThingsGenerationKnobs(
               role: refRole,
@@ -222,10 +149,7 @@ class ImageGenJob {
               editStrength: editStrength,
             );
             if (refRole == ImageReferenceRole.editConditioning) {
-              _status.statusMessage =
-                  refCapability.editKind == EditModelKind.kontext
-                  ? 'Editing with Flux Kontext...'
-                  : 'Editing with Qwen-Image-Edit...';
+              _status.statusMessage = refCapability.editKind == EditModelKind.kontext ? 'Editing with Flux Kontext...' : 'Editing with Qwen-Image-Edit...';
               _status.notify();
             }
 
@@ -247,17 +171,9 @@ class ImageGenJob {
               cfgZeroStar: cfgZeroStar,
               loras: dtLoras,
               referenceImage: referenceImage,
-              onProgress: (step, total) => _status.updateGenProgress(
-                total > 0 ? (step / total).clamp(0.0, 1.0) : null,
-              ),
+              onProgress: (step, total) => _status.updateGenProgress(total > 0 ? (step / total).clamp(0.0, 1.0) : null),
             );
           } catch (e) {
-            // A "Generation error from CLI: …" means the gRPC server WAS reached
-            // and the generation itself failed (bad LoRA, incompatible model,
-            // etc.) — the old code hid that behind a misleading "check the gRPC
-            // server" message, which made LoRA/edit failures undiagnosable.
-            // Surface the real Draw Things reason (first line, path/length
-            // trimmed); keep the connection hint only for actual connect errors.
             final msg = e.toString();
             const genMarker = 'Generation error from CLI: ';
             final idx = msg.indexOf(genMarker);
@@ -273,11 +189,6 @@ class ImageGenJob {
               if (detail.length > 240) detail = '${detail.substring(0, 240)}…';
               safe = 'Draw Things couldn’t generate: $detail';
             } else if (msg.contains('libfpzip')) {
-              // The fpzip pre-flight fires BEFORE any socket is opened, so
-              // the connection hint below would send the user off checking a
-              // host/port that just tested green. Draw Things returns its
-              // pictures as fpzip-compressed tensors and only the macOS build
-              // carries that decoder.
               safe = Platform.isMacOS
                   ? 'Draw Things pictures can’t be unpacked — this copy of '
                         'Front Porch AI is missing its image decoder. '
@@ -287,12 +198,8 @@ class ImageGenJob {
                         'Front Porch AI on ${Platform.operatingSystem} can '
                         'talk to Draw Things but can’t turn its output into '
                         'an image — use ComfyUI or Automatic1111 instead.';
-            } else if (msg.contains('CLI returned no parseable') ||
-                msg.contains('connect') ||
-                msg.contains('gRPC') ||
-                msg.contains('timed out')) {
-              safe =
-                  'Draw Things generation failed. Check that the gRPC server is enabled in Draw Things and the host/port are correct.';
+            } else if (msg.contains('CLI returned no parseable') || msg.contains('connect') || msg.contains('gRPC') || msg.contains('timed out')) {
+              safe = 'Draw Things generation failed. Check that the gRPC server is enabled in Draw Things and the host/port are correct.';
             } else {
               safe = 'Draw Things connection or generation failed.';
             }
@@ -303,7 +210,6 @@ class ImageGenJob {
             return null;
           }
         } else {
-          // Use HTTP for A1111
           final localUrl = _storage.imageGenSettings.localImageGenUrl;
           if (localUrl.isEmpty) {
             _status.statusMessage = 'No local server URL configured.';
@@ -352,16 +258,9 @@ class ImageGenJob {
             refRole: refRole,
           );
         } catch (e) {
-          // Sanitize for user display (mirrors the Draw Things branch). A
-          // graph refused before posting says exactly why; it is never the
-          // generic "is ComfyUI running" guess.
           final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
           _status.statusMessage =
-              e is ComfyRunCancelled ||
-                  e is ComfyGraphNotReady ||
-                  e is ComfyLoaderUpdateNeeded ||
-                  msg.startsWith('ComfyUI') ||
-                  msg.contains('model')
+              e is ComfyRunCancelled || e is ComfyGraphNotReady || e is ComfyLoaderUpdateNeeded || msg.startsWith('ComfyUI') || msg.contains('model')
               ? msg
               : 'ComfyUI generation failed. Check that ComfyUI is running and '
                     'the URL is correct.';
@@ -371,7 +270,6 @@ class ImageGenJob {
           return null;
         }
       } else if (plan.backend == ImageGenBackend.remote) {
-        // ── Remote API ─────────────────────────────────────────────────
         final account = _clients.remoteAccount;
         if (account.key.isEmpty) {
           _status.statusMessage = 'No API key configured.';
@@ -392,13 +290,7 @@ class ImageGenJob {
         final apiUrl = account.url;
         final apiKey = account.key;
 
-        // Remote EDIT when an edit model + a reference are in play: the
-        // instruction (`prompt`) + the reference image go to the provider's edit
-        // shape (OpenAI-compatible /images/edits, or OpenRouter's multimodal
-        // chat). Otherwise the existing txt2img path, untouched.
-        final remoteEdit =
-            refRole == ImageReferenceRole.editConditioning &&
-            referenceImage != null;
+        final remoteEdit = refRole == ImageReferenceRole.editConditioning && referenceImage != null;
         if (remoteEdit) {
           _status.statusMessage = 'Editing with $imageModel...';
           _status.notify();
@@ -442,15 +334,14 @@ class ImageGenJob {
       }
 
       _status.lastGeneratedImage = imageBytes;
+      if (!fromPack) _keepOnRecent(imageBytes, prompt, intent);
       _status.statusMessage = 'Image generated successfully.';
       debugPrint('ImageGen: Returning ${imageBytes.length} bytes');
       _status.notify();
       return imageBytes;
     } catch (e) {
       final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
-      _status.statusMessage = msg.startsWith('Remote image timed out')
-          ? msg
-          : 'Generation failed: $e';
+      _status.statusMessage = msg.startsWith('Remote image timed out') ? msg : 'Generation failed: $e';
       _status.notify();
       return null;
     } finally {
@@ -461,14 +352,22 @@ class ImageGenJob {
     }
   }
 
-  /// The Nano `size` the Studio shows for [model]: the value picked from its
-  /// own list, else the Studio pixel size.
+  void _keepOnRecent(Uint8List bytes, String prompt, StudioIntent intent) {
+    try {
+      keepGeneratedPicture(
+        _storage,
+        bytes,
+        prompt: prompt,
+        edit: intent == StudioIntent.edit,
+        source: currentImageSource, // the asking screen's withImageSource
+      );
+    } catch (e) {
+      debugPrint('ImageGen: could not keep the picture on Recent: $e');
+    }
+  }
+
   String _nanoSize(String model, String studioSize) {
-    final picked = remoteSizeFor(
-      _clients.remoteModelById(model),
-      _storage.imageGenSettings.remoteSizeFor(model),
-      studioSize,
-    );
+    final picked = remoteSizeFor(_clients.remoteModelById(model), _storage.imageGenSettings.remoteSizeFor(model), studioSize);
     return picked.isEmpty ? studioSize : picked;
   }
 }

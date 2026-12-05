@@ -30,6 +30,7 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/services.dart';
 
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// Search is offered on eligible turns; the model never looks anything up.
 class _SearchOfferedLlm extends LLMService {
@@ -89,16 +90,7 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _SearchOfferedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
     await storage.initialized;
     await storage.webSearchSettings.setSearchApiKey('head-stability-key');
     await storage.webSearchSettings.setWebSearchDefault(true);

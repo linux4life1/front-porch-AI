@@ -25,12 +25,6 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/widgets/gen_presets/gen_presets.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Settings → Generation: organized into 4 distinct functional categories:
-/// 1. Preset & Reasoning (model intelligence, presets, and thinking effort)
-/// 2. Generation Parameters (dual-column studio rack with danger zones)
-/// 3. Output Limits (context window size & max output token reserve)
-/// 4. Output Pipeline & Diagnostics (stops, banned phrases, sanitizer,
-///    and advanced Model transport & display buffer options).
 class GenerationTab extends StatefulWidget {
   const GenerationTab({super.key, required this.bannedPhrasesController});
 
@@ -47,18 +41,13 @@ class _GenerationTabState extends State<GenerationTab> {
     final llmProvider = Provider.of<LLMProvider>(context);
     final isRemote = !llmProvider.isLocal;
     final accent = AppColors.porchAmberOf(context);
-    // Only what this backend's requests carry; a hidden value is kept.
-    final knobs = samplerKnobsFor(
-      llmProvider.activeBackend,
-      remoteApiUrl: storage.backendSettings.remoteApiUrl,
-    );
+    final knobs = samplerKnobsFor(llmProvider.activeBackend, remoteApiUrl: storage.backendSettings.remoteApiUrl);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Category 1: Preset & Reasoning ─────────────────────────────
           const GenerationPresetBar(),
           const SizedBox(height: 16),
           GenerationSectionCard(
@@ -76,20 +65,12 @@ class _GenerationTabState extends State<GenerationTab> {
           ),
           const SizedBox(height: 16),
 
-          // ── Category 2: Generation Parameters (Studio Console) ─────────
           GenerationSectionCard(
             title: 'Generation Parameters',
-            children: [
-              GenerationSamplerSliders(
-                storage: storage,
-                knobs: knobs,
-                accent: accent,
-              ),
-            ],
+            children: [GenerationSamplerSliders(storage: storage, knobs: knobs, accent: accent)],
           ),
           const SizedBox(height: 16),
 
-          // ── Category 3: Output Limits & Context Budgets ────────────────
           GenerationSectionCard(
             title: 'Output Limits & Context Budgets',
             children: [
@@ -106,14 +87,11 @@ class _GenerationTabState extends State<GenerationTab> {
                   isInteger: true,
                   studioStyle: true,
                   reset: resetTargetFor(rec, (v) => v.maxLength),
-                  onChanged: (val) =>
-                      storage.generationSettings.setMaxLength(val.toInt()),
-                  tooltip:
-                      'Maximum tokens generated in a single reply. 2,048 is standard; higher values allow deep reasoning chains.',
+                  onChanged: (val) => storage.generationSettings.setMaxLength(val.toInt()),
+                  tooltip: 'Maximum tokens generated in a single reply. 2,048 is standard; higher values allow deep reasoning chains.',
                 ),
               ),
               const SizedBox(height: 10),
-              // Context size — wider range for remote backends.
               PresetContextLock(
                 locked: storage.backendSettings.presetOwnsContext,
                 child: SliderSetting(
@@ -125,21 +103,15 @@ class _GenerationTabState extends State<GenerationTab> {
                   divisions: isRemote ? null : ((131072 - 512) ~/ 512),
                   isInteger: true,
                   studioStyle: true,
-                  onChanged: (val) =>
-                      storage.backendSettings.setContextSize(val.toInt()),
-                  tooltip:
-                      'Total working memory buffer for character, chat history, and system instructions.',
+                  onChanged: (val) => storage.backendSettings.setContextSize(val.toInt()),
+                  tooltip: 'Total working memory buffer for character, chat history, and system instructions.',
                 ),
               ),
-              ContextSizeWarnings(
-                contextSize: storage.backendSettings.contextSize,
-                maxOutput: storage.generationSettings.maxLength,
-              ),
+              ContextSizeWarnings(contextSize: storage.backendSettings.contextSize, maxOutput: storage.generationSettings.maxLength),
             ],
           ),
           const SizedBox(height: 16),
 
-          // ── Category 4: Output Pipeline & Diagnostics ──────────────────
           GenerationSectionCard(
             title: 'Output Pipeline & Rules',
             children: [
@@ -147,47 +119,36 @@ class _GenerationTabState extends State<GenerationTab> {
               const SizedBox(height: 8),
               StopSequenceList(
                 sequences: storage.generationSettings.stopSequences,
-                onSequencesChanged: (newList) =>
-                    storage.generationSettings.setStopSequences(newList),
+                onSequencesChanged: (newList) => storage.generationSettings.setStopSequences(newList),
               ),
               const SizedBox(height: 20),
 
-              // Banned Phrases (KoboldCpp only)
               if (knobs.contains(SamplerKnob.bannedPhrases)) ...[
                 const SectionHeader('Banned Phrases'),
                 const SizedBox(height: 8),
                 BannedPhrasesEditor(
                   controller: widget.bannedPhrasesController,
-                  onChanged: (phrases) =>
-                      storage.realismSettings.setBannedPhrases(phrases),
+                  onChanged: (phrases) => storage.realismSettings.setBannedPhrases(phrases),
                   phraseCount: storage.realismSettings.bannedPhrases.length,
                 ),
                 const SizedBox(height: 20),
               ],
 
-              // Output Sanitizer
               const SectionHeader('Output Sanitizer'),
               const SizedBox(height: 4),
               Text(
                 'Replace specific character sequences in model output before '
                 'saving to chat history.',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
+                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Text(
-                    'Enable Output Sanitizer',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  Text('Enable Output Sanitizer', style: TextStyle(color: AppColors.textPrimary(context))),
                   const Spacer(),
                   Switch(
                     value: storage.generationSettings.outputSanitizerEnabled,
-                    onChanged: (val) =>
-                        storage.generationSettings.setOutputSanitizerEnabled(val),
+                    onChanged: (val) => storage.generationSettings.setOutputSanitizerEnabled(val),
                     activeTrackColor: accent,
                   ),
                 ],
@@ -200,19 +161,13 @@ class _GenerationTabState extends State<GenerationTab> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Sanitise Existing History',
-                            style: TextStyle(color: AppColors.textPrimary(context)),
-                          ),
+                          Text('Sanitise Existing History', style: TextStyle(color: AppColors.textPrimary(context))),
                           Text(
                             'When enabled, opening a chat will permanently '
                             'apply the rules below to the AI messages already '
                             'saved in that chat\'s history — your own messages '
                             'are never touched. This cannot be undone.',
-                            style: TextStyle(
-                              color: AppColors.textTertiary(context),
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                           ),
                         ],
                       ),
@@ -235,24 +190,15 @@ class _GenerationTabState extends State<GenerationTab> {
                               'net — Settings → General).',
                             ),
                             actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: const Text('Cancel'),
-                              ),
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text('Rewrite on open'),
-                              ),
+                              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Rewrite on open')),
                             ],
                           );
                           if (confirmed != true) return;
                         }
                         storage.generationSettings.setSanitiseExistingHistory(val);
                         if (val && mounted) {
-                          final chatService = Provider.of<ChatService>(
-                            context,
-                            listen: false,
-                          );
+                          final chatService = Provider.of<ChatService>(context, listen: false);
                           await chatService.reloadCurrentSession();
                         }
                       },
@@ -263,20 +209,16 @@ class _GenerationTabState extends State<GenerationTab> {
                 const SizedBox(height: 8),
                 OutputSanitizerRuleEditor(
                   rules: storage.generationSettings.outputSanitizerRules,
-                  onRulesChanged: (newRules) =>
-                      storage.generationSettings.setOutputSanitizerRules(newRules),
+                  onRulesChanged: (newRules) => storage.generationSettings.setOutputSanitizerRules(newRules),
                 ),
               ],
               const SizedBox(height: 20),
             ],
           ),
           const SizedBox(height: 16),
-          // ── Model transport & Display Output (Advanced Engine Options) ─
           GenerationSectionCard(
             title: 'Engine & Display Options',
-            children: [
-              GenerationAdvancedSection(storage: storage, accent: accent),
-            ],
+            children: [GenerationAdvancedSection(storage: storage, accent: accent)],
           ),
           const SizedBox(height: 32),
         ],

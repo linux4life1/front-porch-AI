@@ -21,8 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
-/// Amber / honey / terracotta porch-light wash. Finite sparkle pop-in so
-/// widget tests can [WidgetTester.pumpAndSettle].
 class WaifuHomeAtmosphere extends StatelessWidget {
   const WaifuHomeAtmosphere({super.key, this.child});
 
@@ -50,13 +48,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         CustomPaint(
-          painter: _PorchSkyPainter(
-            amber: amber,
-            honey: honey,
-            terra: terra,
-            chaos: chaos,
-            bg: AppColors.backgroundOf(context),
-          ),
+          painter: _PorchSkyPainter(amber: amber, honey: honey, terra: terra, chaos: chaos, bg: AppColors.backgroundOf(context)),
         ),
         for (final s in _sparks)
           Align(
@@ -64,10 +56,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
             child: IgnorePointer(
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: 1),
-                duration: waifuMotion(
-                  context,
-                  Duration(milliseconds: 520 + s.$4),
-                ),
+                duration: waifuMotion(context, Duration(milliseconds: 520 + s.$4)),
                 curve: Curves.easeOutBack,
                 builder: (context, t, child) {
                   final v = t.clamp(0.0, 1.0);
@@ -76,11 +65,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
                     child: Transform.scale(scale: 0.4 + v * 0.8, child: child),
                   );
                 },
-                child: Icon(
-                  Icons.auto_awesome,
-                  size: s.$3,
-                  color: chaos.withValues(alpha: 0.85),
-                ),
+                child: Icon(Icons.auto_awesome, size: s.$3, color: chaos.withValues(alpha: 0.85)),
               ),
             ),
           ),
@@ -91,13 +76,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
 }
 
 class _PorchSkyPainter extends CustomPainter {
-  const _PorchSkyPainter({
-    required this.amber,
-    required this.honey,
-    required this.terra,
-    required this.chaos,
-    required this.bg,
-  });
+  const _PorchSkyPainter({required this.amber, required this.honey, required this.terra, required this.chaos, required this.bg});
 
   final Color amber;
   final Color honey;
@@ -126,10 +105,5 @@ class _PorchSkyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PorchSkyPainter old) =>
-      old.amber != amber ||
-      old.honey != honey ||
-      old.terra != terra ||
-      old.chaos != chaos ||
-      old.bg != bg;
+  bool shouldRepaint(covariant _PorchSkyPainter old) => old.amber != amber || old.honey != honey || old.terra != terra || old.chaos != chaos || old.bg != bg;
 }

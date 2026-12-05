@@ -30,8 +30,6 @@ export function useProgressiveList<T>(
   const [count, setCount] = useState(batch);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
-  // A new result set (search / folder / sort change, or a live refetch replaces
-  // the array) → start again from the first chunk.
   useEffect(() => {
     setCount(batch);
   }, [items, batch]);
@@ -48,9 +46,6 @@ export function useProgressiveList<T>(
           setCount((c) => Math.min(c + batch, items.length));
         }
       },
-      // Pre-load a screenful early so scrolling feels seamless. Re-observing on
-      // each `count` change re-checks the sentinel, so a tall viewport fills
-      // itself instead of stalling on an already-visible sentinel.
       { rootMargin: '800px' },
     );
     observer.observe(el);

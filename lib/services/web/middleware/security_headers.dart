@@ -18,28 +18,14 @@
 
 import 'package:shelf/shelf.dart' as shelf;
 
-import 'package:front_porch_ai/services/image/civitai_images.dart'
-    show kCivitaiImageHost;
+import 'package:front_porch_ai/services/image/civitai_images.dart' show kCivitaiImageHost;
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Baseline security response headers. HSTS is only emitted over a secure
-/// transport (it is meaningless and counter-productive over plain http).
-///
-/// CSP is header-only (no meta tag). Tight same-origin PWA policy:
-/// - no `unsafe-eval` (the production Vite bundle does not need it)
-/// - `style-src` allows `'unsafe-inline'` because the React tree uses
-///   `style={{…}}` widely
-/// - `blob:` on script/worker/media/img for the audio worklet, object URLs,
-///   and generated images
-/// - `connect-src 'self'` covers same-origin fetch + WebSocket (CSP3)
-/// Vite's own dev server is a different origin and is unaffected.
 class SecurityHeaders {
   SecurityHeaders(this._deps);
 
   final WebServerDeps _deps;
 
-  /// Production PWA Content-Security-Policy. Kept as a single const so tests
-  /// can assert the header without re-deriving the directive list.
   static const String contentSecurityPolicy =
       "default-src 'self'; "
       "script-src 'self' blob:; "
@@ -64,8 +50,7 @@ class SecurityHeaders {
         'Content-Security-Policy': contentSecurityPolicy,
       };
       if (_deps.isSecure(request)) {
-        headers['Strict-Transport-Security'] =
-            'max-age=31536000; includeSubDomains';
+        headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
       }
       return response.change(headers: headers);
     };

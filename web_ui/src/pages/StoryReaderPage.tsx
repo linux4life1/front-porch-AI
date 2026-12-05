@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Read (sketch P): a section of the studio, not a separate route. The sidebar
-// folds away behind ☰ to give the book room; one bar (Book | Scroll, Read
-// aloud, Contents, ⋯) serves both the paged book and the continuous scroll, and
-// the story remembers which. Web twin of the desktop StoryReaderPage.
 
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -22,7 +18,6 @@ export function StoryReaderPage() {
   const { id = '' } = useParams();
   const { project, status, error, stop, reload } = useStory(id);
   const ambient = useAmbient();
-  // Reading starts with the sidebar folded; ☰ brings it back.
   const [sideShown, setSideShown] = useState(false);
   const [problem, setProblem] = useState('');
 

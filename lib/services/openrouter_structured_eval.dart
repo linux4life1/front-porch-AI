@@ -19,47 +19,21 @@
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
-/// True when [apiUrl] is OpenRouter's public API, not Nano-GPT / oMLX /
-/// LM Studio / a LAN OpenAI-compatible host.
 bool isOpenRouterApiUrl(String apiUrl) {
   final host = Uri.tryParse(apiUrl.trim())?.host.toLowerCase();
   return host == 'openrouter.ai' || (host?.endsWith('.openrouter.ai') ?? false);
 }
 
-/// Floor for OpenRouter structured / tool evals. Scalar judges used 512
-/// tokens; thinking endpoints spend that budget on the think and return
-/// empty `content` / `tool_calls` with `finish_reason=length`.
 const int kOpenRouterStructuredEvalMinTokens = 4000;
 
-/// Named evals and think-off tool calls (Journal / judges). Waifu keeps
-/// `reasoning.enabled` + `max_tokens` and must not inherit the 4000 floor.
-bool shouldApplyOpenRouterEvalToolRouting({
-  required bool reasoningEnabled,
-  int? reasoningMaxTokens,
-  String? toolChoice,
-}) {
-  if (askedToDisableThinking(
-    reasoningEnabled: reasoningEnabled,
-    reasoningMaxTokens: reasoningMaxTokens,
-  )) {
+bool shouldApplyOpenRouterEvalToolRouting({required bool reasoningEnabled, int? reasoningMaxTokens, String? toolChoice}) {
+  if (askedToDisableThinking(reasoningEnabled: reasoningEnabled, reasoningMaxTokens: reasoningMaxTokens)) {
     return true;
   }
-  return toolChoice != null &&
-      toolChoice.isNotEmpty &&
-      toolChoice != kToolChoiceRequired;
+  return toolChoice != null && toolChoice.isNotEmpty && toolChoice != kToolChoiceRequired;
 }
 
-/// Strip OR-hostile optional samplers, require the params on THIS request,
-/// and raise a 512-token judge budget so a think cannot starve the call.
-///
-/// Thinking-on tool loops (Waifu) must keep `reasoning` and must not inherit
-/// the eval floor — that cap is a think budget on GLM 5.3. Callers should
-/// skip this helper via [shouldApplyOpenRouterEvalToolRouting]; this is the
-/// same gate if someone still passes a live-think payload in.
-Map<String, dynamic> applyOpenRouterToolRouting(
-  Map<String, dynamic> payload, {
-  required bool mandatoryReasoning,
-}) {
+Map<String, dynamic> applyOpenRouterToolRouting(Map<String, dynamic> payload, {required bool mandatoryReasoning}) {
   final reasoning = payload['reasoning'];
   if (reasoning is Map && reasoning['enabled'] == true) {
     return Map<String, dynamic>.from(payload);
@@ -68,18 +42,13 @@ Map<String, dynamic> applyOpenRouterToolRouting(
     ..remove('repetition_penalty')
     ..remove('min_p')
     ..remove('top_k')
-    // `reasoning` + `require_parameters` only routes to thinking
-    // endpoints — the same class that ignores forced tool_choice.
     ..remove('reasoning')
     ..['provider'] = {'require_parameters': true};
   _floorOpenRouterEvalTokens(next, mandatoryReasoning: mandatoryReasoning);
   return next;
 }
 
-void _floorOpenRouterEvalTokens(
-  Map<String, dynamic> payload, {
-  required bool mandatoryReasoning,
-}) {
+void _floorOpenRouterEvalTokens(Map<String, dynamic> payload, {required bool mandatoryReasoning}) {
   var floor = kOpenRouterStructuredEvalMinTokens;
   if (mandatoryReasoning) {
     floor += kMandatoryReasoningThinkHeadroomTokens;

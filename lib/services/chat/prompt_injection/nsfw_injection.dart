@@ -19,39 +19,10 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-/// Later Afterglow turns: closeness stays, limp/tired does not override Needs.
 const _afterglowNeedsDrive =
     'Stay close and sated, but do not keep a limp or exhausted pose unless '
     'energy or comfort already call for it.';
 
-/// Body-state (arousal / refractory) fragment for the words-only state block
-/// (docs/design/prompt-state-injection.md §3). Salience-gated: silent unless
-/// a post-climax refractory is running or arousal sits outside the neutral
-/// [-15, +15] band (mild "not in the mood" / "mildly flustered" are
-/// DELIBERATELY silent — quiet turns stay quiet). Each phase/band is at most
-/// two sentences; NO turn counts, NO numbers, NO spatial restatement
-/// (position has its own line), NO per-fragment wrapper or "show don't tell"
-/// footer (the composer's single guard covers it).
-///
-/// Afterglow limp / tired / exhausted is FIRST-TURN ONLY. Later cooldown
-/// turns keep closeness and the sexual "not yet", but energy and comfort
-/// come from Needs — the old ratio ladder re-asserted wrecked / heavy-limbed
-/// / sated tiredness for most of the arc and fought those lines.
-///
-/// GROUP-SAFETY CONTRACT: this leaf reads NsfwService SCALARS
-/// (arousalLevel / refractory minutes), which are per-speaker-valid at assembly
-/// time because `RealismDance.loadIntoScalars`
-/// (chat_service_realism_dance.dart) calls
-/// `nsfwService.loadNsfwScalarsForSpeaker(charId)` before any prompt is
-/// built. Only the NAME needed its own group lookup (getActiveCharacter is
-/// the previous speaker at that point).
-///
-/// LOAD-BEARING (keep): the peak-arousal band's "desire meter, not a climax
-/// countdown" rule — peak desire alone must never produce a spontaneous
-/// orgasm, but in an actively sexual scene the character must be allowed to
-/// finish naturally without an OOC order (otherwise arousal pins at max and
-/// the refractory never fires, since the post-gen climax check only triggers
-/// when the reply depicts release).
 bool _noMutualOpening() => false;
 
 class NsfwInjection {
@@ -63,18 +34,8 @@ class NsfwInjection {
   final List<CharacterCard> Function() getGroupCharacters;
   final String Function(CharacterCard) getCharacterIdFromCard;
 
-  /// PR 5: whether THIS beat's climax verdict said {{user}} came too. The
-  /// mutual opening rungs fire only when this reads true on the opening
-  /// turn; everywhere else (and every pre-PR-5 chat) reads false and today's
-  /// copy ships verbatim.
   final bool Function() getMutualOpening;
 
-  /// PR 8: whether the reply being generated sits inside a grey-drift
-  /// (post-coital dysphoria) window seeded by this speaker's `pcd`-stamped
-  /// climax. Inside the opening branch the ladder uses it to swap in the
-  /// grey rung (opt-in; off cards and pre-PR-8 chats read false and today's
-  /// copy ships verbatim). RealismEvals reads the SAME closure for the
-  /// emotion note, whose window runs two replies longer than the opening.
   final bool Function() getPcdActive;
 
   NsfwInjection({
@@ -91,13 +52,7 @@ class NsfwInjection {
 
   String _speakerName() {
     if (getIsGroupNonObserverMode()) {
-      final card = getGroupCharacters()
-          .where(
-            (c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism(),
-          )
-          .firstOrNull;
-      // Never fall back to getActiveCharacter() in group mode — it points at
-      // the PREVIOUS speaker after the realism dance (review finding).
+      final card = getGroupCharacters().where((c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism()).firstOrNull;
       return card?.name ?? 'the character';
     }
     return getActiveCharacter()?.name ?? 'the character';
@@ -107,23 +62,19 @@ class NsfwInjection {
     if (!getRealismEnabled() || !nsfwService.nsfwCooldownEnabled) return '';
 
     final name = _speakerName();
+    final lust = _lustLine(name);
+    final heat = nsfwService.heatOn ? HeatMeter.bodyLine(name, nsfwService.heatLevel) : '';
+    if (heat.isEmpty) return lust;
+    return lust.isEmpty ? heat : '$lust $heat';
+  }
 
+  String _lustLine(String name) {
     if (nsfwService.refractoryMinutesRemaining > 0) {
       final remaining = nsfwService.refractoryMinutesRemaining;
-      final total = nsfwService.refractoryMinutesTotal > 0
-          ? nsfwService.refractoryMinutesTotal
-          : remaining;
+      final total = nsfwService.refractoryMinutesTotal > 0 ? nsfwService.refractoryMinutesTotal : remaining;
       if (nsfwService.refractory.soft) {
-        // The soft ladder (PR 3, decision 6): capacity never closes, so the
-        // two hard-lock lies ("the body simply cannot respond yet", the
-        // "not yet") become tenderness beats. Pronoun-free contract: these
-        // strings interpolate $name and speak of the body — never a
-        // gendered pronoun (whole-word guard in prompt_injection_test).
         if (nsfwService.isOpeningAfterglowTurn) {
           if (getPcdActive()) {
-            // PR 8: the grey drift outranks the mutual clause on the
-            // opening — an opt-in, specific mood beats a general one; the
-            // mutual stamp survives underneath for the eval note's lane.
             return 'Body: $name just climaxed — trembling and flushed, '
                 'oversensitive in the best way, buzzing rather than wrecked. '
                 'And under the warmth, a sudden grey drift — not sad about '
@@ -150,9 +101,6 @@ class NsfwInjection {
       }
       if (nsfwService.isOpeningAfterglowTurn) {
         if (getPcdActive()) {
-          // PR 8: grey drift first (see the soft branch for the law); the
-          // hard lock's incapacity truth rides along — the drift is mood,
-          // not capacity, and capacity is already out.
           return 'Body: $name just climaxed — still trembling, flushed, '
               'oversensitive, blissfully wrecked, with other physical needs '
               'feeling far away. And under the warmth, a sudden grey drift '
@@ -189,12 +137,7 @@ class NsfwInjection {
           '$_afterglowNeedsDrive';
     }
 
-    // Warm again (PR 3, decision 6): the soft body's window ended, but a
-    // peak is still counted this hour, so cuddle time does not snap to the
-    // "chasing release" rung fifteen minutes after climax. No chip for this
-    // beat — the rose chip shows only during the window.
-    if (nsfwService.refractory.soft &&
-        nsfwService.refractoryPeaksLastHour > 0) {
+    if (nsfwService.refractory.soft && nsfwService.refractoryPeaksLastHour > 0) {
       return 'Body: $name is warm again — affectionate and open to more, '
           'easy to reach, but nothing is being chased yet; closeness still '
           'comes first.';
@@ -202,12 +145,6 @@ class NsfwInjection {
 
     final a = nsfwService.arousalLevel;
 
-    // Warmth tail (PR 4): the body is fully clear but seeded warmth is still
-    // owed, in EITHER mode — satisfaction fades on a curve, not at a counter
-    // boundary, so the ladder must not snap from afterglow to silence.
-    // Warmth words only (arousal is low here; claim appetite under a low bar
-    // and the bar-vs-prose break returns). A soured or newly-hungry body
-    // speaks the normal ladder instead — the tail never overrules desire.
     if (nsfwService.warmthTailActive && a >= 0 && a <= 35) {
       return 'Body: $name is still riding a warm afterglow — ordinary '
           'warmth runs deeper than usual today; small kindnesses land '
@@ -240,25 +177,45 @@ class NsfwInjection {
           'control. Outside actual contact it shows as charged tension, '
           'loaded silences, and deliberate proximity.';
     }
+    if (!nsfwService.heatOn && a > 35) return _classicTopBand(name, a);
     if (a <= 60) {
       return 'Body: $name is heavily aroused — pulse racing, aching for '
           'contact, focus fraying. In an active sexual scene: vocal and '
-          'chasing release; otherwise: visibly distracted, restless, '
+          'wanting more; otherwise: visibly distracted, restless, '
           'inventing excuses to touch or be near while fighting the urge to '
           'escalate.';
     }
     if (a <= 80) {
       return 'Body: $name is overwhelmed with desire — trembling, desperate, '
-          'barely holding composure. In an active sexual scene release is '
-          'close; otherwise every sensation is electric, the state is '
-          'impossible to hide, and no relief has come yet.';
+          'barely holding composure; every sensation is electric and the '
+          'state is impossible to hide.';
     }
-    return 'Body: $name is at the absolute peak of arousal — consumed by '
+    return 'Body: $name is at the absolute peak of desire — consumed by '
         'need, unable to think straight, desperate and unable to hide it. '
-        'If the scene is actively sexual and stimulation keeps up, let $name '
-        'tip over into climax naturally, in $name\'s own voice, without '
-        'waiting for permission — but if nothing physical is actually '
-        'happening, this is only how badly it is wanted; desire this high '
-        'never produces an orgasm on its own.';
+        'This is how badly it is wanted, not how close release is; desire '
+        'this high never produces an orgasm on its own.';
   }
+}
+
+String _classicTopBand(String name, int a) {
+  if (a <= 60) {
+    return 'Body: $name is heavily aroused — pulse racing, aching for '
+        'contact, focus fraying. In an active sexual scene: vocal and '
+        'chasing release; otherwise: visibly distracted, restless, '
+        'inventing excuses to touch or be near while fighting the urge to '
+        'escalate.';
+  }
+  if (a <= 80) {
+    return 'Body: $name is overwhelmed with desire — trembling, desperate, '
+        'barely holding composure. In an active sexual scene release is '
+        'close; otherwise every sensation is electric, the state is '
+        'impossible to hide, and no relief has come yet.';
+  }
+  return 'Body: $name is at the absolute peak of arousal — consumed by '
+      'need, unable to think straight, desperate and unable to hide it. '
+      'If the scene is actively sexual and stimulation keeps up, let $name '
+      'tip over into climax naturally, in $name\'s own voice, without '
+      'waiting for permission — but if nothing physical is actually '
+      'happening, this is only how badly it is wanted; desire this high '
+      'never produces an orgasm on its own.';
 }

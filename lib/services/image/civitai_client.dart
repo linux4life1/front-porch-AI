@@ -13,10 +13,8 @@ import 'package:front_porch_ai/services/image/civitai_files.dart';
 import 'package:front_porch_ai/services/image/civitai_images.dart';
 import 'package:front_porch_ai/services/image/civitai_version.dart';
 
-export 'civitai_search_pages.dart'
-    show CivitaiHttpKind, civitaiHttpKind, civitaiSearchNote;
+export 'civitai_search_pages.dart' show CivitaiHttpKind, civitaiHttpKind, civitaiSearchNote;
 
-/// A pasted personal API key. A password field is refused.
 String? pastedCivitaiToken(Map<String, Object?> body) {
   if (body.containsKey('password')) return null;
   final token = body['token'];
@@ -26,20 +24,12 @@ String? pastedCivitaiToken(Map<String, Object?> body) {
   return trimmed;
 }
 
-/// The phone relay uses the cookie account. Callers must not pass a body id.
 String? civitaiRelayAccount(String? cookieAccount) {
   final cookie = cookieAccount?.trim() ?? '';
   if (cookie.isEmpty) return null;
   return cookie;
 }
 
-/// PG search is anonymous on civitai.com. Adult search uses the same key
-/// against civitai.red with `nsfw=true`. `browsingLevel` is omitted because
-/// CivitAI rejects that query value. The key is never placed in the query.
-///
-/// CivitAI matches the words first and only then keeps the bases asked for,
-/// one page at a time, so a word plus a base asks for 100 a page: 20 could
-/// all be other bases. Each of [baseModels] is its own `baseModels` value.
 Uri? civitaiModelsUri({
   required String query,
   required bool adult,
@@ -65,7 +55,6 @@ Uri? civitaiModelsUri({
   });
 }
 
-/// File download. Any file 401s without a bearer, including a public one.
 Uri civitaiDownloadUri(int versionId, {bool adult = false}) {
   final host = adult ? 'civitai.red' : 'civitai.com';
   return Uri.https(host, '/api/download/models/$versionId');
@@ -73,9 +62,6 @@ Uri civitaiDownloadUri(int versionId, {bool adult = false}) {
 
 String civitaiBearer(String token) => 'Bearer $token';
 
-/// Lets plain http to this computer through, so a test can run a real file
-/// host on loopback. Only tests turn this on; the shipped app never does, and
-/// every CivitAI address it builds is https.
 @visibleForTesting
 bool civitaiAllowLoopbackForTests = false;
 
@@ -84,33 +70,18 @@ bool _isLoopback(String host) {
   return host == 'localhost' || host == '127.0.0.1' || host == '::1';
 }
 
-/// A download, and every redirect on the way, may only use https.
 bool civitaiHopAllowed(Uri to) => to.scheme == 'https' || _isLoopback(to.host);
 
-/// The bearer goes only to the origin the download started at. [from] is
-/// that original URL, never the previous hop, so a chain that passes through
-/// a CDN cannot pick the key back up on a later hop.
-Map<String, String> civitaiFollowHeaders({
-  required Uri from,
-  required Uri to,
-  required String? authorization,
-}) {
+Map<String, String> civitaiFollowHeaders({required Uri from, required Uri to, required String? authorization}) {
   if (authorization == null || authorization.isEmpty) return const {};
   if (!civitaiHopAllowed(to)) return const {};
-  if (from.scheme != to.scheme ||
-      from.host != to.host ||
-      from.port != to.port) {
+  if (from.scheme != to.scheme || from.host != to.host || from.port != to.port) {
     return const {};
   }
   return {'Authorization': authorization};
 }
 
-/// Log text for one relay action. The key is not included.
-String civitaiLog({
-  required String action,
-  required String accountId,
-  bool adult = false,
-}) {
+String civitaiLog({required String action, required String accountId, bool adult = false}) {
   return 'civitai $action account=$accountId adult=$adult';
 }
 
@@ -140,7 +111,6 @@ class CivitaiModelRow {
   });
 }
 
-/// One model object from search or from `/api/v1/models/{id}`.
 CivitaiModelRow? parseCivitaiModel(String body, {required bool includeAdult}) {
   Object? decoded;
   try {
@@ -152,7 +122,6 @@ CivitaiModelRow? parseCivitaiModel(String body, {required bool includeAdult}) {
   return _civitaiRow(decoded, includeAdult: includeAdult);
 }
 
-/// Turns CivitAI's HTML write-up into plain text.
 String civitaiPlainText(String raw) {
   return raw
       .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
@@ -206,11 +175,7 @@ int _civitaiDownloads(Map item, Map? version) {
   return read(item['stats']);
 }
 
-/// Rows from a models JSON body. Adult rows are omitted unless asked for.
-List<CivitaiModelRow> parseCivitaiModels(
-  String body, {
-  required bool includeAdult,
-}) {
+List<CivitaiModelRow> parseCivitaiModels(String body, {required bool includeAdult}) {
   Object? decoded;
   try {
     decoded = jsonDecode(body);
@@ -262,12 +227,7 @@ class CivitaiSearchPlan {
   final String log;
   final bool needsCredential;
 
-  const CivitaiSearchPlan({
-    required this.uri,
-    required this.authorization,
-    required this.log,
-    required this.needsCredential,
-  });
+  const CivitaiSearchPlan({required this.uri, required this.authorization, required this.log, required this.needsCredential});
 }
 
 class CivitaiDownloadPlan {
@@ -279,24 +239,15 @@ class CivitaiDownloadPlan {
   final String reason;
   final CivitaiFailure? failure;
 
-  /// The models folder [path] must stay inside once links are resolved.
   final String? root;
 
-  /// What CivitAI lists for the file. Both are checked before the file is
-  /// moved into place.
   final int? expectedBytes;
   final String? sha256;
 
-  /// Where a checkpoint that carries its own encoders and VAE belongs. The
-  /// name alone cannot tell, so the downloaded header decides.
   final String? allInOnePath;
 
-  /// CivitAI's base model for the version, for tagging a saved LoRA.
   final String baseModel;
 
-  /// The models folders the person saved, each as it resolved when they saved
-  /// it. A folder the backend's config names for one kind of file is only
-  /// written to inside [root] or one of these.
   final List<String> trustedRoots;
 
   const CivitaiDownloadPlan({
@@ -315,11 +266,7 @@ class CivitaiDownloadPlan {
     this.trustedRoots = const [],
   });
 
-  factory CivitaiDownloadPlan.refusal(
-    CivitaiFailure failure, {
-    required String log,
-    String detail = '',
-  }) {
+  factory CivitaiDownloadPlan.refusal(CivitaiFailure failure, {required String log, String detail = ''}) {
     return CivitaiDownloadPlan(
       uri: null,
       path: null,
@@ -344,28 +291,16 @@ class CivitaiRelay {
     required bool lora,
     String baseModel = '',
   }) async {
-    // Only adult search sends the key, so a key store that cannot be read
-    // must not stop an ordinary search.
     final token = adult ? await store.read(accountId) : null;
     final has = token != null;
     return CivitaiSearchPlan(
-      uri: civitaiModelsUri(
-        query: query,
-        adult: adult,
-        hasCredential: has,
-        lora: lora,
-        baseModels: civitaiBaseSends(baseModel),
-      ),
+      uri: civitaiModelsUri(query: query, adult: adult, hasCredential: has, lora: lora, baseModels: civitaiBaseSends(baseModel)),
       authorization: token != null && adult ? civitaiBearer(token) : null,
       log: civitaiLog(action: 'search', accountId: accountId, adult: adult),
       needsCredential: adult && !has,
     );
   }
 
-  /// [version] comes from CivitAI, not from the caller. The file name has
-  /// to be one of its files; its type, size, checksum and address all come
-  /// from that listing. A version rated adult is refused unless
-  /// [adultAllowed], whichever host [adult] points at.
   Future<CivitaiDownloadPlan> planDownload({
     required String accountId,
     required CivitaiVersion version,
@@ -378,11 +313,7 @@ class CivitaiRelay {
     Map<String, String> typeFolders = const {},
     List<String> trustedRoots = const [],
   }) async {
-    final log = civitaiLog(
-      action: 'download',
-      accountId: accountId,
-      adult: adult,
-    );
+    final log = civitaiLog(action: 'download', accountId: accountId, adult: adult);
     CivitaiDownloadPlan refuse(CivitaiFailure kind, [String detail = '']) {
       return CivitaiDownloadPlan.refusal(kind, log: log, detail: detail);
     }
@@ -394,10 +325,7 @@ class CivitaiRelay {
     if (token == null) return refuse(CivitaiFailure.keyMissing);
     final file = civitaiVersionFile(version, filename);
     if (file == null) {
-      return refuse(
-        CivitaiFailure.unsafe,
-        'CivitAI does not list that file for this model.',
-      );
+      return refuse(CivitaiFailure.unsafe, 'CivitAI does not list that file for this model.');
     }
     if (!file.isSafeWeight) {
       return refuse(
@@ -406,40 +334,16 @@ class CivitaiRelay {
         'of those, or CivitAI flagged it.',
       );
     }
-    final uri = civitaiFileDownloadUri(
-      file,
-      versionId: version.id,
-      adult: adult,
-    );
+    final uri = civitaiFileDownloadUri(file, versionId: version.id, adult: adult);
     if (uri == null) {
-      return refuse(
-        CivitaiFailure.unsafe,
-        'CivitAI gave no download address for that file.',
-      );
+      return refuse(CivitaiFailure.unsafe, 'CivitAI gave no download address for that file.');
     }
-    final folder = civitaiSlotFolder(
-      fromLoraSheet: fromLoraSheet,
-      civitaiType: version.modelType,
-      filename: file.name,
-      backend: backend,
-    );
+    final folder = civitaiSlotFolder(fromLoraSheet: fromLoraSheet, civitaiType: version.modelType, filename: file.name, backend: backend);
     if (folder == null) {
-      return refuse(
-        CivitaiFailure.unsafe,
-        fromLoraSheet
-            ? 'That file is not a LoRA this app can save.'
-            : 'That file is not a model this app can save.',
-      );
+      return refuse(CivitaiFailure.unsafe, fromLoraSheet ? 'That file is not a LoRA this app can save.' : 'That file is not a model this app can save.');
     }
     final root = savedRoot?.trim() ?? '';
-    final path = root.isEmpty
-        ? null
-        : civitaiDownloadPath(
-            root: root,
-            folder: folder,
-            name: file.name,
-            typeFolders: typeFolders,
-          );
+    final path = root.isEmpty ? null : civitaiDownloadPath(root: root, folder: folder, name: file.name, typeFolders: typeFolders);
     if (path == null) return refuse(CivitaiFailure.unsafe);
     return CivitaiDownloadPlan(
       uri: uri,
@@ -452,14 +356,7 @@ class CivitaiRelay {
       sha256: file.sha256,
       baseModel: version.baseModel,
       trustedRoots: trustedRoots,
-      allInOnePath: civitaiAllInOnePath(
-        root: root,
-        backend: backend,
-        folder: folder,
-        modelType: version.modelType,
-        name: file.name,
-        typeFolders: typeFolders,
-      ),
+      allInOnePath: civitaiAllInOnePath(root: root, backend: backend, folder: folder, modelType: version.modelType, name: file.name, typeFolders: typeFolders),
     );
   }
 }

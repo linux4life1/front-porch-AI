@@ -25,7 +25,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'wiki_url_field.dart';
 
-/// Porch Life library: add a wiki URL, then an accordion of every saved host.
 class WikiUrlList extends StatefulWidget {
   const WikiUrlList({super.key, this.fieldKey = 'wiki-url-field'});
 
@@ -58,21 +57,11 @@ class _WikiUrlListState extends State<WikiUrlList> {
                 children: [
                   Expanded(
                     child: Text(
-                      saved.isEmpty
-                          ? 'Saved wikis'
-                          : 'Saved wikis (${saved.length})',
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      saved.isEmpty ? 'Saved wikis' : 'Saved wikis (${saved.length})',
+                      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  Icon(
-                    _open ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 20, color: AppColors.iconSecondary(context)),
                 ],
               ),
             ),
@@ -81,17 +70,10 @@ class _WikiUrlListState extends State<WikiUrlList> {
             if (saved.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  'None saved yet.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                child: Text('None saved yet.', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
               )
             else
-              for (final url in saved)
-                _SavedWikiRow(storage: storage, url: url),
+              for (final url in saved) _SavedWikiRow(storage: storage, url: url),
           ],
         ],
       ),
@@ -113,22 +95,12 @@ class _SavedWikiRow extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              host,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 13,
-              ),
-            ),
+            child: Text(host, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
           ),
           IconButton(
             key: Key('wiki-saved-remove-$host'),
             tooltip: 'Remove',
-            icon: Icon(
-              Icons.close,
-              size: 18,
-              color: AppColors.iconSecondary(context),
-            ),
+            icon: Icon(Icons.close, size: 18, color: AppColors.iconSecondary(context)),
             onPressed: () => storage.webSearchSettings.removeSavedWikiUrl(url),
           ),
         ],

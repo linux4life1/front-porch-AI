@@ -16,33 +16,24 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The three jobs a story's model calls fall into. Each can be pointed at
-/// the main model or the worker model per story.
 enum StoryRole { planning, prose, review }
 
-/// Thrown inside the pipeline when the user pressed Stop. Never reaches the
-/// UI as an error: the outermost operation swallows it.
 class StoryStoppedException implements Exception {
   @override
   String toString() => 'Stopped.';
 }
 
-/// A stage that could not produce a usable answer. [toString] is the plain
-/// message — story pages and the web client show pipeline errors verbatim.
 class StoryStageException implements Exception {
   final String message;
 
   StoryStageException(this.message);
 
-  /// The standard wording when a model keeps answering in a shape the stage
-  /// cannot read.
-  factory StoryStageException.unreadable(String stage, int attempts) =>
-      StoryStageException(
-        'The AI\'s answer for "$stage" could not be used after $attempts '
-        'tries. This usually means the model is too small for Studio mode. '
-        'Try again, switch this story to the Quick engine, or pick the '
-        '"Simplified" prompt style.',
-      );
+  factory StoryStageException.unreadable(String stage, int attempts) => StoryStageException(
+    'The AI\'s answer for "$stage" could not be used after $attempts '
+    'tries. This usually means the model is too small for Studio mode. '
+    'Try again, switch this story to the Quick engine, or pick the '
+    '"Simplified" prompt style.',
+  );
 
   @override
   String toString() => message;

@@ -18,28 +18,16 @@
 
 import 'package:front_porch_ai/services/backup/restore_applier.dart';
 
-/// Which automatic snapshots BackupService.pruneBackups keeps. Pure: no
-/// filesystem, so the policy is tested on its own.
 class BackupRetention {
   BackupRetention._();
 
-  /// Recent rolling tier: the newest this-many snapshots are always kept.
   static const int maxBackups = 10;
 
-  /// Daily tier: additionally keep ONE backup per calendar day for the last
-  /// this-many days (a rolling week of dailies on top of the recent snapshots).
   static const int dailyRetentionDays = 7;
 
-  /// How many restore safety copies are kept, newest first.
   static const int maxSafetyCopies = 3;
 
-  /// The backups to delete, given them NEWEST-FIRST. Safety copies (the
-  /// undo for a restore) are kept apart from the automatic snapshots: they
-  /// never count toward [toKeep], and the newest [maxSafetyCopies] stay.
-  static Set<String> toDrop(
-    List<({String path, DateTime modified})> backupsNewestFirst,
-    DateTime now,
-  ) {
+  static Set<String> toDrop(List<({String path, DateTime modified})> backupsNewestFirst, DateTime now) {
     final safety = [
       for (final b in backupsNewestFirst)
         if (RestoreApplier.isSafetyCopy(b.path)) b.path,
@@ -48,9 +36,7 @@ class BackupRetention {
       for (final b in backupsNewestFirst)
         if (!RestoreApplier.isSafetyCopy(b.path)) b,
     ];
-    final keep = snapshots.length <= maxBackups
-        ? {for (final b in snapshots) b.path}
-        : toKeep(snapshots, now);
+    final keep = snapshots.length <= maxBackups ? {for (final b in snapshots) b.path} : toKeep(snapshots, now);
     return {
       for (final b in snapshots)
         if (!keep.contains(b.path)) b.path,
@@ -58,22 +44,13 @@ class BackupRetention {
     };
   }
 
-  /// Given backups as (path, modified) ordered NEWEST-FIRST and the current
-  /// time [now], returns the paths to KEEP under the recent + daily rules.
-  /// Order matters: the first entry seen for a day is treated as that day's
-  /// most-recent snapshot.
-  static Set<String> toKeep(
-    List<({String path, DateTime modified})> backupsNewestFirst,
-    DateTime now,
-  ) {
+  static Set<String> toKeep(List<({String path, DateTime modified})> backupsNewestFirst, DateTime now) {
     final keep = <String>{};
 
-    // Recent tier — the newest maxBackups snapshots.
     for (var i = 0; i < backupsNewestFirst.length && i < maxBackups; i++) {
       keep.add(backupsNewestFirst[i].path);
     }
 
-    // Daily tier — one per calendar day for the last dailyRetentionDays days.
     final todayMidnight = DateTime(now.year, now.month, now.day);
     final seenDays = <String>{};
     for (final b in backupsNewestFirst) {

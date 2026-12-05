@@ -113,7 +113,6 @@ export function WorldsPage() {
   const [worlds, setWorlds] = useState<WorldSummary[]>([]);
   const [climates, setClimates] = useState<Climate[]>([]);
   const [edit, setEdit] = useState<EditState>(null);
-  // The edit as it was opened; anything else is unsaved.
   const [editBase, setEditBase] = useState<string | null>(null);
   const dirty = edit !== null && JSON.stringify(edit) !== editBase;
   const { prompt } = useUnsavedChanges(dirty);
@@ -127,23 +126,16 @@ export function WorldsPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
   const [climateErrors, setClimateErrors] = useState<string[]>([]);
-  // Locations slice 4: library view, multi-select, and the Part-of
-  // picker's candidate law (served by the relay — the client renders
-  // the list, it never re-decides legality).
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [candidates, setCandidates] = useState<ParentCandidate[]>([]);
-  // Ancestor details fetched for the prose preview's chain; keyed by id.
   const [chainDetails, setChainDetails] = useState<Record<string, WorldDetail>>({});
   const [moveTargets, setMoveTargets] = useState<ParentCandidate[] | null>(null);
   const [moving, setMoving] = useState<string[]>([]);
-  // The one world whose places panel is open under its card.
   const [openWorld, setOpenWorld] = useState<string | null>(null);
   const [moveError, setMoveError] = useState('');
   const [startError, setStartError] = useState<string | null>(null);
 
-  // Places inside the world being edited (any depth, library order), for
-  // "Where chats start". Read from the list the page already holds.
   const placesInsideEdit = (): { id: string; label: string }[] => {
     const selfId = edit?.id;
     if (!selfId) return [];
@@ -185,8 +177,6 @@ export function WorldsPage() {
       .catch(() => setClimates([]));
   }, []);
 
-  // Part-of candidates follow the edited world: a create asks the create
-  // law; an edit asks excluding itself and its descendants.
   const editingId = edit?.id ?? '';
   const editorOpen = edit !== null;
   useEffect(() => {
@@ -217,10 +207,6 @@ export function WorldsPage() {
     return worlds.find((x) => (x.id ?? x.name) === id) ?? null;
   };
 
-  // The prose preview walks the parent chain through detail fetches
-  // (≤2 hops by the depth cap) so ancestor trait lines show as the
-  // engine would read them; failures degrade the preview, not the
-  // editor — the same honesty-first stance as the desktop section.
   useEffect(() => {
     const missing: string[] = [];
     const seen = new Set<string>();
@@ -257,7 +243,6 @@ export function WorldsPage() {
     setBusy(true);
     setError('');
     p.then((r) => {
-      // A save can change any ancestor; refetch the chain from fresh rows.
       setChainDetails({});
       setWorlds(r.worlds);
       if (closeEditor) setEdit(null);
@@ -302,8 +287,6 @@ export function WorldsPage() {
 
   const save = async () => {
     if (!edit) return;
-    // A top-level world needs its starting place (desktop parity); a place
-    // inside another world does not.
     const isNew = edit.id == null && edit.originalName == null;
     if (edit.parentWorldId == null) {
       const problem = startingPlaceProblem(edit, {
@@ -345,13 +328,8 @@ export function WorldsPage() {
         entries: edit.entries,
         atmosphere: edit.atmosphere,
         gravity: edit.gravity,
-        // Scene ambience rides the same upsert discipline: absent keys keep
-        // the row's value, an explicit null clears it.
         ambience: edit.ambienceEnabled ? edit.ambience : null,
         customAmbience: edit.ambienceEnabled ? edit.customAmbience : null,
-        // Always sent: the relay keeps the row's parent only for absent
-        // keys, and this form knows the truth either way — a cleared
-        // Part of must detach, not silently keep yesterday's parent.
         parentWorldId: edit.parentWorldId,
         startingPlace: edit.parentWorldId == null ? startingPlacePayload(edit) : undefined,
       }),
@@ -382,9 +360,6 @@ export function WorldsPage() {
     }
   };
 
-  // Stored-sound library: everything this server already has, so a sound
-  // uploaded once is reusable by every later world or place. The dialog
-  // caps its height and scrolls — the list must never eat the viewport.
   const [audioLib, setAudioLib] = useState(false);
   const [audioList, setAudioList] = useState<
     { name: string; bytes: number; modifiedMs: number }[] | null
@@ -418,7 +393,6 @@ export function WorldsPage() {
     const reader = new FileReader();
     reader.onload = () => {
       const result = typeof reader.result === 'string' ? reader.result : null;
-      // Client soft-cap ~350KB data URL; desktop re-encodes more carefully.
       if (result && result.length > 480_000) {
         setError('Cover image is too large — try a smaller JPEG/PNG.');
         return;
@@ -428,8 +402,6 @@ export function WorldsPage() {
     reader.readAsDataURL(file);
   };
 
-  // Full-package import (.fpworld): climate + place traits + lore, via the
-  // same repository core desktop uses. The lorebook wizard stays lore-only.
   const fpworldFileRef = useRef<HTMLInputElement>(null);
   const importFpWorld = async (file: File) => {
     setBusy(true);
@@ -482,9 +454,6 @@ export function WorldsPage() {
       return next;
     });
 
-  // The starting-place star (desktop parity): one star per world and it
-  // is required, so a tap only ever moves it; the starred place stays put.
-  // The relay checks the place is inside the world and answers the list.
   const starStartingPlace = (root: WorldSummary, placeId: string) => {
     if (root.defaultPlaceId === placeId) return;
     setBusy(true);
@@ -500,9 +469,6 @@ export function WorldsPage() {
       .finally(() => setBusy(false));
   };
 
-  // "Move N into…" (multi-select) and a place row's "Move to…" (one id):
-  // the relay serves each world's candidate list (the ONE depth/cycle
-  // law); the client only intersects them.
   const beginMove = async (ids: string[]) => {
     if (ids.length === 0) return;
     setMoving(ids);
@@ -536,10 +502,6 @@ export function WorldsPage() {
     }
   };
 
-  // Re-parent each selection through the same save form the editor
-  // posts (detail first, so no field is blanked). A 400 from the law
-  // stops the batch and reports how many already moved — parity with
-  // the desktop's "Moved N of M" honesty.
   const moveInto = async (targetId: string) => {
     setMoveTargets(null);
     setBusy(true);
@@ -565,9 +527,6 @@ export function WorldsPage() {
           coverImage: d.coverImage,
           atmosphere: d.atmosphere,
           gravity: d.gravity,
-          // Explicit: a move carries the lore it keeps, so the facade
-          // never has to guess from an absent key (review #592's tight-
-          // coupling lesson, applied before the refactor happens).
           entries: d.entries,
           parentWorldId: targetId,
         });
@@ -625,8 +584,6 @@ export function WorldsPage() {
     (w) => w.biomeId && w.biomeId !== 'temperate',
   ).length;
 
-  // One climate editor, two homes: a top-level world shows it under the
-  // climate switch, a place opens it right under its Inherit / Own pair.
   const climateEditor =
     edit && edit.climateEnabled ? (
       <>
@@ -723,7 +680,6 @@ export function WorldsPage() {
       seen.add(cursor);
       const w = byNameOrId(cursor);
       if (!w) break;
-      // The list row is refreshed by every save; the detail cache may lag.
       const row = worlds.find((x) => (x.id ?? x.name) === cursor);
       const count = row?.enabledEntryCount ?? w.enabledEntryCount ?? w.entryCount ?? 0;
       out.push({
@@ -736,8 +692,6 @@ export function WorldsPage() {
     return out;
   };
   const wording = edit ? placeEditorWording(edit.originalName == null, ancestorLore()) : null;
-  // A top-level world being edited: the places inside it that own a
-  // climate, which its weather-off switch pauses.
   const pausedNote = (() => {
     if (!edit || edit.parentWorldId != null || edit.id == null) return null;
     const rows = worlds as TreeWorld[];
@@ -893,9 +847,6 @@ export function WorldsPage() {
       {(() => {
         const rows = worlds as TreeWorld[];
         const byId = indexById(rows);
-        // A top-level world's weather switch covers every place in it:
-        // with it on, an ancestor (the top itself) authors weather; with it
-        // off, nothing inside has any, owned climates included (paused).
         const chainAllowsClimate = (w: TreeWorld): boolean =>
           topOf(w, byId).climateEnabled !== false;
         const keyOf = (w: TreeWorld) => w.id ?? w.name;
@@ -930,7 +881,6 @@ export function WorldsPage() {
             .then((r) => {
               setWorlds(r.worlds);
               const live = new Set(r.worlds.map((x) => keyOf(x)));
-              // The editor closes when its world went, or with the tree it sat in.
               if (edit?.originalName && !r.worlds.some((x) => x.name === edit.originalName)) {
                 setEdit(null);
               }
@@ -956,11 +906,8 @@ export function WorldsPage() {
               root != null && w.id
                 ? () => starStartingPlace(root, w.id as string)
                 : undefined,
-            // Inside a world's panel the tree is visible; the model-made
-            // list is flat, so it names the parent.
             insideName: root == null && parent != null ? parent.name : null,
             onEdit: () => beginEdit(w.name),
-            // Town › building › room: a room takes no place inside it.
             onNewInside: depth < 2 ? addInside(key) : undefined,
             onWriteStory: w.id ? () => navigate('/stories/new', { state: { fromWorld: w.id } }) : undefined,
             onMove: () => void beginMove([key]),
@@ -1012,7 +959,6 @@ export function WorldsPage() {
                           }
                     }
                     onEdit={() => beginEdit(w.name)}
-                    // A world starts its story at its starred place, like a chat.
                     onWriteStory={summary.id
                       ? () => navigate('/stories/new', { state: { fromWorld: summary.defaultPlaceId ?? summary.id } })
                       : undefined}
@@ -1063,8 +1009,6 @@ export function WorldsPage() {
                 setEdit({
                   ...edit,
                   parentWorldId: v === '' ? null : v,
-                  // Inheritance is the default for a place (design §7):
-                  // naming a parent turns the climate off (Inherit).
                   climateEnabled: v === '' ? edit.climateEnabled : false,
                 });
               }}
@@ -1325,8 +1269,6 @@ export function WorldsPage() {
                   }
                   onChange={(e) => {
                     if (e.target.value === 'custom') {
-                      // The drawer, not a value: nothing changes until a
-                      // sound inside it is picked.
                       openAudioLibrary();
                       return;
                     }

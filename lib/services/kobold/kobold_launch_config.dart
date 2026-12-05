@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How KoboldCpp stores its attention cache. Smaller types save graphics
-/// memory at some cost in quality.
 enum KvQuant {
   f16('f16', '0', 1.0, 'None (f16): highest quality'),
   bf16('bf16', '3', 1.0, 'bf16: same size as f16, no saving'),
@@ -27,24 +25,15 @@ enum KvQuant {
 
   const KvQuant(this.wire, this.legacyIndex, this.sizeFactor, this.label);
 
-  /// The name KoboldCpp reads and the app writes.
   final String wire;
 
-  /// The index an older preset or this app's old setting holds ("0".."3").
-  /// Read, never written. `q5_1` has none.
   final String? legacyIndex;
 
-  /// Cache size relative to f16, exactly: these types store 32 values in
-  /// 34, 24 and 18 bytes where f16 takes 64. Measured on a real engine:
-  /// a 10,280 MiB f16 cache came out at 5461.25 as q8_0 and 2891.25 as
-  /// q4_0.
   final double sizeFactor;
   final String label;
 
-  /// A compressed cache only shrinks with flash attention on.
   bool get needsFlashAttention => this != f16 && this != bf16;
 
-  /// Reads either form: "q8_0", "1", or the number 1.
   static KvQuant parse(Object? raw) {
     final s = raw?.toString().trim().toLowerCase() ?? '';
     for (final q in values) {
@@ -54,33 +43,12 @@ enum KvQuant {
   }
 }
 
-/// The two safe ways to handle a chat longer than the context. Sliding
-/// window with fast forward is deliberately not one of them: together they
-/// degrade the model's output.
-enum ContextManagementMode {
-  /// Sliding window on, fast forward and context shift off. Less graphics
-  /// memory; every reply reads the whole chat again.
-  slidingWindowAttention,
-
-  /// Sliding window off, fast forward and context shift on.
-  fastForwardSmartCache,
-}
+enum ContextManagementMode { slidingWindowAttention, fastForwardSmartCache }
 
 enum KoboldGpuBackend { none, cuda, vulkan }
 
-/// Where a preset's settings were measured by a speed test, written into the
-/// preset as `measured` (KoboldCpp ignores it): the card as the machine names
-/// it ('' without one), the backend ('cuda', 'rocm', 'vulkan', 'metal' or
-/// 'cpu'), and KoboldCpp's version and the day, for the record. [auto]: the
-/// Local model card's test saved it, as auto mode's own for its model.
 class KoboldMeasured {
-  const KoboldMeasured({
-    required this.card,
-    required this.backend,
-    this.engine,
-    this.on,
-    this.auto = false,
-  });
+  const KoboldMeasured({required this.card, required this.backend, this.engine, this.on, this.auto = false});
 
   final String card;
   final String backend;
@@ -88,19 +56,10 @@ class KoboldMeasured {
   final String? on;
   final bool auto;
 
-  /// Measured on this machine: the same card through the same backend.
-  bool isHere({required String card, required String backend}) =>
-      this.card == card && this.backend == backend;
+  bool isHere({required String card, required String backend}) => this.card == card && this.backend == backend;
 
-  Map<String, dynamic> toJson() => {
-    'card': card,
-    'backend': backend,
-    'engine': ?engine,
-    'on': ?on,
-    if (auto) 'auto': true,
-  };
+  Map<String, dynamic> toJson() => {'card': card, 'backend': backend, 'engine': ?engine, 'on': ?on, if (auto) 'auto': true};
 
-  /// Null for anything that is not a stamp this app wrote.
   static KoboldMeasured? fromJson(Object? v) {
     if (v is! Map) return null;
     final card = v['card'];
@@ -108,20 +67,10 @@ class KoboldMeasured {
     if (card is! String || backend is! String) return null;
     final engine = v['engine'];
     final on = v['on'];
-    return KoboldMeasured(
-      card: card,
-      backend: backend,
-      engine: engine is String ? engine : null,
-      on: on is String ? on : null,
-      auto: v['auto'] == true,
-    );
+    return KoboldMeasured(card: card, backend: backend, engine: engine is String ? engine : null, on: on is String ? on : null, auto: v['auto'] == true);
   }
 }
 
-/// One KoboldCpp launch configuration: what a `.kcpps` file says, in the
-/// terms this app manages. Keys the app does not manage ride along in
-/// [extras] so a preset made in KoboldCpp's own launcher survives a round
-/// trip untouched.
 class KoboldLaunchConfig {
   const KoboldLaunchConfig({
     this.modelPath = '',
@@ -156,29 +105,19 @@ class KoboldLaunchConfig {
     this.extras = const {},
   });
 
-  /// KoboldCpp fits the model to the card itself.
   static const int autoLayers = -1;
 
   final String modelPath;
   final int contextSize;
 
-  /// The physical batch: the tokens computed at once, which sets the working
-  /// memory. Every estimate of what fits keys off it.
   final int batchSize;
 
-  /// The logical batch, for an engine that splits the two (from 1.122):
-  /// `batchsize` holds it and `ubatchsize` holds [batchSize]. Null writes
-  /// [batchSize] as the one `batchsize`, which every engine reads as the
-  /// physical batch.
   final int? logicalBatchSize;
 
-  /// Null leaves the thread count to KoboldCpp.
   final int? threads;
 
-  /// [autoLayers], or a count the user chose.
   final int gpuLayers;
 
-  /// Spare graphics memory automatic fitting keeps free. Null = its default.
   final int? autofitPaddingMb;
   final bool useMmap;
   final bool useMlock;
@@ -186,66 +125,39 @@ class KoboldLaunchConfig {
   final bool flashAttention;
   final KoboldGpuBackend backend;
 
-  /// Which card. Null lets KoboldCpp choose.
   final int? gpuId;
 
-  /// Vulkan: the cards after [gpuId] a preset spreads the model over, kept
-  /// as written (the editor has no control for them).
   final List<int> moreGpuIds;
   final ContextManagementMode contextMode;
 
-  /// Chat snapshots kept in system memory. Only used with fast forward;
-  /// 0 writes no setting.
   final int smartCacheSlots;
   final bool jinja;
   final String mmprojPath;
   final bool mmprojOnCpu;
 
-  /// Keep a MoE model's expert weights in system memory. Only written with
-  /// a manual layer count: automatic fitting and this setting cannot be
-  /// combined in KoboldCpp.
   final bool moeExpertsOnCpu;
 
-  /// With [moeExpertsOnCpu]: how many of the FIRST blocks keep their
-  /// experts in system memory. Null: all of them.
   final int? moeCpuLayers;
 
-  /// `autofit` as written: true forces KoboldCpp's fit, which then keeps
-  /// [autofitPaddingMb] spare. Null when the file does not say.
   final bool? forceFit;
 
-  /// CUDA and the ROCm build: MMQ's own kernels for reading the prompt.
-  /// Faster on some cards, slower on others. Null leaves it to KoboldCpp,
-  /// which turns it on.
   final bool? mmq;
 
-  /// A small model that guesses ahead so the main one writes faster.
   final String draftModelPath;
 
-  /// Tokens drafted each step, by the draft model or the built-in draft
-  /// heads. Null leaves it to KoboldCpp (4).
   final int? draftAmount;
 
-  /// Draft with the model's own built-in draft heads (`usemtp`).
   final bool useMtp;
 
-  /// Context shift, with fast forward. For a model with recurrent layers it
-  /// shifts nothing, but with it on KoboldCpp keeps smart cache slots of its
-  /// own that a regenerated reply comes back from, so it is off only where
-  /// memory has no room for them (see [koboldSmartCacheSetting]).
   final bool contextShift;
 
-  /// CUDA options besides the card ("rowsplit", "lowvram"), kept as written.
   final List<String> cudaOptions;
 
-  /// Where a speed test measured these settings; null when none did.
   final KoboldMeasured? measured;
   final Map<String, dynamic> extras;
 
   bool get layersAreAutomatic => gpuLayers < 0;
 
-  /// [singleBatch] drops [logicalBatchSize]: the batch is written as one
-  /// field again.
   KoboldLaunchConfig copyWith({
     String? modelPath,
     int? contextSize,
@@ -280,9 +192,7 @@ class KoboldLaunchConfig {
     modelPath: modelPath ?? this.modelPath,
     contextSize: contextSize ?? this.contextSize,
     batchSize: batchSize ?? this.batchSize,
-    logicalBatchSize: singleBatch
-        ? null
-        : logicalBatchSize ?? this.logicalBatchSize,
+    logicalBatchSize: singleBatch ? null : logicalBatchSize ?? this.logicalBatchSize,
     threads: threads ?? this.threads,
     gpuLayers: gpuLayers ?? this.gpuLayers,
     autofitPaddingMb: autofitPaddingMb ?? this.autofitPaddingMb,

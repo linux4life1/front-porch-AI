@@ -1,6 +1,38 @@
 # Boons & Bogies — character traits that grow (design)
 
-Status: **design v2, 2026-11-20. Nothing is built.** v1 (2026-11-19) proposed
+Status: **design v2 amended 2026-11-21 — shipped through phase 3 (PR #762,
+Rawhide): schema v68–v69, PressureRoll
+physics, ladders, Master guard, undo, Porch Life switches, the Growth panel
+sections (PR #754), and the card `traitKit` — kit editors on both surfaces,
+seed-on-first-touch with the retroactive offer (ruling 13), Stoop display.**
+Phase 4 shipped in PR #771 (rolls, participation, one home for traits) and
+was closed out on 2026-11-23 by the phase-4 closer: fires count and cool
+down, the nudge slot clears, the scene gate reads this message, the
+"Bogey rolls" switch gates rolls, the opt-out freezes only Boons & Bogies,
+and the `not offered` verdict (#764). Phase 5 shipped on 2026-11-24
+(PR #774): schema v71, the milestone card and
+Moments on both surfaces from the approved mockup, the shared celebration
+sim (Flame on desktop, canvas on web), and #763 (BETA lifted, boon link,
+scope hint, kind-flip pin default). v1 is complete. Phase 7 (the boon
+link) was built on 2026-11-26 on `feat/boons-and-bogies-phase7` to
+rulings 20–23: the slowdown, the Master wear-down with the app's own
+Overcome offer, the link line on both surfaces, and links from the Growth
+pass with the user's override (§6, "Boon link").
+Ruling 18 (three-layer participation) and the §3 absence amendment are law
+for phases 4–5.
+
+**Amended on `feat/bogey-plot-trigger` (2026-11-29), and it supersedes §6's
+firing rule below.** Staging a flaw is now the plot's call: one judge read per
+reply names which flaw the moment invites and why, and the same read returns
+the verdict on the last reply's flaw — a falter advances the ladder, a hold
+wears it down, Master needs a run of faltering at stakes. Pressure and the
+cooldown stay, demoted to pace and punctuator, so "fire on a pressure roll"
+below reads as "pressure decides how often the scene is asked, not whether".
+Schema v75 adds ring tombstones (`growth_tombstones`, `growth_delete_context`,
+an `AFTER DELETE` trigger on `growth_rings`) so a vanished ring names the
+caller that removed it; every delete goes through `GrowthRingDeleter` with a
+required `caller`.
+v1 (2026-11-19) proposed
 the feature; a maintainer interview on 2026-11-20 replaced its approval model,
 its advancement physics and its rollout. Every "today" claim below names the
 file it was read from, at `ba5b37a2f`.
@@ -27,7 +59,10 @@ file it was read from, at `ba5b37a2f`.
    panel row, any time, across restarts.
 8. **Master always asks.** Silent changes stop one step below Master. A trait
    going permanent is a milestone with Accept / Reject. A boon Master is
-   confetti; a bogey Master is the permanence question.
+   confetti; a bogey Master is the permanence question. Master is also
+   **never seeded**: a card kit tops out at Skilled (amended 2026-11-21 —
+   the editor once offered an "established" seed, which read as seeding a
+   Master and is withdrawn; see §4).
 9. **Popup budget.** At most one milestone per 8 user messages. Anything over
    budget lands unread in the **Moments** list in the Growth panel and can be
    replayed, celebration included. Nothing is lost.
@@ -41,7 +76,10 @@ file it was read from, at `ba5b37a2f`.
     rings.
 12. **Rollout.** v1 is the working loop with a static celebration. v2 is the
     deterministic particle sim and the boon link. No phase ships half a
-    surface.
+    surface. *Amended 2026-11-23 (maintainer):* the particle sim (phase 6)
+    is pulled into phase 5 — Flame paints it on desktop, a canvas paints
+    the same shared sim on web; there is no static-burst v1. The boon link
+    (phase 7) stays v2.
 13. **Existing chats.** Turning the feature on offers the card's kit once,
     naming the whole cast. Decline changes nothing; the offer can be re-run
     from the panel.
@@ -56,6 +94,46 @@ file it was read from, at `ba5b37a2f`.
     pending injection, delivered flag, advance count and the Master-declined
     latch are `growth_rings` columns (v68). Metadata holds only the undo
     snapshot, written by the same applier that writes content.
+18. **Participation has three layers.** Boons & Bogies follow the
+    realism/needs pattern: a global kill switch (Porch Life), a
+    character-editor default that new chats inherit, and a per-member
+    sidebar toggle for mid-chat opt-out. An opted-out member's existing
+    rings freeze — visible, injectable, but no fade, no advance, no
+    rolls, no proposals; off never deletes. Phase 4's roll wiring is
+    born owner-aware. The participation UI ships with the next PR that
+    touches the Porch Life or group-sidebar surfaces on both stacks;
+    it does not wait for phase 5. (Migrated from issue #765, 2026-11-21.)
+    "Rings" here means the member's boons and bogies: their ordinary
+    traits, stances, habits and scars keep growing (ruling 10), exactly
+    as with the global switch off (maintainer ruling, 2026-11-23).
+19. **No rerolling around a bogey.** Regen and swipe re-inject the same
+    bogey with the identical nudge text — no "already tried, pick another
+    manifestation" hint. The flaw is a fixed fact of the turn; the user's
+    regen reason is the only slider on how it lands in the scene. A hint
+    would make swiping converge on endearing clumsiness, which is a
+    reroll escaping the mechanic the rate math exists to guarantee.
+    (Maintainer ruling, 2026-11-21.)
+20. **The link slows the flaw by tier.** A bogey linked to a live boon
+    fires about once every 8 replies at Novice, 10 at Skilled and 12 at
+    Master (unlinked: about 7). The link scales the capped fire chance —
+    80 / 50 / 33 percent — so pressure, the cooldown and Chance Time's
+    shared math are untouched; a pure-function simulation over the call
+    the roll makes pins the gaps. (Maintainer ruling, 2026-11-26.)
+21. **A Master link makes overcome likely: the app offers it.** While the
+    linked boon is Master, a cope wears the flaw down two steps instead of
+    one, and when it reaches zero the app itself proposes the Overcome
+    milestone, citing the cope's messages. A pinned flaw never wears down,
+    so for it the cope itself is the moment. After a Reject the app asks
+    again only once the flaw has fired since. The user still decides.
+    (Maintainer ruling, 2026-11-26.)
+22. **The link is visible.** Under each bogey on the shared card, desktop
+    and web: "Held back by Stealth (Skilled)", or "Not linked to a boon"
+    when the owner has boons to pick. (Maintainer ruling, 2026-11-26.)
+23. **The model may link; the user overrides.** A Growth pass that adds a
+    bogey may name the boon that pushes against it (`against="N"`, tool
+    `against`); the link rides the New bogey milestone and lands on Accept.
+    The card's Link / Change picker lets the user pick another boon or
+    "No boon" at any time. (Maintainer ruling, 2026-11-26.)
 
 ## 1. Pitch
 
@@ -134,12 +212,26 @@ boon loses strength and can drop back to Novice — a chip, not a milestone.
 | Skilled | 4 times it actually fired |
 | Master | 12 times it actually fired (~85 replies at the target rate) |
 
-A fire increments the count; a growth pass where the story shows the character
-coping decrements it by 1 (floor 0). A bogey's `strength` is kept equal to
+A fire increments the count (and starts the cooldown); a growth pass that cites
+a message where the character copes decrements it by 1 (floor 0). A bogey's `strength` is kept equal to
 `0.30 + 0.05 × count` (clamped 0.30..0.90) so existing sorting and injection
 code keeps working, but its tier is derived from the count. The growth prompt
 is told never to reinforce a bogey for merely appearing; only the story making
 it worse, and the roll does that.
+
+**Absence is not coping** (amended 2026-11-21, from issue #764): the Growth
+pass records a third per-ring outcome, `not offered`, alongside reinforced
+and coped-against. A ring the scene never had a surface to touch gets
+neither fade nor advance; charging silence as recovery is how a bar-bound
+flaw withers when the story leaves the bar. Roll injection already knows
+what a scene contains — the verdict must record what it implicitly reads.
+**Silence is the `not offered` verdict** (maintainer ruling, 2026-11-23): a
+bogey the pass says nothing about holds. Coping is an explicit
+`<ring action="cope" id="N" src="…"/>` (tool `cope_with_ring`) citing a
+message inside this window — the same evidence bar a boon needs to grow, so a
+small model that emits nothing never erodes a flaw. Copes are physics like the
+fade they replace: applied at pass time in both modes, never parked for
+review.
 
 **Master.** Reaching Master always produces a milestone. On Accept the trait
 becomes permanent. On Reject `master_declined` latches: a boon is never
@@ -198,23 +290,45 @@ inherit the Pockets bug class. Rings are already keyed
 ## 4. Pre-seeding from the card
 
 - New card field `traitKit` on `FrontPorchExtensions`:
-  `[{kind: boon|bogey, text, tier: emerging|developing|established, pinned, linkedTo?}]`.
+  `[{kind: boon|bogey, text, tier: emerging|developing, pinned, linkedTo?}]`.
   Identity, like `ambitions`: it travels with the card, exports, imports, and
   goes through Stoop review.
+- **Seed cap (amended 2026-11-21, ruling 8):** a kit seeds at Skilled at
+  most. `established` survives in pre-cap card JSON and clamps to
+  `developing` when parsed — on both stacks, in the one reader each. The
+  kit editors (desktop and web) offer Novice and Skilled only; nothing
+  user-facing prints "Master" for a seed.
 - **Budget:** at most 6 entries combined (ruling 11), enforced in the creator
   and at review. Card entries use a separate budget from the 12 story rings, so
   a kit never evicts story growth. Card bogies share the 3-bogey limit.
 - **Seeding is a copy, not a link.** On the chat's first Growth touch, each kit
   entry becomes a ring at its tier's strength (emerging 0.30, developing 0.60 —
-  `kDistillSeedStrength` — established 0.80), with `bb.seeded = true` and
+  `kDistillSeedStrength`), with `bb.seeded = true` and
   `advance_count` set to the tier's floor. Each chat's ninja starts with the
   same kit and grows apart from there.
-- Seeded bogies start **pinned** by default so the author's core flaw cannot
-  fade out in the first thirty turns; the author can untick that. Pinned does
-  not block the accepted overcome path (§3.2).
+- Seeded bogies start **pinned at Skilled, unpinned at Novice** (amended
+  2026-11-21): an earned habit the author means cannot fade out in the
+  first thirty turns, but a flaw authored as a crack stays fragile until
+  the story says otherwise. The author can override either way; the pin
+  does not block the accepted overcome path (§3.2).
 - Groups: each member is seeded from their own card, once.
 - **Existing chats:** switching the feature on offers the kit once, naming the
   whole cast. Decline writes nothing. The offer is re-runnable from the panel.
+- **Entries added mid-chat** (maintainer ruling 2026-11-24): an entry the
+  author appends in the character editor (desktop or web, library card or a
+  group member's copy) lands **at once** as a ring in every chat with that
+  character, at its tier and pin — the save is the author's yes. Chats where
+  Boons & Bogies is off for that character take nothing; words a live ring
+  already says and bogeys past the cap are skipped; retyping an existing
+  entry is an edit of the card, not a new trait (`GrowthKitAdditions`).
+  Before this, a seeded chat never saw the entry and an unseeded one only
+  got the offer above. The save is not the only way in: each chat records
+  the kit entries it has taken (`growth_state.kit_seen`, v72), and on every
+  Growth refresh a settled chat takes any it has not (`GrowthKitSettler`),
+  so a save that could not reach a chat is caught up the next time the
+  chat loads. An entry the user removed from a chat stays removed; a chat
+  from before v72 counts its own rings as taken, or the whole kit if it
+  declined the kit.
 - Character creator: a "Boons & Bogies" block in the realism step
   (`lib/ui/character_creator/steps/realism_step.dart`); character editor and
   web editor get the same block. New field lands in
@@ -239,9 +353,10 @@ bogey to a boon. Code keeps the guardrails, not the prompt:
   appearing. No test can prove a prompt obeyed this: hand-check and live test.
 - Same transports as today (XML and native tools); the parser normalizes or
   drops unknown categories, so an old model ignoring `bogey` costs nothing.
-- **Half-built guard:** until the milestone surface ships (phase 5), the
-  applier holds advancement one step below Master, so "Master always asks"
-  cannot be violated by a partial build.
+- **Master always asks:** the silent ladder stops one step below Master
+  (it did from phase 2, as a half-built guard); since phase 5 the step that
+  would cross proposes a Master milestone instead, and only an Accept
+  crowns the ring.
 
 ## 6. Bogey rolls
 
@@ -260,20 +375,61 @@ bogey to a boon. Code keeps the guardrails, not the prompt:
   not the test.
 - **Injection** is a soft nudge, not an event: *"This reply, let {{char}}'s
   clumsiness show in a small, natural way."* Regen and swipe re-inject the same
-  bogey (the chaos delivered-flag pattern); the slot clears on the next user
+  bogey with the **identical** nudge (the chaos delivered-flag pattern); no
+  "you already tried this, pick another manifestation" hint — the user's own
+  regen reason is the only slider on how it lands, and a hint would let a
+  fourth swipe converge on endearing clumsiness, which is rerolling around the
+  bogey (ruling 19). The slot clears on the next user
   turn. Continue does not roll.
 - **Scene check:** if the emotional judge read `emotion_intensity: strong`, the
   roll is skipped and pressure holds. If the judge did not run (one-shot,
-  Continue), the gate is **closed** — no roll on an unknown scene. Known v1
+  Continue), the gate is **closed** — no roll on an unknown scene. The read is
+  the judge's own answer for **this** message, not the mood register it
+  settles into (a held feeling eases on schedule while the judge still calls
+  the scene strong): the send owes the roll, and the turn engine rolls it
+  after this speaker's judges. *Flagged for the maintainer (2026-11-23):*
+  one-shot's fused `report_realism` call returns `emotion_intensity` too, so
+  a one-shot turn is a known scene and the code rolls on it; closing it would
+  turn rolls off for every remote backend Auto fuses. Known v1
   limits: a strong joy scene also holds (a harmless delay); a muted grief scene
   reads moderate and can fire. A dedicated `scene_weight` field on the
   emotional judge is a v2 refinement, not a v1 blocker.
 - **Chance Time precedence:** if a Chance Time event fired this turn, skip the
   bogey roll and hold pressure (ruling 16).
-- **Boon link (v2):** each tier of the linked boon slows pressure growth; at
-  Master it makes an overcome proposal likely. v1's overcome does not need it.
+- **Boon link (phase 7, rulings 20–23).** The link is `metadata.bb.linkedBoon`:
+  a boon ring id (the user's pick, or a Growth pass's `against`), or the
+  boon's words as a card kit names it. `BoonLink.linkedBoonOf`
+  (`lib/services/chat/growth_bb_link.dart`) resolves it — id first, then
+  the kit's words — among the same owner's live boons; a link to a boon
+  that is gone or retired reads as unlinked, and the roll treats it so.
+  - *Slowdown:* `BogeyRoll.replyForRings` scales each bogey's capped chance
+    by `BoonLink.chancePercentFor(tier)` (80 / 50 / 33);
+    `PressureRoll.tick`'s default 100 keeps Chance Time bit-for-bit.
+  - *Wear-down and Overcome:* `GrowthBogeyStore.cope` steps two at a Master
+    link and reports the Master-linked copes; `LinkedOvercome.offer`
+    (`growth_link_overcome.dart`) queues the Overcome moment through the
+    milestone queue (dedupe, rewrite sweep) with the cope's messages as its
+    receipts and the count it was offered at, which is the Reject memory.
+  - *Model links:* `GrowthOp.linkHandle` → `BoonLink.boonIdForHandle` (a
+    live boon in the list the prompt numbered, or nothing) →
+    `GrowthProposedOp.linkedBoonId` → `MilestoneProposal.linkedBoon`.
+  - *User override:* `ChatService.setBogeyLink` (one write, the desk checks
+    the boon is the same owner's) behind the desktop `BogeyLinkLine` and the
+    web growth action `link`.
+  - Path-complete: the slowdown lives inside the roll, so Continue (no
+    roll), regen and swipe (the parked nudge) and group speakers (one
+    owner's rings) behave as before; a rewrite of the cope's message drops
+    a pending Overcome offer; the physics of a cope is not undone by a
+    rewrite, as for every cope.
 
 ## 7. Milestones
+
+**Approved mockup (maintainer, 2026-11-23):**
+`docs/design/mockups/boons-and-bogies-milestones.html` is the binding design
+for the card, its five moments and Moments. Its three open calls are settled
+as drawn: Moments lives in the Boons & Bogies line (the traits' one home since
+phase 4), the title and ask copy stand, and with Milestone popups off a
+pending moment is answered inline in Moments.
 
 A center-screen moment, shown **after the reply finishes streaming**, never
 mid-stream. **Accept / Reject** (Redo cut, ruling 15). The effect plays on
@@ -358,13 +514,57 @@ Each phase leaves the app working on both surfaces. v1 ends at phase 5; phases
    (default off), Moments table. Master is held one step below until phase 5.
 3. Card `traitKit` + 6-item cap + seeding + retroactive offer + creator/editor
    on both surfaces + manifest + the Stoop line.
-4. Bogey rolls + injection + regen/swipe behaviour + scene gate + Chance Time
-   precedence.
-5. Milestone card (static burst), budget, Moments list, Master and overcome,
-   queue, group naming.
+4. Bogey rolls + injection + regen/swipe behaviour + scene gate + Chance
+   Time precedence. Rolls respect ruling 18: opted-out members are not
+   rolled, and the pass prompt records `not offered` (§3). Ships the
+   ruling-18 participation UI in the same PR: character-editor default
+   enablement inherited by new chats and the per-member sidebar toggle,
+   in group chats and on web exactly like realism/needs (maintainer
+   ruling, 2026-11-21).
+5. Milestone card (static burst), budget, Moments list, Master and
+   overcome, queue, group naming. Ships the ruling-18 participation UI
+   (character default + sidebar toggle, both stacks) and lifts the BETA
+   markers everywhere — the #763 checklist executes here.
 6. (v2) Deterministic particle sim: Flame + canvas, shared vectors, golden,
    parity entry.
 7. (v2) Boon link and its slowdown; a linked Master makes overcome likely.
+
+### Phase 5 build order (2026-11-23)
+
+One PR (ruling 12: no half surface), built in this order so each commit
+leaves the app working:
+
+1. **Schema v71.** `growth_moments` gains `status` (pending / accepted /
+   rejected), `payload` (JSON: text, category, receipts, owner name) and
+   `shown_at`; the session records the user-message count of the last
+   popup for the 8-message budget. Additive, ladder + repair list +
+   upgrade test.
+2. **`GrowthMilestones` leaf** (`lib/services/chat/`). `propose` writes a
+   pending moment; `decide(id, accept)` applies through the one applier:
+   new boon/bogey → the ring is added; Master → permanent; Master rejected
+   → `master_declined` latch (boon: never again; bogey: re-armed below 4
+   fires); overcome → retired even when pinned (the tested exception).
+   Reject of an add or overcome drops it.
+3. **Producers.** The applier routes boon/bogey adds and a bogey retire
+   (overcome) to `propose`; boon reinforces and bogey fires that cross
+   Master propose (`BoonsBogies.crossesMaster`); the silent ladder still
+   stops one short, and Master shows only on a crowned ring. A declined
+   bogey re-arms below 4 fires.
+4. **Surface.** After the reply finishes streaming, at most one pending
+   moment pops when Milestone popups is on and 8 user messages have passed
+   since the last; everything else waits unread in Moments.
+5. **UI, both stacks, from the approved mockup.** The card (desktop via
+   `showWarmDialog`, web modal), the Moments sub-section of the Boons &
+   Bogies line (inline Accept/Reject, Replay), `milestone_palette.dart` +
+   its `theme-keep` web twin, the celebration sim (phase 6 pulled in,
+   ruling 12 amended): `milestone_burst.dart` ↔ `milestoneBurst.ts`, every
+   particle from `(kind, seed)` at fixed 1/60 s steps in card widths, pinned
+   by `test/fixtures/growth/milestone_burst_vectors.json` read by a Dart
+   test and a vitest; Flame paints it on desktop, a canvas on web (the
+   Chance Time structure: `chance_spin.dart` ↔ `chanceSpin.ts`). Reduce
+   motion, golden + `one_ui_parity_test` entry, web facade routes.
+6. **#763.** Lift the BETA markers, the `linkedTo` row affordance, the
+   prop-bound scope hint, the kind-flip pin default.
 
 ## 11. Repo rules this has to meet (CLAUDE.md)
 
@@ -389,9 +589,13 @@ Each phase leaves the app working on both surfaces. v1 ends at phase 5; phases
 
 - The card is never written by a chat; rings never cross chats.
 - **Content** changes go through `GrowthReview.applyOwnerProposals` (including
-  the undo snapshot). **Gauges** have exactly one other writer,
-  `setBogeyGauge`, which touches only the six gauge columns. Two writers, two
-  disjoint column sets, stated out loud.
+  the undo snapshot), or — only for a milestone the user accepted —
+  `GrowthMilestones.decide` (the ring added, crowned Master, or retired as
+  overcome). **Gauges** have exactly one other writer, the roll
+  (`GrowthBogeyStore.recordGauge` / `fire`), which touches only the six gauge
+  columns plus a bogey's `strength` — a pure function of `advance_count` for a
+  bogey, so it moves with the count. Two writers, two disjoint column sets,
+  stated out loud.
 - At most one bogey injection per reply, for the speaker only.
 - At most one milestone modal per 8 messages; overflow is never dropped.
 - Chaos Mode behaviour is bit-for-bit unchanged (golden vectors).

@@ -19,7 +19,6 @@ export interface ChargenForm {
   age: string;
   sex: string;
   worldLore: string; // scraped/attached lore context fed to generation
-  // Shared output settings
   greetingLength: string;
   altGreetingCount: number;
   greetingTones: string[];
@@ -34,11 +33,9 @@ export interface ChargenForm {
   interviewQuestions: InterviewRow[] | null;
   /** The Interview card's switch: true asks nothing, rows kept. */
   interviewSkipped: boolean;
-  // Quick
   quickConcept: string;
   quickKeywords: string;
   quickScenario: string;
-  // Guided
   vision: string;
   gBuild: string;
   gHair: string;
@@ -58,7 +55,6 @@ export interface ChargenForm {
   gnKinks: string;
   gnClothing: string;
   gnPersonality: string;
-  // Automated
   aConcept: string;
   aKeywords: string;
   race: string;
@@ -158,7 +154,6 @@ export const DEFAULT_FORM: ChargenForm = {
   customRelationship: '',
 };
 
-// ── Option lists (verbatim from creator_options.dart / creator_state.dart) ──
 
 export const GREETING_LENGTHS = [
   'Short (1-2 paragraphs)',
@@ -222,7 +217,6 @@ export const BACKSTORY_TONES = ['Tragic', 'Heroic', 'Comedic', 'Dark/Gritty', 'W
 export const BACKSTORY_ERAS = ['Ancient', 'Medieval', 'Victorian', 'Modern', 'Futuristic', 'Timeless/Fantasy'];
 export const RELATIONSHIP_PRESETS = ['Stranger', 'Childhood Friend', 'Rival', 'Best Friend', 'Mentor', 'Student', 'Roommate', 'Co-worker', 'Sparring Partner', 'Sibling', 'Love Interest', 'Secret Admirer', 'Forbidden Romance', 'FWB', 'Ex-lover', 'Arranged Marriage', 'Fake Dating', 'Bodyguard'];
 
-// Guided suggestion chips
 export const SUGG_BUILD = ['Petite', 'Slim', 'Athletic', 'Curvy', 'Muscular', 'Plus-size', 'Tall & Lanky'];
 export const SUGG_HAIR = ['Short', 'Long', 'Flowing', 'Braided', 'Wild', 'Shaved', 'Pixie'];
 export const SUGG_FEATURES = ['Glasses', 'Scars', 'Tattoos', 'Horns', 'Wings', 'Fangs', 'Cat Ears', 'Freckles'];
@@ -235,7 +229,6 @@ export const SUGG_TONE = ['Dark', 'Wholesome', 'Tragic', 'Comedic', 'Mysterious'
 export const SUGG_REL = ['Strangers', 'Childhood friends', 'Rivals', 'Roommates', 'Love interest', 'Mentor/Student', 'Exes', 'Online friends'];
 export const SCENARIO_SEEDS = ['Met at a café', 'Childhood friends', 'Mysterious stranger', 'Coworkers', 'Online match', 'Rescued by them', 'Woke up next to them', 'Battle partners', 'Neighbors', 'Classmates', 'Summoned them'];
 
-// ── Assembly: form → API payload (mirrors creator_state_engine.dart) ──
 
 function outputSettings(f: ChargenForm): Record<string, unknown> {
   return {
@@ -249,9 +242,6 @@ function outputSettings(f: ChargenForm): Record<string, unknown> {
     narrativePerspective: f.narrativePerspective,
     narrativeTense: f.narrativeTense,
     descriptionDetail: GENERATION_DETAIL[f.generationDetail] ?? '2-3 paragraphs',
-    // The switch wins: skipped sends the empty list, which asks nothing,
-    // whatever the card holds. Else only a list the user changed; absent
-    // asks the standard set, [] none.
     ...(f.interviewSkipped
       ? { interviewQuestions: [] }
       : f.interviewQuestions
@@ -347,7 +337,6 @@ export function buildPayload(f: ChargenForm): Record<string, unknown> {
     };
   }
 
-  // Automated
   const effRace = f.customRace.trim() || f.race;
   const appearance: string[] = [];
   if (effRace) appearance.push(`${effRace} race/species`);

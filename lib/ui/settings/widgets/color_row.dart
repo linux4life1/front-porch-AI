@@ -21,15 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/accent_fit.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Color row widget extracted from settings_page (Stage 5).
-/// Pure lift of _buildColorRow with AppColors exclusive.
 class ColorRow extends StatelessWidget {
-  const ColorRow({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.onPressed,
-  });
+  const ColorRow({super.key, required this.label, required this.color, required this.onPressed});
 
   final String label;
   final Color color;
@@ -39,10 +32,6 @@ class ColorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      // Label left, swatch right; on a very narrow pane the swatch drops
-      // under the label instead of squeezing it a letter per line. Full
-      // width, or a start-aligned column shrinks the Wrap to its children
-      // and the swatch sits against the label.
       child: SizedBox(
         width: double.infinity,
         child: Wrap(
@@ -51,31 +40,17 @@ class ColorRow extends StatelessWidget {
           spacing: 8,
           runSpacing: 4,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 13,
-              ),
-            ),
+            Text(label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
             Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
                 color: color,
                 borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: AppColors.borderOf(context),
-                  width: 1,
-                ),
+                border: Border.all(color: AppColors.borderOf(context), width: 1),
               ),
               child: IconButton(
-                icon: Icon(
-                  Icons.color_lens,
-                  size: 20,
-                  // On the swatch itself, so it must read on that color.
-                  color: inkOn(color),
-                ),
+                icon: Icon(Icons.color_lens, size: 20, color: inkOn(color)),
                 onPressed: onPressed,
               ),
             ),

@@ -5,34 +5,15 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The prompt-picker SOW preview widgets (approved design): the two full
-/// prompt panes and the "What gets sent" resolved preview. Split out of
-/// prompt_source_picker.dart to keep both files under the size bar.
-
-/// The prompt text with {{char}} / {{user}} macros picked out in honey —
-/// the approved design's highlight, kept as the raw token so the pane
-/// shows the prompt exactly as it is authored.
-TextSpan promptMacroText(
-  BuildContext context,
-  String text, {
-  Color? colorOverride,
-  String suffix = '',
-}) {
-  final base = TextStyle(
-    color: colorOverride ?? AppColors.textPrimary(context),
-  );
-  final honey = base.copyWith(
-    color: AppColors.porchHoneyOf(context),
-    fontWeight: FontWeight.bold,
-  );
+TextSpan promptMacroText(BuildContext context, String text, {Color? colorOverride, String suffix = ''}) {
+  final base = TextStyle(color: colorOverride ?? AppColors.textPrimary(context));
+  final honey = base.copyWith(color: AppColors.porchHoneyOf(context), fontWeight: FontWeight.bold);
   final children = <InlineSpan>[];
   final pattern = RegExp(r'\{\{(?:char|user)\}\}');
   var cursor = 0;
   for (final match in pattern.allMatches(text)) {
     if (match.start > cursor) {
-      children.add(
-        TextSpan(text: text.substring(cursor, match.start), style: base),
-      );
+      children.add(TextSpan(text: text.substring(cursor, match.start), style: base));
     }
     children.add(TextSpan(text: match.group(0), style: honey));
     cursor = match.end;
@@ -44,8 +25,6 @@ TextSpan promptMacroText(
   return TextSpan(children: children);
 }
 
-/// The card / user prompt pair — side-by-side on wide surfaces, stacked on
-/// narrow ones. Both prompts show in full; each pane scrolls on its own.
 class PromptSourcePanes extends StatelessWidget {
   const PromptSourcePanes({
     super.key,
@@ -123,11 +102,7 @@ class PromptSourcePane extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.backgroundOf(context),
-          border: Border.all(
-            color: selected
-                ? AppColors.porchHoneyOf(context)
-                : AppColors.borderOf(context),
-          ),
+          border: Border.all(color: selected ? AppColors.porchHoneyOf(context) : AppColors.borderOf(context)),
           borderRadius: BorderRadius.circular(10),
         ),
         clipBehavior: Clip.antiAlias,
@@ -142,11 +117,7 @@ class PromptSourcePane extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                     ),
                   ),
                   if (selected) _baseTag(context),
@@ -159,10 +130,7 @@ class PromptSourcePane extends StatelessWidget {
                 key: ValueKey('prompt-pane-$paneId'),
                 controller: controller,
                 padding: const EdgeInsets.all(12),
-                child: SelectableText.rich(
-                  promptMacroText(context, body),
-                  style: const TextStyle(fontSize: 12, height: 1.45),
-                ),
+                child: SelectableText.rich(promptMacroText(context, body), style: const TextStyle(fontSize: 12, height: 1.45)),
               ),
             ),
           ],
@@ -174,25 +142,15 @@ class PromptSourcePane extends StatelessWidget {
   Widget _baseTag(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(context),
-        borderRadius: BorderRadius.circular(999),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(999)),
       child: Text(
         'BASE',
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: AppColors.porchHoneyOf(context),
-        ),
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.porchHoneyOf(context)),
       ),
     );
   }
 }
 
-/// The resolved prompt: the selected base, the amendment block visually
-/// tagged where it lands, and the approximate token cost against the
-/// context budget.
 class PromptResolvedPreview extends StatelessWidget {
   const PromptResolvedPreview({
     super.key,
@@ -211,8 +169,7 @@ class PromptResolvedPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final modeLabel =
-        'base: $baseName${usesAmendments ? ' + amendment' : ' · no amendment'}';
+    final modeLabel = 'base: $baseName${usesAmendments ? ' + amendment' : ' · no amendment'}';
     return Container(
       decoration: BoxDecoration(
         color: AppColors.backgroundOf(context),
@@ -231,20 +188,10 @@ class PromptResolvedPreview extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'What gets sent',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                   ),
                 ),
-                Text(
-                  modeLabel,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textTertiary(context),
-                  ),
-                ),
+                Text(modeLabel, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
               ],
             ),
           ),
@@ -255,29 +202,16 @@ class PromptResolvedPreview extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SelectableText.rich(
-                    promptMacroText(context, base),
-                    style: const TextStyle(fontSize: 12, height: 1.45),
-                  ),
+                  SelectableText.rich(promptMacroText(context, base), style: const TextStyle(fontSize: 12, height: 1.45)),
                   if (usesAmendments && amendment.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.only(left: 8),
                       decoration: BoxDecoration(
-                        border: Border(
-                          left: BorderSide(
-                            color: AppColors.porchTerracottaOf(context),
-                            width: 3,
-                          ),
-                        ),
+                        border: Border(left: BorderSide(color: AppColors.porchTerracottaOf(context), width: 3)),
                       ),
                       child: SelectableText.rich(
-                        promptMacroText(
-                          context,
-                          amendment.trim(),
-                          colorOverride: AppColors.porchTerracottaOf(context),
-                          suffix: '  ← global amendment',
-                        ),
+                        promptMacroText(context, amendment.trim(), colorOverride: AppColors.porchTerracottaOf(context), suffix: '  ← global amendment'),
                         style: const TextStyle(fontSize: 12, height: 1.45),
                       ),
                     ),
@@ -289,9 +223,7 @@ class PromptResolvedPreview extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.borderOf(context)),
-              ),
+              border: Border(top: BorderSide(color: AppColors.borderOf(context))),
             ),
             child: Text.rich(
               TextSpan(
@@ -299,10 +231,7 @@ class PromptResolvedPreview extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$approxTokens tokens',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.journalAccentOf(context),
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.journalAccentOf(context)),
                   ),
                   const TextSpan(
                     text:
@@ -311,10 +240,7 @@ class PromptResolvedPreview extends StatelessWidget {
                   ),
                 ],
               ),
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
             ),
           ),
         ],

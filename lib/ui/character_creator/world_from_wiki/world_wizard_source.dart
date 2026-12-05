@@ -18,9 +18,6 @@
 
 import 'package:flutter/material.dart';
 
-/// What the wizard builds a world from. The steps, the shelf and the
-/// review are the same either way; only the Book step's second card and
-/// the words change (docs/design/world-from-character.md §5).
 enum WorldWizardSource { wiki, character }
 
 extension WorldWizardSourceX on WorldWizardSource {
@@ -36,7 +33,6 @@ extension WorldWizardSourceX on WorldWizardSource {
     WorldWizardSource.character => Icons.person_outline,
   };
 
-  /// The Book step's one-line blurb under "The book".
   String get bookBlurb => switch (this) {
     WorldWizardSource.wiki =>
       'Name the world, pick its wiki, say how deep to dig. Scout proposes '
@@ -47,16 +43,13 @@ extension WorldWizardSourceX on WorldWizardSource {
           'proposes a shelf of cards from that, not one card per message.',
   };
 
-  /// The Book step's resting subtitle in the title bar.
   String get restingSubtitle => switch (this) {
-    WorldWizardSource.wiki =>
-      'A whole place, with its people and its weather, from a wiki you name',
+    WorldWizardSource.wiki => 'A whole place, with its people and its weather, from a wiki you name',
     WorldWizardSource.character =>
       'A whole place, with its people and its weather, from a character '
           'and one of their chats',
   };
 
-  /// The route the web app opens for the same wizard.
   String get webRoute => switch (this) {
     WorldWizardSource.wiki => '/worlds/from-wiki',
     WorldWizardSource.character => '/worlds/from-character',

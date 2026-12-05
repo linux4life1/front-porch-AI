@@ -20,19 +20,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Previous / next month arrows around the shown month's name.
 class CalendarMonthNav extends StatelessWidget {
-  /// First of the shown month (UTC).
   final DateTime visibleMonth;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
-  const CalendarMonthNav({
-    super.key,
-    required this.visibleMonth,
-    required this.onPrevious,
-    required this.onNext,
-  });
+  const CalendarMonthNav({super.key, required this.visibleMonth, required this.onPrevious, required this.onNext});
 
   @override
   Widget build(BuildContext context) {
@@ -40,31 +33,19 @@ class CalendarMonthNav extends StatelessWidget {
       children: [
         IconButton(
           visualDensity: VisualDensity.compact,
-          icon: Icon(
-            Icons.chevron_left,
-            size: 18,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.chevron_left, size: 18, color: AppColors.iconSecondary(context)),
           onPressed: onPrevious,
         ),
         Expanded(
           child: Text(
             '${StoryClock.monthName(visibleMonth)} ${visibleMonth.year}',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
           ),
         ),
         IconButton(
           visualDensity: VisualDensity.compact,
-          icon: Icon(
-            Icons.chevron_right,
-            size: 18,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.chevron_right, size: 18, color: AppColors.iconSecondary(context)),
           onPressed: onNext,
         ),
       ],

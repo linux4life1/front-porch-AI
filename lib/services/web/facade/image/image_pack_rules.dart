@@ -22,7 +22,6 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/image/image_desk_rules.dart';
 
-/// Expression prompt rules: defaults, previews and edits to a phone pack.
 class ImageStudioPackRules {
   ImageStudioPackRules(this._storage, this._board);
 
@@ -31,9 +30,7 @@ class ImageStudioPackRules {
 
   ExpressionIntensity readIntensity(Map<String, dynamic> fields) {
     try {
-      return ExpressionIntensity.parse(
-        fields.containsKey('intensity') ? fields['intensity'] : 'current',
-      );
+      return ExpressionIntensity.parse(fields.containsKey('intensity') ? fields['intensity'] : 'current');
     } on FormatException catch (error) {
       throw DeskRefused('bad_intensity', error.message);
     }
@@ -50,12 +47,9 @@ class ImageStudioPackRules {
     }
   }
 
-  Map<String, Object?> packPromptDefaults() =>
-      _storage.expressionSettings.expressionPromptRules.toJson();
+  Map<String, Object?> packPromptDefaults() => _storage.expressionSettings.expressionPromptRules.toJson();
 
-  Future<Map<String, Object?>> savePackPromptDefaults(
-    Map<String, dynamic> f,
-  ) async {
+  Future<Map<String, Object?>> savePackPromptDefaults(Map<String, dynamic> f) async {
     final rules = readPromptRules(f);
     await _storage.expressionSettings.setExpressionPromptRules(rules);
     return rules.toJson();
@@ -78,46 +72,21 @@ class ImageStudioPackRules {
     final intensity = readIntensity(f);
     final base = '${'${f['prompt'] ?? ''}'.trim()}, $kExpressionFraming';
     final settings = _storage.imageGenSettings;
-    final edit =
-        ImageGenBackend.fromKey(settings.imageGenBackend) ==
-            ImageGenBackend.comfyUi ||
-        ImageReferenceResolver.packEditMode(settings);
-    final emotions = f['set'] == 'full'
-        ? kFullExpressionSet
-        : kCuratedExpressionSet;
+    final edit = ImageGenBackend.fromKey(settings.imageGenBackend) == ImageGenBackend.comfyUi || ImageReferenceResolver.packEditMode(settings);
+    final emotions = f['set'] == 'full' ? kFullExpressionSet : kCuratedExpressionSet;
     return {
       'previews': [
         for (var i = 0; i < (active?.slots.length ?? emotions.length); i++)
           {
             'emotion': active?.slots[i].emotion ?? emotions[i],
             'original':
-                active?.originalPromptFor(
-                  i,
-                  intensity: f.containsKey('intensity') ? intensity : null,
-                ) ??
-                originalExpressionPrompt(
-                  emotion: emotions[i],
-                  basePrompt: base,
-                  editMode: edit,
-                  intensity: intensity,
-                ),
+                active?.originalPromptFor(i, intensity: f.containsKey('intensity') ? intensity : null) ??
+                originalExpressionPrompt(emotion: emotions[i], basePrompt: base, editMode: edit, intensity: intensity),
             'effective':
-                (f['useIntensityPrompt'] == true
-                    ? null
-                    : active?.slots[i].customPrompt) ??
+                (f['useIntensityPrompt'] == true ? null : active?.slots[i].customPrompt) ??
                 rules.apply(
-                  active?.originalPromptFor(
-                        i,
-                        intensity: f.containsKey('intensity')
-                            ? intensity
-                            : null,
-                      ) ??
-                      originalExpressionPrompt(
-                        emotion: emotions[i],
-                        basePrompt: base,
-                        editMode: edit,
-                        intensity: intensity,
-                      ),
+                  active?.originalPromptFor(i, intensity: f.containsKey('intensity') ? intensity : null) ??
+                      originalExpressionPrompt(emotion: emotions[i], basePrompt: base, editMode: edit, intensity: intensity),
                 ),
           },
       ],
@@ -130,40 +99,22 @@ class ImageStudioPackRules {
       throw const DeskRefused('no_pack', 'No expression pack.', 404);
     }
     if (run.origin != PackOrigin.phone) {
-      throw const DeskRefused(
-        'desktop_pack',
-        'Edit this pack on the computer.',
-        409,
-      );
+      throw const DeskRefused('desktop_pack', 'Edit this pack on the computer.', 409);
     }
     if (!f.containsKey('promptRules')) {
-      throw const DeskRefused(
-        'bad_prompt_rules',
-        'Provide promptRules explicitly.',
-      );
+      throw const DeskRefused('bad_prompt_rules', 'Provide promptRules explicitly.');
     }
     final rules = readPromptRules(f);
-    final intensity = f.containsKey('intensity')
-        ? readIntensity(f)
-        : run.session.intensity;
+    final intensity = f.containsKey('intensity') ? readIntensity(f) : run.session.intensity;
     try {
       for (var i = 0; i < run.session.slots.length; i++) {
-        rules.apply(
-          run.session.originalPromptFor(
-            i,
-            intensity: run.session.slots[i].intensityOverride ?? intensity,
-          ),
-        );
+        rules.apply(run.session.originalPromptFor(i, intensity: run.session.slots[i].intensityOverride ?? intensity));
       }
     } on FormatException catch (e) {
       throw DeskRefused('bad_prompt_rules', e.message);
     }
     if (!run.session.updatePromptRules(rules)) {
-      throw const DeskRefused(
-        'running',
-        'Stop the pack before editing prompt rules.',
-        409,
-      );
+      throw const DeskRefused('running', 'Stop the pack before editing prompt rules.', 409);
     }
     run.session.updateIntensity(intensity);
     return _board.view()!;

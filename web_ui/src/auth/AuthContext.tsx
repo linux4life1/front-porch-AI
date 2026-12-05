@@ -44,8 +44,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unreachable: false,
       });
     } catch (err) {
-      // An ApiError means the server ANSWERED (just not with a session);
-      // anything else (fetch TypeError, abort) means nothing is listening.
       setState({
         loading: false,
         setupRequired: false,

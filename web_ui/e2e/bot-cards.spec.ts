@@ -1,16 +1,30 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { expect, openRoute, test } from './support/fixtures';
+import { expect, openRoute, test as base } from './support/fixtures';
 import { sendLine } from './support/composer';
 
-test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, allowHttp }, info) => {
-  const name = `Rehearsal Coach ${info.project.name}`;
+const test = base.extend<{ botName: string }>({
+  botName: async ({ request }, use, info) => {
+    const name = `Rehearsal Coach ${info.project.name} ${Date.now()}`;
+    await use(name);
+
+    // The browser suite shares a library across specs, even after a failure.
+    const cards = await (await request.get('/api/characters')).json() as { id: string; name: string }[];
+    const bot = cards.find((card) => card.name === name);
+    if (bot) expect((await request.post(`/api/characters/${bot.id}/delete`)).ok()).toBe(true);
+  },
+});
+
+// The service worker can let WebKit's save bypass Playwright's 503 route.
+test.use({ serviceWorkers: 'block' });
+
+test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, allowHttp, botName }, info) => {
   const opening = 'Try a short introduction. You can start with "My name is…".';
   const next = page.getByRole('button', { name: 'Next →' });
 
   await openRoute(page, '/create');
-  await page.getByLabel('Name').first().fill(name);
+  await page.getByLabel('Name').first().fill(botName);
   await page.getByLabel('Card type').selectOption('bot');
   await next.click();
   await page.getByLabel('Role', { exact: true }).fill('A practical study coach.');

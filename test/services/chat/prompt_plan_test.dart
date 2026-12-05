@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Tests for PromptPlan (docs/design/prompt-state-injection.md §7) — the
+// Tests for PromptPlan — the
 // single ordered section list that renders the system message, user message,
 // fixed-count text, and Context Viewer budget map. The load-bearing test is
 // BYTE-IDENTICAL parity with the legacy hand-built string concatenations that

@@ -24,7 +24,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The person icon a card shows when it has no portrait of its own.
 class CharacterGridCardNoPortrait extends StatelessWidget {
   const CharacterGridCardNoPortrait({super.key, required this.size});
 
@@ -33,36 +32,16 @@ class CharacterGridCardNoPortrait extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     color: AppColors.surfaceContainerOf(context),
-    child: Icon(
-      Icons.person,
-      size: size,
-      color: AppColors.iconSecondary(context),
-    ),
+    child: Icon(Icons.person, size: size, color: AppColors.iconSecondary(context)),
   );
 }
 
-/// A character's portrait on a home grid card.
-///
-/// A card made without a portrait still carries a flat coloured picture
-/// (the card file needs one); it gets the person icon like a card with no
-/// picture at all. Until the probe has answered, the icon stands in too, so
-/// the flat colour never flashes up first; the picture is drawn only once
-/// the probe says it is real. Answers are cached, so a known card paints
-/// its final face on the first frame.
 class CharacterGridCardCover extends StatelessWidget {
-  const CharacterGridCardCover({
-    super.key,
-    required this.character,
-    required this.file,
-    required this.imageCacheEpoch,
-    required this.size,
-  });
+  const CharacterGridCardCover({super.key, required this.character, required this.file, required this.imageCacheEpoch, required this.size});
 
   final CharacterCard character;
   final File file;
 
-  /// From [CharacterRepository.coverEpoch] — forces [Image.file] to drop a
-  /// stale frame when the portrait is rewritten in place (same path).
   final int imageCacheEpoch;
   final double size;
 
@@ -70,43 +49,26 @@ class CharacterGridCardCover extends StatelessWidget {
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
       future: PlaceholderPortraitProbe.check(file, version: imageCacheEpoch),
-      initialData: PlaceholderPortraitProbe.known(
-        file,
-        version: imageCacheEpoch,
-      ),
-      builder: (context, placeholder) => placeholder.data == false
-          ? _portraitImage()
-          : CharacterGridCardNoPortrait(size: size),
+      initialData: PlaceholderPortraitProbe.known(file, version: imageCacheEpoch),
+      builder: (context, placeholder) => placeholder.data == false ? _portraitImage() : CharacterGridCardNoPortrait(size: size),
     );
   }
 
   Widget _portraitImage() {
     return Image.file(
       file,
-      key: ValueKey(
-        '${character.dbId ?? character.name}|${file.path}|$imageCacheEpoch',
-      ),
+      key: ValueKey('${character.dbId ?? character.name}|${file.path}|$imageCacheEpoch'),
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
       gaplessPlayback: false,
-      // Decode at grid-tile size, not source size: ~1024² portraits are
-      // ~4 MB decoded EACH, which thrashed the 100 MB image cache on any
-      // decent-sized library and forced re-decodes on every scroll. 512px
-      // covers the largest tile at 2x DPR at a quarter of the memory.
       cacheWidth: 512,
       errorBuilder: (_, _, _) => CharacterGridCardNoPortrait(size: size),
     );
   }
 }
 
-/// The card face for tiny tiles: portrait with the name over a scrim.
 class CharacterGridCardTinyBody extends StatelessWidget {
-  const CharacterGridCardTinyBody({
-    super.key,
-    required this.character,
-    required this.onResolveCharImage,
-    required this.imageCacheEpoch,
-  });
+  const CharacterGridCardTinyBody({super.key, required this.character, required this.onResolveCharImage, required this.imageCacheEpoch});
 
   final CharacterCard character;
   final File Function(CharacterCard card) onResolveCharImage;
@@ -118,19 +80,10 @@ class CharacterGridCardTinyBody extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         character.imagePath != null
-            ? CharacterGridCardCover(
-                character: character,
-                file: onResolveCharImage(character),
-                imageCacheEpoch: imageCacheEpoch,
-                size: 32,
-              )
+            ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 32)
             : Container(
                 color: AppColors.surfaceContainerOf(context),
-                child: Icon(
-                  Icons.person,
-                  size: 32,
-                  color: AppColors.iconSecondary(context),
-                ),
+                child: Icon(Icons.person, size: 32, color: AppColors.iconSecondary(context)),
               ),
         Positioned(
           left: 0,
@@ -139,19 +92,11 @@ class CharacterGridCardTinyBody extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [InkColors.nameScrimOf(context), Colors.transparent],
-              ),
+              gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [InkColors.nameScrimOf(context), Colors.transparent]),
             ),
             child: Text(
               character.name,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: InkColors.onImage,
-              ),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: InkColors.onImage),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -162,8 +107,6 @@ class CharacterGridCardTinyBody extends StatelessWidget {
   }
 }
 
-/// The full card face: portrait, name + message count, and one line under
-/// it: the title, else the tags, else the description.
 class CharacterGridCardFullBody extends StatelessWidget {
   const CharacterGridCardFullBody({
     super.key,
@@ -188,19 +131,10 @@ class CharacterGridCardFullBody extends StatelessWidget {
         Expanded(
           flex: isCompact ? 4 : 3,
           child: character.imagePath != null
-              ? CharacterGridCardCover(
-                  character: character,
-                  file: onResolveCharImage(character),
-                  imageCacheEpoch: imageCacheEpoch,
-                  size: isCompact ? 32 : 64,
-                )
+              ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: isCompact ? 32 : 64)
               : Container(
                   color: AppColors.surfaceContainerOf(context),
-                  child: Icon(
-                    Icons.person,
-                    size: isCompact ? 32 : 64,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  child: Icon(Icons.person, size: isCompact ? 32 : 64, color: AppColors.iconSecondary(context)),
                 ),
         ),
         Expanded(
@@ -215,11 +149,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                     Expanded(
                       child: Text(
                         character.name,
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: isCompact ? 12 : null,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, fontSize: isCompact ? 12 : null),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -228,18 +158,11 @@ class CharacterGridCardFullBody extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.chat_bubble_outline,
-                            size: 11,
-                            color: AppColors.iconSecondary(context),
-                          ),
+                          Icon(Icons.chat_bubble_outline, size: 11, color: AppColors.iconSecondary(context)),
                           const SizedBox(width: 3),
                           Text(
                             '$msgCount',
-                            style: TextStyle(
-                              color: AppColors.textTertiary(context),
-                              fontSize: isCompact ? 10 : 11,
-                            ),
+                            style: TextStyle(color: AppColors.textTertiary(context), fontSize: isCompact ? 10 : 11),
                           ),
                         ],
                       ),
@@ -247,16 +170,11 @@ class CharacterGridCardFullBody extends StatelessWidget {
                 ),
                 if (!isCompact) ...[
                   const SizedBox(height: 4),
-                  // One line under the name: the title says the most about
-                  // the card, then its tags, then its description.
                   if (character.title.isNotEmpty)
                     Flexible(
                       child: Text(
                         character.title,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary(context),
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary(context), fontWeight: FontWeight.w600),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -270,28 +188,15 @@ class CharacterGridCardFullBody extends StatelessWidget {
                             .take(3)
                             .map(
                               (tag) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppColors.porchAmberOf(
-                                    context,
-                                  ).withValues(alpha: 0.18),
-                                  border: Border.all(
-                                    color: AppColors.porchAmberOf(
-                                      context,
-                                    ).withValues(alpha: 0.4),
-                                  ),
+                                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.18),
+                                  border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.4)),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   tag,
-                                  style: TextStyle(
-                                    color: AppColors.porchAmberOf(context),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 10, fontWeight: FontWeight.w500),
                                 ),
                               ),
                             )
@@ -300,12 +205,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                     )
                   else
                     Flexible(
-                      child: Text(
-                        character.formattedDescription,
-                        style: Theme.of(context).textTheme.bodySmall,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(character.formattedDescription, style: Theme.of(context).textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                 ],
               ],

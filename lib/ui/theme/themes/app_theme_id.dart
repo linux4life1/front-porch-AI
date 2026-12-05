@@ -25,7 +25,6 @@ import 'midnight_theme.dart';
 import 'plum_theme.dart';
 import 'slate_theme.dart';
 
-/// The built-in app themes, in picker order.
 enum AppThemeId {
   porch('porch', 'Porch', 'Default', 'Warm studio brown with porch amber.'),
   slate('slate', 'Slate', 'Classic', 'The cool navy look from before.'),
@@ -34,20 +33,13 @@ enum AppThemeId {
   evergreen('evergreen', 'Evergreen', 'Warm', 'Deep pine with old gold.'),
   plum('plum', 'Plum', 'Cozy', 'Dark aubergine with rose.'),
   harbor('harbor', 'Harbor', 'Cool', 'Deep sea teal with coral.'),
-  highContrast(
-    'high_contrast',
-    'High Contrast',
-    'AAA',
-    'Pure black or white, strongest contrast.',
-  );
+  highContrast('high_contrast', 'High Contrast', 'AAA', 'Pure black or white, strongest contrast.');
 
   const AppThemeId(this.key, this.label, this.tag, this.blurb);
 
-  /// The stored preference value.
   final String key;
   final String label;
 
-  /// A one-word character, shown on the picker card.
   final String tag;
   final String blurb;
 
@@ -62,6 +54,5 @@ enum AppThemeId {
     highContrast => highContrastTheme,
   };
 
-  static AppThemeId fromKey(String? key) =>
-      values.firstWhere((t) => t.key == key, orElse: () => porch);
+  static AppThemeId fromKey(String? key) => values.firstWhere((t) => t.key == key, orElse: () => porch);
 }

@@ -30,15 +30,9 @@ class FormattedAudiobook {
   final File file;
   final String format;
 
-  FormattedAudiobook({
-    required this.project,
-    required this.file,
-    required this.format,
-  });
+  FormattedAudiobook({required this.project, required this.file, required this.format});
 }
 
-/// A background compiler that utilizes Kokoro parallel batching to build an audiobook.
-/// Stitches WAV chunks using pure Dart — zero external dependencies, zero user setup.
 class AudiobookGeneratorService extends ChangeNotifier {
   final TtsService _ttsService;
   final StorageService _storageService;
@@ -53,7 +47,6 @@ class AudiobookGeneratorService extends ChangeNotifier {
 
   AudiobookGeneratorService(this._ttsService, this._storageService);
 
-  /// Stop compilation mid-way (aborts loop)
   void stop() {
     if (_isGenerating) {
       _isGenerating = false;
@@ -62,8 +55,6 @@ class AudiobookGeneratorService extends ChangeNotifier {
     }
   }
 
-  /// Builds the full novel into a downloadable `.wav` audio file.
-  /// Uses pure Dart WAV concatenation — no ffmpeg or external tools required.
   Future<FormattedAudiobook?> generateAudiobook(StoryProject project) async {
     if (_isGenerating || !_storageService.ttsSettings.ttsEnabled) return null;
 
@@ -74,18 +65,13 @@ class AudiobookGeneratorService extends ChangeNotifier {
 
     final compiledAudioParts = <File>[];
 
-    // 1. Gather all prose blocks sequentially
     final sequentialTexts = <String>[];
 
-    // Standard book title sequence
     sequentialTexts.add("${project.title}. A story by Front Porch A I.");
     if (project.cast.isNotEmpty) {
-      sequentialTexts.add(
-        "Starring ${project.cast.map((c) => c.name).join(', ')}.",
-      );
+      sequentialTexts.add("Starring ${project.cast.map((c) => c.name).join(', ')}.");
     }
 
-    // Traverse the acts and scenes
     for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
       final act = project.acts[actIdx];
       sequentialTexts.add("Act ${act.number}. ${act.title}.");
@@ -113,13 +99,11 @@ class AudiobookGeneratorService extends ChangeNotifier {
     }
 
     try {
-      // 2. Loop and generate TTS chunks to temporary WAV files
       final stopwatch = Stopwatch()..start();
 
       for (int i = 0; i < sequentialTexts.length; i++) {
         if (!_isGenerating) throw Exception('Generation aborted by user.');
 
-        // Calculate ETA from average time per block
         String eta = '';
         if (i > 0) {
           final avgMs = stopwatch.elapsedMilliseconds / i;
@@ -127,8 +111,7 @@ class AudiobookGeneratorService extends ChangeNotifier {
           eta = ' • ~${_formatDuration(remainingMs)} remaining';
         }
 
-        _status =
-            'Synthesizing block ${i + 1} of ${sequentialTexts.length}...$eta';
+        _status = 'Synthesizing block ${i + 1} of ${sequentialTexts.length}...$eta';
         _progress = (i / sequentialTexts.length) * 0.85;
         notifyListeners();
 
@@ -142,27 +125,17 @@ class AudiobookGeneratorService extends ChangeNotifier {
         throw Exception('No audio files generated.');
       }
 
-      // 3. Stitch WAV files using pure Dart — zero external tools!
       _status = 'Stitching ${compiledAudioParts.length} audio segments...';
       _progress = 0.90;
       notifyListeners();
 
-      // Shared, pure-Dart concatenation (same path the TTS/read-along use).
       final stitched = await WavUtils.concatenateWavFiles(compiledAudioParts);
       if (stitched == null) {
         throw Exception('Failed to stitch audio segments.');
       }
-      // Give the file a recognizable, title-stamped name for the save dialog.
-      // Sanitize the title to a safe slug so it can never escape the temp dir
-      // (the web server is internet-exposable and the title is user-supplied).
-      final slug = project.title
-          .replaceAll(RegExp(r'[^\w.-]+'), '_')
-          .replaceAll(RegExp(r'^_+|_+$'), '');
+      final slug = project.title.replaceAll(RegExp(r'[^\w.-]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
       final outputWav = await stitched.rename(
-        p.join(
-          Directory.systemTemp.path,
-          'audiobook_${slug.isEmpty ? 'story' : slug}_${DateTime.now().millisecondsSinceEpoch}.wav',
-        ),
+        p.join(Directory.systemTemp.path, 'audiobook_${slug.isEmpty ? 'story' : slug}_${DateTime.now().millisecondsSinceEpoch}.wav'),
       );
 
       _progress = 1.0;
@@ -170,14 +143,9 @@ class AudiobookGeneratorService extends ChangeNotifier {
       _isGenerating = false;
       notifyListeners();
 
-      // Cleanup temp parts
       _cleanupParts(compiledAudioParts);
 
-      return FormattedAudiobook(
-        project: project,
-        file: outputWav,
-        format: 'wav',
-      );
+      return FormattedAudiobook(project: project, file: outputWav, format: 'wav');
     } catch (e) {
       print('Audiobook Generator Error: $e');
       _status = 'Error: $e';
@@ -192,7 +160,9 @@ class AudiobookGeneratorService extends ChangeNotifier {
     for (final f in parts) {
       try {
         if (f.existsSync()) f.deleteSync();
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

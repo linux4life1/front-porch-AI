@@ -16,24 +16,19 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Nuanced Realism Engine emotion words mapped to standard expression
-/// labels; read through [EmotionLabels.nuancedToStandard].
 const Map<String, String> kNuancedEmotionToStandard = {
-  // -> admiration
   'in_awe': 'admiration',
   'impressed': 'admiration',
   'reverent': 'admiration',
   'awed': 'admiration',
   'marveling': 'admiration',
   'respectful': 'admiration',
-  // -> affection
   'fond': 'affection',
   'tender': 'affection',
   'warm': 'affection',
   'doting': 'affection',
   'attached': 'affection',
   'devoted': 'affection',
-  // -> amusement
   'amused': 'amusement',
   'playful': 'amusement',
   'cheerful': 'amusement',
@@ -42,7 +37,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'entertained': 'amusement',
   'humorous': 'amusement',
   'joking': 'amusement',
-  // -> anger
   'angry': 'anger',
   'furious': 'anger',
   'enraged': 'anger',
@@ -57,7 +51,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'bitter': 'anger',
   'vengeful': 'anger',
   'fuming': 'anger',
-  // -> annoyance
   'annoyed': 'annoyance',
   'irritated': 'annoyance',
   'exasperated': 'annoyance',
@@ -66,21 +59,18 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'aggravated': 'annoyance',
   'petrified': 'annoyance',
   'fed_up': 'annoyance',
-  // -> anticipation
   'eager': 'anticipation',
   'expectant': 'anticipation',
   'hovering': 'anticipation',
   'looking_forward': 'anticipation',
   'impatient': 'anticipation',
   'keen': 'anticipation',
-  // -> approval
   'approving': 'approval',
   'satisfied': 'approval',
   'pleased': 'approval',
   'content': 'approval',
   'delighted': 'approval',
   'thoroughly_pleased': 'approval',
-  // -> caring
   'caring': 'caring',
   'compassionate': 'caring',
   'sympathetic': 'caring',
@@ -90,7 +80,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'concerned': 'caring',
   'supportive': 'caring',
   'solicitous': 'caring',
-  // -> confusion
   'confused': 'confusion',
   'conflicted': 'confusion',
   'bewildered': 'confusion',
@@ -100,14 +89,12 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'disoriented': 'confusion',
   'lost': 'confusion',
   'uncertain': 'confusion',
-  // -> curiosity
   'curious': 'curiosity',
   'inquisitive': 'curiosity',
   'interested': 'curiosity',
   'intrigued': 'curiosity',
   'wondering': 'curiosity',
   '探究': 'curiosity',
-  // -> desire
   'desire': 'desire',
   'wanting': 'desire',
   'craving': 'desire',
@@ -123,7 +110,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'smoldering': 'desire',
   'passionate': 'desire',
   'enticed': 'desire',
-  // -> disappointment
   'disappointed': 'disappointment',
   'let_down': 'disappointment',
   'dismayed': 'disappointment',
@@ -131,7 +117,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'crestfallen': 'disappointment',
   'disheartened': 'disappointment',
   'deflated': 'disappointment',
-  // -> disgust
   'disgusted': 'disgust',
   'revolted': 'disgust',
   'sickened': 'disgust',
@@ -139,7 +124,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'appalled': 'disgust',
   'offended': 'disgust',
   'repelled': 'disgust',
-  // -> embarrassment
   'embarrassed': 'embarrassment',
   'flustered': 'embarrassment',
   'bashful': 'embarrassment',
@@ -150,7 +134,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'awkward': 'embarrassment',
   'abashed': 'embarrassment',
   'blushing': 'embarrassment',
-  // -> excitement
   'excited': 'excitement',
   'thrilled': 'excitement',
   'pumped': 'excitement',
@@ -162,7 +145,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'lively': 'excitement',
   'spirited': 'excitement',
   'vivacious': 'excitement',
-  // -> fear
   'fearful': 'fear',
   'scared': 'fear',
   'afraid': 'fear',
@@ -175,13 +157,11 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'frightened': 'fear',
   'spooked': 'fear',
   'tense': 'fear',
-  // -> gratitude
   'grateful': 'gratitude',
   'thankful': 'gratitude',
   'appreciative': 'gratitude',
   'indebted': 'gratitude',
   'obliged': 'gratitude',
-  // -> grief
   'grieving': 'grief',
   'mournful': 'grief',
   'heartbroken': 'grief',
@@ -190,7 +170,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'bereaved': 'grief',
   'lamenting': 'grief',
   'desolate': 'grief',
-  // -> joy
   'joy': 'joy',
   'happy': 'joy',
   'elated': 'joy',
@@ -206,7 +185,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'cheerful_mood': 'joy',
   'beaming': 'joy',
   'glowing': 'joy',
-  // -> love
   'love': 'love',
   'in_love': 'love',
   'adoring': 'love',
@@ -219,7 +197,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'romantic': 'love',
   'cherishing': 'love',
   'worshipping': 'love',
-  // -> nervousness
   'nervous': 'nervousness',
   'jittery': 'nervousness',
   'anxious': 'nervousness',
@@ -230,7 +207,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'on_edge': 'nervousness',
   'sweating': 'nervousness',
   'edgy': 'nervousness',
-  // -> optimism
   'optimistic': 'optimism',
   'hopeful': 'optimism',
   'positive': 'optimism',
@@ -239,7 +215,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'encouraged': 'optimism',
   'inspired': 'optimism',
   'buoyant': 'optimism',
-  // -> pride
   'proud': 'pride',
   'triumphant': 'pride',
   'accomplished': 'pride',
@@ -249,7 +224,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'smug': 'pride',
   'vindicated': 'pride',
   'superior': 'pride',
-  // -> realization
   'realizing': 'realization',
   'understanding': 'realization',
   'enlightened': 'realization',
@@ -258,7 +232,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'comprehending': 'realization',
   'epiphany': 'realization',
   'clicking': 'realization',
-  // -> remorse
   'remorseful': 'remorse',
   'guilty': 'remorse',
   'regretful': 'remorse',
@@ -268,7 +241,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'contrite': 'remorse',
   'repentant': 'remorse',
   'self_reproach': 'remorse',
-  // -> sadness
   'sad': 'sadness',
   'sadness': 'sadness',
   'melancholy': 'sadness',
@@ -288,7 +260,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'blue_mood': 'sadness',
   'heavy_hearted': 'sadness',
   'sullen': 'sadness',
-  // -> surprise
   'surprised': 'surprise',
   'shocked': 'surprise',
   'astonished': 'surprise',
@@ -300,7 +271,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'speechless': 'surprise',
   'dumbfounded': 'surprise',
   'unexpected': 'surprise',
-  // -> calm / relaxed -> neutral or approval
   'calm': 'neutral',
   'relaxed': 'neutral',
   'at_peace': 'neutral',
@@ -310,7 +280,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'unbothered': 'neutral',
   'poised': 'neutral',
   'tranquil': 'neutral',
-  // -> guarded / stoic -> neutral
   'guarded': 'neutral',
   'stoic': 'neutral',
   'reserved': 'neutral',
@@ -324,7 +293,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'blank': 'neutral',
   'settled': 'neutral',
   'neutral_mood': 'neutral',
-  // -> suspicious -> confusion
   'suspicious': 'confusion',
   'wary': 'confusion',
   'doubtful': 'confusion',
@@ -333,7 +301,6 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'cynical': 'confusion',
   'mistrustful': 'confusion',
   'guarded_suspicion': 'confusion',
-  // -> determined -> optimism
   'determined': 'optimism',
   'resolute': 'optimism',
   'steadfast': 'optimism',
@@ -342,86 +309,71 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'driven': 'optimism',
   'focused': 'optimism',
   'committed': 'optimism',
-  // -> vulnerable -> fear
   'vulnerable': 'fear',
   'exposed': 'fear',
   'defenseless': 'fear',
   'fragile': 'fear',
   'weak': 'fear',
-  // -> playful -> amusement
   'mischievous': 'amusement',
   'naughty': 'amusement',
   'cheeky': 'amusement',
   'waggish': 'amusement',
-  // -> contemplative -> curiosity
   'contemplative': 'curiosity',
   'reflective': 'curiosity',
   'thoughtful': 'curiosity',
   'pensive': 'curiosity',
   'meditative': 'curiosity',
   'philosophical': 'curiosity',
-  // -> empowered -> pride
   'empowered': 'pride',
   'strong': 'pride',
   'capable': 'pride',
   'assertive': 'pride',
   'bold': 'pride',
   'fearless': 'pride',
-  // -> submissive -> desire
   'submissive': 'desire',
   'yielding': 'desire',
   'compliant': 'desire',
   'obedient': 'desire',
   'docile': 'desire',
-  // -> playful_affection -> affection
   'teasing_affection': 'affection',
   'playful_love': 'affection',
   'affectionate': 'affection',
   'loving': 'affection',
-  // -> comfort -> caring
   'comforting': 'caring',
   'soothing': 'caring',
   'reassuring': 'caring',
   'consoling': 'caring',
   'gentle': 'caring',
-  // -> triumphant -> pride
   'victorious': 'pride',
   'conquering': 'pride',
   'exultant': 'pride',
-  // -> nostalgic -> sadness
   'nostalgic': 'sadness',
   'wistful_longing': 'sadness',
   'sentimental': 'sadness',
   'maudlin': 'sadness',
-  // -> relieved -> approval
   'relieved': 'relief',
   'unburdened': 'relief',
   'at_ease': 'relief',
   'comfortable': 'relief',
-  // -> disapproval
   'disapproving': 'disapproval',
   'judgmental': 'disapproval',
   'condemning': 'disapproval',
   'scornful': 'disapproval',
   'disdainful': 'disapproval',
-  // -> playful_anger -> annoyance
   'playfully_angry': 'annoyance',
   'mock_angry': 'annoyance',
   'petulant': 'annoyance',
   'pettish': 'annoyance',
   'irritable': 'annoyance',
-  // -> sly -> amusement
   'sly': 'amusement',
   'cunning': 'amusement',
   'calculating': 'amusement',
   'devious': 'amusement',
   'crafty': 'amusement',
-  // -> mysterious -> curiosity
   'mysterious': 'curiosity',
   'enigmatic': 'curiosity',
   'cryptic': 'curiosity',
   'elusive': 'curiosity',
-  // -> playful_desire -> desire
   'playfully_flirtatious': 'desire',
   'coquettish': 'desire',
   'alluring': 'desire',
@@ -429,35 +381,27 @@ const Map<String, String> kNuancedEmotionToStandard = {
   'tempting': 'desire',
   'enticing': 'desire',
   'captivating': 'desire',
-  // -> vulnerable_affection -> affection
   'vulnerable_love': 'affection',
   'open_hearted': 'affection',
   'exposed_emotionally': 'affection',
-  // -> bittersweet -> sadness
   'bittersweet': 'sadness',
   'bittersweet_joy': 'sadness',
   'bittersweet_love': 'sadness',
-  // -> playful_sadness -> sadness
   'sad_but_smiling': 'sadness',
   'tearful_smile': 'sadness',
-  // -> overwhelmed -> fear
   'overwhelmed': 'fear',
   'overpowered': 'fear',
   'consumed': 'fear',
   'swamped': 'fear',
-  // -> playful_pride -> pride
   'playfully_proud': 'pride',
   'bragging': 'pride',
   'boastful': 'pride',
-  // -> tender_anger -> anger
   'tender_anger': 'anger',
   'hurt_angry': 'anger',
   'wronged': 'anger',
-  // -> playful_fear -> fear
   'playfully_scared': 'fear',
   'mock_terrified': 'fear',
   'goosebumps': 'fear',
-  // -> settled -> neutral
   'at_rest': 'neutral',
   'peaceful': 'neutral',
 };

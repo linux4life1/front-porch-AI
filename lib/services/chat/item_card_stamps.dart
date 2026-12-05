@@ -24,20 +24,6 @@ import 'journal_physics.dart';
 import 'journal_store.dart';
 import 'pockets.dart' show sameItem;
 
-/// The rewind stamp for an item-memory card a turn RETIRED.
-///
-/// Item cards ("I set my car keys down — on the hallway table") are hard
-/// deleted the moment a later turn moves the same thing: a pickup clears the
-/// placement session-wide, and a new placement supersedes the old one. That is
-/// right while the turn stands — one live answer to "where are my keys" — but
-/// a delete is not a rewind, and regenerating or deleting that turn used to
-/// leave the diary permanently silent about an item the pockets record had
-/// correctly put back on the table.
-///
-/// So the turn carries what it deleted, exactly the way it already carries
-/// `pockets_before`: enough of the card to re-plant it (its text, its item, its
-/// receipts, its story stamp, its heat) and nothing that would make it a
-/// different memory.
 class ItemCardStamp {
   final String owner;
   final String item;
@@ -70,8 +56,6 @@ class ItemCardStamp {
     if (pinned) 'pinned': true,
   };
 
-  /// Forgiving by design — the stamp rides message metadata, which older
-  /// builds wrote without it and users hand-edit through .fpchat imports.
   static ItemCardStamp? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final owner = raw['char'];
@@ -101,14 +85,7 @@ class ItemCardStamp {
   ];
 }
 
-/// Every live item card in [cards] that is about [item] — the ones a retire is
-/// about to delete. Same predicate the retire itself uses (item kind + the
-/// shared [sameItem] name rule), so a stamp is produced for exactly the cards
-/// that disappear, never for a card the retire would have left alone.
-List<ItemCardStamp> itemCardStampsFrom(
-  Iterable<JournalMemoryData> cards,
-  String item,
-) {
+List<ItemCardStamp> itemCardStampsFrom(Iterable<JournalMemoryData> cards, String item) {
   if (item.isEmpty) return const [];
   final out = <ItemCardStamp>[];
   for (final card in cards) {
@@ -132,8 +109,6 @@ List<ItemCardStamp> itemCardStampsFrom(
   return out;
 }
 
-/// A card's message-position receipts, forgivingly (the column is a nullable
-/// JSON array and a card may legitimately have none).
 List<int> _receiptsOf(JournalMemoryData card) {
   final raw = card.sourceMessageIds;
   if (raw == null || raw.isEmpty) return const [];

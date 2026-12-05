@@ -7,41 +7,20 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/facades.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// The phone's expression packs: start one for a character, watch it,
-/// cancel it, and import what it made. One pack at a time, the same one the
-/// desktop dialog shows.
 class ExpressionPackRoutes {
   ExpressionPackRoutes(Router router, {required this.image}) {
     router.get('/api/image/expression-pack', _status);
     router.get('/api/image/expression-pack/source', _source);
     router.post('/api/image/expression-pack/write-prompt', _writePrompt);
     router.post('/api/image/expression-pack/discard', _discard);
-    router.get(
-      '/api/image/expression-pack/settings',
-      (_) => JsonResponse.ok(image.packPromptDefaults()),
-    );
-    router.post(
-      '/api/image/expression-pack/settings',
-      (shelf.Request r) => _rules(r, save: true),
-    );
-    router.post(
-      '/api/image/expression-pack/preview',
-      (shelf.Request r) => _rules(r, preview: true),
-    );
-    router.post(
-      '/api/image/expression-pack/rules',
-      (shelf.Request r) => _rules(r),
-    );
+    router.get('/api/image/expression-pack/settings', (_) => JsonResponse.ok(image.packPromptDefaults()));
+    router.post('/api/image/expression-pack/settings', (shelf.Request r) => _rules(r, save: true));
+    router.post('/api/image/expression-pack/preview', (shelf.Request r) => _rules(r, preview: true));
+    router.post('/api/image/expression-pack/rules', (shelf.Request r) => _rules(r));
     router.post('/api/image/expression-pack', _start);
     router.post('/api/image/expression-pack/cancel', _cancel);
-    router.post(
-      '/api/image/expression-pack/resume',
-      (shelf.Request r) => _continue(r),
-    );
-    router.post(
-      '/api/image/expression-pack/reroll',
-      (shelf.Request r) => _continue(r, reroll: true),
-    );
+    router.post('/api/image/expression-pack/resume', (shelf.Request r) => _continue(r));
+    router.post('/api/image/expression-pack/reroll', (shelf.Request r) => _continue(r, reroll: true));
     router.post('/api/image/expression-pack/import', _import);
     router.get('/api/image/expression-pack/picture', _picture);
   }
@@ -53,17 +32,10 @@ class ExpressionPackRoutes {
     if (body == null) return failed!;
     final instruction = '${body['instruction'] ?? ''}'.trim();
     if (instruction.length > 12000) {
-      return _refused(
-        const DeskRefused('too_large', 'That is too long to work from.', 413),
-      );
+      return _refused(const DeskRefused('too_large', 'That is too long to work from.', 413));
     }
     try {
-      return JsonResponse.ok({
-        'prompt': await image.craftPackPrompt(
-          '${body['characterId'] ?? ''}',
-          instruction: instruction.isEmpty ? null : instruction,
-        ),
-      });
+      return JsonResponse.ok({'prompt': await image.craftPackPrompt('${body['characterId'] ?? ''}', instruction: instruction.isEmpty ? null : instruction)});
     } on DeskRefused catch (e) {
       return _refused(e);
     }
@@ -71,11 +43,7 @@ class ExpressionPackRoutes {
 
   Future<shelf.Response> _source(shelf.Request request) async {
     try {
-      return JsonResponse.ok(
-        await image.packPortrait(
-          request.url.queryParameters['characterId'] ?? '',
-        ),
-      );
+      return JsonResponse.ok(await image.packPortrait(request.url.queryParameters['characterId'] ?? ''));
     } on DeskRefused catch (e) {
       return _refused(e);
     }
@@ -90,40 +58,19 @@ class ExpressionPackRoutes {
     }
   }
 
-  static shelf.Response _refused(DeskRefused e) =>
-      JsonResponse.error(e.status, e.message, extra: {'code': e.code});
+  static shelf.Response _refused(DeskRefused e) => JsonResponse.error(e.status, e.message, extra: {'code': e.code});
 
-  Future<(Map<String, dynamic>?, shelf.Response?)> _body(
-    shelf.Request request,
-  ) async {
+  Future<(Map<String, dynamic>?, shelf.Response?)> _body(shelf.Request request) async {
     try {
-      return (
-        await RequestBody.readJsonMap(
-          request,
-          maxBytes: RequestBody.uploadMaxBytes,
-        ),
-        null,
-      );
+      return (await RequestBody.readJsonMap(request, maxBytes: RequestBody.uploadMaxBytes), null);
     } on BodyTooLarge {
-      return (
-        null,
-        _refused(const DeskRefused('too_large', 'Too large.', 413)),
-      );
+      return (null, _refused(const DeskRefused('too_large', 'Too large.', 413)));
     } on FormatException {
-      return (
-        null,
-        _refused(
-          const DeskRefused('bad_request', 'That request was not JSON.'),
-        ),
-      );
+      return (null, _refused(const DeskRefused('bad_request', 'That request was not JSON.')));
     }
   }
 
-  Future<shelf.Response> _rules(
-    shelf.Request request, {
-    bool save = false,
-    bool preview = false,
-  }) async {
+  Future<shelf.Response> _rules(shelf.Request request, {bool save = false, bool preview = false}) async {
     final (body, failed) = await _body(request);
     if (body == null) return failed!;
     try {
@@ -141,9 +88,7 @@ class ExpressionPackRoutes {
 
   shelf.Response _status(shelf.Request request) {
     final view = image.packView();
-    return view == null
-        ? _refused(const DeskRefused('no_pack', 'No expression pack.', 404))
-        : JsonResponse.ok(view);
+    return view == null ? _refused(const DeskRefused('no_pack', 'No expression pack.', 404)) : JsonResponse.ok(view);
   }
 
   Future<shelf.Response> _start(shelf.Request request) async {
@@ -164,10 +109,7 @@ class ExpressionPackRoutes {
     }
   }
 
-  Future<shelf.Response> _continue(
-    shelf.Request request, {
-    bool reroll = false,
-  }) async {
+  Future<shelf.Response> _continue(shelf.Request request, {bool reroll = false}) async {
     final (body, failed) = await _body(request);
     if (body == null) return failed!;
     try {
@@ -192,9 +134,6 @@ class ExpressionPackRoutes {
     if (bytes == null) {
       return _refused(const DeskRefused('no_picture', 'No such picture.', 404));
     }
-    return shelf.Response.ok(
-      bytes,
-      headers: {'Content-Type': 'image/png', 'Cache-Control': 'no-store'},
-    );
+    return shelf.Response.ok(bytes, headers: {'Content-Type': 'image/png', 'Cache-Control': 'no-store'});
   }
 }

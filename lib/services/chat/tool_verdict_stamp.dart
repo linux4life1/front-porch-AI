@@ -18,20 +18,8 @@
 
 import 'package:front_porch_ai/app_version.dart';
 
-/// What a kept "no" was given under: the app version and, for the local
-/// engine, the KoboldCpp version (empty for a remote backend, or while the
-/// engine has not been looked at yet).
-///
-/// A "no" keeps native tool calls off for a model until something asks again,
-/// and a wrong one is easy to get from a missing engine feature or a chat
-/// template that has since been fixed. So it is asked again, once, when the
-/// engine or the app changes. A "yes" is not stamped and stays.
-String toolVerdictStamp({String? engineVersion}) =>
-    '$appVersion|${engineVersion ?? ''}';
+String toolVerdictStamp({String? engineVersion}) => '$appVersion|${engineVersion ?? ''}';
 
-/// Whether a "no" kept under [kept] still stands under [now]: the app is the
-/// same, and so is the engine when [now] knows which it is. A "no" kept before
-/// stamps existed has an empty one and is asked again once.
 bool toolVerdictStampHolds(String kept, String now) {
   final given = _split(kept);
   final current = _split(now);
@@ -41,7 +29,5 @@ bool toolVerdictStampHolds(String kept, String now) {
 
 ({String app, String engine}) _split(String stamp) {
   final at = stamp.indexOf('|');
-  return at < 0
-      ? (app: stamp, engine: '')
-      : (app: stamp.substring(0, at), engine: stamp.substring(at + 1));
+  return at < 0 ? (app: stamp, engine: '') : (app: stamp.substring(0, at), engine: stamp.substring(at + 1));
 }

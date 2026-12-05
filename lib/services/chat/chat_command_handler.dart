@@ -25,9 +25,6 @@ import 'chat_command_handler/chat_command_handler.dart';
 
 export 'chat_command_handler/slash_command_catalog.dart';
 
-/// Result of an attempted Scene Guest mint, surfaced back to the handler so it
-/// can report progress/errors uniformly. On success [card] is the minted (and
-/// already-persisted) lite NPC; on failure [card] is null and [error] explains.
 class GuestMintResult {
   const GuestMintResult.success(this.card) : error = null;
   const GuestMintResult.failure(this.error) : card = null;
@@ -38,14 +35,6 @@ class GuestMintResult {
   bool get ok => card != null;
 }
 
-/// Parses and dispatches in-chat slash commands.
-///
-/// This leaf keeps the slash-command surface out of the `ChatService` god file.
-/// It owns command parsing and the Scene-Guest (Lite NPC) entry/exit flow, but
-/// never imports `ChatService` or any heavy service: every action it needs is
-/// injected as a small callback. This keeps the handler pure (and unit-testable
-/// with plain closures), preserves Realism/Needs parity (it does no realism
-/// work), and keeps `ChatService` net-smaller.
 class ChatCommandHandler {
   ChatCommandHandler({
     required void Function(String? label) setExpression,
@@ -69,17 +58,8 @@ class ChatCommandHandler {
     required Future<bool> Function(CharacterCard member) removeGroupMember,
     required Future<void> Function(CharacterCard member) speakGroupMember,
     required bool Function() isGroupTurnOrderRandom,
-    required Future<void> Function(
-      bool random,
-      List<CharacterCard>? customOrder,
-    )
-    setGroupTurnOrder,
-    required ({bool enabled, int maxMessages, int intervalSeconds}) Function(
-      bool enabled,
-      int? maxMessages,
-      int? intervalSeconds,
-    )
-    configureAfk,
+    required Future<void> Function(bool random, List<CharacterCard>? customOrder) setGroupTurnOrder,
+    required ({bool enabled, int maxMessages, int intervalSeconds}) Function(bool enabled, int? maxMessages, int? intervalSeconds) configureAfk,
     required Future<void> Function(String args) generateImage,
     CharacterCard? Function()? getHostCharacter,
     bool Function()? isTurnBusy,
@@ -123,37 +103,22 @@ class ChatCommandHandler {
   final Future<bool> Function() _runCastScan;
   final List<CharacterCard> Function() _getGroupMembers;
   final bool Function() _isGroupTurnOrderRandom;
-  final Future<void> Function(bool random, List<CharacterCard>? customOrder)
-  _setGroupTurnOrder;
-  final ({bool enabled, int maxMessages, int intervalSeconds}) Function(
-    bool enabled,
-    int? maxMessages,
-    int? intervalSeconds,
-  )
-  _configureAfk;
+  final Future<void> Function(bool random, List<CharacterCard>? customOrder) _setGroupTurnOrder;
+  final ({bool enabled, int maxMessages, int intervalSeconds}) Function(bool enabled, int? maxMessages, int? intervalSeconds) _configureAfk;
   final Future<void> Function(String args) _generateImage;
 
-  /// Scene Guest entry/exit flow (`/create`, `/join`, `/promote`, `/speak`,
-  /// `/exit`).
   final SceneGuestCommands _guest;
   final DirectorCommands? _director;
 
-  /// The user-facing slash-command reference ([kSlashCommands]).
   static const List<SlashCommandInfo> commands = kSlashCommands;
 
-  /// Attempt to handle [rawInput] as a slash command.
-  ///
-  /// Returns `true` if the input was a recognized command (and was handled, or
-  /// surfaced an error). Returns `false` for non-commands or unknown commands,
-  /// in which case the caller should treat the input as a normal message.
   Future<bool> handle(String rawInput) async {
     final trimmed = rawInput.trim();
     if (!trimmed.startsWith('/')) return false;
 
     final body = trimmed.substring(1);
     final spaceIdx = body.indexOf(RegExp(r'\s'));
-    final command = (spaceIdx < 0 ? body : body.substring(0, spaceIdx))
-        .toLowerCase();
+    final command = (spaceIdx < 0 ? body : body.substring(0, spaceIdx)).toLowerCase();
     final args = spaceIdx < 0 ? '' : body.substring(spaceIdx + 1).trim();
 
     if (await _director?.tryHandle(command, args) ?? false) return true;
@@ -193,9 +158,6 @@ class ChatCommandHandler {
 
       case 'scan':
       case 'detect':
-        // Manual cast-detection trigger: force an immediate scan of the host's
-        // recent narration for a recurring side character, bypassing the
-        // automatic per-turn cadence (works on an already-loaded chat too).
         if (!_activeCharacterIsSet() && _getGroupMembers().isEmpty) {
           _onSystemMessage('⚠ Open a chat first to scan the scene.');
           return true;
@@ -221,14 +183,10 @@ class ChatCommandHandler {
 
       case 'search':
       case 'wiki':
-        // The send path parses `/search -- words` before this handler. A bare
-        // command still has to count as recognized so the cheat sheet cannot
-        // advertise a command that falls through as chat text.
         _onSystemMessage('⚠ $kLookupForceUsage');
         return true;
 
       case 'skip':
-        // The same: the send path reads `/skip 8h` (SkipTag) first.
         _onSystemMessage('⚠ $kSkipTagUsage');
         return true;
 
@@ -236,9 +194,6 @@ class ChatCommandHandler {
       case 'img':
       case 'sd':
       case 'imagine':
-        // In-chat image generation (SillyTavern-style). Parsing + the whole
-        // craft→generate→attach flow live in ImageCommandService; the injected
-        // callback is the ChatService wiring that builds that leaf.
         await _generateImage(args);
         return true;
 
@@ -247,11 +202,6 @@ class ChatCommandHandler {
     }
   }
 
-  // ── Group: /turnorder [random | roundrobin | <name>, <name>, …] ─────────
-  // Adjust how a group takes turns on the fly. No args reports the current mode
-  // + rotation. `random`/`roundrobin` switch mode (persisted). A name list sets
-  // an explicit round-robin sequence for the session (any members left unnamed
-  // are appended so nobody drops out of the rotation).
   Future<void> _handleTurnOrder(String args) async {
     final members = _getGroupMembers();
     if (members.isEmpty) {
@@ -278,20 +228,13 @@ class ChatCommandHandler {
       _onSystemMessage('🔀 Turn order set to random.');
       return;
     }
-    if (lower == 'roundrobin' ||
-        lower == 'round-robin' ||
-        lower == 'rr' ||
-        lower == 'fixed' ||
-        lower == 'sequential') {
+    if (lower == 'roundrobin' || lower == 'round-robin' || lower == 'rr' || lower == 'fixed' || lower == 'sequential') {
       await _setGroupTurnOrder(false, null);
       _onSystemMessage('🔁 Turn order set to round-robin: $order.');
       return;
     }
 
-    // Explicit order: comma-separated names (fallback to whitespace) → members.
-    final raw = spec.contains(',')
-        ? spec.split(',')
-        : spec.split(RegExp(r'\s+'));
+    final raw = spec.contains(',') ? spec.split(',') : spec.split(RegExp(r'\s+'));
     final wanted = raw.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 
     final ordered = <CharacterCard>[]; // the AI character rotation
@@ -299,10 +242,6 @@ class ChatCommandHandler {
     final used = <String>{};
     bool userPlaced = false;
     for (final w in wanted) {
-      // A 'you' / {{user}} / me / user token marks YOUR slot. In a group you
-      // already speak between characters every turn, so the user isn't part of
-      // the AI rotation — accept the token (don't error on it) and just show
-      // where you sit in the order.
       final token = w.replaceAll(RegExp(r'[{}]'), '').trim().toLowerCase();
       if (token == 'you' || token == 'user' || token == 'me') {
         userPlaced = true;
@@ -340,7 +279,6 @@ class ChatCommandHandler {
       _onSystemMessage('⚠ Name at least one character for the turn order.');
       return;
     }
-    // Keep anyone not named (in their existing order) so nobody drops out.
     for (final m in members) {
       if (!used.contains(m.name)) {
         ordered.add(m);
@@ -354,27 +292,10 @@ class ChatCommandHandler {
     );
   }
 
-  // ── Dynamic Responses: /afk [off] [--messages N] [--time 5m|90s] ────────
-  // A quick "I'm stepping away" macro. Flips the same persisted Dynamic
-  // Responses setting the Settings toggle owns (via [_configureAfk]) and, for
-  // this session, how many auto-responses to send and how far apart. Bare
-  // `/afk` enables with current defaults; `/afk off` disables. Values are
-  // clamped to the same ranges the settings UI enforces (1–10 messages,
-  // 30–300s) so the command can't push the feature out of bounds.
   void _handleAfk(String args) {
-    final tokens = args
-        .split(RegExp(r'\s+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final tokens = args.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
 
-    if (tokens.isNotEmpty &&
-        const {
-          'off',
-          'stop',
-          'disable',
-          'end',
-          '0',
-        }.contains(tokens.first.toLowerCase())) {
+    if (tokens.isNotEmpty && const {'off', 'stop', 'disable', 'end', '0'}.contains(tokens.first.toLowerCase())) {
       _configureAfk(false, null, null);
       _onSystemMessage('💤 AFK auto-responses off.');
       return;
@@ -397,9 +318,7 @@ class ChatCommandHandler {
         final v = i + 1 < tokens.length ? tokens[++i] : '';
         final m = RegExp(r'^(\d+)(s|sec|secs|m|min|mins)?$').firstMatch(v);
         if (m == null) {
-          _onSystemMessage(
-            '⚠ /afk: "$v" is not a valid time (try 90s or 5m). $usage',
-          );
+          _onSystemMessage('⚠ /afk: "$v" is not a valid time (try 90s or 5m). $usage');
           return;
         }
         var sec = int.parse(m.group(1)!);

@@ -21,21 +21,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
 
-/// One bordered card per concern on Settings → Generation (preset, thinking,
-/// parameters, limits, pipeline, engine), so the tab reads as the same
-/// separate cards the web settings page shows.
 class GenerationSectionCard extends StatelessWidget {
-  const GenerationSectionCard({
-    super.key,
-    required this.title,
-    required this.children,
-    this.trailing,
-  });
+  const GenerationSectionCard({super.key, required this.title, required this.children, this.trailing});
 
   final String title;
   final List<Widget> children;
 
-  /// Sits at the right of the title row (e.g. a reset action).
   final Widget? trailing;
 
   @override

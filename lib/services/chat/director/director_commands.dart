@@ -3,14 +3,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// `/director`, the persona's own `/exit me` / `/join me`, and the
-/// director's tools: `/whisper`, `/goal` and `/narrate`.
-///
-/// Director Mode is {{user}} stepping off stage to steer a cast that keeps
-/// talking among themselves, so it needs a cast: a group, or a 1:1 with a
-/// Scene Guest (which becomes a group first, guests staying Guests — the
-/// bare `/promote` path). A plain 1:1 is refused. Every action is an
-/// injected callback, like the rest of the command leaves.
 class DirectorCommands {
   DirectorCommands({
     required bool Function() isGroup,
@@ -20,8 +12,7 @@ class DirectorCommands {
     required Future<bool> Function() stepUserOffStage,
     required Future<bool> Function() stepUserOnStage,
     required List<CharacterCard> Function() getCast,
-    required Future<void> Function(CharacterCard member, String text)
-    setWhisper,
+    required Future<void> Function(CharacterCard member, String text) setWhisper,
     required Future<void> Function(String text) setGoal,
     required Future<bool> Function(String hint) narrate,
     required void Function(String message) onSystemMessage,
@@ -50,27 +41,12 @@ class DirectorCommands {
   final void Function(String message) _say;
 
   static const _selfTokens = {'me', 'myself', 'you', 'user', '{{user}}'};
-  static const _offWords = {
-    'off',
-    'stop',
-    'end',
-    'done',
-    'exit',
-    'leave',
-    'return',
-    'back',
-  };
+  static const _offWords = {'off', 'stop', 'end', 'done', 'exit', 'leave', 'return', 'back'};
 
-  /// What clears a goal or a whisper. Narrower than [_offWords]: a goal can
-  /// read "done" or "leave" and mean it.
   static const _clearWords = {'off', 'clear', 'none'};
 
-  /// Whether `/exit` or `/join` args name the user themself.
-  static bool namesSelf(String args) =>
-      _selfTokens.contains(args.trim().toLowerCase());
+  static bool namesSelf(String args) => _selfTokens.contains(args.trim().toLowerCase());
 
-  /// Claims `/director`, `/exit me` and `/join me`; anything else is left
-  /// to the other command leaves (false).
   Future<bool> tryHandle(String command, String args) async {
     switch (command) {
       case 'director':
@@ -96,7 +72,6 @@ class DirectorCommands {
     }
   }
 
-  /// `/director` steps out to direct; `/director off` steps back in.
   Future<void> handleDirector(String args) async {
     final a = args.trim().toLowerCase();
     if (a.isEmpty || a == 'on') return stepOut();
@@ -121,7 +96,6 @@ class DirectorCommands {
         return;
       }
       await _promoteSceneToGroup();
-      // The conversion reports its own failure; nothing to direct without it.
       if (!_isGroup()) return;
     }
     if (!await _stepUserOffStage()) {
@@ -145,7 +119,6 @@ class DirectorCommands {
     return false;
   }
 
-  /// `/whisper <name> <direction>` or `/whisper <name> off`.
   Future<void> whisper(String args) async {
     if (!_requireDirecting('whisper')) return;
     final split = splitMemberAndText(args, _getCast());
@@ -161,14 +134,9 @@ class DirectorCommands {
     }
     final clearing = _clearWords.contains(text.toLowerCase());
     await _setWhisper(member, clearing ? '' : text);
-    _say(
-      clearing
-          ? 'Whisper to ${member.name} cleared.'
-          : 'Only ${member.name} knows this now.',
-    );
+    _say(clearing ? 'Whisper to ${member.name} cleared.' : 'Only ${member.name} knows this now.');
   }
 
-  /// `/goal <text>` pins a scene goal; `/goal off` clears it.
   Future<void> goal(String args) async {
     if (!_requireDirecting('goal')) return;
     final text = args.trim();
@@ -181,7 +149,6 @@ class DirectorCommands {
     _say(clearing ? 'Scene goal cleared.' : 'Scene goal pinned.');
   }
 
-  /// `/narrate [what happens]`: a narrator beat, then the cast reacts.
   Future<void> narrate(String args) async {
     if (!_requireDirecting('narrate')) return;
     if (!await _narrate(args.trim())) {
@@ -189,18 +156,10 @@ class DirectorCommands {
     }
   }
 
-  /// The cast member [args] starts with, and the rest of the text. The
-  /// longest full name wins ("Mara Vance said…" is Mara Vance, not Mara);
-  /// otherwise the first word must be a whole word of exactly one member's
-  /// name ("Vance" finds Mara Vance; "e" finds no one).
-  static (CharacterCard, String)? splitMemberAndText(
-    String args,
-    List<CharacterCard> cast,
-  ) {
+  static (CharacterCard, String)? splitMemberAndText(String args, List<CharacterCard> cast) {
     final a = args.trim();
     final lower = a.toLowerCase();
-    final byLength = [...cast]
-      ..sort((x, y) => y.name.length.compareTo(x.name.length));
+    final byLength = [...cast]..sort((x, y) => y.name.length.compareTo(x.name.length));
     for (final c in byLength) {
       final n = c.name.trim().toLowerCase();
       if (n.isEmpty) continue;

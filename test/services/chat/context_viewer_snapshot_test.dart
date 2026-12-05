@@ -14,6 +14,7 @@ import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
 import '../../helpers/fake_kobold_engine.dart';
 import '../../helpers/kobold_chat_harness.dart';
+import '../../helpers/chat_service_harness.dart';
 
 class _ScriptedLlm extends LLMService {
   @override
@@ -164,16 +165,7 @@ void main() {
       });
       db = AppDatabase.forTesting();
       storage = StorageService();
-      chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(CharacterRepository(db, storage))
-            ..testLlmServiceOverride = _ScriptedLlm();
+      chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: _ScriptedLlm());
       await storage.initialized;
     });
 

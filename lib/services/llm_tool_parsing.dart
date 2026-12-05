@@ -20,7 +20,6 @@ import 'dart:convert';
 
 import 'llm_service.dart';
 
-/// OpenAI `usage` object, or a parent map that contains one.
 LlmTokenUsage? parseLlmTokenUsage(dynamic json) {
   if (json is! Map) return null;
   final usage = json['usage'] is Map ? json['usage'] as Map : json;
@@ -28,26 +27,12 @@ LlmTokenUsage? parseLlmTokenUsage(dynamic json) {
   final completion = (usage['completion_tokens'] as num?)?.toInt();
   final total = (usage['total_tokens'] as num?)?.toInt();
   if (prompt == null && completion == null && total == null) return null;
-  if ((prompt == null || prompt <= 0) &&
-      (completion == null || completion <= 0) &&
-      (total == null || total <= 0)) {
+  if ((prompt == null || prompt <= 0) && (completion == null || completion <= 0) && (total == null || total <= 0)) {
     return null;
   }
-  return LlmTokenUsage(
-    promptTokens: prompt,
-    completionTokens: completion,
-    totalTokens: total,
-  );
+  return LlmTokenUsage(promptTokens: prompt, completionTokens: completion, totalTokens: total);
 }
 
-/// Parse a non-streaming OpenAI chat-completions response body into an
-/// [LlmToolResponse]: the assistant message's `tool_calls` (arguments
-/// JSON-decoded; malformed arguments become `{}` so the downstream op parser
-/// drops just that op) plus any plain text content. Returns null when the
-/// body has no assistant message at all.
-///
-/// Pure and provider-agnostic — shared by any [LLMService] that implements
-/// [LLMService.generateWithTools] over the OpenAI protocol.
 LlmToolResponse? parseOpenAiToolResponse(String body) {
   final dynamic json;
   try {
@@ -62,9 +47,7 @@ LlmToolResponse? parseOpenAiToolResponse(String body) {
   if (message is! Map) return null;
 
   final finishRaw = first is Map ? first['finish_reason'] : null;
-  final finishReason = finishRaw is String && finishRaw.isNotEmpty
-      ? finishRaw
-      : null;
+  final finishReason = finishRaw is String && finishRaw.isNotEmpty ? finishRaw : null;
 
   final calls = <LlmToolCall>[];
   for (final tc in (message['tool_calls'] as List? ?? const [])) {
@@ -79,7 +62,9 @@ LlmToolResponse? parseOpenAiToolResponse(String body) {
       try {
         final decoded = jsonDecode(rawArgs);
         if (decoded is Map) args = Map<String, dynamic>.from(decoded);
-      } catch (_) {}
+      } catch (_) {
+        /* no-op */
+      }
     }
     final rawId = tc is Map ? tc['id'] : null;
     final id = rawId is String ? rawId.trim() : '';

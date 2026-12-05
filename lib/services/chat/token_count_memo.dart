@@ -16,14 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Remembers a tokenizer result for an exact string. History lines that
-/// did not change are not sent to Kobold again. A different backend tag
-/// (real tokenizer vs chars/4) does not reuse the other count.
 class TokenCountMemo {
   final Map<int, int> _hits = {};
 
-  static int _key(String text, String backendTag) =>
-      Object.hash(backendTag, text.length, text.hashCode);
+  static int _key(String text, String backendTag) => Object.hash(backendTag, text.length, text.hashCode);
 
   int? lookup(String text, String backendTag) => _hits[_key(text, backendTag)];
 

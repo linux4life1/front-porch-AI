@@ -12,7 +12,6 @@ export interface StoryListItem {
   actCount: number;
   hasProse: boolean;
   updatedAt: string;
-  // Older enriched fields; the shelf reads `shelf` and `genreLine` below.
   genre: string;
   mood: string;
   tier: string;
@@ -22,9 +21,6 @@ export interface StoryListItem {
   hasConcept: boolean;
   /** The world the story is set in, '' when none (additive). */
   worldName?: string;
-  // The shelf (desktop sketch H): one wording for both surfaces. The relay
-  // computes these through the same Dart helpers the desktop shelf calls, so
-  // the page shows `shelf.status` and `genreLine` verbatim.
   setupStep?: number | null;
   wordCount: number;
   targetWords: number;
@@ -266,8 +262,6 @@ export interface BeatProse {
   fix?: ContinuityFix;
 }
 
-// The full project. Editable fields are typed; scenes/beats/prose are kept as
-// opaque maps so they round-trip untouched through a save.
 export interface StoryProject {
   id: string;
   title: string;
@@ -308,12 +302,9 @@ export interface StoryProject {
   scenes: Record<string, StoryScene[]>;
   beats: Record<string, StoryBeat[]>;
   prose: Record<string, BeatProse>;
-  // Studio engine (all optional on the wire; the server defaults them).
   engine_mode?: 'quick' | 'studio';
   target_words?: number;
   story_format?: 'novel' | 'audioDrama';
-  // Each lane is an object; projects saved before the model picker hold a bare
-  // lane name ('main' | 'worker') instead.
   model_lanes?: Partial<Record<StoryJob, StoryLaneJson | string>>;
   /** Set while New Story is unfinished (the step to resume at); null/absent once done. */
   setup_step?: number | null;
@@ -353,8 +344,6 @@ export const TARGET_LENGTHS: { key: string; label: string; words: number }[] = [
   { key: 'Epic', label: 'Epic · 120k', words: 120000 },
 ];
 
-// ── Option lists (1:1 with the desktop story_setup_draft.dart) ──
-// Stored values are what the prompts read; the labels are what the user sees.
 /** Told-from choices (stored value → label). */
 export const POV_LABELS: Record<string, string> = {
   'First Person': 'First person',

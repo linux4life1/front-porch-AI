@@ -6,16 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Review step's bottom bar: Back, the direction's send-back, and
-/// Mint World. Its own row, since the shared nav has two buttons.
 class WorldReviewNav extends StatelessWidget {
-  const WorldReviewNav({
-    super.key,
-    required this.state,
-    required this.onBack,
-    required this.onSendBack,
-    required this.onMint,
-  });
+  const WorldReviewNav({super.key, required this.state, required this.onBack, required this.onSendBack, required this.onMint});
 
   final WorldFromWikiState state;
   final VoidCallback onBack;
@@ -46,17 +38,14 @@ class WorldReviewNav extends StatelessWidget {
                 foregroundColor: StudioColors.proseOf(context),
                 backgroundColor: StudioColors.raiseOf(context),
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
           ListenableBuilder(
             listenable: state.directionController,
             builder: (context, _) {
-              final canSend =
-                  !busy && state.directionController.text.trim().isNotEmpty;
+              final canSend = !busy && state.directionController.text.trim().isNotEmpty;
               return SizedBox(
                 height: 50,
                 child: OutlinedButton(
@@ -66,14 +55,9 @@ class WorldReviewNav extends StatelessWidget {
                     foregroundColor: amber,
                     side: BorderSide(color: amber, width: 1.5),
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text(
-                    'Send it back around',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                  child: const Text('Send it back around', style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
               );
             },
@@ -87,14 +71,9 @@ class WorldReviewNav extends StatelessWidget {
                 backgroundColor: amber,
                 foregroundColor: StudioColors.bgOf(context),
                 padding: const EdgeInsets.symmetric(horizontal: 36),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: const Text(
-                'Mint World  →',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              ),
+              child: const Text('Mint World  →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ),
         ],

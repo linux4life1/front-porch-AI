@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// Quick whole-act generation — Scene Weaver + Beat Director, then prose
-/// written beat-by-beat for every scene.
 class StoryQuickActs {
   StoryQuickActs(this._ctx, this._llm, this._planning);
 
@@ -32,27 +30,14 @@ class StoryQuickActs {
   final StoryLlmCaller _llm;
   final StoryQuickPlanning _planning;
 
-  /// Generate a complete act end-to-end in minimal LLM calls:
-  ///   1. Scene Weaver (scenes + beats in one call)
-  ///   2. Combined prose for the entire act (one call)
-  /// This reduces ~20+ calls per act down to just 2-3.
   Future<void> fullAct(StoryProject project, int actIndex) async {
     _ctx.running = true;
     final act = project.acts[actIndex];
 
     try {
-      // Step 1: Generate scenes (always sequential — single call needed first)
-      if (project.scenes[actIndex] == null ||
-          project.scenes[actIndex]!.isEmpty) {
-        _ctx.setStatus(
-          'Act ${act.number}: Scenes',
-          'Generating scenes for "${act.title}"...',
-        );
+      if (project.scenes[actIndex] == null || project.scenes[actIndex]!.isEmpty) {
+        _ctx.setStatus('Act ${act.number}: Scenes', 'Generating scenes for "${act.title}"...');
         await _planning.scenes(project, actIndex);
-        // Every stage clears _ctx.running in its own `finally`, but the act is
-        // far from done — the prose phase below is the long part. Without
-        // this re-arm the progress overlay vanishes and every Generate
-        // button re-enables while the act is still being written.
         _ctx.running = true;
       }
 
@@ -61,25 +46,17 @@ class StoryQuickActs {
         throw Exception('No scenes generated for Act ${act.number}');
       }
 
-      // Generate beats for each scene sequentially
       for (int sceneIdx = 0; sceneIdx < scenes.length; sceneIdx++) {
         final sId = '$actIndex-$sceneIdx';
         if (project.beats[sId] == null || project.beats[sId]!.isEmpty) {
-          _ctx.setStatus(
-            'Act ${act.number}: Beats',
-            'Planning beats for scene ${sceneIdx + 1}/${scenes.length}...',
-          );
+          _ctx.setStatus('Act ${act.number}: Beats', 'Planning beats for scene ${sceneIdx + 1}/${scenes.length}...');
           await _planning.beats(project, actIndex, sceneIdx);
           _ctx.running = true; // same stage-finally reset as above
         }
       }
 
-      // Write prose for each scene sequentially (beats reference previous beats)
       for (int sceneIdx = 0; sceneIdx < scenes.length; sceneIdx++) {
-        _ctx.setStatus(
-          'Act ${act.number}: Writing',
-          'Writing scene ${sceneIdx + 1}/${scenes.length}...',
-        );
+        _ctx.setStatus('Act ${act.number}: Writing', 'Writing scene ${sceneIdx + 1}/${scenes.length}...');
         await _writeSceneProseCombined(project, actIndex, sceneIdx);
       }
 
@@ -94,17 +71,9 @@ class StoryQuickActs {
     }
   }
 
-  /// Public method to regenerate prose for a single scene (after clearing old prose).
-  Future<void> regenerateScene(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-  ) async {
+  Future<void> regenerateScene(StoryProject project, int actIndex, int sceneIndex) async {
     _ctx.running = true;
-    _ctx.setStatus(
-      'Rewriting',
-      'Regenerating scene ${sceneIndex + 1} prose...',
-    );
+    _ctx.setStatus('Rewriting', 'Regenerating scene ${sceneIndex + 1} prose...');
     try {
       await _writeSceneProseCombined(project, actIndex, sceneIndex);
       _ctx.setStatus('Complete', 'Scene rewrite finished!');
@@ -117,12 +86,7 @@ class StoryQuickActs {
     }
   }
 
-  /// Write prose for a scene beat-by-beat with individual LLM calls.
-  Future<void> _writeSceneProseCombined(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-  ) async {
+  Future<void> _writeSceneProseCombined(StoryProject project, int actIndex, int sceneIndex) async {
     final sId = '$actIndex-$sceneIndex';
     final scenes = project.scenes[actIndex] ?? [];
     if (sceneIndex >= scenes.length) return;
@@ -130,7 +94,6 @@ class StoryQuickActs {
     final beats = project.beats[sId] ?? [];
     if (beats.isEmpty) return;
 
-    // Skip if all beats already have prose
     final allWritten = beats.asMap().entries.every((e) {
       final bId = '$sId-${e.key}';
       return project.prose[bId]?.final_ != null;
@@ -140,27 +103,20 @@ class StoryQuickActs {
     final act = project.acts[actIndex];
     final tier = project.promptTier;
 
-    final castInfo = scene.castNames.isNotEmpty
-        ? 'Characters present: ${scene.castNames.join(", ")}'
-        : '';
+    final castInfo = scene.castNames.isNotEmpty ? 'Characters present: ${scene.castNames.join(", ")}' : '';
 
-    // Build previous scene context for continuity
     String previousSceneText = '';
     if (sceneIndex > 0) {
-      // Get the last beat's prose from the previous scene
       final prevSId = '$actIndex-${sceneIndex - 1}';
       final prevBeats = project.beats[prevSId] ?? [];
       for (int b = prevBeats.length - 1; b >= 0; b--) {
         final prevProse = project.prose['$prevSId-$b']?.final_;
         if (prevProse != null && prevProse.isNotEmpty) {
-          previousSceneText = prevProse.length > 600
-              ? prevProse.substring(prevProse.length - 600)
-              : prevProse;
+          previousSceneText = prevProse.length > 600 ? prevProse.substring(prevProse.length - 600) : prevProse;
           break;
         }
       }
     } else if (actIndex > 0) {
-      // First scene of a new act — get the last scene's last beat from the previous act
       final prevActScenes = project.scenes[actIndex - 1] ?? [];
       if (prevActScenes.isNotEmpty) {
         final lastSceneIdx = prevActScenes.length - 1;
@@ -169,9 +125,7 @@ class StoryQuickActs {
         for (int b = prevBeats.length - 1; b >= 0; b--) {
           final prevProse = project.prose['$prevSId-$b']?.final_;
           if (prevProse != null && prevProse.isNotEmpty) {
-            previousSceneText = prevProse.length > 600
-                ? prevProse.substring(prevProse.length - 600)
-                : prevProse;
+            previousSceneText = prevProse.length > 600 ? prevProse.substring(prevProse.length - 600) : prevProse;
             break;
           }
         }
@@ -183,8 +137,6 @@ class StoryQuickActs {
     final world = _ctx.worldFor(project);
     final settingNow = StoryWorldContext.settingNow(world, scene);
     final whereBlock = settingNow.isEmpty ? '' : 'Where: $settingNow';
-    // Same rolling ban list the Studio writer gets: phrases the model has
-    // leaned on in the last few scenes.
     project.autoBannedPhrases = StoryQuality.overusedPhrases(
       StoryQuality.recentProse(project, actIndex, sceneIndex),
       exclude: [...project.cast.map((c) => c.name), ...project.bannedPhrases],
@@ -192,26 +144,18 @@ class StoryQuickActs {
     final bannedBlock = StudioProsePrompts.bannedBlock(project);
     final pace = project.narrativePace;
     final dialogue = project.dialogueDensity;
-    final styleGuide = project.writingStyle.isNotEmpty
-        ? 'Writing Style: ${project.writingStyle}.'
-        : '';
+    final styleGuide = project.writingStyle.isNotEmpty ? 'Writing Style: ${project.writingStyle}.' : '';
     final maturity = project.maturityRating;
 
-    // Generate each beat individually for maximum prose length
-    String runningContext =
-        previousSceneText; // Carries forward from scene to scene
+    String runningContext = previousSceneText; // Carries forward from scene to scene
 
     for (int beatIdx = 0; beatIdx < beats.length; beatIdx++) {
       final bId = '$sId-$beatIdx';
 
-      // Skip if already finalized
       if (project.prose[bId]?.final_ != null) {
-        // Still update running context so the next beat stays continuous
         runningContext = project.prose[bId]!.final_!;
         if (runningContext.length > 600) {
-          runningContext = runningContext.substring(
-            runningContext.length - 600,
-          );
+          runningContext = runningContext.substring(runningContext.length - 600);
         }
         continue;
       }
@@ -220,17 +164,11 @@ class StoryQuickActs {
       final isFirstBeat = beatIdx == 0;
       final isOpeningBeat = isFirstScene && isFirstBeat;
 
-      // Update status so UI shows per-beat progress
-      _ctx.setStatus(
-        'Writing',
-        'Scene ${sceneIndex + 1}, Beat ${beatIdx + 1}/${beats.length}: ${beat.type}...',
-      );
+      _ctx.setStatus('Writing', 'Scene ${sceneIndex + 1}, Beat ${beatIdx + 1}/${beats.length}: ${beat.type}...');
 
-      // Build forward-context for the last beat so it transitions into the next scene
       String forwardHint = '';
       final isLastBeat = beatIdx == beats.length - 1;
       if (isLastBeat) {
-        // Look for the next scene in this act, or the first scene of the next act
         StoryScene? nextScene;
         if (sceneIndex + 1 < scenes.length) {
           nextScene = scenes[sceneIndex + 1];
@@ -314,18 +252,13 @@ Output ONLY the prose text for this single beat, nothing else. No labels, no hea
       );
       final cleanedResponse = StoryJson.stripThinkTags(response).trim();
 
-      project.prose[bId] = BeatProse(
-        draft: cleanedResponse,
-        final_: cleanedResponse,
-      );
+      project.prose[bId] = BeatProse(draft: cleanedResponse, final_: cleanedResponse);
 
-      // Update running context for the next beat
       runningContext = cleanedResponse;
       if (runningContext.length > 600) {
         runningContext = runningContext.substring(runningContext.length - 600);
       }
 
-      // Save after each beat so progress isn't lost if something crashes
       await _ctx.repository.saveProject(project);
     }
   }

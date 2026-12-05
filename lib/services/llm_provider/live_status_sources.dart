@@ -24,60 +24,28 @@ import 'package:front_porch_ai/services/lmstudio_log_streamer.dart';
 import 'package:front_porch_ai/services/omlx_status_poller.dart';
 import 'package:front_porch_ai/services/worker_backend.dart';
 
-/// Live generation status sources for the non-Kobold backends (truthful
-/// status bar). The oMLX poller only issues HTTP while [isGenerationActive]
-/// says a chat generation is running, and the LM Studio log stream only
-/// spawns for a localhost OpenAI backend with LM Studio's CLI present.
 class LiveStatusSources {
-  LiveStatusSources({required bool Function() isGenerationActive})
-    : _omlx = OmlxStatusPoller(isActive: isGenerationActive);
+  LiveStatusSources({required bool Function() isGenerationActive}) : _omlx = OmlxStatusPoller(isActive: isGenerationActive);
 
   final OmlxStatusPoller _omlx;
   final LmStudioLogStreamer _lmStudio = LmStudioLogStreamer();
 
-  /// The live progress source for [active], or null when none can exist
-  /// (plain remote APIs — providers expose no prefill data). [kobold] is the
-  /// app's own engine's.
-  LiveGenProgress? progressFor(
-    BackendType active, {
-    required LiveGenProgress? kobold,
-  }) => switch (active) {
+  LiveGenProgress? progressFor(BackendType active, {required LiveGenProgress? kobold}) => switch (active) {
     BackendType.kobold => kobold,
     BackendType.omlx => _omlx.progress,
-    // LM Studio presents as an OpenAI backend on localhost; its runtime
-    // log is only attachable when its CLI exists on this machine.
     BackendType.openRouter => _lmStudio.isRunning ? _lmStudio.progress : null,
   };
 
   bool get omlxStarted => _omlx.isStarted;
 
-  /// Start/stop each source for the [active] mouth. [runOmlx]: the oMLX
-  /// poller runs, against the mouth's [mouthUrl] when oMLX is the mouth and
-  /// otherwise the helper's oMLX address from [workerUrl].
-  void sync({
-    required BackendType active,
-    required bool runOmlx,
-    required String mouthUrl,
-    required String workerUrl,
-  }) {
+  void sync({required BackendType active, required bool runOmlx, required String mouthUrl, required String workerUrl}) {
     if (runOmlx) {
-      _omlx.start(
-        active == BackendType.omlx
-            ? mouthUrl
-            : resolvedLaneApiUrl('omlx', workerUrl),
-      );
+      _omlx.start(active == BackendType.omlx ? mouthUrl : resolvedLaneApiUrl('omlx', workerUrl));
     } else {
       _omlx.stop();
     }
-    final isLocalOpenAi =
-        active == BackendType.openRouter &&
-        (mouthUrl.contains('localhost') || mouthUrl.contains('127.0.0.1'));
+    final isLocalOpenAi = active == BackendType.openRouter && (mouthUrl.contains('localhost') || mouthUrl.contains('127.0.0.1'));
     if (isLocalOpenAi) {
-      // Only attach to servers that really ARE LM Studio: its /api/v0/models
-      // endpoint is the same signature the vision resolver uses. Without
-      // this check, `lms log stream` could spawn against someone else's
-      // local OpenAI server (llama.cpp, text-gen-webui) and — worse — wake
-      // LM Studio's background service uninvited.
       _startLmStudioIfConfirmed(mouthUrl);
     } else {
       _lmStudio.stop();
@@ -94,15 +62,12 @@ class LiveStatusSources {
     if (LmStudioLogStreamer.lmsBinaryPath() == null) return;
     try {
       final base = apiUrl.replaceFirst(RegExp(r'/v1/?$'), '');
-      final resp = await http
-          .get(Uri.parse('$base/api/v0/models'))
-          .timeout(const Duration(seconds: 2));
+      final resp = await http.get(Uri.parse('$base/api/v0/models')).timeout(const Duration(seconds: 2));
       if (resp.statusCode == 200) {
         await _lmStudio.start();
       }
     } catch (_) {
-      // Not LM Studio (or not up) — stay detached; a later backend switch
-      // re-probes.
+      /* no-op */
     }
   }
 }

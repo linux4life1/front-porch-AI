@@ -9,19 +9,9 @@
 import 'world_craft_mechanics.dart';
 import 'world_from_wiki_tools.dart';
 
-/// A single lowercase word this long or shorter is treated as a common
-/// word, never a lore trigger, unless it is the entry's own name.
 const int kWorldKeyCommonWordMax = 12;
 
-/// Keys an entry may keep: its own names and aliases. A key that is
-/// another entry's name is dropped (that entry has it), a single common
-/// lowercase word is dropped, the entry's name is always first, and at
-/// most [kWorldLoreKeysMax] remain. Never empty: the name stays.
-List<String> polishWorldKeys(
-  String name,
-  List<String> keys, {
-  required Set<String> otherNamesLower,
-}) {
+List<String> polishWorldKeys(String name, List<String> keys, {required Set<String> otherNamesLower}) {
   final own = name.trim();
   final ownLower = own.toLowerCase();
   final out = <String>[];
@@ -52,8 +42,6 @@ bool _isCommonWord(String key) {
   return RegExp(r'^[a-z]+$').hasMatch(key);
 }
 
-/// Problems with one written entry that only a rewrite can fix; the
-/// entry loop feeds them back. Empty when the entry passes the gate.
 List<String> worldEntryGate(WorldCraftDraft draft) {
   final problems = <String>[];
   final len = draft.content.trim().length;
@@ -69,22 +57,13 @@ List<String> worldEntryGate(WorldCraftDraft draft) {
   return problems;
 }
 
-/// The drafts of one book with their keys polished against the names of
-/// every card on the shelf.
-List<WorldCraftDraft> polishWorldDrafts(
-  List<WorldCraftDraft> drafts, {
-  required Iterable<String> allNames,
-}) {
+List<WorldCraftDraft> polishWorldDrafts(List<WorldCraftDraft> drafts, {required Iterable<String> allNames}) {
   final names = {for (final n in allNames) n.trim().toLowerCase()};
   return [
     for (final d in drafts)
       WorldCraftDraft(
         name: d.name,
-        keys: polishWorldKeys(
-          d.name,
-          d.keys,
-          otherNamesLower: {...names}..remove(d.name.trim().toLowerCase()),
-        ),
+        keys: polishWorldKeys(d.name, d.keys, otherNamesLower: {...names}..remove(d.name.trim().toLowerCase())),
         content: d.content,
         role: d.role,
         group: d.group,

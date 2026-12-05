@@ -31,15 +31,6 @@ import 'package:front_porch_ai/services/backup_service.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// Backups & Restore for the web app, matching the desktop Backups page.
-///
-/// Every restore from here is staged for the desktop's next launch: the web
-/// app cannot reload the desktop's open database or settings in place.
-/// Restoring, deleting a snapshot (the safety net) and making a full backup
-/// (the whole library, and the web login when keys go in) are
-/// credential-grade and need the same password (+ TOTP) step-up as tunnel
-/// enable. A step-up for an upload or a DELETE rides in headers, since
-/// those have no JSON body.
 class WebBackupRoutes {
   WebBackupRoutes(this._deps, Router router) {
     router.get('/api/backups', _list);
@@ -53,16 +44,9 @@ class WebBackupRoutes {
     unawaited(sweepTemp());
   }
 
-  // The channel is in the name so a nightly running beside stable never
-  // sweeps the other's download in flight.
   static String get _channel => isPreRelease ? 'beta_' : 'stable_';
-  static final _tempPrefixes = [
-    'fpai_web_backup_$_channel',
-    'fpai_web_restore_$_channel',
-  ];
+  static final _tempPrefixes = ['fpai_web_backup_$_channel', 'fpai_web_restore_$_channel'];
 
-  /// Removes temp folders an earlier run left behind (an app quit mid
-  /// download or upload). A full backup there may hold API keys.
   static Future<void> sweepTemp() async {
     try {
       await for (final e in Directory.systemTemp.list()) {
@@ -78,14 +62,8 @@ class WebBackupRoutes {
 
   final WebServerDeps _deps;
 
-  /// Upload ceiling for a restore. A full backup with a big picture library
-  /// is large, but not this large; the cap stops a runaway upload filling
-  /// the disk.
   static const int _maxUploadBytes = 16 * 1024 * 1024 * 1024;
 
-  /// Prepared downloads by one-time token. A download link must work from
-  /// a plain `<a href>`, so it cannot carry a step-up; the POST that makes
-  /// it can.
   final Map<String, ({File file, DateTime expires})> _downloads = {};
   final Random _random = Random.secure();
 
@@ -98,13 +76,7 @@ class WebBackupRoutes {
       'dailyDays': BackupService.dailyRetentionDays,
       'snapshots': [
         for (final e in entries)
-          {
-            'id': p.basename(e.file.path),
-            'created': e.modified.millisecondsSinceEpoch,
-            'size': e.size,
-            'hasSettings': e.hasSettings,
-            'hasFiles': e.hasFiles,
-          },
+          {'id': p.basename(e.file.path), 'created': e.modified.millisecondsSinceEpoch, 'size': e.size, 'hasSettings': e.hasSettings, 'hasFiles': e.hasFiles},
       ],
       'pending': pending == null
           ? null
@@ -117,8 +89,7 @@ class WebBackupRoutes {
     };
   }
 
-  Future<shelf.Response> _list(shelf.Request request) async =>
-      JsonResponse.ok(await _state());
+  Future<shelf.Response> _list(shelf.Request request) async => JsonResponse.ok(await _state());
 
   Future<shelf.Response> _create(shelf.Request request) async {
     final made = await BackupService.createBackup();
@@ -158,15 +129,9 @@ class WebBackupRoutes {
     'totpCode': request.headers['x-totp-code'],
   };
 
-  Future<shelf.Response?> _stepUp(
-    shelf.Request request,
-    Map<String, dynamic> body,
-  ) => denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
+  Future<shelf.Response?> _stepUp(shelf.Request request, Map<String, dynamic> body) => denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
 
-  Future<shelf.Response> _restoreSnapshot(
-    shelf.Request request,
-    String id,
-  ) async {
+  Future<shelf.Response> _restoreSnapshot(shelf.Request request, String id) async {
     final Map<String, dynamic> body;
     try {
       body = await RequestBody.readJsonMap(request);
@@ -178,14 +143,9 @@ class WebBackupRoutes {
     final entry = await _entry(id);
     if (entry == null) return JsonResponse.error(404, 'No such backup');
     try {
-      await BackupService.stageSnapshotRestore(
-        entry,
-        withSettings: body['withSettings'] != false,
-      );
+      await BackupService.stageSnapshotRestore(entry, withSettings: body['withSettings'] != false);
     } on FormatException {
-      return JsonResponse.badRequest(
-        "The settings or files in that backup can't be read.",
-      );
+      return JsonResponse.badRequest("The settings or files in that backup can't be read.");
     }
     return JsonResponse.ok(await _state());
   }
@@ -201,28 +161,13 @@ class WebBackupRoutes {
     final denied = await _stepUp(request, body);
     if (denied != null) return denied;
     _dropExpired();
-    final dir = await Directory.systemTemp.createTemp(
-      'fpai_web_backup_$_channel',
-    );
+    final dir = await Directory.systemTemp.createTemp('fpai_web_backup_$_channel');
     try {
-      final out = await BackupService.createFullBackup(
-        dir.path,
-        includeSecrets: secrets,
-      );
+      final out = await BackupService.createFullBackup(dir.path, includeSecrets: secrets);
       final file = File(out);
-      final token = List.generate(
-        24,
-        (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-      ).join();
-      _downloads[token] = (
-        file: file,
-        expires: DateTime.now().add(const Duration(minutes: 15)),
-      );
-      return JsonResponse.ok({
-        'token': token,
-        'fileName': p.basename(out),
-        'size': await file.length(),
-      });
+      final token = List.generate(24, (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      _downloads[token] = (file: file, expires: DateTime.now().add(const Duration(minutes: 15)));
+      return JsonResponse.ok({'token': token, 'fileName': p.basename(out), 'size': await file.length()});
     } catch (e) {
       debugPrint('[Backup] web full backup failed: $e');
       await _deleteDir(dir);
@@ -230,10 +175,7 @@ class WebBackupRoutes {
     }
   }
 
-  Future<shelf.Response> _downloadFull(
-    shelf.Request request,
-    String token,
-  ) async {
+  Future<shelf.Response> _downloadFull(shelf.Request request, String token) async {
     _dropExpired();
     final entry = _downloads.remove(token);
     if (entry == null || !await entry.file.exists()) {
@@ -242,8 +184,6 @@ class WebBackupRoutes {
     final file = entry.file;
     final length = await file.length();
     final name = p.basename(file.path);
-    // The file goes once the download ends, fails or is dropped by the
-    // browser, so a backup with keys in it does not sit in temp.
     late final StreamController<List<int>> body;
     StreamSubscription<List<int>>? sub;
     var cleaned = false;
@@ -280,8 +220,7 @@ class WebBackupRoutes {
       headers: {
         'Content-Type': 'application/zip',
         'Content-Length': '$length',
-        'Content-Disposition':
-            "attachment; filename*=UTF-8''${Uri.encodeComponent(name)}",
+        'Content-Disposition': "attachment; filename*=UTF-8''${Uri.encodeComponent(name)}",
         'Cache-Control': 'no-store',
       },
     );
@@ -290,12 +229,8 @@ class WebBackupRoutes {
   Future<shelf.Response> _restoreFull(shelf.Request request) async {
     final denied = await _stepUp(request, _headerStepUp(request));
     if (denied != null) return denied;
-    final dir = await Directory.systemTemp.createTemp(
-      'fpai_web_restore_$_channel',
-    );
-    final upload = File(
-      p.join(dir.path, 'upload${BackupManifest.fileExtension}'),
-    );
+    final dir = await Directory.systemTemp.createTemp('fpai_web_restore_$_channel');
+    final upload = File(p.join(dir.path, 'upload${BackupManifest.fileExtension}'));
     try {
       var written = 0;
       final sink = upload.openWrite();

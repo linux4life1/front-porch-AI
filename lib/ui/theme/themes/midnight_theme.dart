@@ -22,7 +22,6 @@ import '../app_palette.dart';
 import '../book_page_colors.dart';
 import '../chat_default_colors.dart';
 
-/// Midnight's story page: dark paper and light warm ink.
 const BookPageColors midnightPage = BookPageColors(
   paperEdge: Color(0xFF15130F),
   paper: Color(0xFF1C1915),
@@ -36,7 +35,6 @@ const BookPageColors midnightPage = BookPageColors(
   inkFaint: Color(0xFF8C8070),
 );
 
-/// Midnight: true black for OLED screens and night use, with a teal accent.
 const AppThemePalettes midnightTheme = AppThemePalettes(
   dark: AppPalette(
     background: Color(0xFF000000),

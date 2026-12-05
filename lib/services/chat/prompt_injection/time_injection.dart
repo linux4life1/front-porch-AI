@@ -18,23 +18,11 @@
 
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-/// Scene-time fragment for the words-only state block
-/// (docs/design/prompt-state-injection.md §3). One line; clock digits and
-/// dates are normal fiction, unlike meters (design: story-calendar.md §7).
-/// The year appears only for a period story ([StoryClock.yearAnchorFor]).
-/// State stays in TimeService.
 class TimeInjection {
   final TimeService timeService;
 
   TimeInjection({required this.timeService});
 
-  /// The real-absence note used to ride this fragment. It was lifted out on
-  /// 2026-08-07 (docs/design/feature-independence.md, "Notices your absence"):
-  /// the note is computed from your last message's WALL-CLOCK timestamp and
-  /// its own opt-in, and has nothing to do with story time — but riding here
-  /// meant it inherited the scene-facts gate, so with the story clock frozen
-  /// the feature was silently dead. It is now its own fragment in
-  /// RealismStateInjection, emitted in this same position.
   String buildTimeInjection() =>
       'It is currently ${StoryClock.clockPhrase(timeService.clock)} on '
       '${timeService.displayDate} '

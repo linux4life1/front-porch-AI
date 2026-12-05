@@ -29,33 +29,18 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 import 'studio_widgets.dart';
 
-/// The **Edit** tab: keep this exact character, describe the change. Feeds the
-/// same [ImageGenService.generateImage] with `intent: StudioIntent.edit`, so the
-/// reference is read as conditioning (identity pinned) — no denoise slider.
-/// Self-contained (own source/instruction/result state) and reuses [ResultView];
-/// [ImageReferenceResolver] drives whether editing is available at all.
 class EditView extends StatefulWidget {
-  /// Send the edited image to the launching conversation, when there is one.
   final Future<void> Function(Uint8List bytes, String text)? onSendToChat;
 
-  /// Set the edited image as the avatar (crop → save), when the launch context
-  /// supports it. Null hides the Accept action.
   final Future<void> Function(Uint8List bytes)? onAcceptBytes;
 
-  /// Save the edit result to the character's Avatar Gallery (a look). Null when
-  /// there's no character context.
   final Future<void> Function(Uint8List bytes)? onSaveToGalleryBytes;
 
-  /// Label for the Accept action (e.g. "Set as portrait").
   final String acceptLabel;
 
-  /// The character's current portrait path — pre-loaded as the source to edit so
-  /// "Edit → change this portrait" starts from the existing avatar instead of an
-  /// empty "Add photo". Null (persona / group shot) → the user picks a photo.
   final String? initialSourcePath;
   final ValueChanged<Uint8List>? onResultImage;
 
-  /// A picture the Create tab's Recent shelf sends here to edit.
   final ValueListenable<Uint8List?>? incomingPicture;
 
   const EditView({
@@ -82,10 +67,6 @@ class _EditViewState extends State<EditView> {
   String _error = '';
   final _recent = StudioRecentLink();
 
-  /// How strongly the instruction changes the reference (higher = more change).
-  /// Defaults to "do what I asked" — multi-change instruction edits come out
-  /// under-driven below full strength — and the user dials DOWN for subtle,
-  /// identity-preserving edits. See [kEditRecommendedStrength].
   double _strength = kEditRecommendedStrength;
 
   @override
@@ -108,29 +89,25 @@ class _EditViewState extends State<EditView> {
     if (bytes != null && mounted) _useAsSource(bytes);
   }
 
-  /// Start a new edit from [bytes] (a Recent picture).
   void _useAsSource(Uint8List bytes) => setState(() {
     _sourceBytes = bytes;
     _resultBytes = null;
     _error = '';
   });
 
-  /// Bring back a Recent picture as the result, with its instruction.
-  void _restoreRecent(StudioRecentEntry entry, Uint8List bytes) => setState(() {
-    _instructionCtrl.text = entry.prompt;
-    _resultBytes = bytes;
-    _recent.shown = entry;
-    _error = '';
-  });
+  void _restoreRecent(StudioRecentEntry entry, Uint8List bytes) {
+    setState(() {
+      _instructionCtrl.text = entry.prompt;
+      _resultBytes = bytes;
+      _recent.shown = entry;
+      _error = '';
+    });
+    widget.onResultImage?.call(bytes);
+  }
 
-  Widget get _shelf => StudioRecentShelf(
-    onRestore: _restoreRecent,
-    onEditPicture: _useAsSource,
-    selectedName: _resultBytes == null ? null : _recent.shown?.name,
-  );
+  Widget get _shelf =>
+      StudioRecentShelf(onRestore: _restoreRecent, onEditPicture: _useAsSource, selectedName: _resultBytes == null ? null : _recent.shown?.name);
 
-  /// Pre-load the character's current portrait as the source to edit, so the
-  /// Edit tab opens ready to "change this portrait" rather than empty.
   Future<void> _seedInitialSource() async {
     final path = widget.initialSourcePath;
     if (path == null || path.isEmpty) return;
@@ -144,17 +121,12 @@ class _EditViewState extends State<EditView> {
         }
       }
     } catch (_) {
-      // Missing/unreadable portrait → the user can still add a photo manually.
+      /* no-op */
     }
   }
 
   Future<void> _pickSource() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImage,
-      dialogTitle: 'Select a photo to edit',
-      type: FileType.image,
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, dialogTitle: 'Select a photo to edit', type: FileType.image);
     final bytes = await result?.firstBytes();
     if (bytes != null && mounted) setState(() => _sourceBytes = bytes);
   }
@@ -163,11 +135,7 @@ class _EditViewState extends State<EditView> {
     if (context.read<ImageGenService>().isGenerating) return;
     final instruction = _instructionCtrl.text.trim();
     if (_sourceBytes == null || instruction.isEmpty) {
-      setState(
-        () => _error = _sourceBytes == null
-            ? 'Add a photo to edit first.'
-            : 'Say what should change first.',
-      );
+      setState(() => _error = _sourceBytes == null ? 'Add a photo to edit first.' : 'Say what should change first.');
       return;
     }
     setState(() {
@@ -177,31 +145,18 @@ class _EditViewState extends State<EditView> {
     });
     final service = Provider.of<ImageGenService>(context, listen: false);
     try {
-      final bytes = await service.generateImage(
-        prompt: instruction,
-        referenceImage: _sourceBytes,
-        intent: StudioIntent.edit,
-        editStrength: _strength,
-      );
+      final bytes = await service.generateImage(prompt: instruction, referenceImage: _sourceBytes, intent: StudioIntent.edit, editStrength: _strength);
       if (!mounted) return;
       if (bytes != null) widget.onResultImage?.call(bytes);
       setState(() {
         _busy = false;
         _resultBytes = bytes;
         if (bytes == null) {
-          _error = service.statusMessage.isNotEmpty
-              ? service.statusMessage
-              : 'The edit returned no image.';
+          _error = service.statusMessage.isNotEmpty ? service.statusMessage : 'The edit returned no image.';
         }
       });
       if (bytes != null) {
-        await _recent.remember(
-          context,
-          bytes,
-          instruction,
-          edit: true,
-          onChanged: () => mounted ? setState(() {}) : null,
-        );
+        await _recent.remember(context, bytes, instruction, edit: true, onChanged: () => mounted ? setState(() {}) : null);
       }
     } catch (e) {
       if (mounted) {
@@ -213,13 +168,9 @@ class _EditViewState extends State<EditView> {
     }
   }
 
-  /// Reset the Draw Things edit recipe and the strength slider together.
   void _useRecommendedEdit() {
     if (studioSettingsLocked(context)) return;
-    Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).imageGenSettings.resetEditKnobsToRecommended();
+    Provider.of<StorageService>(context, listen: false).imageGenSettings.resetEditKnobsToRecommended();
     setState(() => _strength = kEditRecommendedStrength);
   }
 
@@ -232,16 +183,9 @@ class _EditViewState extends State<EditView> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (path != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Image saved to $path'),
-          backgroundColor: AppColors.resolve(
-            context,
-            AppColors.logReady,
-            AppColors.lightBorder,
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Image saved to $path'), backgroundColor: AppColors.resolve(context, AppColors.logReady, AppColors.lightBorder)));
     }
   }
 
@@ -250,32 +194,17 @@ class _EditViewState extends State<EditView> {
     if (bytes == null || widget.onSendToChat == null) return;
     await widget.onSendToChat!(bytes, _instructionCtrl.text.trim());
     if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Image sent to chat')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Image sent to chat')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final backendKey = context.select<StorageService, String>(
-      (s) => s.imageGenSettings.imageGenBackend,
-    );
-    // Edit tab reads the EDIT slot (phase #12 model-slot split) — the create
-    // slot's model is irrelevant here and used to poison/be poisoned by it.
-    final model = context.select<StorageService, String>(
-      (s) => s.imageGenSettings.imageGenEditModel,
-    );
+    final backendKey = context.select<StorageService, String>((s) => s.imageGenSettings.imageGenBackend);
+    final model = context.select<StorageService, String>((s) => s.imageGenSettings.imageGenEditModel);
     final backend = ImageGenBackend.fromKey(backendKey);
-    final cap = ImageReferenceResolver.resolveForBackend(
-      backend: backend,
-      modelName: model,
-    );
-    // Lock off the SHARED service so an edit and a Create generation can never
-    // run at once (the studio also disables the Create tab while this is true).
-    final genBusy = context.select<ImageGenService, bool>(
-      (s) => s.isGenerating,
-    );
+    final cap = ImageReferenceResolver.resolveForBackend(backend: backend, modelName: model);
+    final genBusy = context.select<ImageGenService, bool>((s) => s.isGenerating);
 
     if (_resultBytes != null && _error.isEmpty) {
       return SingleChildScrollView(
@@ -304,6 +233,7 @@ class _EditViewState extends State<EditView> {
                 _error = '';
               }),
               onSendToChat: widget.onSendToChat == null ? null : _send,
+              source: _recent.shown,
               onSaveToGallery: widget.onSaveToGalleryBytes == null
                   ? null
                   : () {
@@ -315,9 +245,7 @@ class _EditViewState extends State<EditView> {
                         if (mounted) setState(() => _saving = false);
                       });
                     },
-              onKeep: _recent.shown == null
-                  ? null
-                  : () => _recent.toggleKeep(context, () => setState(() {})),
+              onKeep: _recent.shown == null ? null : () => _recent.toggleKeep(context, () => setState(() {})),
               kept: _recent.shown?.kept ?? false,
             ),
             const SizedBox(height: 16),
@@ -338,39 +266,16 @@ class _EditViewState extends State<EditView> {
         picture: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!cap.supportsEdit)
-              _degradeBanner(
-                context,
-                cap.degradeReason ??
-                    'Editing isn’t available for the current image model.',
-              ),
-            EditSourceWell(
-              bytes: _sourceBytes,
-              busy: _busy,
-              onPick: _pickSource,
-              onClear: () => setState(() => _sourceBytes = null),
-            ),
-            // Provider edit APIs take a prompt and an image only, so a
-            // strength control there would do nothing. Draw Things and
-            // ComfyUI edits do use it.
-            if (backend != ImageGenBackend.remote) ...[
-              const SizedBox(height: 12),
-              _strengthSlider(context),
-            ],
+            if (!cap.supportsEdit) _degradeBanner(context, cap.degradeReason ?? 'Editing isn’t available for the current image model.'),
+            EditSourceWell(bytes: _sourceBytes, busy: _busy, onPick: _pickSource, onClear: () => setState(() => _sourceBytes = null)),
+            if (backend != ImageGenBackend.remote) ...[const SizedBox(height: 12), _strengthSlider(context)],
             if (backend == ImageGenBackend.drawThings) ...[
               const SizedBox(height: 8),
-              EditRecipeStrip(
-                busy: _busy || genBusy,
-                onUseRecommended: _useRecommendedEdit,
-              ),
+              EditRecipeStrip(busy: _busy || genBusy, onUseRecommended: _useRecommendedEdit),
             ],
           ],
         ),
-        stove: StudioEditPane(
-          busy: _busy || genBusy,
-          errorText: _error,
-          onGenerate: (_busy || genBusy) ? null : _generate,
-        ),
+        stove: StudioEditPane(busy: _busy || genBusy, errorText: _error, onGenerate: (_busy || genBusy) ? null : _generate),
         below: _shelf,
       ),
     );
@@ -389,20 +294,12 @@ class _EditViewState extends State<EditView> {
           children: [
             Text(
               'How much should change?',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary(context)),
             ),
             const Spacer(),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.formAccentOf(context),
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.formAccentOf(context)),
             ),
           ],
         ),
@@ -417,10 +314,7 @@ class _EditViewState extends State<EditView> {
         Text(
           'Left keeps the reference close; right lets your instruction take '
           'over. Turn it up if a change comes out too subtle.',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context)),
         ),
       ],
     );
@@ -438,21 +332,10 @@ class _EditViewState extends State<EditView> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.info_outline,
-            size: 18,
-            color: AppColors.iconSecondary(context),
-          ),
+          Icon(Icons.info_outline, size: 18, color: AppColors.iconSecondary(context)),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              reason,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: AppColors.textSecondary(context),
-              ),
-            ),
+            child: Text(reason, style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context))),
           ),
         ],
       ),

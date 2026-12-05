@@ -24,14 +24,8 @@ import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
 import 'creator_wizard_chrome.dart';
 
-/// Step 0: name and tags.
 class CreatorIdentityStep extends StatelessWidget {
-  const CreatorIdentityStep({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    required this.onGoToStep,
-  });
+  const CreatorIdentityStep({super.key, required this.draft, required this.onChanged, required this.onGoToStep});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -58,7 +52,6 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 32),
 
-        // Name field
         const CreatorInputLabel('Character Name', required: true),
         const SizedBox(height: 8),
         TextFormField(
@@ -77,7 +70,6 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        // Tags
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(
@@ -86,20 +78,10 @@ class CreatorIdentityStep extends StatelessWidget {
           children: [
             ...draft.tags.map(
               (tag) => Chip(
-                label: Text(
-                  tag,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 12,
-                  ),
-                ),
+                label: Text(tag, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12)),
                 backgroundColor: AppColors.surfaceContainerOf(context),
                 side: BorderSide.none,
-                deleteIcon: Icon(
-                  Icons.close,
-                  size: 14,
-                  color: AppColors.iconSecondary(context),
-                ),
+                deleteIcon: Icon(Icons.close, size: 14, color: AppColors.iconSecondary(context)),
                 onDeleted: () {
                   draft.tags.remove(tag);
                   onChanged();
@@ -115,10 +97,7 @@ class CreatorIdentityStep extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: draft.tagController,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
                 decoration: creatorInputDecoration(context, 'Add a tag...'),
                 onSubmitted: _addTag,
               ),
@@ -126,20 +105,13 @@ class CreatorIdentityStep extends StatelessWidget {
             const SizedBox(width: 8),
             IconButton(
               onPressed: () => _addTag(draft.tagController.text),
-              icon: Icon(
-                Icons.add_circle,
-                color: AppColors.formAccentOf(context),
-              ),
+              icon: Icon(Icons.add_circle, color: AppColors.formAccentOf(context)),
               tooltip: 'Add tag',
             ),
           ],
         ),
 
-        CreatorNavButtons(
-          currentStep: 0,
-          nameController: draft.nameController,
-          onGoToStep: onGoToStep,
-        ),
+        CreatorNavButtons(currentStep: 0, nameController: draft.nameController, onGoToStep: onGoToStep),
       ],
     );
   }

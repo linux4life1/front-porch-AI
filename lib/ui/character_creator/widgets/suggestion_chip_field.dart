@@ -6,10 +6,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/creator_input_label.
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_pill.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// A labelled multiline text field with tap-to-toggle suggestion pills, used by
-/// the Guided creator. Shares the [CreatorPill] look with every other mode;
-/// themed by [accent] (NSFW fields override to terracotta). [onChanged] fires on edits
-/// and pill taps so the caller can rebuild + persist.
 class SuggestionChipField extends StatelessWidget {
   final String label;
   final TextEditingController controller;
@@ -46,18 +42,9 @@ class SuggestionChipField extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (isNsfw) ...[
-                Icon(Icons.local_fire_department, size: 12, color: pillAccent),
-                const SizedBox(width: 4),
-              ],
+              if (isNsfw) ...[Icon(Icons.local_fire_department, size: 12, color: pillAccent), const SizedBox(width: 4)],
               Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  style: CreatorInputLabel.styleOf(
-                    context,
-                    color: isNsfw ? pillAccent : null,
-                  ),
-                ),
+                child: Text(label.toUpperCase(), style: CreatorInputLabel.styleOf(context, color: isNsfw ? pillAccent : null)),
               ),
               ?trailing,
             ],
@@ -71,10 +58,7 @@ class SuggestionChipField extends StatelessWidget {
             onChanged: (_) => onChanged(),
             decoration: InputDecoration(
               hintText: hint,
-              hintStyle: TextStyle(
-                color: StudioColors.faintOf(context),
-                fontSize: 12,
-              ),
+              hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 12),
               filled: true,
               fillColor: StudioColors.bgOf(context),
               border: OutlineInputBorder(
@@ -89,10 +73,7 @@ class SuggestionChipField extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(color: pillAccent, width: 1.5),
               ),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 12,
-              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
           if (suggestions.isNotEmpty) ...[
@@ -101,16 +82,8 @@ class SuggestionChipField extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: suggestions.map((sug) {
-                // Field is treated as comma-separated tokens so a pill toggles
-                // both on AND off; free text the user typed is preserved.
-                List<String> tokens() => controller.text
-                    .split(',')
-                    .map((e) => e.trim())
-                    .where((e) => e.isNotEmpty)
-                    .toList();
-                final isInField = tokens().any(
-                  (t) => t.toLowerCase() == sug.toLowerCase(),
-                );
+                List<String> tokens() => controller.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                final isInField = tokens().any((t) => t.toLowerCase() == sug.toLowerCase());
                 return CreatorPill(
                   label: sug,
                   selected: isInField,
@@ -118,16 +91,12 @@ class SuggestionChipField extends StatelessWidget {
                   onTap: () {
                     final parts = tokens();
                     if (isInField) {
-                      parts.removeWhere(
-                        (t) => t.toLowerCase() == sug.toLowerCase(),
-                      );
+                      parts.removeWhere((t) => t.toLowerCase() == sug.toLowerCase());
                     } else {
                       parts.add(sug);
                     }
                     controller.text = parts.join(', ');
-                    controller.selection = TextSelection.fromPosition(
-                      TextPosition(offset: controller.text.length),
-                    );
+                    controller.selection = TextSelection.fromPosition(TextPosition(offset: controller.text.length));
                     onChanged();
                   },
                 );

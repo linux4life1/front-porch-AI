@@ -28,8 +28,6 @@ import 'chat_place_move_route.dart';
 import 'chat_host_turn_route.dart';
 import 'chat_persona_routes.dart';
 
-/// Chat state + action endpoints for the rewritten server. Live tokens stream
-/// over the WebSocket hub (/api/ws); these endpoints drive and read state.
 class WebChatRoutes {
   WebChatRoutes(this._facade, Router router) {
     router.get('/api/chat/state', _state);
@@ -43,10 +41,7 @@ class WebChatRoutes {
     router.post('/api/chat/select-group', _selectGroup);
     router.post('/api/chat/start-fresh', _startFresh);
     router.post('/api/chat/send', _send);
-    router.post(
-      '/api/chat/guest-picker/dismiss',
-      (r) => handleDismissGuestPicker(_facade),
-    );
+    router.post('/api/chat/guest-picker/dismiss', (r) => handleDismissGuestPicker(_facade));
     router.post('/api/chat/chance-time/accept', _acceptChanceTime);
     registerSceneLocationRoutes(router, _facade);
     router.post('/api/chat/chance-time/spin', _spinChanceTime);
@@ -78,8 +73,7 @@ class WebChatRoutes {
 
   final ChatFacade _facade;
 
-  shelf.Response _state(shelf.Request request) =>
-      JsonResponse.ok(_facade.state());
+  shelf.Response _state(shelf.Request request) => JsonResponse.ok(_facade.state());
 
   shelf.Response _contextBudget(shelf.Request request) {
     final raw = request.url.queryParameters['index'];
@@ -94,17 +88,11 @@ class WebChatRoutes {
     return JsonResponse.ok(body);
   }
 
-  Future<shelf.Response> _refreshContextBudget(shelf.Request request) async =>
-      JsonResponse.ok(await _facade.refreshContextBudget());
+  Future<shelf.Response> _refreshContextBudget(shelf.Request request) async => JsonResponse.ok(await _facade.refreshContextBudget());
 
-  /// Re-probe the current model's tool-calling support (web pill retest).
-  Future<shelf.Response> _toolTest(shelf.Request request) async =>
-      JsonResponse.ok(await _facade.testToolCalling());
+  Future<shelf.Response> _toolTest(shelf.Request request) async => JsonResponse.ok(await _facade.testToolCalling());
 
-  /// The chat-scoped lorebook (full-fidelity rows) — desktop "This Chat"
-  /// sidebar section parity.
-  shelf.Response _chatLorebook(shelf.Request request) =>
-      JsonResponse.ok(_facade.chatLorebookRows());
+  shelf.Response _chatLorebook(shelf.Request request) => JsonResponse.ok(_facade.chatLorebookRows());
 
   Future<shelf.Response> _setChatLorebook(shelf.Request request) async {
     final body = await _json(request);
@@ -113,15 +101,11 @@ class WebChatRoutes {
     return JsonResponse.ok({'ok': true});
   }
 
-  /// Mutation-free "would trigger next" dry-run against a composer draft.
   Future<shelf.Response> _lorePreview(shelf.Request request) async {
     final body = await _json(request);
-    return JsonResponse.ok({
-      'matches': _facade.lorePreview(body['draft']?.toString() ?? ''),
-    });
+    return JsonResponse.ok({'matches': _facade.lorePreview(body['draft']?.toString() ?? '')});
   }
 
-  /// Realism for one cast participant (focus-scoped sidebar in the unified UI).
   shelf.Response _participantRealism(shelf.Request request, String id) {
     final realism = _facade.participantRealism(id);
     if (realism == null) {
@@ -130,27 +114,12 @@ class WebChatRoutes {
     return JsonResponse.ok(realism);
   }
 
-  /// List the active character's saved conversations (newest first) so the web
-  /// UI can show the Conversations drawer and resume any of them.
-  Future<shelf.Response> _sessions(shelf.Request request) async =>
-      JsonResponse.ok({
-        'sessions': await _facade.sessions(
-          characterId: request.url.queryParameters['characterId'],
-          groupId: request.url.queryParameters['groupId'],
-        ),
-      });
+  Future<shelf.Response> _sessions(shelf.Request request) async => JsonResponse.ok({
+    'sessions': await _facade.sessions(characterId: request.url.queryParameters['characterId'], groupId: request.url.queryParameters['groupId']),
+  });
 
-  /// The "type /" cheat-sheet catalog, served so the web sheet renders the
-  /// desktop helper's own list ([kSlashCommands], the single source of truth)
-  /// instead of a hand-copy that drifts from it (drift ledger #14). Aliases
-  /// stay omitted here for the same reason as on desktop: scannability.
   shelf.Response _slashCommands(shelf.Request request) => JsonResponse.ok([
-    for (final c in kSlashCommands)
-      {
-        'command': c.command,
-        'example': c.example,
-        'description': c.description,
-      },
+    for (final c in kSlashCommands) {'command': c.command, 'example': c.example, 'description': c.description},
   ]);
 
   Future<shelf.Response> _select(shelf.Request request) async {
@@ -159,10 +128,7 @@ class WebChatRoutes {
     if (id == null) return JsonResponse.badRequest('characterId is required');
     final ok = await _facade.select(id);
     if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({
-      'status': 'ok',
-      'sessionId': _facade.currentSessionId,
-    });
+    return JsonResponse.ok({'status': 'ok', 'sessionId': _facade.currentSessionId});
   }
 
   Future<shelf.Response> _selectGroup(shelf.Request request) async {
@@ -171,41 +137,24 @@ class WebChatRoutes {
     if (id == null) return JsonResponse.badRequest('groupId is required');
     final ok = await _facade.selectGroup(id);
     if (!ok) return JsonResponse.error(404, 'Group not found');
-    return JsonResponse.ok({
-      'status': 'ok',
-      'sessionId': _facade.currentSessionId,
-    });
+    return JsonResponse.ok({'status': 'ok', 'sessionId': _facade.currentSessionId});
   }
 
-  /// Start a fresh chat with a character OR group under a chosen persona
-  /// (the library's "Start new chat"). Body: {characterId|groupId, personaId}.
   Future<shelf.Response> _startFresh(shelf.Request request) async {
     final body = await _json(request);
     final characterId = body['characterId']?.toString();
     final groupId = body['groupId']?.toString();
-    if ((characterId == null || characterId.isEmpty) &&
-        (groupId == null || groupId.isEmpty)) {
+    if ((characterId == null || characterId.isEmpty) && (groupId == null || groupId.isEmpty)) {
       return JsonResponse.badRequest('characterId or groupId is required');
     }
-    final ok = await _facade.startFreshChat(
-      characterId: characterId,
-      groupId: groupId,
-      personaId: body['personaId']?.toString() ?? '',
-    );
+    final ok = await _facade.startFreshChat(characterId: characterId, groupId: groupId, personaId: body['personaId']?.toString() ?? '');
     if (!ok) return JsonResponse.error(404, 'Character or group not found');
-    return JsonResponse.ok({
-      'status': 'ok',
-      'sessionId': _facade.currentSessionId,
-    });
+    return JsonResponse.ok({'status': 'ok', 'sessionId': _facade.currentSessionId});
   }
 
   Future<shelf.Response> _historyOlder(shelf.Request request) async {
     final loaded = await _facade.loadOlderHistory();
-    return JsonResponse.ok({
-      'ok': true,
-      'loaded': loaded,
-      'hasOlderHistory': _facade.state()['hasOlderHistory'] == true,
-    });
+    return JsonResponse.ok({'ok': true, 'loaded': loaded, 'hasOlderHistory': _facade.state()['hasOlderHistory'] == true});
   }
 
   Future<shelf.Response> _send(shelf.Request request) async {
@@ -217,8 +166,6 @@ class WebChatRoutes {
     }
     final testing = _facade.sendRefusal(text, withImage: image != null);
     if (testing != null) return JsonResponse.badRequest(testing);
-    // A send the app would drop (a reply or the narrator still running)
-    // comes back to the phone with the reason, rather than vanishing.
     final busy = _facade.sendBusyReason;
     if (busy != null) {
       return JsonResponse.error(409, '$busy Send it again once it finishes.');
@@ -229,26 +176,16 @@ class WebChatRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
-  /// Resolve a parked Chance Time (chaos) event — the web counterpart of the
-  /// desktop wheel's "Accept Your Fate". Bodyless: the server already holds the
-  /// pre-picked pending event, so the client just says "go".
   Future<shelf.Response> _acceptChanceTime(shelf.Request request) async {
     await _facade.acceptChanceTime();
     return JsonResponse.ok({'status': 'ok'});
   }
 
   Future<shelf.Response> _spinChanceTime(shelf.Request request) async {
-    // PR 5b: in a group the body names the cast member whose card spun
-    // (`memberId`); 1:1 stays bodyless like it always was.
     final body = await _json(request);
     final memberId = body['memberId']?.toString();
-    if (!requestManualSpin(
-      chat: _facade.chat,
-      memberId: memberId == null || memberId.isEmpty ? null : memberId,
-    )) {
-      return JsonResponse.badRequest(
-        'Chaos is off or an event is already pending',
-      );
+    if (!requestManualSpin(chat: _facade.chat, memberId: memberId == null || memberId.isEmpty ? null : memberId)) {
+      return JsonResponse.badRequest('Chaos is off or an event is already pending');
     }
     return JsonResponse.ok({'status': 'ok'});
   }
@@ -260,10 +197,6 @@ class WebChatRoutes {
 
   Future<shelf.Response> _regenerate(shelf.Request request) async {
     final body = await _json(request);
-    // Absent is the normal last-reply regen. `mainCharacter` is the desktop's
-    // second ⟳ for a host reply buried under Scene Guest chimes. Anything
-    // else is a 400 rather than a silent fallback: guessing would run the
-    // other action, and these two are not interchangeable.
     final target = body['target'];
     if (target != null && target != 'mainCharacter') {
       return JsonResponse.badRequest('unknown regenerate target');
@@ -324,9 +257,7 @@ class WebChatRoutes {
     final index = body['messageIndex'];
     final variantIndex = body['variantIndex'];
     if (index is! int || variantIndex is! int) {
-      return JsonResponse.badRequest(
-        'messageIndex and variantIndex are required',
-      );
+      return JsonResponse.badRequest('messageIndex and variantIndex are required');
     }
     await _facade.selectVariant(index, variantIndex);
     return JsonResponse.ok({'status': 'ok'});
@@ -351,14 +282,10 @@ class WebChatRoutes {
     return JsonResponse.ok({'status': 'ok'});
   }
 
-  /// Resolve a parked /image prompt review: {prompt: '...'} generates with
-  /// the (possibly edited) prompt; an absent/empty prompt cancels.
   Future<shelf.Response> _imageReview(shelf.Request request) async {
     final body = await _json(request);
     final prompt = body['prompt']?.toString().trim();
-    _facade.resolveImageReview(
-      (prompt == null || prompt.isEmpty) ? null : prompt,
-    );
+    _facade.resolveImageReview((prompt == null || prompt.isEmpty) ? null : prompt);
     return JsonResponse.ok({'status': 'ok'});
   }
 
@@ -368,8 +295,6 @@ class WebChatRoutes {
     if (filename == null || filename.trim().isEmpty) {
       return JsonResponse.badRequest('filename is required');
     }
-    // Optional prompt (newer clients send it so the image message carries the
-    // same hover/copyable prompt the desktop attaches).
     final prompt = body['prompt']?.toString() ?? '';
     final ok = await _facade.insertImage(filename, prompt: prompt);
     if (!ok) return JsonResponse.error(404, 'Saved image not found');
@@ -384,20 +309,9 @@ class WebChatRoutes {
     if (critique.isEmpty) {
       return JsonResponse.badRequest('critique is required');
     }
-    // Optional, and parsed defensively: an app built before scoped reprocess
-    // sends no 'needs' key at all and must keep working unchanged.
     final rawNeeds = body['needs'];
-    final onlyNeeds = rawNeeds is List
-        ? rawNeeds
-              .map((n) => n.toString().trim().toLowerCase())
-              .where((n) => n.isNotEmpty)
-              .toSet()
-        : const <String>{};
-    final ok = await _facade.reprocessNeeds(
-      index,
-      critique,
-      onlyNeeds: onlyNeeds,
-    );
+    final onlyNeeds = rawNeeds is List ? rawNeeds.map((n) => n.toString().trim().toLowerCase()).where((n) => n.isNotEmpty).toSet() : const <String>{};
+    final ok = await _facade.reprocessNeeds(index, critique, onlyNeeds: onlyNeeds);
     if (!ok) return JsonResponse.error(409, 'Message cannot be reprocessed');
     return JsonResponse.ok({'status': 'ok'});
   }
@@ -408,10 +322,7 @@ class WebChatRoutes {
     if (index is! int) return JsonResponse.badRequest('index is required');
     return switch (await _facade.reprocessFeelings(index)) {
       FeelingsRescore.scored => JsonResponse.ok({'status': 'ok'}),
-      FeelingsRescore.refused => JsonResponse.error(
-        409,
-        "This reply can't be scored again right now.",
-      ),
+      FeelingsRescore.refused => JsonResponse.error(409, "This reply can't be scored again right now."),
       FeelingsRescore.unreadable => JsonResponse.error(
         409,
         "The model's answer couldn't be read, so this reply keeps the "
@@ -433,7 +344,8 @@ class WebChatRoutes {
     final body = await _json(request);
     final note = body['authorNote']?.toString() ?? '';
     final strength = body['strength'] is int ? body['strength'] as int : null;
-    _facade.setAuthorNote(note, strength: strength);
+    final enabled = body['enabled'] is bool ? body['enabled'] as bool : null;
+    _facade.setAuthorNote(note, strength: strength, enabled: enabled);
     return JsonResponse.ok({'status': 'ok'});
   }
 
@@ -447,11 +359,7 @@ class WebChatRoutes {
   Future<shelf.Response> _session(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
-    final sessionId = await _facade.session(
-      action: action,
-      sessionId: body['sessionId']?.toString(),
-      startReplacement: body['startReplacement'] != false,
-    );
+    final sessionId = await _facade.session(action: action, sessionId: body['sessionId']?.toString(), startReplacement: body['startReplacement'] != false);
     if (sessionId == null && action != 'new' && action != 'delete') {
       return JsonResponse.badRequest('sessionId or action is required');
     }

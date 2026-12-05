@@ -20,23 +20,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Reusable stop-sequence list editor.
-///
-/// Displays a text field for adding sequences and the current list with remove
-/// buttons. The parent controls the data source and persistence via [sequences]
-/// and [onSequencesChanged]; this widget owns the controller.
 class StopSequenceList extends StatefulWidget {
-  const StopSequenceList({
-    super.key,
-    required this.sequences,
-    required this.onSequencesChanged,
-    this.backgroundColor,
-  });
+  const StopSequenceList({super.key, required this.sequences, required this.onSequencesChanged, this.backgroundColor});
 
   final List<String> sequences;
   final ValueChanged<List<String>> onSequencesChanged;
 
-  /// Container background color. Defaults to [AppColors.cardOf].
   final Color? backgroundColor;
 
   @override
@@ -67,10 +56,7 @@ class _StopSequenceListState extends State<StopSequenceList> {
     final bgColor = widget.backgroundColor ?? AppColors.cardOf(context);
 
     return Container(
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(8)),
       child: Column(
         children: [
           Padding(
@@ -83,20 +69,14 @@ class _StopSequenceListState extends State<StopSequenceList> {
                     style: TextStyle(color: AppColors.textPrimary(context)),
                     decoration: InputDecoration(
                       hintText: 'Add stop sequence...',
-                      hintStyle: TextStyle(
-                        color: AppColors.textTertiary(context),
-                      ),
+                      hintStyle: TextStyle(color: AppColors.textTertiary(context)),
                       border: InputBorder.none,
                     ),
                     onSubmitted: _add,
                   ),
                 ),
                 IconButton(
-                  icon: Icon(
-                    Icons.add_circle,
-                    color: AppColors.formAccentOf(context),
-                    size: 22,
-                  ),
+                  icon: Icon(Icons.add_circle, color: AppColors.formAccentOf(context), size: 22),
                   onPressed: () => _add(_controller.text),
                 ),
               ],
@@ -109,20 +89,10 @@ class _StopSequenceListState extends State<StopSequenceList> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      seq.replaceAll('\n', '\\n'),
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 13,
-                      ),
-                    ),
+                    child: Text(seq.replaceAll('\n', '\\n'), style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.remove_circle_outline,
-                      color: AppColors.negativeAccentOf(context),
-                      size: 22,
-                    ),
+                    icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 22),
                     onPressed: () => _remove(seq),
                   ),
                 ],

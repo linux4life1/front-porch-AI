@@ -22,7 +22,6 @@ export function useFollowStreamingReplies(): boolean {
         }
       })
       .catch(() => {
-        // Host not ready — keep the ON default.
       });
     return () => {
       cancelled = true;

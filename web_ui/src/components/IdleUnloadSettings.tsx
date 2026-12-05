@@ -36,7 +36,6 @@ export function IdleUnloadSettings() {
         setChoices(r.koboldIdleUnloadChoices ?? [0, 10, 30, 60]);
       })
       .catch(() => {
-        // Host not ready: the card stays hidden until the page is opened again.
       });
     return () => {
       cancelled = true;

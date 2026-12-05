@@ -6,19 +6,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'civitai_oauth.dart';
 
-/// Read, write, and delete one string.
 typedef CivitaiKeyRead = Future<String?> Function(String key);
 typedef CivitaiKeyWrite = Future<void> Function(String key, String value);
 typedef CivitaiKeyDelete = Future<void> Function(String key);
 
-/// Shown when the OS key store will not give the saved key back, as happens
-/// with ad-hoc signed macOS builds. Search without a key still works.
 const String kCivitaiKeyUnreadable =
     "Couldn't read your saved CivitAI key. Searching without a key still "
     'works; downloads and adult results need it.';
 
-/// The OS key store could not be read or written. The caller shows
-/// [message]; a silent fallback to plain storage would defeat the store.
 class CivitaiKeyStoreException implements Exception {
   const CivitaiKeyStoreException(this.message);
 
@@ -28,23 +23,15 @@ class CivitaiKeyStoreException implements Exception {
   String toString() => 'CivitaiKeyStoreException: $message';
 }
 
-/// One pasted key per Front Porch account, under [civitaiCredentialKey],
-/// in the OS secure store. One key covers civitai.com and civitai.red.
 class CivitaiCredentialStore {
   final CivitaiKeyRead readKey;
   final CivitaiKeyWrite writeKey;
   final CivitaiKeyDelete deleteKey;
 
-  CivitaiCredentialStore({
-    required this.readKey,
-    required this.writeKey,
-    required this.deleteKey,
-  });
+  CivitaiCredentialStore({required this.readKey, required this.writeKey, required this.deleteKey});
 
   factory CivitaiCredentialStore.secure([
-    FlutterSecureStorage storage = const FlutterSecureStorage(
-      mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-    ),
+    FlutterSecureStorage storage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
   ]) {
     return CivitaiCredentialStore(
       readKey: (key) => storage.read(key: key),
@@ -53,7 +40,6 @@ class CivitaiCredentialStore {
     );
   }
 
-  /// A test can hand in its own store, for example one that cannot be read.
   @visibleForTesting
   static CivitaiCredentialStore? debugStore;
 
@@ -68,11 +54,7 @@ class CivitaiCredentialStore {
       rethrow;
     } catch (e) {
       debugPrint('civitai key store $action failed: ${e.runtimeType}');
-      throw CivitaiKeyStoreException(
-        action == 'read'
-            ? kCivitaiKeyUnreadable
-            : 'Could not save the CivitAI key.',
-      );
+      throw CivitaiKeyStoreException(action == 'read' ? kCivitaiKeyUnreadable : 'Could not save the CivitAI key.');
     }
   }
 
@@ -92,8 +74,6 @@ class CivitaiCredentialStore {
     });
   }
 
-  /// Removes this account's key and leaves every other account in place.
-  /// Also clears the second key that a pre-release build could leave behind.
   Future<void> signOut(String accountId) {
     final key = civitaiCredentialKey(accountId);
     return _guard('write', () async {

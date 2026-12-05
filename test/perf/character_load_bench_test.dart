@@ -37,15 +37,9 @@ void main() {
       markTestSkipped('no characters dir at ${dir.path}');
       return;
     }
-    final pngs = dir
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.toLowerCase().endsWith('.png'))
-        .toList();
+    final pngs = dir.listSync().whereType<File>().where((f) => f.path.toLowerCase().endsWith('.png')).toList();
     expect(pngs, isNotEmpty, reason: 'seed the library first');
 
-    // Exactly what the loop does per character: a fresh V2CardService and a
-    // full readCard() of the card PNG.
     final sw = Stopwatch()..start();
     var parsed = 0;
     for (final f in pngs) {
@@ -69,9 +63,6 @@ void main() {
       'pulled off disk to reach a metadata chunk in the first few KB',
     );
 
-    // The proposed fix: the 'chara' tEXt chunk sits in the PNG header region,
-    // so a bounded prefix read finds it without pulling the multi-MB IDAT.
-    // Measured here so the win is a number, not a claim.
     const prefix = 64 * 1024;
     final sw2 = Stopwatch()..start();
     var hits = 0;
@@ -94,7 +85,6 @@ void main() {
   });
 }
 
-/// Cheap presence check for a `chara` tEXt chunk inside a PNG prefix.
 bool _hasCharaChunk(List<int> bytes) {
   const needle = [0x63, 0x68, 0x61, 0x72, 0x61, 0x00]; // "chara\0"
   outer:

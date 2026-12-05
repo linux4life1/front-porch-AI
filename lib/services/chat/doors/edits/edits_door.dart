@@ -34,19 +34,6 @@ export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart';
 export 'package:front_porch_ai/services/chat/doors/edits/swipe_variants.dart';
 export 'package:front_porch_ai/services/chat/doors/edits/token_alts.dart';
 
-/// Message operations: edit and delete ([editor]), regenerate ([regen]),
-/// swipes and the variant picker ([swipes]), rewrites from a word
-/// ([tokenAlts]), Manual Reprocess ([reprocess]) and impersonate
-/// ([impersonator]).
-///
-/// Every rewind these run keys a group's state by the message's speaker id.
-/// The edits notify through [EditDeps.notify], the service's own
-/// synchronous notify, at the moments they always did: a listener (the
-/// Realism overlay, the web chat_updated push) sees each transition, which a
-/// coalesced notify would merge. The state the door owns (the Feelings
-/// rescore flag and crossings, the rewrite seed, the word odds) has no
-/// listener of its own, so the door raises no notification today; the
-/// service still forwards it through its coalescing door forwarder.
 class EditsDoor extends ChangeNotifier {
   EditsDoor(this._d);
 

@@ -21,18 +21,10 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/web_search_tools.dart';
 import 'package:front_porch_ai/services/chat/wiki_search_tools.dart';
 
-/// Where a catalog entry came from. Never shown to the model.
 enum ToolSource { inProcess, userCard }
 
-/// One entry in the flat catalog the model sees.
 class CatalogTool {
-  const CatalogTool({
-    required this.name,
-    required this.description,
-    required this.parameters,
-    required this.source,
-    this.card,
-  });
+  const CatalogTool({required this.name, required this.description, required this.parameters, required this.source, this.card});
 
   final String name;
   final String description;
@@ -42,37 +34,25 @@ class CatalogTool {
 
   Map<String, dynamic> toOpenAiTool() => {
     'type': 'function',
-    'function': {
-      'name': name,
-      'description': description,
-      'parameters': parameters,
-    },
+    'function': {'name': name, 'description': description, 'parameters': parameters},
   };
 }
 
-/// A tool omitted from the catalog, and why.
 class CatalogExclusion {
-  const CatalogExclusion({
-    required this.toolName,
-    required this.reason,
-    this.owner = '',
-  });
+  const CatalogExclusion({required this.toolName, required this.reason, this.owner = ''});
 
   final String toolName;
   final String reason;
   final String owner;
 }
 
-/// Unified flat catalog: in-process tools plus user recipe cards.
 class CatalogBuildResult {
   const CatalogBuildResult({required this.tools, required this.exclusions});
 
   final List<CatalogTool> tools;
   final List<CatalogExclusion> exclusions;
 
-  List<Map<String, dynamic>> toOpenAiTools() => [
-    for (final t in tools) t.toOpenAiTool(),
-  ];
+  List<Map<String, dynamic>> toOpenAiTools() => [for (final t in tools) t.toOpenAiTool()];
 
   CatalogTool? lookup(String name) {
     for (final t in tools) {
@@ -83,12 +63,9 @@ class CatalogBuildResult {
 
   bool get isEmpty => tools.isEmpty;
   bool get hasSearch => tools.any((t) => t.name == kWebSearchToolName);
-  bool get hasWiki => tools.any(
-    (t) => t.name == kWikiSearchToolName || t.name == kWikiPageToolName,
-  );
+  bool get hasWiki => tools.any((t) => t.name == kWikiSearchToolName || t.name == kWikiPageToolName);
 }
 
-/// In-process `web_search` as a catalog entry. Source is never shown to the model.
 CatalogTool inProcessWebSearchTool() {
   final fn = kWebSearchTools.first['function'] as Map<String, dynamic>;
   return CatalogTool(
@@ -99,8 +76,6 @@ CatalogTool inProcessWebSearchTool() {
   );
 }
 
-/// In-process `wiki_search`. Same catalog round as web_search; only advertised
-/// when this chat has a wiki URL.
 CatalogTool inProcessWikiSearchTool() {
   final fn = kWikiSearchTools.first['function'] as Map<String, dynamic>;
   return CatalogTool(
@@ -111,7 +86,6 @@ CatalogTool inProcessWikiSearchTool() {
   );
 }
 
-/// In-process `wiki_page` (get_article). Same gate as wiki_search.
 CatalogTool inProcessWikiPageTool() {
   final fn = kWikiPageTools.first['function'] as Map<String, dynamic>;
   return CatalogTool(
@@ -122,8 +96,6 @@ CatalogTool inProcessWikiPageTool() {
   );
 }
 
-/// HTTP recipe card from `<library>/tools/*.json`. Invalid cards never
-/// become a [UserToolCard] — [parse] returns null and they stay off the menu.
 class UserToolCard {
   const UserToolCard({
     required this.name,
@@ -143,15 +115,8 @@ class UserToolCard {
   final Map<String, String> headers;
   final Map<String, dynamic>? bodyTemplate;
 
-  CatalogTool toCatalogTool() => CatalogTool(
-    name: name,
-    description: description,
-    parameters: parameters,
-    source: ToolSource.userCard,
-    card: this,
-  );
+  CatalogTool toCatalogTool() => CatalogTool(name: name, description: description, parameters: parameters, source: ToolSource.userCard, card: this);
 
-  /// Null when the JSON is not an enabled HTTP recipe the host can advertise.
   static UserToolCard? parse(Object? raw) {
     if (raw is! Map) return null;
     final map = Map<String, dynamic>.from(raw);
@@ -160,9 +125,7 @@ class UserToolCard {
     if (!_kToolName.hasMatch(name)) return null;
     final urlRaw = map['url']?.toString().trim() ?? '';
     final url = Uri.tryParse(urlRaw);
-    if (url == null ||
-        url.host.isEmpty ||
-        (url.scheme != 'http' && url.scheme != 'https')) {
+    if (url == null || url.host.isEmpty || (url.scheme != 'http' && url.scheme != 'https')) {
       return null;
     }
     final method = (map['method']?.toString() ?? 'POST').trim().toUpperCase();
@@ -204,11 +167,7 @@ Map<String, dynamic> _objectSchema(Object? raw) {
 
 String? _lastCatalogLogSig;
 
-/// Merge in-process tools with user recipe cards. In-process names win.
-CatalogBuildResult buildToolCatalog({
-  required List<CatalogTool> inProcess,
-  List<CatalogTool> userCards = const [],
-}) {
+CatalogBuildResult buildToolCatalog({required List<CatalogTool> inProcess, List<CatalogTool> userCards = const []}) {
   final tools = <CatalogTool>[];
   final exclusions = <CatalogExclusion>[];
   final taken = <String, String>{};
@@ -222,9 +181,7 @@ CatalogBuildResult buildToolCatalog({
     final owner = taken[t.name];
     if (owner != null) {
       final reason = 'name collision with $owner; first wins, omitted';
-      exclusions.add(
-        CatalogExclusion(toolName: t.name, reason: reason, owner: owner),
-      );
+      exclusions.add(CatalogExclusion(toolName: t.name, reason: reason, owner: owner));
       debugPrint('[Tools] catalog exclude ${t.name}: $reason');
       continue;
     }
@@ -245,8 +202,6 @@ CatalogBuildResult buildToolCatalog({
   return CatalogBuildResult(tools: tools, exclusions: exclusions);
 }
 
-/// Recipe cards share the web_search window: first user send only.
-/// Continue, regen, guests, autonomous, and xml-only backends stay offline.
 bool shouldAdvertiseUserTools({
   required bool hasCards,
   required bool directUserSend,
@@ -254,9 +209,5 @@ bool shouldAdvertiseUserTools({
   required bool toolsUnsupported,
   bool autonomousMode = false,
 }) {
-  return hasCards &&
-      directUserSend &&
-      !continueMode &&
-      !autonomousMode &&
-      !toolsUnsupported;
+  return hasCards && directUserSend && !continueMode && !autonomousMode && !toolsUnsupported;
 }

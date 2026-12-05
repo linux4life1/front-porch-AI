@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// Applying a Director plan: structural changes in code, then the prose
-/// work each one asked for, then a re-archive of every scene that changed.
 class StoryDirectorApplier {
   StoryDirectorApplier(this._ctx, this._llm, this._prose, this._memory);
 
@@ -49,11 +47,7 @@ class StoryDirectorApplier {
       for (final action in todo) {
         _ctx.setStatus('Director', 'Applying: ${action.summary}');
         try {
-          final outcome = StoryDirectorApply.apply(
-            project,
-            action,
-            world: world,
-          );
+          final outcome = StoryDirectorApply.apply(project, action, world: world);
           if (outcome.error != null) {
             action.result = 'failed: ${outcome.error}';
           } else {
@@ -72,20 +66,13 @@ class StoryDirectorApplier {
       for (final sceneId in touched) {
         final ref = project.findScene(sceneId);
         if (ref == null) continue;
-        final count =
-            project
-                .beats[StoryProjectShape.sceneKey(ref.act, ref.index)]
-                ?.length ??
-            0;
+        final count = project.beats[StoryProjectShape.sceneKey(ref.act, ref.index)]?.length ?? 0;
         if (count > 0 && project.beatsWritten(ref.act, ref.index) == count) {
           await _memory.archive(project, ref.act, ref.index);
         }
       }
 
-      project.directorApplied = DirectorApplied(
-        directive: plan.directive,
-        changeCount: applied,
-      );
+      project.directorApplied = DirectorApplied(directive: plan.directive, changeCount: applied);
       await _ctx.repository.saveProject(project);
       _ctx.setStatus(
         'Director',
@@ -101,18 +88,13 @@ class StoryDirectorApplier {
     }
   }
 
-  Future<void> _directorProse(
-    StoryProject project,
-    DirectorOutcome outcome,
-    Set<String> touched,
-  ) async {
+  Future<void> _directorProse(StoryProject project, DirectorOutcome outcome, Set<String> touched) async {
     if (outcome.followUp == ProseFollowUp.none) return;
     final ref = project.findScene(outcome.sceneId);
     if (ref == null) return;
     final act = ref.act;
     final index = ref.index;
-    final count =
-        project.beats[StoryProjectShape.sceneKey(act, index)]?.length ?? 0;
+    final count = project.beats[StoryProjectShape.sceneKey(act, index)]?.length ?? 0;
     touched.add(outcome.sceneId);
 
     switch (outcome.followUp) {
@@ -121,50 +103,26 @@ class StoryDirectorApplier {
       case ProseFollowUp.patch:
         await _directorPatch(project, act, index, outcome);
       case ProseFollowUp.rewrite:
-        final beats = outcome.beat >= 0
-            ? [outcome.beat]
-            : [for (var b = 0; b < count; b++) b];
+        final beats = outcome.beat >= 0 ? [outcome.beat] : [for (var b = 0; b < count; b++) b];
         if (outcome.beat < 0) {
           StoryStructure.clearSceneProse(project, act, index);
         } else {
-          project.prose.remove(
-            StoryProjectShape.beatKey(act, index, outcome.beat),
-          );
+          project.prose.remove(StoryProjectShape.beatKey(act, index, outcome.beat));
         }
         for (final b in beats) {
           if (b < count) {
-            await _prose.writeBeat(
-              project,
-              act,
-              index,
-              b,
-              directive: outcome.instruction,
-            );
+            await _prose.writeBeat(project, act, index, b, directive: outcome.instruction);
           }
         }
       case ProseFollowUp.write:
         if (outcome.beat >= 0 && outcome.beat < count) {
-          await _prose.writeBeat(
-            project,
-            act,
-            index,
-            outcome.beat,
-            directive: outcome.instruction,
-          );
+          await _prose.writeBeat(project, act, index, outcome.beat, directive: outcome.instruction);
         }
     }
   }
 
-  /// Ask for edits against the scene's prose (or one beat of it), then land
-  /// each edit in whichever beat holds the words it quotes.
-  Future<void> _directorPatch(
-    StoryProject project,
-    int act,
-    int index,
-    DirectorOutcome outcome,
-  ) async {
-    final count =
-        project.beats[StoryProjectShape.sceneKey(act, index)]?.length ?? 0;
+  Future<void> _directorPatch(StoryProject project, int act, int index, DirectorOutcome outcome) async {
+    final count = project.beats[StoryProjectShape.sceneKey(act, index)]?.length ?? 0;
     final beats = outcome.beat >= 0
         ? [outcome.beat]
         : [
@@ -207,9 +165,7 @@ class StoryDirectorApplier {
       ..note = '$landed of ${edits.length} edit(s) landed.';
     await _llm.log(project, call.entry);
     if (landed == 0) {
-      throw StoryStageException(
-        'The patch for $label could not be placed in the prose.',
-      );
+      throw StoryStageException('The patch for $label could not be placed in the prose.');
     }
   }
 }

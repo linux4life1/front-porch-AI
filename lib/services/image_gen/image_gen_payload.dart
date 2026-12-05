@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Parse a "WxH" size string into width and height integers.
 (int width, int height) parseImageGenSize(String size) {
   final parts = size.split('x');
   if (parts.length == 2) {
@@ -49,21 +48,10 @@ Map<String, dynamic> buildA1111PayloadMap({
     'steps': steps,
     'cfg_scale': cfgScale,
     'sampler_name': samplerName,
-    // Only pin the scheduler when the user picked an explicit one. 'Automatic'
-    // omits the field so A1111 uses its own default (and older forks that
-    // don't know the field never see it). Newer A1111/Forge builds accept
-    // `scheduler` alongside `sampler_name`.
-    if (scheduler.isNotEmpty && scheduler != 'Automatic')
-      'scheduler': scheduler,
+    if (scheduler.isNotEmpty && scheduler != 'Automatic') 'scheduler': scheduler,
     'seed': seed,
     'batch_size': 1,
     if (isImg2Img) 'init_images': [referenceImageB64],
     if (isImg2Img) 'denoising_strength': denoise,
-    // NOTE: override_settings is intentionally omitted here.
-    // Passing sd_model_checkpoint inside override_settings causes A1111 to
-    // attempt a model reload mid-request, which splits tensors across
-    // cpu and cuda and throws:
-    //   "Expected all tensors to be on the same device"
-    // The model switch is already handled by switchLocalModel() above.
   };
 }

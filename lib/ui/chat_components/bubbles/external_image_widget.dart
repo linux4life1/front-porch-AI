@@ -24,20 +24,13 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Renders an external image with consent gating. (public rename, extracted)
 class ExternalImageWidget extends StatefulWidget {
   final String url;
   final String altText;
   final bool? allowed;
   final Future<bool> Function()? onRequestPermission;
 
-  const ExternalImageWidget({
-    super.key,
-    required this.url,
-    required this.altText,
-    required this.allowed,
-    required this.onRequestPermission,
-  });
+  const ExternalImageWidget({super.key, required this.url, required this.altText, required this.allowed, required this.onRequestPermission});
 
   @override
   State<ExternalImageWidget> createState() => _ExternalImageWidgetState();
@@ -45,8 +38,7 @@ class ExternalImageWidget extends StatefulWidget {
 
 class _ExternalImageWidgetState extends State<ExternalImageWidget> {
   // ignore: unused_field
-  bool _loading =
-      false; // Kept for potential future loading UI in external image widget
+  bool _loading = false; // Kept for potential future loading UI in external image widget
   File? _cachedFile;
   String? _error;
 
@@ -67,9 +59,7 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
   @override
   void didUpdateWidget(covariant ExternalImageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.allowed == true &&
-        oldWidget.allowed != true &&
-        _cachedFile == null) {
+    if (widget.allowed == true && oldWidget.allowed != true && _cachedFile == null) {
       _loadCachedImage();
     }
   }
@@ -85,9 +75,7 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
       if (!await cacheDir.exists()) await cacheDir.create(recursive: true);
       final hash = widget.url.hashCode.toRadixString(16);
       final uri = Uri.tryParse(widget.url);
-      final ext = (uri?.pathSegments.isNotEmpty == true)
-          ? '.${uri!.pathSegments.last.split('.').last.split('?').first}'
-          : '.png';
+      final ext = (uri?.pathSegments.isNotEmpty == true) ? '.${uri!.pathSegments.last.split('.').last.split('?').first}' : '.png';
       final file = File('${cacheDir.path}/$hash$ext');
 
       if (await file.exists()) {
@@ -136,7 +124,6 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Already allowed — show image
     if (widget.allowed == true) {
       if (_cachedFile != null) {
         return Padding(
@@ -151,35 +138,17 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
                 errorBuilder: (context, error, stack) => Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: StatusColors.dangerOf(
-                      context,
-                    ).withValues(alpha: 0.1),
+                    color: StatusColors.dangerOf(context).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: StatusColors.dangerOf(
-                        context,
-                      ).withValues(alpha: 0.3),
-                    ),
+                    border: Border.all(color: StatusColors.dangerOf(context).withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.broken_image,
-                        color: StatusColors.dangerOf(context),
-                        size: 18,
-                      ),
+                      Icon(Icons.broken_image, color: StatusColors.dangerOf(context), size: 18),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(
-                          'Failed to load image',
-                          style: TextStyle(
-                            color: StatusColors.dangerOf(
-                              context,
-                            ).withValues(alpha: 0.8),
-                            fontSize: 12,
-                          ),
-                        ),
+                        child: Text('Failed to load image', style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12)),
                       ),
                     ],
                   ),
@@ -195,29 +164,15 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
           decoration: BoxDecoration(
             color: StatusColors.dangerOf(context).withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: StatusColors.dangerOf(context).withValues(alpha: 0.3),
-            ),
+            border: Border.all(color: StatusColors.dangerOf(context).withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.broken_image,
-                color: StatusColors.dangerOf(context),
-                size: 18,
-              ),
+              Icon(Icons.broken_image, color: StatusColors.dangerOf(context), size: 18),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
-                  'Failed to load image',
-                  style: TextStyle(
-                    color: StatusColors.dangerOf(
-                      context,
-                    ).withValues(alpha: 0.8),
-                    fontSize: 12,
-                  ),
-                ),
+                child: Text('Failed to load image', style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12)),
               ),
             ],
           ),
@@ -226,58 +181,34 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
       return Container(
         width: 300,
         height: 200,
-        decoration: BoxDecoration(
-          color: AppColors.cardOf(context),
-          borderRadius: BorderRadius.circular(12),
-        ),
+        decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(12)),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(
-                color: AppColors.formAccentOf(context),
-                strokeWidth: 2,
-              ),
+              CircularProgressIndicator(color: AppColors.formAccentOf(context), strokeWidth: 2),
               SizedBox(height: 8),
-              Text(
-                'Loading image...',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 11,
-                ),
-              ),
+              Text('Loading image...', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
             ],
           ),
         ),
       );
     }
 
-    // Denied — show subtle blocked indicator
     if (widget.allowed == false) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.image_not_supported,
-              size: 14,
-              color: AppColors.hairlineOf(context, 0.2),
-            ),
+            Icon(Icons.image_not_supported, size: 14, color: AppColors.hairlineOf(context, 0.2)),
             const SizedBox(width: 6),
-            Text(
-              'Image blocked',
-              style: TextStyle(
-                color: AppColors.hairlineOf(context, 0.2),
-                fontSize: 11,
-              ),
-            ),
+            Text('Image blocked', style: TextStyle(color: AppColors.hairlineOf(context, 0.2), fontSize: 11)),
           ],
         ),
       );
     }
 
-    // Waiting for consent dialog — show loading placeholder
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Container(
@@ -285,29 +216,14 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
         decoration: BoxDecoration(
           color: StatusColors.warningOf(context).withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: StatusColors.warningOf(context).withValues(alpha: 0.3),
-          ),
+          border: Border.all(color: StatusColors.warningOf(context).withValues(alpha: 0.3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                color: StatusColors.warningOf(context).withValues(alpha: 0.7),
-              ),
-            ),
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: StatusColors.warningOf(context).withValues(alpha: 0.7))),
             const SizedBox(width: 8),
-            Text(
-              'External image detected...',
-              style: TextStyle(
-                color: StatusColors.warningOf(context).withValues(alpha: 0.8),
-                fontSize: 12,
-              ),
-            ),
+            Text('External image detected...', style: TextStyle(color: StatusColors.warningOf(context).withValues(alpha: 0.8), fontSize: 12)),
           ],
         ),
       ),

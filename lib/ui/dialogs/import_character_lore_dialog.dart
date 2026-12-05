@@ -11,20 +11,17 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Returns cloned lore entries from the chosen character, or null if cancelled.
 Future<List<LorebookEntry>?> showImportCharacterLoreDialog({
   required BuildContext context,
   required List<CharacterCard> characters,
   String? excludeCharacterName,
 }) {
-  final candidates =
-      characters.where((c) {
-          if (excludeCharacterName != null && c.name == excludeCharacterName) {
-            return false;
-          }
-          return (c.lorebook?.entries.length ?? 0) > 0;
-        }).toList()
-        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  final candidates = characters.where((c) {
+    if (excludeCharacterName != null && c.name == excludeCharacterName) {
+      return false;
+    }
+    return (c.lorebook?.entries.length ?? 0) > 0;
+  }).toList()..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   return showDialog<List<LorebookEntry>>(
     context: context,
@@ -39,12 +36,10 @@ class _ImportCharacterLoreDialog extends StatefulWidget {
   const _ImportCharacterLoreDialog({required this.candidates});
 
   @override
-  State<_ImportCharacterLoreDialog> createState() =>
-      _ImportCharacterLoreDialogState();
+  State<_ImportCharacterLoreDialog> createState() => _ImportCharacterLoreDialogState();
 }
 
-class _ImportCharacterLoreDialogState
-    extends State<_ImportCharacterLoreDialog> {
+class _ImportCharacterLoreDialogState extends State<_ImportCharacterLoreDialog> {
   final _search = TextEditingController();
   String _query = '';
 
@@ -63,10 +58,6 @@ class _ImportCharacterLoreDialogState
     ];
   }
 
-  // Memoized per open dialog: the tile's avatar check ran per row per rebuild,
-  // and this list rebuilds on every search keystroke (and every hover, via the
-  // tile's own MouseRegion) — N existsSync per keypress is the io-lint bug
-  // class (same fix as scene_guest_picker_dialog).
   final Map<String, ImageProvider?> _avatarCache = {};
 
   ImageProvider? _avatar(CharacterCard c) {
@@ -104,7 +95,6 @@ class _ImportCharacterLoreDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 12, 0),
               child: Row(
@@ -112,17 +102,8 @@ class _ImportCharacterLoreDialogState
                   Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.formAccentOf(
-                        context,
-                      ).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.person_search_rounded,
-                      color: AppColors.formAccentOf(context),
-                      size: 22,
-                    ),
+                    decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(12)),
+                    child: Icon(Icons.person_search_rounded, color: AppColors.formAccentOf(context), size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -131,31 +112,17 @@ class _ImportCharacterLoreDialogState
                       children: [
                         Text(
                           'Import from character',
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 17, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          'Copy lore into this book · no World created',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 12,
-                          ),
-                        ),
+                        Text('Copy lore into this book · no World created', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
                       ],
                     ),
                   ),
                   IconButton(
                     tooltip: 'Close',
                     onPressed: () => Navigator.pop(context),
-                    icon: Icon(
-                      Icons.close,
-                      color: AppColors.textTertiary(context),
-                      size: 20,
-                    ),
+                    icon: Icon(Icons.close, color: AppColors.textTertiary(context), size: 20),
                   ),
                 ],
               ),
@@ -167,39 +134,19 @@ class _ImportCharacterLoreDialogState
                 child: TextField(
                   controller: _search,
                   autofocus: true,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 14,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
                   onChanged: (v) => setState(() => _query = v),
                   decoration: InputDecoration(
                     hintText: 'Search characters…',
-                    hintStyle: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 14,
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      size: 20,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 14),
+                    prefixIcon: Icon(Icons.search, size: 20, color: AppColors.textTertiary(context)),
                     filled: true,
                     fillColor: AppColors.surfaceContainerOf(context),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: AppColors.formAccentOf(
-                          context,
-                        ).withValues(alpha: 0.7),
-                      ),
+                      borderSide: BorderSide(color: AppColors.formAccentOf(context).withValues(alpha: 0.7)),
                     ),
                   ),
                 ),
@@ -208,18 +155,9 @@ class _ImportCharacterLoreDialogState
 
             Flexible(
               child: emptyLibrary
-                  ? _EmptyState(
-                      icon: Icons.menu_book_outlined,
-                      title: 'No lore to import',
-                      body:
-                          'None of your other characters have lorebook entries yet.',
-                    )
+                  ? _EmptyState(icon: Icons.menu_book_outlined, title: 'No lore to import', body: 'None of your other characters have lorebook entries yet.')
                   : filtered.isEmpty
-                  ? _EmptyState(
-                      icon: Icons.search_off,
-                      title: 'No matches',
-                      body: 'Try a different name.',
-                    )
+                  ? _EmptyState(icon: Icons.search_off, title: 'No matches', body: 'Try a different name.')
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                       itemCount: filtered.length,
@@ -227,35 +165,20 @@ class _ImportCharacterLoreDialogState
                       itemBuilder: (context, i) {
                         final c = filtered[i];
                         final count = c.lorebook!.entries.length;
-                        return _CharacterLoreTile(
-                          character: c,
-                          entryCount: count,
-                          avatar: _avatar(c),
-                          onTap: () => _pick(c),
-                        );
+                        return _CharacterLoreTile(character: c, entryCount: count, avatar: _avatar(c), onTap: () => _pick(c));
                       },
                     ),
             ),
 
-            // Footer
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
               child: Row(
                 children: [
-                  if (!emptyLibrary)
-                    Text(
-                      '${widget.candidates.length} with lore',
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 11,
-                      ),
-                    ),
+                  if (!emptyLibrary) Text('${widget.candidates.length} with lore', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   const Spacer(),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary(context),
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.textSecondary(context)),
                     child: const Text('Cancel'),
                   ),
                 ],
@@ -274,12 +197,7 @@ class _CharacterLoreTile extends StatefulWidget {
   final ImageProvider? avatar;
   final VoidCallback onTap;
 
-  const _CharacterLoreTile({
-    required this.character,
-    required this.entryCount,
-    required this.avatar,
-    required this.onTap,
-  });
+  const _CharacterLoreTile({required this.character, required this.entryCount, required this.avatar, required this.onTap});
 
   @override
   State<_CharacterLoreTile> createState() => _CharacterLoreTileState();
@@ -305,33 +223,21 @@ class _CharacterLoreTileState extends State<_CharacterLoreTile> {
             duration: const Duration(milliseconds: 120),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: _hover
-                  ? AppColors.formAccentOf(context).withValues(alpha: 0.10)
-                  : AppColors.surfaceContainerOf(context),
+              color: _hover ? AppColors.formAccentOf(context).withValues(alpha: 0.10) : AppColors.surfaceContainerOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _hover
-                    ? AppColors.formAccentOf(context).withValues(alpha: 0.45)
-                    : AppColors.borderOf(context).withValues(alpha: 0.35),
-              ),
+              border: Border.all(color: _hover ? AppColors.formAccentOf(context).withValues(alpha: 0.45) : AppColors.borderOf(context).withValues(alpha: 0.35)),
             ),
             child: Row(
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: AppColors.formAccentOf(
-                    context,
-                  ).withValues(alpha: 0.18),
+                  backgroundColor: AppColors.formAccentOf(context).withValues(alpha: 0.18),
                   backgroundImage: avatar,
                   child: avatar != null
                       ? null
                       : Text(
                           c.name.isNotEmpty ? c.name[0].toUpperCase() : '?',
-                          style: TextStyle(
-                            color: AppColors.formAccentOf(context),
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
+                          style: TextStyle(color: AppColors.formAccentOf(context), fontWeight: FontWeight.w700, fontSize: 16),
                         ),
                 ),
                 const SizedBox(width: 12),
@@ -343,42 +249,23 @@ class _CharacterLoreTileState extends State<_CharacterLoreTile> {
                         c.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         '${widget.entryCount} '
                         '${widget.entryCount == 1 ? 'entry' : 'entries'}',
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.formAccentOf(
-                      context,
-                    ).withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
                   child: Text(
                     'Copy',
-                    style: TextStyle(
-                      color: AppColors.formAccentOf(context),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -395,11 +282,7 @@ class _EmptyState extends StatelessWidget {
   final String title;
   final String body;
 
-  const _EmptyState({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
+  const _EmptyState({required this.icon, required this.title, required this.body});
 
   @override
   Widget build(BuildContext context) {
@@ -412,21 +295,13 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
             body,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-              height: 1.35,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.35),
           ),
         ],
       ),

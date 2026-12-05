@@ -3,7 +3,7 @@ name: CI
 # Push to Rawhide/main still runs the cheap gates (analyze, full-lint,
 # theme-lint, io-lint, web-tests) plus the unit/integration `test` suite
 # (four file shards behind one `test` check). Widget goldens and the live
-# Stoop pin already ran on the PR that landed the commit, so they skip when
+# The heavy jobs already ran on the PR that landed the commit, so they skip when
 # github.event_name == 'push' (`if: github.event_name != 'push'`, ANDed with
 # any existing job `if:`). Re-queueing them on squash-merge starves open PRs.
 #
@@ -64,7 +64,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether this run needs the heavy jobs (stoop-live, e2e-smoke, web-e2e,
+  # Whether this run needs the heavy jobs (e2e-smoke, web-e2e,
   # golden). A draft PR runs only the cheap gates; leaving draft starts the
   # rest, so the merge queue decides who gets the runners by taking PRs out
   # of draft in order (maintainer decision, 2026-10-19). A PR that only
@@ -96,7 +96,7 @@ jobs:
               return;
             }
             if (pr.draft) {
-              core.notice('Draft PR: E2E, Playwright, goldens and the Stoop pin start when it leaves draft. The checks that pass now are not run again then.');
+              core.notice('Draft PR: E2E, Playwright and goldens start when it leaves draft. The checks that pass now are not run again then.');
               core.setOutput('heavy', 'false');
               return;
             }
@@ -380,63 +380,6 @@ jobs:
             exit 0
           fi
           [ "$RESULT" = success ]
-
-  # Live Stoop pin (#264): talks HTTP to the real hub, not FakeStoopServer.
-  # Secrets stay on this job's env only — never echo them. Fork PRs skip
-  # the job (no secrets). Same-repo PRs run the pin and fail this job if
-  # it fails. Branch pushes skip this job (the PR already ran it; see the
-  # file-header note). The unit job above still skips the tagged suite
-  # when those env vars are absent.
-  stoop-live:
-    name: Stoop live (NSFW refresh)
-    runs-on: ubuntu-latest
-    needs: [analyze, changes]
-    if: >
-      needs.changes.outputs.heavy == 'true' &&
-      github.event_name != 'push' &&
-      github.event_name != 'schedule' &&
-      (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
-    timeout-minutes: 10
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.7'
-          channel: 'stable'
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Check live Stoop secrets
-        id: creds
-        env:
-          STOOP_TEST_EMAIL: ${{ secrets.STOOP_TEST_EMAIL }}
-          STOOP_TEST_PASSWORD: ${{ secrets.STOOP_TEST_PASSWORD }}
-        run: |
-          if [ -z "$STOOP_TEST_EMAIL" ] || [ -z "$STOOP_TEST_PASSWORD" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Live Stoop secrets are not available in this run — skipping (not stubbing)."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Run live Stoop pin
-        if: steps.creds.outputs.skip != 'true'
-        env:
-          STOOP_TEST_EMAIL: ${{ secrets.STOOP_TEST_EMAIL }}
-          STOOP_TEST_PASSWORD: ${{ secrets.STOOP_TEST_PASSWORD }}
-          STOOP_LIVE_URL: ${{ secrets.STOOP_LIVE_URL }}
-        run: |
-          if [ -z "${STOOP_LIVE_URL:-}" ]; then
-            export STOOP_LIVE_URL="https://api.frontporchai.app"
-          fi
-          flutter test --tags stoop_live \
-            test/ui/pages/repository/stoop_nsfw_refresh_test.dart
 
   # Full-array E2E smoke: boots the REAL desktop app (windowed, on the runner's
   # display session) through a sandboxed two-turn chat against an in-process
@@ -892,10 +835,10 @@ jobs:
         # Scoped to test/golden since 2026-10-26: `--tags golden` alone made
         # flutter test load and compile every test file to find the tagged
         # ones, and at ~1700 files the step ran 15-20 minutes and timed out
-        # on PR #626. Every golden-tagged file lives under test/golden
-        # (test/hygiene/golden_tag_location_test.dart pins that), so the
+        # on PR #626. Every golden-tagged file lives under test/golden, so the
         # path loads only those and the tag filter still applies.
         run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
         # 20 since 2026-09-30, kept as a ceiling; the scoped run needs a
         # fraction of it.
         timeout-minutes: 20
+

@@ -35,78 +35,51 @@ import 'realism_verification_test.dart' show createTestRealismVerification;
 
 void main() {
   group('extreme bond swing damper (production pre-state keys)', () {
-    test('fires on a near-max bond from _captureRealismState', () async {
+    test('fires on a near-max bond from _captureRealismState and leaves an '
+        'ordinary bond alone', () async {
       final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 15, "trust_delta": 0}',
-        sceneResponse: 'she kisses you, trembling',
-        preState: const {'affectionScore': 280},
-        strictnessOverride: 3,
+      final swing = await v.verify(
+        evalKind: 'relationship', rawOutput: '{"relationship_delta": 15, "trust_delta": 0}', sceneResponse: 'she kisses you, trembling', preState: const {'affectionScore': 280}, strictnessOverride: 3,
         maxPassesOverride: 0,
       );
-      expect(r.reason, 'extreme bond swing');
-      expect(r.correctedRaw, contains('"relationship_delta": 6'));
-    });
+      expect(swing.reason, 'extreme bond swing');
+      expect(swing.correctedRaw, contains('"relationship_delta": 6'));
 
-    test('leaves an ordinary bond alone', () async {
-      final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'relationship',
-        rawOutput: '{"relationship_delta": 15, "trust_delta": 0}',
-        sceneResponse: 'she kisses you, trembling',
-        preState: const {'affectionScore': 40},
-        strictnessOverride: 3,
+      final ordinary = await v.verify(
+        evalKind: 'relationship', rawOutput: '{"relationship_delta": 15, "trust_delta": 0}', sceneResponse: 'she kisses you, trembling', preState: const {'affectionScore': 40}, strictnessOverride: 3,
         maxPassesOverride: 0,
       );
-      expect(r.status, 'accepted');
-      expect(r.correctedRaw, contains('15'));
+      expect(ordinary.status, 'accepted');
+      expect(ordinary.correctedRaw, contains('15'));
     });
   });
 
   group('unsupported strong emotion damper (production eval shape)', () {
-    test('fires on {"emotion": ..., "emotion_intensity": "strong"}', () async {
+    test('fires on {"emotion": ..., "emotion_intensity": "strong"} the scene '
+        'does not support, accepts the same reading where it does, and never ' 'damps a mild intensity', () async {
       final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'emotional_state',
-        rawOutput: '{"emotion": "sad", "emotion_intensity": "strong"}',
-        sceneResponse: 'she asks about the weather and pours the coffee',
-        strictnessOverride: 3,
+      final unsupported = await v.verify(
+        evalKind: 'emotional_state', rawOutput: '{"emotion": "sad", "emotion_intensity": "strong"}', sceneResponse: 'she asks about the weather and pours the coffee', strictnessOverride: 3,
         maxPassesOverride: 0,
       );
-      expect(r.reason, 'strong emotion w/o support');
+      expect(unsupported.reason, 'strong emotion w/o support');
       expect(
-        r.correctedRaw,
-        contains('"emotion_intensity": "mild"'),
-        reason:
-            'the evals parse the quoted enum, so a numeric damp would be '
-            'a silent no-op',
+        unsupported.correctedRaw, contains('"emotion_intensity": "mild"'), reason:
+            'the evals parse the quoted enum, so a numeric damp would be ' 'a silent no-op',
       );
-    });
 
-    test('accepts an emotion the scene supports', () async {
-      final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'emotional_state',
-        rawOutput: '{"emotion": "sad", "emotion_intensity": "strong"}',
-        sceneResponse: 'she wipes a tear and turns away, crying',
-        strictnessOverride: 3,
+      final supported = await v.verify(
+        evalKind: 'emotional_state', rawOutput: '{"emotion": "sad", "emotion_intensity": "strong"}', sceneResponse: 'she wipes a tear and turns away, crying', strictnessOverride: 3,
         maxPassesOverride: 0,
       );
-      expect(r.status, 'accepted');
-      expect(r.correctedRaw, contains('strong'));
-    });
+      expect(supported.status, 'accepted');
+      expect(supported.correctedRaw, contains('strong'));
 
-    test('mild intensity is never damped', () async {
-      final v = createTestRealismVerification();
-      final r = await v.verify(
-        evalKind: 'emotional_state',
-        rawOutput: '{"emotion": "sad", "emotion_intensity": "mild"}',
-        sceneResponse: 'she asks about the weather and pours the coffee',
-        strictnessOverride: 3,
+      final mild = await v.verify(
+        evalKind: 'emotional_state', rawOutput: '{"emotion": "sad", "emotion_intensity": "mild"}', sceneResponse: 'she asks about the weather and pours the coffee', strictnessOverride: 3,
         maxPassesOverride: 0,
       );
-      expect(r.status, 'accepted');
+      expect(mild.status, 'accepted');
     });
   });
 
@@ -118,32 +91,22 @@ void main() {
         RealismDirectorRules(
           extractJsonInt: (_, _) => null,
         ).buildReprocessCritiquePrompt(
-          originalRaw: '{"emotion": "sad", "emotion_intensity": "strong"}',
-          reason: 'strong emotion w/o support',
-          suggested: '{"emotion_intensity": "mild"}',
-          bundle: {
-            'eval_kind': kind,
-            'char_name': 'Vera',
-            'pre_state': <String, dynamic>{},
-            'scene': 'she pours the coffee',
-          },
-          strict: 3,
+          originalRaw: '{"emotion": "sad", "emotion_intensity": "strong"}', reason: 'strong emotion w/o support', suggested: '{"emotion_intensity": "mild"}', bundle: {
+            'eval_kind': kind, 'char_name': 'Vera', 'pre_state': <String, dynamic>{}, 'scene': 'she pours the coffee',
+          }, strict: 3,
         );
 
-    test('emotional_state names cause and change', () {
-      final h = hint('emotional_state');
-      expect(h, contains('"emotion_cause"'));
-      expect(h, contains('"emotion_change"'));
-      expect(h, contains('carry cause and change through unchanged'));
-    });
+    test('emotional_state and oneShot name cause and change, and '
+        'relationship does not invent them', () {
+      final emotional = hint('emotional_state');
+      expect(emotional, contains('"emotion_cause"'));
+      expect(emotional, contains('"emotion_change"'));
+      expect(emotional, contains('carry cause and change through unchanged'));
 
-    test('oneShot names cause and change', () {
-      final h = hint('oneShot');
-      expect(h, contains('"emotion_cause"'));
-      expect(h, contains('"emotion_change"'));
-    });
+      final oneShot = hint('oneShot');
+      expect(oneShot, contains('"emotion_cause"'));
+      expect(oneShot, contains('"emotion_change"'));
 
-    test('relationship does not invent them', () {
       expect(hint('relationship'), isNot(contains('"emotion_cause"')));
     });
   });

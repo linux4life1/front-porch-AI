@@ -23,7 +23,6 @@ import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// A repo's GGUF files, or why there are none.
 class HfFilesResult {
   const HfFilesResult(this.files, [this.problem]);
 
@@ -31,19 +30,11 @@ class HfFilesResult {
   final HfFilesProblem? problem;
 }
 
-/// Lists a HuggingFace repo's GGUF files, subfolders included: big quants
-/// often live in a folder per quant, split into parts.
 class HfRepoFiles {
   HfRepoFiles._();
 
-  static Future<HfFilesResult> list(
-    String baseUrl,
-    String repoId, {
-    Map<String, String> headers = const {},
-  }) async {
-    final url = Uri.parse(
-      '$baseUrl/api/models/$repoId/tree/main',
-    ).replace(queryParameters: {'recursive': 'true'});
+  static Future<HfFilesResult> list(String baseUrl, String repoId, {Map<String, String> headers = const {}}) async {
+    final url = Uri.parse('$baseUrl/api/models/$repoId/tree/main').replace(queryParameters: {'recursive': 'true'});
     try {
       final response = await http.get(url, headers: headers);
       switch (response.statusCode) {
@@ -60,9 +51,7 @@ class HfRepoFiles {
       final data = jsonDecode(response.body) as List<dynamic>;
       return HfFilesResult([
         for (final f in data.cast<Map<String, dynamic>>())
-          if (f['type'] != 'directory' &&
-              (f['path'] as String? ?? '').toLowerCase().endsWith('.gguf'))
-            HFModelFile.fromApiMap(f, repoId, baseUrl: baseUrl),
+          if (f['type'] != 'directory' && (f['path'] as String? ?? '').toLowerCase().endsWith('.gguf')) HFModelFile.fromApiMap(f, repoId, baseUrl: baseUrl),
       ]);
     } catch (e) {
       debugPrint('HF files error for $repoId: $e');

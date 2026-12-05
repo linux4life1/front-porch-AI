@@ -166,33 +166,29 @@ void main() {
       '"minutes_elapsed":5,"new_day":false,"reason":"scene"}';
 
   group('autonomous objectives respect the Objectives switch', () {
-    test('one-shot creates nothing when Objectives are off', () async {
-      final rig = _Rig(reply: reply, objectivesOn: false);
-      await rig.evals.evaluateOneShotCall();
+    test('both transports gate the proposal on the switch, both ways', () async {
+      final off = _Rig(reply: reply, objectivesOn: false);
+      await off.evals.evaluateOneShotCall();
       expect(
-        rig.created,
+        off.created,
         isEmpty,
         reason:
             'quests are switched off — the fused eval must not grow new ones '
             'behind the switch (and must not fire task generation)',
       );
-    });
-
-    test('one-shot still creates when Objectives are on', () async {
-      final rig = _Rig(reply: reply, objectivesOn: true);
-      await rig.evals.evaluateOneShotCall();
-      expect(rig.created, ['find the missing key']);
-    });
-
-    test('the four-call path agrees, both ways', () async {
-      final off = _Rig(reply: reply, objectivesOn: false);
-      await off.evals.evaluateNarrativeCall();
-      expect(off.created, isEmpty);
 
       final on = _Rig(reply: reply, objectivesOn: true);
-      await on.evals.evaluateNarrativeCall();
+      await on.evals.evaluateOneShotCall();
+      expect(on.created, ['find the missing key']);
+
+      final callOff = _Rig(reply: reply, objectivesOn: false);
+      await callOff.evals.evaluateNarrativeCall();
+      expect(callOff.created, isEmpty);
+
+      final callOn = _Rig(reply: reply, objectivesOn: true);
+      await callOn.evals.evaluateNarrativeCall();
       expect(
-        on.created,
+        callOn.created,
         ['find the missing key'],
         reason:
             'the two paths must make the identical decision — one-shot is a '
@@ -217,7 +213,7 @@ void main() {
       createdAt: DateTime(2026),
     );
 
-    test('a rewording of an open goal is refused on both paths', () async {
+    test('a rewording and a full cap are refused; a free slot still lands', () async {
       for (final oneShot in [true, false]) {
         final rig = _Rig(
           reply: reply,
@@ -235,9 +231,7 @@ void main() {
               '(${oneShot ? "one-shot" : "four-call"})',
         );
       }
-    });
 
-    test('at the side-quest cap nothing new is filed or evicted', () async {
       for (final oneShot in [true, false]) {
         final rig = _Rig(
           reply: reply,
@@ -257,17 +251,15 @@ void main() {
           reason: oneShot ? 'one-shot' : 'four-call',
         );
       }
-    });
 
-    test('a new want still lands in a side slot below the cap', () async {
-      final rig = _Rig(
+      final below = _Rig(
         reply: reply,
         objectivesOn: true,
         sideQuestCap: 2,
         active: [open('Win the harvest fair')],
       );
-      await rig.evals.evaluateOneShotCall();
-      expect(rig.created, ['find the missing key']);
+      await below.evals.evaluateOneShotCall();
+      expect(below.created, ['find the missing key']);
     });
   });
 }

@@ -26,19 +26,12 @@ import 'package:front_porch_ai/ui/dialogs/web_access/web_access_widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// How the user intends to reach the web interface — drives the guidance.
 enum WebAccessMode { thisPc, lan, internet }
 
-/// Tutorial shown when the web server is first enabled, guiding the user to the
-/// right access method (local / LAN / internet), funnelling toward Tailscale for
-/// internet use, offering ngrok, and detecting whether each tool is set up.
 class WebAccessSetupDialog extends StatefulWidget {
   const WebAccessSetupDialog({super.key});
 
-  static Future<void> show(BuildContext context) => showWarmDialogOf<void>(
-    context,
-    builder: (_) => const WebAccessSetupDialog(),
-  );
+  static Future<void> show(BuildContext context) => showWarmDialogOf<void>(context, builder: (_) => const WebAccessSetupDialog());
 
   @override
   State<WebAccessSetupDialog> createState() => _WebAccessSetupDialogState();
@@ -49,27 +42,19 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // Two steps with a back arrow do not fit WarmDialog's fixed title, so the
-    // shell is a plain Dialog wearing WarmDialog's radius and hairline.
     return Dialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: AppColors.borderOf(context).withValues(alpha: 0.6),
-        ),
+        side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.6)),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: _mode == null ? _buildChoice(context) : _buildGuide(context),
-        ),
+        child: Padding(padding: const EdgeInsets.all(20), child: _mode == null ? _buildChoice(context) : _buildGuide(context)),
       ),
     );
   }
 
-  // ── Step 1: how will you use it? ─────────────────────────────────────────
   Widget _buildChoice(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -77,17 +62,10 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
       children: [
         Text(
           'How will you use the web interface?',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Pick the closest match — we\'ll walk you through it.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Pick the closest match — we\'ll walk you through it.', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 16),
         _choiceCard(
           context,
@@ -113,22 +91,13 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Skip'),
-          ),
+          child: TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Skip')),
         ),
       ],
     );
   }
 
-  Widget _choiceCard(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required WebAccessMode mode,
-  }) {
+  Widget _choiceCard(BuildContext context, {required IconData icon, required String title, required String subtitle, required WebAccessMode mode}) {
     return Card(
       color: AppColors.cardOf(context),
       margin: const EdgeInsets.only(bottom: 10),
@@ -140,25 +109,15 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
         leading: Icon(icon, color: AppColors.porchAmberOf(context)),
         title: Text(
           title,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
         ),
-        subtitle: Text(
-          subtitle,
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
-        trailing: Icon(
-          Icons.chevron_right,
-          color: AppColors.iconSecondary(context),
-        ),
+        subtitle: Text(subtitle, style: TextStyle(color: AppColors.textSecondary(context))),
+        trailing: Icon(Icons.chevron_right, color: AppColors.iconSecondary(context)),
         onTap: () => setState(() => _mode = mode),
       ),
     );
   }
 
-  // ── Step 2: guidance per mode ────────────────────────────────────────────
   Widget _buildGuide(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -167,20 +126,13 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
         Row(
           children: [
             IconButton(
-              icon: Icon(
-                Icons.arrow_back,
-                color: AppColors.iconSecondary(context),
-              ),
+              icon: Icon(Icons.arrow_back, color: AppColors.iconSecondary(context)),
               onPressed: () => setState(() => _mode = null),
             ),
             Expanded(
               child: Text(
                 _titleFor(_mode!),
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
               ),
             ),
           ],
@@ -198,11 +150,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(
-            style: webAccessFilledStyle(context),
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
-          ),
+          child: FilledButton(style: webAccessFilledStyle(context), onPressed: () => Navigator.of(context).pop(), child: const Text('Done')),
         ),
       ],
     );
@@ -219,20 +167,14 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Open this address in any browser on this computer:',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Open this address in any browser on this computer:', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 8),
         WebUrlBox(url: 'http://localhost:$port'),
         const SizedBox(height: 8),
         Text(
           'localhost is treated as secure, so you can install it as an app right '
           'from this PC. The first visit asks you to create your login.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
         ),
       ],
     );
@@ -262,15 +204,9 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
             },
           )
         else ...[
-          Text(
-            'Open this address in a browser on the other device:',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          Text('Open this address in a browser on the other device:', style: TextStyle(color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
-          WebUrlBox(
-            url:
-                'http://${host.lanIp ?? 'your-pc-ip'}:${storage.webServerSettings.webServerPort}',
-          ),
+          WebUrlBox(url: 'http://${host.lanIp ?? 'your-pc-ip'}:${storage.webServerSettings.webServerPort}'),
         ],
         const SizedBox(height: 12),
         WebBanner(

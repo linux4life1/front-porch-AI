@@ -18,45 +18,26 @@
 
 import 'package:front_porch_ai/services/story/story_xml.dart';
 
-/// What a reviewer model decided about a planning or prose step.
 class ReviewVerdict {
   final bool pass;
 
-  /// False when no verdict could be read. An unreadable review counts as a
-  /// pass: a reviewer that cannot follow its own format must not burn the
-  /// generator's retries.
   final bool parsed;
   final String critique;
 
-  /// What to fix, fed back to the generator on a retry.
   final List<String> reasons;
 
-  /// The problems alone, in plain words — what the writer screen shows.
   final List<String> problems;
 
-  const ReviewVerdict({
-    required this.pass,
-    this.parsed = true,
-    this.critique = '',
-    this.reasons = const [],
-    this.problems = const [],
-  });
+  const ReviewVerdict({required this.pass, this.parsed = true, this.critique = '', this.reasons = const [], this.problems = const []});
 
   static const skipped = ReviewVerdict(pass: true, parsed: false);
 
-  /// The reasons as one block for a retry prompt.
-  String get feedback =>
-      reasons.isNotEmpty ? reasons.map((r) => '- $r').join('\n') : critique;
+  String get feedback => reasons.isNotEmpty ? reasons.map((r) => '- $r').join('\n') : critique;
 }
 
 abstract final class StoryReview {
-  static final _labelled = RegExp(
-    r'\b(?:status|verdict|result|decision)\b[^A-Za-z]{0,12}(PASS|FAIL)',
-    caseSensitive: false,
-  );
+  static final _labelled = RegExp(r'\b(?:status|verdict|result|decision)\b[^A-Za-z]{0,12}(PASS|FAIL)', caseSensitive: false);
 
-  /// Read a verdict from tags first, then from looser shapes models fall
-  /// back to (a JSON field, a "Status: FAIL" line, a bare leading word).
   static ReviewVerdict parse(String raw) {
     final text = StoryXml.clean(raw);
     if (text.isEmpty) return ReviewVerdict.skipped;
@@ -84,14 +65,8 @@ abstract final class StoryReview {
     }
     if (pass == null) return ReviewVerdict.skipped;
 
-    final critique = StoryXml.firstTag(text, const [
-      'critique_analysis',
-      'critique',
-      'reason',
-    ]);
-    final reasons = <String>[
-      ...StoryXml.list(text, 'deviation_reasons', 'reason'),
-    ];
+    final critique = StoryXml.firstTag(text, const ['critique_analysis', 'critique', 'reason']);
+    final reasons = <String>[...StoryXml.list(text, 'deviation_reasons', 'reason')];
     final problems = <String>[...reasons];
     for (final issue in StoryXml.all(text, 'issue')) {
       final severity = StoryXml.tag(issue, 'severity').toUpperCase();
@@ -100,21 +75,12 @@ abstract final class StoryReview {
       if (what.isEmpty) continue;
       final where = StoryXml.tag(issue, 'location');
       final fix = StoryXml.tag(issue, 'fix_suggestion');
-      final line = [
-        what,
-        if (where.isNotEmpty) '(at: $where)',
-        if (fix.isNotEmpty) 'Fix: $fix',
-      ].join(' ');
+      final line = [what, if (where.isNotEmpty) '(at: $where)', if (fix.isNotEmpty) 'Fix: $fix'].join(' ');
       if (!reasons.any((r) => r.contains(what))) {
         reasons.add(line);
         problems.add(what);
       }
     }
-    return ReviewVerdict(
-      pass: pass,
-      critique: critique,
-      reasons: reasons,
-      problems: problems,
-    );
+    return ReviewVerdict(pass: pass, critique: critique, reasons: reasons, problems: problems);
   }
 }

@@ -23,7 +23,7 @@
 // is easy to "fix" later by someone tidying up the injection list and adding
 // `if (_characterStateEnabled)` in front of it for consistency with its
 // neighbours. That would silently delete the feature for every realism-off
-// user, which is precisely the class of bug docs/design/feature-independence.md
+// user, which is precisely the class of bug
 // was written to end. There is no realism switch to flip in these tests
 // BECAUSE there is no realism input — and the composer test below proves the
 // fragment still lands when the engine is off.

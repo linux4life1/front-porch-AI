@@ -16,14 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The Create Group wizard's steps, in order. Every step index in the
-/// wizard (dots, Next, Back, the page's switch) reads these, so inserting
-/// a step can no longer leave one of them pointing at the wrong page.
-///
-/// Setting and Realism come before the Opening so the generator can write
-/// the scene where chats start, with the Group Dynamics already set. Group
-/// Dynamics is a section of Realism and Prompts share a page with Lore, so
-/// every step always exists and Next and Back never skip.
 abstract final class GroupWizardSteps {
   static const members = 0;
   static const identity = 1;
@@ -33,23 +25,11 @@ abstract final class GroupWizardSteps {
   static const promptsLore = 5;
   static const review = 6;
 
-  /// Groups this size or smaller get the Group Dynamics section.
   static const dynamicsMaxMembers = 4;
 
-  static const labels = [
-    'Members',
-    'Identity',
-    'Setting',
-    'Realism',
-    'Opening',
-    'Prompts & Lore',
-    'Review',
-  ];
+  static const labels = ['Members', 'Identity', 'Setting', 'Realism', 'Opening', 'Prompts & Lore', 'Review'];
 
-  /// The step Next goes to from [current], or null past Review.
   static int? next(int current) => current >= review ? null : current + 1;
 
-  /// The step Back goes to from [current].
-  static int previous(int current) =>
-      current <= members ? members : current - 1;
+  static int previous(int current) => current <= members ? members : current - 1;
 }

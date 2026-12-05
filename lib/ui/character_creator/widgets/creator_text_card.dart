@@ -22,11 +22,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/streamed_text.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The spec's card (docs/design/creator-ui-spec.md, "Card"): `card` fill,
-/// 1px `line`, radius 16, padding 20, 12px gap; a header row with an h3
-/// title, an optional subtitle 10px after it and an optional [trailing] at
-/// the right, then [children]. A [writing] card takes the 1.5px amber edge
-/// at 60% ("Writing card").
 class CreatorCardShell extends StatelessWidget {
   const CreatorCardShell({
     super.key,
@@ -41,8 +36,6 @@ class CreatorCardShell extends StatelessWidget {
   final String title;
   final String? subtitle;
 
-  /// The subtitle in amber 12 / 600 ("Writing…", "Re-read after the
-  /// rewrite") instead of muted.
   final bool subtitleAmber;
   final bool writing;
   final Widget? trailing;
@@ -56,9 +49,7 @@ class CreatorCardShell extends StatelessWidget {
       decoration: BoxDecoration(
         color: StudioColors.cardOf(context),
         borderRadius: BorderRadius.circular(16),
-        border: writing
-            ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5)
-            : Border.all(color: StudioColors.lineOf(context)),
+        border: writing ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5) : Border.all(color: StudioColors.lineOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,11 +62,7 @@ class CreatorCardShell extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
                 Expanded(
                   child: subtitle == null
@@ -85,9 +72,7 @@ class CreatorCardShell extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: subtitleAmber ? FontWeight.w600 : null,
-                            color: subtitleAmber
-                                ? amber
-                                : StudioColors.mutedOf(context),
+                            color: subtitleAmber ? amber : StudioColors.mutedOf(context),
                           ),
                         ),
                 ),
@@ -102,15 +87,6 @@ class CreatorCardShell extends StatelessWidget {
   }
 }
 
-/// A [CreatorCardShell] around one macro-coloured text box (the Review
-/// sections and the profile cards): `bg` fill, 1px `line`, radius 12,
-/// padding 12×14, 15 / 1.55, min-height 96. The header's expand button
-/// opens the box in the full-screen editor.
-///
-/// With [writingText] the card is a writing card: the box shows that text
-/// read-only (with the 2×16 amber caret when [caret]), the box's own text
-/// is left alone (Stop has nothing to undo), and the expand button waits
-/// at 35%.
 class CreatorTextCard extends StatelessWidget {
   const CreatorTextCard({
     super.key,
@@ -136,26 +112,19 @@ class CreatorTextCard extends StatelessWidget {
   final int minLines;
   final int maxLines;
 
-  /// Typing hook (a creator box calls `CreatorState.scheduleSave()`).
   final ValueChanged<String>? onChanged;
 
-  /// Extra header actions, left of the expand button.
   final Widget? trailing;
 
-  /// Widgets under the box, inside the card.
   final List<Widget> below;
 
   final String? writingText;
   final bool caret;
 
-  /// Shown in place of [subtitle] ("Writing…", "Kept as it is").
   final String? status;
   final bool statusAmber;
   final Key? boxKey;
 
-  /// The box is read-only and dimmed like a waiting button (the Automated
-  /// description while a rewrite runs: it is kept verbatim, so typing then
-  /// would be thrown away).
   final bool locked;
 
   @override
@@ -174,13 +143,7 @@ class CreatorTextCard extends StatelessWidget {
             opacity: writing || locked ? 0.35 : 1,
             child: IconButton(
               tooltip: 'Open $title in the full editor',
-              onPressed: writing || locked
-                  ? null
-                  : () => showExpandedEditorDialog(
-                      context: context,
-                      title: title,
-                      controller: controller,
-                    ),
+              onPressed: writing || locked ? null : () => showExpandedEditorDialog(context: context, title: title, controller: controller),
               icon: const Icon(Icons.open_in_full, size: 18),
               color: StudioColors.proseOf(context),
               disabledColor: StudioColors.proseOf(context),
@@ -204,8 +167,7 @@ class CreatorTextCard extends StatelessWidget {
     );
   }
 
-  TextStyle _style(BuildContext context) =>
-      TextStyle(color: StudioColors.inkOf(context), fontSize: 15, height: 1.55);
+  TextStyle _style(BuildContext context) => TextStyle(color: StudioColors.inkOf(context), fontSize: 15, height: 1.55);
 
   Widget _box(BuildContext context) {
     OutlineInputBorder outline(Color c) => OutlineInputBorder(
@@ -226,10 +188,7 @@ class CreatorTextCard extends StatelessWidget {
         decoration: InputDecoration(
           filled: true,
           fillColor: StudioColors.bgOf(context),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: 12,
-          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           border: outline(line),
           enabledBorder: outline(line),
           focusedBorder: outline(StudioColors.amberOf(context)),
@@ -247,10 +206,6 @@ class CreatorTextCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       border: Border.all(color: StudioColors.lineOf(context)),
     ),
-    child: StreamedText(
-      text: writingText!,
-      style: _style(context),
-      caret: caret,
-    ),
+    child: StreamedText(text: writingText!, style: _style(context), caret: caret),
   );
 }

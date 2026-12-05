@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// User-facing product name. Internal types, files, keys, and routes use
-/// `Waifu*` / `waifu_*` too, so the product has one name at every layer.
 const kWaifuCoderName = 'Waifu Coder';
 
-/// Inbox photos and language data write here.
 const kWaifuDotDir = '.waifu';

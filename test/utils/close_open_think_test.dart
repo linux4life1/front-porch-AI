@@ -1,17 +1,12 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Continue-after-cancel glued new words onto an unclosed <think>, then
-// closed the tag AFTER them — displayText swallowed the continuation.
-// closeOpenThink must run on the PREFIX before merge.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
 void main() {
   test('balanced text is unchanged', () {
-    expect(closeOpenThink('Hi. <think>plan</think> Bye.'),
-        'Hi. <think>plan</think> Bye.');
+    expect(closeOpenThink('Hi. <think>plan</think> Bye.'), 'Hi. <think>plan</think> Bye.');
     expect(closeOpenThink('No think here.'), 'No think here.');
   });
 

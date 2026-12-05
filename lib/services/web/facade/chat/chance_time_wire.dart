@@ -19,11 +19,6 @@
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The kind of the phone's pending Chance Time event, for its wheel's
-/// reveal: `kind` (the [ChaosCategory] name), `label` and `emoji`. Empty
-/// when nothing is pending, so the keys are simply absent on the wire
-/// (additive: an older PWA ignores them, an older desktop never sends them
-/// and the PWA falls back to Wild Card's reveal).
 Map<String, Object> chanceTimeKindWire(ChatService chat) {
   final raw = chat.controlsDoor.chance.webEvent;
   if (raw == null) return const {};

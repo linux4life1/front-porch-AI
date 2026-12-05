@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// Download queue status hues, one per task state. The consts are the dark
-/// tones; each *Light const deepens them in light mode so the status line reads on paper.
 class DownloadStatusColors {
   DownloadStatusColors._();
 
@@ -41,7 +39,5 @@ class DownloadStatusColors {
   static const Color verifyingLight = Color(0xFF6D28D9);
   static const Color cancelledLight = Color(0xFF4B5563);
 
-  /// The running download's hue in the current mode.
-  static Color downloadingOf(BuildContext context) =>
-      AppColors.resolve(context, downloading, downloadingLight);
+  static Color downloadingOf(BuildContext context) => AppColors.resolve(context, downloading, downloadingLight);
 }

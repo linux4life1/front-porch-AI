@@ -25,7 +25,6 @@ import 'world_review_tools.dart';
 
 export 'world_scout_result.dart';
 
-/// Headless scout + write. Not ChatService. Signed-card count is the loop cap.
 class WorldFromWikiEngine {
   WorldFromWikiEngine({
     WikiSearchService? wiki,
@@ -39,50 +38,31 @@ class WorldFromWikiEngine {
   }) : assert(wiki != null || source != null, 'a wiki or a source is needed'),
        source = source ?? WikiWorldSource(wiki!);
 
-  /// How deep this run digs (card target, fill rounds, review tries).
   final WorldWikiDepth depth;
 
-  /// When in the story the scene starts; '' means the premise's time.
   final String moment;
 
-  /// What this run reads: the wiki, or a character and a chat.
   final WorldSource source;
 
-  /// How far the writer may go beyond the record; null is the wiki's own
-  /// rules, unchanged (docs/design/world-from-character.md §3.3).
   final WorldBuildMode? mode;
 
   final LLMService llm;
   final void Function(String message)? onProgress;
 
-  /// The wizard's context window (the Book step pick, or chat's). Every
-  /// request is sized from it: the scout asks the index in parts that
-  /// leave reply room, write batches pack what fits, and each reply gets
-  /// what the window leaves after its prompt.
   final int contextTokens;
 
   late final WorldWikiBudget budget = WorldWikiBudget(contextTokens);
 
-  /// The wait before a stumbled tool call is asked again (tests pass zero).
   Duration retryPause = const Duration(seconds: 2);
 
-  /// The write passes' run log: one line per entry-loop try.
   final List<String> writeLog = [];
 
   int? _writeConcurrency;
 
-  /// Write batches in flight at once: two on a remote provider, one on a
-  /// local server (one generation slot). Settable for tests.
   int get writeConcurrency =>
-      _writeConcurrency ??
-      (llm is LlmApiEndpoint &&
-              !isLocalRemoteUrl((llm as LlmApiEndpoint).apiUrl)
-          ? kWorldWriteConcurrencyRemote
-          : 1);
+      _writeConcurrency ?? (llm is LlmApiEndpoint && !isLocalRemoteUrl((llm as LlmApiEndpoint).apiUrl) ? kWorldWriteConcurrencyRemote : 1);
   set writeConcurrency(int value) => _writeConcurrency = value;
 
-  /// How long one tool call may take before it is abandoned and asked
-  /// again (tests pass something short).
   Duration callTimeout = kWorldToolCallTimeout;
 
   bool _aborted = false;
@@ -92,19 +72,12 @@ class WorldFromWikiEngine {
 
   bool get aborted => _aborted;
 
-  /// Every signed card's name this run, so an entry can name the cards it
-  /// should pull (the recipe's "chain, don't catalogue").
   List<String> shelfNames = const [];
 
-  /// The signed cards by lowercase name, kept so the Review step can fetch
-  /// a card's articles again for a rewrite.
   final Map<String, WorldProposedCard> shelfCards = {};
 
-  /// What the entry loop did to each entry, by lowercase name.
   final Map<String, WorldEntryNote> entryNotes = {};
 
-  /// The tag sets from the newest [scan] — the scout prompt shows them
-  /// so a tags-only wiki (Neokosmos) can reveal its places (slice 8).
   Map<String, List<String>> lastCatalogTags = const {};
 
   void abort() {
@@ -113,19 +86,9 @@ class WorldFromWikiEngine {
     debugPrint('[World] abort');
   }
 
-  /// Hooks the source onto this run (the chat Skim needs the model and
-  /// the budget; the wiki ignores it). Idempotent; every pass calls it.
-  void bindSource() => source.bind(
-    llm: llm,
-    budget: budget,
-    onProgress: onProgress,
-    callTimeout: callTimeout,
-    retryPause: retryPause,
-    isAborted: () => _aborted,
-  );
+  void bindSource() =>
+      source.bind(llm: llm, budget: budget, onProgress: onProgress, callTimeout: callTimeout, retryPause: retryPause, isAborted: () => _aborted);
 
-  /// The label a prompt gives a card's text: a wiki reads articles, a
-  /// record reads source lines.
   String get sourceLabel => mode == null ? 'ARTICLES:' : 'SOURCE LINES:';
 
   Future<WikiStudioCatalog> scan({String? seedQuery}) async {
@@ -140,50 +103,24 @@ class WorldFromWikiEngine {
     return catalog;
   }
 
-  /// Index titles → proposed cards. One tool call. Does not write lore.
-  Future<WorldScoutResult> scout({
-    required String worldName,
-    required String premise,
-  }) async {
+  Future<WorldScoutResult> scout({required String worldName, required String premise}) async {
     _aborted = false;
     onProgress?.call(worldProgressRummaging());
-    final catalog = await scan(
-      seedQuery: [
-        worldName.trim(),
-        premise.trim(),
-      ].where((s) => s.isNotEmpty).join(' '),
-    );
+    final catalog = await scan(seedQuery: [worldName.trim(), premise.trim()].where((s) => s.isNotEmpty).join(' '));
     if (_aborted) {
       return WorldScoutResult(catalog: catalog, proposed: const []);
     }
-    onProgress?.call(
-      worldProgressCatalog(catalog.titles.length, ranked: catalog.ranked),
-    );
-    final runner =
-        WorldScoutRunner(
-            llm: llm,
-            budget: budget,
-            depth: depth,
-            moment: moment,
-            onProgress: onProgress,
-            isAborted: () => _aborted,
-          )
-          ..callTimeout = callTimeout
-          ..concurrency = writeConcurrency
-          ..retryPause = retryPause
-          ..mode = mode
-          ..cardTargetOverride = source.cardTarget(depth)
-          ..scoutRangeOverride = source.scoutRange(depth);
-    final scouted = await runner.run(
-      titles: catalog.titles,
-      tags: lastCatalogTags,
-      worldName: worldName,
-      premise: premise,
-    );
+    onProgress?.call(worldProgressCatalog(catalog.titles.length, ranked: catalog.ranked));
+    final runner = WorldScoutRunner(llm: llm, budget: budget, depth: depth, moment: moment, onProgress: onProgress, isAborted: () => _aborted)
+      ..callTimeout = callTimeout
+      ..concurrency = writeConcurrency
+      ..retryPause = retryPause
+      ..mode = mode
+      ..cardTargetOverride = source.cardTarget(depth)
+      ..scoutRangeOverride = source.scoutRange(depth);
+    final scouted = await runner.run(titles: catalog.titles, tags: lastCatalogTags, worldName: worldName, premise: premise);
     final proposed = scouted.cards;
-    onProgress?.call(
-      worldProgressShelfReady(proposed.length, scouted.places.length),
-    );
+    onProgress?.call(worldProgressShelfReady(proposed.length, scouted.places.length));
     debugPrint(
       '[World] scout titles=${catalog.titles.length} proposed=${proposed.length} '
       'places=${scouted.places.length} context=$contextTokens '
@@ -205,7 +142,6 @@ class WorldFromWikiEngine {
     );
   }
 
-  /// Signed cards only. One tool call per [kWorldWriteBatchSize] cards.
   Future<List<LorebookEntry>> write(
     List<WorldProposedCard> signed, {
     required String worldName,
@@ -232,39 +168,22 @@ class WorldFromWikiEngine {
     final batches = planWorldWriteBatches(
       pending,
       budget: budget,
-      headerTokens: worldWikiEstimateTokens(
-        writeHeader(
-          worldName: worldName,
-          premise: premise,
-          extraLore: extraLore,
-        ),
-      ),
+      headerTokens: worldWikiEstimateTokens(writeHeader(worldName: worldName, premise: premise, extraLore: extraLore)),
       articleFor: articleForCard,
       onMiss: noteMiss,
       stop: () => _aborted,
     );
     onProgress?.call(worldProgressReading(k));
     final planned = await batches.toList();
-    final written = await forEachLimited(planned, writeConcurrency, (
-      i,
-      batch,
-    ) async {
+    final written = await forEachLimited(planned, writeConcurrency, (i, batch) async {
       if (_aborted) return const <WorldCraftDraft>[];
       done += batch.cards.length;
       debugPrint(
         '[World] write batch ${i + 1}/${planned.length} '
         'names=${batch.cards.map((c) => c.name).join(', ')}',
       );
-      onProgress?.call(
-        worldProgressWriting(done - batch.cards.length + 1, done, k),
-      );
-      final generated = await writeBatch(
-        cards: batch.cards,
-        articles: batch.articles,
-        worldName: worldName,
-        premise: premise,
-        extraLore: extraLore,
-      );
+      onProgress?.call(worldProgressWriting(done - batch.cards.length + 1, done, k));
+      final generated = await writeBatch(cards: batch.cards, articles: batch.articles, worldName: worldName, premise: premise, extraLore: extraLore);
       return reviewBatch(
         cards: batch.cards,
         articles: batch.articles,
@@ -279,29 +198,17 @@ class WorldFromWikiEngine {
       drafts.addAll(r);
     }
     if (climateEnabled && !_aborted) {
-      final climate = await _writeClimate(
-        worldName: worldName,
-        premise: premise,
-      );
+      final climate = await _writeClimate(worldName: worldName, premise: premise);
       if (climate != null) {
         biome = climate.biome;
-        onProgress?.call(
-          worldProgressWeatherDone('${climate.biome['displayName'] ?? ''}'),
-        );
+        onProgress?.call(worldProgressWeatherDone('${climate.biome['displayName'] ?? ''}'));
         debugPrint(
           '[World] climate biome=${climate.biome['displayName']} '
           'lore=${climate.lore.length}',
         );
         for (final w in climate.lore) {
           if (!_written.add(w.name.toLowerCase())) continue;
-          drafts.add(
-            WorldCraftDraft(
-              name: w.name,
-              keys: w.keys,
-              content: w.content,
-              role: WorldCraftRole.hub,
-            ),
-          );
+          drafts.add(WorldCraftDraft(name: w.name, keys: w.keys, content: w.content, role: WorldCraftRole.hub));
         }
       }
     }
@@ -309,21 +216,12 @@ class WorldFromWikiEngine {
       entries.clear();
       return List<LorebookEntry>.unmodifiable(entries);
     }
-    entries.addAll(
-      applyWorldCraftMechanics(
-        polishWorldDrafts(drafts, allNames: pending.map((c) => c.name)),
-      ),
-    );
+    entries.addAll(applyWorldCraftMechanics(polishWorldDrafts(drafts, allNames: pending.map((c) => c.name))));
     return List<LorebookEntry>.unmodifiable(entries);
   }
 
-  /// A place's book is finished (the root last): a live harness keeps
-  /// each one as it lands, so a run cut short still leaves its work.
   void Function(WorldPlaceWrite place)? onPlaceWritten;
 
-  /// The part of a write prompt every batch repeats: world, premise and
-  /// the attached notes. Sized once so the batcher knows the fixed cost.
-  /// The run's shelf: names for the prompts, cards for later rewrites.
   void rememberShelf(List<WorldProposedCard> signed) {
     shelfNames = [for (final c in signed) c.name];
     for (final c in signed) {
@@ -339,9 +237,7 @@ class WorldFromWikiEngine {
     required String extraLore,
     bool split = true,
   }) async {
-    final buf = StringBuffer(
-      writeHeader(worldName: worldName, premise: premise, extraLore: extraLore),
-    );
+    final buf = StringBuffer(writeHeader(worldName: worldName, premise: premise, extraLore: extraLore));
     for (var i = 0; i < cards.length; i++) {
       final card = cards[i];
       final aliases = card.keys.isEmpty ? card.name : card.keys.join(', ');
@@ -386,13 +282,8 @@ class WorldFromWikiEngine {
       timeout: callTimeout,
     );
     if (resp != null) return parseWorldLoreBatchCalls(resp.calls);
-    // Twice is the server's fault or the batch's size. A batch of several
-    // cards is asked once more as two halves (each with its own retry);
-    // a single card that fails twice is a miss the status line counts.
     if (!split || cards.length < 2) {
-      debugPrint(
-        '[World] write batch miss for ${cards.map((c) => c.name).join(', ')}',
-      );
+      debugPrint('[World] write batch miss for ${cards.map((c) => c.name).join(', ')}');
       return const [];
     }
     final mid = (cards.length + 1) ~/ 2;
@@ -420,26 +311,16 @@ class WorldFromWikiEngine {
     ];
   }
 
-  Future<WorldClimateWrite?> _writeClimate({
-    required String worldName,
-    required String premise,
-  }) async {
+  Future<WorldClimateWrite?> _writeClimate({required String worldName, required String premise}) async {
     onProgress?.call(worldProgressClimate());
     bindSource();
-    final titles = await source.climateTitles(
-      allowGuess: mode?.guessesClimate ?? false,
-    );
+    final titles = await source.climateTitles(allowGuess: mode?.guessesClimate ?? false);
     if (titles.isEmpty) {
       debugPrint('[World] climate miss no titles');
       if (mode != null) onProgress?.call(worldProgressNoWeather());
       return null;
     }
-    // The four climate articles must leave the biome call its room.
-    final article = budget.clipForReply(
-      await joinSources(titles),
-      want: kWorldClimateReplyWant,
-      fixedTokens: 512,
-    );
+    final article = budget.clipForReply(await joinSources(titles), want: kWorldClimateReplyWant, fixedTokens: 512);
     if (article.isEmpty) return null;
     final prompt =
         'World: ${worldName.trim().isEmpty ? 'Untitled' : worldName.trim()}\n'

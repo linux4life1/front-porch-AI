@@ -18,30 +18,14 @@
 
 import 'package:front_porch_ai/services/web/tunnels/tailscale_provider.dart';
 
-/// Outcome of `WebServerHost.setupRemoteAccess` — drives the web-access
-/// tutorial's final "you're live / enable HTTPS / not yet" state.
-///
-/// Kept in its own file (re-exported from `web_server_host.dart`) so the host
-/// stays under the file-size cap; existing consumers importing the host are
-/// unaffected.
 class RemoteSetupResult {
-  const RemoteSetupResult({
-    required this.outcome,
-    this.httpsUrl,
-    this.portUrl,
-    this.reachable = false,
-  });
+  const RemoteSetupResult({required this.outcome, this.httpsUrl, this.portUrl, this.reachable = false});
 
-  /// How the Tailscale HTTPS serve resolved (ok / needs the admin toggle / …).
   final TailscaleServeOutcome outcome;
 
-  /// Clean no-port `https://<magicdns>` address — null unless [outcome] is ok.
   final String? httpsUrl;
 
-  /// `http://<magicdns>:<port>` fallback — works whenever Tailscale is up, even
-  /// before HTTPS certs are enabled.
   final String? portUrl;
 
-  /// Whether the best available address was just verified to route back here.
   final bool reachable;
 }

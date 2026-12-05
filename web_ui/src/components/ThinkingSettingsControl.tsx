@@ -95,8 +95,6 @@ export function ThinkingSettingsControl({
             )}
           </p>
         ) : (
-          // Desktop fallback, thinking_strength_control.dart:141 — the caption
-          // slot always carries a line; the web silently dropped the default.
           <p className="muted small thinking-strength-caption">
             How hard the model thinks before replying. The chips match the
             levels this model actually accepts.

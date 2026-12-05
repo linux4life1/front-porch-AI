@@ -22,8 +22,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The screens of a story, as the sidebar lists them. Labels and order are
-/// the spec's; the web NAV in StudioShell.tsx must match.
 enum StudioSection {
   overview('Overview', 'Story'),
   structure('Structure', 'Story'),
@@ -41,33 +39,22 @@ enum StudioSection {
   final String group;
 }
 
-/// Below this width the sidebar becomes a horizontal strip above the page.
 const double kStudioSidebarBreakpoint = 760;
 
-/// Left rail (or top strip on narrow windows) that switches the story's
-/// screens (sketch M). Counts in mono on the right: scenes written of
-/// planned, cast size, continuity facts.
 class StudioSidebar extends StatelessWidget {
   final StoryProject project;
   final StudioSection selected;
   final ValueChanged<StudioSection> onSelect;
   final bool horizontal;
 
-  const StudioSidebar({
-    super.key,
-    required this.project,
-    required this.selected,
-    required this.onSelect,
-    this.horizontal = false,
-  });
+  const StudioSidebar({super.key, required this.project, required this.selected, required this.onSelect, this.horizontal = false});
 
   String? _count(StudioSection s) => switch (s) {
     StudioSection.structure when project.orderedScenes.isNotEmpty =>
       '${project.orderedScenes.where((r) => project.beatsWritten(r.act, r.index) > 0).length}'
           '/${project.orderedScenes.length}',
     StudioSection.cast when project.cast.isNotEmpty => '${project.cast.length}',
-    StudioSection.lore when project.continuity.isNotEmpty =>
-      '${project.continuity.length}',
+    StudioSection.lore when project.continuity.isNotEmpty => '${project.continuity.length}',
     _ => null,
   };
 
@@ -75,17 +62,11 @@ class StudioSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final rail = Container(
       color: StudioColors.sideOf(context),
-      padding: horizontal
-          ? const EdgeInsets.symmetric(vertical: 6, horizontal: 8)
-          : const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      padding: horizontal ? const EdgeInsets.symmetric(vertical: 6, horizontal: 8) : const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       child: horizontal
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final s in StudioSection.values) _item(context, s),
-                ],
-              ),
+              child: Row(children: [for (final s in StudioSection.values) _item(context, s)]),
             )
           : ListView(
               children: [
@@ -94,11 +75,7 @@ class StudioSidebar extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
                     child: Text(
                       group.toUpperCase(),
-                      style: StudioType.ui(
-                        context,
-                        size: 10.5,
-                        color: StudioColors.mutedOf(context),
-                      ).copyWith(letterSpacing: 1),
+                      style: StudioType.ui(context, size: 10.5, color: StudioColors.mutedOf(context)).copyWith(letterSpacing: 1),
                     ),
                   ),
                   for (final s in StudioSection.values)
@@ -110,17 +87,13 @@ class StudioSidebar extends StatelessWidget {
     return horizontal
         ? DecoratedBox(
             decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: StudioColors.lineOf(context)),
-              ),
+              border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
             ),
             child: SizedBox(height: 46, child: rail),
           )
         : DecoratedBox(
             decoration: BoxDecoration(
-              border: Border(
-                right: BorderSide(color: StudioColors.lineOf(context)),
-              ),
+              border: Border(right: BorderSide(color: StudioColors.lineOf(context))),
             ),
             child: SizedBox(width: 190, child: rail),
           );
@@ -142,18 +115,8 @@ class StudioSidebar extends StatelessWidget {
           borderRadius: BorderRadius.circular(7),
           border: on
               ? Border(
-                  left: horizontal
-                      ? BorderSide.none
-                      : BorderSide(
-                          color: StudioColors.amberOf(context),
-                          width: 3,
-                        ),
-                  bottom: horizontal
-                      ? BorderSide(
-                          color: StudioColors.amberOf(context),
-                          width: 3,
-                        )
-                      : BorderSide.none,
+                  left: horizontal ? BorderSide.none : BorderSide(color: StudioColors.amberOf(context), width: 3),
+                  bottom: horizontal ? BorderSide(color: StudioColors.amberOf(context), width: 3) : BorderSide.none,
                 )
               : null,
         ),
@@ -170,17 +133,7 @@ class StudioSidebar extends StatelessWidget {
                   style: StudioType.ui(context, color: fg),
                 ),
               ),
-            if (count != null) ...[
-              const SizedBox(width: 6),
-              Text(
-                count,
-                style: StudioType.mono(
-                  context,
-                  size: 11,
-                  color: StudioColors.faintOf(context),
-                ),
-              ),
-            ],
+            if (count != null) ...[const SizedBox(width: 6), Text(count, style: StudioType.mono(context, size: 11, color: StudioColors.faintOf(context)))],
           ],
         ),
       ),

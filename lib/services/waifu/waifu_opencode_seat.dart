@@ -27,18 +27,8 @@ import 'package:front_porch_ai/services/waifu/waifu_session.dart';
 import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tools_mcp.dart';
 
-/// What the running serve was started with. Prompts, permission maps, MCP
-/// servers and plugins load only at serve start, so a change to any of
-/// these restarts the serve. Plan/Build/Yolo is not here: both agents are
-/// always written and Yolo is answered in Dart. [persona] carries the card
-/// and today's date, so an edited card or a new day lands on the next turn.
 class WaifuSeatSignature {
-  const WaifuSeatSignature({
-    required this.backend,
-    required this.pathMode,
-    required this.mcpOptIn,
-    required this.persona,
-  });
+  const WaifuSeatSignature({required this.backend, required this.pathMode, required this.mcpOptIn, required this.persona});
 
   final OpenCodePorchBackend backend;
   final WaifuPathMode pathMode;
@@ -46,14 +36,9 @@ class WaifuSeatSignature {
   final String persona;
 
   bool sameAs(WaifuSeatSignature other) =>
-      openCodeBackendSame(backend, other.backend) &&
-      pathMode == other.pathMode &&
-      mcpOptIn == other.mcpOptIn &&
-      persona == other.persona;
+      openCodeBackendSame(backend, other.backend) && pathMode == other.pathMode && mcpOptIn == other.mcpOptIn && persona == other.persona;
 }
 
-/// The harness's connection to managed OpenCode: one client, one OpenCode
-/// session, and the signature the serve was started with.
 class WaifuOpenCodeSeat {
   WaifuOpenCodeSeat({
     required this.session,
@@ -89,13 +74,11 @@ class WaifuOpenCodeSeat {
 
   OpenCodePorchBackend? get _liveBackend => backendOf?.call() ?? _backend;
 
-  /// The model id OpenCode's porch provider was given for this backend.
   String get modelSlot {
     final id = _liveBackend?.modelId ?? _seated?.backend.modelId ?? '';
     return id.isEmpty ? kOpenCodePorchModelSlot : id;
   }
 
-  /// True when the next turn would restart the serve to pick up a change.
   bool get needsReseat {
     final seated = _seated;
     final back = _liveBackend;
@@ -103,15 +86,12 @@ class WaifuOpenCodeSeat {
     return !_signatureFor(back).sameAs(seated);
   }
 
-  /// The serve went away. The next [ensure] sits down again and resumes.
   void drop() {
     _client = null;
     _sessionId = null;
     _seated = null;
   }
 
-  /// A client on a live session whose serve matches the current settings.
-  /// Restarts the serve when they changed; the OpenCode session resumes.
   Future<OpenCodeClient?> ensure() async {
     final back = _liveBackend;
     final mgr = manager;
@@ -119,8 +99,7 @@ class WaifuOpenCodeSeat {
     final sid = _sessionId;
     if (client != null && sid != null && sid.isNotEmpty) {
       if (mgr == null) return client;
-      final reseat =
-          needsReseat || await writeOpenCodeVoicePluginFile(mgr.closet);
+      final reseat = needsReseat || await writeOpenCodeVoicePluginFile(mgr.closet);
       if (!reseat) return client;
       await mgr.stop();
       drop();
@@ -136,29 +115,22 @@ class WaifuOpenCodeSeat {
       pathMode: session.pathMode,
       mode: session.mode,
       backend: back,
-      mcp: await porchToolsMcpForSitDown(
-        optIn: session.mcpOptIn,
-        mcpConfigOf: mcpConfigOf,
-      ),
+      mcp: await porchToolsMcpForSitDown(optIn: session.mcpOptIn, mcpConfigOf: mcpConfigOf),
       skillsDir: skillsDirOf?.call(),
       resumeSessionId: session.openCodeSessionId,
     );
     _sessionId = info.id;
     session.openCodeSessionId = info.id;
     _seated = _signatureFor(back);
-    _client ??= OpenCodeClient(
-      baseUri: mgr.baseUri,
-      directory: session.folderRoot,
-    );
+    _client ??= OpenCodeClient(baseUri: mgr.baseUri, directory: session.folderRoot);
     await waifuLoadTodos(session.folderRoot, session.todos);
     return _client;
   }
 
-  WaifuSeatSignature _signatureFor(OpenCodePorchBackend backend) =>
-      WaifuSeatSignature(
-        backend: backend,
-        pathMode: session.pathMode,
-        mcpOptIn: session.mcpOptIn,
-        persona: buildWaifuCardPersona(session.coworker, now: _clock()),
-      );
+  WaifuSeatSignature _signatureFor(OpenCodePorchBackend backend) => WaifuSeatSignature(
+    backend: backend,
+    pathMode: session.pathMode,
+    mcpOptIn: session.mcpOptIn,
+    persona: buildWaifuCardPersona(session.coworker, now: _clock()),
+  );
 }

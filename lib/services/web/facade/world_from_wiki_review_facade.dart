@@ -16,8 +16,6 @@ import 'package:front_porch_ai/services/web/facade/world_from_wiki_facade.dart';
 import 'package:front_porch_ai/services/web/util/lorebook_json.dart';
 
 extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
-  /// One entry rewritten with the note as the finding. Body: `name`,
-  /// `note`, and the phone's `content` / `keys` for it as they stand.
   Map<String, dynamic> startRewrite(Map<String, dynamic> body) {
     final gate = _gate(body);
     if (gate != null) return gate;
@@ -33,40 +31,26 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
         if (target == null) {
           throw StateError('no entry called "$name" on this shelf');
         }
-        final drafts = await reviewEngine!.rewriteWithNote(
-          entries: [target],
-          note: note,
-          worldName: _worldName,
-          premise: _premise,
-        );
+        final drafts = await reviewEngine!.rewriteWithNote(entries: [target], note: note, worldName: _worldName, premise: _premise);
         final updated = _applyDrafts(drafts);
         return {
           'updated': updated,
           'added': const [],
           'dropped': const [],
-          'status': updated.isEmpty
-              ? 'The model gave nothing back for $name; it stands as it was.'
-              : 'Rewrote $name.',
+          'status': updated.isEmpty ? 'The model gave nothing back for $name; it stands as it was.' : 'Rewrote $name.',
         };
       }),
     );
     return {'ok': true};
   }
 
-  /// The direction note: sorted against the shelf (or every unpinned
-  /// entry when `wholeWorld`), then rewrites, adds and drops. Body:
-  /// `note`, `wholeWorld`, `pinned` (names), `entries` (name, content,
-  /// keys as the phone has them).
   Map<String, dynamic> startDirection(Map<String, dynamic> body) {
     final gate = _gate(body);
     if (gate != null) return gate;
     final note = body['note']?.toString().trim() ?? '';
     if (note.isEmpty) return {'ok': false, 'error': 'note is required'};
     final wholeWorld = body['wholeWorld'] == true;
-    final pinned = {
-      for (final p in (body['pinned'] is List ? body['pinned'] as List : []))
-        p.toString().trim().toLowerCase(),
-    };
+    final pinned = {for (final p in (body['pinned'] is List ? body['pinned'] as List : [])) p.toString().trim().toLowerCase()};
     unawaited(
       _run(() async {
         _takeEdits(body);
@@ -87,16 +71,14 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
               );
         final dropKeys = {
           for (final n in direction.drop)
-            if (!pinned.contains(n.trim().toLowerCase()))
-              n.trim().toLowerCase(),
+            if (!pinned.contains(n.trim().toLowerCase())) n.trim().toLowerCase(),
         };
         if (dropKeys.isNotEmpty) {
           reviewTree = worldTreeRemove(reviewTree!, dropKeys);
         }
         final rewriteKeys = {
           for (final n in direction.rewrite)
-            if (!pinned.contains(n.trim().toLowerCase()))
-              n.trim().toLowerCase(),
+            if (!pinned.contains(n.trim().toLowerCase())) n.trim().toLowerCase(),
         }..removeAll(dropKeys);
         final targets = [
           for (final e in worldTreeEntries(reviewTree!))
@@ -104,23 +86,13 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
         ];
         var updated = const <Map<String, dynamic>>[];
         if (targets.isNotEmpty) {
-          final drafts = await engine.rewriteWithNote(
-            entries: targets,
-            note: note,
-            worldName: _worldName,
-            premise: _premise,
-          );
+          final drafts = await engine.rewriteWithNote(entries: targets, note: note, worldName: _worldName, premise: _premise);
           updated = _applyDrafts(drafts);
         }
         final added = <Map<String, dynamic>>[];
         for (final add in direction.add) {
           if (engine.aborted) break;
-          final made = await engine.writeOneCard(
-            name: add.name,
-            place: add.place,
-            worldName: _worldName,
-            premise: _premise,
-          );
+          final made = await engine.writeOneCard(name: add.name, place: add.place, worldName: _worldName, premise: _premise);
           if (made == null) continue;
           reviewTree = worldTreeAdd(reviewTree!, add.place, made);
           added.add(_entryJson(made, add.place));
@@ -136,7 +108,6 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
     return {'ok': true};
   }
 
-  /// A card the author added by hand. Body: `name`, `place`, `page`.
   Map<String, dynamic> startAdd(Map<String, dynamic> body) {
     final gate = _gate(body);
     if (gate != null) return gate;
@@ -146,13 +117,7 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
     final page = body['page']?.toString().trim() ?? '';
     unawaited(
       _run(() async {
-        final made = await reviewEngine!.writeOneCard(
-          name: name,
-          place: place,
-          sourceTitle: page,
-          worldName: _worldName,
-          premise: _premise,
-        );
+        final made = await reviewEngine!.writeOneCard(name: name, place: place, sourceTitle: page, worldName: _worldName, premise: _premise);
         if (made == null) {
           throw StateError(reviewEngine!.source.missingPageCopy(name));
         }
@@ -195,16 +160,11 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
     }
   }
 
-  /// The phone's own edits for the named entries, applied to the relay's
-  /// tree first so a rewrite starts from the text the author sees.
   void _takeEdits(Map<String, dynamic> body) {
     final raw = body['entries'];
     if (raw is! List) return;
     final updates = <String, LorebookEntry>{};
-    final byKey = {
-      for (final e in worldTreeEntries(reviewTree!))
-        e.name.trim().toLowerCase(): e,
-    };
+    final byKey = {for (final e in worldTreeEntries(reviewTree!)) e.name.trim().toLowerCase(): e};
     for (final item in raw.whereType<Map>()) {
       final key = item['name']?.toString().trim().toLowerCase() ?? '';
       final old = byKey[key];
@@ -213,11 +173,9 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
       if (item['content'] is String) next.content = item['content'] as String;
       final keys = item['keys'];
       if (keys is List) {
-        next.keys = [for (final k in keys) k.toString().trim()]
-          ..removeWhere((k) => k.isEmpty);
+        next.keys = [for (final k in keys) k.toString().trim()]..removeWhere((k) => k.isEmpty);
       } else if (keys is String) {
-        next.keys = [for (final k in keys.split(',')) k.trim()]
-          ..removeWhere((k) => k.isEmpty);
+        next.keys = [for (final k in keys.split(',')) k.trim()]..removeWhere((k) => k.isEmpty);
       }
       updates[key] = next;
     }
@@ -261,24 +219,16 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
       'name': e.name,
       'place': place,
       'entry': lorebookEntriesToJson(
-        Lorebook(
-          entries: [e],
-          recursiveScanning: true,
-          scanDepth: kWorldFromWikiScanDepth,
-          tokenBudget: kWorldFromWikiTokenBudget,
-        ),
+        Lorebook(entries: [e], recursiveScanning: true, scanDepth: kWorldFromWikiScanDepth, tokenBudget: kWorldFromWikiTokenBudget),
       ).first,
       if (note != null) 'note': note.toJson(),
     };
   }
 }
 
-/// "Rewrote 3 entries, added Kurosaki Clinic, dropped 1." Shared words
-/// with the desktop's status line.
 String worldDirectionSummaryFor(WorldDirection d, int rewritten) {
   final parts = <String>[
-    if (rewritten > 0)
-      'rewrote $rewritten ${rewritten == 1 ? 'entry' : 'entries'}',
+    if (rewritten > 0) 'rewrote $rewritten ${rewritten == 1 ? 'entry' : 'entries'}',
     if (d.add.isNotEmpty) 'added ${d.add.map((a) => a.name).join(', ')}',
     if (d.drop.isNotEmpty) 'dropped ${d.drop.length}',
   ];

@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Phase-4 verification (docs/design/sidecar-retirement.md): the speaker-id
+// Phase-4 verification: the speaker-id
 // map test always runs; the real-model tests run ONLY when
 // FP_TTS_TEST_ROOT points at a root containing the sherpa kokoro bundle at
 // SherpaKokoroEngine.modelDir. The closed-loop test additionally needs the

@@ -19,7 +19,7 @@ import { RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
 import { usePassageOfTime } from '../components/realism/usePassageOfTime';
 import { NeedsFormSection } from '../components/realism/NeedsFormSection';
-import { type RealismValues, REALISM_DEFAULTS, compactGreetingPairs, inventoryToChips } from '../components/realism/realismTypes';
+import { type RealismValues, REALISM_DEFAULTS, NEW_CHATS_OFF_LINE, compactGreetingPairs, inventoryToChips, kitReviewLine, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 
 import { botOpeningHelp, botInstructionsHelp, botScopeHelp, BotCardTypeField, type CardType } from "../components/BotCardTypeField";
@@ -69,7 +69,6 @@ export function CreateCharacterPage() {
   const [d, setD] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // "Make a Character" → Manual: start from a persona.
   const [params] = useSearchParams();
   const { seed: personaSeed, error: seedError } = usePersonaSeed(params);
   const withSeed = (base: Draft): Draft =>
@@ -87,7 +86,6 @@ export function CreateCharacterPage() {
     setD(withSeed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
-  // A persona's seed is where the page starts, not an edit.
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
     JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
@@ -101,15 +99,14 @@ export function CreateCharacterPage() {
     setError('');
     try {
       const paired = compactGreetingPairs(d.alternateGreetings, d.greetingSeeds);
-      const res = await api.post<{ id: string; name: string }>('/api/characters/create', {
+      const res = await api.post<{ id: string; name: string }>('/api/characters/create', withBoonsBogiesWire({
         ...d,
         tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
         alternateGreetings: paired.greetings,
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
-      });
+      }));
       leaveWithoutAsking();
-      // Open the new character so creation is verifiable end-to-end.
       try {
         navigate('/chat?opening=1');
         await api.post('/api/chat/select', { characterId: res.id });
@@ -266,6 +263,8 @@ export function CreateCharacterPage() {
                 d.realismEnabled ? `Engine on · bond ${d.shortTermBond}` : 'Engine off',
                 d.chaosModeEnabled ? 'Chaos' : null,
                 d.ambitions.length ? `ambitions ${d.ambitions.length}` : null,
+                kitReviewLine(d.traitKit),
+                d.boonsBogiesChoice === false ? NEW_CHATS_OFF_LINE : null,
                 d.occupation.trim() ? d.occupation : null,
                 d.likes.length ? `likes ${d.likes.length}` : null,
                 inventoryToChips(d.inventory).worn.length

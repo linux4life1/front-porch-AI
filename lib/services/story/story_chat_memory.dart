@@ -20,16 +20,8 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// One chat message as the Chat Distiller reads it, with where it sits.
 typedef DistillLine = ({String sessionId, int position, String text});
 
-/// The Journal cards and Growth Rings of the chats a story is distilled
-/// from, each placed at the message it was first recorded against.
-///
-/// Both tables store message POSITIONS as receipts, so a card or ring lands
-/// in the distiller chunk that holds that stretch of the chat. One with no
-/// receipt (hand-written, or its messages are gone) is unplaced: cards go to
-/// [closingNotes], where pinned cards and every ring appear regardless.
 class StoryChatMemory {
   StoryChatMemory.place({
     required List<DistillLine> lines,
@@ -63,7 +55,6 @@ class StoryChatMemory {
     _rings.sort((a, b) => a.at.compareTo(b.at));
   }
 
-  /// Journal / ring owner id (stableGroupId) → character name.
   final Map<String, String> names;
   final String userName;
 
@@ -72,9 +63,6 @@ class StoryChatMemory {
 
   bool get isEmpty => _cards.isEmpty && _rings.isEmpty;
 
-  /// The prompt block for the chunk covering lines [start, end): what the
-  /// Journal and the rings already recorded in that stretch. Empty when
-  /// nothing was.
   String chunkNotes(int start, int end) {
     bool inChunk(int at) => at >= start && at < end;
     final cards = _cards.where((c) => inChunk(c.at)).toList();
@@ -105,13 +93,8 @@ class StoryChatMemory {
     return b.toString();
   }
 
-  /// Sections appended to the finished timeline: Journal cards tied to no
-  /// moment, and every ring per character — who they are by the end, and
-  /// the growth that has since faded.
   String closingNotes() {
     final b = StringBuffer();
-    // Pinned cards are the ones the user marked as mattering: they are
-    // restated here so a merge pass cannot lose them.
     final pinned = _cards.where((c) => c.at >= 0 && c.card.pinned).toList();
     if (pinned.isNotEmpty) {
       b.writeln(
@@ -143,8 +126,7 @@ class StoryChatMemory {
       final owners = <String>{for (final r in _rings) r.ring.characterId};
       for (final owner in owners) {
         final mine = _rings.where((r) => r.ring.characterId == owner);
-        final active = mine.where((r) => !r.ring.retired).toList()
-          ..sort((a, b) => b.ring.strength.compareTo(a.ring.strength));
+        final active = mine.where((r) => !r.ring.retired).toList()..sort((a, b) => b.ring.strength.compareTo(a.ring.strength));
         final faded = mine.where((r) => r.ring.retired).toList();
         final name = _nameOf(owner);
         if (active.isNotEmpty) {
@@ -178,11 +160,7 @@ class StoryChatMemory {
         '${feeling.isEmpty ? '' : ' (feeling $feeling)'}: ${c.content.trim()}';
   }
 
-  String _ringText(GrowthRingData r) => resolveGrowthMacros(
-    r.content.trim(),
-    charName: names[r.characterId],
-    userName: userName,
-  );
+  String _ringText(GrowthRingData r) => resolveGrowthMacros(r.content.trim(), charName: names[r.characterId], userName: userName);
 
   static int? _firstPosition(String? sources) {
     final positions = decodeReceiptIds(sources);

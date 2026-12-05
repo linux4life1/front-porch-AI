@@ -22,15 +22,9 @@ import 'world_review_loop.dart';
 import 'world_review_tools.dart';
 import 'world_shelf_audit.dart';
 
-/// A shelf as the loop passes it around.
-typedef WorldShelf = ({
-  List<WorldProposedCard> cards,
-  List<WorldProposedPlace> places,
-});
+typedef WorldShelf = ({List<WorldProposedCard> cards, List<WorldProposedPlace> places});
 
 extension WorldScoutReviewLoop on WorldScoutRunner {
-  /// Gate, review, revise. Returns [first] unchanged when it passes at
-  /// once; otherwise the best shelf of the tries, with the notes.
   Future<WorldScoutRun> reviewLoop(
     WorldScoutRun first, {
     required List<String> lines,
@@ -47,26 +41,10 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
       generate: (attempt, previous, feedback) async {
         if (attempt == 1) return (cards: first.cards, places: first.places);
         final base = previous ?? (cards: first.cards, places: first.places);
-        return _revise(
-          base,
-          feedback,
-          lines: lines,
-          titles: titles,
-          worldName: worldName,
-          premise: premise,
-        );
+        return _revise(base, feedback, lines: lines, titles: titles, worldName: worldName, premise: premise);
       },
-      gate: (shelf) => auditWorldShelf(
-        shelf.cards,
-        places: shelf.places,
-        tagged: tagged,
-      ).problems,
-      review: (shelf) => _reviewShelf(
-        shelf,
-        lines: lines,
-        worldName: worldName,
-        premise: premise,
-      ),
+      gate: (shelf) => auditWorldShelf(shelf.cards, places: shelf.places, tagged: tagged).problems,
+      review: (shelf) => _reviewShelf(shelf, lines: lines, worldName: worldName, premise: premise),
     );
     final best = result.best;
     final notes = [for (final n in result.notes) n.toString()];
@@ -85,13 +63,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
     );
   }
 
-  /// The model's second look at the shelf.
-  Future<WorldVerdict> _reviewShelf(
-    WorldShelf shelf, {
-    required List<String> lines,
-    required String worldName,
-    required String premise,
-  }) async {
+  Future<WorldVerdict> _reviewShelf(WorldShelf shelf, {required List<String> lines, required String worldName, required String premise}) async {
     final head =
         'World: ${worldName.trim().isEmpty ? 'Untitled' : worldName.trim()}\n'
         'Premise: ${premise.trim()}\n'
@@ -112,11 +84,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
         'anything invented or from another setting. Name index titles '
         'that belong on the shelf and are missing. Pass only a shelf a fan '
         'would accept. Call $kWorldShelfReviewToolName once.\n';
-    final index = budget.clipForReply(
-      lines.join('\n'),
-      want: kWorldScoutReplyFloor,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
+    final index = budget.clipForReply(lines.join('\n'), want: kWorldScoutReplyFloor, fixedTokens: worldWikiEstimateTokens(head) + 64);
     final prompt = '${head}INDEX TITLES:\n$index';
     final resp = await askToolsTwice(
       llm,
@@ -140,8 +108,6 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
     return parseWorldShelfVerdict(resp.calls);
   }
 
-  /// The revise call: the shelf, the findings, as much of the index as
-  /// the window leaves, and the same tool. Null when nothing came back.
   Future<WorldShelf?> _revise(
     WorldShelf shelf,
     List<String> findings, {
@@ -163,13 +129,8 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
         'already serves the setting, and return the COMPLETE corrected '
         'shelf ($lo–$hi cards, places included) with $kWorldScoutToolName.\n'
         '$kWorldScoutPrompt\n${worldMomentRule(moment)}\n';
-    final index = budget.clipForReply(
-      lines.join('\n'),
-      want: kWorldScoutReplyWant,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
-    final prompt =
-        '${head}INDEX TITLES:\n$index\n\nCall $kWorldScoutToolName once.';
+    final index = budget.clipForReply(lines.join('\n'), want: kWorldScoutReplyWant, fixedTokens: worldWikiEstimateTokens(head) + 64);
+    final prompt = '${head}INDEX TITLES:\n$index\n\nCall $kWorldScoutToolName once.';
     final resp = await askToolsTwice(
       llm,
       params: GenerationParams(
@@ -189,12 +150,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
       timeout: callTimeout,
     );
     if (resp == null) return null;
-    final cards = parseWorldScoutToolCalls(
-      resp.calls,
-      catalog: titles,
-      max: cardTarget,
-      keepUnsourced: keepUnsourced,
-    );
+    final cards = parseWorldScoutToolCalls(resp.calls, catalog: titles, max: cardTarget, keepUnsourced: keepUnsourced);
     if (cards.length < kWorldScoutCardMin) {
       debugPrint('[World] shelf revise returned ${cards.length} cards');
       return null;

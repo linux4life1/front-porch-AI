@@ -24,17 +24,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// The cast buttons of Edit group. They change the group's member rows
-/// ([GroupRosterEditor]) whether or not the group's chat is open; when it is
-/// open the chat's own roster does the work, so the running chat follows.
-/// [onDone] reads the roster again.
 class EditGroupCast {
-  EditGroupCast({
-    required this.context,
-    required this.group,
-    required this.chat,
-    required this.onDone,
-  });
+  EditGroupCast({required this.context, required this.group, required this.chat, required this.onDone});
 
   final BuildContext Function() context;
   final GroupChat group;
@@ -48,26 +39,19 @@ class EditGroupCast {
     chat: chat,
   );
 
-  GroupRosterEditor get editor => GroupRosterEditor(
-    db: liveDatabase(context()),
-    groupsDir: Provider.of<StorageService>(context(), listen: false).groupsDir,
-  );
+  GroupRosterEditor get editor => GroupRosterEditor(db: liveDatabase(context()), groupsDir: Provider.of<StorageService>(context(), listen: false).groupsDir);
 
   void _say(String text) {
     if (!context().mounted) return;
     ScaffoldMessenger.of(context()).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// "+ Add a character": pick from the library; the member joins as a full
-  /// member with a copy of the card.
   Future<void> add() async {
     final c = context();
     final repo = Provider.of<CharacterRepository>(c, listen: false);
     final folders = Provider.of<FolderService>(c, listen: false);
     final groupRepo = Provider.of<GroupChatRepository>(c, listen: false);
-    final inGroup = {
-      for (final m in await groupRepo.getMembersForGroup(group.id)) m.name,
-    };
+    final inGroup = {for (final m in await groupRepo.getMembersForGroup(group.id)) m.name};
     if (!c.mounted) return;
     final picked = await showWarmDialog<CharacterCard>(
       c,
@@ -97,8 +81,6 @@ class EditGroupCast {
     await onDone();
   }
 
-  /// "Remove…": asks first, then removes the member and what the group kept
-  /// for them. A group keeps at least two members.
   Future<void> remove(CharacterCard member) async {
     final c = context();
     final mid = member.dbId;
@@ -115,11 +97,7 @@ class EditGroupCast {
       ),
       actions: [
         warmDialogCancel(c, value: false),
-        warmDialogConfirm(
-          c,
-          label: 'Remove',
-          onPressed: () => Navigator.of(c).pop(true),
-        ),
+        warmDialogConfirm(c, label: 'Remove', onPressed: () => Navigator.of(c).pop(true)),
       ],
     );
     if (go != true) return;
@@ -130,8 +108,6 @@ class EditGroupCast {
     await onDone();
   }
 
-  /// "Bring back a removed member": the kept copies of this group, newest
-  /// pick first.
   Future<void> bringBack() async {
     final ed = editor;
     final kept = await ed.removedMembers(group.id);
@@ -145,13 +121,7 @@ class EditGroupCast {
             icon: Icons.person_add_alt,
             content: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final r in kept)
-                  ListTile(
-                    title: Text(r.name),
-                    onTap: () => Navigator.of(c).pop(r),
-                  ),
-              ],
+              children: [for (final r in kept) ListTile(title: Text(r.name), onTap: () => Navigator.of(c).pop(r))],
             ),
             actions: [warmDialogCancel(c)],
           );

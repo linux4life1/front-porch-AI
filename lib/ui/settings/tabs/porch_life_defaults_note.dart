@@ -20,7 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Closing note on Porch Life — extracted so the tab stays under 500.
 class PorchLifeDefaultsNote extends StatelessWidget {
   const PorchLifeDefaultsNote({super.key});
 
@@ -30,13 +29,8 @@ class PorchLifeDefaultsNote extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
-        border: Border(
-          left: BorderSide(color: AppColors.porchAmberOf(context), width: 3),
-        ),
-        borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(10),
-          bottomRight: Radius.circular(10),
-        ),
+        border: Border(left: BorderSide(color: AppColors.porchAmberOf(context), width: 3)),
+        borderRadius: const BorderRadius.only(topRight: Radius.circular(10), bottomRight: Radius.circular(10)),
       ),
       child: Text(
         'These are the defaults new chats start from. Any single chat can '
@@ -44,10 +38,7 @@ class PorchLifeDefaultsNote extends StatelessWidget {
         'Objectives and Growth Rings all have a switch there for that one '
         'story. Passage of Time is the exception: that row is the live '
         'clock switch for every open chat.',
-        style: TextStyle(
-          fontSize: 12.5,
-          color: AppColors.textSecondary(context),
-        ),
+        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
       ),
     );
   }

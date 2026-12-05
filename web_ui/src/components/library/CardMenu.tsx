@@ -7,6 +7,7 @@
 // exactly one menu implementation.
 
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { placeInSafeArea } from '../../utils/safeArea';
 
 export interface CardMenuItem {
   label: string;
@@ -36,19 +37,10 @@ export function CardMenu({
   /** The creator's template menu is narrower (its spec draws 150px). */
   width?: number;
 }) {
-  // Clamp into the viewport so a kebab near the right/bottom edge stays visible.
-  const [pos] = useState(() => {
-    const maxLeft = window.innerWidth - width - 8;
-    const maxTop = window.innerHeight - menu.items.length * ITEM_H - 8;
-    return {
-      left: Math.max(8, Math.min(menu.x, maxLeft)),
-      top: Math.max(8, Math.min(menu.y, maxTop)),
-    };
-  });
+  const [pos] = useState(() => placeInSafeArea(menu.x, menu.y, width, menu.items.length * ITEM_H));
 
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard: the first item takes focus on open; arrows move between items.
   useEffect(() => {
     listRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
   }, []);
@@ -61,8 +53,6 @@ export function CardMenu({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Arrows only while focus is in the menu (handled on the menu itself), so
-  // a field outside keeps its own arrow keys while the menu is open.
   const onMenuKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     const items = [...(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? [])];

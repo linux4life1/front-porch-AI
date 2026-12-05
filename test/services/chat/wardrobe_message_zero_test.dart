@@ -123,12 +123,9 @@ void main() {
 
   /// A card dressed the way the character editor now writes it.
   CharacterCard dressed(String name, String id) => CharacterCard(
-    name: name,
-    firstMessage: 'Evening.',
-    frontPorchExtensions: FrontPorchExtensions(
+    name: name, firstMessage: 'Evening.', frontPorchExtensions: FrontPorchExtensions(
       inventory: Pockets.cardJsonFrom(
-        worn: const ['flour-dusted apron (well-worn)'],
-        carrying: const ['shop keys'],
+        worn: const ['flour-dusted apron (well-worn)'], carrying: const ['shop keys'],
       ),
     ),
   )..dbId = id;
@@ -145,52 +142,58 @@ void main() {
   void expectDressed(Pockets? p, {required String reason}) {
     expect(p, isNotNull, reason: reason);
     expect(
-      p!.worn.map((i) => i.name),
-      contains('flour-dusted apron'),
-      reason: reason,
+      p!.worn.map((i) => i.name), contains('flour-dusted apron'), reason: reason,
     );
     expect(
-      p.carrying.map((i) => i.name),
-      contains('shop keys'),
-      reason: reason,
+      p.carrying.map((i) => i.name), contains('shop keys'), reason: reason,
     );
   }
 
-  test(
-    'opening a chat with a dressed character shows her wardrobe at once',
-    () async {
-      await chat.setActiveCharacter(dressed('Jennifer', 'char-open'));
+  test('opening a chat, a New Chat, and a chat that has moved on all show the '
+      'record the seed left behind', () async {
+    await chat.setActiveCharacter(dressed('Jennifer', 'char-open'));
 
-      expectDressed(
-        sidebarSees(),
-        reason:
-            'THE REPORTED BUG. Nothing has been typed yet — this is message '
-            '0, the greeting. seedPocketsFromCards ran only from sendMessage and '
-            'session restore, so the record was null and the sidebar drew '
-            'nothing until after the first reply',
-      );
-    },
-  );
+    expectDressed(
+      sidebarSees(), reason:
+          'THE REPORTED BUG. Nothing has been typed yet — this is message ' '0, the greeting. seedPocketsFromCards ran only from sendMessage and '
+          'session restore, so the record was null and the sidebar drew ' 'nothing until after the first reply',
+    );
 
-  test(
-    'and again after New Chat, which is where an author actually looks',
-    () async {
-      // The likeliest real sequence: dress her in the editor, open her, start a
-      // fresh chat to try it out.
-      final card = dressed('Jennifer', 'char-new');
-      await chat.setActiveCharacter(card);
-      await chat.startNewChat();
+    // The likeliest real sequence: dress her in the editor, open her, start a
+    // fresh chat to try it out.
+    final card = dressed('Jennifer', 'char-new');
+    await chat.setActiveCharacter(card);
+    await chat.startNewChat();
 
-      expectDressed(
-        sidebarSees(),
-        reason:
-            'startNewChat nulls the record in its own reset block and did '
-            'not re-seed; its comment claimed the first pass would',
-      );
-    },
-  );
+    expectDressed(
+      sidebarSees(), reason:
+          'startNewChat nulls the record in its own reset block and did ' 'not re-seed; its comment claimed the first pass would',
+    );
 
-  test('an undressed character still gets no record, not an empty one', () async {
+    // The other half of the seed's contract: it must never hand back something
+    // she put down. Simulate a chat that has already recorded a change, then
+    // re-enter it the way switching characters and coming back does.
+    await chat.setActiveCharacter(dressed('Jennifer', 'char-moved'));
+    final id = chat.characterIdFor(chat.activeCharacter!);
+
+    chat.setPocketsFor(
+      id, Pockets.fromJson(
+        Pockets.cardJsonFrom(worn: const ['apron (muddy)'], carrying: const []),
+      ),
+    );
+
+    // Re-seeding now would resurrect the shop keys she is no longer carrying.
+    chat.seedPocketsFromCards();
+
+    final p = chat.pocketsFor(id);
+    expect(
+      p!.carrying, isEmpty, reason: 'the keys were put down and stay down',
+    );
+    expect(p.worn.single.name, 'apron');
+  });
+
+  test('an undressed character, a record the switch has hidden, and an open with '
+      'the switch down all leave the sidebar nothing', () async {
     // The seed deliberately leaves the record ABSENT rather than empty when a
     // card authored nothing: the web facade sends null to hide its panel, so an
     // empty record would show an empty panel instead. Fixing the bug above must
@@ -200,109 +203,80 @@ void main() {
     );
 
     expect(sidebarSees(), isNull);
-  });
 
-  test(
-    'with the switch off, opening a dressed character shows nothing',
-    () async {
-      // Off still means off. The seed is gated, and `pocketsFor` is gated again
-      // on the read, so turning the feature on later must be what reveals her —
-      // not the chat having been opened while it was on.
-      await storage.realismSettings.setPocketsEnabled(false);
-      await chat.setActiveCharacter(dressed('Jennifer', 'char-off'));
-
-      expect(sidebarSees(), isNull);
-    },
-  );
-
-  test('turning the switch off hides a record that already exists', () async {
-    // THE READ GATE. Opening with the switch already down (the test above)
+    // THE READ GATE. Opening with the switch already down (the case below)
     // never seeds, so `_pockets` stays null and deleting the pocketsFor
     // early-return still looks green. The gate's comment says it HIDES and
     // does not erase: seed first, then flip the switch, then the same
     // sidebar read must be null while the stored record stays.
     await chat.setActiveCharacter(dressed('Jennifer', 'char-hide'));
     expectDressed(
-      sidebarSees(),
-      reason: 'need a live record before the switch goes down',
+      sidebarSees(), reason: 'need a live record before the switch goes down',
     );
 
     await storage.realismSettings.setPocketsEnabled(false);
     expect(
-      chat.pocketsFor(chat.characterIdFor(chat.activeCharacter!)),
-      isNull,
-      reason:
-          'pocketsFor must hide when the switch is down — the seed already '
-          'ran, so a missing gate would still return the apron and keys',
+      chat.pocketsFor(chat.characterIdFor(chat.activeCharacter!)), isNull, reason:
+          'pocketsFor must hide when the switch is down — the seed already ' 'ran, so a missing gate would still return the apron and keys',
     );
+
+    // Off still means off. The seed is gated, and `pocketsFor` is gated again
+    // on the read, so turning the feature on later must be what reveals her —
+    // not the chat having been opened while it was on.
+    await chat.setActiveCharacter(dressed('Jennifer', 'char-off'));
+
+    expect(sidebarSees(), isNull);
   });
 
-  test(
-    'a group member arrives dressed too — parity, and a different trap',
-    () async {
-      // Parity is mandatory in this project, and the group path had its own
-      // ordering hazard: startNewChat's group branch nulls the record and THEN
-      // rebuilds _groupRealism from the group's member baselines a dozen lines
-      // later, so a seed placed beside the null would be wiped for every group
-      // while working perfectly for every 1:1. That is why the call sits after
-      // the if/else closes rather than next to the assignment it undoes.
-      await db.insertGroup(
-        GroupsCompanion.insert(id: 'grp-1', name: 'The Bakery'),
-      );
-      await db.insertGroupMember(
-        GroupMembersCompanion.insert(
-          id: 'mem-1',
-          groupId: 'grp-1',
-          name: 'Jennifer',
-          frontPorchExtensions: Value(
-            // The envelope FrontPorchExtensions.fromJson actually reads. A bare
-            // top-level 'inventory' parses to {} and the assertion below would
-            // fail against correct code.
-            jsonEncode({
-              'realism_engine': {
-                'inventory': Pockets.cardJsonFrom(
-                  worn: const ['flour-dusted apron (well-worn)'],
-                  carrying: const ['shop keys'],
-                ),
-              },
-            }),
-          ),
+  test('a group member arrives dressed too, and a group New Chat re-reads the '
+      'Porch Life Chaos default', () async {
+    // Parity is mandatory in this project, and the group path had its own
+    // ordering hazard: startNewChat's group branch nulls the record and THEN
+    // rebuilds _groupRealism from the group's member baselines a dozen lines
+    // later, so a seed placed beside the null would be wiped for every group
+    // while working perfectly for every 1:1. That is why the call sits after
+    // the if/else closes rather than next to the assignment it undoes.
+    await db.insertGroup(
+      GroupsCompanion.insert(id: 'grp-1', name: 'The Bakery'),
+    );
+    await db.insertGroupMember(
+      GroupMembersCompanion.insert(
+        id: 'mem-1', groupId: 'grp-1', name: 'Jennifer', frontPorchExtensions: Value(
+          // The envelope FrontPorchExtensions.fromJson actually reads. A bare
+          // top-level 'inventory' parses to {} and the assertion below would
+          // fail against correct code.
+          jsonEncode({
+            'realism_engine': {
+              'inventory': Pockets.cardJsonFrom(
+                worn: const ['flour-dusted apron (well-worn)'], carrying: const ['shop keys'],
+              ),
+            },
+          }),
         ),
-      );
+      ),
+    );
 
-      // The repo must be passed explicitly: setActiveGroup's no-repo fallback
-      // reads AppDatabase.instance() — the singleton — which is not this test's
-      // in-memory database, so the members would silently resolve to none.
-      await chat.setActiveGroup(
-        GroupChat(id: 'grp-1', name: 'The Bakery'),
-        groupRepo: GroupChatRepository(storage, db),
-      );
+    // The repo must be passed explicitly: setActiveGroup's no-repo fallback
+    // reads AppDatabase.instance() — the singleton — which is not this test's
+    // in-memory database, so the members would silently resolve to none.
+    await chat.setActiveGroup(
+      GroupChat(id: 'grp-1', name: 'The Bakery'), groupRepo: GroupChatRepository(storage, db),
+    );
 
-      final member = chat.groupCharacters.firstWhere(
-        (c) => c.name == 'Jennifer',
-      );
-      expectDressed(
-        chat.pocketsFor(chat.characterIdFor(member)),
-        reason:
-            'entering a group must dress its members exactly as entering a '
-            '1:1 dresses her — the group prompt reads the same record',
-      );
+    final member = chat.groupCharacters.firstWhere((c) => c.name == 'Jennifer');
+    expectDressed(
+      chat.pocketsFor(chat.characterIdFor(member)), reason:
+          'entering a group must dress its members exactly as entering a ' '1:1 dresses her — the group prompt reads the same record',
+    );
 
-      // And through the other entry: a fresh chat inside the group.
-      await chat.startNewChat();
-      final after = chat.groupCharacters.firstWhere(
-        (c) => c.name == 'Jennifer',
-      );
-      expectDressed(
-        chat.pocketsFor(chat.characterIdFor(after)),
-        reason:
-            'startNewChat in a group — the branch whose _groupRealism rebuild '
-            'would have eaten a seed placed beside the null',
-      );
-    },
-  );
+    // And through the other entry: a fresh chat inside the group.
+    await chat.startNewChat();
+    final after = chat.groupCharacters.firstWhere((c) => c.name == 'Jennifer');
+    expectDressed(
+      chat.pocketsFor(chat.characterIdFor(after)), reason:
+          'startNewChat in a group — the branch whose _groupRealism rebuild ' 'would have eaten a seed placed beside the null',
+    );
 
-  test('a group New Chat re-reads the Porch Life Chaos default', () async {
     // The 1:1 branch of startNewChat re-seeded Chaos from card-or-global; the
     // group branch touched Chaos at all. It simply inherited whatever
     // setActiveGroup had left in the service — usually right, which is why it
@@ -313,15 +287,12 @@ void main() {
     );
     await db.insertGroupMember(
       GroupMembersCompanion.insert(
-        id: 'mem-c',
-        groupId: 'grp-chaos',
-        name: 'Jennifer',
+        id: 'mem-c', groupId: 'grp-chaos', name: 'Jennifer',
       ),
     );
 
     await chat.setActiveGroup(
-      GroupChat(id: 'grp-chaos', name: 'The Bakery'),
-      groupRepo: GroupChatRepository(storage, db),
+      GroupChat(id: 'grp-chaos', name: 'The Bakery'), groupRepo: GroupChatRepository(storage, db),
     );
     expect(chat.chaosModeService.chaosModeEnabled, isFalse);
 
@@ -331,38 +302,8 @@ void main() {
     await chat.startNewChat();
 
     expect(
-      chat.chaosModeService.chaosModeEnabled,
-      isTrue,
-      reason:
-          'the group branch never re-read the global, so a fresh group chat '
-          'started with Chaos off however the user had set it',
+      chat.chaosModeService.chaosModeEnabled, isTrue, reason:
+          'the group branch never re-read the global, so a fresh group chat ' 'started with Chaos off however the user had set it',
     );
-  });
-
-  test('a chat that has moved on is not re-dressed from the card', () async {
-    // The other half of the seed's contract: it must never hand back something
-    // she put down. Simulate a chat that has already recorded a change, then
-    // re-enter it the way switching characters and coming back does.
-    final card = dressed('Jennifer', 'char-moved');
-    await chat.setActiveCharacter(card);
-    final id = chat.characterIdFor(chat.activeCharacter!);
-
-    chat.setPocketsFor(
-      id,
-      Pockets.fromJson(
-        Pockets.cardJsonFrom(worn: const ['apron (muddy)'], carrying: const []),
-      ),
-    );
-
-    // Re-seeding now would resurrect the shop keys she is no longer carrying.
-    chat.seedPocketsFromCards();
-
-    final p = chat.pocketsFor(id);
-    expect(
-      p!.carrying,
-      isEmpty,
-      reason: 'the keys were put down and stay down',
-    );
-    expect(p.worn.single.name, 'apron');
   });
 }

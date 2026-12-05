@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// New Story: Idea → Cast → Shape → Engine, with a summary rail that fills in
-// as you go. The project row is created on the first Next and saved after
-// every step, so backing out keeps the draft and the shelf shows where it
-// stopped. At /stories/:id/setup it reopens an existing story's setup (the
-// studio's "Setup" button). Web twin of lib/ui/pages/story_setup_page.dart.
 
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -36,7 +31,6 @@ export function StorySetupPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const fromChat = (location.state as { fromChat?: ChatSource } | null)?.fromChat;
-  // "Write a story here" from the Worlds page: the place the story starts at.
   const fromWorld = (location.state as { fromWorld?: string } | null)?.fromWorld;
   const narrow = useNarrow();
 
@@ -50,14 +44,10 @@ export function StorySetupPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  // The project as last saved: the base every save writes the draft onto.
   const project = useRef<StoryProject | null>(null);
   const busy = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);
   const laneLabels = useLaneLabels(draft.lanes);
-  // The draft as a new story opened, until its row exists. Before the first
-  // Next nothing is saved, so leaving then would drop the typed title and
-  // concept. After that each step saves, and the ← and Cancel save on leaving.
   const [unsavedBase, setUnsavedBase] = useState<string | null>(null);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
     unsavedBase !== null && JSON.stringify(draft) !== unsavedBase,
@@ -77,10 +67,8 @@ export function StorySetupPage() {
         let start = 0;
         if (existing) {
           project.current = existing;
-          // Finished = the wizard cleared its step (null); a draft keeps the step it stopped at.
           const done = existing.setup_step == null && !!existing.concept?.trim();
           setEditing(done);
-          // A draft resumes where it stopped; a finished story reopens every step.
           if (typeof existing.setup_step === 'number') start = Math.min(Math.max(existing.setup_step, 0), STEPS.length - 1);
           setReached(done ? STEPS.length - 1 : start);
         }
@@ -105,7 +93,6 @@ export function StorySetupPage() {
     return () => { live = false; };
   }, [routeId, fromChat, fromWorld]);
 
-  // Phones get a fifth "Ready?" screen in place of the rail.
   const stepCount = STEPS.length + (narrow ? 1 : 0);
   const at = Math.min(step, stepCount - 1);
   const last = at === stepCount - 1;

@@ -16,47 +16,23 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The start-up decision on the managed engine, and the snooze of the
-// newer-engine box kept in SharedPreferences under the beta-aware keys [k]
-// names.
-
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/update_service.dart';
 
 typedef KoboldUpdateSnooze = ({DateTime? until, String? version});
 
-Future<KoboldUpdateSnooze> readKoboldUpdateSnooze(
-  String Function(String key) k,
-) async {
+Future<KoboldUpdateSnooze> readKoboldUpdateSnooze(String Function(String key) k) async {
   final prefs = await SharedPreferences.getInstance();
-  return (
-    until: DateTime.tryParse(
-      prefs.getString(k(kKoboldUpdateSnoozedUntilKey)) ?? '',
-    ),
-    version: prefs.getString(k(kKoboldUpdateSnoozedVersionKey)),
-  );
+  return (until: DateTime.tryParse(prefs.getString(k(kKoboldUpdateSnoozedUntilKey)) ?? ''), version: prefs.getString(k(kKoboldUpdateSnoozedVersionKey)));
 }
 
-/// Holds [kKoboldUpdateSnooze] from [now] for [remoteVersion].
-Future<void> writeKoboldUpdateSnooze(
-  String Function(String key) k,
-  String remoteVersion,
-  DateTime now,
-) async {
+Future<void> writeKoboldUpdateSnooze(String Function(String key) k, String remoteVersion, DateTime now) async {
   final prefs = await SharedPreferences.getInstance();
-  await prefs.setString(
-    k(kKoboldUpdateSnoozedUntilKey),
-    now.add(kKoboldUpdateSnooze).toIso8601String(),
-  );
+  await prefs.setString(k(kKoboldUpdateSnoozedUntilKey), now.add(kKoboldUpdateSnooze).toIso8601String());
   await prefs.setString(k(kKoboldUpdateSnoozedVersionKey), remoteVersion);
 }
 
-/// Nothing, a newer release, or an installed engine below the floor. Below
-/// the floor needs no network; the newer-release look follows the
-/// auto-check setting the Settings page uses ([autoCheck] overrides it),
-/// and waits for [awaitVersionCheck] before reading [remoteVersion] and
-/// [updateAvailable].
 Future<KoboldUpdateGate> decideKoboldUpdateGate({
   required bool installed,
   required Future<String?> Function() installedVersion,
@@ -73,10 +49,7 @@ Future<KoboldUpdateGate> decideKoboldUpdateGate({
     return KoboldUpdateGate.tooOld;
   }
   final prefs = await SharedPreferences.getInstance();
-  final check =
-      autoCheck ??
-      (UpdateService.isSupported &&
-          (prefs.getBool('update_auto_check') ?? true));
+  final check = autoCheck ?? (UpdateService.isSupported && (prefs.getBool('update_auto_check') ?? true));
   if (!check) return KoboldUpdateGate.nothing;
   await awaitVersionCheck();
   final snooze = await readSnooze();

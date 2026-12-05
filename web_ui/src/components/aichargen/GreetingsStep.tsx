@@ -64,7 +64,6 @@ export const GreetingsStep = forwardRef<
   const [rewritingAll, setRewritingAll] = useState(false);
   const [hintError, setHintError] = useState('');
 
-  // The latest of each, for saves and socket events that outlive a render.
   const gRef = useRef<Greetings | null>(null);
   gRef.current = g;
   const writingRef = useRef<Writing | null>(null);
@@ -120,12 +119,10 @@ export const GreetingsStep = forwardRef<
   }, [id]);
 
   useImperativeHandle(ref, () => ({ flush }), [flush]);
-  // Leaving the step keeps what was typed in the last moment.
   useEffect(() => () => void flush(), [flush]);
   useEffect(() => {
     onWritingChange?.(writing !== null || rewritingAll);
   }, [writing, rewritingAll, onWritingChange]);
-  // Edits held while an alternate was written go out once it is done.
   useEffect(() => {
     if (!writing && dirty.current.alts) void flush();
   }, [writing, flush]);
@@ -141,7 +138,6 @@ export const GreetingsStep = forwardRef<
     if (allRef.current === null) return;
     allRef.current = null;
     setRewritingAll(false);
-    // The run is over whether or not its last greeting said so.
     writingRef.current = null;
     setWriting(null);
     if (rewritten) setChanged(false);
@@ -160,8 +156,6 @@ export const GreetingsStep = forwardRef<
   }, []);
 
   useEffect(() => {
-    // A phone that slept may have missed the end of a write: ask, then read
-    // the saved card if it is over.
     const resync = async () => {
       const w = writingRef.current;
       if (!w) return;
@@ -176,14 +170,12 @@ export const GreetingsStep = forwardRef<
     const socket = new ChatSocket((e: WsEvent) => {
       if (e.event === 'connected') {
         void resync();
-        // Ask again whether the profile changed (a first ask may have failed).
         writingStatus(id)
           .then((s) => setChanged(s.profileChanged === true))
           .catch((err) => console.warn('[creator] could not ask whether the profile changed', err));
         return;
       }
       if (!e.event.startsWith('chargen_greeting')) return;
-      // The end of a rewrite-all is ours even if an older relay leaves the id off.
       const ours = String(e.characterId ?? '') === id;
       if (e.event === 'chargen_greetings_rewritten' && (ours || e.characterId === undefined)) {
         endAll(true);
@@ -195,7 +187,6 @@ export const GreetingsStep = forwardRef<
         setWriting((w) => (w && w.index === index ? { index, text: e.text ?? '' } : w));
       } else if (e.event === 'chargen_greeting_done') {
         finish(index, e.text ?? '');
-        // A rewrite-all goes on to the next greeting by itself.
         const last = allRef.current;
         if (last !== null && index < last) {
           const next = { index: index + 1, text: '' };
@@ -219,7 +210,6 @@ export const GreetingsStep = forwardRef<
     await flush();
     setErrors((e) => without(e, index));
     const w = { index, text: '' };
-    // Set now: a fast model's done event can beat the next render.
     writingRef.current = w;
     setWriting(w);
     try {
@@ -250,7 +240,6 @@ export const GreetingsStep = forwardRef<
     const w = writingRef.current;
     if (!w) return;
     try {
-      // false: it had already ended, and its done or error event says how.
       if ((await stopWriting(id)).stopped) finish(w.index, null);
     } catch (err) {
       setErrors((e) => ({ ...e, [w.index]: messageOf(err, 'Stop did not reach the app. Try again.') }));

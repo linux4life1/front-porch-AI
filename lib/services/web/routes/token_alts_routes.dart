@@ -24,8 +24,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// "Other words" on a reply (KoboldCpp only): the words the model weighed,
-/// and a pick that rewrites the last reply from one of them.
 class WebTokenAltsRoutes {
   WebTokenAltsRoutes(this._facade, Router router) {
     router.get('/api/chat/token-alts', _list);

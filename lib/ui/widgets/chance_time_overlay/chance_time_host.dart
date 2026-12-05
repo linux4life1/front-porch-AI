@@ -18,10 +18,6 @@
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// What the Chance Time overlay asks of the chat: the trigger to consume,
-/// the eight events, who they name, how a raw event reads, and the apply
-/// that resumes the parked send. The product host wraps [ChatService]'s
-/// chance door; a test stands in with its own events.
 abstract interface class ChanceTimeHost {
   void consumeTrigger();
   List<String> spinWheelEvents();
@@ -30,11 +26,6 @@ abstract interface class ChanceTimeHost {
   Future<void> apply(String event, String charName);
 }
 
-/// The overlay's host in the app: the chance door through its old names.
-/// PR 5b: a group's manual spin from a member's card passes [memberName] —
-/// the wheel gates on that member (their spicy switch, their hard lock)
-/// and the event lands on their state. Null keeps the pre-PR surface: the
-/// upcoming speaker, the chat's gate.
 class ChatChanceTimeHost implements ChanceTimeHost {
   const ChatChanceTimeHost(this.chat, {this.memberName});
 
@@ -51,10 +42,8 @@ class ChatChanceTimeHost implements ChanceTimeHost {
   String get speakerName => memberName ?? chat.chanceTimeSpeakerName;
 
   @override
-  String resolve(String raw, String charName) =>
-      chat.resolveChanceTimeEvent(raw, charName);
+  String resolve(String raw, String charName) => chat.resolveChanceTimeEvent(raw, charName);
 
   @override
-  Future<void> apply(String event, String charName) =>
-      chat.applyChanceTimeResult(event, charName);
+  Future<void> apply(String event, String charName) => chat.applyChanceTimeResult(event, charName);
 }

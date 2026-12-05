@@ -70,25 +70,11 @@ class EnhancePorchLifeReview extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Porch Life (wardrobe, ambitions, likes)',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                 ),
               ),
-              Text(
-                'Use this',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
-              Switch(
-                value: use,
-                activeThumbColor: AppColors.porchAmberOf(context),
-                onChanged: onUseChanged,
-              ),
+              Text('Use this', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
+              Switch(value: use, activeThumbColor: AppColors.porchAmberOf(context), onChanged: onUseChanged),
             ],
           ),
           const SizedBox(height: 8),
@@ -97,18 +83,9 @@ class EnhancePorchLifeReview extends StatelessWidget {
           _before(context, 'Dislikes', before.dislikes),
           _before(context, 'Wearing', before.worn),
           _before(context, 'Carrying', before.carrying),
-          if (showIntimate) ...[
-            _before(context, 'Warms to', before.intimateInto),
-            _before(context, 'Not interested in', before.intimateNotInto),
-          ],
+          if (showIntimate) ...[_before(context, 'Warms to', before.intimateInto), _before(context, 'Not interested in', before.intimateNotInto)],
           const SizedBox(height: 8),
-          Text(
-            'After (editable)',
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.porchAmberOf(context),
-            ),
-          ),
+          Text('After (editable)', style: TextStyle(fontSize: 11, color: AppColors.porchAmberOf(context))),
           const SizedBox(height: 6),
           IgnorePointer(
             ignoring: !use,
@@ -116,49 +93,20 @@ class EnhancePorchLifeReview extends StatelessWidget {
               opacity: use ? 1 : 0.45,
               child: Column(
                 children: [
-                  ChipListEditor(
-                    label: 'Ambitions',
-                    values: ambitions,
-                    onChanged: onAmbitions,
-                    accent: true,
-                  ),
+                  ChipListEditor(label: 'Ambitions', values: ambitions, onChanged: onAmbitions, accent: true),
                   const SizedBox(height: 10),
-                  ChipListEditor(
-                    label: 'Drawn to',
-                    values: likes,
-                    onChanged: onLikes,
-                  ),
+                  ChipListEditor(label: 'Drawn to', values: likes, onChanged: onLikes),
                   const SizedBox(height: 10),
-                  ChipListEditor(
-                    label: 'Put off by',
-                    values: dislikes,
-                    onChanged: onDislikes,
-                  ),
+                  ChipListEditor(label: 'Put off by', values: dislikes, onChanged: onDislikes),
                   const SizedBox(height: 10),
-                  ChipListEditor(
-                    label: 'Wearing',
-                    values: worn,
-                    onChanged: onWorn,
-                  ),
+                  ChipListEditor(label: 'Wearing', values: worn, onChanged: onWorn),
                   const SizedBox(height: 10),
-                  ChipListEditor(
-                    label: 'Carrying',
-                    values: carrying,
-                    onChanged: onCarrying,
-                  ),
+                  ChipListEditor(label: 'Carrying', values: carrying, onChanged: onCarrying),
                   if (showIntimate) ...[
                     const SizedBox(height: 10),
-                    ChipListEditor(
-                      label: 'Warms to',
-                      values: intimateInto,
-                      onChanged: onIntimateInto,
-                    ),
+                    ChipListEditor(label: 'Warms to', values: intimateInto, onChanged: onIntimateInto),
                     const SizedBox(height: 10),
-                    ChipListEditor(
-                      label: 'Not interested in',
-                      values: intimateNotInto,
-                      onChanged: onIntimateNotInto,
-                    ),
+                    ChipListEditor(label: 'Not interested in', values: intimateNotInto, onChanged: onIntimateNotInto),
                   ],
                 ],
               ),
@@ -172,10 +120,7 @@ class EnhancePorchLifeReview extends StatelessWidget {
   Widget _before(BuildContext context, String label, List<String> values) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        '$label: ${values.isEmpty ? '(empty)' : values.join(', ')}',
-        style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-      ),
+      child: Text('$label: ${values.isEmpty ? '(empty)' : values.join(', ')}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
     );
   }
 }

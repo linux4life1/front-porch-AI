@@ -25,9 +25,6 @@ import 'package:front_porch_ai/services/story/story_world_context.dart';
 import 'package:front_porch_ai/services/story/studio_parse.dart';
 import 'package:front_porch_ai/services/story/studio_parse_prose.dart';
 
-/// What a structural change still needs from a model: nothing, a surgical
-/// patch of existing prose, a rewrite of discarded prose, or fresh prose for
-/// a beat that has none.
 enum ProseFollowUp { none, patch, rewrite, write }
 
 class DirectorOutcome {
@@ -35,42 +32,18 @@ class DirectorOutcome {
   final ProseFollowUp followUp;
   final String sceneId;
 
-  /// 0-based beat index, or -1 for the whole scene.
   final int beat;
   final String instruction;
 
-  const DirectorOutcome.done()
-    : error = null,
-      followUp = ProseFollowUp.none,
-      sceneId = '',
-      beat = -1,
-      instruction = '';
+  const DirectorOutcome.done() : error = null, followUp = ProseFollowUp.none, sceneId = '', beat = -1, instruction = '';
 
-  const DirectorOutcome.failed(this.error)
-    : followUp = ProseFollowUp.none,
-      sceneId = '',
-      beat = -1,
-      instruction = '';
+  const DirectorOutcome.failed(this.error) : followUp = ProseFollowUp.none, sceneId = '', beat = -1, instruction = '';
 
-  const DirectorOutcome.prose(
-    this.followUp,
-    this.sceneId, {
-    this.beat = -1,
-    this.instruction = '',
-  }) : error = null;
+  const DirectorOutcome.prose(this.followUp, this.sceneId, {this.beat = -1, this.instruction = ''}) : error = null;
 }
 
-/// The code-only half of applying a Director action. Everything here is
-/// synchronous and pure; the pipeline runs the [DirectorOutcome.followUp]
-/// prose work afterwards.
 abstract final class StoryDirectorApply {
-  /// [world] resolves a `<place>` detail onto the scene when the story is
-  /// set in a world; without one the detail is ignored.
-  static DirectorOutcome apply(
-    StoryProject p,
-    DirectorAction a, {
-    StoryWorldBrief? world,
-  }) {
+  static DirectorOutcome apply(StoryProject p, DirectorAction a, {StoryWorldBrief? world}) {
     final d = a.details;
     switch (a.type) {
       case DirectorActionType.modifyStory:
@@ -107,9 +80,7 @@ abstract final class StoryDirectorApply {
           return const DirectorOutcome.failed('character not found');
         }
         final newName = d['name'];
-        if (newName != null &&
-            newName != member.name &&
-            d['character'] != null) {
+        if (newName != null && newName != member.name && d['character'] != null) {
           _rename(p, member.name, newName);
         }
         if (d['role'] != null) {
@@ -128,13 +99,9 @@ abstract final class StoryDirectorApply {
           return const DirectorOutcome.failed('character not found');
         }
         p.cast.remove(member);
-        p.relationships.removeWhere(
-          (r) => r.from == member.name || r.to == member.name,
-        );
+        p.relationships.removeWhere((r) => r.from == member.name || r.to == member.name);
         for (final ref in p.orderedScenes) {
-          ref.scene.castNames = ref.scene.castNames
-              .where((n) => n != member.name)
-              .toList();
+          ref.scene.castNames = ref.scene.castNames.where((n) => n != member.name).toList();
         }
         return const DirectorOutcome.done();
 
@@ -142,9 +109,7 @@ abstract final class StoryDirectorApply {
         final from = d['from'] ?? '';
         final to = d['to'] ?? '';
         if (p.castByName(from) == null || p.castByName(to) == null) {
-          return const DirectorOutcome.failed(
-            'both people must be in the cast',
-          );
+          return const DirectorOutcome.failed('both people must be in the cast');
         }
         StoryContinuity.shift(
           p,
@@ -165,9 +130,7 @@ abstract final class StoryDirectorApply {
         if (topic.isEmpty || detail.isEmpty) {
           return const DirectorOutcome.failed('topic and detail are required');
         }
-        final existing = p.lore
-            .where((l) => l.topic.toLowerCase() == topic.toLowerCase())
-            .firstOrNull;
+        final existing = p.lore.where((l) => l.topic.toLowerCase() == topic.toLowerCase()).firstOrNull;
         if (existing != null) {
           existing.detail = detail;
         } else {
@@ -217,11 +180,7 @@ abstract final class StoryDirectorApply {
         _updateScene(p, ref.scene, d, world);
         final instruction = d['instructions'] ?? '';
         if (instruction.isNotEmpty && p.sceneHasProse(ref.act, ref.index)) {
-          return DirectorOutcome.prose(
-            ProseFollowUp.patch,
-            ref.scene.id,
-            instruction: instruction,
-          );
+          return DirectorOutcome.prose(ProseFollowUp.patch, ref.scene.id, instruction: instruction);
         }
         return const DirectorOutcome.done();
 
@@ -250,12 +209,7 @@ abstract final class StoryDirectorApply {
         }
         StoryStructure.insertBeat(p, ref.act, ref.index, a.beat, beat);
         return p.sceneHasProse(ref.act, ref.index)
-            ? DirectorOutcome.prose(
-                ProseFollowUp.write,
-                ref.scene.id,
-                beat: a.beat,
-                instruction: d['instructions'] ?? a.summary,
-              )
+            ? DirectorOutcome.prose(ProseFollowUp.write, ref.scene.id, beat: a.beat, instruction: d['instructions'] ?? a.summary)
             : const DirectorOutcome.done();
 
       case DirectorActionType.modifyBeat:
@@ -267,12 +221,7 @@ abstract final class StoryDirectorApply {
         }
         _updateBeat(beats[a.beat - 1], d);
         return p.beatText(ref.act, ref.index, a.beat - 1) != null
-            ? DirectorOutcome.prose(
-                ProseFollowUp.patch,
-                ref.scene.id,
-                beat: a.beat - 1,
-                instruction: d['instructions'] ?? a.summary,
-              )
+            ? DirectorOutcome.prose(ProseFollowUp.patch, ref.scene.id, beat: a.beat - 1, instruction: d['instructions'] ?? a.summary)
             : const DirectorOutcome.done();
 
       case DirectorActionType.deleteBeat:
@@ -284,12 +233,7 @@ abstract final class StoryDirectorApply {
       case DirectorActionType.rewriteProse:
         final ref = p.findScene(a.sceneId);
         if (ref == null) return const DirectorOutcome.failed('scene not found');
-        return DirectorOutcome.prose(
-          ProseFollowUp.rewrite,
-          ref.scene.id,
-          beat: a.beat > 0 ? a.beat - 1 : -1,
-          instruction: d['instructions'] ?? a.summary,
-        );
+        return DirectorOutcome.prose(ProseFollowUp.rewrite, ref.scene.id, beat: a.beat > 0 ? a.beat - 1 : -1, instruction: d['instructions'] ?? a.summary);
 
       case DirectorActionType.editProse:
         final ref = p.findScene(a.sceneId);
@@ -297,20 +241,11 @@ abstract final class StoryDirectorApply {
         if (!p.sceneHasProse(ref.act, ref.index)) {
           return const DirectorOutcome.failed('that scene has no prose yet');
         }
-        return DirectorOutcome.prose(
-          ProseFollowUp.patch,
-          ref.scene.id,
-          beat: a.beat > 0 ? a.beat - 1 : -1,
-          instruction: d['instructions'] ?? a.summary,
-        );
+        return DirectorOutcome.prose(ProseFollowUp.patch, ref.scene.id, beat: a.beat > 0 ? a.beat - 1 : -1, instruction: d['instructions'] ?? a.summary);
     }
   }
 
-  static DirectorOutcome _addScene(
-    StoryProject p,
-    DirectorAction a,
-    StoryWorldBrief? world,
-  ) {
+  static DirectorOutcome _addScene(StoryProject p, DirectorAction a, StoryWorldBrief? world) {
     final d = a.details;
     final seq = p.sequenceByNumber(a.sequence);
     final act = p.actIndexForSequence(a.sequence);
@@ -340,12 +275,7 @@ abstract final class StoryDirectorApply {
     return const DirectorOutcome.done();
   }
 
-  static void _updateScene(
-    StoryProject p,
-    StoryScene s,
-    Map<String, String> d,
-    StoryWorldBrief? world,
-  ) {
+  static void _updateScene(StoryProject p, StoryScene s, Map<String, String> d, StoryWorldBrief? world) {
     if (d['title'] != null) s.title = d['title']!;
     if (d['description'] != null) s.description = d['description']!;
     if (d['setting'] != null) s.location = d['setting']!;
@@ -356,9 +286,7 @@ abstract final class StoryDirectorApply {
     if (d['plot_commitments'] != null) s.commitments = d['plot_commitments']!;
     if (d['pov_character'] != null) s.pov = d['pov_character']!;
     if (d['scene_type'] != null) {
-      s.sceneType = d['scene_type']!.toUpperCase().contains('REACT')
-          ? 'reaction'
-          : 'action';
+      s.sceneType = d['scene_type']!.toUpperCase().contains('REACT') ? 'reaction' : 'action';
     }
     if (d['narrative_lens'] != null) {
       s.lens = StoryLenses.normalizeId(d['narrative_lens']!);
@@ -369,12 +297,7 @@ abstract final class StoryDirectorApply {
       s.valence = s.tension * 5;
     }
     if (d['characters'] != null) {
-      s.castNames = d['characters']!
-          .split(RegExp(r'[,;\n]'))
-          .map((n) => n.trim())
-          .where((n) => n.isNotEmpty)
-          .map((n) => p.castByName(n)?.name ?? n)
-          .toList();
+      s.castNames = d['characters']!.split(RegExp(r'[,;\n]')).map((n) => n.trim()).where((n) => n.isNotEmpty).map((n) => p.castByName(n)?.name ?? n).toList();
     }
   }
 
@@ -385,10 +308,7 @@ abstract final class StoryDirectorApply {
     final action = d['action'] ?? d['description'];
     final reaction = d['reaction'];
     if (action != null || reaction != null) {
-      b.description = [
-        action ?? b.description,
-        if (reaction != null && reaction != '—') reaction,
-      ].join(' ');
+      b.description = [action ?? b.description, if (reaction != null && reaction != '—') reaction].join(' ');
     }
     if (d['initiator'] != null) b.initiator = d['initiator']!;
     if (d['reactor'] != null) {
@@ -399,7 +319,6 @@ abstract final class StoryDirectorApply {
     if (d['anchor'] != null) b.anchor = d['anchor']! == '—' ? '' : d['anchor']!;
   }
 
-  /// A renamed character keeps every reference that is not prose.
   static void _rename(StoryProject p, String from, String to) {
     for (final c in p.cast) {
       if (c.name == from) c.name = to;
@@ -412,9 +331,7 @@ abstract final class StoryDirectorApply {
       if (f.entity == from) f.entity = to;
     }
     for (final ref in p.orderedScenes) {
-      ref.scene.castNames = [
-        for (final n in ref.scene.castNames) n == from ? to : n,
-      ];
+      ref.scene.castNames = [for (final n in ref.scene.castNames) n == from ? to : n];
       if (ref.scene.pov == from) ref.scene.pov = to;
     }
     for (final beats in p.beats.values) {

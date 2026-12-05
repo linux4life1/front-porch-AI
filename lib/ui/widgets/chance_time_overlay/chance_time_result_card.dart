@@ -20,23 +20,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show ChaosCategory;
 import 'package:front_porch_ai/ui/theme/chance_time_palette.dart';
 
-/// The reveal animation a landed category plays. The wheel has four; newer
-/// [ChaosCategory] kinds borrow the closest one while keeping their own label.
 enum ChanceTimeRevealEffect { fortune, misfortune, chaos, wildCard }
 
-/// What the wheel landed on: reveal splash, category banner, the event text
-/// and the Accept button. There is no skip.
 class ChanceTimeResultCard extends StatelessWidget {
-  const ChanceTimeResultCard({
-    super.key,
-    required this.event,
-    required this.effect,
-    required this.kind,
-    required this.reveal,
-    required this.onAccept,
-  });
+  const ChanceTimeResultCard({super.key, required this.event, required this.effect, required this.kind, required this.reveal, required this.onAccept});
 
-  /// The landed event, already resolved for the speaker.
   final String event;
   final ChanceTimeRevealEffect? effect;
   final ChaosCategory? kind;
@@ -59,7 +47,6 @@ class ChanceTimeResultCard extends StatelessWidget {
 
     return Column(
       children: [
-        // ── Category banner ─────────────────────────────────────────────
         AnimatedBuilder(
           animation: reveal,
           builder: (_, _) {
@@ -80,12 +67,7 @@ class ChanceTimeResultCard extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                         color: catColor,
                         letterSpacing: 1.2,
-                        shadows: [
-                          Shadow(
-                            color: catColor.withValues(alpha: 0.6),
-                            blurRadius: 12,
-                          ),
-                        ],
+                        shadows: [Shadow(color: catColor.withValues(alpha: 0.6), blurRadius: 12)],
                       ),
                     ),
                   ],
@@ -96,7 +78,6 @@ class ChanceTimeResultCard extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // ── Event text card ─────────────────────────────────────────────
         AnimatedBuilder(
           animation: reveal,
           builder: (_, _) {
@@ -110,27 +91,13 @@ class ChanceTimeResultCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: catColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: catColor.withValues(alpha: 0.5),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: catColor.withValues(alpha: 0.18),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    border: Border.all(color: catColor.withValues(alpha: 0.5), width: 1.5),
+                    boxShadow: [BoxShadow(color: catColor.withValues(alpha: 0.18), blurRadius: 20, spreadRadius: 2)],
                   ),
                   child: Text(
                     event,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: catColor,
-                      height: 1.4,
-                    ),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: catColor, height: 1.4),
                   ),
                 ),
               ),
@@ -139,7 +106,6 @@ class ChanceTimeResultCard extends StatelessWidget {
         ),
         const SizedBox(height: 16),
 
-        // ── No skip — you enabled Chaos, you live with the consequences ──
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
@@ -147,19 +113,10 @@ class ChanceTimeResultCard extends StatelessWidget {
               backgroundColor: ChanceTimePalette.gold,
               foregroundColor: ChanceTimePalette.onGold,
               padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(50),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
             ),
             onPressed: onAccept,
-            child: const Text(
-              'Accept Your Fate 🎲',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
-                letterSpacing: 0.5,
-              ),
-            ),
+            child: const Text('Accept Your Fate 🎲', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.5)),
           ),
         ),
       ],

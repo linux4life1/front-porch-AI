@@ -102,9 +102,6 @@ export function deleteSceneCopy(p: StoryProject, act: number, scene: number): Co
   };
 }
 
-// ── World screens: Director, Cast, Relationships, Lore & continuity, Run log ──
-// Same words as the desktop's director_section / cast_section /
-// relationships_section / lore_section / run_log_section confirms.
 
 export const discardPlanCopy: ConfirmCopy = {
   title: 'Discard this plan?',

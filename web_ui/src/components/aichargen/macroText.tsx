@@ -8,8 +8,6 @@
 
 import { Fragment, type ReactNode } from 'react';
 
-// The editor's own pattern (MacroField): brace-free inside, so adjacent
-// macros don't merge into one match.
 const MACRO_RE = /\{\{[^{}]*\}\}/g;
 
 export function MacroText({ text }: { text: string }) {

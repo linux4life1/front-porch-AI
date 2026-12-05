@@ -52,7 +52,6 @@ export function callsLine(n: number): string {
 /** What "Copy both" puts on the clipboard. */
 export const bothText = (e: StoryRunEntry): string => `### Prompt\n${e.prompt}\n\n### Reply\n${e.response}`;
 
-// ── Time by job (twin of lib/services/story/story_run_summary.dart) ──
 
 export interface JobTime {
   role: string;

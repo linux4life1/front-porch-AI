@@ -18,16 +18,8 @@
 
 import 'package:flutter/widgets.dart';
 
-/// A dashed rounded outline, painted over its child (Flutter borders cannot
-/// dash): the creator's "Add" buttons and the interview's conditional rows.
 class CreatorDashedOutline extends CustomPainter {
-  const CreatorDashedOutline({
-    required this.color,
-    required this.radius,
-    this.width = 1.5,
-    this.dash = 4,
-    this.gap = 3,
-  });
+  const CreatorDashedOutline({required this.color, required this.radius, this.width = 1.5, this.dash = 4, this.gap = 3});
 
   final Color color;
   final double radius;
@@ -41,13 +33,7 @@ class CreatorDashedOutline extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = width;
-    final outline = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          (Offset.zero & size).deflate(width / 2),
-          Radius.circular(radius),
-        ),
-      );
+    final outline = Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(width / 2), Radius.circular(radius)));
     for (final metric in outline.computeMetrics()) {
       for (double d = 0; d < metric.length; d += dash + gap) {
         canvas.drawPath(metric.extractPath(d, d + dash), paint);
@@ -56,10 +42,5 @@ class CreatorDashedOutline extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(CreatorDashedOutline old) =>
-      old.color != color ||
-      old.radius != radius ||
-      old.width != width ||
-      old.dash != dash ||
-      old.gap != gap;
+  bool shouldRepaint(CreatorDashedOutline old) => old.color != color || old.radius != radius || old.width != width || old.dash != dash || old.gap != gap;
 }

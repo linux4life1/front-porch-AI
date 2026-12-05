@@ -26,14 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'weather_chip.dart';
 
-/// THE one scene-time widget: time-of-day emoji + label + story clock,
-/// tappable date (opens the Story Calendar), manual nudge chevrons, and the
-/// six period dots.
-///
-/// Absorbs the old group-only SceneTimeSection and the byte-similar inline
-/// copy that lived inside realism_section (1:1) — both modes now render this
-/// exact widget inside the Character State accordion. Time is chat-level
-/// state (TimeService), identical in 1:1 and group.
 class TimeStrip extends StatelessWidget {
   final ChatService chat;
 
@@ -44,29 +36,15 @@ class TimeStrip extends StatelessWidget {
     final time = chat.timeService.timeOfDay;
     final day = chat.timeService.dayCount;
     final canNudge =
-        StoryClock.isRunning(
-          passageOfTimeEnabled: Provider.of<StorageService>(
-            context,
-          ).realismSettings.passageOfTimeDefault,
-        ) &&
-        !chat.isGenerating;
+        StoryClock.isRunning(passageOfTimeEnabled: Provider.of<StorageService>(context).realismSettings.passageOfTimeDefault) && !chat.isGenerating;
     final activeDot = AppColors.timeDayAccentOf(context);
 
-    final timeStyle = TextStyle(
-      fontSize: 12,
-      color: AppColors.textSecondary(context),
-    );
-    // Wrap, not a single ellipsizing Row: period and clock are complete
-    // strings on every width. Wide pane keeps emoji + period + clock + date
-    // + nudges on one row; a tight sidebar (resolution × window × dragged
-    // pane, clamp SidebarTokens.minWidth–maxWidth) drops date + nudges onto
-    // the next line instead of turning "Morning 10:00 AM" into "Morning 10...".
+    final timeStyle = TextStyle(fontSize: 12, color: AppColors.textSecondary(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            // Remaining pane width vs natural child widths (not monitor DPI).
             return Wrap(
               spacing: 6,
               runSpacing: 4,
@@ -81,25 +59,12 @@ class TimeStrip extends StatelessWidget {
                     Text(timeLabel(time), style: timeStyle),
                     Text('·', style: timeStyle),
                     Text(chat.timeService.displayClock, style: timeStyle),
-                    if (canNudge)
-                      _nudgeChevron(
-                        context: context,
-                        tooltip: 'Back 30 minutes',
-                        icon: Icons.chevron_left,
-                        delta: -1,
-                      ),
-                    if (canNudge)
-                      _nudgeChevron(
-                        context: context,
-                        tooltip: 'Forward 30 minutes',
-                        icon: Icons.chevron_right,
-                        delta: 1,
-                      ),
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Back 30 minutes', icon: Icons.chevron_left, delta: -1),
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Forward 30 minutes', icon: Icons.chevron_right, delta: 1),
                   ],
                 ),
                 GestureDetector(
-                  onTap: () =>
-                      StoryCalendarDialog.show(context, chatService: chat),
+                  onTap: () => StoryCalendarDialog.show(context, chatService: chat),
                   child: Text(
                     '${chat.timeService.displayShortDate} · Day $day',
                     style: TextStyle(
@@ -115,52 +80,24 @@ class TimeStrip extends StatelessWidget {
             );
           },
         ),
-        // Story weather (Living Time §3) — absent entirely when the feature
-        // is gated off, so the strip is byte-identical for weather-off users.
         if (chat.currentWeather != null) ...[
           const SizedBox(height: 4),
-          WeatherChip(
-            chat: chat,
-            fahrenheit: Provider.of<StorageService>(
-              context,
-            ).realismSettings.weatherFahrenheit,
-          ),
+          WeatherChip(chat: chat, fahrenheit: Provider.of<StorageService>(context).realismSettings.weatherFahrenheit),
         ],
         const SizedBox(height: 4),
-        // Time period dots
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            for (final period in const [
-              'dawn',
-              'morning',
-              'late_morning',
-              'afternoon',
-              'evening',
-              'night',
-            ])
+            for (final period in const ['dawn', 'morning', 'late_morning', 'afternoon', 'evening', 'night'])
               Column(
                 children: [
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: time == period
-                          ? activeDot
-                          : AppColors.borderOf(context).withValues(alpha: 0.25),
-                    ),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: time == period ? activeDot : AppColors.borderOf(context).withValues(alpha: 0.25)),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    _timeDotLabel(period),
-                    style: TextStyle(
-                      fontSize: 8,
-                      color: time == period
-                          ? activeDot
-                          : AppColors.textTertiary(context),
-                    ),
-                  ),
+                  Text(_timeDotLabel(period), style: TextStyle(fontSize: 8, color: time == period ? activeDot : AppColors.textTertiary(context))),
                 ],
               ),
           ],
@@ -169,12 +106,7 @@ class TimeStrip extends StatelessWidget {
     );
   }
 
-  Widget _nudgeChevron({
-    required BuildContext context,
-    required String tooltip,
-    required IconData icon,
-    required int delta,
-  }) {
+  Widget _nudgeChevron({required BuildContext context, required String tooltip, required IconData icon, required int delta}) {
     return Tooltip(
       message: tooltip,
       child: GestureDetector(
@@ -187,8 +119,6 @@ class TimeStrip extends StatelessWidget {
     );
   }
 
-  /// Shared emoji/label helpers (also used by the Character State accordion
-  /// subtitle).
   static String timeEmoji(String time) {
     switch (time) {
       case 'dawn':

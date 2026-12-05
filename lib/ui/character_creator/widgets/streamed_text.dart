@@ -21,21 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Text still streaming in, coloured the way the finished box will colour
-/// it (`{{char}}` teal, speech honey, *narration* in the narration tone:
-/// `StyledTextPreset.studioProse`), with the spec's 2×16 amber caret after
-/// it when [caret].
-///
-/// The spans come from the same tokenizer the boxes use, through a
-/// controller made with the text and dropped at once: made with its text it
-/// queues no spell-check pass.
 class StreamedText extends StatelessWidget {
-  const StreamedText({
-    super.key,
-    required this.text,
-    required this.style,
-    this.caret = true,
-  });
+  const StreamedText({super.key, required this.text, required this.style, this.caret = true});
 
   final String text;
   final TextStyle style;
@@ -43,15 +30,8 @@ class StreamedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = StyledTextController(
-      text: text,
-      preset: StyledTextPreset.studioProse,
-    );
-    final coloured = controller.buildTextSpan(
-      context: context,
-      style: style,
-      withComposing: false,
-    );
+    final controller = StyledTextController(text: text, preset: StyledTextPreset.studioProse);
+    final coloured = controller.buildTextSpan(context: context, style: style, withComposing: false);
     controller.dispose();
     return Text.rich(
       TextSpan(
@@ -60,12 +40,7 @@ class StreamedText extends StatelessWidget {
           if (caret)
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
-              child: Container(
-                width: 2,
-                height: 16,
-                margin: const EdgeInsets.only(left: 2),
-                color: StudioColors.amberOf(context),
-              ),
+              child: Container(width: 2, height: 16, margin: const EdgeInsets.only(left: 2), color: StudioColors.amberOf(context)),
             ),
         ],
       ),

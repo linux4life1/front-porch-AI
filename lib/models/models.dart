@@ -16,22 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel file for all data models.
-//
-// Import this instead of individual model files to reduce import boilerplate:
-//
-// ```dart
-// import 'package:front_porch_ai/models/models.dart';
-// ```
-//
-// Direct imports of individual model files remain supported for cases where
-// only one or two models are needed.
-
 export 'avatar_image.dart';
 export 'character_card.dart';
 export 'bot_card.dart';
 export 'character/pcd_mood.dart';
 export 'character/recovery_profile.dart';
+export 'character/trait_kit.dart';
 export 'greeting_realism_seed.dart';
 export 'chat_generation_settings.dart';
 export 'chat_message.dart';

@@ -23,29 +23,17 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 
-// The network and archive steps OpenCodeManager runs by default. Tests
-// inject their own through the manager's constructor.
-
-typedef OpenCodeDownloader =
-    Future<List<int>> Function(
-      Uri url, {
-      void Function(int received, int? total)? onProgress,
-    });
+typedef OpenCodeDownloader = Future<List<int>> Function(Uri url, {void Function(int received, int? total)? onProgress});
 
 typedef OpenCodeUnpack = Future<File> Function(List<int> bytes, Directory dest);
 
 typedef OpenCodePortPick = Future<int> Function();
 
-typedef OpenCodeHealthGet =
-    Future<({bool healthy, String version})> Function(Uri base);
+typedef OpenCodeHealthGet = Future<({bool healthy, String version})> Function(Uri base);
 
-typedef OpenCodeRemoteLookup =
-    Future<({String tag, int? assetBytes})?> Function();
+typedef OpenCodeRemoteLookup = Future<({String tag, int? assetBytes})?> Function();
 
-Future<List<int>> openCodeHttpDownload(
-  Uri url, {
-  void Function(int received, int? total)? onProgress,
-}) async {
+Future<List<int>> openCodeHttpDownload(Uri url, {void Function(int received, int? total)? onProgress}) async {
   final client = http.Client();
   try {
     final request = http.Request('GET', url);
@@ -73,12 +61,7 @@ Future<File> openCodeUnpackZip(List<int> bytes, Directory dest) async {
   await archive.writeAsBytes(bytes, flush: true);
   try {
     if (linuxTar) {
-      final r = await Process.run('tar', [
-        '-xzf',
-        archive.path,
-        '-C',
-        dest.path,
-      ]);
+      final r = await Process.run('tar', ['-xzf', archive.path, '-C', dest.path]);
       if (r.exitCode != 0) {
         throw Exception('Unpack failed: ${r.stderr}');
       }
@@ -95,12 +78,7 @@ Future<File> openCodeUnpackZip(List<int> bytes, Directory dest) async {
         throw Exception('Unpack failed: ${r.stderr}');
       }
     } else {
-      final r = await Process.run('unzip', [
-        '-o',
-        archive.path,
-        '-d',
-        dest.path,
-      ]);
+      final r = await Process.run('unzip', ['-o', archive.path, '-d', dest.path]);
       if (r.exitCode != 0) {
         throw Exception('Unpack failed: ${r.stderr}');
       }
@@ -142,8 +120,5 @@ Future<({bool healthy, String version})> openCodeGetHealth(Uri base) async {
   }
   final json = jsonDecode(resp.body);
   if (json is! Map) return (healthy: false, version: '');
-  return (
-    healthy: json['healthy'] == true,
-    version: (json['version'] as String?) ?? '',
-  );
+  return (healthy: json['healthy'] == true, version: (json['version'] as String?) ?? '');
 }

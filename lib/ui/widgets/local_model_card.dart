@@ -23,31 +23,18 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Glassmorphic card displaying a locally installed model.
 class LocalModelCard extends StatefulWidget {
-  /// The local model info to display.
   final LocalModelInfo model;
 
-  /// Available VRAM in MB for usage display.
   final int availableVramMb;
 
-  /// Callback when user taps delete.
   final VoidCallback onDelete;
 
-  /// Callback when user taps settings.
   final VoidCallback? onSettings;
 
-  /// Callback when user taps to open file location.
   final VoidCallback? onOpenLocation;
 
-  const LocalModelCard({
-    super.key,
-    required this.model,
-    required this.availableVramMb,
-    required this.onDelete,
-    this.onSettings,
-    this.onOpenLocation,
-  });
+  const LocalModelCard({super.key, required this.model, required this.availableVramMb, required this.onDelete, this.onSettings, this.onOpenLocation});
 
   @override
   State<LocalModelCard> createState() => _LocalModelCardState();
@@ -60,9 +47,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
   Widget build(BuildContext context) {
     final vramUsage = widget.model.estimatedVramMb;
     final vramKnown = widget.availableVramMb > 0;
-    final usagePercent = vramKnown
-        ? (vramUsage / widget.availableVramMb).clamp(0.0, 1.0)
-        : 0.0;
+    final usagePercent = vramKnown ? (vramUsage / widget.availableVramMb).clamp(0.0, 1.0) : 0.0;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -75,70 +60,38 @@ class _LocalModelCardState extends State<LocalModelCard> {
             decoration: BoxDecoration(
               color: AppColors.isLight(context)
                   ? AppColors.cardOf(context)
-                  : (_isHovered
-                        ? AppColors.porchAmberOf(
-                            context,
-                          ).withValues(alpha: 0.12)
-                        : AppColors.porchAmberOf(
-                            context,
-                          ).withValues(alpha: 0.06)),
+                  : (_isHovered ? AppColors.porchAmberOf(context).withValues(alpha: 0.12) : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                // Model icon
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(
-                      context,
-                    ).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(
-                    Icons.storage_rounded,
-                    color: DownloadStatusColors.downloading,
-                    size: 22,
-                  ),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
+                  child: const Icon(Icons.storage_rounded, color: DownloadStatusColors.downloading, size: 22),
                 ),
                 const SizedBox(width: 12),
 
-                // Model info
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          // Quant badge
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: ModelColors.quantOf(
-                                context,
-                                widget.model.quantType.colorCategory,
-                              ).withValues(alpha: 0.15),
+                              color: ModelColors.quantOf(context, widget.model.quantType.colorCategory).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: ModelColors.quantOf(
-                                  context,
-                                  widget.model.quantType.colorCategory,
-                                ).withValues(alpha: 0.3),
-                              ),
+                              border: Border.all(color: ModelColors.quantOf(context, widget.model.quantType.colorCategory).withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               widget.model.quantType.label,
                               style: TextStyle(
-                                color: ModelColors.quantOf(
-                                  context,
-                                  widget.model.quantType.colorCategory,
-                                ),
+                                color: ModelColors.quantOf(context, widget.model.quantType.colorCategory),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -146,15 +99,10 @@ class _LocalModelCardState extends State<LocalModelCard> {
                           ),
                           const SizedBox(width: 8),
 
-                          // Filename
                           Expanded(
                             child: Text(
                               widget.model.filename,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -163,82 +111,49 @@ class _LocalModelCardState extends State<LocalModelCard> {
                       ),
                       const SizedBox(height: 6),
 
-                      // Stats row
                       Row(
                         children: [
-                          _infoChip(
-                            Icons.drive_file_rename_outline,
-                            widget.model.sizeDisplay,
-                          ),
+                          _infoChip(Icons.drive_file_rename_outline, widget.model.sizeDisplay),
                           const SizedBox(width: 12),
-                          _infoChip(
-                            Icons.memory,
-                            VramEstimator.formatVramEstimate(vramUsage),
-                          ),
+                          _infoChip(Icons.memory, VramEstimator.formatVramEstimate(vramUsage)),
                           if (widget.model.paramCountB != null) ...[
                             const SizedBox(width: 12),
-                            _infoChip(
-                              Icons.miscellaneous_services,
-                              widget.model.paramDisplay,
-                            ),
+                            _infoChip(Icons.miscellaneous_services, widget.model.paramDisplay),
                           ],
                         ],
                       ),
                       const SizedBox(height: 8),
 
-                      // VRAM usage bar. An undetected card (0 MB) gets no
-                      // bar and no percentage: 0% of nothing is no verdict.
-                      if (!vramKnown)
-                        Text(
-                          kGraphicsMemoryUnknown,
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 10,
-                          ),
-                        ),
+                      if (!vramKnown) Text(kGraphicsMemoryUnknown, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
                       if (vramKnown) ...[
                         Container(
                           height: 4,
-                          decoration: BoxDecoration(
-                            color: InkColors.trackOf(context),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                          decoration: BoxDecoration(color: InkColors.trackOf(context), borderRadius: BorderRadius.circular(2)),
                           child: FractionallySizedBox(
                             alignment: Alignment.centerLeft,
                             widthFactor: usagePercent,
                             child: Container(
-                              decoration: BoxDecoration(
-                                color: _getUsageColor(usagePercent),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
+                              decoration: BoxDecoration(color: _getUsageColor(usagePercent), borderRadius: BorderRadius.circular(2)),
                             ),
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '${(usagePercent * 100).toStringAsFixed(0)}% of available VRAM',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 10,
-                          ),
+                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
                         ),
                       ],
                     ],
                   ),
                 ),
 
-                // Action buttons
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (widget.onSettings != null)
                       IconButton(
-                        icon: Icon(
-                          Icons.settings_rounded,
-                          color: AppColors.iconSecondary(context),
-                          size: 18,
-                        ),
+                        icon: Icon(Icons.settings_rounded, color: AppColors.iconSecondary(context), size: 18),
                         onPressed: widget.onSettings,
                         tooltip: 'Settings',
                         constraints: const BoxConstraints(),
@@ -247,11 +162,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
                     const SizedBox(height: 4),
                     if (widget.onOpenLocation != null)
                       IconButton(
-                        icon: Icon(
-                          Icons.folder_open_rounded,
-                          color: AppColors.iconSecondary(context),
-                          size: 18,
-                        ),
+                        icon: Icon(Icons.folder_open_rounded, color: AppColors.iconSecondary(context), size: 18),
                         onPressed: widget.onOpenLocation,
                         tooltip: 'Open location',
                         constraints: const BoxConstraints(),
@@ -259,11 +170,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
                       ),
                     const SizedBox(height: 4),
                     IconButton(
-                      icon: Icon(
-                        Icons.delete_rounded,
-                        color: AppColors.iconSecondary(context),
-                        size: 18,
-                      ),
+                      icon: Icon(Icons.delete_rounded, color: AppColors.iconSecondary(context), size: 18),
                       onPressed: widget.onDelete,
                       tooltip: 'Delete model',
                       constraints: const BoxConstraints(),
@@ -285,13 +192,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
       children: [
         Icon(icon, size: 12, color: AppColors.iconSecondary(context)),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 11,
-          ),
-        ),
+        Text(label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
       ],
     );
   }

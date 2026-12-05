@@ -21,18 +21,10 @@ import 'world_progress_copy.dart';
 
 const String kWorldDirectionToolName = 'direct_world_review';
 
-/// A card the author asked for by name, under a place (or '' for the
-/// world itself).
 typedef WorldDirectionAdd = ({String name, String place});
 
-/// What an author's note asks for, sorted: entries to rewrite, cards to
-/// add, entries to drop. Names are the shelf's own spelling.
 class WorldDirection {
-  const WorldDirection({
-    this.rewrite = const [],
-    this.add = const [],
-    this.drop = const [],
-  });
+  const WorldDirection({this.rewrite = const [], this.add = const [], this.drop = const []});
 
   final List<String> rewrite;
   final List<WorldDirectionAdd> add;
@@ -64,10 +56,7 @@ List<Map<String, dynamic>> worldDirectionToolSchema() => [
               'type': 'object',
               'properties': {
                 'name': {'type': 'string'},
-                'place': {
-                  'type': 'string',
-                  'description': 'One of PLACES, or empty for the world.',
-                },
+                'place': {'type': 'string', 'description': 'One of PLACES, or empty for the world.'},
               },
               'required': ['name'],
             },
@@ -85,21 +74,12 @@ List<Map<String, dynamic>> worldDirectionToolSchema() => [
   },
 ];
 
-/// The model's sort, held to the shelf: a name not on it is dropped from
-/// rewrite and drop; an add keeps the listed spelling of its place.
-WorldDirection parseWorldDirection(
-  List<LlmToolCall> calls, {
-  required Iterable<String> known,
-  Iterable<String> places = const [],
-}) {
+WorldDirection parseWorldDirection(List<LlmToolCall> calls, {required Iterable<String> known, Iterable<String> places = const []}) {
   final byKey = {for (final n in known) n.trim().toLowerCase(): n.trim()};
   final placeByKey = {for (final p in places) p.trim().toLowerCase(): p.trim()};
   for (final call in calls) {
     if (call.name != kWorldDirectionToolName) continue;
-    List<String> names(Object? raw) => [
-      for (final v in (raw is List ? raw : const []))
-        ?byKey[v.toString().trim().toLowerCase()],
-    ];
+    List<String> names(Object? raw) => [for (final v in (raw is List ? raw : const [])) ?byKey[v.toString().trim().toLowerCase()]];
     final adds = <WorldDirectionAdd>[];
     final rawAdd = call.arguments['add'];
     if (rawAdd is List) {
@@ -110,29 +90,21 @@ WorldDirection parseWorldDirection(
         adds.add((name: name, place: placeByKey[place] ?? ''));
       }
     }
-    return WorldDirection(
-      rewrite: names(call.arguments['rewrite']).toSet().toList(),
-      add: adds,
-      drop: names(call.arguments['drop']).toSet().toList(),
-    );
+    return WorldDirection(rewrite: names(call.arguments['rewrite']).toSet().toList(), add: adds, drop: names(call.arguments['drop']).toSet().toList());
   }
   return const WorldDirection();
 }
 
-/// Without a model's sort: every shelf name the note mentions is rewritten.
 WorldDirection matchDirectionNames(String note, Iterable<String> names) {
   final low = note.toLowerCase();
   return WorldDirection(
     rewrite: [
       for (final n in names)
-        if (n.trim().length >= 3 && low.contains(n.trim().toLowerCase()))
-          n.trim(),
+        if (n.trim().length >= 3 && low.contains(n.trim().toLowerCase())) n.trim(),
     ],
   );
 }
 
-/// [old] with a rewritten draft's text and keys; every trigger setting the
-/// mechanics gave it stays.
 LorebookEntry worldEntryWithDraft(LorebookEntry old, WorldCraftDraft d) {
   final copy = LorebookEntry.fromJson(old.toJson())
     ..content = d.content
@@ -140,27 +112,16 @@ LorebookEntry worldEntryWithDraft(LorebookEntry old, WorldCraftDraft d) {
   return copy;
 }
 
-/// Every entry of the tree, root first then places in build order.
-List<LorebookEntry> worldTreeEntries(WorldWriteTree t) => [
-  ...t.root.entries,
-  for (final p in t.places) ...p.entries,
-];
+List<LorebookEntry> worldTreeEntries(WorldWriteTree t) => [...t.root.entries, for (final p in t.places) ...p.entries];
 
-/// The tree with entries replaced by name (lowercase keys).
-WorldWriteTree worldTreeReplace(
-  WorldWriteTree t,
-  Map<String, LorebookEntry> updates,
-) {
-  List<LorebookEntry> swap(List<LorebookEntry> es) => [
-    for (final e in es) updates[e.name.trim().toLowerCase()] ?? e,
-  ];
+WorldWriteTree worldTreeReplace(WorldWriteTree t, Map<String, LorebookEntry> updates) {
+  List<LorebookEntry> swap(List<LorebookEntry> es) => [for (final e in es) updates[e.name.trim().toLowerCase()] ?? e];
   return WorldWriteTree(
     root: t.root.copyWith(entries: swap(t.root.entries)),
     places: [for (final p in t.places) p.copyWith(entries: swap(p.entries))],
   );
 }
 
-/// The tree without the named entries (lowercase names).
 WorldWriteTree worldTreeRemove(WorldWriteTree t, Set<String> names) {
   List<LorebookEntry> keep(List<LorebookEntry> es) => [
     for (final e in es)
@@ -172,7 +133,6 @@ WorldWriteTree worldTreeRemove(WorldWriteTree t, Set<String> names) {
   );
 }
 
-/// The tree with [entry] added to [place] ('' or unknown = the root).
 WorldWriteTree worldTreeAdd(WorldWriteTree t, String place, LorebookEntry e) {
   final key = place.trim().toLowerCase();
   var placed = false;
@@ -193,9 +153,6 @@ WorldWriteTree worldTreeAdd(WorldWriteTree t, String place, LorebookEntry e) {
 }
 
 extension WorldReviewActions on WorldFromWikiEngine {
-  /// The author's note, sorted against the shelf by the model; when the
-  /// model gives nothing usable, every shelf name the note mentions is
-  /// rewritten.
   Future<WorldDirection> triageDirection({
     required String note,
     required Iterable<String> entryNames,
@@ -234,19 +191,10 @@ extension WorldReviewActions on WorldFromWikiEngine {
       pause: retryPause,
       timeout: callTimeout,
     );
-    final sorted = resp == null
-        ? const WorldDirection()
-        : parseWorldDirection(
-            resp.calls,
-            known: entryNames,
-            places: placeNames,
-          );
+    final sorted = resp == null ? const WorldDirection() : parseWorldDirection(resp.calls, known: entryNames, places: placeNames);
     return sorted.isEmpty ? matchDirectionNames(note, entryNames) : sorted;
   }
 
-  /// [entries] rewritten with the author's note as the finding, then read
-  /// by the entry reviewer like any other revise. Returns the drafts that
-  /// came back, by lowercase name; an entry the model skipped is absent.
   Future<Map<String, WorldCraftDraft>> rewriteWithNote({
     required List<LorebookEntry> entries,
     required String note,
@@ -261,50 +209,19 @@ extension WorldReviewActions on WorldFromWikiEngine {
     final problems = <String, List<String>>{};
     for (final e in entries) {
       final key = e.name.trim().toLowerCase();
-      final card =
-          shelfCards[key] ??
-          WorldProposedCard(
-            name: e.name,
-            keys: e.keys,
-            role: _roleOf(e),
-            sourceTitles: [e.name],
-          );
+      final card = shelfCards[key] ?? WorldProposedCard(name: e.name, keys: e.keys, role: _roleOf(e), sourceTitles: [e.name]);
       cards.add(card);
       articles.add(_clip(await joinSources(card.sourceTitles)));
-      current[key] = WorldCraftDraft(
-        name: e.name,
-        keys: e.keys,
-        content: e.content,
-        role: card.role,
-        group: card.group,
-      );
+      current[key] = WorldCraftDraft(name: e.name, keys: e.keys, content: e.content, role: card.role, group: card.group);
       problems[key] = ['The author says: ${note.trim()}'];
     }
     onProgress?.call(worldProgressDirected(cards.length));
-    final revised = await reviseEntries(
-      cards,
-      articles,
-      problems: problems,
-      current: current,
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
-    final reviewed = await reviewBatch(
-      cards: cards,
-      articles: articles,
-      drafts: revised,
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
+    final revised = await reviseEntries(cards, articles, problems: problems, current: current, worldName: worldName, premise: premise, extraLore: extraLore);
+    final reviewed = await reviewBatch(cards: cards, articles: articles, drafts: revised, worldName: worldName, premise: premise, extraLore: extraLore);
     final polished = polishWorldDrafts(reviewed, allNames: shelfNames);
     return {for (final d in polished) d.name.trim().toLowerCase(): d};
   }
 
-  /// One card the author added by hand: its page (the name when none is
-  /// given), written and reviewed like the rest, with a leaf's mechanics.
-  /// Null when the wiki has no such page or the model gave nothing.
   Future<LorebookEntry?> writeOneCard({
     required String name,
     required String place,
@@ -320,20 +237,12 @@ extension WorldReviewActions on WorldFromWikiEngine {
       role: WorldCraftRole.leaf,
       sourceTitles: [title],
       place: place.trim(),
-      // Creative keeps a hand-added card the record does not know and
-      // writes it from the premise; every other run needs its page.
       invented: mode?.allowsUnsourced ?? false,
     );
     onProgress?.call(worldProgressAdding(card.name));
     final article = _clip(await articleForCard(card));
     if (article.trim().isEmpty) return null;
-    final written = await writeBatch(
-      cards: [card],
-      articles: [article],
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
+    final written = await writeBatch(cards: [card], articles: [article], worldName: worldName, premise: premise, extraLore: extraLore);
     final reviewed = await reviewBatch(
       cards: [card],
       articles: [article],
@@ -344,9 +253,7 @@ extension WorldReviewActions on WorldFromWikiEngine {
     );
     if (reviewed.isEmpty) return null;
     rememberShelf([...shelfCards.values, card]);
-    final made = applyWorldCraftMechanics(
-      polishWorldDrafts(reviewed, allNames: shelfNames),
-    );
+    final made = applyWorldCraftMechanics(polishWorldDrafts(reviewed, allNames: shelfNames));
     return made.isEmpty ? null : made.first;
   }
 

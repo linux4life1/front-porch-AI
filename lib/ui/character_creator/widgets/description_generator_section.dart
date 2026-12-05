@@ -9,19 +9,11 @@ import 'package:front_porch_ai/ui/character_creator/widgets/creator_hint_field.d
 import 'package:front_porch_ai/ui/character_creator/widgets/creator_input_label.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The magic-wand "Description" generator: a label + generate button (or a
-/// progress spinner while running) above a description field that stays locked
-/// until generated, with a tap-to-generate overlay. Restored from the
-/// pre-refactor automated config step.
 class DescriptionGeneratorSection extends StatelessWidget {
   final CreatorState state;
   final Color accent;
 
-  const DescriptionGeneratorSection({
-    super.key,
-    required this.state,
-    required this.accent,
-  });
+  const DescriptionGeneratorSection({super.key, required this.state, required this.accent});
 
   void _generate(BuildContext context) {
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
@@ -47,20 +39,11 @@ class DescriptionGeneratorSection extends StatelessWidget {
                     SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(
-                        value: state.conceptGenProgress > 0
-                            ? state.conceptGenProgress
-                            : null,
-                        strokeWidth: 2,
-                        color: accent,
-                      ),
+                      child: CircularProgressIndicator(value: state.conceptGenProgress > 0 ? state.conceptGenProgress : null, strokeWidth: 2, color: accent),
                     ),
                     if (state.conceptGenProgress > 0) ...[
                       const SizedBox(width: 6),
-                      Text(
-                        '${(state.conceptGenProgress * 100).toInt()}%',
-                        style: TextStyle(color: accent, fontSize: 11),
-                      ),
+                      Text('${(state.conceptGenProgress * 100).toInt()}%', style: TextStyle(color: accent, fontSize: 11)),
                     ],
                   ],
                 ),
@@ -82,9 +65,7 @@ class DescriptionGeneratorSection extends StatelessWidget {
             CreatorHintField(
               state: state,
               controller: state.conceptController,
-              hint: state.conceptGenerated
-                  ? 'Edit the generated description...'
-                  : 'Tap ✨ above to generate a description from your selections',
+              hint: state.conceptGenerated ? 'Edit the generated description...' : 'Tap ✨ above to generate a description from your selections',
               maxLines: null,
               minLines: 4,
               readOnly: !state.conceptGenerated,
@@ -96,9 +77,7 @@ class DescriptionGeneratorSection extends StatelessWidget {
                   onTap: () => _generate(context),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: StudioColors.raiseOf(
-                        context,
-                      ).withValues(alpha: 0.6),
+                      color: StudioColors.raiseOf(context).withValues(alpha: 0.6),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: accent.withValues(alpha: 0.2)),
                     ),
@@ -108,10 +87,7 @@ class DescriptionGeneratorSection extends StatelessWidget {
                         children: [
                           Icon(Icons.auto_fix_high, color: accent, size: 18),
                           const SizedBox(width: 8),
-                          Text(
-                            'Tap to generate description',
-                            style: TextStyle(color: accent, fontSize: 13),
-                          ),
+                          Text('Tap to generate description', style: TextStyle(color: accent, fontSize: 13)),
                         ],
                       ),
                     ),

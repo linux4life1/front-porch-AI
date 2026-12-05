@@ -38,13 +38,8 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _blinkController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _blinkAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(
-      CurvedAnimation(parent: _blinkController, curve: Curves.easeInOut),
-    );
+    _blinkController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
+    _blinkAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(CurvedAnimation(parent: _blinkController, curve: Curves.easeInOut));
     _updateBlinking();
   }
 
@@ -77,23 +72,16 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     }
   }
 
-  bool _isProgressLine(String line) =>
-      line.startsWith('Generating (') ||
-      RegExp(r'^Processing Prompt', caseSensitive: false).hasMatch(line);
+  bool _isProgressLine(String line) => line.startsWith('Generating (') || RegExp(r'^Processing Prompt', caseSensitive: false).hasMatch(line);
 
   Color _lineColor(String line) {
-    if (line.toLowerCase().contains('error') ||
-        line.toLowerCase().contains('fail') ||
-        line.toLowerCase().contains('fatal')) {
+    if (line.toLowerCase().contains('error') || line.toLowerCase().contains('fail') || line.toLowerCase().contains('fatal')) {
       return AppColors.logError;
     } else if (line.toLowerCase().contains('warn')) {
       return AppColors.logWarn;
-    } else if (line.toLowerCase().contains('ready') ||
-        line.toLowerCase().contains('server listen') ||
-        line.toLowerCase().contains('please connect')) {
+    } else if (line.toLowerCase().contains('ready') || line.toLowerCase().contains('server listen') || line.toLowerCase().contains('please connect')) {
       return AppColors.logReady;
-    } else if (line.toLowerCase().contains('loading') ||
-        line.toLowerCase().contains('starting')) {
+    } else if (line.toLowerCase().contains('loading') || line.toLowerCase().contains('starting')) {
       return AppColors.logLoading;
     }
     return AppColors.logDefault;
@@ -136,9 +124,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
               return SelectableText(
                 lastLine,
                 style: TextStyle(
-                  color: _lineColor(
-                    lastLine,
-                  ).withValues(alpha: _blinkAnimation.value),
+                  color: _lineColor(lastLine).withValues(alpha: _blinkAnimation.value),
                   fontFamily: 'monospace',
                   fontSize: 12,
                   height: 1.45,
@@ -174,8 +160,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
 
   bool _isAtBottom() {
     if (!_scrollController.hasClients) return true;
-    return _scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 32;
+    return _scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 32;
   }
 
   void _onScrollNotification(ScrollNotification notification) {
@@ -211,10 +196,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
               },
               child: Scrollbar(
                 controller: _scrollController,
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  child: _buildLogContent(),
-                ),
+                child: SingleChildScrollView(controller: _scrollController, child: _buildLogContent()),
               ),
             ),
             if (!_autoScroll)
@@ -226,9 +208,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),
                     onTap: () {
-                      _scrollController.jumpTo(
-                        _scrollController.position.maxScrollExtent,
-                      );
+                      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
                       setState(() => _autoScroll = true);
                     },
                     child: Container(

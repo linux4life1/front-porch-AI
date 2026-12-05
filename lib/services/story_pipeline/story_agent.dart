@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// The Studio stage loop: generate, check the shape in code, have a second
-/// model review it, and feed any objection back into a retry.
 class StoryAgent {
   StoryAgent(this._ctx, this._llm, this._history);
 
@@ -32,17 +30,6 @@ class StoryAgent {
   final StoryLlmCaller _llm;
   final StoryChatHistory _history;
 
-  /// Run one stage to an answer the story can use.
-  ///
-  /// [prompt] builds the generator prompt; on a retry it receives the last
-  /// attempt and what was wrong with it. [validate] is the code-level gate
-  /// (returns the problem, or null when the answer is usable). [review]
-  /// builds the reviewer prompt; it is skipped when the story has reviews
-  /// switched off.
-  ///
-  /// A reviewer can be wrong, and a story must never dead-end on one: when
-  /// every try is rejected by review the last structurally valid answer is
-  /// used. Only an answer that never passes [validate] is an error.
   Future<String> run(
     StoryProject project, {
     required String stage,
@@ -61,12 +48,7 @@ class StoryAgent {
     String? lastValid;
     for (var attempt = 1; attempt <= attempts; attempt++) {
       _ctx.running = true;
-      _ctx.setStatus(
-        stage,
-        attempt == 1
-            ? status
-            : '$status (revising — try $attempt of $attempts)',
-      );
+      _ctx.setStatus(stage, attempt == 1 ? status : '$status (revising — try $attempt of $attempts)');
       final call = await _llm.invoke(
         prompt(previous, feedback),
         maxLength: maxLength,
@@ -108,9 +90,7 @@ class StoryAgent {
       final verdict = StoryReview.parse(check.text);
       check.entry
         ..verdict = verdict.pass ? 'PASS' : 'FAIL'
-        ..note = verdict.parsed
-            ? verdict.feedback
-            : 'The review could not be read, so the result was accepted.';
+        ..note = verdict.parsed ? verdict.feedback : 'The review could not be read, so the result was accepted.';
       call.entry.verdict = check.entry.verdict;
       await _llm.log(project, call.entry);
       await _llm.log(project, check.entry);
@@ -122,9 +102,6 @@ class StoryAgent {
     throw StoryStageException.unreadable(stage, attempts);
   }
 
-  /// The chat history a story is built on, as a prompt block body: the
-  /// distilled timeline (or raw messages), plus the faithful-retelling rule
-  /// when the story asked for one. Empty when the story has no chat basis.
   Future<String> canon(StoryProject project) async {
     final history = await _history.context(project);
     if (history.trim().isEmpty) return '';
@@ -135,20 +112,10 @@ class StoryAgent {
         : history;
   }
 
-  /// The last [words] words of the prose before beat ([act], [scene],
-  /// [beat]) — the previous beat, or the end of the previous scene.
-  static String proseBefore(
-    StoryProject project,
-    int act,
-    int scene,
-    int beat, {
-    int words = 220,
-  }) {
+  static String proseBefore(StoryProject project, int act, int scene, int beat, {int words = 220}) {
     String tail(String text) {
       final parts = text.trim().split(RegExp(r'\s+'));
-      return parts.length <= words
-          ? text.trim()
-          : '…${parts.sublist(parts.length - words).join(' ')}';
+      return parts.length <= words ? text.trim() : '…${parts.sublist(parts.length - words).join(' ')}';
     }
 
     for (var b = beat - 1; b >= 0; b--) {

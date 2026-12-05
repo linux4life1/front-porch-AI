@@ -8,14 +8,11 @@
 
 part of 'database.dart';
 
-/// The versioned onCreate/onUpgrade migration ladder (schema v1 → v54).
-/// EVERY `if (from < N)` block is byte-verbatim from the original
-/// migration getter. Editing any block is a user-data-corruption risk.
 extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
     await _ensureMessageSessionIndex();
-    // Seed the sync_meta row on fresh installs
+    await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
     await customInsert(
       'INSERT OR IGNORE INTO sync_meta (id, version, last_modified_at) '
       'VALUES (1, 0, ?)',
@@ -27,7 +24,81 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     await _upgradeThroughV26(m, from, to);
     await _upgradeV27toV39(m, from, to);
     await _upgradeFromV40(m, from, to);
-    // v66→v67: each group's stored member start moves onto the member's copy.
     if (from < 67) await migrateGroupSeedsToMemberCopies(this);
+    if (from < 69) {
+      try {
+        await customStatement('ALTER TABLE growth_state ADD COLUMN kit_seed_state INTEGER NOT NULL DEFAULT 0');
+      } catch (_) {
+      }
+    }
+    if (from < 70) {
+      try {
+        await customStatement('ALTER TABLE sessions ADD COLUMN bb_enabled INTEGER NOT NULL DEFAULT 1');
+      } catch (_) {
+      }
+    }
+    if (from < 68) {
+      for (final c in kGrowthBogeyColumnsV68) {
+        try {
+          await customStatement('ALTER TABLE growth_rings ADD COLUMN $c');
+        } catch (_) {
+        }
+      }
+      try {
+        await customStatement(
+          'CREATE TABLE IF NOT EXISTS growth_moments ('
+          'id TEXT NOT NULL PRIMARY KEY, '
+          'session_id TEXT NOT NULL, '
+          'character_id TEXT NOT NULL, '
+          'ring_id TEXT, '
+          'kind TEXT NOT NULL, '
+          'tier TEXT, '
+          "created_at INTEGER NOT NULL DEFAULT (CAST(strftime('%s','now') AS INTEGER)), "
+          'seen INTEGER NOT NULL DEFAULT 0'
+          ')',
+        );
+        debugPrint('[DB] v68: growth_moments table ready');
+      } catch (e) {
+        debugPrint('[DB] v68: growth_moments create skipped: $e');
+      }
+    }
+    if (from < 71) {
+      for (final c in kGrowthMomentColumnsV71) {
+        try {
+          await customStatement('ALTER TABLE growth_moments ADD COLUMN $c');
+        } catch (_) {
+        }
+      }
+    }
+    if (from < 72) {
+      try {
+        await customStatement('ALTER TABLE growth_state ADD COLUMN kit_seen TEXT');
+      } catch (e) {
+        debugPrint('[DB] v72 kit_seen: $e (the repair pass re-checks)');
+      }
+    }
+    if (from < 73) {
+      try {
+        await customStatement(
+          'ALTER TABLE sessions ADD COLUMN author_note_enabled '
+          'INTEGER NOT NULL DEFAULT 1',
+        );
+      } catch (e) {
+        debugPrint('[DB] v73 author_note_enabled: $e (repair re-checks)');
+      }
+    }
+    if (from < 74) {
+      try {
+        await customStatement(
+          'ALTER TABLE sessions ADD COLUMN heat_level '
+          'INTEGER NOT NULL DEFAULT 0',
+        );
+      } catch (e) {
+        debugPrint('[DB] v74 heat_level: $e (repair re-checks)');
+      }
+    }
+    if (from < 75) {
+      await ensureGrowthTombstoneSchema();
+    }
   }
 }

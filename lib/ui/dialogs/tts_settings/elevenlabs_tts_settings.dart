@@ -22,9 +22,6 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/ui/dialogs/tts_settings/elevenlabs_voice_sliders.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// ElevenLabs-specific settings block for the TTS settings dialog: API key,
-/// model dropdown, voice picker + Refresh ([onRefreshVoices]), the voice
-/// sliders and the billing note.
 class ElevenLabsTtsSettings extends StatelessWidget {
   const ElevenLabsTtsSettings({
     super.key,
@@ -47,14 +44,9 @@ class ElevenLabsTtsSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // API Key
         Text(
           'API Key',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         TextField(
@@ -66,20 +58,10 @@ class ElevenLabsTtsSettings extends StatelessWidget {
             hintStyle: TextStyle(color: AppColors.textTertiary(context)),
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             suffixIcon: IconButton(
-              icon: Icon(
-                obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                color: AppColors.iconSecondary(context),
-                size: 18,
-              ),
+              icon: Icon(obscureApiKey ? Icons.visibility_off : Icons.visibility, color: AppColors.iconSecondary(context), size: 18),
               onPressed: onToggleObscure,
             ),
           ),
@@ -87,49 +69,26 @@ class ElevenLabsTtsSettings extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Model
         Text(
           'Model',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           initialValue: settings.elevenlabsModel,
           dropdownColor: AppColors.surfaceContainerOf(context),
           style: TextStyle(color: AppColors.textPrimary(context)),
-          // isExpanded avoids a ~12px right-edge overflow on longer model
-          // labels (matches the fix already on the main tree so this doesn't
-          // reintroduce a merge conflict).
           isExpanded: true,
           decoration: InputDecoration(
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           items: const [
-            DropdownMenuItem(
-              value: 'eleven_flash_v2_5',
-              child: Text('Flash v2.5 — fastest (~75ms)'),
-            ),
-            DropdownMenuItem(
-              value: 'eleven_multilingual_v2',
-              child: Text('Multilingual v2 — 29 languages'),
-            ),
-            DropdownMenuItem(
-              value: 'eleven_v3',
-              child: Text('v3 — best quality, 70+ languages'),
-            ),
+            DropdownMenuItem(value: 'eleven_flash_v2_5', child: Text('Flash v2.5 — fastest (~75ms)')),
+            DropdownMenuItem(value: 'eleven_multilingual_v2', child: Text('Multilingual v2 — 29 languages')),
+            DropdownMenuItem(value: 'eleven_v3', child: Text('v3 — best quality, 70+ languages')),
           ],
           onChanged: (val) {
             if (val != null) settings.setElevenlabsModel(val);
@@ -137,23 +96,16 @@ class ElevenLabsTtsSettings extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Voice
         Text(
           'Voice',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<String>(
-                initialValue: voices.any((v) => v.id == settings.ttsVoiceModel)
-                    ? settings.ttsVoiceModel
-                    : null,
+                initialValue: voices.any((v) => v.id == settings.ttsVoiceModel) ? settings.ttsVoiceModel : null,
                 dropdownColor: AppColors.surfaceContainerOf(context),
                 style: TextStyle(color: AppColors.textPrimary(context)),
                 isExpanded: true,
@@ -162,14 +114,8 @@ class ElevenLabsTtsSettings extends StatelessWidget {
                   hintStyle: TextStyle(color: AppColors.textTertiary(context)),
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
                 items: voices
                     .map(
@@ -184,18 +130,11 @@ class ElevenLabsTtsSettings extends StatelessWidget {
                                   ? '♂ '
                                   : '⚬ ',
                               style: TextStyle(
-                                color: v.gender == 'Female'
-                                    ? LegendColors.voiceFemaleOf(context)
-                                    : LegendColors.voiceMaleOf(context),
+                                color: v.gender == 'Female' ? LegendColors.voiceFemaleOf(context) : LegendColors.voiceMaleOf(context),
                                 fontSize: 13,
                               ),
                             ),
-                            Expanded(
-                              child: Text(
-                                v.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
+                            Expanded(child: Text(v.name, overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                       ),
@@ -214,10 +153,7 @@ class ElevenLabsTtsSettings extends StatelessWidget {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.formAccentOf(context),
                 foregroundColor: AppColors.onAccentOf(context),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 14,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               ),
             ),
           ],
@@ -225,16 +161,12 @@ class ElevenLabsTtsSettings extends StatelessWidget {
 
         const SizedBox(height: 20),
 
-        // ── Voice Settings Sliders ──
         ElevenLabsVoiceSliders(settings: settings),
 
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
               const Icon(
@@ -246,10 +178,7 @@ class ElevenLabsTtsSettings extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Requires an ElevenLabs API key. Free tier: ~10 min/month.',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                 ),
               ),
             ],

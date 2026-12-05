@@ -26,13 +26,7 @@ import 'package:front_porch_ai/services/chat/weather_biomes.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class ClimateEditorHeader extends StatelessWidget {
-  const ClimateEditorHeader({
-    super.key,
-    required this.worldName,
-    required this.templateId,
-    required this.onTemplate,
-    required this.onClose,
-  });
+  const ClimateEditorHeader({super.key, required this.worldName, required this.templateId, required this.onTemplate, required this.onClose});
 
   final String worldName;
   final String templateId;
@@ -44,10 +38,7 @@ class ClimateEditorHeader extends StatelessWidget {
     final amber = AppColors.porchAmberOf(context);
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [amber.withValues(alpha: 0.10), Colors.transparent],
-          stops: const [0, 0.55],
-        ),
+        gradient: LinearGradient(colors: [amber.withValues(alpha: 0.10), Colors.transparent], stops: const [0, 0.55]),
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       ),
       padding: const EdgeInsets.fromLTRB(20, 14, 10, 14),
@@ -55,9 +46,7 @@ class ClimateEditorHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              worldName.trim().isEmpty
-                  ? 'Custom Climate'
-                  : 'Custom Climate — ${worldName.trim()}',
+              worldName.trim().isEmpty ? 'Custom Climate' : 'Custom Climate — ${worldName.trim()}',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
           ),
@@ -73,21 +62,10 @@ class ClimateEditorHeader extends StatelessWidget {
                 value: templateId,
                 isDense: true,
                 dropdownColor: AppColors.surfaceContainerOf(context),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
                 items: [
-                  if (templateId == 'custom')
-                    const DropdownMenuItem(
-                      value: 'custom',
-                      child: Text('Current custom'),
-                    ),
-                  for (final b in Biome.builtIns)
-                    DropdownMenuItem(
-                      value: b.id,
-                      child: Text('Start from: ${b.displayName}'),
-                    ),
+                  if (templateId == 'custom') const DropdownMenuItem(value: 'custom', child: Text('Current custom')),
+                  for (final b in Biome.builtIns) DropdownMenuItem(value: b.id, child: Text('Start from: ${b.displayName}')),
                 ],
                 onChanged: (id) {
                   if (id != null) onTemplate(id);
@@ -106,12 +84,7 @@ class ClimateEditorHeader extends StatelessWidget {
 }
 
 class ClimateEditorFooter extends StatelessWidget {
-  const ClimateEditorFooter({
-    super.key,
-    required this.canSave,
-    required this.onCancel,
-    required this.onSave,
-  });
+  const ClimateEditorFooter({super.key, required this.canSave, required this.onCancel, required this.onSave});
 
   final bool canSave;
   final VoidCallback onCancel;
@@ -139,18 +112,11 @@ class ClimateEditorFooter extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.formAccentOf(context),
               foregroundColor: AppColors.onAccentOf(context),
-              disabledBackgroundColor: AppColors.formAccentOf(
-                context,
-              ).withValues(alpha: 0.45),
-              disabledForegroundColor: AppColors.onAccentOf(
-                context,
-              ).withValues(alpha: 0.7),
+              disabledBackgroundColor: AppColors.formAccentOf(context).withValues(alpha: 0.45),
+              disabledForegroundColor: AppColors.onAccentOf(context).withValues(alpha: 0.7),
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-              textStyle: const TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-              ),
+              textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             onPressed: canSave ? onSave : null,
             child: const Text('Save climate'),

@@ -18,29 +18,15 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Pure context-string builders and export renderers for the Porch Stories
-/// pipeline. Extracted verbatim from `story_pipeline_service.dart` (Clusters
-/// F/H's pure context builders + Cluster I's export functions) as part of
-/// the god-file split — all four take only [StoryProject] data and touch no
-/// pipeline state.
 abstract final class StoryContext {
-  /// Build character card context from snapshotted character definitions.
   static String characterCards(StoryProject project) {
     if (project.characterCardSnapshots.isEmpty) return '';
 
     final buffer = StringBuffer();
-    buffer.writeln(
-      '\n\n## Character Definitions (from imported character cards)',
-    );
-    buffer.writeln(
-      'These are the CORE characters of the story. Use their names, personalities, ',
-    );
-    buffer.writeln(
-      'descriptions, and relationships faithfully. You MAY create additional supporting ',
-    );
-    buffer.writeln(
-      'NPCs, antagonists, and side characters to enrich the story, but the characters ',
-    );
+    buffer.writeln('\n\n## Character Definitions (from imported character cards)');
+    buffer.writeln('These are the CORE characters of the story. Use their names, personalities, ');
+    buffer.writeln('descriptions, and relationships faithfully. You MAY create additional supporting ');
+    buffer.writeln('NPCs, antagonists, and side characters to enrich the story, but the characters ');
     buffer.writeln('below should be the central figures.\n');
 
     for (int i = 0; i < project.characterCardSnapshots.length; i++) {
@@ -48,9 +34,7 @@ abstract final class StoryContext {
       final role = snap['role'] ?? 'Supporting';
       final isSelfInsert = snap['self_insert'] == 'true';
       final roleLabel = isSelfInsert ? '$role — User Self-Insert' : role;
-      buffer.writeln(
-        '### Character ${i + 1}: ${snap['name'] ?? 'Unknown'} ($roleLabel)',
-      );
+      buffer.writeln('### Character ${i + 1}: ${snap['name'] ?? 'Unknown'} ($roleLabel)');
       if (snap['description']?.isNotEmpty == true) {
         buffer.writeln('Description: ${snap['description']}');
       }
@@ -76,15 +60,9 @@ abstract final class StoryContext {
     if (currentActIndex == 0) return '';
 
     final buffer = StringBuffer();
-    buffer.writeln(
-      '\n\n## STORY SO FAR (Events from previous acts — maintain continuity!)',
-    );
-    buffer.writeln(
-      'The following is a summary of everything that has happened in the story ',
-    );
-    buffer.writeln(
-      'up to this point. You MUST maintain consistency with these established ',
-    );
+    buffer.writeln('\n\n## STORY SO FAR (Events from previous acts — maintain continuity!)');
+    buffer.writeln('The following is a summary of everything that has happened in the story ');
+    buffer.writeln('up to this point. You MUST maintain consistency with these established ');
     buffer.writeln('events, character developments, and plot threads.\n');
 
     for (int prevAct = 0; prevAct < currentActIndex; prevAct++) {
@@ -98,12 +76,9 @@ abstract final class StoryContext {
         buffer.writeln('\nScenes:');
         for (int s = 0; s < scenes.length; s++) {
           final scene = scenes[s];
-          buffer.writeln(
-            '  ${s + 1}. ${scene.title} (${scene.location}) — ${scene.description}',
-          );
+          buffer.writeln('  ${s + 1}. ${scene.title} (${scene.location}) — ${scene.description}');
           buffer.writeln('     Characters: ${scene.castNames.join(", ")}');
 
-          // Include prose excerpts for rich context
           final sId = '$prevAct-$s';
           final beats = project.beats[sId] ?? [];
           final proseExcerpts = <String>[];
@@ -111,10 +86,7 @@ abstract final class StoryContext {
             final bId = '$sId-$b';
             final prose = project.prose[bId]?.final_;
             if (prose != null && prose.isNotEmpty) {
-              // Include a meaningful excerpt
-              final excerpt = prose.length > 300
-                  ? '${prose.substring(0, 300)}...'
-                  : prose;
+              final excerpt = prose.length > 300 ? '${prose.substring(0, 300)}...' : prose;
               proseExcerpts.add(excerpt);
             }
           }
@@ -129,7 +101,6 @@ abstract final class StoryContext {
     return buffer.toString();
   }
 
-  /// Export the full story as plain text.
   static String exportText(StoryProject project) {
     final buffer = StringBuffer();
     buffer.writeln(project.title.toUpperCase());
@@ -163,7 +134,6 @@ abstract final class StoryContext {
     return buffer.toString();
   }
 
-  /// Export the full story as Markdown.
   static String exportMarkdown(StoryProject project) {
     final buffer = StringBuffer();
     buffer.writeln('# ${project.title}\n');

@@ -24,15 +24,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state_engine.core.dart';
 
-/// The paused card as the wizard holds it now: the three boxes' text, the
-/// creator notes and the facts card's values (the Realism state). Phase B
-/// and every rewrite read this, so they follow the user's edits. A copy:
-/// the paused run itself is never written to.
 CharacterCard profileCardNow(CreatorState s) {
   final paused = s.profile.paused!;
-  // copyCard reads the card the way a card file is read; it only fails on a
-  // card that could not be saved either, and then the pause is the best
-  // there is.
   final card = GenPausedRun.copyCard(paused.card.toJson()) ?? paused.card;
   card
     ..description = s.descController.text
@@ -50,6 +43,8 @@ CharacterCard profileCardNow(CreatorState s) {
     shortTermBond: s.realismShortTermBond,
     trustLevel: s.realismTrustLevel,
     ambitions: s.realismAmbitions,
+    traitKit: s.realismTraitKit,
+    boonsBogiesChoice: s.realismBoonsBogiesChoice,
     planLines: s.realismPlanLines,
     likes: s.realismLikes,
     dislikes: s.realismDislikes,
@@ -60,20 +55,11 @@ CharacterCard profileCardNow(CreatorState s) {
   return card;
 }
 
-/// The Profile step's actions (#530): rewrite the profile from the same
-/// interview with a line of direction, stop it, and re-read the facts card
-/// from the profile as it is now. The twin of `CreatorGreetingWriter`: one
-/// run at a time, each on its own service, an `identical` guard so a
-/// stopped or replaced run lands nothing, and the boxes keep their text
-/// until the new text is in, so Stop has nothing to undo.
 class CreatorProfileWriter {
   final CreatorState state;
 
   CreatorProfileWriter(this.state);
 
-  /// Rewrite Description and Personality, steered by the rewrite card's
-  /// steer box; then the facts are re-read from the new profile. A
-  /// scenario the user typed is kept (the engine's rule).
   Future<void> rewriteProfile({required LLMProvider llmProvider}) async {
     final p = state.profile;
     if (p.paused == null || p.busy || state.isGenerating) return;
@@ -93,9 +79,6 @@ class CreatorProfileWriter {
       ..factsError = null;
     state.notify();
     ProfileRewrite? result;
-    // Why the rewrite gave nothing: a thrown error, or a call that gave up
-    // after its retries (`lastFailure`). Only a clean answer with no change
-    // is "the same as before"; a Stop says nothing.
     Object? failure;
     try {
       result = await gen.rewriteProfile(
@@ -139,8 +122,6 @@ class CreatorProfileWriter {
     state.notify();
   }
 
-  /// Stop the rewrite. The boxes never changed, so the old text is simply
-  /// still there, and so are the facts.
   void stopProfile() {
     final p = state.profile;
     final gen = p.activeGen;
@@ -153,8 +134,6 @@ class CreatorProfileWriter {
     state.notify();
   }
 
-  /// "Re-read from the profile": the facts card again, from the three boxes
-  /// as they are now. Nothing else is touched.
   Future<void> rereadFacts({required LLMProvider llmProvider}) async {
     final p = state.profile;
     if (p.paused == null || p.busy || state.isGenerating) return;
@@ -205,8 +184,6 @@ class CreatorProfileWriter {
     state.notify();
   }
 
-  /// [facts] onto the paused card and the facts card. Null keeps what the
-  /// card had (the engine's rule: a partial read never wipes a field).
   void _takeFacts(IdentityFacts? facts, CharacterCard card) {
     final p = state.profile;
     card

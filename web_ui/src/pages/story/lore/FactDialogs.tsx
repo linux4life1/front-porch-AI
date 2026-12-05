@@ -21,7 +21,6 @@ export function FactDialog({ fact, onSave, onCancel }: {
   const [key, setKey] = useState(fact?.key ?? '');
   const [value, setValue] = useState(fact?.value ?? '');
   const [entity, setEntity] = useState(fact?.entity ?? '');
-  // A fact needs its subject; a new one needs what is true of it, or the ledger would drop it.
   const ready = key.trim() !== '' && (fact !== null || value.trim() !== '');
   const submit = () => { if (ready) onSave({ category, key, value, entity }); };
   const enter = (e: KeyboardEvent) => { if (e.key === 'Enter') submit(); };

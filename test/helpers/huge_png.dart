@@ -4,9 +4,6 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// A valid, tiny-on-disk PNG that declares a huge blank picture: [width] x
-/// [height], one bit per pixel. Decoding it would take seconds and memory in
-/// proportion to the pixels, though the file is a few tens of kilobytes.
 Uint8List hugePng(int width, int height) {
   final rowBytes = (width + 7) ~/ 8;
   final raw = Uint8List(height * (rowBytes + 1)); // filter 0 + blank row

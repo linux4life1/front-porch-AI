@@ -71,11 +71,9 @@ export const RealismStep = forwardRef<
     outfitStatus(id)
       .then((o) => alive && setOutfit(o))
       .catch((err) => console.warn('[creator] could not ask whether the first message changed', err));
-    // One socket for the step: the re-read's end.
     const socket = new ChatSocket((e) => {
       if (e.characterId !== undefined && String(e.characterId) !== id) return;
       if (e.event === 'chargen_outfit_done') {
-        // Only the outfit came back; what is being typed stays.
         loadRealism(id)
           .then((fresh) => {
             if (!alive) return;
@@ -139,7 +137,6 @@ export const RealismStep = forwardRef<
     const run = saveRealism(id, cur)
       .then(() => setSaveError(''))
       .catch((err) => {
-        // Kept for the next try: the change is still on the page.
         dirty.current = true;
         setSaveError(
           err instanceof ApiError && err.message
@@ -157,7 +154,6 @@ export const RealismStep = forwardRef<
 
   useImperativeHandle(ref, () => ({ flush }), [flush]);
 
-  // Unmounting (Back, a jump in the step dots) saves what is left.
   useEffect(
     () => () => {
       if (dirty.current) void flush();

@@ -8,8 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-/// Selects [tag] in [tags], or deselects it when already selected. Selection
-/// never grows past [max].
 void stoopUploadToggleTag(List<String> tags, String tag, int max) {
   if (tags.contains(tag)) {
     tags.remove(tag);
@@ -18,19 +16,10 @@ void stoopUploadToggleTag(List<String> tags, String tag, int max) {
   }
 }
 
-/// Adds the typed [raw] tag to [pool] and selects it (up to [max]).
-void stoopUploadAddTag({
-  required List<String> pool,
-  required List<String> tags,
-  required String raw,
-  required int max,
-}) {
+void stoopUploadAddTag({required List<String> pool, required List<String> tags, required String raw, required int max}) {
   final tag = raw.trim();
   if (tag.isEmpty) return;
   final lower = tag.toLowerCase();
-  // Reuse an existing pool entry that differs only by case so
-  // "Potato" and "potato" collapse to one pill (the backend dedupes
-  // the same way), then select it.
   var canonical = tag;
   for (final t in pool) {
     if (t.toLowerCase() == lower) {

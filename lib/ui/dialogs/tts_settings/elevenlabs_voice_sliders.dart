@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// ElevenLabs stability / similarity / style sliders. Holds the in-flight
-/// drag values itself and saves to [settings] when a drag ends.
 class ElevenLabsVoiceSliders extends StatefulWidget {
   const ElevenLabsVoiceSliders({super.key, required this.settings});
 
@@ -47,33 +45,17 @@ class _ElevenLabsVoiceSlidersState extends State<ElevenLabsVoiceSliders> {
         const SizedBox(height: 8),
         Text(
           'Voice Settings',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
 
-        // Stability
         Row(
           children: [
-            Text(
-              'Stability',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('Stability', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             const Spacer(),
             Text(
-              (_dragElevenlabsStability ?? settings.elevenlabsStability)
-                  .toStringAsFixed(2),
-              style: TextStyle(
-                color: AppColors.formAccentOf(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              (_dragElevenlabsStability ?? settings.elevenlabsStability).toStringAsFixed(2),
+              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -95,45 +77,21 @@ class _ElevenLabsVoiceSlidersState extends State<ElevenLabsVoiceSliders> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Expressive',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
-              Text(
-                'Consistent',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
+              Text('Expressive', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
+              Text('Consistent', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
             ],
           ),
         ),
 
         const SizedBox(height: 8),
 
-        // Similarity Boost
         Row(
           children: [
-            Text(
-              'Similarity',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('Similarity', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             const Spacer(),
             Text(
-              (_dragElevenlabsSimilarity ?? settings.elevenlabsSimilarity)
-                  .toStringAsFixed(2),
-              style: TextStyle(
-                color: AppColors.formAccentOf(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              (_dragElevenlabsSimilarity ?? settings.elevenlabsSimilarity).toStringAsFixed(2),
+              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -155,45 +113,21 @@ class _ElevenLabsVoiceSlidersState extends State<ElevenLabsVoiceSliders> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Creative',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
-              Text(
-                'Faithful',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
+              Text('Creative', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
+              Text('Faithful', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
             ],
           ),
         ),
 
         const SizedBox(height: 8),
 
-        // Style
         Row(
           children: [
-            Text(
-              'Style',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text('Style', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             const Spacer(),
             Text(
-              (_dragElevenlabsStyle ?? settings.elevenlabsStyle)
-                  .toStringAsFixed(2),
-              style: TextStyle(
-                color: AppColors.formAccentOf(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              (_dragElevenlabsStyle ?? settings.elevenlabsStyle).toStringAsFixed(2),
+              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -215,20 +149,8 @@ class _ElevenLabsVoiceSlidersState extends State<ElevenLabsVoiceSliders> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Subtle',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
-              Text(
-                'Expressive',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
+              Text('Subtle', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
+              Text('Expressive', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 9)),
             ],
           ),
         ),

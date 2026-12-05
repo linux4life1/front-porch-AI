@@ -27,52 +27,23 @@ import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/facade/character/character.dart';
 
-/// Thin read adapter over the character store for the rewritten web server.
-///
-/// Reuses the exact AppDatabase/FolderService calls the legacy server used so
-/// the JSON contract (and therefore parity) is preserved; the route layer only
-/// shapes HTTP responses.
 class CharacterFacade {
-  CharacterFacade(
-    this._db,
-    this._storage,
-    this._folders,
-    this._chat,
-    this._repo,
-  );
+  CharacterFacade(this._db, this._storage, this._folders, this._chat, this._repo);
 
   final AppDatabase _db;
   final StorageService _storage;
   final CharacterRepository? _repo;
 
-  /// The library's cards (none before a repository is injected).
   List<CharacterCard> get cards => _repo?.characters ?? const [];
   final FolderService? _folders;
   final ChatService? _chat;
 
-  /// Wired by the host: persona id → picture for `portraitPersonaId`, and
-  /// the personas an imported chat history can be written as.
   String? Function(String personaId)? personaPortrait;
   UserPersonaService? importPersonas;
 
-  /// The world library, for the Worlds picker (wired by the host).
   WorldRepository? worlds;
 
-  /// List characters with optional search/folder filtering and sort, matching
-  /// the legacy `/api/characters` payload.
-  ///
-  /// [scope] mirrors the desktop `SearchScope`: `currentFolder` (default — the
-  /// active folder only, root = unfoldered), `folderRecursive` (folder + its
-  /// subfolders), or `allCharacters` (ignore folders entirely — a true global
-  /// search). The folder restriction now applies for both browsing and
-  /// searching, so a search inside a folder stays scoped, unlike the old
-  /// always-global search.
-  Future<List<Map<String, dynamic>>> list({
-    String? search,
-    String? folder,
-    String sort = 'name',
-    String scope = 'currentFolder',
-  }) async {
+  Future<List<Map<String, dynamic>>> list({String? search, String? folder, String sort = 'name', String scope = 'currentFolder'}) async {
     var characters = await _db.getAllCharacters();
     final msgCounts = await _db.getMessageCountsPerCharacter();
     final lastActivity = await _db.getLastActivityPerCharacter();
@@ -80,30 +51,14 @@ class CharacterFacade {
 
     if (_folders != null && scope != 'allCharacters') {
       if (folder != null && folder.isNotEmpty) {
-        final inFolder = scope == 'folderRecursive'
-            ? _folders.getCharactersInFolderRecursive(folder).toSet()
-            : _folders.getCharactersInFolder(folder).toSet();
-        characters = characters
-            .where(
-              (c) =>
-                  c.imagePath != null &&
-                  inFolder.contains(p.basename(c.imagePath!)),
-            )
-            .toList();
+        final inFolder = scope == 'folderRecursive' ? _folders.getCharactersInFolderRecursive(folder).toSet() : _folders.getCharactersInFolder(folder).toSet();
+        characters = characters.where((c) => c.imagePath != null && inFolder.contains(p.basename(c.imagePath!))).toList();
       } else {
         final foldered = _folders.getUnfolderedCharacterPaths();
-        characters = characters
-            .where(
-              (c) =>
-                  c.imagePath == null ||
-                  !foldered.contains(p.basename(c.imagePath!)),
-            )
-            .toList();
+        characters = characters.where((c) => c.imagePath == null || !foldered.contains(p.basename(c.imagePath!))).toList();
       }
     }
 
-    // One id→card index for the whole page instead of a fresh
-    // `_repo.characters` copy + linear scan per row (that made a 300-card
     // library 300 list copies and 90k comparisons per refresh).
     final byDbId = <String, CharacterCard>{};
     for (final card in _repo?.characters ?? const <CharacterCard>[]) {
@@ -114,12 +69,7 @@ class CharacterFacade {
     if (term != null && term.isNotEmpty) {
       characters = searchCharacterRows(characters, term, byDbId);
     }
-    sortCharacterRows(
-      characters,
-      sort,
-      msgCounts: msgCounts,
-      lastActivity: lastActivity,
-    );
+    sortCharacterRows(characters, sort, msgCounts: msgCounts, lastActivity: lastActivity);
 
     final placeholderIds = _placeholderPortraitIds(characters, byDbId);
 
@@ -128,45 +78,22 @@ class CharacterFacade {
           (c) => {
             'id': c.id,
             'name': c.name,
-            // The library label under the name (additive; '' = none).
             'title': byDbId[c.id]?.title ?? '',
-            // The grid only needs name/tags/avatar/count — the heavy free-text
-            // fields (description/personality/scenario) are served by
-            // `/detail` for the editor, not here, so they're intentionally
-            // omitted to keep this list (which loads every character at once)
-            // small over a slow uplink.
             'tags': decodeJsonList(c.tags),
             'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
-            // The picture is only the flat no-portrait colour: the library
-            // grid draws its placeholder instead (additive field).
             'placeholderPortrait': placeholderIds.contains(c.id),
             'avatarVersion': _avatarVersion(c.imagePath, c.id, byDbId),
             'folderId': c.folderId ?? '',
             'messageCount': msgCounts[c.id] ?? 0,
-            // The group Setting picker's "Linked by" hint (additive).
             'worldNames': decodeJsonList(c.worldNames),
           },
         )
         .toList();
   }
 
-  /// Called (once per batch) when background probes find a no-portrait
-  /// placeholder the last list did not know about. The web host wires it to
-  /// its debounced `library_changed` broadcast so browsers refetch.
   void Function()? onPlaceholderPortraitsFound;
 
-  /// Ids whose picture is only the flat coloured placeholder a card made
-  /// without a portrait carries. The grid shows their initial, as for a card
-  /// with no picture at all.
-  ///
-  /// Never blocks the list (it is refetched on every library change and
-  /// search keystroke): it answers from the probe cache, counts an unknown
-  /// picture as real, and probes the unknown ones in the background. When
-  /// those find a placeholder, [onPlaceholderPortraitsFound] fires once.
-  Set<String> _placeholderPortraitIds(
-    List<Character> characters,
-    Map<String, CharacterCard> byDbId,
-  ) {
+  Set<String> _placeholderPortraitIds(List<Character> characters, Map<String, CharacterCard> byDbId) {
     final ids = <String>{};
     final unknown = <Future<bool>>[];
     for (final c in characters) {
@@ -175,9 +102,7 @@ class CharacterFacade {
       final version = _avatarVersion(imagePath, c.id, byDbId);
       if (version == 0) continue; // nothing on disk to look at
       final hydrated = byDbId[c.id];
-      final file =
-          (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ??
-          File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
+      final file = (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ?? File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
       final known = PlaceholderPortraitProbe.known(file, version: version);
       if (known == true) ids.add(c.id);
       if (known == null) {
@@ -192,25 +117,7 @@ class CharacterFacade {
     return ids;
   }
 
-  /// The avatar's cache-busting version token for the thumbnail URL
-  /// (`?w=…&v=<version>`), so a character whose picture changes gets a *new*
-  /// URL and both the browser and service-worker caches fetch it fresh.
-  /// Star-aware: the version comes from the RESOLVED cover file (the ★
-  /// gallery avatar when set) so starring a look busts the cache too — the
-  /// portrait's mtime alone wouldn't change on a star flip. Returns 0 when
-  /// nothing resolves (the client then omits `v` — uncached-by-version).
-  ///
-  /// Memoized ([invalidateAvatarVersions] + [_versionTtl]): resolving it costs
-  /// an `existsSync` + `statSync` per character, and `/api/characters` is
-  /// re-fetched by every connected browser on every `library_changed` AND on
-  /// every keystroke in the web search box — which is exactly the "once-per-
-  /// event sync IO reused in a hot loop" regression CLAUDE.md names (it is
-  /// 10-100x costlier on Windows under Defender than on the dev Mac).
-  int _avatarVersion(
-    String? imagePath,
-    String characterId,
-    Map<String, CharacterCard> byDbId,
-  ) {
+  int _avatarVersion(String? imagePath, String characterId, Map<String, CharacterCard> byDbId) {
     final now = DateTime.now();
     if (now.difference(_versionsAt) > _versionTtl) {
       _versions.clear();
@@ -221,19 +128,13 @@ class CharacterFacade {
     int resolve() {
       try {
         final hydrated = byDbId[characterId];
-        final cover = hydrated == null
-            ? null
-            : _repo?.coverImageFileFor(hydrated);
+        final cover = hydrated == null ? null : _repo?.coverImageFileFor(hydrated);
         if (cover != null && cover.existsSync()) {
           return cover.statSync().modified.millisecondsSinceEpoch;
         }
         if (imagePath == null || imagePath.isEmpty) return 0;
-        final f = File(
-          p.join(_storage.charactersDir.path, p.basename(imagePath)),
-        );
-        return f.existsSync()
-            ? f.statSync().modified.millisecondsSinceEpoch
-            : 0;
+        final f = File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
+        return f.existsSync() ? f.statSync().modified.millisecondsSinceEpoch : 0;
       } catch (_) {
         return 0;
       }
@@ -242,59 +143,32 @@ class CharacterFacade {
     return _versions[characterId] = resolve();
   }
 
-  /// Memo for [_avatarVersion]. Cleared by [invalidateAvatarVersions] (wired to
-  /// the library-changed notifier, so a swapped portrait produces a new `v=`
-  /// token immediately) with a short TTL as the backstop for any path that
-  /// changes a picture on disk without notifying.
   final Map<String, int> _versions = {};
   DateTime _versionsAt = DateTime.fromMillisecondsSinceEpoch(0);
   static const Duration _versionTtl = Duration(seconds: 5);
 
-  /// Forget the memoized avatar versions — call whenever the library changes.
   void invalidateAvatarVersions() => _versions.clear();
 
-  /// The folder tree (id, name, parentId, the recursive counts Delete
-  /// Folder shows plus the tile's direct-member counts, and up to 4 member
-  /// previews for the web's portrait tile — drift ledger #4). Membership
-  /// is `list(folder: id)`.
   Future<List<Map<String, dynamic>>> folders() async {
     final svc = _folders;
     if (svc == null) return const [];
     final characters = await _db.getAllCharacters();
-    return folderListPayload(
-      svc,
-      characters,
-      cards,
-      _placeholderPortraitIds,
-      _avatarVersion,
-    );
+    return folderListPayload(svc, characters, cards, _placeholderPortraitIds, _avatarVersion);
   }
 
-  /// Edit an existing character's fields through the desktop save path (the
-  /// in-memory card + CharacterRepository.update, which re-writes the PNG and
-  /// the DB row). False if unwired or not found. Only keys present change.
   Future<bool> update(String id, Map<String, dynamic> fields) async {
     final repo = _repo;
     if (repo == null) return false;
     final card = cardByDbId(id);
     if (card == null) return false;
-    applyCharacterFields(
-      card,
-      fields,
-      needsSimDefault: _storage.realismSettings.needsSimDefault,
-    );
+    final kitBefore = [...?card.frontPorchExtensions?.traitKit];
+    applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(card, fields['worlds'], worlds);
-    // A card sets how its new chats start; chats that exist keep their own
-    // switches (the desktop editor's rule).
     await repo.updateCharacter(card);
+    await spreadNewKitEntries(_chat, card, kitBefore);
     return true;
   }
 
-  /// The in-memory [CharacterCard] matching library [id] (its dbId), or null.
-  /// Used by [update] and [detail] so both source realism/world state from the
-  /// same place the desktop edits (the PNG-backed card, not the realism-less DB
-  /// row). Public so [ChargenFacade] can resolve the enhance target without a
-  /// second lookup implementation.
   CharacterCard? cardByDbId(String id) {
     final repo = _repo;
     if (repo == null) return null;
@@ -304,42 +178,18 @@ class CharacterFacade {
     return null;
   }
 
-  /// Create a brand-new character from web wizard fields. Mirrors the desktop
-  /// `create_character_page._createAndAdvance`: build the card + Realism seeds, write
-  /// a V2 PNG (embedding the extensions so the seeds survive — the DB has no
-  /// realism columns) with a synthesized placeholder avatar, then add it via the
-  /// same [CharacterRepository.addCharacter] path. Returns {id, name} or null.
   Future<Map<String, dynamic>?> create(Map<String, dynamic> fields) async {
     if (_repo == null) return null;
     final card = newCharacterFromFields(fields);
-    return card == null
-        ? null
-        : persistNewCard(card, portraitPath: portraitFromFields(fields));
+    return card == null ? null : persistNewCard(card, portraitPath: portraitFromFields(fields));
   }
 
-  /// Persist a freshly-built [card] via the canonical path: write a V2 PNG into
-  /// the characters dir (synthesizing a placeholder avatar when none is set),
-  /// insert it through [CharacterRepository], and return {id, name}. Shared by
-  /// manual create and the AI chargen facade so there is a single save path.
-  /// Returns null when there is no repository or on failure.
-  Future<Map<String, dynamic>?> persistNewCard(
-    CharacterCard card, {
-    List<int>? portraitBytes,
-    String? portraitPath,
-  }) async {
+  Future<Map<String, dynamic>?> persistNewCard(CharacterCard card, {List<int>? portraitBytes, String? portraitPath}) async {
     final repo = _repo;
     if (repo == null) return null;
-    return persistCharacterCard(
-      repo,
-      _storage,
-      card,
-      portraitBytes: portraitBytes,
-      portraitPath: portraitPath,
-    );
+    return persistCharacterCard(repo, _storage, card, portraitBytes: portraitBytes, portraitPath: portraitPath);
   }
 
-  /// The picture of the persona named by `fields['portraitPersonaId']`, if
-  /// any — shared by manual create and AI chargen.
   String? portraitFromFields(Map<String, dynamic> fields) {
     final id = fields['portraitPersonaId']?.toString() ?? '';
     if (id.isEmpty) return null;
@@ -347,54 +197,29 @@ class CharacterFacade {
     return path == null || path.isEmpty ? null : path;
   }
 
-  /// Import a web-uploaded card (V2 PNG or .byaf) through the desktop path.
-  /// [collision], [replaceId] and [persona] are the `/api/characters/import`
-  /// query params (see `CharacterRoutes._import`). Returns `{id, name}`, a
-  /// `status` map when the person must choose first, or null on failure.
-  Future<Map<String, dynamic>?> importBytes(
-    List<int> bytes,
-    String filename, {
-    String collision = 'keepBoth',
-    String? replaceId,
-    String? persona,
-  }) async {
+  Future<Map<String, dynamic>?> importBytes(List<int> bytes, String filename, {String collision = 'keepBoth', String? replaceId, String? persona}) async {
     if (_repo == null) return null;
     return CharacterImporter(
       _repo,
       _storage,
       _db,
       personas: importPersonas,
-    ).importBytes(
-      bytes,
-      filename,
-      collision: collision,
-      replaceId: replaceId,
-      persona: persona,
-    );
+    ).importBytes(bytes, filename, collision: collision, replaceId: replaceId, persona: persona);
   }
 
-  /// The on-disk mood picture for the active character, or for cast member
-  /// [participantId] (their own mood); null while Expressions are off.
   File? activeExpressionAvatarFile({String? participantId}) {
     final chat = _chat;
     if (chat == null || !chat.expressionsEnabled) return null;
-    final activeChar = participantId == null
-        ? chat.activeCharacter
-        : chat.cast.where((p) => p.id == participantId).firstOrNull?.card;
+    final activeChar = participantId == null ? chat.activeCharacter : chat.cast.where((p) => p.id == participantId).firstOrNull?.card;
     if (activeChar == null) return null;
     final avatar = chat.resolveExpressionAvatar(activeChar);
     if (avatar == null) return null;
-    final safeName = activeChar.name
-        .replaceAll(RegExp(r'[^\w\s\-]'), '')
-        .replaceAll(' ', '_');
+    final safeName = activeChar.name.replaceAll(RegExp(r'[^\w\s\-]'), '').replaceAll(' ', '_');
     final avatarsDir = p.join(_storage.charactersDir.path, safeName, 'avatars');
     final file = avatar.file(avatarsDir);
     return file.existsSync() ? file : null;
   }
 
-  /// Resolve the on-disk avatar file for [id], or null if none. Star-aware:
-  /// the ★ gallery avatar wins when set (desktop home-grid parity — both
-  /// route through [CharacterRepository.coverImageFileFor]'s rules).
   Future<File?> avatarFile(String id) async {
     try {
       final hydrated = _repo?.characters.where((c) => c.dbId == id).firstOrNull;
@@ -404,30 +229,22 @@ class CharacterFacade {
       }
       final c = await _db.getCharacterById(id);
       if (c.imagePath == null || c.imagePath!.isEmpty) return null;
-      final file = File(
-        p.join(_storage.charactersDir.path, p.basename(c.imagePath!)),
-      );
+      final file = File(p.join(_storage.charactersDir.path, p.basename(c.imagePath!)));
       return file.existsSync() ? file : null;
     } catch (_) {
       return null;
     }
   }
 
-  /// Full character card detail (the legacy `/detail` payload).
   Future<Map<String, dynamic>?> detail(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      // Realism/Needs seeds live in the PNG-backed card (the DB row has no
-      // realism columns), so source them from the in-memory card. Flattened via
-      // the shared helper so the edit page's Realism/Needs form sections can
-      // round-trip them losslessly.
       final inMemory = cardByDbId(id);
       final ext = inMemory?.frontPorchExtensions;
       final voice = readNarrativeVoice(inMemory);
       return {
         'id': c.id,
         'name': c.name,
-        // PNG-backed like realism: the row has no title column.
         'title': inMemory?.title ?? '',
         'description': c.description,
         'personality': c.personality,
@@ -445,23 +262,16 @@ class CharacterFacade {
         'lorebook': normalizeLorebookJson(c.lorebook),
         'ttsVoice': c.ttsVoice,
         'imagePath': c.imagePath,
-        'realism': ext != null
-            ? frontPorchToJson(
-                ext,
-                needsSimWhenSilent: _storage.realismSettings.needsSimDefault,
-              )
-            : null,
+        'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
         'narrativePerspective': voice.perspective,
         'narrativeTense': voice.tense,
         'sex': voice.sex,
         'inGroups': await groupNamesOfCharacter(_db, inMemory),
-        // (Growth is served per-participant by /api/chat/tools/growth.)
       };
     } catch (_) {
       return null;
     }
   }
 
-  /// "Your chats together" for the web character editor.
   Future<Map<String, dynamic>?> stats(String id) => characterStatsJson(_db, id);
 }

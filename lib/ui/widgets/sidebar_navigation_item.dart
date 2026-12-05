@@ -25,13 +25,7 @@ class SidebarNavigationItem extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const SidebarNavigationItem({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const SidebarNavigationItem({super.key, required this.icon, required this.label, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -42,32 +36,20 @@ class SidebarNavigationItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.navigationSelectionOf(context)
-                : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+            color: isSelected ? AppColors.navigationSelectionOf(context) : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
             borderRadius: BorderRadius.circular(8),
           ),
           padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
           child: Row(
             children: [
-              Icon(
-                icon,
-                color: isSelected
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
-                size: 22,
-              ),
+              Icon(icon, color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context), size: 22),
               const SizedBox(width: 12),
               Flexible(
                 child: Text(
                   label,
                   style: TextStyle(
-                    color: isSelected
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textSecondary(context),
-                    fontWeight: isSelected
-                        ? FontWeight.w600
-                        : FontWeight.normal,
+                    color: isSelected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),

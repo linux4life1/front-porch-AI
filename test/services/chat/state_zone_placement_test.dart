@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The state zone (docs/design/prompt-state-injection.md §6.1) — guards for
+// The state zone — guards for
 // the 2026-08-08 fix to a REPORTED bug, not a hypothetical one. A user ran
 // Kimi 2.6 and its visible thinking block read, verbatim:
 //
@@ -60,6 +60,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -279,15 +280,7 @@ void main() {
     );
     final db = AppDatabase.forTesting();
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = llm;
+    final chat = buildTestChatService(db, storage, llm: llm);
     addTearDown(() async {
       await disposeChatThenCloseDb(chat, db);
       await backend.close();

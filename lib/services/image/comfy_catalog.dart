@@ -18,16 +18,9 @@
 
 import 'comfy_edit_workflow.dart';
 
-/// Files ComfyUI exposes for Image Studio Create / pack discovery.
-///
-/// Checkpoints live in `models/checkpoints` (A1111-shaped SD piles).
-/// Flux / Qwen-Image / Z-Image Turbo live in `models/diffusion_models`
-/// and are listed by `UNETLoader.unet_name`, not `CheckpointLoaderSimple`.
 class ComfyFileCatalog {
   final List<String> checkpoints;
 
-  /// `UNETLoader` names only. GGUF loaders stay in [ggufUnets] so the older
-  /// forms do not list the same file twice.
   final List<String> diffusionModels;
   final List<String> ggufUnets;
   final List<String> textEncoders;
@@ -43,19 +36,11 @@ class ComfyFileCatalog {
     this.loras = const [],
   });
 
-  /// Create / pack picker union the older forms already used.
-  List<String> get createDiscovery =>
-      mergeComfyCreateModels(checkpoints, diffusionModels);
+  List<String> get createDiscovery => mergeComfyCreateModels(checkpoints, diffusionModels);
 
-  /// Checkpoints, UNETLoader names, and GGUF unet names, each once.
-  List<String> get deskDiscovery =>
-      mergeComfyCreateModels(createDiscovery, ggufUnets);
+  List<String> get deskDiscovery => mergeComfyCreateModels(createDiscovery, ggufUnets);
 }
 
-/// Builds the catalog the desk and the older forms share.
-///
-/// [unetNames] is `UNETLoader` only. The two GGUF loaders often list the
-/// same folder; they are merged into [ComfyFileCatalog.ggufUnets].
 ComfyFileCatalog assembleComfyCatalog({
   required List<String> checkpoints,
   required List<String> unetNames,
@@ -75,11 +60,7 @@ ComfyFileCatalog assembleComfyCatalog({
   );
 }
 
-/// Deduped checkpoints-then-diffusion_models list. Pure.
-List<String> mergeComfyCreateModels(
-  List<String> checkpoints,
-  List<String> diffusionModels,
-) {
+List<String> mergeComfyCreateModels(List<String> checkpoints, List<String> diffusionModels) {
   final seen = <String>{};
   final out = <String>[];
   for (final n in [...checkpoints, ...diffusionModels]) {
@@ -89,8 +70,6 @@ List<String> mergeComfyCreateModels(
   return out;
 }
 
-/// Empty-slot copy that names the Comfy drawer so "this family is empty"
-/// is distinct from "you picked the wrong family".
 String comfySlotEmptyMessage(ComfyModelSlot slot) {
   if (slot.folderHint.isEmpty) {
     return 'No files found for this slot.';

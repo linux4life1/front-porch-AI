@@ -19,28 +19,17 @@ import 'studio_desk_host.dart';
 import 'studio_desk_listing.dart';
 import 'studio_desk_readiness.dart';
 
-/// What the person does on the desk. Every write here answers a tap; nothing
-/// in `build` or in a passive read calls these.
 class StudioDeskActions {
-  StudioDeskActions(
-    this._host, {
-    required this.catalog,
-    required this.readiness,
-    required this.openSheet,
-    required this.openFullscreen,
-  });
+  StudioDeskActions(this._host, {required this.catalog, required this.readiness, required this.openSheet, required this.openFullscreen});
 
   final StudioDeskHost _host;
   final StudioDeskCatalog catalog;
   final StudioDeskReadiness readiness;
 
-  /// Opens a picker sheet over the desk.
   final Future<void> Function(WidgetBuilder builder) openSheet;
 
-  /// Opens a full-screen dialog on the root navigator.
   final Future<void> Function(WidgetBuilder builder) openFullscreen;
 
-  /// The Civitai browser's adult filter, remembered across openings.
   bool adult = false;
 
   bool get _editing => _host.editing;
@@ -50,45 +39,28 @@ class StudioDeskActions {
     if (!_configurationLocked) action();
   }
 
-  String workflowId(ImageGenSettings settings) =>
-      _editing ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId;
+  String workflowId(ImageGenSettings settings) => _editing ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId;
 
-  List<ComfyModelSlot> get _slots =>
-      readiness.report?.readiness.slots ?? const [];
+  List<ComfyModelSlot> get _slots => readiness.report?.readiness.slots ?? const [];
 
-  Future<void> _setChoice(
-    ImageGenSettings settings,
-    String workflowId,
-    String token,
-    String file,
-  ) {
+  Future<void> _setChoice(ImageGenSettings settings, String workflowId, String token, String file) {
     if (_configurationLocked) return Future.value();
-    return _editing
-        ? settings.setComfyEditModelChoice(workflowId, token, file)
-        : settings.setComfyCreateModelChoice(workflowId, token, file);
+    return _editing ? settings.setComfyEditModelChoice(workflowId, token, file) : settings.setComfyCreateModelChoice(workflowId, token, file);
   }
 
   Future<void> _setWorkflow(ImageGenSettings settings, String workflowId) {
     if (_configurationLocked) return Future.value();
-    return _editing
-        ? settings.setComfyEditWorkflowId(workflowId)
-        : settings.setComfyCreateWorkflowId(workflowId);
+    return _editing ? settings.setComfyEditWorkflowId(workflowId) : settings.setComfyCreateWorkflowId(workflowId);
   }
 
-  /// Fills the graph's empty text-encoder and VAE slots from the installed
-  /// files. A slot that holds a file is left as it is.
-  Future<void> fillSupport(
-    ImageGenSettings settings,
-    List<ComfyModelSlot> slots,
-  ) async {
+  Future<void> fillSupport(ImageGenSettings settings, List<ComfyModelSlot> slots) async {
     if (_configurationLocked) return;
     final id = workflowId(settings);
     if (settings.imageGenBackend != 'comfyui' || id.isEmpty) return;
     if (id == kComfyUploadedWorkflowId) return;
     final tokens = [
       for (final slot in slots)
-        if (slot.token.contains('CLIP') || slot.token.contains('VAE'))
-          slot.token,
+        if (slot.token.contains('CLIP') || slot.token.contains('VAE')) slot.token,
     ];
     if (tokens.isEmpty) return;
     final primary = studioPrimaryFor(settings, edit: _editing);
@@ -96,9 +68,7 @@ class StudioDeskActions {
     final fills = supportAutofill(
       workflowId: id,
       primary: primary,
-      choices: _editing
-          ? settings.comfyEditModelChoices
-          : settings.comfyCreateModelChoices,
+      choices: _editing ? settings.comfyEditModelChoices : settings.comfyCreateModelChoices,
       clips: catalog.clips,
       vaes: catalog.vaes,
       tokens: tokens,
@@ -108,31 +78,19 @@ class StudioDeskActions {
     }
   }
 
-  /// Picks the primary model. A saved, template or legacy Comfy graph keeps
-  /// its graph and takes the file in its own slot. A bundled graph follows
-  /// the file's family, except that a file of no known family stays on the
-  /// graph it was chosen on.
   Future<void> _pickModel(ImageGenSettings settings, String file) async {
     if (_configurationLocked) return;
     if (settings.imageGenBackend == 'remote') {
-      await settings.setRemoteImageModelFor(
-        settings.imageRemoteApiUrl,
-        file,
-        edit: _editing,
-      );
+      await settings.setRemoteImageModelFor(settings.imageRemoteApiUrl, file, edit: _editing);
       return;
     }
     if (settings.imageGenBackend == 'comfyui') {
       final current = workflowId(settings);
       final keep = deskKeepsWorkflow(current);
       final family = ImageModelFamily.detectFromName(file);
-      final id = keep || (family == ModelFamily.unknown && !isGgufFile(file))
-          ? current
-          : workflowForModel(edit: _editing, file: file);
+      final id = keep || (family == ModelFamily.unknown && !isGgufFile(file)) ? current : workflowForModel(edit: _editing, file: file);
       if (id != current) await _setWorkflow(settings, id);
-      final token = keep
-          ? deskPrimaryToken(workflowId: id, file: file, slots: _slots)
-          : deskComfyToken(workflowId: id, file: file);
+      final token = keep ? deskPrimaryToken(workflowId: id, file: file, slots: _slots) : deskComfyToken(workflowId: id, file: file);
       await _setChoice(settings, id, token, file);
       await readiness.checkAndFill();
       return;
@@ -168,8 +126,7 @@ class StudioDeskActions {
         edit: _editing,
         items: first.items,
         unfit: first.unfit,
-        emptyNote: () =>
-            catalog.emptyListWords(settings.imageGenBackend, readiness.report),
+        emptyNote: () => catalog.emptyListWords(settings.imageGenBackend, readiness.report),
         onRefresh: () async {
           await catalog.refresh(settings, soft: true);
           if (_host.mounted) readiness.check(force: true);
@@ -203,18 +160,11 @@ class StudioDeskActions {
         actions: [
           Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
           Builder(
-            builder: (ctx) => warmDialogConfirm(
-              ctx,
-              label: 'Use existing support',
-              onPressed: () => Navigator.of(ctx).pop(true),
-            ),
+            builder: (ctx) => warmDialogConfirm(ctx, label: 'Use existing support', onPressed: () => Navigator.of(ctx).pop(true)),
           ),
         ],
       );
-      if (yes != true ||
-          !_host.mounted ||
-          settings.comfyUiUrl != url ||
-          settings.imageGenBackend != 'comfyui') {
+      if (yes != true || !_host.mounted || settings.comfyUiUrl != url || settings.imageGenBackend != 'comfyui') {
         return;
       }
     }
@@ -223,40 +173,24 @@ class StudioDeskActions {
     await readiness.check(force: true);
   }
 
-  /// "Update loader…": asks, on this computer, to change ComfyUI-GGUF's loader
-  /// for the graph on the desk, then says what happened and judges again. The
-  /// question is asked every time it is pressed, whatever was answered before.
   Future<void> updateLoader(ImageGenSettings settings) async {
     final graph = readiness.report?.readiness.graph;
     if (graph == null) return;
-    final result = await City96Gate.instance.ensure(
-      comfyUrl: settings.comfyUiUrl,
-      graph: graph,
-      askAgain: true,
-    );
+    final result = await City96Gate.instance.ensure(comfyUrl: settings.comfyUiUrl, graph: graph, askAgain: true);
     if (!_host.mounted) return;
     final message = result.message;
     if (message != null) {
-      ScaffoldMessenger.maybeOf(
-        _host.context,
-      )?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.maybeOf(_host.context)?.showSnackBar(SnackBar(content: Text(message)));
     }
     await readiness.check(force: true);
   }
 
-  Future<void> _saveGraph(
-    ImageGenSettings settings,
-    String raw, {
-    bool? forEdit,
-    String name = '',
-  }) async {
+  Future<void> _saveGraph(ImageGenSettings settings, String raw, {bool? forEdit, String name = ''}) async {
     if (_configurationLocked) return;
     final kept = pngWorkflowText({'prompt': raw});
     if (kept == null) {
       if (!_host.mounted) return;
-      ScaffoldMessenger.maybeOf(_host.context)?.showSnackBar(
-        const SnackBar(content: Text('That file isn’t a ComfyUI graph.')),
-      );
+      ScaffoldMessenger.maybeOf(_host.context)?.showSnackBar(const SnackBar(content: Text('That file isn’t a ComfyUI graph.')));
       return;
     }
     final edit = forEdit ?? _editing;
@@ -274,18 +208,8 @@ class StudioDeskActions {
 
   Future<void> openGraphs(ImageGenSettings settings) async {
     final file = studioPrimaryFor(settings, edit: _editing);
-    var menu = deskGraphMenu(
-      edit: _editing,
-      templates: const [],
-      saved: const [],
-      modelFile: file,
-    );
-    var other = deskGraphMenu(
-      edit: !_editing,
-      templates: const [],
-      saved: const [],
-      modelFile: file,
-    );
+    var menu = deskGraphMenu(edit: _editing, templates: const [], saved: const [], modelFile: file);
+    var other = deskGraphMenu(edit: !_editing, templates: const [], saved: const [], modelFile: file);
     var read = false;
     if (settings.imageGenBackend == 'comfyui') {
       try {
@@ -333,29 +257,12 @@ class StudioDeskActions {
     );
   }
 
-  /// Chooses a graph. The file already on the desk moves along only to a
-  /// bundled graph of its own family; a saved or template graph keeps the
-  /// files it has and empty slots are filled once it has been read.
-  Future<void> _pickGraph(
-    ImageGenSettings settings,
-    String id,
-    String file,
-  ) async {
+  Future<void> _pickGraph(ImageGenSettings settings, String id, String file) async {
     if (_configurationLocked) return;
-    final chosen = isGgufFile(file) && id == 'sd'
-        ? workflowForModel(edit: _editing, file: file)
-        : id;
+    final chosen = isGgufFile(file) && id == 'sd' ? workflowForModel(edit: _editing, file: file) : id;
     await _setWorkflow(settings, chosen);
-    if (file.isNotEmpty &&
-        settings.imageGenBackend == 'comfyui' &&
-        !deskKeepsWorkflow(chosen) &&
-        workflowForModel(edit: _editing, file: file) == chosen) {
-      await _setChoice(
-        settings,
-        chosen,
-        deskComfyToken(workflowId: chosen, file: file),
-        file,
-      );
+    if (file.isNotEmpty && settings.imageGenBackend == 'comfyui' && !deskKeepsWorkflow(chosen) && workflowForModel(edit: _editing, file: file) == chosen) {
+      await _setChoice(settings, chosen, deskComfyToken(workflowId: chosen, file: file), file);
     }
     await readiness.checkAndFill();
   }
@@ -382,20 +289,15 @@ class StudioDeskActions {
           await catalog.refresh(settings, soft: true);
           return listing();
         },
-        onPick: (index, file) =>
-            _write(() => settings.setImageGenLoraSlot(index, file: file)),
-        onWeight: (index, weight) =>
-            _write(() => settings.setImageGenLoraSlot(index, weight: weight)),
+        onPick: (index, file) => _write(() => settings.setImageGenLoraSlot(index, file: file)),
+        onWeight: (index, weight) => _write(() => settings.setImageGenLoraSlot(index, weight: weight)),
       ),
     );
   }
 
   Future<void> openCivitai(ImageGenSettings settings, {required bool lora}) {
     final deskContext = _host.context;
-    final adultAllowed = deskContext
-        .read<StorageService>()
-        .realismSettings
-        .adultThemesEnabled;
+    final adultAllowed = deskContext.read<StorageService>().realismSettings.adultThemesEnabled;
     return openFullscreen(
       (context) => Dialog.fullscreen(
         child: StudioCivitaiGet(
@@ -404,26 +306,16 @@ class StudioDeskActions {
           adultAllowed: adultAllowed,
           backend: settings.imageGenBackend,
           onAdultChanged: (value) async {
-            await settings.prefs?.setBool(
-              settings.k('image_studio_adult'),
-              value,
-            );
+            await settings.prefs?.setBool(settings.k('image_studio_adult'), value);
             adult = value;
           },
-          onInstalled: (file) =>
-              _afterInstall(deskContext, settings, file, lora),
+          onInstalled: (file) => _afterInstall(deskContext, settings, file, lora),
         ),
       ),
     );
   }
 
-  /// A finished download is selected only when this graph can load it.
-  Future<void> _afterInstall(
-    BuildContext deskContext,
-    ImageGenSettings settings,
-    String file,
-    bool lora,
-  ) async {
+  Future<void> _afterInstall(BuildContext deskContext, ImageGenSettings settings, String file, bool lora) async {
     if (_configurationLocked) return;
     await catalog.refresh(settings, force: true);
     if (!_host.mounted) return;
@@ -439,12 +331,7 @@ class StudioDeskActions {
       loras: catalog.loras,
     );
     if (!_host.mounted) return;
-    catalog.showInstalledFiles(
-      checkpoints: onDisk.checkpoints,
-      unet: onDisk.diffusion,
-      gguf: onDisk.gguf,
-      loras: onDisk.loras,
-    );
+    catalog.showInstalledFiles(checkpoints: onDisk.checkpoints, unet: onDisk.diffusion, gguf: onDisk.gguf, loras: onDisk.loras);
     var choice = installedDeskChoice(
       backend: settings.imageGenBackend,
       workflowId: id,
@@ -468,9 +355,7 @@ class StudioDeskActions {
                 'Pick it with Add under LoRA.'
           : 'Saved to your models folder on this computer. '
                 'Pick it with Change model.';
-      ScaffoldMessenger.maybeOf(
-        deskContext,
-      )?.showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.maybeOf(deskContext)?.showSnackBar(SnackBar(content: Text(message)));
       return;
     }
     if (choice.kind == 'comfy' && deskKeepsWorkflow(id)) {
@@ -481,12 +366,6 @@ class StudioDeskActions {
       );
     }
     if (_configurationLocked) return;
-    await applyInstalledDeskChoice(
-      settings: settings,
-      choice: choice,
-      workflowId: id,
-      file: file,
-      edit: _editing,
-    );
+    await applyInstalledDeskChoice(settings: settings, choice: choice, workflowId: id, file: file, edit: _editing);
   }
 }

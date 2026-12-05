@@ -22,23 +22,13 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/context_viewer_section_row.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Dialog showing token budget breakdown of the last assembled prompt, or of
-/// one reply's prompt when [snapshot] is given.
 class ContextViewerDialog extends StatefulWidget {
   final ChatService chatService;
 
-  /// A reply's recorded prompt. When set, the dialog shows that send instead
-  /// of the chat's last one and offers no live refresh.
   final ContextViewerSnapshot? snapshot;
 
-  const ContextViewerDialog({
-    super.key,
-    required this.chatService,
-    this.snapshot,
-  });
+  const ContextViewerDialog({super.key, required this.chatService, this.snapshot});
 
-  // Data-viz legend hues: every section needs a distinct identity color for
-  // the stacked bar and rows. Chrome around them is AppColors.
   static const sectionColors = LegendColors.contextSections;
 
   @override
@@ -80,10 +70,7 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
         final budget = snap?.budget ?? chat.lastPromptBudget;
         final sections = snap?.sections ?? chat.lastPromptSections;
         final textPruned = snap != null && snap.sections.isEmpty;
-        // Read only with a budget on screen: the empty state never needs it.
-        final dropped = budget.isEmpty
-            ? 0
-            : snap?.droppedMessages ?? chat.promptDroppedMessages;
+        final dropped = budget.isEmpty ? 0 : snap?.droppedMessages ?? chat.promptDroppedMessages;
         final totalTokens = budget.values.fold<int>(0, (a, b) => a + b);
         final contextLimit = snap?.contextLimit ?? chat.contextSize;
         final usage = contextLimit > 0 ? totalTokens / contextLimit : 0.0;
@@ -98,15 +85,11 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
         }
 
         final source = snap != null ? 'This reply' : _sourceLabel();
-        final at = snap != null
-            ? snap.assembledAt
-            : chat.promptBudgetAssembledAt;
+        final at = snap != null ? snap.assembledAt : chat.promptBudgetAssembledAt;
 
         return Dialog(
           backgroundColor: AppColors.surfaceOf(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
             child: Column(
@@ -115,17 +98,11 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                 Container(
                   padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
                   decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderOf(context)),
-                    ),
+                    border: Border(bottom: BorderSide(color: AppColors.borderOf(context))),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.analytics_outlined,
-                        color: AppColors.formAccentOf(context),
-                        size: 22,
-                      ),
+                      Icon(Icons.analytics_outlined, color: AppColors.formAccentOf(context), size: 22),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -133,22 +110,10 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           children: [
                             Text(
                               'Context Budget',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary(context),
-                              ),
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                             ),
                             if (source.isNotEmpty)
-                              Text(
-                                at != null
-                                    ? '$source · ${_fmtTime(at)}'
-                                    : source,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textTertiary(context),
-                                ),
-                              ),
+                              Text(at != null ? '$source · ${_fmtTime(at)}' : source, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
                           ],
                         ),
                       ),
@@ -157,26 +122,11 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           tooltip: 'Refresh estimate from this chat',
                           onPressed: _estimating ? null : _refreshEstimate,
                           icon: _estimating
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.iconSecondary(context),
-                                  ),
-                                )
-                              : Icon(
-                                  Icons.refresh,
-                                  color: AppColors.iconSecondary(context),
-                                  size: 20,
-                                ),
+                              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)))
+                              : Icon(Icons.refresh, color: AppColors.iconSecondary(context), size: 20),
                         ),
                       IconButton(
-                        icon: Icon(
-                          Icons.close,
-                          color: AppColors.iconSecondary(context),
-                          size: 20,
-                        ),
+                        icon: Icon(Icons.close, color: AppColors.iconSecondary(context), size: 20),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -184,45 +134,29 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                 ),
                 if (budget.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 24,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.info_outline,
-                          color: AppColors.iconSecondary(context),
-                          size: 32,
-                        ),
+                        Icon(Icons.info_outline, color: AppColors.iconSecondary(context), size: 32),
                         const SizedBox(height: 10),
                         Text(
                           'No budget for this chat yet.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Send a message to save the real breakdown, or tap '
                           'refresh for a quick estimate.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 11,
-                          ),
+                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                         ),
                       ],
                     ),
                   )
                 else
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -231,16 +165,9 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           children: [
                             Text(
                               'Total: $totalTokens / $contextLimit tokens',
-                              style: TextStyle(
-                                color: usageColor,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: usageColor, fontSize: 14, fontWeight: FontWeight.w600),
                             ),
-                            Text(
-                              '${(usage * 100).toStringAsFixed(1)}%',
-                              style: TextStyle(color: usageColor, fontSize: 13),
-                            ),
+                            Text('${(usage * 100).toStringAsFixed(1)}%', style: TextStyle(color: usageColor, fontSize: 13)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -249,12 +176,8 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           child: LinearProgressIndicator(
                             value: usage.clamp(0.0, 1.0),
                             minHeight: 8,
-                            backgroundColor: AppColors.surfaceContainerOf(
-                              context,
-                            ),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              usageColor,
-                            ),
+                            backgroundColor: AppColors.surfaceContainerOf(context),
+                            valueColor: AlwaysStoppedAnimation<Color>(usageColor),
                           ),
                         ),
                       ],
@@ -269,12 +192,8 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                         height: 24,
                         child: Row(
                           children: budget.entries.map((e) {
-                            final frac = totalTokens > 0
-                                ? e.value / totalTokens
-                                : 0.0;
-                            final color =
-                                ContextViewerDialog.sectionColors[e.key] ??
-                                LegendColors.unknownSection;
+                            final frac = totalTokens > 0 ? e.value / totalTokens : 0.0;
+                            final color = ContextViewerDialog.sectionColors[e.key] ?? LegendColors.unknownSection;
                             return Expanded(
                               flex: (frac * 1000).round().clamp(1, 1000),
                               child: Tooltip(
@@ -290,24 +209,12 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                 if (dropped > 0)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: Text(
-                      droppedMessagesNote(dropped),
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 11,
-                      ),
-                    ),
+                    child: Text(droppedMessagesNote(dropped), style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   ),
                 if (textPruned)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: Text(
-                      'Only the token counts are kept for older replies.',
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 11,
-                      ),
-                    ),
+                    child: Text('Only the token counts are kept for older replies.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   ),
                 const SizedBox(height: 12),
                 Flexible(
@@ -315,21 +222,15 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     shrinkWrap: true,
                     children: budget.entries.map((e) {
-                      final color =
-                          ContextViewerDialog.sectionColors[e.key] ??
-                          LegendColors.unknownSection;
-                      final pct = totalTokens > 0
-                          ? '${(e.value / totalTokens * 100).toStringAsFixed(1)}%'
-                          : '0%';
+                      final color = ContextViewerDialog.sectionColors[e.key] ?? LegendColors.unknownSection;
+                      final pct = totalTokens > 0 ? '${(e.value / totalTokens * 100).toStringAsFixed(1)}%' : '0%';
                       return ContextSectionRow(
                         label: e.key,
                         tokens: e.value,
                         percentage: pct,
                         color: color,
                         rawText: sections[e.key] ?? '',
-                        emptyText: textPruned
-                            ? '(Not kept for older replies.)'
-                            : '(Empty in this snapshot.)',
+                        emptyText: textPruned ? '(Not kept for older replies.)' : '(Empty in this snapshot.)',
                       );
                     }).toList(),
                   ),

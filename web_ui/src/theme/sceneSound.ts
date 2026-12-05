@@ -224,7 +224,6 @@ export class SceneSoundPlayer {
   private reconcile(): void {
     if (this.disposed) return;
     if (!this.visible) {
-      // Hidden: everything holds where it is, silent; a wanted loop resumes on return.
       for (const v of this.fading) this.drop(v);
       this.fading = [];
       this.holdChannel(this.current, this.loop ?? this.baseUrl, 'current');
@@ -270,7 +269,6 @@ export class SceneSoundPlayer {
     const channel = slot === 'current' ? this.current : this.overlayCurrent;
     if (!channel) return;
     if (channel.held) {
-      // Back from a hidden tab: carry on from where it paused.
       channel.held = false;
       this.play(channel);
     }
@@ -302,7 +300,6 @@ export class SceneSoundPlayer {
       (e: unknown) => {
         if (this.disposed || (voice !== this.current && voice !== this.overlayCurrent)) return;
         if (e instanceof DOMException && e.name === 'NotAllowedError') {
-          // The browser wants a tap first: wait for one, then try again.
           if (!this.blocked) {
             this.blocked = true;
             this.onBlocked?.(true);

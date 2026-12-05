@@ -57,19 +57,12 @@ class ImageBatchService extends ChangeNotifier {
     fullSet: fullSet,
     promptRules: promptRules,
   );
-  Future<void> decide(
-    String id,
-    String action, {
-    String? prompt,
-    bool newSeed = true,
-    CharacterRepository? repository,
-  }) {
+  Future<void> decide(String id, String action, {String? prompt, bool newSeed = true, CharacterRepository? repository}) {
     store.repository = repository ?? store.repository;
     return _review.decide(id, action, prompt: prompt, newSeed: newSeed);
   }
 
-  Future<void> saveKept(CharacterRepository repository) =>
-      _review.saveKept(repository);
+  Future<void> saveKept(CharacterRepository repository) => _review.saveKept(repository);
   Future<void> retryLoad() {
     if (running || working) throw StateError('Queue is busy.');
     store.ready = store.reload();
@@ -118,16 +111,12 @@ class ImageBatchService extends ChangeNotifier {
     store.error = null;
     store.changed();
     try {
-      final started = await ImageGenService.startExpressionPackOn(store.image, [], (
-        _,
-      ) async {
-        for (final job
-            in store.jobs.where((j) => j.state == 'waiting').toList()) {
+      final started = await ImageGenService.startExpressionPackOn(store.image, [], (_) async {
+        for (final job in store.jobs.where((j) => j.state == 'waiting').toList()) {
           if (store.pauseRequested) break;
           if (job.state != 'waiting') continue;
           if (jsonEncode(job.data['config']) != jsonEncode(store.snapshot())) {
-            store.error =
-                'Image settings changed. Restore the captured configuration or prepare another pass.';
+            store.error = 'Image settings changed. Restore the captured configuration or prepare another pass.';
             break;
           }
           job.data['state'] = 'running';
@@ -139,22 +128,14 @@ class ImageBatchService extends ChangeNotifier {
               prompt: job.prompt,
               negativePrompt: job.data['negativePrompt'] as String,
               size: job.data['size'] as String,
-              referenceImage: source == null
-                  ? null
-                  : await store.file(source).readAsBytes(),
+              referenceImage: source == null ? null : await store.file(source).readAsBytes(),
               seed: job.data['seed'] as int,
               denoise: (job.data['denoise'] as num).toDouble(),
               intent: job.edit ? StudioIntent.edit : StudioIntent.create,
-              editStrength: job.edit
-                  ? (job.data['denoise'] as num).toDouble()
-                  : null,
+              editStrength: job.edit ? (job.data['denoise'] as num).toDouble() : null,
             );
             if (bytes == null) {
-              throw StateError(
-                store.image.statusMessage.isEmpty
-                    ? 'Generation returned no image.'
-                    : store.image.statusMessage,
-              );
+              throw StateError(store.image.statusMessage.isEmpty ? 'Generation returned no image.' : store.image.statusMessage);
             }
             final normalized = await imageBatchPixels(bytes);
             if (normalized == null) {
@@ -163,15 +144,10 @@ class ImageBatchService extends ChangeNotifier {
             final name = '${job.id}.png';
             await store.ensureCapacity(normalized.length);
             await store.file(name).writeAsBytes(normalized, flush: true);
-            job.data.addAll({
-              'state': 'review',
-              'candidate': name,
-              'error': null,
-            });
+            job.data.addAll({'state': 'review', 'candidate': name, 'error': null});
           } catch (e) {
             job.data.addAll({'state': 'failed', 'error': '$e'});
-            store.error =
-                'Generation stopped. Review the failed request before continuing.';
+            store.error = 'Generation stopped. Review the failed request before continuing.';
             store.pauseRequested = true;
           }
           await store.persist();

@@ -26,12 +26,6 @@ import 'studio_colors.dart';
 
 const Color _porchAmberReadable = Color(0xFFA84B06);
 
-/// The chrome colors of one app theme at one brightness.
-///
-/// These are the roles an app theme may retint: grounds, text, the porch
-/// accent family, and the Porch Stories surfaces. Status and identity colors
-/// (bond, lust, chaos, errors, the Stoop badges) are not here; they stay
-/// brightness-only in [AppColors]. Read the active one with [AppPalette.of].
 @immutable
 class AppPalette {
   const AppPalette({
@@ -68,58 +62,41 @@ class AppPalette {
     this.page = BookPageColors.cream,
   });
 
-  /// Scaffold and page background.
   final Color background;
 
-  /// Dialogs, panels, sidebars.
   final Color surface;
 
-  /// Cards, dropdowns, elevated surfaces.
   final Color card;
 
-  /// Inputs, dropdown fields, dialog wells.
   final Color surfaceContainer;
 
-  /// Inset settings wells.
   final Color sunken;
 
-  /// The deepest read-only text wells.
   final Color deepWell;
 
-  /// KoboldCpp preset and model-card insets.
   final Color insetPanel;
 
-  /// Subtle card and panel borders.
   final Color border;
 
-  /// The selected navigation item's fill.
   final Color navigationSelection;
 
-  /// Material text ramp: primary, secondary, tertiary (icons share it).
   final Color textPrimary;
   final Color textSecondary;
   final Color textTertiary;
 
-  /// Warm text ramp used by the presets, the model card and Porch Stories.
   final Color ink;
   final Color muted;
   final Color faint;
 
-  /// The porch accent family: primary accent, Story Tools, Character State,
-  /// Journal & Memory.
   final Color amber;
   final Color honey;
   final Color terracotta;
   final Color sage;
 
-  /// Accent for forms, dialogs, Image Studio and the gallery: icons, badges,
-  /// borders and primary buttons.
   final Color formAccent;
 
-  /// Text and icons drawn on a solid accent fill.
   final Color onAccent;
 
-  /// Porch Stories surfaces that have no app-wide twin.
   final Color studioCard;
   final Color studioRaise;
   final Color studioLineStrong;
@@ -129,13 +106,10 @@ class AppPalette {
   final Color studioTeal;
   final Color studioBad;
 
-  /// Default chat colors where the user has not picked their own.
   final ChatDefaultColors chat;
 
-  /// The story reader's printed page.
   final BookPageColors page;
 
-  /// Porch, dark: the values every screen used before themes existed.
   static const AppPalette porchDark = AppPalette(
     background: AppColors.background,
     surface: AppColors.surface,
@@ -169,7 +143,6 @@ class AppPalette {
     chat: ChatDefaultColors.porchDark,
   );
 
-  /// Porch, light (warm paper).
   static const AppPalette porchLight = AppPalette(
     background: AppColors.lightBackground,
     surface: AppColors.lightSurface,
@@ -186,8 +159,6 @@ class AppPalette {
     ink: AppColors.slateInkLight,
     muted: AppColors.slateMutedLight,
     faint: AppColors.slateFaintLight,
-    // Darker than the old B45309 (4.2:1 on the paper) so accent text clears
-    // 4.5:1; forms use it too instead of the dark-mode amber.
     amber: _porchAmberReadable,
     honey: AppColors.porchHoneyLight,
     terracotta: AppColors.porchTerracottaLight,
@@ -205,8 +176,6 @@ class AppPalette {
     chat: ChatDefaultColors.porchLight,
   );
 
-  /// The active palette: the theme's [AppThemePalettes] at the current
-  /// brightness, or Porch when no app theme is installed (tests, goldens).
   static AppPalette of(BuildContext context) {
     final theme = Theme.of(context);
     final pair = theme.extension<AppThemePalettes>() ?? AppThemePalettes.porch;
@@ -214,8 +183,7 @@ class AppPalette {
   }
 
   static AppPalette lerp(AppPalette a, AppPalette b, double t) {
-    Color c(Color Function(AppPalette p) role) =>
-        Color.lerp(role(a), role(b), t)!;
+    Color c(Color Function(AppPalette p) role) => Color.lerp(role(a), role(b), t)!;
     return AppPalette(
       background: c((p) => p.background),
       surface: c((p) => p.surface),
@@ -285,19 +253,13 @@ class AppPalette {
     page,
   ];
 
-  /// Value equality, so palettes built at runtime (a custom accent) share
-  /// one [AppTheme] cache entry instead of leaking one per rebuild.
   @override
-  bool operator ==(Object other) =>
-      other is AppPalette && listEquals(_roles, other._roles);
+  bool operator ==(Object other) => other is AppPalette && listEquals(_roles, other._roles);
 
   @override
   int get hashCode => Object.hashAll(_roles);
 }
 
-/// One app theme: its dark and light palettes, installed on [ThemeData] so
-/// a theme switch animates and a subtree that flips brightness locally still
-/// gets the matching palette.
 @immutable
 class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
   const AppThemePalettes({required this.dark, required this.light});
@@ -305,27 +267,19 @@ class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
   final AppPalette dark;
   final AppPalette light;
 
-  static const AppThemePalettes porch = AppThemePalettes(
-    dark: AppPalette.porchDark,
-    light: AppPalette.porchLight,
-  );
+  static const AppThemePalettes porch = AppThemePalettes(dark: AppPalette.porchDark, light: AppPalette.porchLight);
 
   @override
-  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light}) =>
-      AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light);
+  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light}) => AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light);
 
   @override
   AppThemePalettes lerp(AppThemePalettes? other, double t) {
     if (other == null) return this;
-    return AppThemePalettes(
-      dark: AppPalette.lerp(dark, other.dark, t),
-      light: AppPalette.lerp(light, other.light, t),
-    );
+    return AppThemePalettes(dark: AppPalette.lerp(dark, other.dark, t), light: AppPalette.lerp(light, other.light, t));
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is AppThemePalettes && other.dark == dark && other.light == light;
+  bool operator ==(Object other) => other is AppThemePalettes && other.dark == dark && other.light == light;
 
   @override
   int get hashCode => Object.hash(dark, light);

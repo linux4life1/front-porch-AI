@@ -26,9 +26,7 @@ class PlaceMintDialog {
     final base =
         'The story just described ${proposal.name}'
         '${proposal.descriptor.isEmpty ? '' : ' — ${proposal.descriptor}'}.';
-    return where == null
-        ? '$base Save it as a place?'
-        : '$base Save it as a place inside $where?';
+    return where == null ? '$base Save it as a place?' : '$base Save it as a place inside $where?';
   }
 
   String get consequence =>
@@ -40,22 +38,9 @@ class PlaceMintDialog {
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        question,
-        style: TextStyle(
-          color: AppColors.textSecondary(context),
-          height: 1.4,
-        ),
-      ),
+      Text(question, style: TextStyle(color: AppColors.textSecondary(context), height: 1.4)),
       const SizedBox(height: 8),
-      Text(
-        consequence,
-        style: TextStyle(
-          color: AppColors.textTertiary(context),
-          fontSize: 12,
-          height: 1.35,
-        ),
-      ),
+      Text(consequence, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35)),
     ],
   );
 }

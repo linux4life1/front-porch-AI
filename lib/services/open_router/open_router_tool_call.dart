@@ -30,10 +30,6 @@ import 'package:front_porch_ai/services/openrouter_native_tools.dart';
 import 'package:front_porch_ai/services/openrouter_structured_eval.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 
-/// One OpenAI tools request on its own tracked client: null = unusable;
-/// throw = transport failure. [retry] re-enters the caller's own tools entry point after a
-/// reasoning rejection was learned, so the retry dispatches the way the
-/// first call did.
 Future<LlmToolResponse?> sendOpenRouterToolCall({
   required GenerationParams params,
   required List<Map<String, dynamic>> tools,
@@ -43,11 +39,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
   required String modelName,
   required String backendName,
   required Map<String, String> headers,
-  required Map<String, dynamic> Function(
-    GenerationParams params, {
-    required bool stream,
-  })
-  chatPayload,
+  required Map<String, dynamic> Function(GenerationParams params, {required bool stream}) chatPayload,
   required Future<LlmToolResponse?> Function() retry,
 }) async {
   final client = clientFactory?.call() ?? http.Client();
@@ -64,9 +56,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
         chatPayload: chatPayload,
       );
     }
-    final identity = params.backendIdentity.isEmpty
-        ? '$backendName|$modelName|'
-        : params.backendIdentity;
+    final identity = params.backendIdentity.isEmpty ? '$backendName|$modelName|' : params.backendIdentity;
     final streaming = params.onChunk != null;
     final payload = chatPayload(params, stream: streaming);
     if (streaming) {
@@ -93,13 +83,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
       if (streamed != null) return streamed;
       final rejected = streamErr;
       final status = streamStatus ?? 0;
-      if (rejected != null &&
-          openRouterThinkingOffRejected(
-            modelName: modelName,
-            status: status,
-            params: params,
-            err: rejected,
-          )) {
+      if (rejected != null && openRouterThinkingOffRejected(modelName: modelName, status: status, params: params, err: rejected)) {
         rememberMandatoryReasoning(modelName);
         debugPrint(
           '[RemoteAPI] $modelName cannot disable reasoning — retrying '
@@ -107,12 +91,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
         );
         return await retry();
       }
-      if (rejected != null &&
-          learnReasoningEffortFromError(
-            model: modelName,
-            errorMessage: openRouterApiErrorMessage(rejected, status),
-            body: rejected,
-          )) {
+      if (rejected != null && learnReasoningEffortFromError(model: modelName, errorMessage: openRouterApiErrorMessage(rejected, status), body: rejected)) {
         debugPrint(
           '[RemoteAPI] $modelName rejected reasoning.effort '
           '"${params.reasoningEffort}" — retrying tools with '
@@ -128,32 +107,16 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
       tools: tools,
       toolChoice: params.toolChoice,
       basePayload: payload,
-      post: (payload) => client.post(
-        Uri.parse('$apiUrl/chat/completions'),
-        headers: headers,
-        body: jsonEncode(payload),
-      ),
+      post: (payload) => client.post(Uri.parse('$apiUrl/chat/completions'), headers: headers, body: jsonEncode(payload)),
     );
     if (response.statusCode == 429 || response.statusCode >= 500) {
-      // A provider hiccup is transient, not a capability verdict. The body
-      // is the one place a gateway says why (an upstream error, a tool
-      // call it could not finish), so a clipped line of it rides along.
       final err = openRouterApiErrorMessage(response.body, response.statusCode);
-      final detail = err == 'HTTP ${response.statusCode}'
-          ? ''
-          : ': ${err.length > 240 ? '${err.substring(0, 240)}…' : err}';
-      throw LlmToolTransportException(
-        'tool call HTTP ${response.statusCode} (server busy/unavailable)$detail',
-      );
+      final detail = err == 'HTTP ${response.statusCode}' ? '' : ': ${err.length > 240 ? '${err.substring(0, 240)}…' : err}';
+      throw LlmToolTransportException('tool call HTTP ${response.statusCode} (server busy/unavailable)$detail');
     }
     if (response.statusCode != 200) {
       final err = openRouterApiErrorMessage(response.body, response.statusCode);
-      if (openRouterThinkingOffRejected(
-        modelName: modelName,
-        status: response.statusCode,
-        params: params,
-        err: err,
-      )) {
+      if (openRouterThinkingOffRejected(modelName: modelName, status: response.statusCode, params: params, err: err)) {
         rememberMandatoryReasoning(modelName);
         debugPrint(
           '[RemoteAPI] $modelName cannot disable reasoning — retrying '
@@ -161,11 +124,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
         );
         return await retry();
       }
-      if (learnReasoningEffortFromError(
-        model: modelName,
-        errorMessage: err,
-        body: response.body,
-      )) {
+      if (learnReasoningEffortFromError(model: modelName, errorMessage: err, body: response.body)) {
         debugPrint(
           '[RemoteAPI] $modelName rejected reasoning.effort '
           '"${params.reasoningEffort}" — retrying tools with '
@@ -188,9 +147,6 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
     }
     final parsed = parseOpenAiToolResponse(response.body);
     if (parsed == null) {
-      // A server that has already begun a 200 (keep-alive whitespace on a
-      // slow non-streaming call, as oMLX does) can only report a late
-      // failure inside the body. Without this line that failure is silent.
       debugPrint(
         '[RemoteAPI] Tool call HTTP 200 carried no choices — '
         '${openRouterApiErrorMessage(response.body, response.statusCode)}',
@@ -198,7 +154,6 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
     }
     return parsed;
   } catch (e) {
-    // Let callers classify killed connections as transport failures.
     debugPrint('[RemoteAPI] Tool call transport failure: $e');
     rethrow;
   } finally {

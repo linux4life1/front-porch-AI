@@ -69,6 +69,47 @@
   background: color-mix(in srgb, var(--porch-honey) 10%, transparent); border: 1px solid color-mix(in srgb, var(--porch-honey) 45%, transparent);
   border-radius: 10px; padding: 8px 10px; color: var(--porch-honey);
 }
+/* Kit offer banner (ruling 13): same honey treatment, rows its actions. */
+.growth-review-banner.kit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.growth-review-banner.kit .tool-row { margin-left: auto; display: flex; gap: 6px; }
+/* ── Boons & Bogies card kit editor (web mirror of trait_kit_editor.dart) ── */
+.trait-kit-row {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 6px;
+  background: color-mix(in srgb, var(--porch-honey) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--porch-honey) 35%, transparent);
+  border-radius: 8px; padding: 4px 8px;
+}
+.trait-kit-row.bogey {
+  background: color-mix(in srgb, var(--bogey) 6%, transparent);
+  border-color: color-mix(in srgb, var(--bogey) 35%, transparent);
+}
+/* A bogey's boon link (#763), under its row. */
+.trait-kit-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 6px 8px;
+  font-size: 11px;
+  color: var(--bogey);
+}
+.trait-kit-link select {
+  font-size: 11px;
+  width: auto; /* compact, as on desktop (see the row rule below) */
+  min-width: 0;
+  max-width: 100%;
+}
+/* No max-width on the selects: a 14ch cap silently clipped the ladder
+   names ("Master-bou…"). Unset width sizes a select to its longest
+   option, which is the label the ruling demands we show in full; the
+   row wraps first so the trait input keeps room on phone widths. */
+.trait-kit-row { flex-wrap: wrap; }
+/* width: auto undoes the global form rule (input, select { width: 100% }),
+   which stacked every control on its own line even at 1440 px; one trait
+   is one line, as on desktop, until the row runs out of room. */
+.trait-kit-row input { flex: 1 1 8ch; min-width: 8ch; width: auto; }
+.trait-kit-row select { flex: none; width: auto; }
+.trait-kit-pin { background: none; border: none; cursor: pointer; opacity: 0.45; }
+.trait-kit-pin.on { opacity: 1; }
 .growth-tier-head {
   display: flex; align-items: center; gap: 6px; margin: 6px 0 4px;
   font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em;
@@ -84,6 +125,17 @@
 .growth-ring.emerging { border-style: dashed; }
 .growth-ring.past { opacity: 0.65; }
 .growth-ring-top { display: flex; align-items: center; gap: 4px; }
+.growth-menu { position: relative; }
+.growth-menu-pop {
+  position: absolute; right: 0; top: 100%; z-index: 5; min-width: 180px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px; display: flex; flex-direction: column;
+}
+.growth-menu-pop button {
+  background: none; border: none; text-align: left; cursor: pointer;
+  color: var(--text); font-size: 0.78rem; padding: 6px 8px; border-radius: 6px;
+}
+.growth-menu-pop button:hover { background: var(--surface-2); }
 .growth-ring-top .grow { flex: 1; }
 .growth-ring-top .icon-btn { font-size: 0.72rem; padding: 1px 4px; }
 .growth-ring-text { font-size: 0.8rem; line-height: 1.35; color: var(--text); }
@@ -100,6 +152,15 @@
 .growth-receipt {
   font-size: 0.62rem; font-weight: 600; color: var(--porch-amber);
   background: color-mix(in srgb, var(--porch-amber) 12%, transparent); border-radius: 4px; padding: 1px 4px;
+  border: none; line-height: 1.45;
+}
+/* A receipt that seeks the transcript is a real button; the box is the
+   span's, unchanged. Disabled is a read-only surface (no chat to scroll),
+   so it keeps the look and drops the pointer, as the desktop card does. */
+button.growth-receipt { cursor: pointer; }
+button.growth-receipt:disabled { cursor: default; }
+button.growth-receipt:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--porch-amber) 24%, transparent);
 }
 .growth-chip {
   font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
@@ -111,6 +172,45 @@
 .growth-chip.cat-skill { background: color-mix(in srgb, var(--porch-amber) 16%, transparent); color: var(--porch-amber); }
 .growth-chip.cat-scar { background: color-mix(in srgb, var(--growth-scar) 18%, transparent); color: var(--growth-scar); }
 .growth-chip.cat-archive { background: color-mix(in srgb, var(--growth-archive) 20%, transparent); color: var(--muted); }
+.growth-chip.cat-bogey { background: color-mix(in srgb, var(--bogey) 16%, transparent); color: var(--bogey); }
+.growth-chip.cat-boon { background: color-mix(in srgb, var(--porch-honey) 16%, transparent); color: var(--porch-honey); }
+.growth-ring.boon { border-color: color-mix(in srgb, var(--porch-honey) 35%, transparent); }
+.growth-ring.bogey { border-color: color-mix(in srgb, var(--bogey) 35%, transparent); }
+/* Boon strength / bogey pressure bars: the desktop card's solid hue. */
+.growth-ring.boon .growth-strength i { background: var(--porch-honey); }
+.growth-ring.bogey .growth-strength i { background: var(--bogey); }
+.growth-ring .growth-undo { font-size: 0.62rem; font-weight: 700; padding: 1px 5px; }
+.growth-ring .growth-bb-meta { font-size: 0.62rem; color: var(--muted); white-space: nowrap; }
+/* Phase 7: a bogey's boon link, its own row under the text (so the linked
+   and unlinked wordings never reflow a neighbour), and the boon picker. */
+.bogey-link { display: flex; align-items: center; gap: 4px; font-size: 0.66rem; color: var(--faint); }
+.bogey-link.linked { color: var(--muted); }
+.bogey-link-icon { font-size: 0.62rem; }
+.bogey-link-text { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bogey-link .bogey-link-btn { font-size: 0.62rem; font-weight: 700; padding: 1px 4px; color: var(--porch-honey); }
+.bogey-link-modal { max-width: 340px; width: calc(100vw - 32px); }
+/* The desktop picker's title is the house dialog's heading, not a drawer label. */
+.bogey-link-modal .drawer-head span { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+.bogey-link-options { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; }
+.bogey-link-option {
+  display: flex; align-items: center; gap: 8px; text-align: left;
+  background: none; border: none; border-radius: 6px; padding: 7px 4px;
+  font-size: 0.82rem; color: var(--text); cursor: pointer;
+}
+.bogey-link-option:hover { background: var(--surface-2); }
+.bogey-link-option span { color: var(--muted); }
+.bogey-link-option.selected span { color: var(--porch-honey); }
+/* The Boons & Bogies line's group headers, the desktop line's own labels
+   (uppercase, letter-spaced, with the bogey cap trailing on the right). */
+.bb-groups { display: flex; flex-direction: column; gap: 6px; }
+.bb-group { display: flex; flex-direction: column; gap: 4px; }
+.bb-group-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-left: 2px;
+  font-size: 0.6rem; font-weight: 700; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bb-group-head em { font-style: normal; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .growth-chip.act-add { background: color-mix(in srgb, var(--growth-habit) 15%, transparent); color: var(--growth-habit); }
 .growth-chip.act-reinforce { background: color-mix(in srgb, var(--porch-honey) 16%, transparent); color: var(--porch-honey); }
 .growth-chip.act-revise { background: color-mix(in srgb, var(--porch-amber) 16%, transparent); color: var(--porch-amber); }
@@ -118,7 +218,9 @@
 .growth-chip.selectable { cursor: pointer; opacity: 0.55; }
 .growth-chip.selectable.selected { opacity: 1; outline: 1px solid currentColor; }
 .growth-past-toggle { align-self: flex-start; font-size: 0.75rem; }
-.growth-actions { margin-top: 2px; }
+/* The three buttons overflow the narrow sidebar; the desktop
+   GrowthActionsRow wraps for the same reason. */
+.growth-actions { margin-top: 2px; flex-wrap: wrap; }
 .growth-actions .grow { flex: 1; }
 .growth-editor { width: min(420px, 94vw); }
 .growth-cat-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }

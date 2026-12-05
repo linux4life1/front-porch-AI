@@ -26,7 +26,8 @@
 
 import 'package:flutter/foundation.dart';
 
-import 'package:front_porch_ai/database/database.dart' show Objective;
+import 'package:front_porch_ai/database/database.dart'
+    show GrowthMomentData, Objective;
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_generation_settings.dart';
@@ -146,6 +147,7 @@ class FakeChatService extends ChangeNotifier implements ChatService {
     this.isGenerating = false,
     this.authorNote = '',
     this.authorNoteStrength = 3,
+    this.authorNoteEnabled = true,
     this.summary = '',
     this.summaryLastIndex = 0,
     this.summaryPaused = false,
@@ -315,6 +317,8 @@ class FakeChatService extends ChangeNotifier implements ChatService {
   final String authorNote;
   @override
   final int authorNoteStrength;
+  @override
+  final bool authorNoteEnabled;
   @override
   final String summary;
   @override
@@ -492,6 +496,16 @@ class FakeChatService extends ChangeNotifier implements ChatService {
   Future<void> setPocketsEnabled(bool on) async {}
   @override
   Future<void> setMemberPocketsEnabled(String memberId, bool on) async {}
+
+  // Same reason as Pockets: the Boons & Bogies line reads this chat's own
+  // switch in build. The 1:1 branch of the real forwarder reaches it through
+  // the controls door — which this fake throws — so answer the read here.
+  @override
+  bool get bbChatSwitch => true;
+
+  // No milestone card on a fake: the web snapshot reads this every state().
+  @override
+  GrowthMomentData? get milestoneShowing => null;
 
   // Objective surface — empty by default (renders the "propose an objective" UI).
   @override

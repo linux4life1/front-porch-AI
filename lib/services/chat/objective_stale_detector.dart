@@ -16,18 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// A goal's step states: open, done, or skipped ("stale", written by builds
-/// before the goal sync). Pure. Where a goal stands as a whole is the goal
-/// sync's answer (objective_sync_decide.dart).
 library;
 
 bool objectiveTaskIsStale(Map<String, dynamic> task) => task['stale'] == true;
 
-bool objectiveTaskIsCompleted(Map<String, dynamic> task) =>
-    task['completed'] == true && !objectiveTaskIsStale(task);
+bool objectiveTaskIsCompleted(Map<String, dynamic> task) => task['completed'] == true && !objectiveTaskIsStale(task);
 
-bool objectiveTaskIsOpen(Map<String, dynamic> task) =>
-    !objectiveTaskIsCompleted(task) && !objectiveTaskIsStale(task);
+bool objectiveTaskIsOpen(Map<String, dynamic> task) => !objectiveTaskIsCompleted(task) && !objectiveTaskIsStale(task);
 
 String? currentOpenTaskDescription(Iterable<Map<String, dynamic>> tasks) {
   for (final task in tasks) {
@@ -39,33 +34,24 @@ String? currentOpenTaskDescription(Iterable<Map<String, dynamic>> tasks) {
   return null;
 }
 
-int completedQuestTaskCount(Iterable<Map<String, dynamic>> tasks) =>
-    tasks.where(objectiveTaskIsCompleted).length;
+int completedQuestTaskCount(Iterable<Map<String, dynamic>> tasks) => tasks.where(objectiveTaskIsCompleted).length;
 
-int countableQuestTaskCount(Iterable<Map<String, dynamic>> tasks) =>
-    tasks.where((t) => !objectiveTaskIsStale(t)).length;
+int countableQuestTaskCount(Iterable<Map<String, dynamic>> tasks) => tasks.where((t) => !objectiveTaskIsStale(t)).length;
 
-/// Completed / non-stale. All-stale (or empty) is 0 — never a 100% win.
 double questCompletionRatio(Iterable<Map<String, dynamic>> tasks) {
   final denom = countableQuestTaskCount(tasks);
   if (denom <= 0) return 0;
   return completedQuestTaskCount(tasks) / denom;
 }
 
-String questProgressLabel(Iterable<Map<String, dynamic>> tasks) =>
-    '${completedQuestTaskCount(tasks)}/${countableQuestTaskCount(tasks)}';
+String questProgressLabel(Iterable<Map<String, dynamic>> tasks) => '${completedQuestTaskCount(tasks)}/${countableQuestTaskCount(tasks)}';
 
-/// Texts the mention gate may use: the goal plus OPEN steps only.
-List<String> openQuestMentionTexts(
-  String objective,
-  Iterable<Map<String, dynamic>> tasks,
-) => [
+List<String> openQuestMentionTexts(String objective, Iterable<Map<String, dynamic>> tasks) => [
   objective,
   for (final task in tasks)
     if (objectiveTaskIsOpen(task)) (task['description'] as String? ?? ''),
 ];
 
-/// How a quest with no remaining open task should retire.
 enum QuestExhaustion { open, achieved, stale }
 
 QuestExhaustion questExhaustion(Iterable<Map<String, dynamic>> tasks) {

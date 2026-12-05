@@ -74,11 +74,6 @@ export function ChatWorkerLane({
   const [needsStepUp, setNeedsStepUp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  // The exact payload a save failed with. The scheduler refuses to re-send
-  // it on its own: every failed step-up counts against the login limiter's
-  // small free allowance, so a wrong password must not become a retry loop.
-  // A changed payload (new pick, edited password, typed TOTP code) posts
-  // again; so does the Retry button, which clears this.
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const alive = useRef(true);
 
@@ -89,7 +84,6 @@ export function ChatWorkerLane({
     };
   }, []);
 
-  // The card is fully controlled: server truth with the unsaved draft on top.
   const view: WorkerBackendFields = { ...s, ...draft };
 
   async function post(body: Record<string, unknown>, key: string) {
@@ -100,8 +94,6 @@ export function ChatWorkerLane({
       const next = await api.post<WorkerBackendFields>('/api/settings', body);
       if (!alive.current) return;
       onSaved(next);
-      // Drop only the keys this POST carried. A pick made while it was in
-      // flight stays in the draft and saves next.
       setDraft((d) => {
         const rest: Partial<WorkerBackendFields> = { ...d };
         for (const key2 of WORKER_KEYS) {
@@ -134,14 +126,6 @@ export function ChatWorkerLane({
     setDraft((d) => ({ ...d, ...p }));
   }
 
-  // One debounced scheduler is the only save path. Typing (password, custom
-  // URL, API key) restarts the timer, so a burst of keystrokes produces one
-  // POST with the final values — never a POST per keystroke, which would run
-  // the login limiter down on partial passwords (auth_service's lockout).
-  // When an in-flight save settles, this effect re-runs and a pick that
-  // landed mid-flight posts next instead of dying with the sheet. A payload
-  // that already failed never re-sends itself: only an edit (pick, password,
-  // TOTP code) or the Retry button moves it again.
   useEffect(() => {
     if (saving) return;
     const body = bodyFor(draft, workerApiKey);

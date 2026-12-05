@@ -9,37 +9,23 @@ import 'package:front_porch_ai/services/comfy_ui_service.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// One row in Change graph. [title] is what a person reads. [id] is what
-/// the desk stores. [detail] says where the row came from.
 class DeskGraphChoice {
   final String id;
   final String title;
   final String detail;
   final String group;
 
-  const DeskGraphChoice({
-    required this.id,
-    required this.title,
-    required this.detail,
-    required this.group,
-  });
+  const DeskGraphChoice({required this.id, required this.title, required this.detail, required this.group});
 }
 
-/// A stored id or a bare stem is not a title. Spaces stay as written.
 String readableGraphTitle(String id, String title) {
   final clean = title.trim();
   final stem = id.split(':').last.split('/').last.replaceAll('.json', '');
-  final raw = clean.isEmpty || clean == id || clean.startsWith('comfy:')
-      ? stem
-      : clean;
+  final raw = clean.isEmpty || clean == id || clean.startsWith('comfy:') ? stem : clean;
   if (raw.contains(' ')) return raw;
   return raw.replaceAll('_', ' ');
 }
 
-/// Every node class a workflow uses, including the nodes inside subgraphs.
-/// A UI-format workflow keeps subgraph contents under
-/// `definitions.subgraphs`; the top level then only shows the subgraph as one
-/// node, so an edit graph wrapped in one would otherwise read as Create.
 Set<String> workflowNodeTypes(Map<String, dynamic> graph) {
   final types = <String>{};
   void take(Object? node) {
@@ -69,21 +55,15 @@ Set<String> workflowNodeTypes(Map<String, dynamic> graph) {
   return types;
 }
 
-/// True when a saved workflow is an edit: it loads a picture and then
-/// uses it for image-aware conditioning (an edit encoder, a reference
-/// latent, or Kontext). Ordinary img2img stays in Create.
 bool savedGraphIsEdit(Map<String, dynamic> graph) {
   final types = workflowNodeTypes(graph);
   final loads = types.contains('LoadImage') || types.contains('LoadImageMask');
   if (!loads) return false;
-  if (types.contains('TextEncodeQwenImage21') &&
-      _qwenEncoderTakesImages(graph)) {
+  if (types.contains('TextEncodeQwenImage21') && _qwenEncoderTakesImages(graph)) {
     return true;
   }
   for (final type in types) {
-    if (type.contains('ImageEdit') ||
-        type.contains('Kontext') ||
-        type == 'ReferenceLatent') {
+    if (type.contains('ImageEdit') || type.contains('Kontext') || type == 'ReferenceLatent') {
       return true;
     }
   }
@@ -107,12 +87,7 @@ bool _qwenEncoderTakesImages(Map<String, dynamic> graph) {
       final name = '${entry.key}';
       if (name != 'images' && !name.startsWith('images.')) continue;
       final value = entry.value;
-      if (value is List &&
-          value.length == 2 &&
-          value[0] is String &&
-          api[value[0]] is Map &&
-          value[1] is int &&
-          value[1] >= 0) {
+      if (value is List && value.length == 2 && value[0] is String && api[value[0]] is Map && value[1] is int && value[1] >= 0) {
         return true;
       }
     }
@@ -120,13 +95,11 @@ bool _qwenEncoderTakesImages(Map<String, dynamic> graph) {
   return false;
 }
 
-/// Secondary line under a graph title: the task, then the stored id.
 String graphRowDetail({required bool edit, required String id}) {
   final task = edit ? 'Edit' : 'Text to image';
   return '$task · $id';
 }
 
-/// True when [id] is one of the graphs shipped with Front Porch.
 bool _bundledGraphId(String id) {
   for (final preset in kComfyCreatePresets) {
     if (preset.id == id) return true;
@@ -137,16 +110,7 @@ bool _bundledGraphId(String id) {
   return false;
 }
 
-/// A stock template whose name is another architecture cannot load
-/// [modelFile]. A name with no architecture stays. Saved workflows and
-/// files that could not be read stay either way.
-bool _graphFitsModel({
-  required bool edit,
-  required String modelFile,
-  required String id,
-  required String title,
-  required String group,
-}) {
+bool _graphFitsModel({required bool edit, required String modelFile, required String id, required String title, required String group}) {
   if (group == 'Saved on this Comfy' || group == 'Could not read') {
     return true;
   }
@@ -155,18 +119,11 @@ bool _graphFitsModel({
   if (id == allowed) return true;
   if (_bundledGraphId(id)) return false;
   final stem = '${title.trim()} ${id.split(':').last}'.trim();
-  final named =
-      isGgufFile(stem) ||
-      ImageModelFamily.detectFromName(stem) != ModelFamily.unknown;
+  final named = isGgufFile(stem) || ImageModelFamily.detectFromName(stem) != ModelFamily.unknown;
   if (!named) return true;
   return workflowForModel(edit: edit, file: stem) == allowed;
 }
 
-/// Built-in graphs, then this mode's Comfy templates, then saved
-/// workflows already classified for this mode. [unread] files could
-/// not be opened, so they are not offered as either mode.
-/// When [modelFile] is set, premade graphs that cannot load it are
-/// left off. An empty name still lists every premade for the mode.
 List<DeskGraphChoice> deskGraphMenu({
   required bool edit,
   required List<DeskGraphRow> templates,
@@ -238,58 +195,32 @@ List<DeskGraphChoice> deskGraphMenu({
   if (file.isEmpty) return rows;
   return [
     for (final row in rows)
-      if (_graphFitsModel(
-        edit: edit,
-        modelFile: file,
-        id: row.id,
-        title: row.title,
-        group: row.group,
-      ))
-        row,
+      if (_graphFitsModel(edit: edit, modelFile: file, id: row.id, title: row.title, group: row.group)) row,
   ];
 }
 
-/// One saved workflow file, read once and sorted into a mode.
 class _SavedGraph {
   const _SavedGraph(this.row, this.edit);
 
   final DeskGraphRow row;
 
-  /// Null when the file could not be read.
   final bool? edit;
 }
 
-/// Reads every saved workflow at the same time, once each.
-Future<List<_SavedGraph>> _readSavedGraphs(
-  ComfyUiService comfy,
-  List<ComfyTemplateEntry> saved,
-) {
+Future<List<_SavedGraph>> _readSavedGraphs(ComfyUiService comfy, List<ComfyTemplateEntry> saved) {
   return Future.wait([
     for (final file in saved)
       () async {
-        final json = await comfy.fetchTemplateJson(
-          file.name,
-          preferUserdata: true,
-        );
-        return _SavedGraph(
-          DeskGraphRow(file.pickerId, file.title),
-          json == null ? null : savedGraphIsEdit(json),
-        );
+        final json = await comfy.fetchTemplateJson(file.name, preferUserdata: true);
+        return _SavedGraph(DeskGraphRow(file.pickerId, file.title), json == null ? null : savedGraphIsEdit(json));
       }(),
   ]);
 }
 
-List<DeskGraphChoice> _menuFor({
-  required bool edit,
-  required List<ComfyTemplateEntry> templates,
-  required List<_SavedGraph> saved,
-  required String modelFile,
-}) {
+List<DeskGraphChoice> _menuFor({required bool edit, required List<ComfyTemplateEntry> templates, required List<_SavedGraph> saved, required String modelFile}) {
   return deskGraphMenu(
     edit: edit,
-    templates: [
-      for (final row in templates) DeskGraphRow(row.pickerId, row.title),
-    ],
+    templates: [for (final row in templates) DeskGraphRow(row.pickerId, row.title)],
     saved: [
       for (final graph in saved)
         if (graph.edit == edit) graph.row,
@@ -302,8 +233,6 @@ List<DeskGraphChoice> _menuFor({
   );
 }
 
-/// Templates plus saved workflows for one mode. A saved edit graph is
-/// left off the Create list, and the reverse.
 Future<List<DeskGraphChoice>> loadDeskGraphMenu({
   required ComfyUiService comfy,
   required bool edit,
@@ -311,79 +240,33 @@ Future<List<DeskGraphChoice>> loadDeskGraphMenu({
   required List<ComfyTemplateEntry> saved,
   String modelFile = '',
 }) async {
-  return _menuFor(
-    edit: edit,
-    templates: templates,
-    saved: await _readSavedGraphs(comfy, saved),
-    modelFile: modelFile,
-  );
+  return _menuFor(edit: edit, templates: templates, saved: await _readSavedGraphs(comfy, saved), modelFile: modelFile);
 }
 
-/// What one round of reads found on a Comfy: its Create and Edit template
-/// listings, its saved workflows, and which mode each saved one is for.
 class DeskGraphReads {
-  const DeskGraphReads._(
-    this.createTemplates,
-    this.editTemplates,
-    this.savedWorkflows,
-    this._saved,
-  );
+  const DeskGraphReads._(this.createTemplates, this.editTemplates, this.savedWorkflows, this._saved);
 
   final List<ComfyTemplateEntry> createTemplates;
   final List<ComfyTemplateEntry> editTemplates;
   final List<ComfyTemplateEntry> savedWorkflows;
   final List<_SavedGraph> _saved;
 
-  /// Both Change graph lists, for the file the desk has picked.
-  ({List<DeskGraphChoice> create, List<DeskGraphChoice> edit}) menus({
-    String modelFile = '',
-  }) => (
-    create: _menuFor(
-      edit: false,
-      templates: createTemplates,
-      saved: _saved,
-      modelFile: modelFile,
-    ),
-    edit: _menuFor(
-      edit: true,
-      templates: editTemplates,
-      saved: _saved,
-      modelFile: modelFile,
-    ),
+  ({List<DeskGraphChoice> create, List<DeskGraphChoice> edit}) menus({String modelFile = ''}) => (
+    create: _menuFor(edit: false, templates: createTemplates, saved: _saved, modelFile: modelFile),
+    edit: _menuFor(edit: true, templates: editTemplates, saved: _saved, modelFile: modelFile),
   );
 }
 
-/// The three listings together, then every saved workflow together and only
-/// once. The desktop desk and the phone both read this way.
 Future<DeskGraphReads> readDeskGraphs(ComfyUiService comfy) async {
-  final lists = await Future.wait([
-    comfy.fetchCreateTemplates(),
-    comfy.fetchEditTemplates(),
-    comfy.fetchUserWorkflows(),
-  ]);
-  return DeskGraphReads._(
-    lists[0],
-    lists[1],
-    lists[2],
-    await _readSavedGraphs(comfy, lists[2]),
-  );
+  final lists = await Future.wait([comfy.fetchCreateTemplates(), comfy.fetchEditTemplates(), comfy.fetchUserWorkflows()]);
+  return DeskGraphReads._(lists[0], lists[1], lists[2], await _readSavedGraphs(comfy, lists[2]));
 }
 
-/// Both Change graph lists from one round of reads.
-Future<({List<DeskGraphChoice> create, List<DeskGraphChoice> edit})>
-loadDeskGraphMenus({
-  required ComfyUiService comfy,
-  String modelFile = '',
-}) async => (await readDeskGraphs(comfy)).menus(modelFile: modelFile);
+Future<({List<DeskGraphChoice> create, List<DeskGraphChoice> edit})> loadDeskGraphMenus({required ComfyUiService comfy, String modelFile = ''}) async =>
+    (await readDeskGraphs(comfy)).menus(modelFile: modelFile);
 
-/// JSON workflow text from a `.json` file or from a PNG Comfy saved.
-/// Null when the bytes are neither.
 String? workflowJsonFromBytes(List<int> bytes) {
-  if (bytes.length >= 8 &&
-      bytes[0] == 137 &&
-      bytes[1] == 80 &&
-      bytes[2] == 78 &&
-      bytes[3] == 71) {
+  if (bytes.length >= 8 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71) {
     final prompt = PngMetadataUtils.extractTextChunk(bytes, 'prompt');
     final workflow = PngMetadataUtils.extractTextChunk(bytes, 'workflow');
     return pngWorkflowText({'prompt': ?prompt, 'workflow': ?workflow});
@@ -392,8 +275,6 @@ String? workflowJsonFromBytes(List<int> bytes) {
   return pngWorkflowText({'prompt': text});
 }
 
-/// `edit` when the shipped rule files it as an edit, `create` when it
-/// is a picture-making graph, `unstated` when it names neither.
 String deskGraphStance(String json) {
   Map<String, dynamic>? graph;
   try {
@@ -407,29 +288,17 @@ String deskGraphStance(String json) {
   if (graph == null) return 'unstated';
   if (savedGraphIsEdit(graph)) return 'edit';
   final types = workflowNodeTypes(graph);
-  const marks = {
-    'KSampler',
-    'EmptyLatentImage',
-    'EmptySD3LatentImage',
-    'UNETLoader',
-    'UnetLoaderGGUF',
-    'CheckpointLoaderSimple',
-    'VAEDecode',
-  };
+  const marks = {'KSampler', 'EmptyLatentImage', 'EmptySD3LatentImage', 'UNETLoader', 'UnetLoaderGGUF', 'CheckpointLoaderSimple', 'VAEDecode'};
   if (types.any(marks.contains)) return 'create';
   return 'unstated';
 }
 
-/// How many nodes the stored workflow JSON describes. Zero when it is
-/// not a graph.
 int workflowNodeCount(String json) {
   if (json.trim().isEmpty) return 0;
   final Object? decoded;
   try {
     decoded = jsonDecode(json);
   } on FormatException {
-    // A saved workflow that is not JSON has no nodes. This is read while the
-    // desk draws, so it must not throw.
     return 0;
   }
   if (decoded is! Map) return 0;

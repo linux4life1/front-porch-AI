@@ -17,16 +17,12 @@ Map<String, dynamic> _fixture(String name) {
 void main() {
   group('detectLorebookFormat', () {
     test('detects each foreign format by its marker', () {
-      expect(detectLorebookFormat(_fixture('novelai.json')),
-          LorebookFormat.novelAi);
+      expect(detectLorebookFormat(_fixture('novelai.json')), LorebookFormat.novelAi);
       expect(detectLorebookFormat(_fixture('agnai.json')), LorebookFormat.agnai);
       expect(detectLorebookFormat(_fixture('risu.json')), LorebookFormat.risu);
-      expect(detectLorebookFormat(_fixture('v3_lorebook.json')),
-          LorebookFormat.v3Lorebook);
-      expect(detectLorebookFormat(_fixture('st_world_info.json')),
-          LorebookFormat.fpaiOrSt);
-      expect(detectLorebookFormat(_fixture('v2_character_book.json')),
-          LorebookFormat.fpaiOrSt);
+      expect(detectLorebookFormat(_fixture('v3_lorebook.json')), LorebookFormat.v3Lorebook);
+      expect(detectLorebookFormat(_fixture('st_world_info.json')), LorebookFormat.fpaiOrSt);
+      expect(detectLorebookFormat(_fixture('v2_character_book.json')), LorebookFormat.fpaiOrSt);
     });
   });
 
@@ -66,13 +62,11 @@ void main() {
       expect(e.triggers, ['normal', 'continue']);
       expect(e.characterFilter?['names'], ['Maravelle']);
       expect(e.stickyDepth, 1); // never coerced from ST fields
-      // Unknown ST fields survive in extensions.
       expect(e.extensions['someFutureStField'], 'must-survive');
 
       final e2 = book.entries[1];
       expect(e2.uid, 7);
       expect(e2.enabled, false); // disable: true
-      // Regex key with a comma inside stays atomic.
       expect(e2.keys, ['/a{1,2}shfall/i', 'blight']);
     });
 
@@ -114,8 +108,7 @@ void main() {
         expect(b.automationId, a.automationId);
         expect(b.triggers, a.triggers);
         expect(b.stickyDepth, a.stickyDepth);
-        expect(b.extensions['someFutureStField'],
-            a.extensions['someFutureStField']);
+        expect(b.extensions['someFutureStField'], a.extensions['someFutureStField']);
       }
     });
   });
@@ -133,7 +126,6 @@ void main() {
       expect(e.secondaryKeys, ['court', 'throne']);
       expect(e.order, 120); // insertion_order
       expect(e.uid, 3); // id
-      // extensions.position (numeric 4) beats the V2 'after_char' string.
       expect(e.position, 4);
       expect(e.probability, 40);
       expect(e.selectiveLogic, SelectiveLogic.notAny);
@@ -146,7 +138,6 @@ void main() {
       expect(e.scanDepth, 6);
       expect(e.matchWholeWords, true);
       expect(e.triggers, ['normal']);
-      // Unknown card extension data + unmodeled V2 priority survive.
       expect(e.extensions['chub_specific_thing'], {'nested': true});
       expect(e.extensions['priority'], 9);
     });
@@ -188,7 +179,6 @@ void main() {
       expect(e.order, 10);
       expect(e.uid, isNull);
       expect(e.extensions['id'], 'v3-string-id');
-      // Stored content keeps decorators; injection strips them.
       expect(e.content.contains('@@depth 2'), true);
       expect(e.injectableContent, 'Dragons nest in the caldera.');
     });
@@ -244,14 +234,15 @@ void main() {
       final e = book.entries.single;
       expect(e.keys, ['vale', 'peaks']);
       expect(e.content, 'Legacy content');
-      // Bug-era values are left untouched — no silent data mutation on read.
       expect(e.stickyDepth, 100);
       expect(e.order, 100); // untouched default
     });
 
     test('new blob keeps keys[] first so old app versions stay readable', () {
       final blob = Lorebook(
-        entries: [LorebookEntry(keys: const ['a', 'b'], content: 'c')],
+        entries: [
+          LorebookEntry(keys: const ['a', 'b'], content: 'c'),
+        ],
       ).toJson();
       final entry = (blob['entries'] as List).first as Map<String, dynamic>;
       expect(entry['keys'], ['a', 'b']);

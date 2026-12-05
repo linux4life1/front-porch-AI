@@ -18,15 +18,11 @@
 
 import 'package:shelf/shelf.dart' as shelf;
 
-/// Cookie parsing/building for the web session cookie. Shared by the auth
-/// middleware (read) and auth routes (set/clear).
 class Cookies {
   const Cookies._();
 
-  /// The session cookie name.
   static const String sessionCookie = 'fpa_session';
 
-  /// Parse the request `Cookie` header into a name→value map.
   static Map<String, String> parse(shelf.Request request) {
     final header = request.headers['cookie'];
     if (header == null || header.isEmpty) return const {};
@@ -41,40 +37,16 @@ class Cookies {
     return out;
   }
 
-  /// The raw session token from the request cookie, or null.
-  static String? sessionToken(shelf.Request request) =>
-      parse(request)[sessionCookie];
+  static String? sessionToken(shelf.Request request) => parse(request)[sessionCookie];
 
-  /// Build a `Set-Cookie` value for the session.
-  ///
-  /// [secure] must reflect the actual response scheme — over plain http (e.g.
-  /// localhost or bare-LAN) a Secure cookie would never be sent back, so the
-  /// caller passes false there and true behind HTTPS/TLS-terminating tunnels.
-  static String setSession(
-    String token, {
-    required bool secure,
-    required int maxAgeSeconds,
-  }) {
-    final parts = [
-      '$sessionCookie=$token',
-      'Path=/',
-      'HttpOnly',
-      'SameSite=Lax',
-      'Max-Age=$maxAgeSeconds',
-    ];
+  static String setSession(String token, {required bool secure, required int maxAgeSeconds}) {
+    final parts = ['$sessionCookie=$token', 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=$maxAgeSeconds'];
     if (secure) parts.add('Secure');
     return parts.join('; ');
   }
 
-  /// Build a `Set-Cookie` value that immediately clears the session.
   static String clearSession({required bool secure}) {
-    final parts = [
-      '$sessionCookie=',
-      'Path=/',
-      'HttpOnly',
-      'SameSite=Lax',
-      'Max-Age=0',
-    ];
+    final parts = ['$sessionCookie=', 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0'];
     if (secure) parts.add('Secure');
     return parts.join('; ');
   }

@@ -33,7 +33,7 @@ import { NeedsFormSection } from '../components/realism/NeedsFormSection';
 import { EditorTabs, type EditorTab } from '../components/EditorTabs';
 import { GroupMemberSection, type GroupValues, parseGroupValues } from '../components/GroupMemberSection';
 import { TokenBadge } from '../components/realism/controls';
-import { type RealismValues, compactGreetingPairs, realismFromDetail } from '../components/realism/realismTypes';
+import { type RealismValues, compactGreetingPairs, realismFromDetail, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { type TreeWorld } from './worlds/locations';
 import { CharacterWorldsSection } from '../components/groupSetting/CharacterWorldsSection';
@@ -121,15 +121,11 @@ export function CharacterEditPage() {
     : `/api/characters/${params.id}`;
   const navigate = useNavigate();
   const location = useLocation();
-  // Back where the editor was opened from; opened first (a link, a fresh
-  // tab) there is nothing behind it, so go to the group or Home instead of
-  // leaving the app.
   const leave = () => {
     if (location.key === 'default') navigate(member ? `/groups/${params.groupId}/edit` : '/');
     else navigate(-1);
   };
   const [c, setC] = useState<CharDetail | null>(null);
-  // The page is named for the card as it opened, not as it is being typed.
   const [title, setTitle] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [greetings, setGreetings] = useState<string[]>([]);
@@ -139,17 +135,12 @@ export function CharacterEditPage() {
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
   const [tab, setTab] = useState<EditorTab>('Details');
-  // The group's values for the member as edited, and as loaded: only moved
-  // values are sent, so a page open since another device changed them does
-  // not put them back.
   const [gv, setGv] = useState<GroupValues | null>(null);
   const [gvAsLoaded, setGvAsLoaded] = useState('null');
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [saving, setSaving] = useState(false);
-  // A second tap before the first save returns writes nothing.
   const savingNow = useRef(false);
   const [error, setError] = useState('');
-  // The editable state as loaded; anything else is an unsaved edit.
   const [loaded, setLoaded] = useState<string | null>(null);
   const editable =
     c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, gv }) : null;
@@ -201,9 +192,6 @@ export function CharacterEditPage() {
       .catch(() => setVoiceStatus(null));
   }, [id, base]);
 
-  // Mirror the desktop _updateTokenCount exactly: name + the seven text fields +
-  // the alternate greetings. The lorebook is intentionally excluded (lore is
-  // injected on demand, not part of the base card budget).
   const tokenChars = useMemo(() => {
     if (!c) return 0;
     const fieldText =
@@ -237,7 +225,6 @@ export function CharacterEditPage() {
     try {
       await api.post(base, {
         name: c.name,
-        // A group member's copy keeps no title (desktop hides it too).
         ...(member ? {} : { title: (c.title ?? '').trim() }),
         description: c.description,
         personality: c.personality,
@@ -255,11 +242,10 @@ export function CharacterEditPage() {
           const paired = compactGreetingPairs(greetings, rv.greetingSeeds);
           return {
             alternateGreetings: paired.greetings,
-            // The relay keeps an untouched unsplit card's worlds as stored.
             ...(c.worlds ? { worlds: worldChoice } : {}),
             ttsVoice,
             lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
-            ...rv,
+            ...withBoonsBogiesWire(rv),
             greetingSeeds: paired.seeds,
             ...(gvMoved ? { groupValues: gv } : {}),
           };

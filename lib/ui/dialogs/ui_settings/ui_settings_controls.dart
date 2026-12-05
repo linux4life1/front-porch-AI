@@ -20,16 +20,11 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/settings/dialogs/color_picker_dialog.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// "Lock Avatar Size" row of the UI Settings Appearance section.
 class AvatarLockToggle extends StatelessWidget {
   final bool locked;
   final ValueChanged<bool> onChanged;
 
-  const AvatarLockToggle({
-    super.key,
-    required this.locked,
-    required this.onChanged,
-  });
+  const AvatarLockToggle({super.key, required this.locked, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -40,31 +35,17 @@ class AvatarLockToggle extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Lock Avatar Size',
-                style: TextStyle(color: AppColors.textSecondary(context)),
-              ),
-              Text(
-                'Avatar won\'t grow past default size when sidebar is wider',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 11,
-                ),
-              ),
+              Text('Lock Avatar Size', style: TextStyle(color: AppColors.textSecondary(context))),
+              Text('Avatar won\'t grow past default size when sidebar is wider', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
             ],
           ),
         ),
-        Switch(
-          value: locked,
-          onChanged: onChanged,
-          activeTrackColor: AppColors.formAccentOf(context),
-        ),
+        Switch(value: locked, onChanged: onChanged, activeTrackColor: AppColors.formAccentOf(context)),
       ],
     );
   }
 }
 
-/// Labelled slider with its value printed to two decimals.
 class UiSettingsSlider extends StatelessWidget {
   final String label;
   final double value;
@@ -73,15 +54,7 @@ class UiSettingsSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final int? divisions;
 
-  const UiSettingsSlider({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.divisions,
-  });
+  const UiSettingsSlider({super.key, required this.label, required this.value, required this.min, required this.max, required this.onChanged, this.divisions});
 
   @override
   Widget build(BuildContext context) {
@@ -91,16 +64,10 @@ class UiSettingsSlider extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              label,
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            Text(label, style: TextStyle(color: AppColors.textSecondary(context))),
             Text(
               value.toStringAsFixed(2),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
           ],
         ),
@@ -118,18 +85,12 @@ class UiSettingsSlider extends StatelessWidget {
   }
 }
 
-/// A labelled color swatch; tapping it opens the shared [showColorPicker].
 class ChatColorRow extends StatelessWidget {
   final String label;
   final Color color;
   final ValueChanged<Color> onChanged;
 
-  const ChatColorRow({
-    super.key,
-    required this.label,
-    required this.color,
-    required this.onChanged,
-  });
+  const ChatColorRow({super.key, required this.label, required this.color, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -137,13 +98,7 @@ class ChatColorRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
-          ),
+          Text(label, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           const Spacer(),
           Container(
             width: 40,

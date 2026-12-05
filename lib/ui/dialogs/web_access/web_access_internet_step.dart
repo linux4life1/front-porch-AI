@@ -24,13 +24,8 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 import 'package:front_porch_ai/ui/dialogs/web_access/web_access_widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Where the local Tailscale daemon is in its lifecycle.
 enum _TsDetect { notInstalled, needsLogin, off, ready }
 
-/// The internet/phone guide: Tailscale-first, fully automated. When Tailscale
-/// is signed in, one button binds the server to the tailnet, turns on HTTPS
-/// (auto-cert), verifies it routes back, and shows a scannable phone link — or,
-/// if the tailnet's HTTPS toggle is off, deep-links the user to enable it.
 class InternetAccessStep extends StatefulWidget {
   const InternetAccessStep({super.key});
 
@@ -93,27 +88,17 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
           children: [
             Text(
               'Recommended: Tailscale',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
             const Spacer(),
-            TextButton.icon(
-              onPressed: _busy ? null : _recheckDetection,
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Re-check'),
-            ),
+            TextButton.icon(onPressed: _busy ? null : _recheckDetection, icon: const Icon(Icons.refresh, size: 16), label: const Text('Re-check')),
           ],
         ),
         Text(
           'A free, private network for your devices. It gives this PC a real '
           'HTTPS address with no browser warnings — so you can install the app '
           'on your phone and reach it from anywhere.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
         ),
         const SizedBox(height: 12),
         FutureBuilder<_TsDetect>(
@@ -122,11 +107,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               ? _body(context, snap.data!)
               : const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
+                  child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                 ),
         ),
         const SizedBox(height: 16),
@@ -156,8 +137,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () =>
-                    launchWebAccessUrl(TailscaleProvider.installUrl),
+                onPressed: () => launchWebAccessUrl(TailscaleProvider.installUrl),
                 icon: const Icon(Icons.open_in_new, size: 15),
                 label: const Text('Or download it myself'),
               ),
@@ -183,24 +163,12 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               child: FilledButton.icon(
                 style: webAccessFilledStyle(context),
                 onPressed: _busy ? null : _signIn,
-                icon: _busy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.login, size: 18),
+                icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login, size: 18),
                 label: Text(_busy ? 'Opening…' : 'Sign in to Tailscale'),
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              'After signing in, tap Re-check.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 13,
-              ),
-            ),
+            Text('After signing in, tap Re-check.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           ],
         );
       case _TsDetect.off:
@@ -212,9 +180,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               'app and connect this PC, then tap Re-check.',
         );
       case _TsDetect.ready:
-        return _result == null
-            ? _readyToSetUp(context)
-            : _setupResult(context, _result!);
+        return _result == null ? _readyToSetUp(context) : _setupResult(context, _result!);
     }
   }
 
@@ -222,26 +188,14 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        WebDetectRow(
-          ok: true,
-          okText: 'Tailscale is signed in and ready on this PC.',
-        ),
+        WebDetectRow(ok: true, okText: 'Tailscale is signed in and ready on this PC.'),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           child: FilledButton.icon(
-            style: webAccessFilledStyle(
-              context,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-            ),
+            style: webAccessFilledStyle(context, padding: const EdgeInsets.symmetric(vertical: 14)),
             onPressed: _busy ? null : () => _runSetup(restart: true),
-            icon: _busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.auto_fix_high),
+            icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_fix_high),
             label: Text(_busy ? 'Setting everything up…' : 'Set it up for me'),
           ),
         ),
@@ -249,10 +203,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
         Text(
           'I\'ll open the network address, turn on free HTTPS (the certificate '
           'is handled automatically), and check it actually works.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
         ),
       ],
     );
@@ -278,20 +229,12 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               actionLabel: 'Try again',
               onAction: _busy ? null : () => _runSetup(restart: true),
             ),
-            if (r.portUrl != null) ...[
-              const SizedBox(height: 12),
-              _addressBlock(
-                context,
-                r.portUrl!,
-                'Meanwhile, this address works on your tailnet:',
-              ),
-            ],
+            if (r.portUrl != null) ...[const SizedBox(height: 12), _addressBlock(context, r.portUrl!, 'Meanwhile, this address works on your tailnet:')],
           ],
         );
     }
   }
 
-  // HTTPS is live (cert auto-provisioned). Show the clean no-port URL + QR.
   Widget _liveResult(BuildContext context, RemoteSetupResult r) {
     final url = r.httpsUrl!;
     return Column(
@@ -327,18 +270,11 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
     );
   }
 
-  // HTTPS certs aren't enabled for the tailnet — the one human gate. The port
-  // URL works now (plain http); guide them to flip the one-time admin toggle.
   Widget _enableHttpsResult(BuildContext context, RemoteSetupResult r) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (r.portUrl != null)
-          _addressBlock(
-            context,
-            r.portUrl!,
-            'This address works on your devices right now:',
-          ),
+        if (r.portUrl != null) _addressBlock(context, r.portUrl!, 'This address works on your devices right now:'),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
@@ -346,28 +282,19 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
           decoration: BoxDecoration(
             color: AppColors.porchAmberOf(context).withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: AppColors.porchAmberOf(context).withValues(alpha: 0.4),
-            ),
+            border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.4)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.lock,
-                    size: 18,
-                    color: AppColors.porchAmberOf(context),
-                  ),
+                  Icon(Icons.lock, size: 18, color: AppColors.porchAmberOf(context)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Turn on free HTTPS (one click, one time)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                     ),
                   ),
                 ],
@@ -381,31 +308,21 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
                 '• A clean address with no port to remember\n\n'
                 'Click below, press "Enable HTTPS" on the Tailscale page, then '
                 'come back and check again.',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
                   FilledButton.icon(
                     style: webAccessFilledStyle(context),
-                    onPressed: () =>
-                        launchWebAccessUrl(TailscaleProvider.enableHttpsUrl),
+                    onPressed: () => launchWebAccessUrl(TailscaleProvider.enableHttpsUrl),
                     icon: const Icon(Icons.open_in_new, size: 18),
                     label: const Text('Open Tailscale settings'),
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: _busy ? null : () => _runSetup(restart: false),
-                    icon: _busy
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check, size: 16),
+                    icon: _busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check, size: 16),
                     label: const Text('I\'ve enabled it — check again'),
                   ),
                 ],
@@ -417,18 +334,11 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
     );
   }
 
-  // A reusable "here's an address" block: QR + copyable URL + a lead-in line.
   Widget _addressBlock(BuildContext context, String url, String lead) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          lead,
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
-        ),
+        Text(lead, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
         const SizedBox(height: 8),
         Center(
           child: WebQrCode(data: url, caption: 'Scan with your phone'),
@@ -446,18 +356,12 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
       children: [
         Text(
           'Alternative: ngrok',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         Text(
           'A quick public link. Easy to start, but the free URL changes each '
           'time. Finish ngrok setup on the Remote Access page in the web app.',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
         ),
         const SizedBox(height: 8),
         WebDetectRow(

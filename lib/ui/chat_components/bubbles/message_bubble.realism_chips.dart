@@ -20,16 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// One delta chip under a reply: icon, label, and an ⓘ when hovering it
-/// shows a reason. Bond, trust, mood, lust and every need draw through it,
-/// so a chip that has a reason always looks like one.
-Widget realismDeltaChip(
-  BuildContext context, {
-  required IconData icon,
-  required String label,
-  required Color color,
-  required bool hasReason,
-}) {
+Widget realismDeltaChip(BuildContext context, {required IconData icon, required String label, required Color color, required bool hasReason}) {
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -37,27 +28,13 @@ Widget realismDeltaChip(
       const SizedBox(width: 4),
       Text(
         label,
-        style: TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
       ),
-      if (hasReason) ...[
-        const SizedBox(width: 4),
-        Icon(
-          Icons.info_outline,
-          size: 10,
-          color: AppColors.textTertiary(context),
-        ),
-      ],
+      if (hasReason) ...[const SizedBox(width: 4), Icon(Icons.info_outline, size: 10, color: AppColors.textTertiary(context))],
     ],
   );
 }
 
-/// Event / receipt chips appended after the classic bond/mood/lust/trust
-/// chips in `MessageRealismIndicator`, in display order. [maybeTooltip] is
-/// the indicator's shared chip tooltip.
 List<Widget> realismEventAndReceiptChips(
   BuildContext context, {
   required Widget Function(Widget child, String tip) maybeTooltip,
@@ -77,7 +54,6 @@ List<Widget> realismEventAndReceiptChips(
   required List<String> pocketReceipts,
 }) {
   final chips = <Widget>[];
-  // Time reversal chip
   if (timeReversal) {
     chips.add(
       Tooltip(
@@ -88,18 +64,11 @@ List<Widget> realismEventAndReceiptChips(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '😵‍💫',
-              style: TextStyle(fontSize: 11),
-            ), // Dizzy face with spirals
+            const Text('😵‍💫', style: TextStyle(fontSize: 11)), // Dizzy face with spirals
             const SizedBox(width: 4),
             Text(
               'Time Reversal',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: RealismColors.timeOddOf(context),
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: RealismColors.timeOddOf(context)),
             ),
           ],
         ),
@@ -112,19 +81,11 @@ List<Widget> realismEventAndReceiptChips(
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.schedule,
-            size: 11,
-            color: AppColors.porchAmberOf(context),
-          ),
+          Icon(Icons.schedule, size: 11, color: AppColors.porchAmberOf(context)),
           const SizedBox(width: 4),
           Text(
             timePassed,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppColors.porchAmberOf(context),
-            ),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
           ),
         ],
       ),
@@ -136,19 +97,11 @@ List<Widget> realismEventAndReceiptChips(
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.fast_forward,
-            size: 11,
-            color: AppColors.porchAmberOf(context),
-          ),
+          Icon(Icons.fast_forward, size: 11, color: AppColors.porchAmberOf(context)),
           const SizedBox(width: 4),
           Text(
             'Time skip: $timeSkipTo',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: AppColors.porchAmberOf(context),
-            ),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
           ),
         ],
       ),
@@ -166,17 +119,11 @@ List<Widget> realismEventAndReceiptChips(
             const SizedBox(width: 4),
             Text(
               searchOk ? 'Looked up' : 'Looked up — nothing',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: amber,
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
             ),
           ],
         ),
-        searchOk
-            ? 'Looked up: $searchQuery'
-            : 'Looked up "$searchQuery" — nothing reliable',
+        searchOk ? 'Looked up: $searchQuery' : 'Looked up "$searchQuery" — nothing reliable',
       ),
     );
   }
@@ -192,17 +139,11 @@ List<Widget> realismEventAndReceiptChips(
             const SizedBox(width: 4),
             Text(
               wikiOk ? 'Wiki' : 'Wiki — nothing',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: amber,
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
             ),
           ],
         ),
-        wikiOk
-            ? 'Looked up: $wikiQuery'
-            : 'Looked up "$wikiQuery" — nothing reliable',
+        wikiOk ? 'Looked up: $wikiQuery' : 'Looked up "$wikiQuery" — nothing reliable',
       ),
     );
   }
@@ -219,11 +160,7 @@ List<Widget> realismEventAndReceiptChips(
             const SizedBox(width: 4),
             Text(
               label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: amber,
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
             ),
           ],
         ),
@@ -248,11 +185,7 @@ List<Widget> realismEventAndReceiptChips(
               constraints: const BoxConstraints(maxWidth: 160),
               child: Text(
                 'Chance Time: ${chanceTimeEvent.length > 30 ? chanceTimeEvent.substring(0, 30) + '…' : chanceTimeEvent}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.chaosAccentOf(context),
-                ),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.chaosAccentOf(context)),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -262,18 +195,11 @@ List<Widget> realismEventAndReceiptChips(
     );
   }
 
-  // Verifier (Director) status chip — only when present (feature was on for this speaker/turn).
-  // Reuses the chip row style + maybeTooltip. Data from ChatMessage metadata set by god/leaf after verify.
-  // Status + passes; reason in tooltip if provided. Uses AppColors for new/refactored parts.
   if (verifStatus.isNotEmpty) {
     final isAccepted = verifStatus == 'accepted';
-    final label = isAccepted
-        ? '✓ Director accepted'
-        : '🕵️ Director corrected ($verifPasses reprocess${verifPasses == 1 ? '' : 'es'})';
+    final label = isAccepted ? '✓ Director accepted' : '🕵️ Director corrected ($verifPasses reprocess${verifPasses == 1 ? '' : 'es'})';
     final icon = isAccepted ? Icons.verified : Icons.fact_check;
-    final chipColor = isAccepted
-        ? StatusColors.successOf(context)
-        : StatusColors.warningOf(context);
+    final chipColor = isAccepted ? StatusColors.successOf(context) : StatusColors.warningOf(context);
     final chip = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -281,49 +207,26 @@ List<Widget> realismEventAndReceiptChips(
         const SizedBox(width: 4),
         Text(
           label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: chipColor,
-          ),
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: chipColor),
         ),
       ],
     );
-    chips.add(
-      maybeTooltip(
-        chip,
-        verifReason.isNotEmpty ? verifReason : 'Realism Verification result',
-      ),
-    );
+    chips.add(maybeTooltip(chip, verifReason.isNotEmpty ? verifReason : 'Realism Verification result'));
   }
-  // Pockets & Wardrobe receipts. Written by the post-generation pass as
-  // plain phrases ("picked up: car keys"), so nothing here parses or
-  // re-derives anything — the applier already decided what changed, and this
-  // shows exactly that. Absent on every turn nothing moved, which is most.
   for (final text in pocketReceipts) {
     chips.add(
       maybeTooltip(
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.checkroom_outlined,
-              size: 11,
-              color: AppColors.porchAmberOf(context),
-            ),
+            Icon(Icons.checkroom_outlined, size: 11, color: AppColors.porchAmberOf(context)),
             const SizedBox(width: 4),
-            // Bounded: receipts are free-form model phrases, and one longer
-            // than the bubble overflowed it. The tooltip keeps the full text.
             Flexible(
               child: Text(
                 text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.porchAmberOf(context),
-                ),
+                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
               ),
             ),
           ],

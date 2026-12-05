@@ -45,9 +45,6 @@ interface PersonaDetail {
 
 type EditState = PersonaDraft | null;
 
-// A persona write is one row on the host — milliseconds when it is healthy.
-// Past this the host is stalled (a busy library, a sleeping laptop), and an
-// endless "Saving…" read as a broken button; say so and keep the text.
 const WRITE_TIMEOUT_MS = 20_000;
 const write = <T,>(path: string, body?: unknown) =>
   api.post<T>(path, body, { timeoutMs: WRITE_TIMEOUT_MS });
@@ -55,10 +52,6 @@ const STALLED =
   'Front Porch did not answer within 20 seconds, so this may not have saved. ' +
   'Your text is still here — try again in a moment.';
 
-// The desktop's PersonaColors._palette (persona_colors.dart). The desktop
-// hashes with Dart's String.hashCode, which is salted per run — its persona
-// colors already change between restarts — so the web pins the same palette
-// with a stable hash and each card keeps its color across reloads.
 const PALETTE = [
   '#3B82F6', '#64748B', '#0EA5E9', '#EF4444', '#F59E0B', '#10B981', // theme-keep: the desktop's PersonaColors palette (persona_colors.dart)
   '#06B6D4', '#2563EB', '#F97316', '#84CC16', '#14B8A6', '#059669', // theme-keep: persona identity colours, fixed in every theme
@@ -69,7 +62,6 @@ const personaColor = (id: string) => {
   return PALETTE[Math.abs(h) % PALETTE.length];
 };
 
-// Icons.person, the desktop avatar placeholder.
 const PersonGlyph = () => (
   <svg viewBox="0 0 24 24" width="55%" height="55%" fill="currentColor" aria-hidden>
     <circle cx="12" cy="8" r="4" />
@@ -80,14 +72,10 @@ const PersonGlyph = () => (
 /** `onDirtyChange` lets the page guard leaving an unsaved persona edit. */
 export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void } = {}) {
   const [personas, setPersonas] = useState<Persona[]>([]);
-  // A failed or timed-out read must not pass for "No personas yet".
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [edit, setEdit] = useState<EditState>(null);
-  // Ids listed when a NEW persona's form opened: a save that timed out may
-  // still land, and Save again must not make it twice.
   const [idsAtOpen, setIdsAtOpen] = useState<Set<string>>(new Set());
   const [menuId, setMenuId] = useState<string | null>(null);
-  // The edit as it was opened; anything else is unsaved.
   const [editBase, setEditBase] = useState<string | null>(null);
   const dirty = edit !== null && JSON.stringify(edit) !== editBase;
   useEffect(() => {
@@ -100,8 +88,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
     setIdsAtOpen(new Set(personas.map((p) => p.id)));
     setError('');
     setNotice('');
-    // The form replaces the list; bring its top into view wherever the
-    // list was scrolled to (a card thirty rows down opens Edit too).
     sectionRef.current?.scrollIntoView?.({ block: 'start' });
   };
   const [busy, setBusy] = useState(false);
@@ -137,7 +123,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
       .catch((e: unknown) => {
         if (isTimeout(e)) {
           setError(STALLED);
-          // The host may finish late; the list catches up when it does.
           void load();
         } else {
           setError(e instanceof ApiError ? e.message : 'Action failed');
@@ -146,8 +131,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
       .finally(() => setBusy(false));
   };
 
-  // Tapping a card makes it the default — the desktop's card tap. (The grid
-  // is hidden while a form is open, so no list action races an edit.)
   const select = (id: string) =>
     apply(write('/api/personas/select', { id }).then(() => api.get('/api/personas')), false);
   const beginEdit = async (id: string) => {
@@ -170,8 +153,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
   };
   const save = () => {
     if (!edit) return;
-    // A create that timed out and then landed is already in the list: done,
-    // not a second copy.
     const landed =
       !edit.id &&
       personas.some(
@@ -207,9 +188,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
     URL.revokeObjectURL(url);
   };
 
-  // Import a persona JSON document (FPAI bundle, SillyTavern V2/V1 export,
-  // V2 card — the same formats the desktop's picker feeds the service). The
-  // snackbar copy mirrors the desktop's status line.
   const importJson = async (file: File | null) => {
     if (!file) return;
     setBusy(true);
@@ -230,8 +208,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
     }
   };
 
-  // Download one persona as the desktop names it (`Ada_Lovelace_FPAIpersona
-  // .json`); the server sets the name, this is only the fallback.
   const exportJson = async (p: Persona) => {
     setMenuId(null);
     setError('');
@@ -246,8 +222,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
     }
   };
 
-  // The header's Export icon: every persona in one document, named the way
-  // the desktop names its multi-persona file.
   const exportAll = async () => {
     setError('');
     try {
@@ -263,8 +237,6 @@ export function PersonaManager({ onDirtyChange }: { onDirtyChange?: (dirty: bool
   return (
     <section className="card" data-testid="persona-manager" ref={sectionRef}>
       {edit ? (
-        // The desktop's AppBar while editing: back arrow, "Create Persona" /
-        // "Edit Persona", and no page actions.
         <div className="card-head persona-edit-head">
           <button
             className="icon-btn"

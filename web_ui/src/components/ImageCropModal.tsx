@@ -29,8 +29,6 @@ type Mode = 'move' | 'nw' | 'ne' | 'sw' | 'se' | 'n' | 's' | 'e' | 'w';
 type Fill = 'dark' | 'white' | 'transparent';
 
 const MIN = 24; // smallest crop box, in displayed pixels
-// Base fill margin around the displayed image (px) — the room the crop box
-// has to extend past the edges. "More room" adds steps of this, capped.
 const INSET_STEP = 44;
 const INSET_MAX_STEPS = 4;
 
@@ -125,7 +123,6 @@ export function ImageCropModal({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  // Close on Escape, matching the desktop dialog.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCancel();
@@ -141,8 +138,6 @@ export function ImageCropModal({
     const dh = el.clientHeight;
     setNat({ w: el.naturalWidth, h: el.naturalHeight });
     setDisp({ w: dw, h: dh });
-    // Box coordinates are relative to the padded wrap; the image sits at
-    // (inset, inset). Start as the full image.
     setCrop({ x: inset, y: inset, w: dw, h: dh });
   };
 
@@ -170,7 +165,6 @@ export function ImageCropModal({
     setAspect(a);
     setCircle(asCircle);
     if (a !== null && disp.w > 0) {
-      // Keep the center + roughly the area, hit the ratio, clamp to world.
       let w = Math.sqrt(Math.max(1, crop.w * crop.h * a));
       let h = w / a;
       if (w > world.w) {
@@ -189,9 +183,6 @@ export function ImageCropModal({
     }
   };
 
-  // "More room": widen the stage margin so the box can overhang further.
-  // The image shifts by the delta, so the box shifts with it to keep
-  // covering the same pixels.
   const moreRoom = () => {
     if (inset >= INSET_STEP * INSET_MAX_STEPS) return;
     setInset(inset + INSET_STEP);
@@ -209,8 +200,6 @@ export function ImageCropModal({
     setError('');
     const sx = nat.w / disp.w;
     const sy = nat.h / disp.h;
-    // Crop origin in natural pixels, relative to the image (may be negative
-    // or exceed the image — that overhang becomes fill).
     const cx = (crop.x - inset) * sx;
     const cy = (crop.y - inset) * sy;
     const outW = Math.max(1, Math.round(crop.w * sx));
@@ -232,8 +221,6 @@ export function ImageCropModal({
             '#1b1611'; // theme-keep: real dark fill baked into the image
       ctx.fillRect(0, 0, outW, outH);
     }
-    // Draw only the image∩crop intersection at its offset — negative source
-    // coordinates into drawImage behave inconsistently across browsers.
     const ix0 = Math.max(0, cx);
     const iy0 = Math.max(0, cy);
     const ix1 = Math.min(nat.w, cx + outW);

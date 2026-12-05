@@ -21,24 +21,23 @@ import 'package:front_porch_ai/services/chat/doors/controls/controls_deps.dart';
 import 'package:front_porch_ai/services/chat/group_realism_store.dart';
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-/// A group member's own Realism, Needs, Afterglow and Objectives switches
-/// for THIS chat (docs/design/one-chat-ux.md PR 3), written the way
-/// Pockets' are: the live switch rides the member's bag in the session, and
-/// the member copy keeps only the default a NEW chat starts from.
-///
-/// Every gate reads the speaking member's switch ([GroupRealismStore]
-/// `realismOnFor` and kin); this class is the write side. Off hides and
-/// holds, never erases: a member's bars, Lust, goals and kit stay as they
-/// were, and turning the switch back on finds them. A 1:1 chat has one
-/// character and one switch, which stays where it was ([ControlsDoor]).
 class MemberSwitches {
   MemberSwitches(this.deps);
 
   final ControlsDeps deps;
 
+  bool chatBbSwitch = true;
+
+  bool bbEnabledFor(String? id) => deps.session.activeGroup == null ? chatBbSwitch : _groups.bbOnFor(id);
+
+  Future<void> setChatBb(bool on) async {
+    chatBbSwitch = on;
+    applyToAll(bb: on);
+    await _commit();
+  }
+
   GroupRealismStore get _groups => deps.graph().groups;
 
-  /// The full members: a lite guest carries no Realism, Needs or Afterglow.
   Iterable<CharacterCard> get _members => [
     for (final c in deps.session.groupCharacters)
       if (!c.isLite) c,
@@ -51,14 +50,6 @@ class MemberSwitches {
     return null;
   }
 
-  /// Write every switch a member has not been given in this chat yet, from
-  /// what the chat held before they were per member: its own Realism,
-  /// Needs and Objectives switches, and for Afterglow the group's old
-  /// switch AND the flag on their card. A chat saved before them behaves as
-  /// it did, and a flip made since survives a reopen (a switch already set
-  /// is never rewritten). Called at entry, when a member joins or is
-  /// promoted, and before a default is edited, so the default can never
-  /// reach into a chat that is open.
   void seedMissing() {
     if (deps.session.activeGroup == null) return;
     final group = deps.session.activeGroup!;
@@ -75,21 +66,12 @@ class MemberSwitches {
       own.needsSwitch ??= needs;
       own.objectivesSwitch ??= objectives;
       own.afterglowSwitch ??= afterglow;
-      // PR 5b (docs/design/chaos-per-character.md): the same OR the 1:1
-      // and group entry seeds already use (card OR the chat's switch).
-      // An existing group enters with every member exactly as the group's
-      // old single switch had them — the one-time seed the design locks.
-      // After this write the member's switch is theirs: never re-derived.
-      own.chaosSwitch ??=
-          (c.frontPorchExtensions?.chaosModeEnabled ?? false) ||
-          group.chaosModeEnabled;
+      own.bbSwitch ??= c.frontPorchExtensions?.boonsBogiesChoice ?? _groups.bbOnFor(id);
+      own.chaosSwitch ??= (c.frontPorchExtensions?.chaosModeEnabled ?? false) || group.chaosModeEnabled;
       own.chaosNsfw ??= group.chaosNsfwEnabled;
     }
   }
 
-  /// Derive every full member's switches afresh from the chat's own, as
-  /// [seedMissing] would for a member who had none: a 1:1 chat becoming a
-  /// group lands its choices on the chat after the cast was seeded.
   void reseed() {
     if (deps.session.activeGroup == null) return;
     for (final c in _members) {
@@ -98,9 +80,7 @@ class MemberSwitches {
       bag?.needsSwitch = null;
       bag?.objectivesSwitch = null;
       bag?.afterglowSwitch = null;
-      // PR 5b: afresh means afresh — the 1:1 chat's own Chaos choice is
-      // carried onto the group column before this runs (scalar carries),
-      // so the seed below lands it on every member like the others.
+      bag?.bbSwitch = null;
       bag?.chaosSwitch = null;
       bag?.chaosNsfw = null;
     }
@@ -113,16 +93,10 @@ class MemberSwitches {
 
   void _setNeeds(String id, bool on) {
     _groups.memberForWrite(id).needsSwitch = on;
-    // Switching on mid-chat: the bars are only seeded at chat start, so a
-    // member who started with Needs off has none. Seed them from the card,
-    // as entry does, and never wipe on the way off.
     if (!on || _groups.needsOf(id).isNotEmpty) return;
     final card = _cardFor(id);
     if (card == null) return;
-    _groups.setNeeds(
-      id,
-      NeedsSimulation.baselinesFromExtensions(card.frontPorchExtensions),
-    );
+    _groups.setNeeds(id, NeedsSimulation.baselinesFromExtensions(card.frontPorchExtensions));
   }
 
   void _setAfterglow(String id, bool on) {
@@ -133,9 +107,10 @@ class MemberSwitches {
     _groups.memberForWrite(id).objectivesSwitch = on;
   }
 
-  /// PR 5b: a member's Chaos off zeroes their gauge and cooldown exactly
-  /// like the 1:1 switch does (the service's own setModeEnabled rule);
-  /// a parked event holds — off hides, never erases.
+  void _setBb(String id, bool on) {
+    _groups.memberForWrite(id).bbSwitch = on;
+  }
+
   void _setChaos(String id, bool on) {
     final own = _groups.memberForWrite(id);
     own.chaosSwitch = on;
@@ -150,8 +125,6 @@ class MemberSwitches {
   }
 
   Future<void> _commit() async {
-    // Paint first: a save that throws must not leave the switch flipped
-    // against a stale panel (the Needs and Pockets rule).
     deps.notify();
     await deps.saveChat();
   }
@@ -180,6 +153,12 @@ class MemberSwitches {
     await _commit();
   }
 
+  Future<void> setBb(String id, bool on) async {
+    seedMissing();
+    _setBb(id, on);
+    await _commit();
+  }
+
   Future<void> setChaos(String id, bool on) async {
     seedMissing();
     _setChaos(id, on);
@@ -192,16 +171,7 @@ class MemberSwitches {
     await _commit();
   }
 
-  /// The chat-wide cards of Group Settings turn a switch on or off for the
-  /// whole cast in one go; the sidebar's switches are the per-member ones.
-  /// Null leaves a switch alone. The caller saves.
-  void applyToAll({
-    bool? realism,
-    bool? needs,
-    bool? afterglow,
-    bool? objectives,
-    bool? chaos,
-  }) {
+  void applyToAll({bool? realism, bool? needs, bool? afterglow, bool? objectives, bool? chaos, bool? bb}) {
     if (deps.session.activeGroup == null) return;
     seedMissing();
     for (final c in _members) {
@@ -212,6 +182,7 @@ class MemberSwitches {
       if (afterglow != null) _setAfterglow(id, afterglow);
       if (objectives != null) _setObjectives(id, objectives);
       if (chaos != null) _setChaos(id, chaos);
+      if (bb != null) _setBb(id, bb);
     }
   }
 }

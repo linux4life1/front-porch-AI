@@ -17,36 +17,22 @@ import 'package:front_porch_ai/services/llm_service.dart';
 import 'llm_eval_engine_test.dart' show createTestLlmEvalEngine;
 
 const _zeroArgs = {
-  'hunger_delta': 0,
-  'energy_delta': 0,
-  'hygiene_delta': 0,
-  'fun_delta': 0,
-  'social_delta': 0,
-  'bladder_delta': 0,
-  'comfort_delta': 0,
-  'reason': 'none',
+  'hunger_delta': 0, 'energy_delta': 0, 'hygiene_delta': 0, 'fun_delta': 0, 'social_delta': 0, 'bladder_delta': 0, 'comfort_delta': 0, 'reason': 'none',
 };
 
 void main() {
   group('needsImpactHasNonZeroDelta', () {
-    test('false for all zeros and for no delta keys', () {
+    test('false for all zeros and for no delta keys, true once one moves', () {
       expect(
         needsImpactHasNonZeroDelta(
-          '{"hunger_delta":0,"energy_delta":0,"hygiene_delta":0,'
-          '"fun_delta":0,"social_delta":0,"bladder_delta":0,'
-          '"comfort_delta":0,"reason":"none"}',
-        ),
-        isFalse,
+          '{"hunger_delta":0,"energy_delta":0,"hygiene_delta":0,' '"fun_delta":0,"social_delta":0,"bladder_delta":0,' '"comfort_delta":0,"reason":"none"}',
+        ), isFalse,
       );
       expect(needsImpactHasNonZeroDelta('{"reason":"none"}'), isFalse);
-    });
-
-    test('true when any need moved', () {
       expect(
         needsImpactHasNonZeroDelta(
           '{"hunger_delta":0,"bladder_delta":60,"reason":"peed"}',
-        ),
-        isTrue,
+        ), isTrue,
       );
     });
   });
@@ -56,120 +42,85 @@ void main() {
   // zeros would fire on most quiet turns and double the eval cost on local
   // models; it is kept only for the away prompt, which expects restorations.
   group('tools all-zero is a quiet beat', () {
-    test('keeps the tools zeros instead of retrying as text', () async {
-      var textCalls = 0;
-      final e = _engine(
-        toolArgs: _zeroArgs,
-        onText: (p) {
-          textCalls++;
-          return '{"hunger_delta":0,"energy_delta":-6,"hygiene_delta":-8,'
-              '"fun_delta":7,"social_delta":13,"bladder_delta":60,'
-              '"comfort_delta":10,"reason":"relieved herself in the scene"}';
-        },
-      );
-      final raw = await e.evaluateNeedsImpactCall(
-        'she pees on him, riding hard',
-      );
-      expect(textCalls, 0);
-      expect(needsImpactHasNonZeroDelta(raw!), isFalse);
-    });
-
-    test('the away prompt still retries tools zeros as text once', () async {
-      var textCalls = 0;
-      final e = _engine(
-        toolArgs: _zeroArgs,
-        onText: (p) {
-          textCalls++;
-          return '{"hunger_delta":40,"energy_delta":60,"hygiene_delta":0,'
-              '"fun_delta":0,"social_delta":0,"bladder_delta":70,'
-              '"comfort_delta":10,"reason":"ate, slept, went"}';
-        },
-      );
-      final raw = await e.evaluateNeedsImpactCall(
-        'she ate, slept and freshened up while you were away',
-        awayScene: true,
-      );
-      expect(textCalls, 1);
-      expect(raw, contains('"bladder_delta":70'));
-    });
-
     test(
-      'quiet all-zero after tools+text is kept — no inventing a swing',
-      () async {
-        var textCalls = 0;
-        final e = _engine(
-          toolArgs: _zeroArgs,
-          onText: (p) {
-            textCalls++;
+      'tools zeros stay put, only the away prompt retries, a scene delta is kept', () async {
+        var quietCalls = 0;
+        final quiet = _engine(
+          toolArgs: _zeroArgs, onText: (p) {
+            quietCalls++;
+            return '{"hunger_delta":0,"energy_delta":-6,"hygiene_delta":-8,'
+                '"fun_delta":7,"social_delta":13,"bladder_delta":60,' '"comfort_delta":10,"reason":"relieved herself in the scene"}';
+          },
+        );
+        final quietRaw = await quiet.evaluateNeedsImpactCall(
+          'she pees on him, riding hard',
+        );
+        expect(quietCalls, 0);
+        expect(needsImpactHasNonZeroDelta(quietRaw!), isFalse);
+
+        var awayCalls = 0;
+        final away = _engine(
+          toolArgs: _zeroArgs, onText: (p) {
+            awayCalls++;
+            return '{"hunger_delta":40,"energy_delta":60,"hygiene_delta":0,'
+                '"fun_delta":0,"social_delta":0,"bladder_delta":70,' '"comfort_delta":10,"reason":"ate, slept, went"}';
+          },
+        );
+        final awayRaw = await away.evaluateNeedsImpactCall(
+          'she ate, slept and freshened up while you were away', awayScene: true,
+        );
+        expect(awayCalls, 1);
+        expect(awayRaw, contains('"bladder_delta":70'));
+
+        var inventedCalls = 0;
+        final invented = _engine(
+          toolArgs: _zeroArgs, onText: (p) {
+            inventedCalls++;
             if (p.prompt.contains('failed read') ||
                 p.prompt.contains('always moves at least one need')) {
               return '{"hunger_delta":0,"energy_delta":-5,"hygiene_delta":0,'
-                  '"fun_delta":8,"social_delta":12,"bladder_delta":60,'
-                  '"comfort_delta":4,"reason":"invented"}';
+                  '"fun_delta":8,"social_delta":12,"bladder_delta":60,' '"comfort_delta":4,"reason":"invented"}';
             }
             return '{"hunger_delta":0,"energy_delta":0,"hygiene_delta":0,'
-                '"fun_delta":0,"social_delta":0,"bladder_delta":0,'
-                '"comfort_delta":0,"reason":"no notable need impact"}';
+                '"fun_delta":0,"social_delta":0,"bladder_delta":0,' '"comfort_delta":0,"reason":"no notable need impact"}';
           },
         );
-        final raw = await e.evaluateNeedsImpactCall(
+        final inventedRaw = await invented.evaluateNeedsImpactCall(
           'they sit together a while',
         );
-        expect(textCalls, 0);
-        expect(needsImpactHasNonZeroDelta(raw!), isFalse);
+        expect(inventedCalls, 0);
+        expect(needsImpactHasNonZeroDelta(inventedRaw!), isFalse);
+
+        var sceneCalls = 0;
+        final scene = _engine(
+          toolArgs: {..._zeroArgs, 'bladder_delta': 70, 'reason': 'bathroom'}, onText: (p) {
+            sceneCalls++;
+            return '{"hunger_delta":99}';
+          },
+        );
+        final sceneRaw = await scene.evaluateNeedsImpactCall(
+          'she uses the bathroom',
+        );
+        expect(sceneCalls, 0);
+        expect(sceneRaw, contains('"bladder_delta":70'));
       },
     );
-
-    test('does not retry when tools already reported a scene delta', () async {
-      var textCalls = 0;
-      final e = _engine(
-        toolArgs: {..._zeroArgs, 'bladder_delta': 70, 'reason': 'bathroom'},
-        onText: (p) {
-          textCalls++;
-          return '{"hunger_delta":99}';
-        },
-      );
-      final raw = await e.evaluateNeedsImpactCall('she uses the bathroom');
-      expect(textCalls, 0);
-      expect(raw, contains('"bladder_delta":70'));
-    });
   });
 }
 
 LlmEvalEngine _engine({
-  required Map<String, dynamic> toolArgs,
-  required String Function(GenerationParams) onText,
+  required Map<String, dynamic> toolArgs, required String Function(GenerationParams) onText,
 }) {
   final base = createTestLlmEvalEngine(
     activeChar: CharacterCard(name: 'Jennifer'),
   );
   return LlmEvalEngine(
-    getActiveCharacter: () => CharacterCard(name: 'Jennifer'),
-    getActiveGroup: () => null,
-    getIsObserverMode: () => false,
-    getUserName: () => 'User',
-    getRealismEnabled: () => true,
-    getMessages: () => const [],
-    fireToolEval: (spec) async => LlmToolResponse(
-      calls: [LlmToolCall(name: kNeedsImpactTool, arguments: toolArgs)],
-      text: '',
-    ),
-    probe: ToolTransportProbe(),
-    getBackendIdentity: () => 'test',
-    getLlmService: () => _TextLlm(onText),
-    getIsLocal: () => false,
-    getKoboldService: () => null,
-    reconnectIfAlive: () async {},
-    ensureServerIdle: () async {},
-    getIsCancellingRealismEval: () => false,
-    getRealismEvalCancelled: () => false,
-    getPendingRealismMetadata: () => null,
-    setPendingRealismMetadata: (_) {},
-    captureRealismState: ({preTurn}) => {},
-    getCharacterEmotion: () => '',
-    setCharacterEmotion: (_) {},
-    getEmotionIntensity: () => '',
-    setEmotionIntensity: (_) {},
+    getActiveCharacter: () => CharacterCard(name: 'Jennifer'), getActiveGroup: () => null, getIsObserverMode: () => false, getUserName: () => 'User', getRealismEnabled: () => true,
+    getMessages: () => const [], fireToolEval: (spec) async => LlmToolResponse(
+      calls: [LlmToolCall(name: kNeedsImpactTool, arguments: toolArgs)], text: '',
+    ), probe: ToolTransportProbe(), getBackendIdentity: () => 'test', getLlmService: () => _TextLlm(onText), getIsLocal: () => false, getKoboldService: () => null, reconnectIfAlive: () async {},
+    ensureServerIdle: () async {}, getIsCancellingRealismEval: () => false, getRealismEvalCancelled: () => false, getPendingRealismMetadata: () => null, setPendingRealismMetadata: (_) {},
+    captureRealismState: ({preTurn}) => {}, getCharacterEmotion: () => '', setCharacterEmotion: (_) {}, getEmotionIntensity: () => '', setEmotionIntensity: (_) {},
     relationshipService: base.relationshipService,
   );
 }

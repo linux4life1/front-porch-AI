@@ -27,7 +27,6 @@ export function PairDialog({ names, rel, onSave, onCancel }: {
   const submit = () => { if (ready) onSave({ from, to, feeling, note, subtext, trust, reason: 'Edited by hand.' }); };
   const pickFrom = (name: string) => {
     setFrom(name);
-    // Nobody feels something about themselves: move "Sees" along if it was that person.
     if (name === to) setTo(names.find((n) => n !== name) ?? name);
   };
   return (

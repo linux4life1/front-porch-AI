@@ -26,13 +26,10 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/edit_lorebook_action
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Shown on the Lorebook tab when the stored group lorebook can't be read.
 const kEditGroupUnreadableLoreNote =
     "This group's lorebook couldn't be read, so its entries aren't being "
     'used. New entries you add here can replace it; Save asks first.';
 
-/// Lorebook tab of the group editor: the 1:1 Lorebook tab over the group's
-/// lorebook, plus "Inherit character & world lorebooks".
 class EditGroupLorebookTab extends StatelessWidget {
   const EditGroupLorebookTab({
     super.key,
@@ -65,10 +62,7 @@ class EditGroupLorebookTab extends StatelessWidget {
       header: bookUnreadable
           ? Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                kEditGroupUnreadableLoreNote,
-                style: TextStyle(color: AppColors.porchAmberOf(context)),
-              ),
+              child: Text(kEditGroupUnreadableLoreNote, style: TextStyle(color: AppColors.porchAmberOf(context))),
             )
           : null,
       footer: Padding(
@@ -88,15 +82,8 @@ class EditGroupLorebookTab extends StatelessWidget {
   }
 }
 
-/// Worlds tab of the group editor: the 1:1 Worlds tab for the whole cast.
 class EditGroupWorldsTab extends StatelessWidget {
-  const EditGroupWorldsTab({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.suggestedBy,
-    required this.legacyWorldCount,
-  });
+  const EditGroupWorldsTab({super.key, required this.value, required this.onChanged, required this.suggestedBy, required this.legacyWorldCount});
 
   final GroupWorldChoice value;
   final ValueChanged<GroupWorldChoice> onChanged;
@@ -116,15 +103,7 @@ class EditGroupWorldsTab extends StatelessWidget {
   }
 }
 
-/// Whether Save keeps the stored (unreadable) lorebook text: true keeps it,
-/// false writes the entries on screen, null cancels the save. A readable
-/// book is always written from the screen; an unreadable one is replaced
-/// only when the user, asked here, says so.
-Future<bool?> keepUnreadableGroupLorebook(
-  BuildContext context, {
-  required bool bookUnreadable,
-  required bool hasEntries,
-}) async {
+Future<bool?> keepUnreadableGroupLorebook(BuildContext context, {required bool bookUnreadable, required bool hasEntries}) async {
   if (!bookUnreadable) return false;
   if (!hasEntries) return true;
   final replace = await showWarmDialog<bool>(
@@ -138,11 +117,7 @@ Future<bool?> keepUnreadableGroupLorebook(
     ),
     actions: [
       warmDialogCancel(context, label: 'Keep old lorebook', value: false),
-      warmDialogConfirm(
-        context,
-        label: 'Replace it',
-        onPressed: () => Navigator.of(context).pop(true),
-      ),
+      warmDialogConfirm(context, label: 'Replace it', onPressed: () => Navigator.of(context).pop(true)),
     ],
   );
   if (replace == null) return null;

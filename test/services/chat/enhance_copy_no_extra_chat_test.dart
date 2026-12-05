@@ -36,6 +36,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 class _InertLlm extends LLMService {
   @override
@@ -72,16 +73,7 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     repo = CharacterRepository(db, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _InertLlm();
+    chat = buildTestChatService(db, storage, repository: repo, llm: _InertLlm());
     await storage.initialized;
   });
 

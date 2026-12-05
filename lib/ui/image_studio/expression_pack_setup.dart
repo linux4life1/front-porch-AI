@@ -27,9 +27,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Step 1 of the Expression-pack dialog: the setup form. Owns its own local
-/// choices (set size, variation strength, replace-existing) and reports them
-/// once on Start; the dialog then builds the generation session from them.
 class ExpressionPackSetup extends StatefulWidget {
   const ExpressionPackSetup({
     super.key,
@@ -57,23 +54,13 @@ class ExpressionPackSetup extends StatefulWidget {
   final Map<String, String> originalPrompts;
   final Uint8List baseImage;
 
-  /// A short line shown under the portrait (that it was converted to PNG).
   final String? note;
   final String characterName;
 
-  /// Emotions this character already has images for (drives the default
-  /// "keep what you have, generate only the missing" behavior on second
-  /// runs — e.g. Starter first, Full later).
   final Set<String> existingEmotions;
 
   final VoidCallback onCancel;
-  final void Function({
-    required bool fullSet,
-    required double denoise,
-    required bool replaceExisting,
-    required bool skipExisting,
-  })
-  onStart;
+  final void Function({required bool fullSet, required double denoise, required bool replaceExisting, required bool skipExisting}) onStart;
 
   @override
   State<ExpressionPackSetup> createState() => _ExpressionPackSetupState();
@@ -82,8 +69,7 @@ class ExpressionPackSetup extends StatefulWidget {
 class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
   ExpressionPromptRules? _rules;
   Future<void> _editRules() async {
-    final settings =
-        (widget.storage ?? context.read<StorageService>()).expressionSettings;
+    final settings = (widget.storage ?? context.read<StorageService>()).expressionSettings;
     final rules = await showExpressionPromptRulesEditor(
       context,
       rules: _rules ?? widget.promptRules ?? settings.expressionPromptRules,
@@ -98,23 +84,16 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
 
   bool _fullSet = false;
   bool _skipExisting = true;
-  // 0.7 default from maintainer field-testing: at 0.5 the img2img anchor
-  // dominates and expressions barely move (the face is a small region of an
-  // avatar-shaped base); 0.7 changes the face while the base holds identity.
   double _denoise = 0.7;
   bool _replaceExisting = true;
 
-  List<String> get _chosenSet =>
-      _fullSet ? kFullExpressionSet : kCuratedExpressionSet;
-  int get _existingInChosen =>
-      _chosenSet.where(widget.existingEmotions.contains).length;
-  int get _effectiveCount =>
-      _skipExisting ? _chosenSet.length - _existingInChosen : _chosenSet.length;
+  List<String> get _chosenSet => _fullSet ? kFullExpressionSet : kCuratedExpressionSet;
+  int get _existingInChosen => _chosenSet.where(widget.existingEmotions.contains).length;
+  int get _effectiveCount => _skipExisting ? _chosenSet.length - _existingInChosen : _chosenSet.length;
 
   @override
   Widget build(BuildContext context) {
-    final count =
-        (_fullSet ? kFullExpressionSet : kCuratedExpressionSet).length;
+    final count = (_fullSet ? kFullExpressionSet : kCuratedExpressionSet).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -123,22 +102,14 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: Image.memory(
-                widget.baseImage,
-                width: 96,
-                height: 96,
-                fit: BoxFit.cover,
-              ),
+              child: Image.memory(widget.baseImage, width: 96, height: 96, fit: BoxFit.cover),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 'Every emotion is generated from this base portrait, so the '
                 'whole pack stays recognizably ${widget.characterName}.',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 12.5,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12.5),
               ),
             ),
           ],
@@ -147,28 +118,16 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
           const SizedBox(height: 8),
           Text(
             widget.note!,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontStyle: FontStyle.italic),
           ),
         ],
         const SizedBox(height: 16),
-        if (ImageGenBackend.fromKey(
-              (widget.storage ?? context.read<StorageService>())
-                  .imageGenSettings
-                  .imageGenBackend,
-            ) ==
-            ImageGenBackend.comfyUi) ...[
+        if (ImageGenBackend.fromKey((widget.storage ?? context.read<StorageService>()).imageGenSettings.imageGenBackend) == ImageGenBackend.comfyUi) ...[
           Text(
             'On ComfyUI the pack runs your Edit graph (chosen on the Image '
             'Studio desk, under Edit). If it is not ready the pack stops and '
             'says what is missing; it never uses the Create graph instead.',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
           ),
           const SizedBox(height: 16),
         ],
@@ -201,10 +160,7 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
             title: Text(
               'Keep the $_existingInChosen you already have — generate only '
               'the missing ${_chosenSet.length - _existingInChosen}',
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 12.5,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5),
             ),
             subtitle: Text(
               _skipExisting
@@ -212,26 +168,16 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
                   : 'All ${_chosenSet.length} will be regenerated (with '
                         '"replace existing" on, that overwrites the ones '
                         'you kept).',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 11,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
             ),
           ),
         ],
         const SizedBox(height: 16),
-        ExpressionIntensityPicker(
-          value: widget.intensity,
-          onChanged: widget.busy ? null : widget.onIntensityChanged,
-        ),
+        ExpressionIntensityPicker(value: widget.intensity, onChanged: widget.busy ? null : widget.onIntensityChanged),
         const SizedBox(height: 16),
         Text(
           'Variation strength',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w600),
         ),
         Row(
           children: [
@@ -248,22 +194,13 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
             ),
             SizedBox(
               width: 36,
-              child: Text(
-                _denoise.toStringAsFixed(2),
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 12,
-                ),
-              ),
+              child: Text(_denoise.toStringAsFixed(2), style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12)),
             ),
           ],
         ),
         Text(
           'Changes source variation only when the workflow supports it. Expression intensity changes the wording.',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
         ),
         const SizedBox(height: 12),
         Row(
@@ -283,21 +220,9 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Replace old images when an emotion is regenerated',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 12.5,
-                    ),
-                  ),
+                  Text('Replace old images when an emotion is regenerated', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12.5)),
                   const SizedBox(height: 2),
-                  Text(
-                    'Off adds the new one alongside the old.',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
+                  Text('Off adds the new one alongside the old.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ],
               ),
             ),
@@ -307,10 +232,7 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
         Text(
           'Generates $count images one at a time — you can keep, re-roll, or '
           'drop each one before importing.',
-          style: TextStyle(
-            color: AppColors.textTertiary(context),
-            fontSize: 11.5,
-          ),
+          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11.5),
         ),
         TextButton(onPressed: _editRules, child: const Text('Prompt rules…')),
         const SizedBox(height: 16),
@@ -319,27 +241,16 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
           children: [
             TextButton(
               onPressed: widget.onCancel,
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: AppColors.textSecondary(context)),
-              ),
+              child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
             ),
             const SizedBox(width: 10),
             ElevatedButton.icon(
               onPressed: widget.busy || _effectiveCount == 0
                   ? null
-                  : () => widget.onStart(
-                      fullSet: _fullSet,
-                      denoise: _denoise,
-                      replaceExisting: _replaceExisting,
-                      skipExisting: _skipExisting,
-                    ),
+                  : () => widget.onStart(fullSet: _fullSet, denoise: _denoise, replaceExisting: _replaceExisting, skipExisting: _skipExisting),
               icon: const Icon(Icons.auto_awesome, size: 16),
               label: Text('Start ($_effectiveCount)'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.formAccentOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
             ),
           ],
         ),
@@ -365,49 +276,31 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
         decoration: BoxDecoration(
           color: selected ? AppColors.cardOf(context) : null,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? accent : AppColors.borderOf(context),
-          ),
+          border: Border.all(color: selected ? accent : AppColors.borderOf(context)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  size: 16,
-                  color: selected ? accent : AppColors.iconSecondary(context),
-                ),
+                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: selected ? accent : AppColors.iconSecondary(context)),
                 const SizedBox(width: 8),
                 Text(
                   title,
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     subtitle,
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11.5,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11.5),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              emotions.map((e) => EmotionLabels.emoji[e] ?? '🎭').join(' '),
-              style: const TextStyle(fontSize: 14),
-            ),
+            Text(emotions.map((e) => EmotionLabels.emoji[e] ?? '🎭').join(' '), style: const TextStyle(fontSize: 14)),
           ],
         ),
       ),

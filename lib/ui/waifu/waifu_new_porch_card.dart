@@ -21,7 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
-/// Grid tile that starts the folder → character wizard.
 class WaifuNewPorchCard extends StatefulWidget {
   const WaifuNewPorchCard({super.key, required this.onTap, this.index = 0});
 
@@ -68,11 +67,7 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                   blurRadius: _hot ? 28 : 16,
                   spreadRadius: _hot ? 2 : 0,
                 ),
-                BoxShadow(
-                  color: honey.withValues(alpha: 0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 10),
-                ),
+                BoxShadow(color: honey.withValues(alpha: 0.22), blurRadius: 18, offset: const Offset(0, 10)),
               ],
             ),
             child: CustomPaint(
@@ -101,43 +96,22 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                           height: 72,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [amber, honey, terra],
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: amber.withValues(alpha: 0.55),
-                                blurRadius: 16,
-                              ),
-                            ],
+                            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [amber, honey, terra]),
+                            boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
                           ),
-                          child: Icon(
-                            Icons.add_rounded,
-                            size: 44,
-                            color: AppColors.onAccentOf(context),
-                          ),
+                          child: Icon(Icons.add_rounded, size: 44, color: AppColors.onAccentOf(context)),
                         ),
                         const SizedBox(height: 14),
                         Text(
                           'New porch',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.textPrimary(context)),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Folder, then character',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: honey,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12,
-                          ),
+                          style: TextStyle(color: honey, fontWeight: FontWeight.w700, fontSize: 12),
                         ),
                       ],
                     ),
@@ -162,15 +136,7 @@ class _DashFramePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(22));
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: fill,
-        ).createShader(rect),
-    );
+    canvas.drawRRect(rrect, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: fill).createShader(rect));
     final path = Path()..addRRect(rrect.deflate(1.2));
     final dashed = Path();
     for (final metric in path.computeMetrics()) {
@@ -191,6 +157,5 @@ class _DashFramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashFramePainter old) =>
-      old.color != color || old.fill != fill;
+  bool shouldRepaint(covariant _DashFramePainter old) => old.color != color || old.fill != fill;
 }

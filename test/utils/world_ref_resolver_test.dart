@@ -8,12 +8,7 @@ void main() {
   group('resolveWorldRefsToIds', () {
     test('resolves names and keeps ids', () {
       final unresolved = <String>[];
-      final ids = resolveWorldRefsToIds(
-        refs: ['uuid-1', 'Mars', 'missing', 'uuid-1'],
-        nameToId: {'Mars': 'uuid-mars'},
-        validIds: {'uuid-1', 'uuid-mars'},
-        unresolved: unresolved,
-      );
+      final ids = resolveWorldRefsToIds(refs: ['uuid-1', 'Mars', 'missing', 'uuid-1'], nameToId: {'Mars': 'uuid-mars'}, validIds: {'uuid-1', 'uuid-mars'}, unresolved: unresolved);
       expect(ids, ['uuid-1', 'uuid-mars']);
       expect(unresolved, ['missing']);
     });

@@ -21,15 +21,8 @@ import 'package:front_porch_ai/services/image/image_gen_types.dart';
 import 'package:front_porch_ai/services/storage/settings/image_gen_settings.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
-/// Image Studio's remote image hosts. Keys live in [RemoteApiKeyVault];
-/// the selected URL is Image Studio–scoped and must not rewrite chat's mouth.
 const kImageStudioRemoteHosts = <ImageStudioRemoteHost>[
-  ImageStudioRemoteHost(
-    id: 'nano',
-    label: 'Nano-GPT',
-    url: kNanoGptApiV1,
-    model: 'z-image-turbo',
-  ),
+  ImageStudioRemoteHost(id: 'nano', label: 'Nano-GPT', url: kNanoGptApiV1, model: 'z-image-turbo'),
   ImageStudioRemoteHost(
     id: 'openrouter',
     label: 'OpenRouter',
@@ -37,16 +30,9 @@ const kImageStudioRemoteHosts = <ImageStudioRemoteHost>[
     model: 'google/gemini-2.5-flash-image',
     editModel: 'google/gemini-2.5-flash-image',
   ),
-  ImageStudioRemoteHost(
-    id: 'xai',
-    label: 'xAI',
-    url: kXaiApiV1,
-    model: 'grok-imagine-image',
-    editModel: 'grok-imagine-image',
-  ),
+  ImageStudioRemoteHost(id: 'xai', label: 'xAI', url: kXaiApiV1, model: 'grok-imagine-image', editModel: 'grok-imagine-image'),
 ];
 
-/// The Studio host for [url], or null for a custom address.
 ImageStudioRemoteHost? imageRemoteHostFor(String url) {
   final id = imageRemoteHostIdFor(url);
   if (id == null) return null;
@@ -54,35 +40,22 @@ ImageStudioRemoteHost? imageRemoteHostFor(String url) {
 }
 
 class ImageStudioRemoteHost {
-  const ImageStudioRemoteHost({
-    required this.id,
-    required this.label,
-    required this.url,
-    this.model = '',
-    this.editModel = '',
-  });
+  const ImageStudioRemoteHost({required this.id, required this.label, required this.url, this.model = '', this.editModel = ''});
 
   final String id;
   final String label;
   final String url;
 
-  /// The model a first visit starts on, so a switch never carries another
-  /// host's id over. Empty means the user picks one.
   final String model;
   final String editModel;
 }
 
-/// Image Studio fetch/generate host. A stored Studio URL wins; otherwise the
-/// chat mouth is the unread first-run fallback so existing installs keep
-/// working. Callers must not write the fallback back onto chat settings.
 ({String url, String key}) resolveImageStudioRemoteAccount({
   required String imageRemoteApiUrl,
   required String chatRemoteApiUrl,
   required String Function(String url) keyFor,
 }) {
-  final url = imageRemoteApiUrl.trim().isNotEmpty
-      ? imageRemoteApiUrl.trim()
-      : chatRemoteApiUrl.trim();
+  final url = imageRemoteApiUrl.trim().isNotEmpty ? imageRemoteApiUrl.trim() : chatRemoteApiUrl.trim();
   return (url: url, key: keyFor(url));
 }
 
@@ -101,7 +74,6 @@ String? imageRemoteUrlForHostId(String id) {
   return null;
 }
 
-/// Nano Pro-included vs pay-per-prompt; OpenRouter keeps [pricingInfo].
 String imageModelListLabel(ImageModelInfo m) {
   if (m.pricingInfo != null && m.pricingInfo!.isNotEmpty) {
     return '${m.displayName} — ${m.pricingInfo}';
@@ -112,15 +84,10 @@ String imageModelListLabel(ImageModelInfo m) {
 bool imageModelMatchesQuery(ImageModelInfo m, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return true;
-  return m.displayName.toLowerCase().contains(q) ||
-      m.id.toLowerCase().contains(q) ||
-      imageModelListLabel(m).toLowerCase().contains(q);
+  return m.displayName.toLowerCase().contains(q) || m.id.toLowerCase().contains(q) || imageModelListLabel(m).toLowerCase().contains(q);
 }
 
-List<ImageModelInfo> filterImageModels(
-  Iterable<ImageModelInfo> models,
-  String query,
-) => [
+List<ImageModelInfo> filterImageModels(Iterable<ImageModelInfo> models, String query) => [
   for (final m in models)
     if (imageModelMatchesQuery(m, query)) m,
 ];
@@ -130,35 +97,19 @@ int compareImageModelsForPicker(ImageModelInfo a, ImageModelInfo b) {
   return a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
 }
 
-/// Shown when a leftover Comfy/A1111 filename would have been POSTed to
-/// Nano/OpenRouter. Pack slots should surface this — never silent-retry.
 const kRemoteLocalCheckpointMessage =
     'Pick a Remote API image model. A local checkpoint '
     '(.ckpt / .safetensors) cannot be sent to Nano-GPT or OpenRouter.';
 
-/// Remote Nano/OpenRouter image POST patience. Matches A1111's model-load
-/// ceiling — Nano gens often exceed 2 minutes. Catalog (15s) and URL
-/// downloads (30s) stay short; only `/images/generations`, `/images/edits`,
-/// and OpenRouter `/chat/completions` image POSTs use this.
 const kRemoteImageHttpTimeout = Duration(seconds: 600);
 
-/// User-facing copy when a remote image POST hits [kRemoteImageHttpTimeout].
-String formatRemoteImageTimeoutMessage([
-  Duration timeout = kRemoteImageHttpTimeout,
-]) {
+String formatRemoteImageTimeoutMessage([Duration timeout = kRemoteImageHttpTimeout]) {
   final minutes = timeout.inMinutes;
   return 'Remote image timed out after ${minutes}m — '
       'try again or a faster model';
 }
 
-/// First non-empty candidate that is a remote API id (and in [catalogIds]
-/// when that set is provided). Local filenames never win.
-String? pickRemoteImageModelId({
-  String? explicit,
-  required String slotModel,
-  required String hostModel,
-  Iterable<String>? catalogIds,
-}) {
+String? pickRemoteImageModelId({String? explicit, required String slotModel, required String hostModel, Iterable<String>? catalogIds}) {
   final catalog = catalogIds == null
       ? null
       : {
@@ -180,8 +131,6 @@ String? pickRemoteImageModelId({
   return null;
 }
 
-/// Drop a leftover local filename from the Create or Edit slot / per-host
-/// map. Restores a valid per-host API id when one exists.
 Future<String?> sanitizeRemoteImageSlot({
   required ImageGenSettings image,
   required String hostUrl,
@@ -190,11 +139,7 @@ Future<String?> sanitizeRemoteImageSlot({
 }) async {
   final slot = editScoped ? image.imageGenEditModel : image.imageGenModel;
   final host = image.remoteImageModelFor(hostUrl, edit: editScoped);
-  final picked = pickRemoteImageModelId(
-    slotModel: slot,
-    hostModel: host,
-    catalogIds: catalogIds,
-  );
+  final picked = pickRemoteImageModelId(slotModel: slot, hostModel: host, catalogIds: catalogIds);
   if (picked != null) {
     if (editScoped && slot != picked) {
       await image.setImageGenEditModel(picked);
@@ -206,11 +151,7 @@ Future<String?> sanitizeRemoteImageSlot({
     }
     return picked;
   }
-  final catalogReject =
-      catalogIds != null &&
-      catalogIds.isNotEmpty &&
-      slot.isNotEmpty &&
-      !catalogIds.contains(slot);
+  final catalogReject = catalogIds != null && catalogIds.isNotEmpty && slot.isNotEmpty && !catalogIds.contains(slot);
   if (looksLikeLocalImageModel(slot) || catalogReject) {
     if (editScoped) {
       await image.setImageGenEditModel('');
@@ -221,12 +162,6 @@ Future<String?> sanitizeRemoteImageSlot({
   return null;
 }
 
-/// Switch Studio's remote host. The model for [editScoped]'s slot comes back
-/// to what it last was on that host, or starts on the host's own model; the
-/// other slot follows on a known host, so another host's id is never sent
-/// to one.
-/// Writes only [ImageGenSettings] — chat [remoteApiUrl] is untouched.
-/// Local checkpoint filenames are never written into [image_remote_models].
 Future<void> applyImageRemoteHost({
   required ImageGenSettings image,
   required String url,
@@ -238,16 +173,9 @@ Future<void> applyImageRemoteHost({
   if (!live()) return;
   final next = normalizeRemoteApiUrl(url);
   if (next.isEmpty) return;
-  final prev = normalizeRemoteApiUrl(
-    image.imageRemoteApiUrl.isNotEmpty
-        ? image.imageRemoteApiUrl
-        : chatRemoteApiUrl,
-  );
+  final prev = normalizeRemoteApiUrl(image.imageRemoteApiUrl.isNotEmpty ? image.imageRemoteApiUrl : chatRemoteApiUrl);
   final host = imageRemoteHostFor(next);
-  Future<void> set(bool edit, String id) =>
-      edit ? image.setImageGenEditModel(id) : image.setImageGenModel(id);
-  // A custom address only ever moved the picked slot, so only that slot's
-  // model is its own to remember.
+  Future<void> set(bool edit, String id) => edit ? image.setImageGenEditModel(id) : image.setImageGenModel(id);
   final prevKnown = imageRemoteHostFor(prev) != null;
   final leaving = prev == next || !prevKnown ? [editScoped] : [false, true];
   for (final edit in leaving) {
@@ -270,12 +198,7 @@ Future<void> applyImageRemoteHost({
   for (final edit in [false, true]) {
     if (!live()) return;
     final restored = image.remoteImageModelFor(next, edit: edit);
-    final start = restored.isNotEmpty
-        ? restored
-        : (edit ? host?.editModel : host?.model) ?? '';
-    // The slot being picked for always moves. On a known host the other one
-    // does too (empty when the host has none for it); a custom address
-    // leaves it, as the expression pack switches only its Edit slot.
+    final start = restored.isNotEmpty ? restored : (edit ? host?.editModel : host?.model) ?? '';
     if (edit == editScoped || host != null) await set(edit, start);
   }
 }

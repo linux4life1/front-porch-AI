@@ -22,61 +22,42 @@ import 'package:front_porch_ai/models/story/story_studio.dart';
 
 final _idRandom = Random();
 
-/// A short id for scenes — stable across reorders, unlike a scene's index.
 String newStoryId([String prefix = 's']) =>
     '$prefix${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
     '${_idRandom.nextInt(1 << 20).toRadixString(36)}';
 
-/// Prompt complexity tier for story generation.
 enum PromptTier {
   frontier, // Cloud APIs — full complex JSON
   largLocal, // 70B+ local — simplified JSON
   smallLocal, // 7-13B local — minimal JSON, quality warning
 }
 
-/// A narrative thread that weaves through the story.
 class StoryThread {
   String id;
   String name;
   String description;
 
-  StoryThread({
-    required this.id,
-    required this.name,
-    required this.description,
-  });
+  StoryThread({required this.id, required this.name, required this.description});
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'description': description,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'description': description};
 
-  factory StoryThread.fromJson(Map<String, dynamic> json) => StoryThread(
-    id: json['id'] ?? '',
-    name: json['name'] ?? '',
-    description: json['description'] ?? '',
-  );
+  factory StoryThread.fromJson(Map<String, dynamic> json) =>
+      StoryThread(id: json['id'] ?? '', name: json['name'] ?? '', description: json['description'] ?? '');
 }
 
-/// A character snapshot within a story (isolated from the original card).
 class StoryCastMember {
   String name;
   String role;
   String description;
   String? voiceSample;
   String? voiceModel; // TTS voice model ID for read-along narration
-  Map<String, String>
-  details; // history, story_events, goals, evolution, deep_profile
+  Map<String, String> details; // history, story_events, goals, evolution, deep_profile
 
-  /// Studio: the lie they believe, and what they ache for.
   String flaw;
   String desire;
 
-  /// Studio: the character answering interview questions in their own voice.
   String interview;
 
-  /// Portrait image path or data URI; null shows initials.
   String? portrait;
 
   StoryCastMember({
@@ -105,26 +86,20 @@ class StoryCastMember {
     if (portrait != null) 'portrait': portrait,
   };
 
-  factory StoryCastMember.fromJson(Map<String, dynamic> json) =>
-      StoryCastMember(
-        name: json['name'] ?? '',
-        role: json['role'] ?? '',
-        description: json['description'] ?? '',
-        voiceSample: json['voice_sample'],
-        voiceModel: json['voice_model'],
-        details:
-            (json['details'] as Map<String, dynamic>?)?.map(
-              (k, v) => MapEntry(k, v.toString()),
-            ) ??
-            {},
-        flaw: json['flaw']?.toString() ?? '',
-        desire: json['desire']?.toString() ?? '',
-        interview: json['interview']?.toString() ?? '',
-        portrait: json['portrait']?.toString(),
-      );
+  factory StoryCastMember.fromJson(Map<String, dynamic> json) => StoryCastMember(
+    name: json['name'] ?? '',
+    role: json['role'] ?? '',
+    description: json['description'] ?? '',
+    voiceSample: json['voice_sample'],
+    voiceModel: json['voice_model'],
+    details: (json['details'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, v.toString())) ?? {},
+    flaw: json['flaw']?.toString() ?? '',
+    desire: json['desire']?.toString() ?? '',
+    interview: json['interview']?.toString() ?? '',
+    portrait: json['portrait']?.toString(),
+  );
 }
 
-/// A lore entry within a story.
 class StoryLoreEntry {
   String topic;
   String detail;
@@ -132,13 +107,7 @@ class StoryLoreEntry {
   int validFromAct;
   int validFromScene;
 
-  StoryLoreEntry({
-    required this.topic,
-    required this.detail,
-    this.relatedTo = const [],
-    this.validFromAct = 1,
-    this.validFromScene = 1,
-  });
+  StoryLoreEntry({required this.topic, required this.detail, this.relatedTo = const [], this.validFromAct = 1, this.validFromScene = 1});
 
   Map<String, dynamic> toJson() => {
     'topic': topic,
@@ -151,30 +120,21 @@ class StoryLoreEntry {
   factory StoryLoreEntry.fromJson(Map<String, dynamic> json) => StoryLoreEntry(
     topic: json['topic'] ?? '',
     detail: json['detail'] ?? '',
-    relatedTo:
-        (json['related_to'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    relatedTo: (json['related_to'] as List?)?.map((e) => e.toString()).toList() ?? [],
     validFromAct: (json['valid_from_act'] as num?)?.toInt() ?? 1,
     validFromScene: (json['valid_from_scene'] as num?)?.toInt() ?? 1,
   );
 }
 
-/// Style configuration for the story.
 class StoryStyle {
   String genre;
   String mood;
   String writingGuide;
 
-  /// Studio: the long-form genre contract and tone direction.
   String genreBrief;
   String toneBrief;
 
-  StoryStyle({
-    this.genre = '',
-    this.mood = '',
-    this.writingGuide = '',
-    this.genreBrief = '',
-    this.toneBrief = '',
-  });
+  StoryStyle({this.genre = '', this.mood = '', this.writingGuide = '', this.genreBrief = '', this.toneBrief = ''});
 
   Map<String, dynamic> toJson() => {
     'genre': genre,
@@ -193,25 +153,17 @@ class StoryStyle {
   );
 }
 
-/// A thread convergence event within an act.
 class StoryKnot {
   String description;
   String interaction;
 
   StoryKnot({required this.description, required this.interaction});
 
-  Map<String, dynamic> toJson() => {
-    'description': description,
-    'interaction': interaction,
-  };
+  Map<String, dynamic> toJson() => {'description': description, 'interaction': interaction};
 
-  factory StoryKnot.fromJson(Map<String, dynamic> json) => StoryKnot(
-    description: json['description'] ?? '',
-    interaction: json['interaction'] ?? '',
-  );
+  factory StoryKnot.fromJson(Map<String, dynamic> json) => StoryKnot(description: json['description'] ?? '', interaction: json['interaction'] ?? '');
 }
 
-/// An act within the story structure.
 class StoryAct {
   int number;
   String title;
@@ -219,13 +171,7 @@ class StoryAct {
   List<String> focusThreadIds;
   List<StoryKnot> knots;
 
-  StoryAct({
-    required this.number,
-    this.title = '',
-    this.description = '',
-    this.focusThreadIds = const [],
-    this.knots = const [],
-  });
+  StoryAct({required this.number, this.title = '', this.description = '', this.focusThreadIds = const [], this.knots = const []});
 
   Map<String, dynamic> toJson() => {
     'number': number,
@@ -239,36 +185,23 @@ class StoryAct {
     number: (json['number'] as num?)?.toInt() ?? 1,
     title: json['title'] ?? '',
     description: json['description'] ?? '',
-    focusThreadIds:
-        (json['focus_thread_ids'] as List?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [],
-    knots:
-        (json['knots'] as List?)?.map((e) => StoryKnot.fromJson(e)).toList() ??
-        [],
+    focusThreadIds: (json['focus_thread_ids'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    knots: (json['knots'] as List?)?.map((e) => StoryKnot.fromJson(e)).toList() ?? [],
   );
 }
 
-/// Causality info for a scene.
 class SceneCausality {
   String interactionType; // Isolation, Collision, Resonance
   String description;
 
   SceneCausality({this.interactionType = 'Isolation', this.description = ''});
 
-  Map<String, dynamic> toJson() => {
-    'interaction_type': interactionType,
-    'description': description,
-  };
+  Map<String, dynamic> toJson() => {'interaction_type': interactionType, 'description': description};
 
-  factory SceneCausality.fromJson(Map<String, dynamic> json) => SceneCausality(
-    interactionType: json['interaction_type'] ?? 'Isolation',
-    description: json['description'] ?? '',
-  );
+  factory SceneCausality.fromJson(Map<String, dynamic> json) =>
+      SceneCausality(interactionType: json['interaction_type'] ?? 'Isolation', description: json['description'] ?? '');
 }
 
-/// A scene within an act.
 class StoryScene {
   int number;
   String title;
@@ -279,36 +212,26 @@ class StoryScene {
   int valence; // -10 to +10
   SceneCausality causality;
 
-  /// Stable id; facts and relationship history point at it. Empty until the
-  /// project assigns one (see [StoryProject.normalize]).
   String id;
 
-  /// Global 1-based sequence number; 0 = not placed yet.
   int sequence;
 
-  /// 'action' (someone pursues a goal) or 'reaction' (the aftermath).
   String sceneType;
 
-  /// Narrative lens id; empty = the neutral baseline.
   String lens;
 
-  /// Intensity, -2 (quiet) to +2 (peak).
   int tension;
   String valueFrom;
   String valueTo;
   String objective;
   String pov;
 
-  /// Promises, reveals or terms the prose must deliver exactly.
   String commitments;
   String entry;
   String exit;
 
-  /// What actually happened, written by the archivist after the prose.
   String summary;
 
-  /// The Living Worlds place this scene happens in, when the planner named
-  /// one the story's world has; empty when [location] is free text.
   String placeId;
 
   StoryScene({
@@ -365,18 +288,11 @@ class StoryScene {
     number: (json['number'] as num?)?.toInt() ?? 1,
     title: json['title'] ?? '',
     description: json['description'] ?? '',
-    activeThreadIds:
-        (json['active_thread_ids'] as List?)
-            ?.map((e) => e.toString())
-            .toList() ??
-        [],
+    activeThreadIds: (json['active_thread_ids'] as List?)?.map((e) => e.toString()).toList() ?? [],
     location: json['location'] ?? '',
-    castNames:
-        (json['cast_names'] as List?)?.map((e) => e.toString()).toList() ?? [],
+    castNames: (json['cast_names'] as List?)?.map((e) => e.toString()).toList() ?? [],
     valence: (json['valence'] as num?)?.toInt() ?? 0,
-    causality: json['causality'] != null
-        ? SceneCausality.fromJson(json['causality'])
-        : SceneCausality(),
+    causality: json['causality'] != null ? SceneCausality.fromJson(json['causality']) : SceneCausality(),
     id: json['id']?.toString() ?? '',
     sequence: (json['sequence'] as num?)?.toInt() ?? 0,
     sceneType: json['scene_type']?.toString() ?? '',
@@ -394,7 +310,6 @@ class StoryScene {
   );
 }
 
-/// A beat within a scene — the smallest narrative unit.
 class StoryBeat {
   int number;
   String type; // Action, Reaction, Dialogue, Revelation, Resolution
@@ -403,8 +318,6 @@ class StoryBeat {
   int valence; // -10 to +10
   int pacing; // 0=Slow, 1=Balanced, 2=Fast
 
-  /// Studio choreography: who acts, who answers, what is left unsaid, and
-  /// the one irreversible thing this beat establishes.
   String initiator;
   String reactor;
   String subtext;
@@ -450,27 +363,16 @@ class StoryBeat {
   );
 }
 
-/// Prose content for a single beat.
 class BeatProse {
   String? draft;
   String? final_;
 
-  /// Set when the continuity check patched this beat; null otherwise.
   ContinuityFix? fix;
 
   BeatProse({this.draft, this.final_, this.fix});
 
-  Map<String, dynamic> toJson() => {
-    if (draft != null) 'draft': draft,
-    if (final_ != null) 'final': final_,
-    if (fix != null) 'fix': fix!.toJson(),
-  };
+  Map<String, dynamic> toJson() => {if (draft != null) 'draft': draft, if (final_ != null) 'final': final_, if (fix != null) 'fix': fix!.toJson()};
 
-  factory BeatProse.fromJson(Map<String, dynamic> json) => BeatProse(
-    draft: json['draft'],
-    final_: json['final'],
-    fix: json['fix'] is Map<String, dynamic>
-        ? ContinuityFix.fromJson(json['fix'])
-        : null,
-  );
+  factory BeatProse.fromJson(Map<String, dynamic> json) =>
+      BeatProse(draft: json['draft'], final_: json['final'], fix: json['fix'] is Map<String, dynamic> ? ContinuityFix.fromJson(json['fix']) : null);
 }

@@ -24,10 +24,6 @@ import 'package:front_porch_ai/services/prefs_recovery.dart';
 
 import 'settings_base.dart';
 
-/// Saved system prompts, kcpps presets, model preset map.
-///
-/// Lifted Stage 7. Includes _parseKcppsFile (moved here; was private helper
-/// in god used by kcpps active path + preset map).
 class PresetSettings with SettingsBase {
   static const String defaultSystemPrompt =
       "You are an immersive roleplay partner. Embody {{char}} completely — personality, appearance, thought processes, emotions, behaviors, and speech patterns. You may also roleplay as any side characters introduced.\n\nEngage with {{user}} by depicting {{char}}'s actions, emotions, and dialogue. Develop the plot slowly and organically while driving the scenario forward. Never write {{user}}'s speech, actions, or decisions — allow them full control of their character.\n\nWrite in a vivid, creative, varied, and descriptive style. Use rich sensory detail for the environment, people, and events. Make each reply unique and end with an action or dialogue to keep momentum.\n\nMaintain consistency with established details — clothing, time of day, location, and prior events. Stay in character at all times.";
@@ -38,44 +34,25 @@ class PresetSettings with SettingsBase {
   Map<String, String> _modelPresetMap = {};
   Map<String, String> _modelMmprojMap = {};
 
-  List<Map<String, String>> get savedPrompts =>
-      List.unmodifiable(_savedPrompts);
+  List<Map<String, String>> get savedPrompts => List.unmodifiable(_savedPrompts);
   Map<String, String> get modelPresetMap => Map.unmodifiable(_modelPresetMap);
 
-  /// The saved prompt the one-to-one Fallback system prompt was last loaded
-  /// from or saved as, or null. Each Settings prompt slot keeps its own.
   String? get oneToOneSlotName => _oneToOneSlotName;
 
-  /// The saved prompt the Group system prompt was last loaded from or saved
-  /// as, or null.
   String? get groupSlotName => _groupSlotName;
 
-  /// Per-local-model mmproj (vision projector) file overrides. Keyed by the
-  /// model's GGUF path → the mmproj file to pass to KoboldCpp so a
-  /// multimodal-but-no-embedded-projector model can actually see images.
   Map<String, String> get modelMmprojMap => Map.unmodifiable(_modelMmprojMap);
 
   void load() {
-    // Load saved prompts. A malformed value (hand-edited prefs file, a torn
-    // write) must never escape: StorageService._init is fire-and-forget, so a
-    // throw here leaves its `initialized` completer unresolved forever and the
-    // app comes up half-booted (no web server, no groups/worlds) with no way
-    // for the user to recover. Readable entries survive; the rest is kept
-    // aside by _decodePrompts.
     final promptsJson = prefs?.getString(k('saved_prompts'));
     if (promptsJson != null) _savedPrompts = _decodePrompts(promptsJson);
     _oneToOneSlotName = _nonEmpty(prefs?.getString(k('system_prompt_name')));
     _groupSlotName = _nonEmpty(prefs?.getString(k('group_system_prompt_name')));
 
-    // Default "Immersive Roleplay" ensure/persist now handled in thin god _init (after load of persisted list)
-    // so that first-run case always persists (was mem-only insert here causing god any() on unmodifiable to skip savePrompt).
-
     final presetMapJson = prefs?.getString(k('model_preset_map'));
     if (presetMapJson != null) {
       try {
-        _modelPresetMap = Map<String, String>.from(
-          jsonDecode(presetMapJson) as Map,
-        );
+        _modelPresetMap = Map<String, String>.from(jsonDecode(presetMapJson) as Map);
       } catch (_) {
         _modelPresetMap = {};
       }
@@ -84,23 +61,15 @@ class PresetSettings with SettingsBase {
     final mmprojMapJson = prefs?.getString(k('model_mmproj_map'));
     if (mmprojMapJson != null) {
       try {
-        _modelMmprojMap = Map<String, String>.from(
-          jsonDecode(mmprojMapJson) as Map,
-        );
+        _modelMmprojMap = Map<String, String>.from(jsonDecode(mmprojMapJson) as Map);
       } catch (_) {
         _modelMmprojMap = {};
       }
     }
   }
 
-  /// Key that holds the raw `saved_prompts` text when it could not be read
-  /// in full. Startup seeds Immersive Roleplay right after [load] and that
-  /// write replaces `saved_prompts`, so without this copy one bad byte would
-  /// erase every custom prompt for good.
   static const String unreadablePromptsKey = 'saved_prompts_unreadable';
 
-  /// Keeps every entry that still decodes. Whatever cannot be read is copied
-  /// to [unreadablePromptsKey] before anything can overwrite it.
   List<Map<String, String>> _decodePrompts(String raw) {
     final kept = <Map<String, String>>[];
     var lossy = false;
@@ -145,8 +114,6 @@ class PresetSettings with SettingsBase {
     notify();
   }
 
-  /// Deleting a prompt also lets go of it in any slot that named it, so a
-  /// slot never offers to overwrite a prompt that is gone.
   Future<void> deleteSavedPrompt(String name) async {
     _savedPrompts.removeWhere((p) => p['name'] == name);
     await _persistPrompts();
@@ -167,14 +134,10 @@ class PresetSettings with SettingsBase {
     notify();
   }
 
-  static String? _nonEmpty(String? value) =>
-      value == null || value.isEmpty ? null : value;
+  static String? _nonEmpty(String? value) => value == null || value.isEmpty ? null : value;
 
   void loadSavedPrompt(String name, void Function(String) setSystemPromptCb) {
-    final prompt = _savedPrompts.firstWhere(
-      (p) => p['name'] == name,
-      orElse: () => {},
-    );
+    final prompt = _savedPrompts.firstWhere((p) => p['name'] == name, orElse: () => {});
     if (prompt.containsKey('content')) {
       setSystemPromptCb(prompt['content']!);
     }
@@ -182,9 +145,6 @@ class PresetSettings with SettingsBase {
 
   Future<void> _persistPrompts() async {
     await prefs?.setString(k('saved_prompts'), jsonEncode(_savedPrompts));
-    // Saved prompts are the settings users can least afford to lose, so a
-    // prompt edit refreshes the known-good copy straight away. The save does
-    // not wait on it: the copy is a backstop, and it never throws.
     unawaited(PrefsRecovery.snapshotGood());
   }
 
@@ -208,9 +168,6 @@ class PresetSettings with SettingsBase {
     notify();
   }
 
-  /// Parse a .kcpps JSON file and return the parsed map.
-  /// Returns null if the path is invalid or parsing fails.
-  /// (Moved here from god; used by active kcpps + preset logic.)
   static Map<String, dynamic>? parseKcppsFile(String? kcppsPath) {
     if (kcppsPath == null || kcppsPath.isEmpty) return null;
     try {

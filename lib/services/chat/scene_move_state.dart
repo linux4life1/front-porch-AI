@@ -10,30 +10,17 @@
 
 import 'scene_mint_state.dart';
 
-/// One suggested move: an offered place the judge says the reply arrived at.
 class PendingPlaceMove {
   const PendingPlaceMove({required this.id, required this.name});
   final String id;
   final String name;
 }
 
-/// The offer + the decline memory. One pending move per chat (design §3:
-/// one scene place, no split parties); declines are remembered per setting.
 class SceneMoveState {
   PendingPlaceMove? pending;
 
-  /// Slice 7: the mint half of the same suggestion pipeline — one
-  /// proposed place awaiting the author's tap, plus the per-chat
-  /// ignored-name memory. Cleared by the same reset sites as the move
-  /// flags (chat/session boundaries), unlike declines which are
-  /// setting-scoped: an ignored 'Salt Garden' stays ignored until the
-  /// chat changes, because the name itself, not the vantage, was
-  /// refused.
   final SceneMintState mints = SceneMintState();
 
-  /// Place ids declined while the setting was [_declineScope]. Any pending
-  /// or declined id equal to the CURRENT setting itself is never offered
-  /// (you are already there) — the reach law excludes it upstream, too.
   final Set<String> _declined = {};
   String? _declineScope;
 
@@ -48,16 +35,12 @@ class SceneMoveState {
     pending = null;
   }
 
-  /// The Setting changed (a move landed, manual or not): the decline
-  /// memory was written AT the old setting and dies with it, and any
-  /// still-open dialog offer about the old place is stale.
   void settingChanged() {
     _declined.clear();
     _declineScope = null;
     pending = null;
   }
 
-  /// Session-reset parity with the Scene-Guest flags.
   void reset() {
     pending = null;
     _declined.clear();

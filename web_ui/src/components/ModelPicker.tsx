@@ -88,15 +88,12 @@ export function ModelPicker({
     }
   };
 
-  // (Re)fetch on mount and whenever the provider URL / preview key / password
-  // changes, debounced so typing a custom URL doesn't fire a request per keystroke.
   useEffect(() => {
     const t = setTimeout(() => void fetchModels(), 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiUrl, apiKey, savedApiUrl, currentPassword, totpCode]);
 
-  // Close the dropdown when clicking outside it, or on Escape.
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => {

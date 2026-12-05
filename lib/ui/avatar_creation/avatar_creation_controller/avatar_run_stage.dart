@@ -16,23 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Where the card's portrait comes from in the "Portrait & Avatars" step.
 enum PortraitSource { upload, generate, none }
 
-/// Stage of the creator generation run (drives the progress list).
-///
-/// [portraitReview] is the veto gate: after the base portrait generates and a
-/// pack is pending, the run PAUSES here so the user can regenerate (after
-/// tweaking the prompt) or accept it before the expensive expression pass.
-enum AvatarRunStage {
-  idle,
-  saving,
-  portrait,
-  portraitReview,
-  switching,
-  pack,
-  qc,
-  importing,
-  done,
-  failed,
-}
+enum AvatarRunStage { idle, saving, portrait, portraitReview, switching, pack, qc, importing, done, failed }

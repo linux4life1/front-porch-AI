@@ -18,7 +18,6 @@
 
 import 'dart:convert';
 
-/// [raw] decoded as a JSON list, or empty when it is not one.
 List<dynamic> decodeJsonList(String raw) {
   try {
     final v = jsonDecode(raw);
@@ -28,12 +27,6 @@ List<dynamic> decodeJsonList(String raw) {
   }
 }
 
-/// Normalize the DB lorebook blob (keys array / comment) into the frontend
-/// shape (comma-joined key string / name), as the legacy detail handler did.
-/// Each row also carries `ext`, the entry's whole stored JSON (its
-/// `extensions` map included: the generator's fingerprint, imported ST
-/// fields), which the web editor sends back untouched so a save from the
-/// phone keeps what it does not show (`buildLorebookFromJson`).
 Map<String, dynamic>? normalizeLorebookJson(String? raw) {
   if (raw == null) return null;
   try {
@@ -43,9 +36,7 @@ Map<String, dynamic>? normalizeLorebookJson(String? raw) {
     }
     final entries = (parsed['entries'] as List).map((e) {
       if (e is! Map<String, dynamic>) return e;
-      final keyStr = e['keys'] is List
-          ? (e['keys'] as List).map((k) => k.toString()).join(', ')
-          : (e['key']?.toString() ?? '');
+      final keyStr = e['keys'] is List ? (e['keys'] as List).map((k) => k.toString()).join(', ') : (e['key']?.toString() ?? '');
       return {
         'name': e['comment']?.toString() ?? e['name']?.toString() ?? '',
         'key': keyStr,

@@ -65,6 +65,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
+  cancelLabel = 'Cancel',
   danger,
   onConfirm,
   onClose,
@@ -72,6 +73,7 @@ export function ConfirmDialog({
   title: string;
   message: string;
   confirmLabel: string;
+  cancelLabel?: string;
   danger?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -88,7 +90,7 @@ export function ConfirmDialog({
         <p className="muted dialog-msg">{message}</p>
         <div className="modal-actions">
           <button className="ghost" onClick={onClose}>
-            Cancel
+            {cancelLabel}
           </button>
           <button
             className={danger ? 'danger-btn' : 'primary'}

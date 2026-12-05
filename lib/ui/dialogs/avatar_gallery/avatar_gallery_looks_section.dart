@@ -24,11 +24,6 @@ import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_section_
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_tile.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The "Gallery avatars" section — the portrait + hand-picked alternates
-/// (outfits, scenes, moods). In-chat, tapping a tile shows it in this chat; the
-/// ★ marks the one canonical avatar; ✕ deletes. Pure presentation over the
-/// [AvatarGalleryController]; the add + replace-portrait flows (pickers) are the
-/// shell's callbacks.
 class AvatarGalleryLooksSection extends StatelessWidget {
   const AvatarGalleryLooksSection({
     super.key,
@@ -43,11 +38,8 @@ class AvatarGalleryLooksSection extends StatelessWidget {
   final VoidCallback onAddLook;
   final VoidCallback onReplacePortrait;
 
-  /// Confirm + delete a gallery avatar (the shell owns the confirm dialog).
   final ValueChanged<String> onDelete;
 
-  /// Confirm + delete the portrait (a look gets promoted in its place).
-  /// Only offered when at least one gallery look exists.
   final VoidCallback onDeletePortrait;
 
   bool get _inChat => controller.mode == WardrobeMode.inChat;
@@ -58,12 +50,9 @@ class AvatarGalleryLooksSection extends StatelessWidget {
     final selected = controller.selectedFaceId;
     final tiles = <Widget>[];
 
-    // Portrait tile (always, when a portrait exists).
     if (portrait != null) {
       tiles.add(
         AvatarTile(
-          // Stable id + mediaGen: portrait path is reused when a look is
-          // promoted over it; without a versioned key the blank face sticks.
           key: ValueKey('portrait-${controller.mediaGen}'),
           imageFile: portrait,
           imageVersion: controller.mediaGen,
@@ -72,35 +61,21 @@ class AvatarGalleryLooksSection extends StatelessWidget {
           onStar: () => controller.setFavorite(null),
           actionLabel: 'Replace portrait',
           onAction: onReplacePortrait,
-          // Swappable only when a look exists to take its place.
           onDelete: controller.looks.isEmpty ? null : onDeletePortrait,
           deleteTooltip: 'Swap portrait',
-          onTap: _inChat
-              ? () => controller.selectFaceInChat(kPortraitFaceId)
-              : null,
-          badge: _inChat && (selected == null || selected == kPortraitFaceId)
-              ? 'Showing'
-              : null,
-          highlighted:
-              _inChat && (selected == null || selected == kPortraitFaceId),
+          onTap: _inChat ? () => controller.selectFaceInChat(kPortraitFaceId) : null,
+          badge: _inChat && (selected == null || selected == kPortraitFaceId) ? 'Showing' : null,
+          highlighted: _inChat && (selected == null || selected == kPortraitFaceId),
           badgeColor: AppColors.formAccentOf(context),
         ),
       );
     } else {
-      // No portrait yet — explicit Set portrait (crops + writes imagePath).
-      // Add avatar alone used to only create a look; without this tile users
-      // never found the path that fills Edit Character's card face (#171).
-      tiles.add(
-        GalleryAddTile(label: 'Set portrait', onTap: onReplacePortrait),
-      );
+      tiles.add(GalleryAddTile(label: 'Set portrait', onTap: onReplacePortrait));
     }
 
-    // Gallery avatars.
     for (final look in controller.looks) {
       tiles.add(
         AvatarTile(
-          // Key by id (not list index) so deleting one look does not leave
-          // the next tile's Element showing the deleted face.
           key: ValueKey('look-${look.id}'),
           imageFile: controller.fileFor(look),
           imageVersion: controller.mediaGen,
@@ -115,7 +90,6 @@ class AvatarGalleryLooksSection extends StatelessWidget {
       );
     }
 
-    // Add tile.
     tiles.add(GalleryAddTile(label: 'Add avatar', onTap: onAddLook));
 
     return Column(

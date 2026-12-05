@@ -20,11 +20,6 @@ import 'package:front_porch_ai/services/waifu/waifu_brand.dart';
 import 'package:front_porch_ai/services/waifu/waifu_jail.dart';
 import 'package:front_porch_ai/services/waifu/waifu_sit_down.dart';
 
-/// Sit-down honesty gate — safety copy, not onboarding.
-///
-/// Spec: docs/superpowers/specs/2026-09-05-waifu-coding-design.md §3.
-/// Three points: who does the coding, how far they reach, and what is not
-/// guarded. The sit-down screen shows one bullet per point.
 List<String> waifuHonestyPoints(WaifuPathMode pathMode) => [
   'OpenCode does the coding. $kWaifuCoderName runs its own private copy, '
       'not your Homebrew one or ~/.config/opencode.',
@@ -42,8 +37,7 @@ List<String> waifuHonestyPoints(WaifuPathMode pathMode) => [
       'on a critical codebase.**',
 ];
 
-String waifuHonestyBody(WaifuPathMode pathMode) =>
-    waifuHonestyPoints(pathMode).join('\n');
+String waifuHonestyBody(WaifuPathMode pathMode) => waifuHonestyPoints(pathMode).join('\n');
 
 String waifuHonestyCheckbox(WaifuPathMode pathMode) {
   return switch (pathMode) {
@@ -65,7 +59,6 @@ const kWaifuHonestySkipped =
     'You already accepted this for this scope. You can still switch between '
     'This folder only and Whole disk.';
 
-/// OpenCode's bash deny list (opencode_config.dart), in words a reader knows.
 const kWaifuBashDenyNames = 'rm -rf, sudo, force-push, hard reset, git clean';
 
 String waifuYoloWarning(WaifuPathMode pathMode) {
@@ -96,10 +89,8 @@ String waifuPathModeBlurb(WaifuPathMode pathMode) => switch (pathMode) {
 };
 
 String waifuPathModeSessionLine(WaifuPathMode pathMode) => switch (pathMode) {
-  WaifuPathMode.folderJail =>
-    'This folder only: file and bash paths stay inside it.',
-  WaifuPathMode.wholeDisk =>
-    'Whole disk: this folder is where they start, not a fence.',
+  WaifuPathMode.folderJail => 'This folder only: file and bash paths stay inside it.',
+  WaifuPathMode.wholeDisk => 'Whole disk: this folder is where they start, not a fence.',
 };
 
 String waifuModeLabel(WaifuMode mode) => switch (mode) {
@@ -108,30 +99,25 @@ String waifuModeLabel(WaifuMode mode) => switch (mode) {
   WaifuMode.yolo => 'Yolo',
 };
 
-/// What each mode lets the coworker do, for chip and badge tooltips.
 String waifuModeTooltip(WaifuMode mode) => switch (mode) {
-  WaifuMode.plan =>
-    'Plan: looks around and makes a plan. No edits, no commands.',
+  WaifuMode.plan => 'Plan: looks around and makes a plan. No edits, no commands.',
   WaifuMode.build => 'Build: edits files and runs commands, asking you first.',
   WaifuMode.yolo =>
     'Yolo: edits and runs commands without asking. Refused commands stay '
         'refused.',
 };
 
-/// Compact AppBar / Start-step badge. Full name stays on [waifuPathModeTitle].
 String waifuScopeBadgeLabel(WaifuPathMode pathMode) => switch (pathMode) {
   WaifuPathMode.folderJail => 'This folder',
   WaifuPathMode.wholeDisk => 'Whole disk',
 };
 
-String waifuEmptyPrompt(WaifuPathMode pathMode, String coworker) =>
-    switch (pathMode) {
-      WaifuPathMode.folderJail =>
-        'Tell $coworker what to build. Their tools stay inside this folder.',
-      WaifuPathMode.wholeDisk =>
-        'Tell $coworker what to build. They start in this folder and can '
-            'work elsewhere on your disk.',
-    };
+String waifuEmptyPrompt(WaifuPathMode pathMode, String coworker) => switch (pathMode) {
+  WaifuPathMode.folderJail => 'Tell $coworker what to build. Their tools stay inside this folder.',
+  WaifuPathMode.wholeDisk =>
+    'Tell $coworker what to build. They start in this folder and can '
+        'work elsewhere on your disk.',
+};
 
 const kWaifuToolsUnsupported =
     'This model cannot do $kWaifuCoderName. Tool calling is unsupported. '
@@ -141,11 +127,8 @@ const kWaifuNoModel =
     'No backend or OpenCode is set up, so nothing was sent. Pick a backend '
     'in Settings, then send again.';
 
-const kWaifuPhotosUnsupported =
-    'Photos are not in this OpenCode version — the text still went through.';
+const kWaifuPhotosUnsupported = 'Photos are not in this OpenCode version — the text still went through.';
 
-const kWaifuUndoNeedsTurn =
-    'Undo uses OpenCode revert after a finished turn — nothing to revert yet.';
+const kWaifuUndoNeedsTurn = 'Undo uses OpenCode revert after a finished turn — nothing to revert yet.';
 
-const kWaifuRedoNeedsRevert =
-    'Redo restores the last OpenCode revert — nothing is waiting.';
+const kWaifuRedoNeedsRevert = 'Redo restores the last OpenCode revert — nothing is waiting.';

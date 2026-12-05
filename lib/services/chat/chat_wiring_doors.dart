@@ -30,12 +30,6 @@ import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/transfer/transfer.dart';
 import 'package:front_porch_ai/models/models.dart';
 
-// The edits, cast, media, actions, objectives, entry, session and transfer
-// doors, each built once by its [ChatWiring] field from the wiring's
-// inputs. A thunk reads a door built on first use; a door read without one
-// is built with the door that names it.
-
-/// The message-edits door. Each hook is debt (see edit_hooks.dart).
 EditsDoor buildEditsDoor(ChatWiring w) {
   final session = w.session;
   final door = EditsDoor(
@@ -46,8 +40,7 @@ EditsDoor buildEditsDoor(ChatWiring w) {
         activeCharacter: () => session.activeCharacter,
         isGroupMode: () => session.groupManager?.isActive ?? false,
         activeGroup: () => session.groupManager?.activeGroup,
-        groupCharacters: () =>
-            session.groupManager?.characters ?? const <CharacterCard>[],
+        groupCharacters: () => session.groupManager?.characters ?? const <CharacterCard>[],
         observerMode: () => session.groupManager?.observerMode ?? false,
         greetingIndex: () => w.castDoor.greetings.greetingIndex,
         isGenerating: () => w.turnEngine.progress.isGenerating,
@@ -55,10 +48,8 @@ EditsDoor buildEditsDoor(ChatWiring w) {
         isEvaluatingRealism: () => w.realism.evalStatus.evaluating,
         realismEnabled: () => w.controlsDoor.realismEnabled,
         needsActive: () => w.realism.needsPass.active,
-        realismEnabledForCard: (c) =>
-            w.controlsDoor.realismEnabledFor(session.characterIdFor(c)),
-        needsActiveForCard: (c) =>
-            w.realism.needsPass.activeFor(session.characterIdFor(c)),
+        realismEnabledForCard: (c) => w.controlsDoor.realismEnabledFor(session.characterIdFor(c)),
+        needsActiveForCard: (c) => w.realism.needsPass.activeFor(session.characterIdFor(c)),
       ),
       services: EditServices(
         db: () => w.bound.db,
@@ -80,23 +71,19 @@ EditsDoor buildEditsDoor(ChatWiring w) {
         guestBusy: () => w.castDoor.guests.state.busy,
         isGuestAuthored: (m) => w.castDoor.guests.isGuestAuthoredMessage(m),
         guestFor: (m) => w.castDoor.guests.sceneGuestForMessage(m),
-        setStatus: (text, {isError = false}) =>
-            w.castDoor.guests.setStatus(text, isError: isError),
+        setStatus: (text, {isError = false}) => w.castDoor.guests.setStatus(text, isError: isError),
         greetingIndex: () => w.castDoor.greetings.greetingIndex,
         setGreetingIndex: (index) => w.castDoor.greetings.greetingIndex = index,
         greetingOwner: () => w.castDoor.greetings.greetingOwnerCard(),
-        firstMessage: (card, {greetingText}) => w.castDoor.greetings
-            .buildFirstMessage(card, greetingText: greetingText),
+        firstMessage: (card, {greetingText}) => w.castDoor.greetings.buildFirstMessage(card, greetingText: greetingText),
         invalidateGreetingEval: () async {
           await w.castDoor.greetings.invalidateGreetingEval();
           w.turnEngine.greetingEval.clearEntered();
         },
         stampGreetingIndex: (i) => w.castDoor.greetings.stampGreetingIndex(i),
         isOpeningGreetingChat: () => w.castDoor.greetings.isOpeningGreetingChat,
-        seedGroupGreeting: (i) =>
-            w.castDoor.greetings.applyGroupCustomGreetingSeed(i),
-        seedGreeting: ({required card, required index}) => w.castDoor.greetings
-            .applyGreetingOpeningSeed(card: card, index: index),
+        seedGroupGreeting: (i) => w.castDoor.greetings.applyGroupCustomGreetingSeed(i),
+        seedGreeting: ({required card, required index}) => w.castDoor.greetings.applyGreetingOpeningSeed(card: card, index: index),
       ),
       sessions: () => w.sessionStore,
       prompts: () => w.promptAssembler,
@@ -106,7 +93,6 @@ EditsDoor buildEditsDoor(ChatWiring w) {
   return door;
 }
 
-/// The cast door. Each hook is debt (see [CastShellHooks]).
 CastDoor buildCastDoor(ChatWiring w) => CastDoor(
   CastDeps(
     session: w.session,
@@ -150,18 +136,10 @@ CastShellHooks _castHooks(ChatWiring w) => CastShellHooks(
   setObserverMode: (on) => w.entryDoor.director.observerMode = on,
   nextCharacter: () => w.entryDoor.director.nextCharacter,
   reloadGroupRoster: () => w.entryDoor.roster.reloadGroupRoster(),
-  addToGroup: (card, repo, {asLite = false}) =>
-      w.entryDoor.roster.addCharacterToGroup(card, repo, asLite: asLite),
-  removeFromGroup: (card, repo) =>
-      w.entryDoor.roster.removeCharacterFromGroup(card, repo),
-  forkToGroup:
-      (additional, repo, {entrances = const {}, liteArrivalKeys = const {}}) =>
-          w.entryDoor.fork.forkToGroupChat(
-            additional,
-            repo,
-            entrances: entrances,
-            liteArrivalKeys: liteArrivalKeys,
-          ),
+  addToGroup: (card, repo, {asLite = false}) => w.entryDoor.roster.addCharacterToGroup(card, repo, asLite: asLite),
+  removeFromGroup: (card, repo) => w.entryDoor.roster.removeCharacterFromGroup(card, repo),
+  forkToGroup: (additional, repo, {entrances = const {}, liteArrivalKeys = const {}}) =>
+      w.entryDoor.fork.forkToGroupChat(additional, repo, entrances: entrances, liteArrivalKeys: liteArrivalKeys),
   forgetMember: (id) => w.entryDoor.forgetMember(id),
   setActiveCharacter: (card) => w.entryDoor.chat.setActiveCharacter(card),
   loadSession: (id) => w.sessionStore.loader.loadSession(id),
@@ -174,8 +152,6 @@ CastShellHooks _castHooks(ChatWiring w) => CastShellHooks(
   mintLlm: () => w.bound.testMouth ?? w.bound.llmProvider?.activeService,
 );
 
-/// Safely parse a JSON string into a mutable `Map<String, String>`.
-/// Returns an empty map if [json] is null, empty, or invalid.
 Map<String, String> parseJsonMap(String? json) {
   if (json == null || json.isEmpty || json == '{}') return {};
   try {
@@ -183,7 +159,9 @@ Map<String, String> parseJsonMap(String? json) {
     if (decoded is Map) {
       return decoded.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
     }
-  } catch (_) {}
+  } catch (_) {
+    /* no-op */
+  }
   return {};
 }
 
@@ -197,8 +175,7 @@ MediaDoor buildMediaDoor(ChatWiring w) => MediaDoor(
   craftLlm: () => w.bound.testMouth ?? w.bound.llmProvider?.activeService,
   saveChat: w.saveChat,
   isBusy: () => w.turnEngine.isTurnBusy || w.castDoor.guests.state.busy,
-  setStatus: (msg, {isError = false, sticky = false}) =>
-      w.castDoor.guests.setStatus(msg, isError: isError, sticky: sticky),
+  setStatus: (msg, {isError = false, sticky = false}) => w.castDoor.guests.setStatus(msg, isError: isError, sticky: sticky),
   sceneChanged: (token) => w.castDoor.sceneChanged(token),
   guestCards: () => w.castDoor.guests.state.cards,
   characterIdFor: w.session.characterIdFor,
@@ -206,10 +183,8 @@ MediaDoor buildMediaDoor(ChatWiring w) => MediaDoor(
   timeOfDay: () => w.realism.time.timeOfDay,
 );
 
-ActionsDoor buildActionsDoor(ChatWiring w) =>
-    ActionsDoor(session: w.session, personas: w.personas, lanes: w.lanes);
+ActionsDoor buildActionsDoor(ChatWiring w) => ActionsDoor(session: w.session, personas: w.personas, lanes: w.lanes);
 
-/// The objectives door. Each hook is debt (see [ObjectiveShellHooks]).
 ObjectivesDoor buildObjectivesDoor(ChatWiring w) {
   final door = ObjectivesDoor(
     ObjectiveDeps(
@@ -250,8 +225,6 @@ ObjectivesDoor buildObjectivesDoor(ChatWiring w) {
   return door;
 }
 
-/// The entry door. Its shared hooks are the session store's own
-/// ([_sessionHooks]).
 EntryDoor buildEntryDoor(ChatWiring w) => EntryDoor(
   EntryDeps(
     session: w.session,
@@ -330,33 +303,21 @@ SessionStore buildSessionStore(ChatWiring w) => SessionStore(
   ),
 );
 
-/// The session store's hooks; the entry door takes the same ones.
 SessionShellHooks _sessionHooks(ChatWiring w) => SessionShellHooks(
   characterIdFor: w.session.characterIdFor,
   ragCharacterId: w.session.ragCharacterId,
-  resetDirectorModeToDefault: () =>
-      w.entryDoor.director.resetDirectorModeToDefault(),
+  resetDirectorModeToDefault: () => w.entryDoor.director.resetDirectorModeToDefault(),
   rekeyGroupStores: () => w.entryDoor.rekey.rekeyGroupStores(),
   setActiveCharacter: (card) => w.entryDoor.chat.setActiveCharacter(card),
-  setActiveGroup: (group, {groupRepo}) =>
-      w.entryDoor.group.setActiveGroup(group, groupRepo: groupRepo),
+  setActiveGroup: (group, {groupRepo}) => w.entryDoor.group.setActiveGroup(group, groupRepo: groupRepo),
   beginSessionLoad: () => w.entryDoor.cover.beginSessionLoad(),
   endSessionLoad: () => w.entryDoor.cover.endSessionLoad(),
 );
 
-ChatImporter buildChatImporter(ChatWiring w) => ChatImporter(
-  w.session,
-  _transferHost(w),
-  saveChat: w.saveChat,
-  notify: w.notify,
-);
+ChatImporter buildChatImporter(ChatWiring w) => ChatImporter(w.session, _transferHost(w), saveChat: w.saveChat, notify: w.notify);
 
-ChatPackager buildChatPackager(ChatWiring w) =>
-    ChatPackager(w.session, _transferHost(w), importer: w.chatImporter);
+ChatPackager buildChatPackager(ChatWiring w) => ChatPackager(w.session, _transferHost(w), importer: w.chatImporter);
 
-/// What the transfer doors reach besides the session store. Every entry
-/// past the services and the Realism graph is debt the turn engine (WP10)
-/// retires.
 TransferHost _transferHost(ChatWiring w) => TransferHost(
   db: () => w.bound.db,
   storage: w.storage,
@@ -374,11 +335,9 @@ TransferHost _transferHost(ChatWiring w) => TransferHost(
   characterIdFor: w.session.characterIdFor,
   ragCharacterId: w.session.ragCharacterId,
   reloadGroupRoster: () => w.entryDoor.roster.reloadGroupRoster(),
-  enterSceneGuestSilently: (guest) =>
-      w.castDoor.guests.enterSceneGuest(guest, speak: false),
+  enterSceneGuestSilently: (guest) => w.castDoor.guests.enterSceneGuest(guest, speak: false),
   loadActiveObjectives: w.objectivesDoor.loadActiveObjectives,
   loadSpeakerObjectives: w.objectivesDoor.loadObjectivesForCurrentSpeaker,
   setActiveCharacter: (card) => w.entryDoor.chat.setActiveCharacter(card),
-  deleteSessionQuietly: (id) =>
-      w.editsDoor.editor.deleteSession(id, startReplacement: false),
+  deleteSessionQuietly: (id) => w.editsDoor.editor.deleteSession(id, startReplacement: false),
 );

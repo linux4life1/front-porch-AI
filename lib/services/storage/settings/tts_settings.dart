@@ -16,17 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:io';
+import 'package:front_porch_ai/services/cpu_topology.dart';
+
 import 'settings_base.dart';
 
-/// TTS engine, voice, speed, API keys, concurrency and related settings.
-///
-/// Lifted mechanically (Stage 7). All persistence + notify via base.
 class TtsSettings with SettingsBase {
   bool _ttsEnabled = false;
   String _ttsEngine = 'kokoro'; // 'kokoro', 'openai', 'elevenlabs', 'piper'
-  String _ttsVoiceModel =
-      ''; // voice key, e.g. 'af_heart' or 'en_US-lessac-medium'
+  String _ttsVoiceModel = ''; // voice key, e.g. 'af_heart' or 'en_US-lessac-medium'
   double _ttsSpeechRate = 1.0;
   bool _ttsAutoPlay = false;
   String _openaiTtsApiKey = '';
@@ -40,7 +37,7 @@ class TtsSettings with SettingsBase {
   bool _ttsNarrateQuotedOnly = false;
   bool _ttsIgnoreAsterisks = false;
   bool _ttsReplaceCurlyQuotes = false;
-  int _ttsConcurrency = Platform.numberOfProcessors.clamp(1, 8);
+  int _ttsConcurrency = ttsWorkerDefault();
   int _ttsAudioLookahead = 6;
   double _directorDelay = 15.0;
   int _directorTurnBudget = 0;
@@ -65,7 +62,6 @@ class TtsSettings with SettingsBase {
   int get ttsAudioLookahead => _ttsAudioLookahead;
   double get directorDelay => _directorDelay;
 
-  /// Director auto-chat: turns to run before it pauses itself (0 = no limit).
   int get directorTurnBudget => _directorTurnBudget;
 
   void load() {
@@ -75,26 +71,18 @@ class TtsSettings with SettingsBase {
     _ttsSpeechRate = prefs?.getDouble(k('tts_speech_rate')) ?? 1.0;
     _ttsAutoPlay = prefs?.getBool(k('tts_auto_play')) ?? false;
     _openaiTtsApiKey = prefs?.getString(k('openai_tts_api_key')) ?? '';
-    _ttsConcurrency =
-        (prefs?.getInt(k('tts_concurrency')) ?? Platform.numberOfProcessors)
-            .clamp(1, 8);
+    _ttsConcurrency = (prefs?.getInt(k('tts_concurrency')) ?? ttsWorkerDefault()).clamp(1, 8);
     _ttsAudioLookahead = prefs?.getInt(k('tts_audio_lookahead')) ?? 6;
     _openaiTtsModel = prefs?.getString(k('openai_tts_model')) ?? 'tts-1';
-    _openaiTtsBaseUrl =
-        prefs?.getString(k('openai_tts_base_url')) ??
-        'https://api.openai.com/v1';
+    _openaiTtsBaseUrl = prefs?.getString(k('openai_tts_base_url')) ?? 'https://api.openai.com/v1';
     _elevenlabsApiKey = prefs?.getString(k('elevenlabs_api_key')) ?? '';
-    _elevenlabsModel =
-        prefs?.getString(k('elevenlabs_model')) ?? 'eleven_flash_v2_5';
+    _elevenlabsModel = prefs?.getString(k('elevenlabs_model')) ?? 'eleven_flash_v2_5';
     _elevenlabsStability = prefs?.getDouble(k('elevenlabs_stability')) ?? 0.5;
-    _elevenlabsSimilarity =
-        prefs?.getDouble(k('elevenlabs_similarity')) ?? 0.75;
+    _elevenlabsSimilarity = prefs?.getDouble(k('elevenlabs_similarity')) ?? 0.75;
     _elevenlabsStyle = prefs?.getDouble(k('elevenlabs_style')) ?? 0.0;
-    _ttsNarrateQuotedOnly =
-        prefs?.getBool(k('tts_narrate_quoted_only')) ?? false;
+    _ttsNarrateQuotedOnly = prefs?.getBool(k('tts_narrate_quoted_only')) ?? false;
     _ttsIgnoreAsterisks = prefs?.getBool(k('tts_ignore_asterisks')) ?? false;
-    _ttsReplaceCurlyQuotes =
-        prefs?.getBool(k('tts_replace_curly_quotes')) ?? false;
+    _ttsReplaceCurlyQuotes = prefs?.getBool(k('tts_replace_curly_quotes')) ?? false;
     _directorDelay = prefs?.getDouble(k('director_delay')) ?? 15.0;
     _directorTurnBudget = prefs?.getInt(k('director_turn_budget')) ?? 0;
   }
@@ -220,5 +208,4 @@ class TtsSettings with SettingsBase {
   }
 }
 
-/// The longest auto-chat run the Director budget offers.
 const int kMaxDirectorTurnBudget = 50;

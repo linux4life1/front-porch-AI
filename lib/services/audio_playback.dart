@@ -22,44 +22,29 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// The one door to an audioplayers [AudioPlayer].
-///
-/// On Linux, audioplayers builds a GStreamer `playbin` inside its native
-/// player constructor and throws an uncaught C++ exception when the element
-/// is missing (no `gstreamer1.0-plugins-base`), which aborts the whole app
-/// (issue #625). Dart cannot catch that, so before any player is built the
-/// Linux runner is asked whether `playbin` exists
-/// (`linux/runner/my_application.cc`). Every other desktop plays through the
-/// OS media stack and is always available.
 class AudioPlayback {
   AudioPlayback._();
 
   static const _channel = MethodChannel('front_porch_ai/audio_support');
   static Future<bool>? _available;
 
-  /// Forces the runner probe on (true) or off (false) whatever the OS.
   @visibleForTesting
   static bool? debugProbeOverride;
 
-  /// What the user is told when sound is off for want of GStreamer.
   static const missingMessage =
       'Sound is off: this computer is missing the GStreamer base plugins. '
       'Install gstreamer1.0-plugins-base (Debian/Ubuntu), gst-plugins-base '
       '(Arch) or gstreamer1-plugins-base (Fedora), then restart Front Porch AI.';
 
-  /// Whether a native player can be built here. Probed once per run.
   static Future<bool> available() => _available ??= _probe();
 
-  /// A new player, or null when [available] is false.
-  static Future<AudioPlayer?> create() async =>
-      await available() ? AudioPlayer() : null;
+  static Future<AudioPlayer?> create() async => await available() ? AudioPlayer() : null;
 
   static Future<bool> _probe() async {
     if (!(debugProbeOverride ?? Platform.isLinux)) return true;
     try {
       return await _channel.invokeMethod<bool>('canPlay') ?? true;
     } on MissingPluginException {
-      // A runner without the probe (headless tests) behaves as before.
       return true;
     } catch (e) {
       debugPrint('[Audio] playback probe failed, assuming available: $e');

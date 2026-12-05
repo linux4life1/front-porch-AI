@@ -18,45 +18,30 @@
 
 import 'remote_api_key_vault.dart';
 
-/// Which memory slot a stored backend name + URL uses. KoboldCpp (and an
-/// unset worker) has no remote model, so no slot: nothing is parked or
-/// restored there. oMLX has a fixed address, so it never shares the
-/// OpenRouter / Nano-GPT URL that stays saved while it is selected.
 String remoteModelSlot({required String backend, required String url}) {
   if (backend.isEmpty || backend == 'kobold') return '';
   if (backend == 'omlx') return normalizeRemoteApiUrl(kOmlxApiV1);
   return normalizeRemoteApiUrl(url);
 }
 
-/// The last model picked on each remote host, so switching OpenRouter →
-/// Nano-GPT → OpenRouter brings back the OpenRouter model instead of an
-/// empty picker. Slots come from [remoteModelSlot].
 class RemoteModelMemory {
-  RemoteModelMemory.decode(String? raw)
-    : _vault = RemoteApiKeyVault.decode(raw);
+  RemoteModelMemory.decode(String? raw) : _vault = RemoteApiKeyVault.decode(raw);
 
   final RemoteApiKeyVault _vault;
 
-  /// The model last used on [slot], or empty.
   String modelFor(String slot) => slot.isEmpty ? '' : _vault.keyFor(slot);
 
-  /// Record a pick. An explicit blank forgets the slot's model.
   void pick(String slot, String model) {
     if (slot.isEmpty) return;
     _vault.put(slot, model);
   }
 
-  /// Park the live model when leaving [slot]. A blank picker is not a new
-  /// last-used id, so it never wipes what was parked there.
   void park(String slot, String model) {
     if (model.trim().isEmpty) return;
     pick(slot, model);
   }
 
-  /// Slot → model, for the web settings snapshot.
-  Map<String, String> get bySlot => {
-    for (final slot in _vault.urlsWithKeys) slot: _vault.keyFor(slot),
-  };
+  Map<String, String> get bySlot => {for (final slot in _vault.urlsWithKeys) slot: _vault.keyFor(slot)};
 
   String encode() => _vault.encode();
 }

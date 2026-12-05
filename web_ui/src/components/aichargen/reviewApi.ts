@@ -8,7 +8,7 @@
 
 import { api } from '../../api/client';
 import type { LoreEntry } from '../LoreEntriesEditor';
-import type { GreetingSeed } from '../realism/realismTypes';
+import { traitKitFromDetail, type GreetingSeed, type TraitKitEntry } from '../realism/realismTypes';
 import { alignSeeds } from './greetingsApi';
 
 export type ReviewDetail = {
@@ -22,6 +22,9 @@ export type ReviewDetail = {
   seeds: (GreetingSeed | null)[];
   tags: string[];
   lorebook: LoreEntry[];
+  traitKit: TraitKitEntry[];
+  /** Explicit false opts new chats out. Null and true do not. */
+  boonsBogiesChoice: boolean | null;
 };
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -60,6 +63,13 @@ export async function loadReviewDetail(id: string): Promise<ReviewDetail> {
     seeds: alignSeeds(seeds, alts.length) as (GreetingSeed | null)[],
     tags: Array.isArray(d.tags) ? d.tags.map(str) : [],
     lorebook,
+    traitKit: traitKitFromDetail(d.realism?.traitKit),
+    boonsBogiesChoice:
+      d.realism?.boonsBogiesEnabled === true
+        ? true
+        : d.realism?.boonsBogiesEnabled === false
+          ? false
+          : null,
   };
 }
 

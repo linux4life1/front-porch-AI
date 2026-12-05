@@ -18,24 +18,15 @@ import 'world_places.dart';
 
 const String kWorldPlaceProfileToolName = 'write_place_profile';
 
-/// The most places one scout may name. Design §9.2 said eight; the
-/// maintainer's hand-built Bleach world has eleven, nested.
 const int kWorldScoutPlaceMax = 12;
 
-/// How many characters of each place source ride the profile prompt.
-/// A people chapter is ~8k; two articles plus the tag evidence fit any
-/// 8k window without squeezing the batch prompts elsewhere.
 const int kWorldPlaceProfileSourceChars = 3000;
 
-/// The scout's place item (referenced from worldScoutToolSchema).
 Map<String, dynamic> worldPlaceItemSchema() {
   return {
     'type': 'object',
     'properties': {
-      'name': {
-        'type': 'string',
-        'description': 'Place name, verbatim from a tag or chapter.',
-      },
+      'name': {'type': 'string', 'description': 'Place name, verbatim from a tag or chapter.'},
       'keys': {'description': 'Trigger words for the place, string or array.'},
       'sourceTitles': {
         'type': 'array',
@@ -61,9 +52,6 @@ Map<String, dynamic> worldPlaceItemSchema() {
   };
 }
 
-/// One call per place that the author flagged for its own weather, or
-/// that carries a climate hint: a short description sized for the
-/// Setting slot, and the authored biome when one is warranted.
 List<Map<String, dynamic>> worldPlaceProfileToolSchema() {
   return [
     {
@@ -79,15 +67,10 @@ List<Map<String, dynamic>> worldPlaceProfileToolSchema() {
         'parameters': {
           'type': 'object',
           'properties': {
-            'description': {
-              'type': 'string',
-              'description':
-                  '2–4 sentences. Concrete, in the world\'s own terms.',
-            },
+            'description': {'type': 'string', 'description': '2–4 sentences. Concrete, in the world\'s own terms.'},
             'biome': {
               'type': 'object',
-              'description':
-                  'Omit when the place simply takes the world\'s weather.',
+              'description': 'Omit when the place simply takes the world\'s weather.',
               'properties': {
                 'displayName': {'type': 'string'},
                 'temperatureBand': {'type': 'string'},
@@ -107,9 +90,6 @@ List<Map<String, dynamic>> worldPlaceProfileToolSchema() {
   ];
 }
 
-/// Places the scout named; junk entries are dropped, not fatal. The
-/// catalog check is looser than for cards — a place name is usually a
-/// tag, not a page title, so it rides verbatim.
 List<WorldProposedPlace> parseWorldScoutPlaces(List<LlmToolCall> calls) {
   final out = <WorldProposedPlace>[];
   final seen = <String>{};
@@ -118,9 +98,7 @@ List<WorldProposedPlace> parseWorldScoutPlaces(List<LlmToolCall> calls) {
     final raw = call.arguments['places'];
     if (raw is! List) continue;
     for (final item in raw.whereType<Map>()) {
-      final place = WorldProposedPlace.tryParse(
-        Map<String, dynamic>.from(item),
-      );
+      final place = WorldProposedPlace.tryParse(Map<String, dynamic>.from(item));
       if (place == null) continue;
       if (!seen.add(place.key)) continue;
       out.add(place);
@@ -130,12 +108,7 @@ List<WorldProposedPlace> parseWorldScoutPlaces(List<LlmToolCall> calls) {
   return out;
 }
 
-/// One profile answer: description + optional validated biome (the
-/// same Biome.fromJson gate the world-level climate pass uses).
-({String description, Map<String, dynamic>? biome})? parseWorldPlaceProfileCall(
-  List<LlmToolCall> calls, {
-  required String expectTool,
-}) {
+({String description, Map<String, dynamic>? biome})? parseWorldPlaceProfileCall(List<LlmToolCall> calls, {required String expectTool}) {
   for (final call in calls) {
     if (call.name != expectTool) continue;
     final description = call.arguments['description']?.toString().trim() ?? '';
@@ -150,9 +123,6 @@ List<WorldProposedPlace> parseWorldScoutPlaces(List<LlmToolCall> calls) {
         if (problems.isEmpty) {
           biome = json;
         } else {
-          // A refused biome must not vanish silently — it is the one
-          // number a review can otherwise never see (same honesty law
-          // as the world-level climate pass).
           debugPrint('[World] place biome refused: ${problems.join('; ')}');
         }
       } catch (e) {

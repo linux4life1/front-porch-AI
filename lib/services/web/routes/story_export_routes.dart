@@ -22,11 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/story_export_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// Host-bound Porch Stories export endpoints: EPUB ebook download, background
-/// audiobook compilation + download, and per-scene "read to me" narration. All
-/// synthesis runs on the host; the browser only downloads/plays the artifact.
-/// Registered after [WebStoryRoutes] — the `<id>/ebook|audiobook|narrate` paths
-/// have an extra segment so they never collide with `/api/stories/<id>`.
 class WebStoryExportRoutes {
   WebStoryExportRoutes(this._facade, Router router) {
     router.get('/api/stories/<id>/ebook', _ebook);
@@ -46,11 +41,7 @@ class WebStoryExportRoutes {
     }
     return shelf.Response.ok(
       bytes,
-      headers: {
-        'Content-Type': 'application/epub+zip',
-        'Content-Disposition': 'attachment; filename="story.epub"',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'application/epub+zip', 'Content-Disposition': 'attachment; filename="story.epub"', 'Cache-Control': 'no-store'},
     );
   }
 
@@ -60,16 +51,12 @@ class WebStoryExportRoutes {
     }
     final ok = await _facade.startAudiobook(id);
     if (!ok) {
-      return JsonResponse.error(
-        409,
-        'Unknown story or an audiobook is already compiling',
-      );
+      return JsonResponse.error(409, 'Unknown story or an audiobook is already compiling');
     }
     return JsonResponse.ok({'status': 'started'});
   }
 
-  shelf.Response _audiobookStatus(shelf.Request r, String id) =>
-      JsonResponse.ok(_facade.audiobookStatus());
+  shelf.Response _audiobookStatus(shelf.Request r, String id) => JsonResponse.ok(_facade.audiobookStatus());
 
   shelf.Response _cancelAudiobook(shelf.Request r, String id) {
     _facade.cancelAudiobook();
@@ -84,11 +71,7 @@ class WebStoryExportRoutes {
     final bytes = await file.readAsBytes();
     return shelf.Response.ok(
       bytes,
-      headers: {
-        'Content-Type': 'audio/wav',
-        'Content-Disposition': 'attachment; filename="audiobook.wav"',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'audio/wav', 'Content-Disposition': 'attachment; filename="audiobook.wav"', 'Cache-Control': 'no-store'},
     );
   }
 
@@ -103,17 +86,12 @@ class WebStoryExportRoutes {
       body = const {};
     }
     final actIndex = body['actIndex'] is int ? body['actIndex'] as int : -1;
-    final sceneIndex = body['sceneIndex'] is int
-        ? body['sceneIndex'] as int
-        : -1;
+    final sceneIndex = body['sceneIndex'] is int ? body['sceneIndex'] as int : -1;
     final file = await _facade.narrateScene(id, actIndex, sceneIndex);
     if (file == null) {
       return JsonResponse.error(404, 'No prose to read for that scene');
     }
     final bytes = await file.readAsBytes();
-    return shelf.Response.ok(
-      bytes,
-      headers: {'Content-Type': 'audio/wav', 'Cache-Control': 'no-store'},
-    );
+    return shelf.Response.ok(bytes, headers: {'Content-Type': 'audio/wav', 'Cache-Control': 'no-store'});
   }
 }

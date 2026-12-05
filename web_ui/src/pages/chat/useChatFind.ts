@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// ⌘F find-in-chat state for the web chat page (desktop parity via
-// ChatFindController). Counts and navigation come from the Dart engine scan
-// (`GET /api/chat/search`) — the request parks until the history backfill
-// finishes, which is exactly the "waiting for older history" state, so the
-// bar spins while it is in flight. Leaves paint the server's hit ranges
-// through FindSurfaceContext; nothing re-matches the query client-side.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api/client';
@@ -51,9 +45,6 @@ export function useChatFind(opts: {
   senderShown.current = opts.senderLabelShown;
   const seq = useRef(0);
   const tick = useRef(0);
-  // Query + modes of the hits on screen. A re-scan for the same key was a
-  // transcript change (a new reply, an edit): keep the reader's place
-  // instead of jumping back to the first match.
   const shownKey = useRef<string | null>(null);
 
   const close = useCallback(() => {
@@ -66,6 +57,13 @@ export function useChatFind(opts: {
     setSlow(false);
     setWaiting(false);
     setReveal(null);
+  }, []);
+
+  /** Reveal one message in the transcript from anywhere on the page: a Growth
+   * or Journal receipt pill. Same latch the find bar's own steps use, so a
+   * pill and a ⌘F hit scroll the transcript identically. */
+  const revealIndex = useCallback((index: number) => {
+    setReveal({ index, tick: (tick.current += 1) });
   }, []);
 
   const scan = useCallback(async () => {
@@ -91,8 +89,6 @@ export function useChatFind(opts: {
       );
       if (my !== seq.current || !open) return;
       if (r.stale) {
-        // Session/epoch moved under the scan — try once more against the
-        // new transcript (the same conversation reopen settles on).
         void scan();
         return;
       }
@@ -108,8 +104,6 @@ export function useChatFind(opts: {
       const key = `${q}|${regexOn}|${caseOn}`;
       const fresh = shownKey.current !== key;
       shownKey.current = key;
-      // Count only what can light up: the 1:1 web transcript (and user rows)
-      // draws no speaker label, so its sender hits would be invisible stops.
       const labels = senderShown.current;
       const matches = r.matches.filter((h) => h.region !== 1 || !!labels?.has(h.messageIndex));
       setWaiting(false);
@@ -126,21 +120,17 @@ export function useChatFind(opts: {
     }
   }, [open, query, regexOn, caseOn, transcriptVersion]);
 
-  // Debounced scan on every query/mode/transcript change while open.
   useEffect(() => {
     if (!open) return;
     const t = setTimeout(() => void scan(), 150);
     return () => clearTimeout(t);
   }, [open, scan]);
 
-  // Find belongs to the session it scanned — a switch closes it.
   useEffect(() => {
     close();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.sessionId]);
 
-  // Global ⌘F / Ctrl+F — suppress the browser's own find (it only sees the
-  // mounted span; ours searches the whole archive).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
@@ -201,5 +191,6 @@ export function useChatFind(opts: {
     close,
     surface,
     reveal,
+    revealIndex,
   };
 }

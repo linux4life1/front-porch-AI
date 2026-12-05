@@ -23,12 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/sidebar_tokens.dart';
 
-/// Friendly RAG retrieval sliders for the Memory sidebar Settings well.
-/// Labels say what the user gets, not the implementation name.
-///
-/// In a group [groupChat] is the chat whose own retrieval count the first
-/// slider drives (the count the group's turns read); the window size stays
-/// the one global setting, as in the Group Settings window.
 class RagSettingsWell extends StatefulWidget {
   final Color accent;
   final ChatService? groupChat;
@@ -48,13 +42,9 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
     final storage = Provider.of<StorageService>(context);
     final accent = widget.accent;
     final group = widget.groupChat;
-    final storedCount =
-        (group?.groupRetrievalCount ?? storage.memorySettings.ragRetrievalCount)
-            .toDouble();
+    final storedCount = (group?.groupRetrievalCount ?? storage.memorySettings.ragRetrievalCount).toDouble();
     final count = (_dragCount ?? storedCount).round();
-    final window =
-        (_dragWindow ?? storage.memorySettings.ragWindowSize.toDouble())
-            .round();
+    final window = (_dragWindow ?? storage.memorySettings.ragWindowSize.toDouble()).round();
 
     return Container(
       padding: SidebarTokens.wellPadding,
@@ -70,9 +60,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
             context,
             title: 'Past moments per reply',
             valueLabel: count == 0 ? 'All' : '$count',
-            hint: count == 0
-                ? 'Bring back every strong match (can get long).'
-                : 'How many old moments to weave into each reply.',
+            hint: count == 0 ? 'Bring back every strong match (can get long).' : 'How many old moments to weave into each reply.',
           ),
           SliderTheme(
             data: _sliderTheme(context),
@@ -106,9 +94,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
           SliderTheme(
             data: _sliderTheme(context),
             child: Slider(
-              value:
-                  _dragWindow ??
-                  storage.memorySettings.ragWindowSize.toDouble(),
+              value: _dragWindow ?? storage.memorySettings.ragWindowSize.toDouble(),
               min: 3,
               max: 10,
               divisions: 7,
@@ -131,11 +117,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
                 child: Text(
                   'Private on this computer — uses a local embedding model, '
                   'not the cloud.',
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.35,
-                    color: AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 10, height: 1.35, color: AppColors.textTertiary(context)),
                 ),
               ),
             ],
@@ -145,12 +127,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
     );
   }
 
-  Widget _sliderHeader(
-    BuildContext context, {
-    required String title,
-    required String valueLabel,
-    required String hint,
-  }) {
+  Widget _sliderHeader(BuildContext context, {required String title, required String valueLabel, required String hint}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -159,39 +136,21 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w600),
               ),
             ),
             Text(
               valueLabel,
-              style: TextStyle(
-                color: widget.accent,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: widget.accent, fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ],
         ),
         const SizedBox(height: 2),
-        Text(
-          hint,
-          style: TextStyle(
-            fontSize: 10,
-            height: 1.3,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text(hint, style: TextStyle(fontSize: 10, height: 1.3, color: AppColors.textTertiary(context))),
       ],
     );
   }
 
   SliderThemeData _sliderTheme(BuildContext context) =>
-      SliderTheme.of(context).copyWith(
-        trackHeight: 3,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-      );
+      SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6));
 }

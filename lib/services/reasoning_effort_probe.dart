@@ -23,7 +23,6 @@ final Set<String> _probed = <String>{};
 final Map<String, DateTime> _lastTry = <String, DateTime>{};
 final Map<String, Future<bool>> _inFlight = <String, Future<bool>>{};
 
-/// True while we still owe this model a poke (and have no hint/menu yet).
 bool reasoningEffortMenuPending(String model, {String apiUrl = ''}) {
   if (model.isEmpty) return false;
   if (kLearnedReasoningEffortsByModel.containsKey(model)) return false;
@@ -32,7 +31,6 @@ bool reasoningEffortMenuPending(String model, {String apiUrl = ''}) {
   return true;
 }
 
-/// Record that we already asked (hydrate from disk, or a listing-less 400).
 void rememberReasoningEffortProbed(String model) {
   if (model.isEmpty) return;
   _probed.add(model);
@@ -48,15 +46,7 @@ void _markProbedAndPersist(String model) {
   }
 }
 
-/// Ask the provider for [model]'s real effort menu. No-ops when we already
-/// learned it, already poked it, the URL is local, or a poke ran recently.
-Future<bool> probeReasoningEfforts({
-  required String model,
-  required String apiUrl,
-  required String apiKey,
-  http.Client? client,
-  bool allowLocal = false,
-}) {
+Future<bool> probeReasoningEfforts({required String model, required String apiUrl, required String apiKey, http.Client? client, bool allowLocal = false}) {
   if (model.isEmpty || apiUrl.isEmpty) return Future.value(false);
   if (!allowLocal && isLocalRemoteUrl(apiUrl)) return Future.value(false);
   if (_probed.contains(model)) return Future.value(false);
@@ -75,23 +65,11 @@ Future<bool> probeReasoningEfforts({
   return run.whenComplete(() => _inFlight.remove(model));
 }
 
-/// Fire-and-forget wrapper for pickers.
-void kickReasoningEffortProbe({
-  required String model,
-  required String apiUrl,
-  required String apiKey,
-}) {
-  unawaited(
-    probeReasoningEfforts(model: model, apiUrl: apiUrl, apiKey: apiKey),
-  );
+void kickReasoningEffortProbe({required String model, required String apiUrl, required String apiKey}) {
+  unawaited(probeReasoningEfforts(model: model, apiUrl: apiUrl, apiKey: apiKey));
 }
 
-Future<bool> _probe(
-  String model,
-  String apiUrl,
-  String apiKey,
-  http.Client? existing,
-) async {
+Future<bool> _probe(String model, String apiUrl, String apiKey, http.Client? existing) async {
   _lastTry[model] = DateTime.now();
   final owned = existing == null;
   final http.Client client = existing ?? http.Client();
@@ -100,10 +78,7 @@ Future<bool> _probe(
     final response = await client
         .post(
           uri,
-          headers: {
-            'Content-Type': 'application/json',
-            if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey',
-          },
+          headers: {'Content-Type': 'application/json', if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'},
           body: jsonEncode({
             'model': model,
             'max_tokens': 1,
@@ -117,22 +92,12 @@ Future<bool> _probe(
         )
         .timeout(const Duration(seconds: 8));
     final body = response.body;
-    final listing =
-        supportedReasoningEffortsFromError(body) ??
-        supportedReasoningEffortsFromError(_messageOf(body));
+    final listing = supportedReasoningEffortsFromError(body) ?? supportedReasoningEffortsFromError(_messageOf(body));
     if (listing != null) {
-      // A full OpenAI/LMS ladder is the HOST's parameter enum (the same 400
-      // LM Studio returns for a 0.5B instruct that cannot think). A real
-      // per-model menu is a short asymmetric set (high/max, low/high/max).
-      rememberReasoningEffortsForModel(
-        model,
-        isGenericProviderEffortSchema(listing) ? const {'none'} : listing,
-      );
+      rememberReasoningEffortsForModel(model, isGenericProviderEffortSchema(listing) ? const {'none'} : listing);
       _markProbedAndPersist(model);
       return true;
     }
-    // 200 on a bogus effort, or a listing-less 400: this model does not
-    // enumerate levels. Same as an oMLX template toggle — on/off only.
     rememberReasoningEffortsForModel(model, const {'none'});
     _markProbedAndPersist(model);
     return false;
@@ -144,9 +109,7 @@ Future<bool> _probe(
 }
 
 String _completionsUrl(String apiUrl) {
-  final base = apiUrl.endsWith('/')
-      ? apiUrl.substring(0, apiUrl.length - 1)
-      : apiUrl;
+  final base = apiUrl.endsWith('/') ? apiUrl.substring(0, apiUrl.length - 1) : apiUrl;
   return '$base/chat/completions';
 }
 
@@ -161,11 +124,12 @@ String _messageOf(String body) {
       if (err is String) return err;
       if (decoded['message'] != null) return decoded['message'].toString();
     }
-  } catch (_) {}
+  } catch (_) {
+    /* no-op */
+  }
   return body;
 }
 
-/// Test helper.
 void clearReasoningEffortProbes() {
   _probed.clear();
   _lastTry.clear();

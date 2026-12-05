@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Place traits (living-worlds.md §3 Rev.3): atmosphere/gravity enums on the
+// Place traits: atmosphere/gravity enums on the
 // WORLD — silent defaults, code-owned injected lines, future-proof raw map,
 // .fpworld carriage.
 
@@ -85,14 +85,9 @@ void main() {
     });
 
     test('under budget pressure the description truncates, traits survive', () {
-      final w = _world(desc: 'x' * (kWorldInjectionMaxChars + 200))
-        ..atmosphere = WorldAtmosphere.unbreathable;
+      final w = _world(desc: 'x' * (kWorldInjectionMaxChars + 200))..atmosphere = WorldAtmosphere.unbreathable;
       final out = buildWorldInjection([_world(desc: 'y' * 100), w]);
-      expect(
-        out,
-        contains('airlock'),
-        reason: 'behavior beats flavor under the cap',
-      );
+      expect(out, contains('airlock'), reason: 'behavior beats flavor under the cap');
       expect(out.length, lessThan(kWorldInjectionMaxChars + 200));
     });
 
@@ -133,10 +128,7 @@ void main() {
         ..customAmbience = 'my_room.mp3';
       final envelope = encodeFpWorld(world: w, biome: null);
       expect(envelope['ambience'], 'forest');
-      expect(
-        (envelope['place_traits'] as Map).containsKey('customAmbience'),
-        isFalse,
-      );
+      expect((envelope['place_traits'] as Map).containsKey('customAmbience'), isFalse);
       final decoded = decodeFpWorld(envelope);
       expect(decoded.world.customAmbience, isNull);
       expect(decoded.world.ambience, 'forest');

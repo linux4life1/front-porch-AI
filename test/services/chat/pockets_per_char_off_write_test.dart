@@ -29,6 +29,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
     show Pockets, PocketItem;
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// Reveal the stored kit the way the product does NOW
 /// (docs/design/pockets-wardrobe-chat-toggle.md): the per-chat switch, not
@@ -91,16 +92,7 @@ void main() {
     db = AppDatabase.forTesting();
     storage = StorageService();
     llm = _ScriptedLlm();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
     await storage.initialized;
     await storage.realismSettings.setPocketsEnabled(true);
     await storage.realismSettings.setPocketTransfersEnabled(true);

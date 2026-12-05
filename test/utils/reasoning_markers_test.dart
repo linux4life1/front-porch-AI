@@ -48,21 +48,12 @@ void main() {
     });
 
     test('Kimi triangle think tags', () {
-      expect(
-        canonicalizeReasoning('◁think▷secret◁/think▷Hi.'),
-        '<think>secret</think>\nHi.',
-      );
+      expect(canonicalizeReasoning('◁think▷secret◁/think▷Hi.'), '<think>secret</think>\nHi.');
     });
 
     test('<reasoning> and <thinking> both convert', () {
-      expect(
-        canonicalizeReasoning('<reasoning>a</reasoning>B'),
-        '<think>a</think>\nB',
-      );
-      expect(
-        canonicalizeReasoning('<thinking>a</thinking>B'),
-        '<think>a</think>\nB',
-      );
+      expect(canonicalizeReasoning('<reasoning>a</reasoning>B'), '<think>a</think>\nB');
+      expect(canonicalizeReasoning('<thinking>a</thinking>B'), '<think>a</think>\nB');
     });
 
     test('"I thought about it" is not a think block', () {
@@ -119,27 +110,16 @@ void main() {
     });
   });
 
-  // Nano-GPT hides the think channel of Kimi K2.6 thinking server-side
-  // (`reasoning.exclude`) and, after a long think, leaves the tail of the
-  // closing tag at the head of the content: three live captures opened
-  // with `hin` + `k> To impress…`; chat showed `think>`. No `<` ever
-  // reaches the app, so the fence sniff cannot see it.
   group('stripped close-tag tail at the head of a reply', () {
     test('full-string: the tail goes, the reply stays', () {
-      expect(
-        canonicalizeReasoning('hink> To impress, I stand.'),
-        ' To impress, I stand.',
-      );
+      expect(canonicalizeReasoning('hink> To impress, I stand.'), ' To impress, I stand.');
       expect(canonicalizeReasoning('think> Hi.'), ' Hi.');
       expect(canonicalizeReasoning('\n</think>\nHi.'), '\nHi.');
       expect(canonicalizeReasoning('nk> Hi.'), ' Hi.');
     });
 
     test('only at the head, never mid-reply, never a bare >', () {
-      expect(
-        canonicalizeReasoning('The link> stays as typed.'),
-        'The link> stays as typed.',
-      );
+      expect(canonicalizeReasoning('The link> stays as typed.'), 'The link> stays as typed.');
       expect(canonicalizeReasoning('> quoted line'), '> quoted line');
       expect(canonicalizeReasoning('k> too short'), 'k> too short');
       expect(canonicalizeReasoning('thinking aloud'), 'thinking aloud');
@@ -170,11 +150,7 @@ void main() {
     });
 
     test('an already-stored reply with the tail displays clean', () {
-      final msg = ChatMessage(
-        text: 'think> "Stay."',
-        sender: 'Nemu',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: 'think> "Stay."', sender: 'Nemu', isUser: false);
       expect(msg.displayText, '"Stay."');
       expect(msg.toPromptHistoryLine(), isNot(contains('think>')));
     });
@@ -182,12 +158,7 @@ void main() {
 
   group('ChatMessage + strip floor', () {
     test('stored Gemma dump: Thought chip, spoken body, history-safe', () {
-      final msg = ChatMessage(
-        text:
-            '<|channel>thought\nThe user resisted.\n<channel|>"You declined."',
-        sender: 'Nemu',
-        isUser: false,
-      );
+      final msg = ChatMessage(text: '<|channel>thought\nThe user resisted.\n<channel|>"You declined."', sender: 'Nemu', isUser: false);
       expect(msg.hasThinking, isTrue);
       expect(msg.thinkingContent, contains('resisted'));
       expect(msg.displayText, '"You declined."');

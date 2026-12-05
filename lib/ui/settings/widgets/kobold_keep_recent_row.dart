@@ -8,15 +8,8 @@ import 'package:front_porch_ai/services/storage/storage.dart';
 
 import 'launch_choice_row.dart';
 
-/// "Keep recent chats ready", in Advanced Launch Options: how many chats
-/// besides the open one the app keeps ready in KoboldCpp's memory. Off by
-/// default. Takes effect at once.
 class KoboldKeepRecentRow extends StatelessWidget {
-  const KoboldKeepRecentRow({
-    super.key,
-    required this.settings,
-    required this.accent,
-  });
+  const KoboldKeepRecentRow({super.key, required this.settings, required this.accent});
 
   final BackendSettings settings;
   final Color accent;

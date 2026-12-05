@@ -24,23 +24,12 @@ import 'package:front_porch_ai/models/hardware_info.dart';
 import 'linux_gpu.dart';
 import 'nvidia_smi.dart';
 
-/// Linux GPU / VRAM / RAM detection (driver files, lspci, nvidia-smi) and
-/// the distro family the backend downloader keys off. ROCm presence is
-/// decided here (an AMD card with the compute device), so the result's
-/// `hasRocm` replaces the caller's.
-/// [onRocm] gets the ROCm verdict as soon as it is known, before the slower
-/// device-access and nvidia-smi probes run.
-Future<HardwareInfo> detectLinuxHardware({
-  required bool hasCuda,
-  required void Function(bool hasRocm) onRocm,
-}) async {
+Future<HardwareInfo> detectLinuxHardware({required bool hasCuda, required void Function(bool hasRocm) onRocm}) async {
   var cardCount = 1;
   int ramMb = 0;
 
-  // Detect Linux distro
   final distro = await detectLinuxDistro();
 
-  // Detect RAM
   try {
     final result = await Process.run('cat', ['/proc/meminfo']);
     if (result.exitCode == 0) {
@@ -59,8 +48,6 @@ Future<HardwareInfo> detectLinuxHardware({
     print('Linux RAM detection error: $e');
   }
 
-  // Detect GPU & VRAM: from the driver's own files, so it works without
-  // lspci; lspci, when installed, only names the card better.
   String? lspciOut;
   try {
     final lspci = await Process.run('lspci', []);
@@ -74,20 +61,12 @@ Future<HardwareInfo> detectLinuxHardware({
   var vramMb = gpu.vramMb;
   var smallestCardMb = gpu.smallestCardMb;
   if (vendor == 'AMD') cardCount = gpu.cardCount;
-  // ROCm runs through AMD's compute device, which KoboldCpp's ROCm build
-  // opens with the runtime it carries: no separate ROCm install needed.
   final hasRocm = vendor == 'AMD' && gpu.hasKfd;
   onRocm(hasRocm);
   final rocmAccess = hasRocm && await kfdAccessible();
 
-  // nvidia-smi is authoritative for NVIDIA cards — it gives both the
-  // marketing name (e.g. "NVIDIA GeForce RTX 5060 Ti") and accurate VRAM,
-  // which lspci cannot reliably provide for very new GPUs.
   if (vendor == 'Nvidia') {
-    final smi = await runNvidiaSmi([
-      '--query-gpu=name,memory.total',
-      '--format=csv,noheader,nounits',
-    ]);
+    final smi = await runNvidiaSmi(['--query-gpu=name,memory.total', '--format=csv,noheader,nounits']);
     if (smi != null) {
       final parsed = parseNvidiaSmi(smi.stdout.toString());
       if (parsed.name.isNotEmpty && parsed.name != 'Unknown GPU') {
@@ -114,7 +93,6 @@ Future<HardwareInfo> detectLinuxHardware({
   );
 }
 
-/// Detects the Linux distribution family by reading /etc/os-release.
 Future<String> detectLinuxDistro() async {
   try {
     final file = File('/etc/os-release');
@@ -130,31 +108,17 @@ Future<String> detectLinuxDistro() async {
           idLike = line.substring(8).replaceAll('"', '').trim().toLowerCase();
         }
       }
-      // Match distro families
-      if (id == 'arch' ||
-          id == 'manjaro' ||
-          id == 'endeavouros' ||
-          id == 'garuda' ||
-          idLike.contains('arch')) {
+      if (id == 'arch' || id == 'manjaro' || id == 'endeavouros' || id == 'garuda' || idLike.contains('arch')) {
         return 'arch';
-      } else if (id == 'ubuntu' ||
-          id == 'linuxmint' ||
-          id == 'pop' ||
-          idLike.contains('ubuntu')) {
+      } else if (id == 'ubuntu' || id == 'linuxmint' || id == 'pop' || idLike.contains('ubuntu')) {
         return 'ubuntu';
       } else if (id == 'debian' || idLike.contains('debian')) {
         return 'debian';
       } else if (id == 'fedora' || idLike.contains('fedora')) {
         return 'fedora';
-      } else if (id == 'rhel' ||
-          id == 'centos' ||
-          id == 'rocky' ||
-          id == 'almalinux' ||
-          idLike.contains('rhel')) {
+      } else if (id == 'rhel' || id == 'centos' || id == 'rocky' || id == 'almalinux' || idLike.contains('rhel')) {
         return 'rhel';
-      } else if (id == 'opensuse-tumbleweed' ||
-          id == 'opensuse-leap' ||
-          idLike.contains('suse')) {
+      } else if (id == 'opensuse-tumbleweed' || id == 'opensuse-leap' || idLike.contains('suse')) {
         return 'opensuse';
       }
       return id.isNotEmpty ? id : 'unknown';

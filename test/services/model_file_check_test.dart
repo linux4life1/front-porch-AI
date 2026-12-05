@@ -32,80 +32,59 @@ void main() {
   }
 
   group('ModelFileCheck.validate', () {
-    test('accepts a real GGUF file', () async {
+    test('accepts a real GGUF, blames a bad download, stays out of preset mode '
+        'and never leaks a raw exit code', () async {
       // "GGUF" magic followed by arbitrary payload.
-      final path = await writeFile('good.gguf', [
-        0x47, 0x47, 0x55, 0x46,
-        ...List<int>.filled(64, 0),
+      final good = await writeFile('good.gguf', [
+        0x47, 0x47, 0x55, 0x46, ...List<int>.filled(64, 0),
       ]);
+      expect(await ModelFileCheck.validate(good), isNull);
 
-      expect(await ModelFileCheck.validate(path), isNull);
-    });
+      final missing = p.join(tempDir.path, 'nope.gguf');
+      final missingResult = await ModelFileCheck.validate(missing);
+      expect(missingResult, isNotNull);
+      expect(missingResult, contains('not found'));
+      expect(missingResult, contains(missing));
 
-    test('reports a missing file with an actionable message', () async {
-      final path = p.join(tempDir.path, 'nope.gguf');
-
-      final result = await ModelFileCheck.validate(path);
-
-      expect(result, isNotNull);
-      expect(result, contains('not found'));
-      expect(result, contains(path));
-    });
-
-    test('rejects a file that is not a GGUF and blames the download', () async {
       // A dehydrated placeholder that the sync client replaced with a stub,
       // or simply a truncated download, both land here.
-      final path = await writeFile('bogus.gguf', 'not a model'.codeUnits);
+      final stubbed = await writeFile('bogus.gguf', 'not a model'.codeUnits);
+      final stubbedResult = await ModelFileCheck.validate(stubbed);
+      expect(stubbedResult, isNotNull);
+      expect(stubbedResult, contains('Not a valid GGUF'));
+      expect(stubbedResult, contains('partial or corrupted download'));
 
-      final result = await ModelFileCheck.validate(path);
+      final tiny = await writeFile('tiny.gguf', [0x47, 0x47]);
+      expect(await ModelFileCheck.validate(tiny), contains('Not a valid GGUF'));
 
-      expect(result, isNotNull);
-      expect(result, contains('Not a valid GGUF'));
-      expect(result, contains('partial or corrupted download'));
-    });
+      final empty = await writeFile('empty.gguf', const []);
+      expect(
+        await ModelFileCheck.validate(empty), contains('Not a valid GGUF'),
+      );
 
-    test('rejects a file too short to carry the magic', () async {
-      final path = await writeFile('tiny.gguf', [0x47, 0x47]);
-
-      expect(await ModelFileCheck.validate(path), contains('Not a valid GGUF'));
-    });
-
-    test('rejects a zero-byte file', () async {
-      final path = await writeFile('empty.gguf', const []);
-
-      expect(await ModelFileCheck.validate(path), contains('Not a valid GGUF'));
-    });
-
-    test('treats an empty path as preset mode and stays out of the way', () async {
       // Preset (.kcpps) launches pass an empty model path on purpose — the
       // preset owns the model and KoboldCpp resolves it itself.
       expect(await ModelFileCheck.validate(''), isNull);
-    });
 
-    test('a rejection never leaks a raw exit code to the user', () async {
-      final path = await writeFile('bogus.gguf', 'nope'.codeUnits);
-
-      final result = await ModelFileCheck.validate(path);
-
-      expect(result, isNot(contains('exit')));
-      expect(result, isNot(contains('code 2')));
+      // A rejection never leaks a raw exit code to the user.
+      final junk = await writeFile('bogus.gguf', 'nope'.codeUnits);
+      final junkResult = await ModelFileCheck.validate(junk);
+      expect(junkResult, isNot(contains('exit')));
+      expect(junkResult, isNot(contains('code 2')));
     });
   });
 
   group('ModelFileCheck.explainExitCode2', () {
-    test('names the offending file and gives the cloud-storage hint', () {
-      final result = ModelFileCheck.explainExitCode2(r'C:\models\thing.gguf');
+    test('names the offending file and gives the cloud-storage hint, and '
+        'degrades gracefully when the path is unknown', () {
+      final named = ModelFileCheck.explainExitCode2(r'C:\models\thing.gguf');
+      expect(named, contains(r'C:\models\thing.gguf'));
+      expect(named, contains('OneDrive'));
+      expect(named, contains('Always keep on this device'));
 
-      expect(result, contains(r'C:\models\thing.gguf'));
-      expect(result, contains('OneDrive'));
-      expect(result, contains('Always keep on this device'));
-    });
-
-    test('degrades gracefully when the path is unknown', () {
-      final result = ModelFileCheck.explainExitCode2('');
-
-      expect(result, contains('the model file'));
-      expect(result, contains(ModelFileCheck.cloudStorageHint));
+      final unknown = ModelFileCheck.explainExitCode2('');
+      expect(unknown, contains('the model file'));
+      expect(unknown, contains(ModelFileCheck.cloudStorageHint));
     });
   });
 }

@@ -45,15 +45,9 @@ export function StarterWorldsPicker({
   const [busy, setBusy] = useState<string | null>(null);
   const [addedAs, setAddedAs] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState<Record<string, string>>({});
-  // Set before the request goes out, so a second tap that lands before the
-  // re-render cannot post twice.
   const inFlight = useRef(new Set<string>());
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  // Keyboard: focus lands in the dialog when it opens, and Escape closes it
-  // (desktop dialogs close on Escape too).
-  // The page passes a fresh onClose each render; read it through a ref so a
-  // re-render (the list refresh after an add) never re-focuses the dialog.
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;

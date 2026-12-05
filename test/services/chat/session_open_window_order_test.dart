@@ -24,6 +24,7 @@ import 'package:front_porch_ai/services/chat/chat.dart'
     show kSessionOlderPage, kSessionOpenWindow;
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 const _rows = 500;
 
@@ -76,16 +77,7 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     final storage = StorageService();
     final repo = CharacterRepository(db!, storage);
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db!),
-            storage,
-            WorldRepository(storage, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo)
-          ..testLlmServiceOverride = _SilentLlm();
+    chat = buildTestChatService(db!, storage, repository: repo, llm: _SilentLlm());
     await storage.initialized;
     final card = CharacterCard(
       name: 'Wren',

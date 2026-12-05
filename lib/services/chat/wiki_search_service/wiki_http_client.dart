@@ -26,41 +26,24 @@ import 'package:front_porch_ai/services/chat/mediawiki_search.dart';
 import 'package:front_porch_ai/services/chat/web_search_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Wiki HTTP transport: SSRF-checked, body-capped GETs.
 class WikiHttpClient {
   WikiHttpClient({this.sendRequest});
 
-  /// Request-level test seam. Production leaves this null.
   final Future<http.Response> Function(http.BaseRequest request)? sendRequest;
 
-  Future<http.Response> get(
-    Uri uri, {
-    required String kind,
-    required int cap,
-    bool followRedirects = false,
-  }) async {
-    debugPrint(
-      '[Wiki] HTTP start host=${uri.host} kind=$kind path=${uri.path}',
-    );
+  Future<http.Response> get(Uri uri, {required String kind, required int cap, bool followRedirects = false}) async {
+    debugPrint('[Wiki] HTTP start host=${uri.host} kind=$kind path=${uri.path}');
     final request = http.Request('GET', uri)
       ..headers['User-Agent'] = kWikiUserAgent
-      ..headers['Accept'] = kind == 'html'
-          ? 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'
-          : 'application/json'
+      ..headers['Accept'] = kind == 'html' ? 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' : 'application/json'
       ..followRedirects = followRedirects
       ..maxRedirects = followRedirects ? 3 : 0;
     final resp = await _send(request, cap: cap, kind: kind);
-    debugPrint(
-      '[Wiki] status=${resp.statusCode} bodyChars=${resp.bodyBytes.length}',
-    );
+    debugPrint('[Wiki] status=${resp.statusCode} bodyChars=${resp.bodyBytes.length}');
     return resp;
   }
 
-  Future<http.Response> _send(
-    http.Request request, {
-    required int cap,
-    required String kind,
-  }) async {
+  Future<http.Response> _send(http.Request request, {required int cap, required String kind}) async {
     final custom = sendRequest;
     if (custom != null) {
       final resp = await custom(request).timeout(kWebSearchTimeout);
@@ -104,33 +87,21 @@ class WikiHttpClient {
         if (!headers.keys.any((k) => k.toLowerCase() == 'content-type')) {
           headers['content-type'] = 'text/html; charset=utf-8';
         }
-        return http.Response.bytes(
-          builder.takeBytes(),
-          streamed.statusCode,
-          headers: headers,
-        );
+        return http.Response.bytes(builder.takeBytes(), streamed.statusCode, headers: headers);
       })().timeout(kWebSearchTimeout);
     } finally {
       client.close();
     }
   }
 
-  http.Response _maybeCap(
-    http.Response resp, {
-    required int cap,
-    required String kind,
-  }) {
+  http.Response _maybeCap(http.Response resp, {required int cap, required String kind}) {
     if (resp.bodyBytes.length <= cap) return resp;
     debugPrint(
       '[${kind == 'html' ? 'Tiddly' : 'Wiki'}] cap would have dropped '
       'bodyChars=${resp.bodyBytes.length} cap=$cap',
     );
     if (kind == 'html') {
-      return http.Response.bytes(
-        resp.bodyBytes.sublist(0, cap),
-        resp.statusCode,
-        headers: resp.headers,
-      );
+      return http.Response.bytes(resp.bodyBytes.sublist(0, cap), resp.statusCode, headers: resp.headers);
     }
     return resp;
   }

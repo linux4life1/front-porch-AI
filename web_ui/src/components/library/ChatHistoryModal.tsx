@@ -47,7 +47,6 @@ export function ChatHistoryModal({
   useEffect(() => {
     setLoading(true);
     void load().finally(() => setLoading(false));
-    // characterId / groupId are the modal's identity for this open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [characterId, groupId]);
 

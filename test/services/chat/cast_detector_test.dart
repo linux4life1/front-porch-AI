@@ -23,18 +23,12 @@ void main() {
 
     CastDetector build({String host = 'Aria', String user = 'You'}) {
       return CastDetector(
-        getRecentPrimaryTexts: () => primaryTexts,
-        fireLLMEval: (prompt) async {
+        getRecentPrimaryTexts: () => primaryTexts, fireLLMEval: (prompt) async {
           fireCount++;
           return eval;
-        },
-        stripThinkBlocks: (t) => t
-            .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '')
-            .trim(),
-        getHostName: () => host,
-        getUserName: () => user,
-        getSceneGuestNames: () => guestNames,
-        getOfferedOrIgnoredNames: () => offeredOrIgnored,
+        }, stripThinkBlocks: (t) => t
+            .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '') .trim(),
+        getHostName: () => host, getUserName: () => user, getSceneGuestNames: () => guestNames, getOfferedOrIgnoredNames: () => offeredOrIgnored,
       );
     }
 
@@ -46,109 +40,87 @@ void main() {
       fireCount = 0;
     });
 
-    test('parses a valid candidate', () async {
+    test('parses a valid candidate, and a fenced, prose-wrapped, think-block '
+        'or descriptor-less eval too', () async {
       final r = await build().detect();
       expect(r, isNotNull);
       expect(r!.name, 'Mara');
       expect(r.descriptor, "Aria's younger sister");
       expect(fireCount, 1);
+
+      eval =
+          'Sure!\n```json\n{"name": "Mara", "descriptor": "the sister"}\n```\nDone.';
+      final fenced = await build().detect();
+      expect(fenced?.name, 'Mara');
+      expect(fenced?.descriptor, 'the sister');
+
+      eval =
+          '<think>let me look</think>{"name": "Mara", "descriptor": "sister"}';
+      expect((await build().detect())?.name, 'Mara');
+
+      eval = '{"name": "Greaves"}';
+      final bare = await build().detect();
+      expect(bare?.name, 'Greaves');
+      expect(bare?.descriptor, '');
     });
 
-    test('returns null when there is no narration (no LLM call)', () async {
+    test('null with nothing to read: no narration, an empty / backend-down '
+        'eval (the KoboldCPP gotcha), {"name": null}, unparseable prose, and ' 'an implausible letterless name', () async {
       primaryTexts = ['   ', ''];
       final r = await build().detect();
       expect(r, isNull);
       expect(fireCount, 0, reason: 'must not fire the eval with no input');
-    });
 
-    test('null on empty / backend-down eval (KoboldCPP gotcha)', () async {
+      primaryTexts = ['Aria waved as her sister Mara stepped onto the porch.'];
       eval = null;
       expect(await build().detect(), isNull);
       eval = '';
       expect(await build().detect(), isNull);
       eval = '   ';
       expect(await build().detect(), isNull);
-    });
-
-    test('null on {"name": null}', () async {
       eval = '{"name": null}';
       expect(await build().detect(), isNull);
-    });
-
-    test('null on unparseable / non-JSON output', () async {
       eval = 'There is no recurring character here.';
       expect(await build().detect(), isNull);
-    });
-
-    test('tolerates code fences and surrounding prose', () async {
-      eval =
-          'Sure!\n```json\n{"name": "Mara", "descriptor": "the sister"}\n```\nDone.';
-      final r = await build().detect();
-      expect(r?.name, 'Mara');
-      expect(r?.descriptor, 'the sister');
-    });
-
-    test('strips think blocks before parsing', () async {
-      eval =
-          '<think>let me look</think>{"name": "Mara", "descriptor": "sister"}';
-      expect((await build().detect())?.name, 'Mara');
-    });
-
-    test('rejects the host (collision either direction)', () async {
-      eval = '{"name": "Aria", "descriptor": "the host"}';
-      expect(await build().detect(), isNull);
-      // First-name collision with a fuller host name.
-      eval = '{"name": "Aria Vance", "descriptor": "x"}';
-      expect(await build(host: 'Aria').detect(), isNull);
-    });
-
-    test('rejects the user', () async {
-      eval = '{"name": "Sam", "descriptor": "the user"}';
-      expect(await build(user: 'Sam').detect(), isNull);
-    });
-
-    test('rejects an existing scene guest (case-insensitive)', () async {
-      guestNames = ['mara'];
-      expect(await build().detect(), isNull);
-    });
-
-    test('dedup: rejects an already offered/ignored name', () async {
-      offeredOrIgnored = {'mara'};
-      expect(await build().detect(), isNull);
-    });
-
-    test('rejects an implausible (letterless) name', () async {
       eval = '{"name": "123", "descriptor": "x"}';
       expect(await build().detect(), isNull);
       eval = '{"name": "   ", "descriptor": "x"}';
       expect(await build().detect(), isNull);
     });
 
-    test('accepts with an empty descriptor', () async {
-      eval = '{"name": "Greaves"}';
-      final r = await build().detect();
-      expect(r?.name, 'Greaves');
-      expect(r?.descriptor, '');
+    test('rejects a candidate that is already someone: the host (collision '
+        'either direction), the user, an existing scene guest and an ' 'already offered/ignored name', () async {
+      eval = '{"name": "Aria", "descriptor": "the host"}';
+      expect(await build().detect(), isNull);
+      // First-name collision with a fuller host name.
+      eval = '{"name": "Aria Vance", "descriptor": "x"}';
+      expect(await build(host: 'Aria').detect(), isNull);
+      eval = '{"name": "Sam", "descriptor": "the user"}';
+      expect(await build(user: 'Sam').detect(), isNull);
+      guestNames = ['mara'];
+      eval = '{"name": "Mara", "descriptor": "the sister"}';
+      expect(await build().detect(), isNull);
+      guestNames = [];
+      offeredOrIgnored = {'mara'};
+      expect(await build().detect(), isNull);
     });
 
     // ── Balanced-JSON extraction (was a greedy \{.*\} that died on prose) ──────
-    test('parses despite trailing prose containing braces', () async {
+    test('takes the FIRST balanced object: trailing prose with braces, and '
+        'two objects emitted', () async {
       eval =
-          '{"name": "Mara", "descriptor": "the sister"} '
-          'Note: I picked her because {context} mentioned her twice.';
+          '{"name": "Mara", "descriptor": "the sister"} ' 'Note: I picked her because {context} mentioned her twice.';
       final r = await build().detect();
       expect(r?.name, 'Mara');
       expect(r?.descriptor, 'the sister');
-    });
 
-    test('takes the FIRST object when two are emitted', () async {
       eval = '{"name": "Mara", "descriptor": "a"}\n{"name": "Bram"}';
       expect((await build().detect())?.name, 'Mara');
     });
 
     // ── Token-aware name collision (was raw substring, suppressing guests) ─────
-    test('does NOT suppress a guest sharing a substring with host/user',
-        () async {
+    test('does NOT suppress a guest sharing a substring with host/user, but '
+        'still rejects a shared whole-name token', () async {
       // host "Ed" — "Fred"/"Ned" contain "ed" but are distinct people.
       eval = '{"name": "Fred", "descriptor": "the barkeep"}';
       expect((await build(host: 'Ed').detect())?.name, 'Fred');
@@ -157,10 +129,6 @@ void main() {
       expect((await build(host: 'Sam').detect())?.name, 'Samuel');
       eval = '{"name": "Joanne", "descriptor": "x"}';
       expect((await build(host: 'Ann').detect())?.name, 'Joanne');
-    });
-
-    test('still rejects a shared whole-name token (Mara vs Mara Vance)',
-        () async {
       eval = '{"name": "Mara Vance", "descriptor": "x"}';
       expect(await build(host: 'Mara').detect(), isNull);
       eval = '{"name": "Dr. Mara Vance", "descriptor": "x"}';

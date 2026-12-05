@@ -13,6 +13,4 @@ export 'creator_state.dart';
 export 'creator_state_engine.dart';
 export 'creator_templates.dart';
 export 'creator_theme.dart';
-// The Backend & Model step is reused OUTSIDE the creator (AI Enhance hosts it
-// as its model picker) — exported so cross-domain callers ride the barrel.
 export 'steps/setup_step.dart';

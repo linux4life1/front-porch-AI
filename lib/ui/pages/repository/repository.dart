@@ -8,9 +8,6 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 
-/// Barrel for The Stoop's page components (`ui/pages/repository/`). Outside
-/// importers use this; files INSIDE this directory keep direct sibling imports
-/// (importing your own barrel would be circular).
 library;
 
 export 'repository_account_sheet.dart';

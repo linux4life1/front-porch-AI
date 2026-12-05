@@ -19,7 +19,6 @@ export function LoraSheet(props: {
   const [known, setKnown] = useState<Record<string, LoraFact>>({});
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  // Bumped by Refresh list to read the connected app's files again.
   const [reads, setReads] = useState(0);
   const listed = props.backend === 'drawthings' || props.backend === 'comfyui';
 
@@ -31,8 +30,6 @@ export function LoraSheet(props: {
       if (live) setRefreshing(false);
     };
     const done = (list: string[] | undefined, facts: LoraFact[] | undefined) => {
-      // An empty read (the app is not answering) keeps the files already
-      // listed, so a refresh never takes files away.
       if (!live || !list?.length) return;
       setFiles(list);
       const byFile = factsByFile(props.facts?.loraFacts, facts);
@@ -55,7 +52,6 @@ export function LoraSheet(props: {
     return () => {
       live = false;
     };
-    // Read when the sheet opens and on each Refresh list.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reads]);
 

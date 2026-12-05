@@ -25,6 +25,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,80 +44,65 @@ void main() {
   ChatService? chat;
 
   Future<void> boot({
-    bool needsGlobal = true,
-    bool realismGlobal = true,
+    bool needsGlobal = true, bool realismGlobal = true,
   }) async {
     SharedPreferences.setMockInitialValues({
-      'update_auto_check': false,
-      'realism_default': realismGlobal,
-      'needs_sim_default': needsGlobal,
-      'passage_of_time_default': true,
+      'update_auto_check': false, 'realism_default': realismGlobal, 'needs_sim_default': needsGlobal, 'passage_of_time_default': true,
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!);
+    chat = buildTestChatService(db!, storage!, repository: repo!);
     await storage!.initialized;
   }
 
   tearDown(() => disposeChatThenCloseDb(chat, db));
 
   CharacterCard card(String name, FrontPorchExtensions? ext) => CharacterCard(
-    name: name,
-    firstMessage: 'Evening, neighbor.',
-    frontPorchExtensions: ext,
+    name: name, firstMessage: 'Evening, neighbor.', frontPorchExtensions: ext,
   );
 
   void expectNeedsOn(String why) {
     expect(chat!.needsSimEnabled, isTrue, reason: why);
     expect(chat!.needsActive, isTrue, reason: why);
     expect(
-      chat!.needsSimulation.vector,
-      isNotEmpty,
-      reason: 'the bars are seeded, or the first turn stamps nothing',
+      chat!.needsSimulation.vector, isNotEmpty, reason: 'the bars are seeded, or the first turn stamps nothing',
     );
   }
 
   group('opening a character for the first time', () {
     test(
-      'a card that says nothing asks for Needs where Realism is on',
-      () async {
+      'what the card says decides Needs, and a silent card follows Realism', () async {
         await boot();
         final carmen = card(
-          'Carmen',
-          FrontPorchExtensions(realismEnabled: true),
+          'Carmen', FrontPorchExtensions(realismEnabled: true),
         );
         expect(carmen.frontPorchExtensions!.needsSimChoice, isNull);
         await repo!.addCharacter(carmen);
         await chat!.setActiveCharacter(carmen);
         expectNeedsOn('a silent card asked for Needs');
+
+        final plain = card('Plain', null);
+        await repo!.addCharacter(plain);
+        await chat!.setActiveCharacter(plain);
+        expect(chat!.realismEnabled, isTrue);
+        expectNeedsOn('the plain-card branch seeded Needs');
+
+        final no = card(
+          'Nora', FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),
+        );
+        await repo!.addCharacter(no);
+        await chat!.setActiveCharacter(no);
+        expect(chat!.needsSimEnabled, isFalse);
+        expect(chat!.needsActive, isFalse);
       },
     );
 
-    test('a card with no Front Porch settings at all follows it too', () async {
-      await boot();
-      final plain = card('Plain', null);
-      await repo!.addCharacter(plain);
-      await chat!.setActiveCharacter(plain);
-      expect(chat!.realismEnabled, isTrue);
-      expectNeedsOn('the plain-card branch seeded Needs');
-    });
-
     test(
-      'a silent card in a chat whose Realism is off gets no Needs',
-      () async {
+      'a silent card in a chat whose Realism is off gets no Needs', () async {
         await boot(realismGlobal: false);
         final quiet = card(
-          'Quinn',
-          FrontPorchExtensions(realismEnabled: false),
+          'Quinn', FrontPorchExtensions(realismEnabled: false),
         );
         final plain = card('Plain', null);
         await repo!.addCharacter(quiet);
@@ -125,9 +111,7 @@ void main() {
           await chat!.setActiveCharacter(c);
           expect(chat!.realismEnabled, isFalse);
           expect(
-            chat!.needsSimEnabled,
-            isFalse,
-            reason: '${c.name}: Needs seeded on where it cannot run',
+            chat!.needsSimEnabled, isFalse, reason: '${c.name}: Needs seeded on where it cannot run',
           );
         }
         await chat!.startNewChat();
@@ -135,23 +119,10 @@ void main() {
       },
     );
 
-    test('an explicit false on the card still wins', () async {
-      await boot();
-      final no = card(
-        'Nora',
-        FrontPorchExtensions(realismEnabled: true, needsSimEnabled: false),
-      );
-      await repo!.addCharacter(no);
-      await chat!.setActiveCharacter(no);
-      expect(chat!.needsSimEnabled, isFalse);
-      expect(chat!.needsActive, isFalse);
-    });
-
     test('the global switch off stops a card that asks', () async {
       await boot(needsGlobal: false);
       final yes = card(
-        'Yara',
-        FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
+        'Yara', FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
       );
       await repo!.addCharacter(yes);
       await chat!.setActiveCharacter(yes);
@@ -173,8 +144,7 @@ void main() {
     // the chat's Realism is on, and a card that chose off does not.
     Future<CharacterCard> savedOffThenReopen(
       FrontPorchExtensions ext, {
-      bool realismGlobal = true,
-      bool legacyRow = true,
+      bool realismGlobal = true, bool legacyRow = true,
     }) async {
       await boot(needsGlobal: false, realismGlobal: realismGlobal);
       final c = card('Carmen', ext);
@@ -190,9 +160,7 @@ void main() {
       if (legacyRow) {
         // Saved before chats recorded their choice: off, no vector at all.
         await db!.customUpdate(
-          'UPDATE sessions SET needs_sim_enabled = 0, needs_vector = NULL '
-          'WHERE id = ?',
-          variables: [Variable(sid!)],
+          'UPDATE sessions SET needs_sim_enabled = 0, needs_vector = NULL ' 'WHERE id = ?', variables: [Variable(sid!)],
         );
       }
       await chat!.setActiveCharacter(c);
@@ -209,23 +177,18 @@ void main() {
       // Needs need Realism: promoting here would only flip a stored switch
       // in an old chat (the v1.4 upgrade library has exactly this chat).
       await savedOffThenReopen(
-        FrontPorchExtensions(realismEnabled: false),
-        realismGlobal: false,
+        FrontPorchExtensions(realismEnabled: false), realismGlobal: false,
       );
       expect(chat!.realismEnabled, isFalse);
       expect(
-        chat!.needsSimEnabled,
-        isFalse,
-        reason: 'a Realism-off chat with a silent card was promoted to Needs',
+        chat!.needsSimEnabled, isFalse, reason: 'a Realism-off chat with a silent card was promoted to Needs',
       );
     });
 
     test(
-      'a card that chose on is promoted as before, Realism or not',
-      () async {
+      'a card that chose on is promoted as before, Realism or not', () async {
         await savedOffThenReopen(
-          FrontPorchExtensions(realismEnabled: false, needsSimEnabled: true),
-          realismGlobal: false,
+          FrontPorchExtensions(realismEnabled: false, needsSimEnabled: true), realismGlobal: false,
         );
         expect(chat!.needsSimEnabled, isTrue, reason: 'old rule unchanged');
       },
@@ -241,55 +204,47 @@ void main() {
     test("a chat started while Porch Life had Needs off keeps its card's "
         'choice, and runs once Porch Life turns Needs on', () async {
       await savedOffThenReopen(
-        FrontPorchExtensions(realismEnabled: true),
-        legacyRow: false,
+        FrontPorchExtensions(realismEnabled: true), legacyRow: false,
       );
       expectNeedsOn("the chat's own switch, from its card");
     });
   });
 
-  test('New Chat with a silent card asks for Needs', () async {
-    await boot();
-    final carmen = card('Carmen', FrontPorchExtensions(realismEnabled: true));
-    await repo!.addCharacter(carmen);
-    await chat!.setActiveCharacter(carmen);
-    await chat!.setNeedsSimEnabled(false);
+  test(
+    'New Chat and an imported transcript both re-seed a silent card', () async {
+      await boot();
+      final carmen = card('Carmen', FrontPorchExtensions(realismEnabled: true));
+      await repo!.addCharacter(carmen);
+      await chat!.setActiveCharacter(carmen);
+      await chat!.setNeedsSimEnabled(false);
 
-    await chat!.startNewChat();
+      await chat!.startNewChat();
 
-    expectNeedsOn('New Chat re-seeds Needs from the silent card');
-    final row = await db!.getSessionById(chat!.currentSessionId!);
-    expect(row?.needsSimEnabled, isTrue);
-  });
+      expectNeedsOn('New Chat re-seeds Needs from the silent card');
+      final row = await db!.getSessionById(chat!.currentSessionId!);
+      expect(row?.needsSimEnabled, isTrue);
 
-  test('a transcript imported onto a silent card asks for Needs', () async {
-    await boot();
-    final carmen = card('Carmen', FrontPorchExtensions(realismEnabled: true));
-    await repo!.addCharacter(carmen);
-    await chat!.setActiveCharacter(carmen);
-    await chat!.setNeedsSimEnabled(false);
+      await chat!.setNeedsSimEnabled(false);
+      final transcript = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'messages': [
+              {'name': 'User', 'is_user': true, 'mes': 'hello'}, {'name': 'Carmen', 'is_user': false, 'mes': 'evening'},
+            ],
+          }),
+        ),
+      );
+      await chat!.importChatPackage(transcript);
 
-    final transcript = Uint8List.fromList(
-      utf8.encode(
-        jsonEncode({
-          'messages': [
-            {'name': 'User', 'is_user': true, 'mes': 'hello'},
-            {'name': 'Carmen', 'is_user': false, 'mes': 'evening'},
-          ],
-        }),
-      ),
-    );
-    await chat!.importChatPackage(transcript);
-
-    expectNeedsOn('the import seed re-read the silent card');
-  });
+      expectNeedsOn('the import seed re-read the silent card');
+    },
+  );
 
   test('a plain card through the real importer stays silent and starts '
       'its chat with Needs on', () async {
     await boot();
     final src = p.join(
-      Directory.systemTemp.createTempSync('fpai_plain_png_').path,
-      'Plain.png',
+      Directory.systemTemp.createTempSync('fpai_plain_png_').path, 'Plain.png',
     );
     await V2CardService().saveCardAsPng(card('Plain', null), src, null);
 
@@ -299,9 +254,7 @@ void main() {
 
     final onDisk = await V2CardService().readCard(imported.imagePath!);
     expect(
-      onDisk!.frontPorchExtensions?.needsSimChoice,
-      isNull,
-      reason: 'the import wrote an explicit Needs choice the card never had',
+      onDisk!.frontPorchExtensions?.needsSimChoice, isNull, reason: 'the import wrote an explicit Needs choice the card never had',
     );
 
     await chat!.setActiveCharacter(imported);
@@ -312,39 +265,25 @@ void main() {
     await boot();
     final blobs = buildGroupRealismBlobs(
       seeds: {
-        'mem-ana': defaultGroupMemberRealismSeed(),
-        'mem-bea': defaultGroupMemberRealismSeed(),
-      },
-      needsEnabled: true,
-      timeOfDay: 'morning',
-      dayCount: 1,
+        'mem-ana': defaultGroupMemberRealismSeed(), 'mem-bea': defaultGroupMemberRealismSeed(),
+      }, needsEnabled: true, timeOfDay: 'morning', dayCount: 1,
     );
     await db!.insertGroup(
       GroupsCompanion.insert(
-        id: 'grp-needs',
-        name: 'The Porch',
-        defaultMemberRealismState: Value(blobs.defaultMemberJson),
-        baselineRealismState: Value(blobs.baselineJson),
+        id: 'grp-needs', name: 'The Porch', defaultMemberRealismState: Value(blobs.defaultMemberJson), baselineRealismState: Value(blobs.baselineJson),
       ),
     );
     for (final m in [('mem-ana', 'Ana'), ('mem-bea', 'Bea')]) {
       await db!.insertGroupMember(
         GroupMembersCompanion.insert(
-          id: m.$1,
-          groupId: 'grp-needs',
-          name: m.$2,
-          firstMessage: const Value('Evening.'),
+          id: m.$1, groupId: 'grp-needs', name: m.$2, firstMessage: const Value('Evening.'),
         ),
       );
     }
     await chat!.setActiveGroup(
       GroupChat(
-        id: 'grp-needs',
-        name: 'The Porch',
-        defaultMemberRealismState: blobs.defaultMemberJson,
-        baselineRealismState: blobs.baselineJson,
-      ),
-      groupRepo: GroupChatRepository(storage!, db!),
+        id: 'grp-needs', name: 'The Porch', defaultMemberRealismState: blobs.defaultMemberJson, baselineRealismState: blobs.baselineJson,
+      ), groupRepo: GroupChatRepository(storage!, db!),
     );
     expect(chat!.needsSimEnabled, isTrue);
 
@@ -352,9 +291,7 @@ void main() {
     await chat!.startNewChat();
 
     expect(
-      chat!.needsSimEnabled,
-      isFalse,
-      reason: 'group New Chat seeds like group entry: off with the global off',
+      chat!.needsSimEnabled, isFalse, reason: 'group New Chat seeds like group entry: off with the global off',
     );
   });
 }

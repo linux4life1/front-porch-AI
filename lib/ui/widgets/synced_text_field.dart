@@ -19,21 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A [TextField] for the common "value in, onChanged out, parent rebuilds"
-/// form shape, with the controller OWNED here instead of built in the caller's
-/// `build()`.
-///
-/// Why this exists: a `TextEditingController(text: value)` constructed inline
-/// in `build()` is handed to the field fresh on every rebuild, and since the
-/// parent rebuilds on every keystroke the caret is thrown away each frame —
-/// mid-text editing types into the wrong place and IME composition can never
-/// complete. That exact bug was user-reported once already in the Image Studio
-/// prompt box; this widget is the fixed pattern, packaged so form sections stop
-/// re-deriving it.
-///
-/// [value] is only pushed into the field when it differs from what the field
-/// already holds — i.e. an external rewrite (a preset applied, a value clamped
-/// by the caller), never the user's own typing.
 class SyncedTextField extends StatefulWidget {
   const SyncedTextField({
     super.key,
@@ -53,7 +38,6 @@ class SyncedTextField extends StatefulWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
 
-  /// Shown but not editable (a value something else is about to rewrite).
   final bool readOnly;
 
   @override
@@ -61,18 +45,11 @@ class SyncedTextField extends StatefulWidget {
 }
 
 class _SyncedTextFieldState extends State<SyncedTextField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.value,
-  );
+  late final TextEditingController _controller = TextEditingController(text: widget.value);
 
   @override
   void didUpdateWidget(SyncedTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Sync ONLY a genuinely external change (reset button, engine update).
-    // When the parent rebuild is just echoing our own keystroke back
-    // (value == controller text), re-stamping would drag the caret to the
-    // end on every character — the exact mid-word-editing bug this widget
-    // exists to fix.
     if (widget.value != _controller.text) {
       _controller.value = TextEditingValue(
         text: widget.value,

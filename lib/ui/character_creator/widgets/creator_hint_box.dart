@@ -20,12 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The spec's hint box (docs/design/creator-ui-spec.md, "Hint box"): `raise`
-/// fill, a 1px amber edge at 50%, radius 12, padding 16×18; an info icon,
-/// a title and a body, then an outlined action (with its running label) and
-/// a quiet keep. Nothing is changed until the user picks one. The body of
-/// both hints: the outfit after a new first message, and the greetings
-/// after a new profile.
 class CreatorHintBox extends StatelessWidget {
   const CreatorHintBox({
     super.key,
@@ -46,7 +40,6 @@ class CreatorHintBox extends StatelessWidget {
   final String title;
   final String body;
 
-  /// The outlined button's label, and its label while [running].
   final String action;
   final String actionRunning;
   final String keep;
@@ -67,29 +60,14 @@ class CreatorHintBox extends StatelessWidget {
       children: [
         Text(
           title,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
         ),
-        Text(
-          body,
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: StudioColors.proseOf(context),
-          ),
-        ),
+        Text(body, style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.proseOf(context))),
         if (error != null)
           Text(
             error!,
             key: errorKey,
-            style: TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: StudioColors.badOf(context),
-            ),
+            style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.badOf(context)),
           ),
       ],
     );
@@ -99,28 +77,14 @@ class CreatorHintBox extends StatelessWidget {
         child: OutlinedButton.icon(
           key: actionKey,
           onPressed: running ? null : onAction,
-          icon: running
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: amber,
-                  ),
-                )
-              : const Icon(Icons.refresh, size: 18),
-          label: Text(
-            running ? actionRunning : action,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
+          icon: running ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber)) : const Icon(Icons.refresh, size: 18),
+          label: Text(running ? actionRunning : action, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           style: OutlinedButton.styleFrom(
             foregroundColor: amber,
             disabledForegroundColor: amber,
             side: BorderSide(color: amber, width: 1.5),
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         ),
       ),
@@ -132,14 +96,9 @@ class CreatorHintBox extends StatelessWidget {
           style: TextButton.styleFrom(
             foregroundColor: StudioColors.proseOf(context),
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text(
-            keep,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-          ),
+          child: Text(keep, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
         ),
       ),
     ];
@@ -153,8 +112,6 @@ class CreatorHintBox extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final icon = Icon(Icons.info_outline, size: 22, color: amber);
-          // The sketch wraps: the buttons share the line only when the
-          // words keep at least 360 of it.
           if (c.maxWidth >= 22 + 360 + 400) {
             return Row(
               spacing: 12,

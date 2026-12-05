@@ -15,28 +15,13 @@ import 'package:front_porch_ai/services/chat/item_card_journal.dart';
 import 'package:front_porch_ai/services/chat/pockets.dart';
 import 'package:front_porch_ai/services/chat/pockets_ledger.dart';
 
-/// Pockets time travel: put records back from the `pockets_before` /
-/// `pockets_after` stamps a reply carries (regenerate, swipe, tail delete,
-/// fork and import). Writes go through [PocketsLedger.setPocketsFor], the
-/// same setter the pass uses.
 class PocketsRewinds {
   PocketsRewinds(this._messages, this._ledger, {required this.itemCards});
 
-  /// The chat's in-memory message list (the same list object, not a copy).
   final List<ChatMessage> _messages;
   final PocketsLedger _ledger;
   final ItemCardJournal Function() itemCards;
 
-  /// Restore pocket records from a message's rewind stamps — the pockets
-  /// half of the time-travel every other turn effect already had (realism
-  /// scalars via realism_state, needs via the arithmetic refund, journal
-  /// cards via timeline invalidation). [after] picks the swipe's post-turn
-  /// state (swipe navigation); otherwise the turn's pre-state (regenerate,
-  /// tail delete). A message with no stamps applied no ops — nothing to do.
-  /// Restores the speaker AND any transfer recipients stamped under
-  /// `others` / `pockets_after_others`.
-  /// Fork/import: replay pocket stamps in story order so a silent
-  /// recipient keeps an earlier gift when a later stamp names only the giver.
   void restoreChronologically(int start) {
     if (!_ledger.pocketsFeatureEnabled) return;
     final last = start.clamp(0, _messages.isEmpty ? 0 : _messages.length - 1);
@@ -49,11 +34,6 @@ class PocketsRewinds {
   }
 
   void restoreFromStamp(ChatMessage msg, {required bool after}) {
-    // Rewind (regenerate / tail-delete) un-deletes the item cards this turn
-    // retired. `after: true` (cancel put-back, swipe) keeps the turn's text,
-    // so its retires stand. Runs above the pockets gate deliberately: the
-    // cards were written while pockets was on and must come back even if the
-    // switch is off today (same rule as the RAG invalidator).
     if (!after) {
       unawaited(itemCards().replant(msg, key: 'item_cards_retired'));
     }
@@ -71,7 +51,6 @@ class PocketsRewinds {
       _ledger.setPocketsFor(chId, Pockets.fromJson(recordJson));
     }
 
-    // Recipients of a give: same before/after contract as the speaker.
     final othersBefore = before['others'];
     if (othersBefore is! List) return;
     Map<String, Object?> afterByChar = {};

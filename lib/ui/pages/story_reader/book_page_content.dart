@@ -20,12 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/story_reader/book_page.dart';
 import 'package:front_porch_ai/ui/theme/book_page_colors.dart';
 
-/// The printed content of one book page, by [BookPageType]: title, act
-/// title, prose, end.
-///
-/// The page follows the theme's [BookPageColors]. Prose keeps the shared
-/// [kStoryProseStyle] (only its colour is added here), so the measured page
-/// breaks and the rendered text never drift apart.
 class BookPageContent extends StatelessWidget {
   final BookPage page;
 
@@ -51,63 +45,27 @@ class BookPageContent extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Decorative flourish
-        Text(
-          '⸻ ✦ ⸻',
-          style: TextStyle(
-            color: book.inkFaint.withValues(alpha: 0.5),
-            fontSize: 20,
-            letterSpacing: 8,
-          ),
-        ),
+        Text('⸻ ✦ ⸻', style: TextStyle(color: book.inkFaint.withValues(alpha: 0.5), fontSize: 20, letterSpacing: 8)),
         const SizedBox(height: 24),
         Text(
           page.title,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 32,
-            fontWeight: FontWeight.bold,
-            color: book.inkStrong,
-            height: 1.3,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 32, fontWeight: FontWeight.bold, color: book.inkStrong, height: 1.3),
         ),
         const SizedBox(height: 16),
-        Container(
-          width: 60,
-          height: 1,
-          color: book.inkFaint.withValues(alpha: 0.4),
-        ),
+        Container(width: 60, height: 1, color: book.inkFaint.withValues(alpha: 0.4)),
         const SizedBox(height: 16),
         Text(
           page.body,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 14,
-            fontStyle: FontStyle.italic,
-            color: book.inkMuted,
-            height: 1.6,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 14, fontStyle: FontStyle.italic, color: book.inkMuted, height: 1.6),
         ),
         const SizedBox(height: 32),
-        Text(
-          '⸻ ✦ ⸻',
-          style: TextStyle(
-            color: book.inkFaint.withValues(alpha: 0.5),
-            fontSize: 20,
-            letterSpacing: 8,
-          ),
-        ),
+        Text('⸻ ✦ ⸻', style: TextStyle(color: book.inkFaint.withValues(alpha: 0.5), fontSize: 20, letterSpacing: 8)),
         const SizedBox(height: 48),
         Text(
           'A Porch Story',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 12,
-            color: book.inkFaint,
-            letterSpacing: 3,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 12, color: book.inkFaint, letterSpacing: 3),
         ),
       ],
     );
@@ -120,30 +78,15 @@ class BookPageContent extends StatelessWidget {
       children: [
         Text(
           page.title,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 16,
-            letterSpacing: 6,
-            color: book.inkFaint,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 16, letterSpacing: 6, color: book.inkFaint),
         ),
         const SizedBox(height: 16),
-        Container(
-          width: 40,
-          height: 1,
-          color: book.inkFaint.withValues(alpha: 0.4),
-        ),
+        Container(width: 40, height: 1, color: book.inkFaint.withValues(alpha: 0.4)),
         const SizedBox(height: 16),
         Text(
           page.subtitle ?? '',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: book.inkStrong,
-            height: 1.3,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 26, fontWeight: FontWeight.bold, color: book.inkStrong, height: 1.3),
         ),
         const SizedBox(height: 24),
         Padding(
@@ -151,13 +94,7 @@ class BookPageContent extends StatelessWidget {
           child: Text(
             page.body,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 13,
-              fontStyle: FontStyle.italic,
-              color: book.inkMuted,
-              height: 1.6,
-            ),
+            style: TextStyle(fontFamily: 'Georgia', fontSize: 13, fontStyle: FontStyle.italic, color: book.inkMuted, height: 1.6),
           ),
         ),
       ],
@@ -168,42 +105,23 @@ class BookPageContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Scene heading (only on first page of scene)
         if (page.title.isNotEmpty) ...[
           Text(
             page.title,
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: book.inkStrong,
-              height: 1.4,
-            ),
+            style: TextStyle(fontFamily: 'Georgia', fontSize: 18, fontWeight: FontWeight.bold, color: book.inkStrong, height: 1.4),
           ),
           if (page.subtitle != null && page.subtitle!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 page.subtitle!,
-                style: TextStyle(
-                  fontFamily: 'Georgia',
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: book.inkFaint,
-                ),
+                style: TextStyle(fontFamily: 'Georgia', fontSize: 12, fontStyle: FontStyle.italic, color: book.inkFaint),
               ),
             ),
           const SizedBox(height: 4),
-          Container(
-            width: 40,
-            height: 1,
-            color: book.inkFaint.withValues(alpha: 0.3),
-          ),
+          Container(width: 40, height: 1, color: book.inkFaint.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
         ],
-        // Prose text — MUST use the shared kStoryProseStyle (declared in
-        // book_page.dart) so this render matches the TextPainter
-        // measurement that decided this page's break point.
         Text(page.body, style: kStoryProseStyle.copyWith(color: book.ink)),
       ],
     );
@@ -214,44 +132,20 @@ class BookPageContent extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          '⸻ ✦ ⸻',
-          style: TextStyle(
-            color: book.inkFaint.withValues(alpha: 0.5),
-            fontSize: 20,
-            letterSpacing: 8,
-          ),
-        ),
+        Text('⸻ ✦ ⸻', style: TextStyle(color: book.inkFaint.withValues(alpha: 0.5), fontSize: 20, letterSpacing: 8)),
         const SizedBox(height: 32),
         Text(
           'The End',
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 28,
-            fontStyle: FontStyle.italic,
-            color: book.inkStrong,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 28, fontStyle: FontStyle.italic, color: book.inkStrong),
         ),
         const SizedBox(height: 16),
         Text(
           page.body,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Georgia',
-            fontSize: 14,
-            color: book.inkFaint,
-            letterSpacing: 2,
-          ),
+          style: TextStyle(fontFamily: 'Georgia', fontSize: 14, color: book.inkFaint, letterSpacing: 2),
         ),
         const SizedBox(height: 48),
-        Text(
-          '⸻ ✦ ⸻',
-          style: TextStyle(
-            color: book.inkFaint.withValues(alpha: 0.5),
-            fontSize: 20,
-            letterSpacing: 8,
-          ),
-        ),
+        Text('⸻ ✦ ⸻', style: TextStyle(color: book.inkFaint.withValues(alpha: 0.5), fontSize: 20, letterSpacing: 8)),
       ],
     );
   }

@@ -22,7 +22,6 @@ import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
 import 'realism_form_controls.dart';
 
-/// Short-term bond, long-term bond and trust sliders.
 class RealismRelationshipCard extends StatelessWidget {
   const RealismRelationshipCard({
     super.key,
@@ -49,13 +48,10 @@ class RealismRelationshipCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.creatorPalette?.card ?? AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.creatorPalette?.line ?? AppColors.borderOf(context),
-        ),
+        border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
       ),
       child: Column(
         children: [
-          // Short-Term Bond
           RealismSliderRow(
             label: 'Short-Term Bond',
             value: shortTermBond,
@@ -66,7 +62,6 @@ class RealismRelationshipCard extends StatelessWidget {
             onChanged: (v) => onShortTermBondChanged(v.round()),
           ),
           const SizedBox(height: 16),
-          // Long-Term Bond
           RealismSliderRow(
             label: 'Long-Term Bond',
             value: longTermBond,
@@ -77,7 +72,6 @@ class RealismRelationshipCard extends StatelessWidget {
             onChanged: (v) => onLongTermBondChanged(v.round()),
           ),
           const SizedBox(height: 16),
-          // Trust Level
           RealismSliderRow(
             label: 'Trust Level',
             value: trustLevel,
@@ -105,8 +99,6 @@ String _shortTermTierName(int score) {
   return 'Despised';
 }
 
-/// Long-Term Bond's tier word, as the starting sliders and a member's
-/// summary show it.
 String startLongTermTierName(int score) {
   if (score >= 80) return 'Soulbound';
   if (score >= 50) return 'Deep Bond';
@@ -119,7 +111,6 @@ String startLongTermTierName(int score) {
   return 'Nemesis';
 }
 
-/// Trust Level's tier word (see [startLongTermTierName]).
 String startTrustTierName(int level) {
   if (level >= 80) return 'Absolute Trust';
   if (level >= 50) return 'Deep Trust';

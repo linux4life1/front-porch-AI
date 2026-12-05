@@ -11,64 +11,38 @@ import 'package:front_porch_ai/services/image/civitai_fetch.dart';
 import 'package:front_porch_ai/services/image/civitai_version.dart';
 import 'package:front_porch_ai/services/image/studio_model_roots.dart';
 
-/// Saves one planned file and returns where it landed.
-typedef CivitaiSaveCall =
-    Future<String> Function(
-      CivitaiDownloadPlan plan, {
-      void Function(int received, int? total)? onProgress,
-      CivitaiCancel? cancel,
-    });
+typedef CivitaiSaveCall = Future<String> Function(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel});
 
-Future<String> saveCivitaiToDisk(
-  CivitaiDownloadPlan plan, {
-  void Function(int received, int? total)? onProgress,
-  CivitaiCancel? cancel,
-}) {
+Future<String> saveCivitaiToDisk(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel}) {
   return downloadCivitaiPlan(plan, onProgress: onProgress, cancel: cancel);
 }
 
-/// How one Download press ended.
 sealed class CivitaiInstallResult {
   const CivitaiInstallResult();
 }
 
-/// The file is in the models folder: just downloaded, or already there with
-/// the size CivitAI lists.
 class CivitaiInstalled extends CivitaiInstallResult {
   const CivitaiInstalled(this.name);
 
   final String name;
 }
 
-/// The person stopped it.
 class CivitaiInstallStopped extends CivitaiInstallResult {
   const CivitaiInstallStopped();
 }
 
 class CivitaiInstallFailed extends CivitaiInstallResult {
-  const CivitaiInstallFailed(
-    this.message, {
-    this.needFolder = false,
-    this.offerFolder,
-  });
+  const CivitaiInstallFailed(this.message, {this.needFolder = false, this.offerFolder});
 
   final String message;
 
-  /// A folder the backend's config named that is not one of the person's
-  /// models folders. The desk offers to save it as one ("Use this folder").
-  /// Desktop only: the phone is never told this path.
   final String? offerFolder;
 
-  /// The fix is to pick the models folder.
   final bool needFolder;
 }
 
-const String _kRemoteComfy =
-    'This ComfyUI is on another computer. Save the download on that computer.';
+const String _kRemoteComfy = 'This ComfyUI is on another computer. Save the download on that computer.';
 
-/// Downloads [row]. What is saved comes from CivitAI's own listing of the
-/// version: its file, its folder, its size and checksum. The search row only
-/// says which version to ask about.
 Future<CivitaiInstallResult> installCivitaiRow({
   required CivitaiModelRow row,
   required String backend,
@@ -91,16 +65,11 @@ Future<CivitaiInstallResult> installCivitaiRow({
     }
     final root = await savedStudioModelRoot(backend);
     final gone = root == null && await studioSavedRootMissing(backend);
-    final blocked = civitaiBlockedDownload(
-      backend: backend,
-      savedRoot: root,
-      savedGone: gone,
-    );
+    final blocked = civitaiBlockedDownload(backend: backend, savedRoot: root, savedGone: gone);
     if (blocked != null || root == null) {
       return CivitaiInstallFailed(
         blocked ?? 'Pick your models folder on this computer first',
-        needFolder:
-            root == null && (backend == 'comfyui' || backend == 'a1111'),
+        needFolder: root == null && (backend == 'comfyui' || backend == 'a1111'),
       );
     }
     if (cancel.isCancelled) return const CivitaiInstallStopped();
@@ -109,11 +78,7 @@ Future<CivitaiInstallResult> installCivitaiRow({
     if (key == null) {
       return _failed(const CivitaiDownloadException(CivitaiFailure.keyMissing));
     }
-    final lookup = await versionFetch(
-      versionId: versionId,
-      adult: adult,
-      authorization: civitaiBearer(key),
-    );
+    final lookup = await versionFetch(versionId: versionId, adult: adult, authorization: civitaiBearer(key));
     if (cancel.isCancelled) return const CivitaiInstallStopped();
     final version = lookup.version;
     if (lookup.kind != CivitaiLookupKind.ok || version == null) {

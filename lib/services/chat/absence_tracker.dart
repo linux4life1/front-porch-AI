@@ -16,19 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Real-world absence awareness (living-time-features.md §2) — pure helpers.
-///
-/// Privacy by design: the ONLY input is the wall-clock gap since the chat's
-/// last saved message — data the local DB has always stored. Nothing here is
-/// persisted, transmitted, or precise: gaps render as coarse word buckets
-/// ("a few days"), never digits, because precision is what makes
-/// time-awareness read as surveillance instead of warmth. The story clock is
-/// never touched.
 class AbsenceTracker {
   AbsenceTracker._(); // static-only
 
-  /// Coarse bucket phrase for [gap], or null below [thresholdHours] (no
-  /// banner, no acknowledgment). Words only — no digits, ever.
   static String? bucketPhrase(Duration gap, {int thresholdHours = 24}) {
     final h = gap.inHours;
     if (h < thresholdHours || h < 12) return null;
@@ -39,10 +29,6 @@ class AbsenceTracker {
     return 'a long while';
   }
 
-  /// The one-shot, opt-in prompt note for the in-character acknowledgment.
-  /// Deliberately meta (story clock untouched) and speculation-forbidding:
-  /// a character saying "you were gone a while" is warm; "where were you?"
-  /// is not.
   static String ackNote(String phrase) =>
       '(Out of story: about $phrase has passed in the real world since the '
       'last exchange. You may acknowledge the gap once, briefly and warmly, '

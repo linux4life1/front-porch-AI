@@ -20,8 +20,6 @@ import { INTEL_MAC_LOCAL_UNSUPPORTED } from '../backendOptions';
 export function ModelsPage() {
   const [status, setStatus] = useState<BackendStatus | null>(null);
   const [error, setError] = useState('');
-  // Search box state lives here so HardwarePanel's recommendation chips can drive
-  // the downloader's search; the nonce bumps to (re)trigger a search on chip tap.
   const [query, setQuery] = useState('');
   const [searchNonce, setSearchNonce] = useState(0);
 
@@ -29,9 +27,6 @@ export function ModelsPage() {
     () => api.get<BackendStatus>('/api/backend/status').then(setStatus).catch(() => {}),
     [],
   );
-  // Then the host looks for the engine again, as the desktop Backend tab
-  // does when it opens: an engine file removed since its last look would
-  // otherwise still read as installed until Restart.
   useEffect(() => {
     void loadStatus()
       .then(() => api.post<BackendStatus>('/api/backend/engine/check'))
@@ -39,11 +34,6 @@ export function ModelsPage() {
       .catch(() => {});
   }, [loadStatus]);
 
-  // While the managed engine is downloading (or absent — a download can be
-  // kicked off from the desktop at any moment), poll so the progress line
-  // stays live without a manual refresh. Also while the host says it cannot
-  // run local models: it can only be sure once it knows its processor, so
-  // the page follows the answer rather than keeping the first one.
   const engineBusy = status
     ? status.engineInstalled === false ||
       status.engineDownloading === true ||
@@ -60,8 +50,6 @@ export function ModelsPage() {
     setSearchNonce((n) => n + 1);
   };
 
-  // An Intel Mac cannot run KoboldCpp: the desktop hides its KoboldCpp
-  // section there and says why, whatever the backend.
   const unsupported = status?.localUnsupported === true;
   const local = (status?.isLocal ?? false) && !unsupported;
 
@@ -102,7 +90,6 @@ function BackendStatusCard({
   onError: (s: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  // Why a Restart did not start KoboldCpp, beside the buttons.
   const [refused, setRefused] = useState('');
   const act = (path: string) => {
     setBusy(true);

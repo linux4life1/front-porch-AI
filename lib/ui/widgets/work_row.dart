@@ -13,14 +13,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// Fields inside the Work identity card. Header/card chrome lives on
-/// [IdentityChipLists] so Work matches Ambitions / Likes.
-///
-/// Occupation is a short free-text title. **What the job is** binds to
-/// `occupationBrief`. Hours is the existing story-time picker shown twice —
-/// Start and End. The stored card `hours` is derived from the two pickers
-/// ("9am–5pm"), and [hoursMatch] reads that same string. Weekday chips
-/// write [workDays]; missing shows Mon–Fri.
 class WorkRow extends StatefulWidget {
   final String occupation;
   final String occupationBrief;
@@ -66,12 +58,7 @@ class _WorkRowState extends State<WorkRow> {
   @override
   void didUpdateWidget(WorkRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.hours != widget.hours &&
-        widget.hours !=
-            formatWorkHoursRange(
-              _start.hour * 60 + _start.minute,
-              _end.hour * 60 + _end.minute,
-            )) {
+    if (oldWidget.hours != widget.hours && widget.hours != formatWorkHoursRange(_start.hour * 60 + _start.minute, _end.hour * 60 + _end.minute)) {
       _apply(widget.hours);
     }
   }
@@ -90,11 +77,7 @@ class _WorkRowState extends State<WorkRow> {
   }
 
   Future<void> _pick({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: isStart ? _start : _end,
-      helpText: isStart ? 'Shift starts at…' : 'Shift ends at…',
-    );
+    final picked = await showTimePicker(context: context, initialTime: isStart ? _start : _end, helpText: isStart ? 'Shift starts at…' : 'Shift ends at…');
     if (!mounted || picked == null) return;
     setState(() {
       if (isStart) {
@@ -104,12 +87,7 @@ class _WorkRowState extends State<WorkRow> {
       }
       _rangeSet = true;
     });
-    widget.onHoursChanged(
-      formatWorkHoursRange(
-        _start.hour * 60 + _start.minute,
-        _end.hour * 60 + _end.minute,
-      ),
-    );
+    widget.onHoursChanged(formatWorkHoursRange(_start.hour * 60 + _start.minute, _end.hour * 60 + _end.minute));
     if (widget.workDays == null) {
       widget.onWorkDaysChanged?.call(List<int>.from(kDefaultWorkDays));
     }
@@ -130,8 +108,7 @@ class _WorkRowState extends State<WorkRow> {
 
   @override
   Widget build(BuildContext context) {
-    final amber =
-        context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
+    final amber = context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -158,36 +135,14 @@ class _WorkRowState extends State<WorkRow> {
         Row(
           children: [
             Expanded(
-              child: _timeChip(
-                context,
-                amber,
-                key: const ValueKey('work-start'),
-                label: 'Start',
-                t: _start,
-                isStart: true,
-              ),
+              child: _timeChip(context, amber, key: const ValueKey('work-start'), label: 'Start', t: _start, isStart: true),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                '–',
-                style: TextStyle(
-                  fontSize: 14,
-                  color:
-                      context.creatorPalette?.muted ??
-                      AppColors.textTertiary(context),
-                ),
-              ),
+              child: Text('–', style: TextStyle(fontSize: 14, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
             ),
             Expanded(
-              child: _timeChip(
-                context,
-                amber,
-                key: const ValueKey('work-end'),
-                label: 'End',
-                t: _end,
-                isStart: false,
-              ),
+              child: _timeChip(context, amber, key: const ValueKey('work-end'), label: 'End', t: _end, isStart: false),
             ),
           ],
         ),
@@ -204,45 +159,23 @@ class _WorkRowState extends State<WorkRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Days',
-          style: TextStyle(
-            fontSize: 11,
-            color:
-                context.creatorPalette?.muted ??
-                AppColors.textTertiary(context),
-          ),
-        ),
+        Text('Days', style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         Row(
           children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              Expanded(child: _dayChip(context, amber, i + 1, selected)),
-            ],
+            for (var i = 0; i < 7; i++) ...[if (i > 0) const SizedBox(width: 4), Expanded(child: _dayChip(context, amber, i + 1, selected))],
           ],
         ),
         const SizedBox(height: 4),
         Text(
           'Weekdays unless you tap others.',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.35,
-            color:
-                context.creatorPalette?.prose ??
-                AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 11, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
         ),
       ],
     );
   }
 
-  Widget _dayChip(
-    BuildContext context,
-    Color amber,
-    int day,
-    Set<int> selected,
-  ) {
+  Widget _dayChip(BuildContext context, Color amber, int day, Set<int> selected) {
     final on = selected.contains(day);
     return InkWell(
       key: ValueKey('work-day-$day'),
@@ -252,10 +185,7 @@ class _WorkRowState extends State<WorkRow> {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(vertical: 7),
         decoration: BoxDecoration(
-          color: on
-              ? amber
-              : context.creatorPalette?.raise ??
-                    AppColors.surfaceContainerOf(context),
+          color: on ? amber : context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
           border: Border.all(color: amber.withValues(alpha: on ? 1 : .5)),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -264,10 +194,7 @@ class _WorkRowState extends State<WorkRow> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: on
-                ? context.creatorPalette?.amberInk ??
-                      AppColors.onAccentOf(context)
-                : context.creatorPalette?.ink ?? AppColors.textPrimary(context),
+            color: on ? context.creatorPalette?.amberInk ?? AppColors.onAccentOf(context) : context.creatorPalette?.ink ?? AppColors.textPrimary(context),
           ),
         ),
       ),
@@ -284,59 +211,29 @@ class _WorkRowState extends State<WorkRow> {
     String? helper,
     int maxLines = 1,
   }) {
-    final amber =
-        context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
+    final amber = context.creatorPalette?.amber ?? AppColors.porchAmberOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color:
-                context.creatorPalette?.muted ??
-                AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         TextFormField(
           key: key,
           initialValue: initial,
           onChanged: onChanged,
           maxLines: maxLines,
-          style: TextStyle(
-            fontSize: 13,
-            color:
-                context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 13, color: context.creatorPalette?.ink ?? AppColors.textPrimary(context)),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: TextStyle(
-              fontSize: 13,
-              color:
-                  context.creatorPalette?.muted ??
-                  AppColors.textTertiary(context),
-            ),
+            hintStyle: TextStyle(fontSize: 13, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
             helperText: helper,
             helperMaxLines: 2,
-            helperStyle: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color:
-                  context.creatorPalette?.prose ??
-                  AppColors.textSecondary(context),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 8,
-            ),
+            helperStyle: TextStyle(fontSize: 11, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color:
-                    context.creatorPalette?.line ?? AppColors.borderOf(context),
-              ),
+              borderSide: BorderSide(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -348,14 +245,7 @@ class _WorkRowState extends State<WorkRow> {
     );
   }
 
-  Widget _timeChip(
-    BuildContext context,
-    Color amber, {
-    required Key key,
-    required String label,
-    required TimeOfDay t,
-    required bool isStart,
-  }) {
+  Widget _timeChip(BuildContext context, Color amber, {required Key key, required String label, required TimeOfDay t, required bool isStart}) {
     return InkWell(
       key: key,
       onTap: () => _pick(isStart: isStart),
@@ -363,9 +253,7 @@ class _WorkRowState extends State<WorkRow> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color:
-              context.creatorPalette?.raise ??
-              AppColors.surfaceContainerOf(context),
+          color: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
           border: Border.all(color: amber.withValues(alpha: .5)),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -373,30 +261,16 @@ class _WorkRowState extends State<WorkRow> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                color:
-                    context.creatorPalette?.muted ??
-                    AppColors.textTertiary(context),
-              ),
-            ),
+            Text(label, style: TextStyle(fontSize: 10, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
             const SizedBox(height: 2),
             Text(
-              _rangeSet
-                  ? StoryClock.formatClock(
-                      DateTime.utc(2000, 1, 1, t.hour, t.minute),
-                    )
-                  : 'Set',
+              _rangeSet ? StoryClock.formatClock(DateTime.utc(2000, 1, 1, t.hour, t.minute)) : 'Set',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: _rangeSet
-                    ? context.creatorPalette?.ink ??
-                          AppColors.textPrimary(context)
-                    : context.creatorPalette?.muted ??
-                          AppColors.textTertiary(context),
+                    ? context.creatorPalette?.ink ?? AppColors.textPrimary(context)
+                    : context.creatorPalette?.muted ?? AppColors.textTertiary(context),
               ),
             ),
           ],

@@ -16,41 +16,28 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// What one import of `.porch` / `.porchpack` files did, across every file.
 class PorchImportReport {
-  /// Names of the characters added to the library.
   final List<String> imported = [];
 
-  /// Names of characters the library already had, so they were left alone.
   final List<String> skipped = [];
 
-  /// One plain sentence per file (or character) that could not be used.
   final List<String> refused = [];
 
-  /// Chats restored with the imported characters.
   int chats = 0;
 
-  /// The summary a person reads after the import.
   String get message {
     String plural(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
     final lines = <String>[
       if (imported.isNotEmpty)
         'Imported ${plural(imported.length, 'character')}'
             '${chats > 0 ? ' with ${plural(chats, 'chat')}' : ''}.',
-      if (skipped.isNotEmpty)
-        'Skipped ${skipped.length} you already have: ${_names(skipped)}.',
+      if (skipped.isNotEmpty) 'Skipped ${skipped.length} you already have: ${_names(skipped)}.',
       ...refused,
     ];
     return lines.isEmpty ? 'Those files held no characters.' : lines.join('\n');
   }
 
-  Map<String, dynamic> toJson() => {
-    'imported': imported,
-    'skipped': skipped,
-    'refused': refused,
-    'chats': chats,
-    'message': message,
-  };
+  Map<String, dynamic> toJson() => {'imported': imported, 'skipped': skipped, 'refused': refused, 'chats': chats, 'message': message};
 }
 
 String _names(List<String> names) {
