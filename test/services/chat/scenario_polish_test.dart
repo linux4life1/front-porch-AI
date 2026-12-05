@@ -256,6 +256,36 @@ void main() {
     );
   });
 
+  test('Scenario Continue completes the object after a trailing article', () {
+    const prefix = 'A figure in a soaked coat stands just beyond the';
+    final rejected = screenScenarioContinuation(
+      prefix,
+      'and vanishes into the fog.',
+      playerName: 'Pat',
+    );
+    expect(rejected.text, isEmpty);
+    expect(rejected.rejection, ScenarioContinueRejection.sentenceRestart);
+
+    for (final fragment in ['The shadow shifts.', 'or behind the glass.']) {
+      expect(
+        screenScenarioContinuation(prefix, fragment, playerName: 'Pat').text,
+        isEmpty,
+        reason: fragment,
+      );
+    }
+
+    final accepted = screenScenarioContinuation(
+      prefix,
+      'cracked glass and vanishes into the fog.',
+      playerName: 'Pat',
+    );
+    expect(accepted.rejection, isNull);
+    expect(
+      glueContinueText(prefix, accepted.text),
+      '$prefix cracked glass and vanishes into the fog.',
+    );
+  });
+
   test('Scenario keeps a world action before a clause about the player', () {
     expect(
       preserveScenarioContinueAgency(

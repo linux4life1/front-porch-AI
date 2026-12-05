@@ -23,6 +23,11 @@ final _danglingAuxiliary = RegExp(
   r"has|have|had|do|does|did)n['’]t)(?:\s+not)?$",
   caseSensitive: false,
 );
+final _trailingArticle = RegExp(r'\b(?:a|an|the)$', caseSensitive: false);
+final _badNounPhraseStart = RegExp(
+  r'^(?:[,.!?;:]|(?:a|an|the|and|or|but)\b)',
+  caseSensitive: false,
+);
 final _newSubject = RegExp(r'^[A-Z][a-z]*\b');
 final _commaRestart = RegExp(r'^(?:A|An|The|They|Their|Someone)\b');
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
@@ -48,10 +53,16 @@ final _questionStart = RegExp(
 String? lastUnfinishedScenarioClause(String text) =>
     _lastUnfinishedClause.firstMatch(text.trimRight())?.group(1)?.trim();
 
+bool scenarioClauseEndsWithArticle(String clause) =>
+    _trailingArticle.hasMatch(clause);
+
 bool restartsAfterDanglingClause(String prefix, String addition) {
   final clause = lastUnfinishedScenarioClause(prefix);
   if (clause == null) return false;
   final next = addition.trimLeft();
+  if (scenarioClauseEndsWithArticle(clause)) {
+    return _badNounPhraseStart.hasMatch(next);
+  }
   if (clause.endsWith(',')) return _commaRestart.hasMatch(next);
   return (_danglingSubject.hasMatch(clause) ||
           _danglingAuxiliary.hasMatch(clause)) &&

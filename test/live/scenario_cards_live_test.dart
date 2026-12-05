@@ -219,21 +219,28 @@ void main() {
       }
       print('Synthetic observatory reply: $firstBody');
 
-      final attempts = await sampleContinue('observatory', mustAppend: true);
-      if (attempts == 1) {
-        chat.editMessage(chat.messages.length - 1, firstBody);
-        // Make the retry observable even if this model's natural draft passed.
-        // Only the rejected first draft is synthetic. The retry is live.
-        backend.syntheticFirstDraft =
-            'You press the radio button, hoping someone will answer.';
-        expect(
-          await sampleContinue(
-            'observatory with injected rejection',
-            mustAppend: true,
-          ),
-          2,
-        );
-      }
+      await sampleContinue('observatory', mustAppend: true);
+      const unfinishedObservatory =
+          'A figure in a soaked coat stands just beyond the';
+      chat.editMessage(chat.messages.length - 1, unfinishedObservatory);
+      // The rejected draft is synthetic. The retry completes the original
+      // unfinished sentence through the real backend.
+      backend.syntheticFirstDraft =
+          'You press the radio button, hoping someone will answer.';
+      expect(
+        await sampleContinue(
+          'observatory with injected rejection',
+          mustAppend: true,
+        ),
+        2,
+      );
+      final completed = chat.messages.last.displayText;
+      expect(
+        completed.substring(unfinishedObservatory.length).trim(),
+        isNot(
+          matches(RegExp(r'^(?:a|an|the|and|or|but)\b', caseSensitive: false)),
+        ),
+      );
 
       await observeDrafts('observatory Regenerate', chat.regenerateLastMessage);
       final regenerated = chat.messages.last;

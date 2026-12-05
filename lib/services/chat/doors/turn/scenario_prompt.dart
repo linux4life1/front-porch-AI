@@ -52,20 +52,34 @@ const _finishSentence =
     'player. If an NPC asked a question, describe what happens while they '
     'wait for an answer.';
 
-String scenarioContinueRequest(String seed) =>
-    lastUnfinishedScenarioClause(seed) == null
-    ? _continueScene
-    : _finishSentence;
+const _finishAfterArticle =
+    'Finish the narrator’s last sentence with only the missing words. '
+    'It ends with an article. Start with a noun or adjective for the '
+    'existing object named by that article, then finish the sentence. '
+    'Keep the player offstage.';
 
-String scenarioContinueRetryRequest(String seed) =>
-    lastUnfinishedScenarioClause(seed) == null
-    ? 'Write one new sentence about an existing object in the setting. '
-          'Start with that object and show how it changes on its own. '
-          'Keep every participant offstage. Output only that sentence.'
-    : 'Finish only the unfinished narrator sentence. Complete the action of '
-          'its existing subject with a change in the setting. Leave the '
-          'player offstage. Begin at the next word, without an ellipsis or '
-          'a new subject. Output only the words needed to finish it.';
+String scenarioContinueRequest(String seed) {
+  final clause = lastUnfinishedScenarioClause(seed);
+  if (clause == null) return _continueScene;
+  return scenarioClauseEndsWithArticle(clause)
+      ? _finishAfterArticle
+      : _finishSentence;
+}
+
+String scenarioContinueRetryRequest(String seed) {
+  final clause = lastUnfinishedScenarioClause(seed);
+  if (clause == null) return scenarioReplyRetryRequest;
+  if (scenarioClauseEndsWithArticle(clause)) {
+    return 'Complete this unfinished phrase: “$clause” '
+        'The article is already written. Start with the missing noun or '
+        'adjective and write only the new words needed to finish the '
+        'sentence. Describe the world and keep the player offstage.';
+  }
+  return 'Finish only the unfinished narrator sentence. Complete the '
+      'action of its existing subject with a change in the setting. Leave '
+      'the player offstage. Begin at the next word, without an ellipsis '
+      'or a new subject. Output only the words needed to finish it.';
+}
 
 List<Map<String, Object>>? scenarioContinueMessages(
   String prompt,
