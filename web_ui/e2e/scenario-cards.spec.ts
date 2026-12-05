@@ -1,8 +1,34 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { expect, openRoute, test } from './support/fixtures';
+import { expect, openRoute, test as base } from './support/fixtures';
 import { sendLine } from './support/composer';
+
+interface NamedCard {
+  id: string;
+  name: string;
+}
+
+const test = base.extend<{ scenario: { name: string; groupName: string } }>({
+  scenario: async ({ request }, use, info) => {
+    const suffix = `${info.project.name} ${Date.now()}`;
+    const name = `Night Depot ${suffix}`;
+    const groupName = `Last Train ${suffix}`;
+    await use({ name, groupName });
+
+    // Later specs share the same library. Remove this journey's records
+    // even if it failed after creating a card or group.
+    const { groups } = await (await request.get('/api/groups')).json() as { groups: NamedCard[] };
+    const group = groups.find((entry) => entry.name === groupName);
+    if (group) expect((await request.post(`/api/groups/${group.id}/delete`)).ok()).toBe(true);
+    const cards = await (await request.get('/api/characters')).json() as NamedCard[];
+    const card = cards.find((entry) => entry.name === name);
+    if (card) expect((await request.post(`/api/characters/${card.id}/delete`)).ok()).toBe(true);
+  },
+});
+
+// The service worker can let WebKit's save bypass Playwright's 503 route.
+test.use({ serviceWorkers: 'block' });
 
 interface Reply {
   sender: string;
@@ -11,9 +37,8 @@ interface Reply {
   scenarioProse?: boolean;
 }
 
-test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp }, info) => {
-  const suffix = `${info.project.name} ${Date.now()}`;
-  const name = `Night Depot ${suffix}`;
+test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp, scenario }, info) => {
+  const { name, groupName } = scenario;
   const opening = 'Station lights blink above the platform. “Last train,” calls the keeper.';
   const rules = 'Leave the player’s next move open.';
   const next = page.getByRole('button', { name: 'Next →' });
@@ -84,14 +109,13 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   expect((await readChat()).messages.map(({ text }) => text))
     .toEqual(solo.messages.map(({ text }) => text));
 
-  const characters = (await (await page.request.get('/api/characters')).json()) as { id: string; name: string }[];
+  const characters = (await (await page.request.get('/api/characters')).json()) as NamedCard[];
   const companion = characters.find((card) => card.name === 'Porch Tester')!;
-  const groupName = `Last Train ${suffix}`;
   expect((await page.request.post('/api/groups', {
     data: { name: groupName, memberIds: [solo.character.id, companion.id] },
   })).ok()).toBe(true);
   const groups = (await (await page.request.get('/api/groups')).json()) as {
-    groups: { id: string; name: string; members: { id: string; name: string }[] }[];
+    groups: (NamedCard & { members: NamedCard[] })[];
   };
   const group = groups.groups.find((entry) => entry.name === groupName)!;
   const facilitator = group.members.find((member) => member.name === name)!;
@@ -115,7 +139,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(page.getByRole('alert')).toContainText('Temporary save failure.');
   await expect(field).toHaveValue(groupRules);
   await save.press('Enter');
-  await expect(page).not.toHaveURL(/\/members\//);
+  await expect(page).toHaveURL(new RegExp(`#/groups/${group.id}/edit$`));
   const saved = await (await page.request.get(`${memberPath}/detail`)).json();
   expect(saved).toMatchObject({ cardType: 'scenario', facilitationRules: groupRules });
   const library = await (await page.request.get(`/api/characters/${solo.character.id}/detail`)).json();

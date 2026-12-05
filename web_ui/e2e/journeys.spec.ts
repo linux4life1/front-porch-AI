@@ -3023,10 +3023,10 @@ test.describe.serial('editing a group member', { tag: SERIAL }, () => {
     await openRoute(page, `/groups/${group!.id}/edit`);
     await page.getByRole('button', { name: new RegExp(`Edit ${member.name}.s card`) }).click();
     await expect(page.getByText(`You're editing ${member.name} in Journey Group only.`)).toBeVisible();
-    await page.getByLabel('Description').fill('Changed only inside the group.');
+    await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Changed only inside the group.');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     // The editor closes once the save landed; only then read persisted state.
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#/groups/${group!.id}/edit$`));
 
     const inGroup = (await (
       await page.request.get(`/api/groups/${group!.id}/members/${member.id}/detail`)
