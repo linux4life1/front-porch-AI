@@ -755,26 +755,26 @@ class FakeBackendServer {
     chatRequests++;
     lastChatBody = body;
     chatBodies.add(body);
-    final rejectedContinue =
-        messages is List &&
-        messages.any(
-          (message) =>
-              message is Map &&
-              message['role'] == 'assistant' &&
-              (message['content'] ==
-                      'Station lights blink above the platform. “Last train,” calls the keeper.' ||
-                  message['content'] ==
-                      'The chalkboard reads “All platforms closed.”'),
-        ) &&
-        (lastContent.startsWith('Extend the preceding narrator reply') ||
-            lastContent.startsWith(
-              'Write one new sentence about an existing object',
-            ));
-    await _streamSse(
-      req,
-      rejectedContinue ? ['You run down the platform.'] : replyPieces,
-      delay: chatChunkDelay,
-    );
+    final isScenarioContinue =
+        lastContent.startsWith('Extend the preceding narrator reply') ||
+        lastContent.startsWith(
+          'Write one new sentence about an existing object',
+        );
+    final assistantSeed = isScenarioContinue && messages is List
+        ? messages.whereType<Map>().lastWhere(
+            (message) => message['role'] == 'assistant',
+            orElse: () => const <String, Object>{},
+          )['content']
+        : null;
+    final pieces = switch (assistantSeed) {
+      'Station lights blink above the platform. “Last train,” calls the keeper.' ||
+      'The chalkboard reads “All platforms closed.”' => [
+        'You run down the platform.',
+      ],
+      'The porch light hums along.' => ['The faded timetable rattles.'],
+      _ => replyPieces,
+    };
+    await _streamSse(req, pieces, delay: chatChunkDelay);
   }
 
   Future<void> _streamSse(

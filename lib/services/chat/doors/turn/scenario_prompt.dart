@@ -224,10 +224,11 @@ ScreenedScenario screenScenarioContinuation(
   List<OutputSanitizerRule>? rules,
 }) {
   final prefix = stripThinkTags(savedPrefix);
-  final fragment = stripScenarioContinueEcho(
-    prefix,
-    scenarioContinuationProse(draft),
-  );
+  final prose = scenarioContinuationProse(draft);
+  final fragment = stripScenarioContinueEcho(prefix, prose);
+  if (fragment.trim().isEmpty && prose.trim().isNotEmpty) {
+    return (text: '', rejection: ScenarioContinueRejection.sentenceRestart);
+  }
   final proposed = stripContinuationMark(
     prefix,
     rules == null ? fragment : sanitizeScenarioReply(fragment, rules),

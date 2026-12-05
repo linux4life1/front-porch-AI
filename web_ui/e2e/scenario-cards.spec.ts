@@ -18,17 +18,30 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const rules = 'Leave the player’s next move open.';
   const next = page.getByRole('button', { name: 'Next →' });
   const tokenStyles: boolean[] = [];
+  let finishedReplies = 0;
   page.on('websocket', (socket) => {
     socket.on('framereceived', ({ payload }) => {
       const frame = JSON.parse(payload.toString());
       if (frame.event === 'token') tokenStyles.push(frame.scenarioProse === true);
+      if (frame.event === 'done') finishedReplies++;
     });
   });
   const readChat = async () => (await page.request.get('/api/chat/state')).json() as Promise<{
     character: { id: string };
     messages: Reply[];
+    isGenerating: boolean;
+    isSettlingTurn: boolean;
     cast: { id: string; name: string; queued: boolean }[];
   }>;
+
+  const continueAndSettle = async () => {
+    const before = finishedReplies;
+    await page.locator('.chat-messages .msg-row').last()
+      .locator('button[title="Continue"]').click();
+    await expect.poll(() => finishedReplies).toBeGreaterThan(before);
+    await expect.poll(readChat).toMatchObject({ isGenerating: false, isSettlingTurn: false });
+    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeHidden();
+  };
 
   await openRoute(page, '/create');
   await page.getByLabel('Name').first().fill(name);
@@ -62,8 +75,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(page.locator('.chat-messages')).toContainText(opening);
   const solo = await readChat();
   expect(solo.messages[0]).toMatchObject({ text: opening, scenarioProse: true });
-  await page.locator('.chat-messages .msg-row').last()
-    .locator('button[title="Continue"]').click();
+  await continueAndSettle();
   await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
   await info.attach('Solo Continue rejection notice', {
     body: await page.screenshot(),
@@ -137,8 +149,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect.poll(() => tokenStyles).toContain(true);
   const beforeContinue = (await readChat()).messages;
   const prefix = beforeContinue.at(-1)!.text;
-  await page.locator('.chat-messages .msg-row').last()
-    .locator('button[title="Continue"]').click();
+  await continueAndSettle();
   await expect.poll(async () => (await readChat()).messages.at(-1)?.text.length)
     .toBeGreaterThan(prefix.length);
   const continued = (await readChat()).messages;
@@ -154,8 +165,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(page.locator('.chat-messages').getByText(closedPlatform)).toBeVisible();
   if (await closeDrawer.isVisible()) await closeDrawer.click();
   await expect(closeDrawer).toBeHidden();
-  await page.locator('.chat-messages .msg-row').last()
-    .locator('button[title="Continue"]').click();
+  await continueAndSettle();
   await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
   expect((await readChat()).messages.at(-1)?.text).toBe(closedPlatform);
   await info.attach('Group Continue rejection notice', {

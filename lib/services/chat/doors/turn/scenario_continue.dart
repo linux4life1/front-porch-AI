@@ -29,7 +29,14 @@ final _badNounPhraseStart = RegExp(
   caseSensitive: false,
 );
 final _newSubject = RegExp(r'^[A-Z][a-z]*\b');
-final _commaRestart = RegExp(r'^(?:A|An|The|They|Their|Someone)\b');
+final _freshSentence = RegExp(
+  r'^(?:[A-Z][a-z]+,\s|'
+  r'(?:A|An|The|He|She|It|We|They|Their|Someone)\s+[a-z]|'
+  r'[A-Z][a-z]+\s+(?:is|are|was|were|has|have|can|could|'
+  r'begins|breaks|creaks|falls|flickers|groans|hisses|moves|opens|pours|'
+  r'rises|shifts|stirs|strikes|turns|walks|whispers)\b)',
+);
+final _leadingEmphasis = RegExp(r'^[*_~]+\s*');
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
 final _endOfQuote = RegExp(r'''([.!?])["'”’]$''');
 final _afterQuote = RegExp(r'^\s*[*_~]*\s*');
@@ -49,6 +56,10 @@ final _questionStart = RegExp(
   r'do|does|did|can|could|will|would|should|is|are|was|were)\b',
   caseSensitive: false,
 );
+final _presupposesPlayerAction = RegExp(
+  r'^\s*[*_(\[]*(?:why|where|when|how)\s+(?:did|have|had|were)\s+you\b',
+  caseSensitive: false,
+);
 
 String? lastUnfinishedScenarioClause(String text) =>
     _lastUnfinishedClause.firstMatch(text.trimRight())?.group(1)?.trim();
@@ -59,14 +70,13 @@ bool scenarioClauseEndsWithArticle(String clause) =>
 bool restartsAfterDanglingClause(String prefix, String addition) {
   final clause = lastUnfinishedScenarioClause(prefix);
   if (clause == null) return false;
-  final next = addition.trimLeft();
-  if (scenarioClauseEndsWithArticle(clause)) {
-    return _badNounPhraseStart.hasMatch(next);
-  }
-  if (clause.endsWith(',')) return _commaRestart.hasMatch(next);
-  return (_danglingSubject.hasMatch(clause) ||
-          _danglingAuxiliary.hasMatch(clause)) &&
-      _newSubject.hasMatch(next);
+  final next = addition.trimLeft().replaceFirst(_leadingEmphasis, '');
+  return _freshSentence.hasMatch(next) ||
+      (scenarioClauseEndsWithArticle(clause) &&
+          _badNounPhraseStart.hasMatch(next)) ||
+      ((_danglingSubject.hasMatch(clause) ||
+              _danglingAuxiliary.hasMatch(clause)) &&
+          _newSubject.hasMatch(next));
 }
 
 String stripContinuationMark(String prefix, String addition) =>
@@ -77,13 +87,18 @@ String stripContinuationMark(String prefix, String addition) =>
 /// A chat model may restart the unfinished sentence before extending it.
 /// Drop an exact echo so the remaining text joins at the existing boundary.
 String stripScenarioContinueEcho(String visiblePrefix, String addition) {
-  final clause = lastUnfinishedScenarioClause(visiblePrefix);
   final text = addition.trimLeft();
-  if (clause == null || !clause.contains(' ') || !text.startsWith(clause)) {
-    return addition;
+  for (final echo in [
+    visiblePrefix.trim(),
+    lastUnfinishedScenarioClause(visiblePrefix),
+  ]) {
+    if (echo == null || !echo.contains(' ') || !text.startsWith(echo)) {
+      continue;
+    }
+    final remainder = text.substring(echo.length);
+    if (_echoBoundary.hasMatch(remainder)) return remainder;
   }
-  final remainder = text.substring(clause.length);
-  return _echoBoundary.hasMatch(remainder) ? remainder : addition;
+  return addition;
 }
 
 /// Keep the narrator's text up to the first beat that takes the player's turn.
@@ -124,7 +139,8 @@ String preserveScenarioContinueAgency(
   final namedPlayer = name.isEmpty
       ? null
       : RegExp(
-          r'(?:^|,\s+)[\s*_]*' +
+          r'(?:^|,\s+|\b(?:as|while|when|after|before|until|if|because|'
+                  r'once|that|and|but|then)\s+)[\s*_]*' +
               name +
               r'\s|(?<!\w)' +
               name +
@@ -132,13 +148,17 @@ String preserveScenarioContinueAgency(
               _speechVerbs +
               r')\s+' +
               name +
-              r'\b',
+              r'\b|\b(?:watches|sees|hears|notices|lets|makes)\s+' +
+              name +
+              r'\s',
           caseSensitive: false,
         );
 
   bool takesPlayerTurn(String sentence) {
     final openQuestion =
-        sentence.trimRight().endsWith('?') && _questionStart.hasMatch(sentence);
+        sentence.trimRight().endsWith('?') &&
+        _questionStart.hasMatch(sentence) &&
+        !_presupposesPlayerAction.hasMatch(sentence);
     return (playerLabel?.hasMatch(sentence) ?? false) ||
         (!openQuestion &&
             (_playerTurnStart.hasMatch(sentence) ||

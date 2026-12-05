@@ -286,6 +286,79 @@ void main() {
     );
   });
 
+  test('Scenario Continue rejects independent sentences at a cut-off', () {
+    for (final (prefix, newSentence) in [
+      ('A figure stands just beyond the', 'Rain strikes the window.'),
+      ('A figure stands just beyond the', '**and vanishes into the fog.**'),
+      (
+        'The lights glowed for those who needed to',
+        'Outside, the wind howled.',
+      ),
+      (
+        'A lantern flickers. The signal lamp',
+        'The guard reaches for the switch.',
+      ),
+    ]) {
+      final screened = screenScenarioContinuation(
+        prefix,
+        newSentence,
+        playerName: 'Pat',
+      );
+      expect(screened.text, isEmpty, reason: '$prefix $newSentence');
+      expect(screened.rejection, ScenarioContinueRejection.sentenceRestart);
+    }
+    for (final (prefix, fragment) in [
+      ('A figure stands just beyond the', 'North Gate.'),
+      ('The guide turns toward', 'Orion.'),
+      ('When the clock chimes,', 'the door opens.'),
+    ]) {
+      expect(
+        screenScenarioContinuation(prefix, fragment, playerName: 'Pat').text,
+        fragment,
+      );
+    }
+  });
+
+  test('Scenario Continue retries an echo of the complete reply', () {
+    const prefix = 'The lantern steadies. Beyond the window, the rain';
+    final echo = screenScenarioContinuation(prefix, prefix, playerName: 'Pat');
+    expect(echo.text, isEmpty);
+    expect(echo.rejection, ScenarioContinueRejection.sentenceRestart);
+    final extra = screenScenarioContinuation(
+      prefix,
+      '$prefix eases into a drizzle.',
+      playerName: 'Pat',
+    );
+    expect(extra.rejection, isNull);
+    expect(
+      glueContinueText(prefix, extra.text),
+      '$prefix eases into a drizzle.',
+    );
+  });
+
+  test('Scenario screens nested and presupposed player actions', () {
+    for (final draft in [
+      'The keeper watches as Pat presses the emergency button.',
+      'As Pat presses the alarm, the light flashes.',
+      'The guard watches Pat press the emergency button.',
+      'Why did you open the service door?',
+    ]) {
+      expect(
+        screenScenarioReply(draft, playerName: 'Pat').text,
+        isEmpty,
+        reason: draft,
+      );
+    }
+    for (final draft in [
+      '“Why did you open the service door?” the keeper asks.',
+      'What will you do next?',
+      'Did you touch the radio?',
+      'The keeper watches the rain.',
+    ]) {
+      expect(screenScenarioReply(draft, playerName: 'Pat').text, draft);
+    }
+  });
+
   test('Scenario keeps a world action before a clause about the player', () {
     expect(
       preserveScenarioContinueAgency(

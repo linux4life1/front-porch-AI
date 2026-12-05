@@ -91,7 +91,6 @@ extension ChatServiceCastApi on ChatService {
   /// Transient Scene Guest create/join status line (null when idle).
   String? get guestActivityStatus => castDoor.guests.state.activityStatus;
   bool get guestActivityIsError => castDoor.guests.state.activityIsError;
-  bool get guestActivityAtComposer => castDoor.guests.state.activityAtComposer;
 
   /// A Scene Guest is being created or entered (input is disabled).
   bool get isGuestBusy => castDoor.guests.state.busy;
