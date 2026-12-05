@@ -23,26 +23,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 void main() {
-  test('plain integers decode in order', () {
+  test('the decoder reads every shape the column has ever been written in', () {
     expect(decodeReceiptIds('[3,9,12]'), [3, 9, 12]);
-  });
-
-  test('a position that round-tripped as a double still counts', () {
-    expect(decodeReceiptIds('[12.0]'), [12], reason: 'the desktop diary used to drop these while the web kept them');
-  });
-
-  test('a position stored as a string still counts', () {
+    // The desktop diary used to drop these while the web kept them.
+    expect(decodeReceiptIds('[12.0]'), [12], reason: 'a position that round-tripped as a double still counts');
     expect(decodeReceiptIds('["12"]'), [12]);
-  });
 
-  test('nothing to read yields no receipts', () {
+    // Nothing to read yields no receipts.
     expect(decodeReceiptIds(null), isEmpty);
     expect(decodeReceiptIds(''), isEmpty);
     expect(decodeReceiptIds('not json'), isEmpty);
     expect(decodeReceiptIds('{"a":1}'), isEmpty);
-  });
 
-  test('unreadable entries are skipped, not fatal', () {
+    // Unreadable entries are skipped, not fatal.
     expect(decodeReceiptIds('[1,null,"x",4]'), [1, 4]);
   });
 
