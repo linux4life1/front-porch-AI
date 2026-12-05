@@ -755,14 +755,16 @@ class FakeBackendServer {
     chatRequests++;
     lastChatBody = body;
     chatBodies.add(body);
-    final soloContinue =
+    final rejectedContinue =
         messages is List &&
         messages.any(
           (message) =>
               message is Map &&
               message['role'] == 'assistant' &&
-              message['content'] ==
-                  'Station lights blink above the platform. “Last train,” calls the keeper.',
+              (message['content'] ==
+                      'Station lights blink above the platform. “Last train,” calls the keeper.' ||
+                  message['content'] ==
+                      'The chalkboard reads “All platforms closed.”'),
         ) &&
         (lastContent.startsWith('Extend the preceding narrator reply') ||
             lastContent.startsWith(
@@ -770,7 +772,7 @@ class FakeBackendServer {
             ));
     await _streamSse(
       req,
-      soloContinue ? ['You run down the platform.'] : replyPieces,
+      rejectedContinue ? ['You run down the platform.'] : replyPieces,
       delay: chatChunkDelay,
     );
   }

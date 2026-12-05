@@ -113,6 +113,13 @@ class PostGen {
       });
     }
 
+    if (t.facilitatesScenario &&
+        t.epoch == _p.generationEpoch &&
+        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return;
+    }
+
     if (t.epoch == _p.generationEpoch &&
         emptySpeechAfterPregen(
           accumulated: t.accumulatedResponse,
@@ -133,14 +140,7 @@ class PostGen {
     if (!deferredScenario || t.epoch != _p.generationEpoch) {
       _p.finishReplyStream();
     }
-    _d.notify();
-
-    if (t.facilitatesScenario &&
-        t.epoch == _p.generationEpoch &&
-        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
-      await _e.stops.haltStoppedTurn(t, null);
-      return;
-    }
+    if (!deferredScenario) _d.notify();
     if (t.epoch == _p.generationEpoch) {
       String newPart = t.accumulatedResponse;
 
@@ -160,8 +160,7 @@ class PostGen {
         if (!t.continuesScenario &&
             scenarioRejection != null &&
             newPart.trim().isEmpty) {
-          _session.messages.remove(t.streamTarget);
-          t.replyLanded = false;
+          t.discardEmptyScenarioDraft(_session.messages);
           _p.finishReplyStream();
           _cast.guests.setStatus(
             'The narrator is waiting for the player’s next action.',

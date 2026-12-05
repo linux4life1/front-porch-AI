@@ -146,6 +146,19 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   expect(continued.at(-1)).toMatchObject({ sender: name, scenarioProse: true });
   expect(continued.at(-1)!.text.startsWith(prefix)).toBe(true);
 
+  const closedPlatform = 'The chalkboard reads “All platforms closed.”';
+  expect((await page.request.post('/api/chat/edit', {
+    data: { index: continued.length - 1, text: closedPlatform },
+  })).ok()).toBe(true);
+  await page.reload();
+  await expect(page.locator('.chat-messages').getByText(closedPlatform)).toBeVisible();
+  if (await closeDrawer.isVisible()) await closeDrawer.click();
+  await expect(closeDrawer).toBeHidden();
+  await page.locator('.chat-messages .msg-row').last()
+    .locator('button[title="Continue"]').click();
+  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
+  expect((await readChat()).messages.at(-1)?.text).toBe(closedPlatform);
+
   await openSidebar();
   await queue.click();
   await expectFacilitatorHeld();

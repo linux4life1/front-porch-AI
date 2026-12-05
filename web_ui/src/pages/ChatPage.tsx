@@ -325,8 +325,6 @@ export function ChatPage() {
       focusedId={focusedId}
       busy={state.isGenerating}
       settling={!!state.isSettlingTurn}
-      guestStatus={state.guestActivity?.status ?? null}
-      guestIsError={state.guestActivity?.isError ?? false}
       pendingDetection={state.pendingDetection ?? null}
       onFocus={focusParticipant}
       onAdd={() => setShowPicker(true)}
@@ -583,7 +581,7 @@ export function ChatPage() {
           </div>
         )}
 
-        {!showCastBar && state.guestActivity?.status && (
+        {state.guestActivity?.status && (
           <div
             className={`cast-banner${state.guestActivity.isError ? ' error' : ''}`}
             role={state.guestActivity.isError ? 'alert' : 'status'}

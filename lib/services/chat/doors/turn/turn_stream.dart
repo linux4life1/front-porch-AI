@@ -319,7 +319,9 @@ class TurnStream {
         _thinkStarted = true;
         final startedAt = t.thinkStartedAt = DateTime.now();
         _p.generationPhase = GenerationPhase.thinking;
-        streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        if (!t.continuesScenario) {
+          streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        }
       }
       final closeIdxInTail = (_thinkStarted && !_thinkEnded)
           ? tailLower.indexOf('</think>')
@@ -367,7 +369,7 @@ class TurnStream {
             ? GenerationPhase.buffering
             : GenerationPhase.generating;
         final startedAt = t.thinkStartedAt;
-        if (startedAt != null) {
+        if (!t.continuesScenario && startedAt != null) {
           streamTarget.thinkingDurationMs = DateTime.now()
               .difference(startedAt)
               .inMilliseconds;
@@ -489,7 +491,7 @@ class TurnStream {
       );
       return true;
     }
-    t.sealThinkClock();
+    if (!t.continuesScenario) t.sealThinkClock();
     return false;
   }
 }

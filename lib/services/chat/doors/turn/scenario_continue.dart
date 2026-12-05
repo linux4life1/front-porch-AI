@@ -6,7 +6,7 @@ import 'package:front_porch_ai/services/chat/continue_glue.dart';
 final _dialogue = RegExp(
   r'''"[^"\n]*(?:"|$)|“[^”\n]*(?:”|$)|‘[^’\n]*(?:’|$)|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w)''',
 );
-final _sentenceEnd = RegExp(r'[.!?]+(?=\s|$)|\n|$');
+final _sentenceEnd = RegExp(r'[.!?]+[*_~]*(?=\s|$)|\n|$');
 final _trailingModifier = RegExp(
   r',\s+[a-z]+ing\b|\s+(?:as|while)\s+you\b',
   caseSensitive: false,
@@ -23,8 +23,16 @@ final _danglingAuxiliary = RegExp(
   r"has|have|had|do|does|did)n['’]t)(?:\s+not)?$",
   caseSensitive: false,
 );
-final _newSubject = RegExp(r'^(?:I|You|He|She|It|We|They|A|An|The)\b');
+final _newSubject = RegExp(r'^[A-Z][a-z]*\b');
+final _commaRestart = RegExp(r'^(?:A|An|The|They|Their|Someone)\b');
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
+final _endOfQuote = RegExp(r'''([.!?])["'”’]$''');
+final _afterQuote = RegExp(r'^\s*[*_~]*\s*');
+const _speechVerbs =
+    r'says?|said|asks?|asked|replies|replied|whispers?|whispered|calls?|called|mutters?|muttered';
+final _followingSpeechTag = RegExp(
+  r'^[A-Z][\w’ -]{0,30}\s+(?:' + _speechVerbs + r')\b',
+);
 final _echoBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
 final _playerReference = RegExp(
   r'\b(?:you|your|yours|yourself|the player)\b',
@@ -42,10 +50,12 @@ String? lastUnfinishedScenarioClause(String text) =>
 
 bool restartsAfterDanglingClause(String prefix, String addition) {
   final clause = lastUnfinishedScenarioClause(prefix);
-  return clause != null &&
-      (_danglingSubject.hasMatch(clause) ||
+  if (clause == null) return false;
+  final next = addition.trimLeft();
+  if (clause.endsWith(',')) return _commaRestart.hasMatch(next);
+  return (_danglingSubject.hasMatch(clause) ||
           _danglingAuxiliary.hasMatch(clause)) &&
-      _newSubject.hasMatch(addition.trimLeft());
+      _newSubject.hasMatch(next);
 }
 
 String stripContinuationMark(String prefix, String addition) =>
@@ -82,17 +92,38 @@ String preserveScenarioContinueAgency(
       ? appended
       : glueContinueText(visiblePrefix, appended);
   final additionStart = text.length - appended.length;
-  final narration = text.replaceAllMapped(
-    _dialogue,
-    (match) => ' ' * (match.end - match.start),
-  );
+  final narration = text.replaceAllMapped(_dialogue, (match) {
+    final quote = match[0]!;
+    final punctuation = _endOfQuote.firstMatch(quote)?.group(1);
+    final following = text.substring(match.end).replaceFirst(_afterQuote, '');
+    // Keep a completed quote's boundary at its closing mark unless the
+    // following words identify its speaker.
+    if (punctuation != null &&
+        (following.isEmpty ||
+            (_newSubject.hasMatch(following) &&
+                !_followingSpeechTag.hasMatch(following)))) {
+      return '${' ' * (quote.length - 1)}$punctuation';
+    }
+    return ' ' * quote.length;
+  });
   final name = RegExp.escape(playerName.trim());
   final playerLabel = name.isEmpty
       ? null
       : RegExp(r'^\s*' + name + r'\s*:', caseSensitive: false);
-  final namedSubject = name.isEmpty
+  final namedPlayer = name.isEmpty
       ? null
-      : RegExp(r'^[\s*_]*' + name + r"(?:['’]s)?\s");
+      : RegExp(
+          r'(?:^|,\s+)[\s*_]*' +
+              name +
+              r'\s|(?<!\w)' +
+              name +
+              r"['’]s\b|\b(?:" +
+              _speechVerbs +
+              r')\s+' +
+              name +
+              r'\b',
+          caseSensitive: false,
+        );
 
   bool takesPlayerTurn(String sentence) {
     final openQuestion =
@@ -100,7 +131,7 @@ String preserveScenarioContinueAgency(
     return (playerLabel?.hasMatch(sentence) ?? false) ||
         (!openQuestion &&
             (_playerTurnStart.hasMatch(sentence) ||
-                (namedSubject?.hasMatch(sentence) ?? false) ||
+                (namedPlayer?.hasMatch(sentence) ?? false) ||
                 _playerReference.hasMatch(sentence)));
   }
 

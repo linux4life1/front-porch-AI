@@ -112,8 +112,6 @@ export function CastBar({
   focusedId,
   busy,
   settling = false,
-  guestStatus,
-  guestIsError,
   pendingDetection,
   onFocus,
   onCommand,
@@ -125,8 +123,6 @@ export function CastBar({
   busy: boolean;
   /** Post-gen still settling: the server refuses Away / Back until done. */
   settling?: boolean;
-  guestStatus: string | null;
-  guestIsError: boolean;
   pendingDetection: string | null;
   onFocus: (id: string) => void;
   /** Kept for callers; the strip has no add button (the desktop's has none). */
@@ -290,9 +286,6 @@ export function CastBar({
         />
       )}
 
-      {guestStatus && (
-        <div className={`cast-banner${guestIsError ? ' error' : ''}`}>{guestStatus}</div>
-      )}
       {pendingDetection && (
         <div className="cast-banner detect">
           <span>New character mentioned: <strong>{pendingDetection}</strong></span>

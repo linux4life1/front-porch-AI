@@ -175,6 +175,35 @@ void main() {
     },
   );
 
+  test('Scenario edit survives an empty Send retry and reopen', () async {
+    final scenario = await addFacilitator();
+    await h.chat.setActiveCharacter(scenario);
+    final drafting = Completer<void>();
+    final finish = Completer<void>();
+    final transport = _ContinuationTransport()
+      ..drafts.addAll(['You walk into the booth.', ''])
+      ..beforeDraft = (attempt) async {
+        if (attempt != 2) return;
+        drafting.complete();
+        await finish.future;
+      };
+    h.chat.testLlmServiceOverride = transport;
+    final session = h.chat.currentSessionId!;
+    final turn = h.chat.sendMessage('Start at the station.');
+    const edit = 'The ticket booth is closed.';
+    try {
+      await drafting.future.timeout(const Duration(seconds: 3));
+      h.chat.editMessage(h.chat.messages.length - 1, edit);
+    } finally {
+      finish.complete();
+    }
+    await turn;
+    await h.settleTurn();
+    await h.chat.startNewChat();
+    await h.chat.loadSession(session);
+    expect(h.chat.messages.last.displayText, edit);
+  });
+
   test('Scenario cannot silently join as a Scene Guest', () async {
     await addFacilitator();
     final host = needsCard('Ayla');
@@ -392,6 +421,7 @@ void main() {
         'user',
       ]);
       expect(messages[1]['content'], contains('I call up the stairs.'));
+      expect(messages[1]['content'], isNot(contains(prefix)));
       expect(messages[2]['content'], prefix);
       expect(
         transport.request!.prompt,

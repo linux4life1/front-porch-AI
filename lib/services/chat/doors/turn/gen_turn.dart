@@ -108,6 +108,7 @@ class GenTurn {
 
   /// History-safe narrator prose sent separately from the Continue request.
   String? scenarioContinueSeed;
+  List<ChatMessage>? scenarioContinueHistory;
   ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
 
   bool matchesScenarioDraftTarget(ChatMessage? current) {
@@ -205,6 +206,17 @@ class GenTurn {
   // ── stream phase → postgen phase ──
   String accumulatedResponse = '';
   late ChatMessage streamTarget;
+
+  void discardEmptyScenarioDraft(List<ChatMessage> messages) {
+    if (facilitatesScenario &&
+        !continuesScenario &&
+        replyLanded &&
+        streamTarget.text.isEmpty &&
+        streamTarget.editRevision == 0 &&
+        messages.remove(streamTarget)) {
+      replyLanded = false;
+    }
+  }
 
   /// When this stream's `<think>` opened; null until it does.
   DateTime? thinkStartedAt;

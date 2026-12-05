@@ -214,6 +214,48 @@ void main() {
     );
   });
 
+  test('Scenario keeps complete NPC dialogue before a rejected action', () {
+    expect(
+      preserveScenarioContinueAgency(
+        '',
+        'The guard says, “The door is sealed.” You press the button.',
+        playerName: 'Pat',
+      ),
+      'The guard says, “The door is sealed.”',
+    );
+  });
+
+  test('Scenario screens named player actions, dialogue and possessions', () {
+    for (final text in [
+      '“I will leave now,” says Pat.',
+      '“Will I leave now?” Pat asks.',
+      'With a shrug, Pat leaves.',
+      'The map crinkles under Pat’s hand.',
+    ]) {
+      expect(
+        preserveScenarioContinueAgency('', text, playerName: 'Pat'),
+        isEmpty,
+        reason: text,
+      );
+    }
+  });
+
+  test('Scenario catches new subjects after an unfinished clause', () {
+    expect(restartsAfterDanglingClause('They', 'Rain strikes.'), isTrue);
+    expect(
+      restartsAfterDanglingClause('It doesn’t', 'Their hands move.'),
+      isTrue,
+    );
+    expect(
+      restartsAfterDanglingClause('A guard turns,', 'The hand moves.'),
+      isTrue,
+    );
+    expect(
+      restartsAfterDanglingClause('When the clock chimes,', 'the door opens.'),
+      isFalse,
+    );
+  });
+
   test('Scenario keeps a world action before a clause about the player', () {
     expect(
       preserveScenarioContinueAgency(

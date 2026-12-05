@@ -340,6 +340,7 @@ class TurnRag {
                 t.historyBudget - memTokens,
                 depthLore: t.loreDepth,
                 splitLatestTurn: true,
+                transcript: t.scenarioContinueHistory,
               );
               t.history = rebudget.history;
               t.latestTurn = rebudget.latestTurn;

@@ -115,11 +115,13 @@ class TurnPlan {
     // Wrapped in try-finally to guarantee restoration even on exception.
     ChatMessage? _continuePoppedMessage;
     if (t.mode == GenerationMode.continue_ && _session.messages.isNotEmpty) {
-      _continuePoppedMessage = _session.messages.removeLast();
+      final reply = t.continuesScenario
+          ? _session.messages.last
+          : (_continuePoppedMessage = _session.messages.removeLast());
       // Think-stripped / photo-aware (promptText), same contract as history
       // lines — raw .text re-injects closed <think> plans into the Continue
       // suffix (Nina-class hole on the Continue path only; audit P0.2).
-      final partial = _continuePoppedMessage.promptText;
+      final partial = reply.promptText;
       // For Continue: feed straight existing messages as the prompt (per user request).
       // The suffix is the text being continued (no re-added "Sender: " label).
       // This makes the continuation prompt contain the plain previous messages + the exact
@@ -138,10 +140,16 @@ class TurnPlan {
       // just the user (who is not in a directed scene at all).
       if (t.facilitatesScenario) {
         t.scenarioContinueSeed = partial.trimRight();
+        // Only the prompt excludes the reply. The editor can still find
+        // the live message while prompt token counts are being awaited.
+        t.scenarioContinueHistory = _session.messages.sublist(
+          0,
+          _session.messages.length - 1,
+        );
         t.scenarioContinueTarget = (
-          reply: _continuePoppedMessage,
-          text: _continuePoppedMessage.text,
-          revision: _continuePoppedMessage.editRevision,
+          reply: reply,
+          text: reply.text,
+          revision: reply.editRevision,
         );
       } else if (_activeGroup != null) {
         final speaker = t.speakingCharacter.name;
@@ -224,7 +232,11 @@ class TurnPlan {
 
     // Ensure the popped message is always restored, even if prompt assembly throws
     try {
-      t.history = _transcript.buildChatHistory(depthLore: t.loreDepth);
+      final history = t.scenarioContinueHistory;
+      t.history = _transcript.buildChatHistory(
+        depthLore: t.loreDepth,
+        transcript: history,
+      );
 
       // ── Context Shift: budget-aware history trimming ──
 
@@ -378,8 +390,10 @@ class TurnPlan {
       final generationReserve =
           _sessionGenSettings.resolveMaxLength(_storageService) +
           50; // +50 safety margin
-      if (t.facilitatesScenario && _session.messages.isNotEmpty) {
-        final latest = _transcript.overflowContinuityHistory().history;
+      if (t.facilitatesScenario && (history ?? _session.messages).isNotEmpty) {
+        final latest = _transcript
+            .overflowContinuityHistory(transcript: history)
+            .history;
         final latestTokens = await _transcript.countTokens(latest);
         final fixedLimit = contextBudget - generationReserve - latestTokens;
         if (fixedTokens > fixedLimit) {
@@ -413,6 +427,7 @@ class TurnPlan {
           t.historyBudget,
           depthLore: t.loreDepth,
           splitLatestTurn: true,
+          transcript: history,
         );
         t.history = result.history;
         t.latestTurn = result.latestTurn;
@@ -462,9 +477,11 @@ class TurnPlan {
       }
       // Zero/negative budget: last user line + everything after it (think-
       // stripped). Raw lastMsg.text re-injects <think> (audit 2026-08-11).
-      if (t.historyBudget <= 0 && _session.messages.isNotEmpty) {
+      if (t.historyBudget <= 0 && (history ?? _session.messages).isNotEmpty) {
         // All of it is the latest beat, so all of it renders last.
-        final overflow = _transcript.overflowContinuityHistory();
+        final overflow = _transcript.overflowContinuityHistory(
+          transcript: history,
+        );
         t.history = '';
         t.latestTurn = overflow.history;
         t.droppedMessages = overflow.droppedCount;

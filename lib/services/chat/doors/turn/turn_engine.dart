@@ -367,8 +367,7 @@ class TurnEngine {
       await postGen.finalize(t);
     } catch (e) {
       _clockWriter.restoreCapturedThroughReader();
-      // A stream that threw mid-think must not leave its live start behind.
-      if (t.thinkStartedAt != null) t.sealThinkClock();
+      if (!t.continuesScenario && t.thinkStartedAt != null) t.sealThinkClock();
       final wasCancelled = _p.cancelRequested;
       _p.drainTimer?.cancel();
       _p.drainTimer = null;
@@ -399,8 +398,7 @@ class TurnEngine {
         return;
       }
 
-      // Build user-friendly error message (mapping lives in the pure leaf
-      // generation_error_messages.dart, not a door — no chat service access).
+      t.discardEmptyScenarioDraft(_session.messages);
       final errorMsg = friendlyGenerationError(e.toString());
 
       _session.messages.add(statusBannerMessage(errorMsg));
