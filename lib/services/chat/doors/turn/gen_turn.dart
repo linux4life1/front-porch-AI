@@ -165,6 +165,7 @@ class GenTurn {
   // ── request phase → stream/postgen phases ──
   late List<String> stopList;
   late Stream<String> stream;
+  Future<bool> Function(bool Function() stillWant)? startScenarioRetry;
   List<OutputSanitizerRule>? scenarioSanitizerRules;
   bool get buffersScenarioReply =>
       continuesScenario || scenarioSanitizerRules != null;

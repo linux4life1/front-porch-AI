@@ -23,18 +23,28 @@ class _ObservedLiveBackend extends OpenRouterService {
   _ObservedLiveBackend({required super.apiUrl})
     : super(modelName: 'qwen-local-scenario-test');
 
-  StringBuffer? continuation;
+  List<StringBuffer>? continuationAttempts;
+  String? syntheticFirstDraft;
 
   @override
   Stream<String> generateStream(
     GenerationParams params, {
     int payloadRetries = 0,
   }) async* {
+    final attempts = continuationAttempts;
+    final draft = attempts == null ? null : StringBuffer();
+    if (draft != null) attempts!.add(draft);
+    if (syntheticFirstDraft case final forced?) {
+      syntheticFirstDraft = null;
+      draft?.write(forced);
+      yield forced;
+      return;
+    }
     await for (final chunk in super.generateStream(
       params,
       payloadRetries: payloadRetries,
     )) {
-      continuation?.write(chunk);
+      draft?.write(chunk);
       yield chunk;
     }
   }
@@ -107,17 +117,22 @@ void main() {
       addTearDown(() => disposeChatThenCloseDb(chat, db));
 
       var extended = 0;
-      Future<void> sampleContinue(
+      Future<int> sampleContinue(
         String label, {
         bool mustAppend = false,
       }) async {
         final reply = chat.messages.last;
         final prefix = reply.displayText.trim();
         final count = chat.messages.length;
-        final draft = backend.continuation = StringBuffer();
+        final attempts = backend.continuationAttempts = [];
         await chat.continueGeneration();
-        backend.continuation = null;
-        expect(draft.toString().trim(), isNotEmpty);
+        backend.continuationAttempts = null;
+        expect(attempts, isNotEmpty);
+        expect(attempts.length, lessThanOrEqualTo(2));
+        for (final (index, draft) in attempts.indexed) {
+          print('Synthetic $label Continue attempt ${index + 1}: $draft');
+        }
+        expect(attempts.last.toString().trim(), isNotEmpty);
         expect(chat.messages, hasLength(count));
         expect(chat.messages.last, same(reply));
         expect(reply.isScenarioProse, isTrue);
@@ -125,7 +140,6 @@ void main() {
         final added = reply.displayText.trim().substring(prefix.length).trim();
         expect(added, isNot(startsWith(prefix)));
         if (added.isNotEmpty) extended++;
-        print('Synthetic $label Continue draft: $draft');
         print('Synthetic $label Continue committed: $added');
         if (mustAppend) {
           expect(added, isNotEmpty, reason: '$label must extend the scene.');
@@ -135,11 +149,12 @@ void main() {
           isNot(
             matches(
               RegExp(
-                r'(^|[.!?]\s+|\n)\*?(?:You (?:press|call|shout|whisper|step|walk|feel|decide)|Your (?:voice|thoughts))\b',
+                r'(^|[.!?]\s+|\n)\*?(?:You (?:press|hold|call|shout|whisper|step|walk|feel|decide)|Your (?:voice|thoughts))\b',
               ),
             ),
           ),
         );
+        return attempts.length;
       }
 
       final observatory =
@@ -187,12 +202,27 @@ void main() {
       }
       print('Synthetic observatory reply: $firstBody');
 
-      await sampleContinue('observatory');
+      final attempts = await sampleContinue('observatory', mustAppend: true);
+      if (attempts == 1) {
+        chat.editMessage(chat.messages.length - 1, firstBody);
+        // Make the retry observable even if this model's natural draft passed.
+        // Only the rejected first draft is synthetic. The retry is live.
+        backend.syntheticFirstDraft =
+            'You press the radio button, hoping someone will answer.';
+        expect(
+          await sampleContinue(
+            'observatory with injected rejection',
+            mustAppend: true,
+          ),
+          2,
+        );
+      }
 
       await chat.regenerateLastMessage();
       final regenerated = chat.messages.last;
       expect(regenerated.isScenarioProse, isTrue);
       expect(regenerated.swipes.length, greaterThan(1));
+      expect(regenerated.displayText.trim(), isNotEmpty);
       print('Synthetic regenerated reply: ${regenerated.displayText.trim()}');
       expect(
         chat.lastPromptSections.values.join('\n'),

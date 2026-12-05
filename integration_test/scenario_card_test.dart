@@ -164,6 +164,18 @@ void main() {
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
+      final beforeRetry = backend.chatRequests;
+      backend.replyPieces
+        ..clear()
+        ..add('You run down the platform and leap aboard.');
+      await press(continueButton);
+      await driver.waitFor(
+        () => backend.chatRequests == beforeRetry + 2 && !chat.isGenerating,
+        () => 'Continue to stop after rejecting both drafts',
+      );
+      await driver.waitSendable();
+      expect(chat.messages, hasLength(messageCount));
+      expect(chat.messages.last.displayText, completed);
       backend.replyPieces
         ..clear()
         ..add('The station clock strikes and a signal lamp turns green.');

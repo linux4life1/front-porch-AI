@@ -28,7 +28,6 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
-import 'package:front_porch_ai/services/chat/doors/turn/scenario_continue.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
@@ -146,7 +145,8 @@ class PostGen {
       String newPart = t.accumulatedResponse;
 
       // Some providers emit reasoning in Continue and voice calls. Only strip the new fragment.
-      if (t.mode == GenerationMode.continue_ || _callMode) {
+      if (!t.continuesScenario &&
+          (t.mode == GenerationMode.continue_ || _callMode)) {
         newPart = t.facilitatesScenario
             ? scenarioContinuationProse(newPart)
             : stripEvalThinkBlocks(newPart);
@@ -157,17 +157,14 @@ class PostGen {
           : '';
       final scenarioRules = t.scenarioSanitizerRules;
       if (t.continuesScenario) {
-        final visiblePrefix = stripThinkTags(prefix);
-        newPart = stripScenarioContinueEcho(visiblePrefix, newPart);
-        final proposed = scenarioRules == null
-            ? newPart
-            : sanitizeScenarioReply(newPart, scenarioRules);
-        newPart = preserveScenarioContinueAgency(
-          visiblePrefix,
-          proposed,
+        final screened = screenScenarioContinuation(
+          prefix,
+          newPart,
           playerName: t.userName,
+          rules: scenarioRules,
         );
-        if (newPart.trimRight() != proposed.trimRight()) {
+        newPart = screened.text;
+        if (screened.rejected) {
           _cast.guests.setStatus('Continue stopped at the player’s turn.');
         }
       }

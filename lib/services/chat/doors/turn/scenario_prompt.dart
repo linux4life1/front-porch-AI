@@ -55,12 +55,22 @@ String scenarioContinueRequest(String seed) =>
     ? _continueScene
     : _finishSentence;
 
+String scenarioContinueRetryRequest(String seed) =>
+    lastUnfinishedScenarioClause(seed) == null
+    ? 'Write one new sentence about an existing object in the setting. '
+          'Start with that object and show how it changes on its own. '
+          'Keep every participant offstage. Output only that sentence.'
+    : 'Finish only the unfinished narrator sentence. Complete the action of '
+          'its existing subject with a change in the setting. Leave the '
+          'player offstage. Output only the words needed to finish it.';
+
 List<Map<String, Object>>? scenarioContinueMessages(
   String prompt,
-  String? seed,
-) {
+  String? seed, {
+  String? instruction,
+}) {
   if (seed == null) return null;
-  final request = scenarioContinueRequest(seed);
+  final request = instruction ?? scenarioContinueRequest(seed);
   if (seed.isEmpty) {
     return [
       {'role': 'user', 'content': '$prompt\n$request'},
@@ -77,10 +87,14 @@ List<Map<String, Object>>? scenarioContinueMessages(
 }
 
 /// Completions-only endpoints cannot carry the assistant role separately.
-String scenarioContinueTextPrompt(String prompt, String? seed) {
+String scenarioContinueTextPrompt(
+  String prompt,
+  String? seed, {
+  String? instruction,
+}) {
   if (seed == null) return prompt;
   final previous = seed.isEmpty ? '' : '\n[Narrator’s reply]\n$seed';
-  return '$prompt$previous\n[Continue]\n${scenarioContinueRequest(seed)}';
+  return '$prompt$previous\n[Continue]\n${instruction ?? scenarioContinueRequest(seed)}';
 }
 
 final _cardMacro = RegExp(
@@ -145,6 +159,29 @@ String sanitizeScenarioReply(String text, List<OutputSanitizerRule> rules) {
 
   final thoughts = _scenarioThought.allMatches(tagged).map((m) => m[0]!);
   return [...thoughts, sanitized].join('\n');
+}
+
+/// Screen the same sanitized draft for the retry decision and for publication.
+({String text, bool rejected}) screenScenarioContinuation(
+  String savedPrefix,
+  String draft, {
+  required String playerName,
+  List<OutputSanitizerRule>? rules,
+}) {
+  final prefix = stripThinkTags(savedPrefix);
+  final fragment = stripScenarioContinueEcho(
+    prefix,
+    scenarioContinuationProse(draft),
+  );
+  final proposed = rules == null
+      ? fragment
+      : sanitizeScenarioReply(fragment, rules);
+  final text = preserveScenarioContinueAgency(
+    prefix,
+    proposed,
+    playerName: playerName,
+  );
+  return (text: text, rejected: text.trimRight() != proposed.trimRight());
 }
 
 /// Hold just a plausible stop prefix across chunks so the client, renderer,

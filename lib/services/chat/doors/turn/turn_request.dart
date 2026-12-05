@@ -105,36 +105,48 @@ class TurnRequest {
     // same text (one count; Kobold's own tokenizer, chars/4 elsewhere), so
     // the Total a user compares with the context size is what the send
     // weighs, not an estimate that drifts by model (issue #550's reading).
-    final sectionMap = t.plan.sectionTexts();
-    final sentTokens = await _transcript.countTokens(
-      t.facilitatesScenario
-          ? [
-              chatSystemPrompt,
-              prompt,
-              if (t.scenarioContinueSeed case final seed?) ...[
-                seed,
-                scenarioContinueRequest(seed),
-              ],
-            ].join('\n')
-          : sectionMap.values.join(),
-    );
-    if (t.facilitatesScenario &&
-        sentTokens +
-                _sessionGenSettings.resolveMaxLength(_storageService) +
-                50 >
-            _a.contextSize) {
+    Future<bool> recordRequest({
+      String? instruction,
+      bool Function()? stillWant,
+    }) async {
+      final sentTokens = await _transcript.countTokens(
+        t.facilitatesScenario
+            ? [
+                chatSystemPrompt,
+                prompt,
+                if (t.scenarioContinueSeed case final seed?) ...[
+                  seed,
+                  instruction ?? scenarioContinueRequest(seed),
+                ],
+              ].join('\n')
+            : t.plan.sectionTexts().values.join(),
+      );
+      if (stillWant?.call() == false ||
+          (t.facilitatesScenario &&
+              sentTokens +
+                      _sessionGenSettings.resolveMaxLength(_storageService) +
+                      50 >
+                  _a.contextSize)) {
+        return false;
+      }
+      if (instruction != null) {
+        t.plan.section('scenario_continue_request').text = instruction;
+      }
+      _contextBudget.recordLastSend(
+        budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
+        sectionMap: t.plan.sectionTexts(),
+        contextLimit: _a.contextSize,
+        droppedMessages: t.droppedMessages,
+      );
+      return true;
+    }
+
+    if (!await recordRequest()) {
       throw Exception(
         'The Scenario and latest turn exceed the model context. Shorten the '
         'latest message or Scenario instructions, or increase Context Size.',
       );
     }
-    _contextBudget.recordLastSend(
-      budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
-      sectionMap: sectionMap,
-      contextLimit: _a.contextSize,
-      droppedMessages: t.droppedMessages,
-    );
-
     // Stop sequences, priority-ordered (stop_sequences.dart) so transports
     // that cap the server-side list keep the most important entries: user
     // stops, then custom stops, then character names, then defaults. The
@@ -218,6 +230,8 @@ class TurnRequest {
       String? systemPrompt,
       bool? reasoningEnabled,
       int? reasoningMaxTokens,
+      String? continueInstruction,
+      bool Function()? stillWant,
     }) {
       // A rewrite from a word also writes inside the answer: no thinking.
       final callOrContinue =
@@ -225,7 +239,11 @@ class TurnRequest {
           t.mode == GenerationMode.continue_ ||
           _a.tokenAlts.isSeeded(t);
       return GenerationParams(
-        prompt: scenarioContinueTextPrompt(p, t.scenarioContinueSeed),
+        prompt: scenarioContinueTextPrompt(
+          p,
+          t.scenarioContinueSeed,
+          instruction: continueInstruction,
+        ),
         systemPrompt: systemPrompt ?? chatSystemPrompt,
         maxLength: g2.resolveMaxLength(_storageService),
         minLength: g2.resolveMinLength(_storageService),
@@ -263,9 +281,13 @@ class TurnRequest {
             : null,
         images: turnImages,
         kvChat: _session.currentSessionId,
-        stillWant: () => !_d.doors.turn().progress.cancelRequested,
+        stillWant: stillWant ?? () => !_d.doors.turn().progress.cancelRequested,
         chatMessages:
-            scenarioContinueMessages(p, t.scenarioContinueSeed) ??
+            scenarioContinueMessages(
+              p,
+              t.scenarioContinueSeed,
+              instruction: continueInstruction,
+            ) ??
             _a.tokenAlts.seededMessages(t, p),
         onLogprobs: _a.tokenAlts.logprobsSink(t),
       );
@@ -399,6 +421,30 @@ class TurnRequest {
     await _llmProvider?.waitForWorkerLaneIdle(pinSpeech: true);
     t.stream = llmService.generateStream(genParams);
     _d.doors.turn().enterPrefill(t, prompt);
+    if (t.scenarioContinueSeed case final seed?) {
+      t.startScenarioRetry = (stillWant) async {
+        final instruction = scenarioContinueRetryRequest(seed);
+        if (!await recordRequest(
+          instruction: instruction,
+          stillWant: stillWant,
+        )) {
+          return false;
+        }
+        final progress = _d.doors.turn().progress;
+        progress.tokensGenerated = 0;
+        progress.generationProgress = 0;
+        t.perfPoller?.cancel();
+        t.stream = llmService.generateStream(
+          paramsOf(
+            prompt,
+            continueInstruction: instruction,
+            stillWant: stillWant,
+          ),
+        );
+        _d.doors.turn().enterPrefill(t, prompt);
+        return true;
+      };
+    }
   }
 
   /// Latest user line for the web-search doorbell. promptText, so a photo

@@ -33,15 +33,8 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Phase 5 of a turn: stream target identity, the display-buffer and
-/// drain-timer machinery, the per-token consume loop (stop-sequence and
-/// think-tag tracking, TPS pacing). The body is the one the stream part
-/// held (`x` → `t.x` carrier names, see [GenTurn]); zero behaviour change.
-///
-/// [consume] returns `true` when the user cancelled the turn (the caller
-/// must stop — no finalize, no lorebook scan, no post-turn evals run on an
-/// aborted reply) and `false` when the stream finished normally and
-/// finalization should proceed (hazard H2).
+/// Streams a reply into its captured message. [consume] returns true when
+/// the turn was halted and should skip finalization.
 class TurnStream {
   TurnStream(this._e);
 
@@ -68,6 +61,33 @@ class TurnStream {
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
+    if (await _consumeDraft(t)) return true;
+    final retry = t.startScenarioRetry;
+    if (retry == null || t.epoch != _p.generationEpoch) return false;
+    final screened = screenScenarioContinuation(
+      t.continuePrefix,
+      t.accumulatedResponse,
+      playerName: t.userName,
+      rules: t.scenarioSanitizerRules,
+    );
+    if (!screened.rejected || screened.text.trim().isNotEmpty) return false;
+
+    bool stillWant() =>
+        !_p.cancelRequested &&
+        t.epoch == _p.generationEpoch &&
+        identical(_session.messages.lastOrNull, t.streamTarget) &&
+        closeOpenThink(t.streamTarget.text) == t.continuePrefix;
+
+    final started = stillWant() && await retry(stillWant);
+    if (t.epoch != _p.generationEpoch) return true;
+    if (_p.cancelRequested) {
+      await _e.stops.haltStoppedTurn(t, t.streamTarget);
+      return true;
+    }
+    return started && await _consumeDraft(t, retryingScenario: true);
+  }
+
+  Future<bool> _consumeDraft(GenTurn t, {bool retryingScenario = false}) async {
     t.accumulatedResponse = "";
     bool stopFound = false;
     _p.tokenBuffer.clear();
@@ -77,40 +97,26 @@ class TurnStream {
     bool _thinkStarted = false;
     bool _thinkEnded = false;
 
-    // Determine message identity. The stream target is captured ONCE by
-    // reference — every later write (flush, think timestamps, sanitizer,
-    // needs re-stamp, TTS) goes through it instead of _session.messages.last. The
-    // list can shift under a long turn (dream insert, deletes, another
-    // send: none of those are hard-blocked while a turn winds down), and
-    // positional writes are how an aborted reply overwrote a dream banner
-    // (2026-07-28). A write to a message deleted mid-turn lands on the
-    // detached object — harmless and invisible.
+    // Later writes use the captured message even if the transcript moves.
     String originalText = '';
     String targetSender;
     bool isUserTarget;
 
-    // Standing Mood and the mood's cause ride the turn's metadata so the
-    // mood chip can explain itself. Stamped HERE, the single funnel every
-    // path attaches through (one-shot, multi-call, group per-speaker,
-    // reprocess), not beside each site that writes 'emotion_label', which
-    // is how one of them would eventually be missed.
-    if (_pendingRealismMetadata != null) {
+    // Stamp the mood before attaching pending metadata to a new reply.
+    if (!retryingScenario && _pendingRealismMetadata != null) {
       _standingMood.stamp(_pendingRealismMetadata!);
       _mood.stampCause(_pendingRealismMetadata!);
     }
 
     if (t.mode == GenerationMode.continue_) {
-      t.streamTarget = _session.messages.last;
-      // Capture before any tokens arrive — postgen re-merges this with
-      // accumulatedResponse (new tokens only) after strip/sanitize.
-      t.continuePrefix = closeOpenThink(t.streamTarget.text);
+      if (!retryingScenario) {
+        t.streamTarget = _session.messages.last;
+        t.continuePrefix = closeOpenThink(t.streamTarget.text);
+      }
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
       isUserTarget = t.streamTarget.isUser;
-      // Continue extends the reply already on screen. It does not re-eval,
-      // so leftover `_pendingRealismMetadata` (a cancelled regen's chips /
-      // realism_state) must not stamp this bubble. Cancel paths null it;
-      // do not merge it here.
+      // Continue leaves the reply's existing realism metadata in place.
     } else {
       originalText = t.continuePrefix; // a rewrite's seed; else empty
       targetSender = t.mode == GenerationMode.normal
@@ -190,10 +196,7 @@ class TurnStream {
     final streamTarget = t.streamTarget;
     _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
-    // Helper to update the visible message from buffer. Incremental: only
-    // tokens newly admitted to display are appended to the running buffer
-    // (the old `.take(n).join()` re-joined the ENTIRE response per token —
-    // O(n²) over a long reply and the largest allocator on this path).
+    // Append newly displayed tokens without rejoining the full buffer.
     final displayedBuf = StringBuffer();
     var displayedInBuf = 0;
     void _flushBufferToDisplay() {
@@ -246,10 +249,7 @@ class TurnStream {
       });
     }
 
-    // Scan window for stop sequences / think tags: only the newly-appended
-    // token can COMPLETE a match, so scanning the trailing
-    // (token + longestNeedle - 1) chars finds exactly what a full scan
-    // would — without re-reading the whole response per token (O(n²)).
+    // Scan only the tail where this token could complete a stop match.
     final maxStopLen = t.stopList.fold<int>(
       0,
       (m, s) => s.length > m ? s.length : m,
@@ -280,6 +280,7 @@ class TurnStream {
     }
 
     await for (final token in t.stream) {
+      if (retryingScenario && t.epoch != _p.generationEpoch) return true;
       if (_p.cancelRequested) break;
       t.accumulatedResponse += token;
       _p.tokensGenerated++;

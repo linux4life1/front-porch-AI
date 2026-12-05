@@ -9,12 +9,17 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/reprocess_needs_harness.dart';
 
 class _ContinuationTransport extends RecordingLlm {
-  GenerationParams? request;
+  final requests = <GenerationParams>[];
+  final drafts = <String>[];
+  void Function(int)? beforeDraft;
+  GenerationParams? get request => requests.lastOrNull;
 
   @override
-  Stream<String> generateStream(GenerationParams params) {
-    request = params;
-    return super.generateStream(params);
+  Stream<String> generateStream(GenerationParams params) async* {
+    requests.add(params);
+    if (drafts.isNotEmpty) mouth = drafts.removeAt(0);
+    beforeDraft?.call(requests.length);
+    yield* super.generateStream(params);
   }
 }
 
@@ -270,6 +275,7 @@ void main() {
       expect(stream.join(), contains(accepted));
       expect(stream.join(), isNot(contains(declined)));
       expect(stream.join(), isNot(contains('The player press')));
+      expect(transport.requests, hasLength(1));
 
       final sessionId = h.chat.currentSessionId!;
       await h.chat.startNewChat();
@@ -283,6 +289,7 @@ void main() {
       await h.settleTurn();
       expect(h.chat.messages.last.text, savedBody);
       expect(stream.join(), isNot(contains(declined)));
+      expect(transport.requests, hasLength(3));
       expect(
         h.chat.guestActivityStatus,
         'Continue stopped at the player’s turn.',
@@ -316,4 +323,59 @@ void main() {
       expect(h.chat.messages.last.displayText, '$unfinished $completed');
     },
   );
+
+  test('Scenario Continue retries a fully rejected draft in place', () async {
+    final facilitator = await addFacilitator();
+    await h.chat.setActiveCharacter(facilitator);
+    final reply = h.chat.messages.last;
+    final prefix = reply.displayText;
+    final count = h.chat.messages.length;
+    const rejected = 'You pick up the radio, convinced someone is listening.';
+    const recovered = 'The station clock stutters, then strikes twice.';
+    final transport = _ContinuationTransport()
+      ..drafts.addAll([rejected, recovered]);
+    h.chat.testLlmServiceOverride = transport;
+    final stream = <String>[];
+    final subscription = h.chat.tokenStream.listen(stream.add);
+    addTearDown(subscription.cancel);
+
+    await h.chat.continueGeneration();
+    await h.settleTurn();
+
+    expect(transport.requests, hasLength(2));
+    final initial = transport.requests.first;
+    final retry = transport.requests.last;
+    expect(retry.openAiMessages.take(3), initial.openAiMessages.take(3));
+    expect(retry.openAiMessages.last['content'], contains('existing object'));
+    expect(retry.prompt, contains('existing object'));
+    expect(retry.prompt, isNot(contains(rejected)));
+    expect(h.chat.messages, hasLength(count));
+    expect(h.chat.messages.last, same(reply));
+    expect(reply.displayText, '$prefix $recovered');
+    expect(stream.join(), contains(recovered));
+    expect(stream.join(), isNot(contains(rejected)));
+    expect(stream.where((chunk) => chunk == '__DONE__'), hasLength(1));
+
+    final session = h.chat.currentSessionId!;
+    await h.chat.startNewChat();
+    await h.chat.loadSession(session);
+    expect(h.chat.messages.last.displayText, '$prefix $recovered');
+
+    final beforeStop = h.chat.messages.last;
+    const cancelled = 'The platform lights go out.';
+    transport.drafts.addAll([rejected, cancelled]);
+    transport.beforeDraft = (attempt) {
+      if (attempt == 4) h.chat.stopGeneration();
+    };
+    stream.clear();
+    await h.chat.continueGeneration();
+    await h.settleTurn();
+    expect(transport.requests, hasLength(4));
+    expect(h.chat.isGenerating, isFalse);
+    expect(h.chat.messages, hasLength(count));
+    expect(h.chat.messages.last, same(beforeStop));
+    expect(beforeStop.displayText, '$prefix $recovered');
+    expect(stream.join(), isNot(contains(rejected)));
+    expect(stream.join(), isNot(contains(cancelled)));
+  });
 }
