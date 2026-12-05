@@ -214,6 +214,17 @@ void main() {
     );
   });
 
+  test('Scenario keeps a world action before a clause about the player', () {
+    expect(
+      preserveScenarioContinueAgency(
+        '',
+        'The radio crackles as you call out, “Is anyone there?”',
+        playerName: 'Pat',
+      ),
+      'The radio crackles.',
+    );
+  });
+
   test('Scenario Continue leaves an explicit player turn out of the reply', () {
     expect(
       preserveScenarioContinueAgency(

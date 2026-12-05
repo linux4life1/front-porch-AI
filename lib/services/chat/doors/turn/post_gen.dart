@@ -135,37 +135,40 @@ class PostGen {
     }
     _d.notify();
 
-    if (t.continuesScenario &&
+    if (t.facilitatesScenario &&
         t.epoch == _p.generationEpoch &&
-        !t.matchesScenarioContinueTarget(_session.messages.lastOrNull)) {
+        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
       await _e.stops.haltStoppedTurn(t, null);
       return;
     }
     if (t.epoch == _p.generationEpoch) {
       String newPart = t.accumulatedResponse;
 
-      // Some providers emit reasoning in Continue and voice calls. Only strip the new fragment.
-      if (!t.continuesScenario &&
+      if (!t.facilitatesScenario &&
           (t.mode == GenerationMode.continue_ || _callMode)) {
-        newPart = t.facilitatesScenario
-            ? scenarioContinuationProse(newPart)
-            : stripEvalThinkBlocks(newPart);
+        newPart = stripEvalThinkBlocks(newPart);
       }
 
       final prefix = t.mode == GenerationMode.continue_
           ? closeOpenThink(t.continuePrefix)
           : '';
-      final scenarioRules = t.scenarioSanitizerRules;
-      var scenarioStopped = false;
-      if (t.continuesScenario) {
-        final screened = screenScenarioContinuation(
-          prefix,
-          newPart,
-          playerName: t.userName,
-          rules: scenarioRules,
-        );
+      ScenarioContinueRejection? scenarioRejection;
+      if (t.facilitatesScenario) {
+        final screened = t.screenScenarioDraft();
         newPart = screened.text;
-        scenarioStopped = screened.rejected;
+        scenarioRejection = screened.rejection;
+        if (!t.continuesScenario &&
+            scenarioRejection != null &&
+            newPart.trim().isEmpty) {
+          _session.messages.remove(t.streamTarget);
+          t.replyLanded = false;
+          _p.finishReplyStream();
+          _cast.guests.setStatus(
+            'The narrator is waiting for the player’s next action.',
+          );
+          await _saveChat();
+          return;
+        }
       }
       String finalResponse = t.mode == GenerationMode.continue_
           ? glueContinueText(prefix, newPart)
@@ -187,17 +190,12 @@ class PostGen {
         );
       }
 
-      // Scenario Continue already sanitized its new text before screening it.
-      if (!t.continuesScenario &&
-          (scenarioRules != null ||
-              (!t.facilitatesScenario &&
-                  t.g2.resolveOutputSanitizerEnabled(_storageService)))) {
-        final sanitized = scenarioRules != null
-            ? sanitizeScenarioReply(finalResponse, scenarioRules)
-            : sanitizeOutput(
-                finalResponse,
-                t.g2.resolveOutputSanitizerRules(_storageService),
-              );
+      if (!t.facilitatesScenario &&
+          t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+        final sanitized = sanitizeOutput(
+          finalResponse,
+          t.g2.resolveOutputSanitizerRules(_storageService),
+        );
         if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
@@ -212,7 +210,6 @@ class PostGen {
       final todayParsed = TodayLineTag.parse(finalResponse);
       finalResponse = todayParsed.visible;
 
-      // Persist the whole reply, including the original Continue prefix.
       if (finalResponse.isNotEmpty || t.mode == GenerationMode.continue_) {
         t.streamTarget.text = finalResponse;
       }
@@ -225,11 +222,17 @@ class PostGen {
         _d.notify();
       }
       _stampTokenAlts(t);
-      if (scenarioStopped) {
-        _cast.guests.setStatus('Continue stopped at the player’s turn.');
+      if (scenarioRejection != null) {
+        _cast.guests.setStatus(switch (scenarioRejection) {
+          ScenarioContinueRejection.playerTurn =>
+            t.continuesScenario
+                ? 'Continue stopped at the player’s turn.'
+                : 'The narrator is waiting for the player’s next action.',
+          ScenarioContinueRejection.sentenceRestart =>
+            'Continue couldn’t finish the sentence.',
+        });
       }
 
-      // Turn taken = durable, before lorebook/evals.
       await _saveChat();
 
       // Snapshot which entries were already triggered before scanning the AI response.

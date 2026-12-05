@@ -20,6 +20,7 @@ import 'dart:async';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 
 /// Per-turn mutable state for one `_generateResponse` run. It holds the
@@ -109,7 +110,10 @@ class GenTurn {
   String? scenarioContinueSeed;
   ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
 
-  bool matchesScenarioContinueTarget(ChatMessage? current) {
+  bool matchesScenarioDraftTarget(ChatMessage? current) {
+    if (!continuesScenario) {
+      return identical(current, streamTarget) && streamTarget.editRevision == 0;
+    }
     final target = scenarioContinueTarget;
     return target != null &&
         identical(current, target.reply) &&
@@ -176,9 +180,24 @@ class GenTurn {
   late List<String> stopList;
   late Stream<String> stream;
   Future<bool> Function(bool Function() stillWant)? startScenarioRetry;
+  bool scenarioCallReply = false;
   List<OutputSanitizerRule>? scenarioSanitizerRules;
-  bool get buffersScenarioReply =>
-      continuesScenario || scenarioSanitizerRules != null;
+  bool get buffersScenarioReply => facilitatesScenario;
+
+  ScreenedScenario screenScenarioDraft() => continuesScenario
+      ? screenScenarioContinuation(
+          continuePrefix,
+          accumulatedResponse,
+          playerName: userName,
+          rules: scenarioSanitizerRules,
+        )
+      : screenScenarioReply(
+          scenarioCallReply
+              ? scenarioContinuationProse(accumulatedResponse)
+              : accumulatedResponse,
+          playerName: userName,
+          rules: scenarioSanitizerRules,
+        );
   late ChatGenerationSettings g2; // alias of _sessionGenSettings
   bool isLocalBackend = false;
   Timer? perfPoller; // cancelled at first-token, cancel-path, and postgen (H7)

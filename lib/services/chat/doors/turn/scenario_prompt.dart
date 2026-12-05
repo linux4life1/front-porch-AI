@@ -31,8 +31,10 @@ const scenarioReplyCue =
     '\n[Write the next beat from the world’s point of view. Make an object, '
     'place, or NPC from this scene the subject of the first sentence. Show '
     'what changes in the setting. Show the consequences of the last player '
-    'turn without retelling it. Keep the player off-camera and leave their '
-    'next action open. Write only the scene.]';
+    'turn without retelling it. When the player only chooses a setting, show '
+    'that place before the player enters. Leave the player’s location, '
+    'possessions, and knowledge unspecified unless the player established '
+    'them. Leave their next action open. Write only the scene.]';
 
 const _continueScene =
     'Extend the preceding narrator reply with only new scene prose. Keep its '
@@ -62,7 +64,8 @@ String scenarioContinueRetryRequest(String seed) =>
           'Keep every participant offstage. Output only that sentence.'
     : 'Finish only the unfinished narrator sentence. Complete the action of '
           'its existing subject with a change in the setting. Leave the '
-          'player offstage. Output only the words needed to finish it.';
+          'player offstage. Begin at the next word, without an ellipsis or '
+          'a new subject. Output only the words needed to finish it.';
 
 List<Map<String, Object>>? scenarioContinueMessages(
   String prompt,
@@ -161,8 +164,46 @@ String sanitizeScenarioReply(String text, List<OutputSanitizerRule> rules) {
   return [...thoughts, sanitized].join('\n');
 }
 
-/// Screen the same sanitized draft for the retry decision and for publication.
-({String text, bool rejected}) screenScenarioContinuation(
+enum ScenarioContinueRejection { playerTurn, sentenceRestart }
+
+typedef ScreenedScenario = ({
+  String text,
+  ScenarioContinueRejection? rejection,
+});
+
+const scenarioReplyRetryRequest =
+    'Write one new sentence about an existing object in the setting. '
+    'Start with that object and show how it changes on its own. '
+    'Keep every participant offstage. Output only that sentence.';
+
+ScreenedScenario screenScenarioReply(
+  String draft, {
+  required String playerName,
+  List<OutputSanitizerRule>? rules,
+}) {
+  final proposed = rules == null
+      ? closeOpenThink(draft)
+      : sanitizeScenarioReply(draft, rules);
+  final visible = stripThinkTags(proposed);
+  final accepted = preserveScenarioContinueAgency(
+    '',
+    visible,
+    playerName: playerName,
+  );
+  if (accepted.trimRight() == visible.trimRight()) {
+    return (text: proposed, rejection: null);
+  }
+  final text = accepted.trim().isEmpty
+      ? ''
+      : [
+          ..._scenarioThought.allMatches(proposed).map((m) => m[0]!),
+          accepted,
+        ].join('\n');
+  return (text: text, rejection: ScenarioContinueRejection.playerTurn);
+}
+
+/// Screen the same sanitized draft for the retry decision and publication.
+ScreenedScenario screenScenarioContinuation(
   String savedPrefix,
   String draft, {
   required String playerName,
@@ -173,15 +214,24 @@ String sanitizeScenarioReply(String text, List<OutputSanitizerRule> rules) {
     prefix,
     scenarioContinuationProse(draft),
   );
-  final proposed = rules == null
-      ? fragment
-      : sanitizeScenarioReply(fragment, rules);
+  final proposed = stripContinuationMark(
+    prefix,
+    rules == null ? fragment : sanitizeScenarioReply(fragment, rules),
+  );
+  if (restartsAfterDanglingClause(prefix, proposed)) {
+    return (text: '', rejection: ScenarioContinueRejection.sentenceRestart);
+  }
   final text = preserveScenarioContinueAgency(
     prefix,
     proposed,
     playerName: playerName,
   );
-  return (text: text, rejected: text.trimRight() != proposed.trimRight());
+  return (
+    text: text,
+    rejection: text.trimRight() != proposed.trimRight()
+        ? ScenarioContinueRejection.playerTurn
+        : null,
+  );
 }
 
 /// Hold just a plausible stop prefix across chunks so the client, renderer,

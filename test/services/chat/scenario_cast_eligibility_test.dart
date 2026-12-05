@@ -94,6 +94,87 @@ void main() {
     );
   }
 
+  test(
+    'Scenario Continue retries a new sentence after a dangling subject',
+    () async {
+      final scenario = await addFacilitator();
+      await h.chat.setActiveCharacter(scenario);
+      const prefix = 'Two mechanics wait beside the lantern. They';
+      h.chat.editMessage(h.chat.messages.length - 1, prefix);
+      final transport = _ContinuationTransport()
+        ..drafts.addAll([
+          'The shadow shifts across the platform.',
+          'lift the lantern as the platform goes dark.',
+        ]);
+      h.chat.testLlmServiceOverride = transport;
+
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+
+      expect(transport.requests, hasLength(2));
+      expect(
+        h.chat.messages.last.displayText,
+        '$prefix lift the lantern as the platform goes dark.',
+      );
+    },
+  );
+
+  test('Scenario keeps a safe retry after a completed quotation', () async {
+    final scenario = await addFacilitator();
+    await h.chat.setActiveCharacter(scenario);
+    const prefix = 'The radio crackles as you call out, “Is anyone there?”';
+    h.chat.editMessage(h.chat.messages.length - 1, prefix);
+    const worldBeat = 'Water rises around the radio.';
+    final transport = _ContinuationTransport()
+      ..drafts.addAll([
+        '“Hello?” your voice echoes through the room.',
+        worldBeat,
+      ]);
+    h.chat.testLlmServiceOverride = transport;
+    await h.chat.continueGeneration();
+    await h.settleTurn();
+    expect(transport.requests, hasLength(2));
+    expect(h.chat.messages.last.displayText, '$prefix $worldBeat');
+  });
+
+  test(
+    'Scenario Send and regenerate keep unchosen player details out',
+    () async {
+      final scenario = await addFacilitator();
+      await h.chat.setActiveCharacter(scenario);
+      const rejected = 'Snow crunches beneath your boots.';
+      const accepted = 'A lantern flickers above the station door.';
+      final transport = _ContinuationTransport()
+        ..drafts.addAll([
+          rejected,
+          accepted,
+          rejected,
+          'Wind rattles the ticket window. $rejected',
+        ]);
+      h.chat.testLlmServiceOverride = transport;
+      final stream = <String>[];
+      final subscription = h.chat.tokenStream.listen(stream.add);
+      addTearDown(subscription.cancel);
+      await h.chat.sendMessage('Start at a snowy station after dark.');
+      await h.settleTurn();
+      expect(h.chat.messages.last.displayText, accepted);
+      await h.chat.regenerateLastMessage();
+      await h.settleTurn();
+      expect(
+        h.chat.messages.last.displayText,
+        'Wind rattles the ticket window.',
+      );
+      expect(h.chat.messages.last.swipes, contains(accepted));
+      expect(stream.join(), isNot(contains(rejected)));
+      const surviving = 'Wind rattles the ticket window.';
+      transport.drafts.addAll([rejected, rejected]);
+      await h.chat.regenerateLastMessage();
+      await h.settleTurn();
+      expect(h.chat.messages.last.displayText, surviving);
+      expect(h.chat.messages.last.swipes, contains(accepted));
+    },
+  );
+
   test('Scenario cannot silently join as a Scene Guest', () async {
     await addFacilitator();
     final host = needsCard('Ayla');

@@ -65,18 +65,15 @@ class TurnStream {
     final retry = t.startScenarioRetry;
     if (retry == null) return false;
     if (t.epoch != _p.generationEpoch) return true;
-    final screened = screenScenarioContinuation(
-      t.continuePrefix,
-      t.accumulatedResponse,
-      playerName: t.userName,
-      rules: t.scenarioSanitizerRules,
-    );
-    if (!screened.rejected || screened.text.trim().isNotEmpty) return false;
+    final screened = t.screenScenarioDraft();
+    if (screened.rejection == null || screened.text.trim().isNotEmpty) {
+      return false;
+    }
 
     bool stillWant() =>
         !_p.cancelRequested &&
         t.epoch == _p.generationEpoch &&
-        t.matchesScenarioContinueTarget(_session.messages.lastOrNull);
+        t.matchesScenarioDraftTarget(_session.messages.lastOrNull);
 
     final started = stillWant() && await retry(stillWant);
     if (t.epoch != _p.generationEpoch) return true;
@@ -108,7 +105,7 @@ class TurnStream {
       _mood.stampCause(_pendingRealismMetadata!);
     }
 
-    if (t.mode == GenerationMode.continue_) {
+    if (t.mode == GenerationMode.continue_ || retryingScenario) {
       if (!retryingScenario) {
         final captured = t.scenarioContinueTarget;
         t.streamTarget = captured?.reply ?? _session.messages.last;

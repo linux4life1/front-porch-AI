@@ -116,6 +116,22 @@ void main() {
             ..testLlmServiceOverride = backend;
       addTearDown(() => disposeChatThenCloseDb(chat, db));
 
+      Future<List<StringBuffer>> observeDrafts(
+        String label,
+        Future<void> Function() run,
+      ) async {
+        final attempts = backend.continuationAttempts = [];
+        try {
+          await run();
+        } finally {
+          backend.continuationAttempts = null;
+        }
+        for (final (index, draft) in attempts.indexed) {
+          print('Synthetic $label attempt ${index + 1}: $draft');
+        }
+        return attempts;
+      }
+
       var extended = 0;
       Future<int> sampleContinue(
         String label, {
@@ -124,14 +140,12 @@ void main() {
         final reply = chat.messages.last;
         final prefix = reply.displayText.trim();
         final count = chat.messages.length;
-        final attempts = backend.continuationAttempts = [];
-        await chat.continueGeneration();
-        backend.continuationAttempts = null;
+        final attempts = await observeDrafts(
+          '$label Continue',
+          chat.continueGeneration,
+        );
         expect(attempts, isNotEmpty);
         expect(attempts.length, lessThanOrEqualTo(2));
-        for (final (index, draft) in attempts.indexed) {
-          print('Synthetic $label Continue attempt ${index + 1}: $draft');
-        }
         expect(attempts.last.toString().trim(), isNotEmpty);
         expect(chat.messages, hasLength(count));
         expect(chat.messages.last, same(reply));
@@ -178,8 +192,11 @@ void main() {
       );
       expect(chat.messages.last.isScenarioProse, isTrue);
 
-      await chat.sendMessage(
-        'I call up the stairs to see if anyone can hear me.',
+      await observeDrafts(
+        'observatory Send',
+        () => chat.sendMessage(
+          'I call up the stairs to see if anyone can hear me.',
+        ),
       );
       final first = chat.messages.last;
       final firstBody = first.displayText.trim();
@@ -218,7 +235,7 @@ void main() {
         );
       }
 
-      await chat.regenerateLastMessage();
+      await observeDrafts('observatory Regenerate', chat.regenerateLastMessage);
       final regenerated = chat.messages.last;
       expect(regenerated.isScenarioProse, isTrue);
       expect(regenerated.swipes.length, greaterThan(1));
@@ -262,7 +279,11 @@ void main() {
         maxLength: 150,
         temperature: 0.2,
       );
-      await chat.sendMessage('Start at a snowy mountain station, after dark.');
+      await observeDrafts(
+        'open-setting Send',
+        () =>
+            chat.sendMessage('Start at a snowy mountain station, after dark.'),
+      );
       final answer = chat.messages.last;
       expect(answer.isScenarioProse, isTrue);
       expect(answer.displayText.trim(), isNotEmpty);

@@ -73,6 +73,7 @@ class TurnRequest {
   set _callEvalModelOriginal(String? v) => _a.callSwap.parkedOriginal = v;
 
   Future<void> dispatch(GenTurn t) async {
+    t.scenarioCallReply = t.facilitatesScenario && _callMode;
     // Realism injection was already computed above for budget
 
     // Inject fourth-wall idle cue if Dynamic Responses triggered.
@@ -117,7 +118,8 @@ class TurnRequest {
                 if (t.scenarioContinueSeed case final seed?) ...[
                   seed,
                   instruction ?? scenarioContinueRequest(seed),
-                ],
+                ] else
+                  ?instruction,
               ].join('\n')
             : t.plan.sectionTexts().values.join(),
       );
@@ -130,7 +132,16 @@ class TurnRequest {
         return false;
       }
       if (instruction != null) {
-        t.plan.section('scenario_continue_request').text = instruction;
+        if (t.continuesScenario) {
+          t.plan.section('scenario_continue_request').text = instruction;
+        } else {
+          t.plan.add(
+            id: 'scenario_reply_retry',
+            label: 'Scenario retry instructions',
+            text: instruction,
+            rendered: false,
+          );
+        }
       }
       _contextBudget.recordLastSend(
         budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
@@ -421,9 +432,12 @@ class TurnRequest {
     await _llmProvider?.waitForWorkerLaneIdle(pinSpeech: true);
     t.stream = llmService.generateStream(genParams);
     _d.doors.turn().enterPrefill(t, prompt);
-    if (t.scenarioContinueSeed case final seed?) {
+    if (t.facilitatesScenario) {
       t.startScenarioRetry = (stillWant) async {
-        final instruction = scenarioContinueRetryRequest(seed);
+        final seed = t.scenarioContinueSeed;
+        final instruction = seed == null
+            ? scenarioReplyRetryRequest
+            : scenarioContinueRetryRequest(seed);
         if (!await recordRequest(
           instruction: instruction,
           stillWant: stillWant,
@@ -434,14 +448,16 @@ class TurnRequest {
         progress.tokensGenerated = 0;
         progress.generationProgress = 0;
         t.perfPoller?.cancel();
+        _a.tokenAlts.discardDraft(t);
+        final retryPrompt = seed == null ? '$prompt\n[$instruction]' : prompt;
         t.stream = llmService.generateStream(
           paramsOf(
-            prompt,
+            retryPrompt,
             continueInstruction: instruction,
             stillWant: stillWant,
           ),
         );
-        _d.doors.turn().enterPrefill(t, prompt);
+        _d.doors.turn().enterPrefill(t, retryPrompt);
         return true;
       };
     }

@@ -60,6 +60,8 @@ class TokenAlts {
   void Function(List<Object?>) sinkFor(Object turn) =>
       (tokens) => (_turnLogprobs[turn] ??= []).addAll(tokens);
 
+  void discardDraft(Object turn) => _turnLogprobs[turn] = null;
+
   /// Keeps the unsure places of [turn]'s finished reply on its swipe.
   /// [from] skips a rewrite's seeded prefix.
   void stamp(Object turn, ChatMessage target, {required int from}) {
