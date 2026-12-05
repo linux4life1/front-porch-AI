@@ -171,7 +171,11 @@ class PostGen {
         }
       }
       String finalResponse = t.mode == GenerationMode.continue_
-          ? glueContinueText(prefix, newPart)
+          ? glueContinueText(
+              prefix,
+              newPart,
+              attachLeadingPunctuation: t.continuesScenario,
+            )
           : (t.continuePrefix + newPart).trim(); // prefix: a rewrite's seed
 
       String finishSpeech(String text) =>

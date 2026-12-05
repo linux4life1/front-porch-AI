@@ -293,6 +293,10 @@ void main() {
         'The guard steps beyond the',
         'Station Keeper waves from the ticket booth.',
       ),
+      (
+        'The guard steps beyond the',
+        'Station Keeper knocks twice on the booth window.',
+      ),
       ('A figure stands just beyond the', '**and vanishes into the fog.**'),
       (
         'The lights glowed for those who needed to',
@@ -394,7 +398,11 @@ void main() {
       'The keeper watches as Pat presses the emergency button.',
       'As Pat presses the alarm, the light flashes.',
       'The guard watches Pat press the emergency button.',
+      'The service door swings open under a shove from Pat.',
+      'Across the platform stands Pat, wrapped in a wool coat.',
       'Why did you open the service door?',
+      'What do you see after you opened the service door?',
+      'What is happening now that you took the key?',
       '**Pat:** “I open the door.” The hinges complain.',
       '**Pat**: “I open the door.” The hinges complain.',
     ]) {
@@ -407,6 +415,10 @@ void main() {
     for (final draft in [
       '“Why did you open the service door?” the keeper asks.',
       'What will you do next?',
+      'What will Pat do next?',
+      'Parking lights blink above the north entrance.',
+      'What might happen if you open the service door?',
+      'What do you see after the service door opens?',
       'Did you touch the radio?',
       'The keeper watches the rain.',
     ]) {

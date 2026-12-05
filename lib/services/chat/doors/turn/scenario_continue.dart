@@ -46,7 +46,7 @@ final _freshSentence = RegExp(
   r'^(?:[A-Z][a-z]+,\s|'
   r'(?:A|An|The|He|She|It|We|They|Their|Someone)\s+[a-z]|'
   r'(?:[A-Z][a-z]+\s+){1,4}(?:is|are|was|were|has|have|can|could|'
-  r'begins|breaks|calls|creaks|falls|flickers|groans|hisses|moves|opens|'
+  r'begins|breaks|calls|creaks|falls|flickers|groans|hisses|knocks|moves|opens|'
   r'pours|rises|shifts|stirs|strikes|turns|walks|waves|whispers)\b)',
 );
 final _leadingEmphasis = RegExp(r'^[*_~]+\s*');
@@ -73,7 +73,10 @@ final _questionStart = RegExp(
   caseSensitive: false,
 );
 final _presupposesPlayerAction = RegExp(
-  r'^\s*[*_(\[]*(?:why|where|when|how)\s+(?:did|have|had|were)\s+you\b',
+  r'^\s*[*_(\[]*(?:why|where|when|how)\s+(?:did|have|had|were)\s+you\b|'
+  r'\b(?:after|once|because|now\s+that)\s+you\s+'
+  r'(?:had|were|did|went|came|saw|took|heard|felt|said|left|found|'
+  r'(?!need\b|feed\b|bleed\b|speed\b|shed\b)[a-z]{2,}ed)\b',
   caseSensitive: false,
 );
 
@@ -139,7 +142,11 @@ String preserveScenarioContinueAgency(
   // and its punctuation are masked during the agency check.
   final text = _closedSentence.hasMatch(visiblePrefix.trimRight())
       ? appended
-      : glueContinueText(visiblePrefix, appended);
+      : glueContinueText(
+          visiblePrefix,
+          appended,
+          attachLeadingPunctuation: true,
+        );
   final additionStart = text.length - appended.length;
   final name = RegExp.escape(playerName.trim());
   final namedVoice = name.isEmpty
@@ -166,22 +173,13 @@ String preserveScenarioContinueAgency(
   final playerLabel = name.isEmpty
       ? null
       : RegExp(r'^[\s*_~]*' + name + r'[\s*_~]*:', caseSensitive: false);
+  // Treat a named player as present only through their authored turns.
+  // Keep name matching case-sensitive so "Will" can still be a modal verb.
   final namedPlayer = name.isEmpty
       ? null
       : RegExp(
-          r'(?:^|,\s+|\b(?:as|while|when|after|before|until|if|because|'
-                  r'once|that|and|but|then)\s+)[\s*_]*' +
-              name +
-              r'\s|(?<!\w)' +
-              name +
-              r"['’]s\b|\b(?:" +
-              _speechVerbs +
-              r')\s+' +
-              name +
-              r'\b|\b(?:watches|sees|hears|notices|lets|makes)\s+' +
-              name +
-              r'\s',
-          caseSensitive: false,
+          r'(?<![\p{L}\p{N}])' + name + r'(?![\p{L}\p{N}])',
+          unicode: true,
         );
 
   bool takesPlayerTurn(String sentence) {

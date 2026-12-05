@@ -530,6 +530,19 @@ void main() {
       await h.chat.startNewChat();
       await h.chat.loadSession(sessionId);
       expect(h.chat.messages.last.displayText, '$unfinished $completed');
+
+      const speechLead = 'The radio speaks';
+      const spoken = ': “Stay where you are.”';
+      h.chat.editMessage(h.chat.messages.length - 1, speechLead);
+      transport.mouth = '$speechLead$spoken';
+      stream.clear();
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      expect(h.chat.messages.last.displayText, '$speechLead$spoken');
+      expect(stream.join(), contains(spoken));
+      await h.chat.startNewChat();
+      await h.chat.loadSession(sessionId);
+      expect(h.chat.messages.last.displayText, '$speechLead$spoken');
     },
   );
 

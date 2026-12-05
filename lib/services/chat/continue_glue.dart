@@ -40,12 +40,16 @@ String padContinuePartial(String partial) =>
 /// already end with whitespace; [newPart] is left-trimmed so a
 /// model-emitted leading space does not double. Trailing whitespace on
 /// the result is stripped to match the old `trimRight` finalize.
-String glueContinueText(String prefix, String newPart) {
+String glueContinueText(
+  String prefix,
+  String newPart, {
+  bool attachLeadingPunctuation = false,
+}) {
   final right = newPart.trimLeft();
   if (prefix.isEmpty) return right.trimRight();
   if (right.isEmpty) return prefix.trimRight();
-  final joined = continueNeedsJoiningSpace(prefix)
-      ? '$prefix $right'
-      : '$prefix$right';
+  final attached = attachLeadingPunctuation && ',.:;!?'.contains(right[0]);
+  final needsSpace = continueNeedsJoiningSpace(prefix) && !attached;
+  final joined = needsSpace ? '$prefix $right' : '$prefix$right';
   return joined.trimRight();
 }
