@@ -51,6 +51,16 @@ class IdleAutonomy {
   TurnEngine get _turn => _d.turn();
   GenerationSettings get _gen => _d.storage.generationSettings;
 
+  bool get _hasIdleSpeaker {
+    final send = _d.send();
+    final sessions = send.deps.doors.sessions();
+    final session = _d.session;
+    final speaker = session.activeGroup == null
+        ? session.activeCharacter
+        : send.speakers.upcomingGroupSpeaker;
+    return speaker != null && sessions.scenarioFor(speaker) == null;
+  }
+
   /// Called when the user leaves the chat page.
   void pauseDynamicResponses() {
     cancelIdleTimer();
@@ -73,7 +83,7 @@ class IdleAutonomy {
     _idleTimer?.cancel();
     _idleTimer = null;
     if (!_gen.dynamicResponses) return;
-    if (!hasCompletedExchange) return;
+    if (!hasCompletedExchange || !_hasIdleSpeaker) return;
     if (autoResponseInProgress) {
       final cooldown = _gen.dynamicResponseInterval * 2;
       _idleTimer = Timer(Duration(seconds: cooldown), _onIdleTimerFired);
@@ -92,7 +102,7 @@ class IdleAutonomy {
   }
 
   void _onIdleTimerFired() {
-    if (_d.life.disposed) return;
+    if (_d.life.disposed || !_hasIdleSpeaker) return;
     if (_turn.isTurnBusy) {
       resetIdleTimer();
       return;

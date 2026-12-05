@@ -202,7 +202,7 @@ class ChatImporter {
         : _host.characterIdFor(_session.activeCharacter!);
 
     // Phase 0: seed card defaults so save never bleeds prior live state.
-    await _host.sessions().seed.seedImported();
+    await _host.sessions().seed.seedImported(transcriptOnly: !full);
 
     // The messages move too: a reply still stamped with the exporting card's
     // id reads as a scene guest who left, so Regenerate and Continue refuse

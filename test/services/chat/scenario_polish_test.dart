@@ -1,7 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -20,6 +22,38 @@ import '../../helpers/chat_db_teardown.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'a transcript-only import captures the destination Scenario mode',
+    () async {
+      final (chat, _, library) = await openIsolatedChat();
+      const guidance = 'Ask about the next step.';
+      final card = CharacterCard(name: 'Juniper', firstMessage: 'Welcome.')
+        ..setScenarioCard(true, guidance);
+      await library.addCharacter(card);
+      await chat.setActiveCharacter(card);
+
+      final transcript = Uint8List.fromList(
+        utf8.encode(
+          jsonEncode({
+            'messages': [
+              {'name': 'User', 'is_user': true, 'mes': 'Hello.'},
+              {'name': 'Juniper', 'is_user': false, 'mes': 'Please come in.'},
+            ],
+          }),
+        ),
+      );
+      final result = await chat.importChatPackage(transcript);
+      expect(result.fullRestore, isFalse);
+      expect(chat.sessionGenSettings.soloScenario?.rules, guidance);
+
+      final imported = chat.currentSessionId!;
+      await chat.startNewChat();
+      await chat.loadSession(imported);
+      expect(chat.sessionGenSettings.soloScenario?.rules, guidance);
+      expect(chat.messages.last.displayText, 'Please come in.');
+    },
+  );
 
   test(
     'Scenario replaces the stock role and retains explicit prompt sources',
