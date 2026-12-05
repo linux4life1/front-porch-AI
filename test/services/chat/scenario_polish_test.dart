@@ -376,6 +376,62 @@ void main() {
     expect(screenScenarioReply(keeper, playerName: 'Pat').text, keeper);
   });
 
+  test('Scenario Continue keeps an environmental effect with its subject', () {
+    const prefix = 'The radio’s voice stops, replaced by silence so deep it';
+    final invalid = screenScenarioContinuation(
+      prefix,
+      'then turns, steps down onto the wet stone, and vanishes into the flood.',
+      playerName: 'Pat',
+    );
+    expect(invalid.text, isEmpty);
+    expect(invalid.rejection, ScenarioContinueRejection.sentenceRestart);
+    expect(
+      screenScenarioContinuation(prefix, 'shrouds', playerName: 'Pat').text,
+      isEmpty,
+    );
+    const continuation = 'seems to swallow every echo from the landing.';
+    final valid = screenScenarioContinuation(
+      prefix,
+      continuation,
+      playerName: 'Pat',
+    );
+    expect(valid.text, continuation);
+    final straightPrefix = prefix.replaceAll('’', "'");
+    for (final quoted in [
+      '“$prefix $continuation”',
+      '"$prefix $continuation"',
+      '$straightPrefix $continuation',
+    ]) {
+      final cleaned = screenScenarioContinuation(
+        prefix,
+        quoted,
+        playerName: 'Pat',
+      );
+      expect(cleaned.text.trim(), continuation);
+    }
+    expect(scenarioContinueRequest(prefix), contains('silence'));
+    expect(scenarioContinueRetryRequest(prefix), contains('silence'));
+  });
+
+  test('Scenario Continue punctuates a complete clause cut at the cap', () {
+    const prefix = 'No one answers';
+    const continuation =
+        'The ladder groans under a sudden shift in the current.';
+    final screened = screenScenarioContinuation(
+      prefix,
+      continuation,
+      playerName: 'Pat',
+    );
+    expect(screened.rejection, isNull);
+    expect(screened.text, '. $continuation');
+    final unsafe = screenScenarioContinuation(
+      prefix,
+      'You jump onto the ladder.',
+      playerName: 'Pat',
+    );
+    expect(unsafe.text, isEmpty);
+  });
+
   test('Scenario Continue retries an echo of the complete reply', () {
     const prefix = 'The lantern steadies. Beyond the window, the rain';
     final echo = screenScenarioContinuation(prefix, prefix, playerName: 'Pat');

@@ -64,9 +64,18 @@ const _finishSubjectAfterArticle =
     'in the scene, then say what it does to finish the sentence. '
     'Keep the player offstage.';
 
+String _finishEnvironmentalEffect(String clause, String subject) =>
+    'Finish the narrator’s last sentence. The final pronoun refers to '
+    'the $subject. Keep every participant offstage.\n\n'
+    'Unfinished sentence: $clause\n\n'
+    'Start with a verb, then name what the $subject affects in the '
+    'setting. Write the missing phrase and end it with a period.';
+
 String scenarioContinueRequest(String seed) {
   final clause = lastUnfinishedScenarioClause(seed);
-  if (clause == null) return _continueScene;
+  if (clause == null || scenarioClauseIsComplete(clause)) return _continueScene;
+  final subject = scenarioEnvironmentalAntecedent(clause);
+  if (subject != null) return _finishEnvironmentalEffect(clause, subject);
   if (scenarioClauseStartsSubject(clause)) return _finishSubjectAfterArticle;
   return scenarioClauseEndsWithArticle(clause)
       ? _finishAfterArticle
@@ -75,7 +84,11 @@ String scenarioContinueRequest(String seed) {
 
 String scenarioContinueRetryRequest(String seed) {
   final clause = lastUnfinishedScenarioClause(seed);
-  if (clause == null) return scenarioReplyRetryRequest;
+  if (clause == null || scenarioClauseIsComplete(clause)) {
+    return scenarioReplyRetryRequest;
+  }
+  final subject = scenarioEnvironmentalAntecedent(clause);
+  if (subject != null) return _finishEnvironmentalEffect(clause, subject);
   if (scenarioClauseStartsSubject(clause)) {
     return 'Continue this unfinished sentence: “$clause” '
         '$_finishSubjectAfterArticle';
@@ -244,16 +257,18 @@ ScreenedScenario screenScenarioContinuation(
     prefix,
     rules == null ? fragment : sanitizeScenarioReply(fragment, rules),
   );
-  if (restartsAfterDanglingClause(prefix, proposed)) {
+  final needsPeriod = scenarioNeedsSentenceBreak(prefix, proposed);
+  final narrationPrefix = needsPeriod ? '${prefix.trimRight()}.' : prefix;
+  if (restartsAfterDanglingClause(narrationPrefix, proposed)) {
     return (text: '', rejection: ScenarioContinueRejection.sentenceRestart);
   }
   final text = preserveScenarioContinueAgency(
-    prefix,
+    narrationPrefix,
     proposed,
     playerName: playerName,
   );
   return (
-    text: text,
+    text: needsPeriod && text.trim().isNotEmpty ? '. ${text.trimLeft()}' : text,
     rejection: text.trimRight() != proposed.trimRight()
         ? ScenarioContinueRejection.playerTurn
         : null,

@@ -170,13 +170,7 @@ class PostGen {
           return;
         }
       }
-      String finalResponse = t.mode == GenerationMode.continue_
-          ? glueContinueText(
-              prefix,
-              newPart,
-              attachLeadingPunctuation: t.continuesScenario,
-            )
-          : (t.continuePrefix + newPart).trim(); // prefix: a rewrite's seed
+      String finalResponse = t.assembleReply(prefix, newPart);
 
       String finishSpeech(String text) =>
           resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);

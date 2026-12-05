@@ -37,6 +37,18 @@ final _likelyPredicate = RegExp(
 );
 
 final _subjectFirstWord = RegExp(r'^\S+\s*');
+final _environmentalAntecedent = RegExp(
+  r'\b(silence|quiet|darkness|stillness|cold|heat|fog)\s+so\s+'
+  r'[^,.;!?]{1,40}\s+(?:that\s+)?it$',
+  caseSensitive: false,
+);
+final _effectPhrase = RegExp(r'^\S+\s+\S+');
+final _animateMovement = RegExp(
+  r'^(?:(?:then|[a-z]+ly)\s+){0,2}(?:turns,\s+)?'
+  r'(?:steps|walks|kneels|bows|crouches|reaches\s+out|sits\s+down|grips)\b',
+  caseSensitive: false,
+);
+
 final _badNounPhraseStart = RegExp(
   r'^(?:[,.!?;:]|(?:a|an|the|and|or|but)\b)',
   caseSensitive: false,
@@ -50,6 +62,13 @@ final _freshSentence = RegExp(
   r'pours|rises|shifts|stirs|strikes|turns|walks|waves|whispers)\b)',
 );
 final _leadingEmphasis = RegExp(r'^[*_~]+\s*');
+final _completeWithoutTerminal = RegExp(
+  r'^(?:no one|nobody|someone|everyone|nothing|he|she|it|they)\s+'
+  r'(?:answers|responds|speaks|moves|appears|stays still|pauses|'
+  r'goes quiet|turns away|falls silent|exhales|waits)$',
+  caseSensitive: false,
+);
+
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
 final _endOfQuote = RegExp(r'''([.!?])["'”’]$''');
 const _voiceNoun =
@@ -62,6 +81,7 @@ final _followingSpeechTag = RegExp(
   r'^[A-Z][\w’ -]{0,30}\s+(?:' + _speechVerbs + r')\b',
 );
 final _echoBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
+final _wrappedEcho = RegExp(r'^(?:"([\s\S]*)"|“([\s\S]*)”)$');
 final _playerReference = RegExp(
   r'\b(?:you|your|yours|yourself|the player)\b',
   caseSensitive: false,
@@ -83,17 +103,34 @@ final _presupposesPlayerAction = RegExp(
 String? lastUnfinishedScenarioClause(String text) =>
     _lastUnfinishedClause.firstMatch(text.trimRight())?.group(1)?.trim();
 
+bool scenarioClauseIsComplete(String clause) =>
+    _completeWithoutTerminal.hasMatch(clause);
+
+bool scenarioNeedsSentenceBreak(String prefix, String addition) {
+  final clause = lastUnfinishedScenarioClause(prefix);
+  return clause != null &&
+      scenarioClauseIsComplete(clause) &&
+      _freshSentence.hasMatch(
+        addition.trimLeft().replaceFirst(_leadingEmphasis, ''),
+      );
+}
+
 bool scenarioClauseEndsWithArticle(String clause) =>
     _trailingArticle.hasMatch(clause);
 
 bool scenarioClauseStartsSubject(String clause) =>
     _subjectArticle.hasMatch(clause);
 
+String? scenarioEnvironmentalAntecedent(String clause) =>
+    _environmentalAntecedent.firstMatch(clause)?.group(1)?.toLowerCase();
+
 bool restartsAfterDanglingClause(String prefix, String addition) {
   final clause = lastUnfinishedScenarioClause(prefix);
   if (clause == null) return false;
   final next = addition.trimLeft().replaceFirst(_leadingEmphasis, '');
   return _freshSentence.hasMatch(next) ||
+      (scenarioEnvironmentalAntecedent(clause) != null &&
+          (_animateMovement.hasMatch(next) || !_effectPhrase.hasMatch(next))) ||
       (scenarioClauseEndsWithArticle(clause) &&
           _badNounPhraseStart.hasMatch(next)) ||
       (scenarioClauseStartsSubject(clause) &&
@@ -110,19 +147,26 @@ String stripContinuationMark(String prefix, String addition) =>
     ? addition
     : addition.replaceFirst(_leadingContinuationMark, '');
 
-/// A chat model may restart the unfinished sentence before extending it.
-/// Drop an exact echo so the remaining text joins at the existing boundary.
+// These substitutions preserve offsets into the original model text.
+String _echoKey(String text) =>
+    text.replaceAll(RegExp('[‘’]'), "'").replaceAll(RegExp('[“”]'), '"');
+
+/// Drop an echoed reply or final clause before joining the new text.
 String stripScenarioContinueEcho(String visiblePrefix, String addition) {
   final text = addition.trimLeft();
-  for (final echo in [
+  final wrapper = _wrappedEcho.firstMatch(text.trimRight());
+  final unwrapped = wrapper?.group(1) ?? wrapper?.group(2);
+  final echoes = [
     visiblePrefix.trim(),
     lastUnfinishedScenarioClause(visiblePrefix),
-  ]) {
-    if (echo == null || !echo.contains(' ') || !text.startsWith(echo)) {
-      continue;
+  ].whereType<String>().where((echo) => echo.contains(' '));
+  for (final candidate in [text, ?unwrapped]) {
+    final key = _echoKey(candidate);
+    for (final echo in echoes) {
+      if (!key.startsWith(_echoKey(echo))) continue;
+      final remainder = candidate.substring(echo.length);
+      if (_echoBoundary.hasMatch(remainder)) return remainder;
     }
-    final remainder = text.substring(echo.length);
-    if (_echoBoundary.hasMatch(remainder)) return remainder;
   }
   return addition;
 }

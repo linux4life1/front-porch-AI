@@ -219,7 +219,9 @@ void main() {
       }
       print('Synthetic observatory reply: $firstBody');
 
-      await sampleContinue('observatory', mustAppend: true);
+      // A natural reply can be capped mid-word. The service may preserve it
+      // if both drafts fail screening. The fixed prefixes below must extend.
+      await sampleContinue('observatory');
       const unfinishedObservatory =
           'A figure in a soaked coat stands just beyond the';
       chat.editMessage(chat.messages.length - 1, unfinishedObservatory);
@@ -240,6 +242,19 @@ void main() {
         isNot(
           matches(RegExp(r'^(?:a|an|the|and|or|but)\b', caseSensitive: false)),
         ),
+      );
+
+      const environmentalEffect =
+          'The radio’s voice stops, replaced by silence so deep it';
+      chat.editMessage(chat.messages.length - 1, environmentalEffect);
+      backend.syntheticFirstDraft =
+          'then turns, steps down onto the wet stone, and vanishes into the flood.';
+      expect(
+        await sampleContinue(
+          'observatory environmental effect',
+          mustAppend: true,
+        ),
+        2,
       );
 
       await observeDrafts('observatory Regenerate', chat.regenerateLastMessage);

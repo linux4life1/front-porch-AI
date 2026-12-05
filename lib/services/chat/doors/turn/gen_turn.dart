@@ -185,6 +185,15 @@ class GenTurn {
   List<OutputSanitizerRule>? scenarioSanitizerRules;
   bool get buffersScenarioReply => facilitatesScenario;
 
+  String assembleReply(String prefix, String newPart) =>
+      mode == GenerationMode.continue_
+      ? glueContinueText(
+          prefix,
+          newPart,
+          attachLeadingPunctuation: continuesScenario,
+        )
+      : (continuePrefix + newPart).trim();
+
   ScreenedScenario screenScenarioDraft() => continuesScenario
       ? screenScenarioContinuation(
           continuePrefix,
