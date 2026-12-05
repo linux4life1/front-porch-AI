@@ -17,89 +17,67 @@ import 'package:front_porch_ai/services/llm_service.dart';
 
 void main() {
   group('looksLikeBackendUnreachable', () {
-    test('matches Windows connection-refused wording (errno 1225)', () {
-      const msg =
-          'SocketException: OS Error: The remote computer refused the '
-          'network connection., errno = 1225, address = 127.0.0.1, '
-          'port = 5001';
-      expect(looksLikeBackendUnreachable(Exception(msg)), isTrue);
-    });
+    test(
+      'matches the refused-connection wording of all three platforms and ' 'the http package mid-stream client close, and not unrelated errors', () {
+        const windows =
+            'SocketException: OS Error: The remote computer refused the ' 'network connection., errno = 1225, address = 127.0.0.1, ' 'port = 5001';
+        expect(looksLikeBackendUnreachable(Exception(windows)), isTrue);
 
-    test('matches macOS connection-refused wording (errno 61)', () {
-      const msg =
-          'SocketException: Connection refused (OS Error: Connection '
-          'refused, errno = 61), address = 127.0.0.1, port = 5001';
-      expect(looksLikeBackendUnreachable(Exception(msg)), isTrue);
-    });
+        const mac =
+            'SocketException: Connection refused (OS Error: Connection ' 'refused, errno = 61), address = 127.0.0.1, port = 5001';
+        expect(looksLikeBackendUnreachable(Exception(mac)), isTrue);
 
-    test('matches Linux connection-refused wording (errno 111)', () {
-      const msg =
-          'SocketException: Connection refused (OS Error: Connection '
-          'refused, errno = 111), address = 127.0.0.1, port = 5001';
-      expect(looksLikeBackendUnreachable(Exception(msg)), isTrue);
-    });
+        const linux =
+            'SocketException: Connection refused (OS Error: Connection ' 'refused, errno = 111), address = 127.0.0.1, port = 5001';
+        expect(looksLikeBackendUnreachable(Exception(linux)), isTrue);
 
-    test('matches http package mid-stream client close', () {
-      expect(
-        looksLikeBackendUnreachable(
-          Exception('Connection closed before full header was received'),
-        ),
-        isTrue,
-      );
-      expect(
-        looksLikeBackendUnreachable(
-          Exception('ClientException: Client is already closed'),
-        ),
-        isTrue,
-      );
-    });
-
-    test('does not match unrelated errors', () {
-      expect(
-        looksLikeBackendUnreachable(
-          const FormatException('Unexpected character'),
-        ),
-        isFalse,
-      );
-      expect(
-        looksLikeBackendUnreachable(Exception('HTTP 500: internal error')),
-        isFalse,
-      );
-    });
+        expect(
+          looksLikeBackendUnreachable(
+            Exception('Connection closed before full header was received'),
+          ), isTrue,
+        );
+        expect(
+          looksLikeBackendUnreachable(
+            Exception('ClientException: Client is already closed'),
+          ), isTrue,
+        );
+        expect(
+          looksLikeBackendUnreachable(
+            const FormatException('Unexpected character'),
+          ), isFalse,
+        );
+        expect(
+          looksLikeBackendUnreachable(Exception('HTTP 500: internal error')), isFalse,
+        );
+      },
+    );
   });
 
   group('isToolTransportFailure', () {
-    test('classifies every transport-level failure of a tools call', () {
+    test('classifies every transport-level failure of a tools call, and not '
+        'capability-shaped errors', () {
       // Whole-call timeout (the eval deadline in _fireToolEval throws).
       expect(isToolTransportFailure(TimeoutException('eval deadline')), isTrue);
       // Busy/5xx server (the doors throw this for 429/>=500).
       expect(
-        isToolTransportFailure(LlmToolTransportException('tool call HTTP 503')),
-        isTrue,
+        isToolTransportFailure(LlmToolTransportException('tool call HTTP 503')), isTrue,
       );
       // Everything looksLikeBackendUnreachable matches.
       expect(
         isToolTransportFailure(
           Exception('SocketException: Connection refused, errno = 61'),
-        ),
-        isTrue,
+        ), isTrue,
       );
       // abortGeneration closing the client before post() — a raw StateError,
       // not a ClientException.
       expect(
-        isToolTransportFailure(StateError('Client is already closed')),
-        isTrue,
-      );
-    });
-
-    test('does not classify capability-shaped errors as transport', () {
-      expect(
-        isToolTransportFailure(const FormatException('Unexpected character')),
-        isFalse,
+        isToolTransportFailure(StateError('Client is already closed')), isTrue,
       );
       expect(
-        isToolTransportFailure(Exception('model produced no tool calls')),
-        isFalse,
+        isToolTransportFailure(const FormatException('Unexpected character')), isFalse,
+      );
+      expect(
+        isToolTransportFailure(Exception('model produced no tool calls')), isFalse,
       );
     });
   });

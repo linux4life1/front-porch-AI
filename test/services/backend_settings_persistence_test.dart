@@ -51,7 +51,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('context size persistence', () {
-    test('setContextSize survives a reload (app restart)', () async {
+    test('setContextSize survives a reload (app restart), and a saved context '
+        'size wins over the fresh-install default', () async {
       final s = await _loadedSettings({});
       await s.setContextSize(32768);
 
@@ -59,36 +60,30 @@ void main() {
       reloaded.initializeBase(await SharedPreferences.getInstance(), () {});
       reloaded.load();
       expect(reloaded.contextSize, 32768);
-    });
 
-    test('saved context size wins over the fresh-install default', () async {
-      final s = await _loadedSettings({'context_size': 65536});
-      expect(s.contextSize, 65536);
+      final saved = await _loadedSettings({'context_size': 65536});
+      expect(saved.contextSize, 65536);
     });
   });
 
   group('gpuLayersConfigured (silent auto-config gate)', () {
-    test('false on a fresh install', () async {
-      final s = await _loadedSettings({});
-      expect(s.gpuLayersConfigured, isFalse);
-    });
+    test('false on a fresh install, true after an explicit CPU-only choice of '
+        '0 — the case the old `gpuLayers == 0` guard got wrong — and true for ' 'an existing install with a saved non-zero value', () async {
+      final fresh = await _loadedSettings({});
+      expect(fresh.gpuLayersConfigured, isFalse);
 
-    test('true after an explicit CPU-only choice of 0 — the case the old '
-        '`gpuLayers == 0` guard got wrong', () async {
-      final s = await _loadedSettings({});
-      await s.setGpuLayers(0);
-      expect(s.gpuLayers, 0);
-      expect(s.gpuLayersConfigured, isTrue);
+      final cpuOnly = await _loadedSettings({});
+      await cpuOnly.setGpuLayers(0);
+      expect(cpuOnly.gpuLayers, 0);
+      expect(cpuOnly.gpuLayersConfigured, isTrue);
 
       final reloaded = BackendSettings();
       reloaded.initializeBase(await SharedPreferences.getInstance(), () {});
       reloaded.load();
       expect(reloaded.gpuLayersConfigured, isTrue);
-    });
 
-    test('true for an existing install with a saved non-zero value', () async {
-      final s = await _loadedSettings({'gpu_layers': 24});
-      expect(s.gpuLayersConfigured, isTrue);
+      final savedNonZero = await _loadedSettings({'gpu_layers': 24});
+      expect(savedNonZero.gpuLayersConfigured, isTrue);
     });
   });
 }

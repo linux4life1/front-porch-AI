@@ -44,101 +44,81 @@ import 'package:front_porch_ai/services/chat/ambition_service.dart';
 /// the rest carry values the merge must not consult.
 Objective obj(
   String objective, {
-  String? served,
-  bool active = true,
-  bool isPrimary = false,
+  String? served, bool active = true, bool isPrimary = false,
 }) => Objective(
-  id: 'obj-$objective',
-  characterId: 'char-1',
-  chatId: 'chat-1',
-  objective: objective,
-  tasks: '[]',
-  isPrimary: isPrimary,
-  active: active,
-  checkFrequency: 5,
-  injectionDepth: 0,
-  createdAt: DateTime(2026, 8, 7),
-  servedAmbition: served,
+  id: 'obj-$objective', characterId: 'char-1', chatId: 'chat-1', objective: objective, tasks: '[]', isPrimary: isPrimary, active: active, checkFrequency: 5, injectionDepth: 0,
+  createdAt: DateTime(2026, 8, 7), servedAmbition: served,
 );
 
 void main() {
   group('AmbitionService.activeStepsFrom', () {
-    test('an ambition with an open quest gets that quest as its step', () {
-      final steps = AmbitionService.activeStepsFrom([
-        obj('rent the empty shopfront', served: 'open her own bakery'),
-      ]);
-      expect(steps, {'open her own bakery': 'rent the empty shopfront'});
-    });
+    test('an ambition\'s step is the open quest tagged to it: the primary wins '
+        'in either order, the first of several side quests holds, and the key ' 'is the trimmed ambition text', () {
+      const mountain = 'open her own bakery';
 
-    test('a quest serving no ambition contributes nothing', () {
-      // Situational quests are legal by design — "life happens; not every
-      // quest serves the arc" — so they must not attach themselves to a
-      // mountain they were never tagged with.
-      final steps = AmbitionService.activeStepsFrom([
-        obj('find the missing cat'),
-        obj('help at the fair', served: ''),
-        obj('walk the dog', served: '   '),
-      ]);
-      expect(steps, isEmpty);
-    });
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('rent the empty shopfront', served: mountain),
+        ]), {mountain: 'rent the empty shopfront'},
+      );
 
-    test('a completed or cleared quest is not an active step', () {
-      // The tag survives completion — that is how the progress judge credits
-      // the right ambition afterwards — so filtering on `active` is the only
-      // thing stopping a finished quest from being shown as current forever.
-      final steps = AmbitionService.activeStepsFrom([
-        obj('buy the flour', served: 'open her own bakery', active: false),
-      ]);
-      expect(steps, isEmpty);
-    });
-
-    test('the primary quest wins when two serve the same ambition', () {
       // Order-independent: only one objective can be primary, and it is the
       // one the character is actually working.
-      const mountain = 'open her own bakery';
-      final secondaryFirst = AmbitionService.activeStepsFrom([
-        obj('price the ovens', served: mountain),
-        obj('sign the lease', served: mountain, isPrimary: true),
-      ]);
-      final primaryFirst = AmbitionService.activeStepsFrom([
-        obj('sign the lease', served: mountain, isPrimary: true),
-        obj('price the ovens', served: mountain),
-      ]);
-      expect(secondaryFirst, {mountain: 'sign the lease'});
-      expect(primaryFirst, {mountain: 'sign the lease'});
-    });
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('price the ovens', served: mountain), obj('sign the lease', served: mountain, isPrimary: true),
+        ]), {mountain: 'sign the lease'},
+      );
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('sign the lease', served: mountain, isPrimary: true), obj('price the ovens', served: mountain),
+        ]), {mountain: 'sign the lease'},
+      );
 
-    test('two side quests on one ambition keep the first, not the last', () {
-      const mountain = 'open her own bakery';
-      final steps = AmbitionService.activeStepsFrom([
-        obj('price the ovens', served: mountain),
-        obj('taste-test the sourdough', served: mountain),
-      ]);
-      expect(steps, {mountain: 'price the ovens'});
-    });
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('price the ovens', served: mountain), obj('taste-test the sourdough', served: mountain),
+        ]), {mountain: 'price the ovens'},
+      );
 
-    test('separate ambitions keep separate steps', () {
-      final steps = AmbitionService.activeStepsFrom([
-        obj('sign the lease', served: 'open her own bakery'),
-        obj('write to her sister', served: 'mend things at home'),
-      ]);
-      expect(steps, {
-        'open her own bakery': 'sign the lease',
-        'mend things at home': 'write to her sister',
-      });
-    });
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('sign the lease', served: mountain), obj('write to her sister', served: 'mend things at home'),
+        ]), {
+          'open her own bakery': 'sign the lease', 'mend things at home': 'write to her sister',
+        },
+      );
 
-    test('a tag is matched on its trimmed text', () {
       // resolveServedAmbition returns the roster string verbatim, but a local
       // model round-trip can leave whitespace on it. The display key must
       // still line up with the ambition text the card carries.
-      final steps = AmbitionService.activeStepsFrom([
-        obj('sign the lease', served: '  open her own bakery  '),
-      ]);
-      expect(steps, {'open her own bakery': 'sign the lease'});
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('sign the lease', served: '  open her own bakery  '),
+        ]), {'open her own bakery': 'sign the lease'},
+      );
     });
 
-    test('no objectives at all is an empty map, not a throw', () {
+    test('a quest that serves no ambition, has finished, or is not in the list '
+        'at all contributes nothing', () {
+      // Situational quests are legal by design — "life happens; not every
+      // quest serves the arc" — so they must not attach themselves to a
+      // mountain they were never tagged with.
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('find the missing cat'), obj('help at the fair', served: ''), obj('walk the dog', served: '   '),
+        ]), isEmpty,
+      );
+
+      // The tag survives completion — that is how the progress judge credits
+      // the right ambition afterwards — so filtering on `active` is the only
+      // thing stopping a finished quest from being shown as current forever.
+      expect(
+        AmbitionService.activeStepsFrom([
+          obj('buy the flour', served: 'open her own bakery', active: false),
+        ]), isEmpty,
+      );
+
       expect(AmbitionService.activeStepsFrom(const []), isEmpty);
     });
   });

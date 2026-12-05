@@ -30,54 +30,54 @@ void main() {
   tearDown(() async => db.close());
 
   Future<String?> readServed(String id) async {
-    final row = await db.customSelect('SELECT served_ambition FROM objectives WHERE id = ?', variables: [Variable(id)]).getSingle();
+    final row = await db
+        .customSelect(
+          'SELECT served_ambition FROM objectives WHERE id = ?', variables: [Variable(id)],
+        ) .getSingle();
     return row.read<String?>('served_ambition');
   }
 
-  Future<void> insert(String id, {Value<String?> served = const Value.absent()}) =>
-      db.insertObjective(ObjectivesCompanion.insert(id: id, characterId: 'Jennifer_1782587668376', objective: 'Bake something worth selling', servedAmbition: served));
+  Future<void> insert(
+    String id, {
+    Value<String?> served = const Value.absent(),
+  }) => db.insertObjective(
+    ObjectivesCompanion.insert(
+      id: id, characterId: 'Jennifer_1782587668376', objective: 'Bake something worth selling', servedAmbition: served,
+    ),
+  );
 
   group('NULL is the answer for anything that predates the column', () {
-    test('an objective that never mentions the field reads back NULL', () async {
-      await insert('o-untagged');
-      expect(
-        await readServed('o-untagged'),
-        isNull,
-        reason:
-            'every objective in every existing library is this case — a '
-            'non-null default here would claim each of them serves whatever '
-            'that default named',
-      );
-    });
+    test(
+      'an objective that never mentions the field reads back NULL, and the ' 'column is genuinely nullable rather than empty-string-defaulted', () async {
+        await insert('o-untagged');
+        expect(
+          await readServed('o-untagged'), isNull, reason:
+              'every objective in every existing library is this case — a ' 'non-null default here would claim each of them serves whatever ' 'that default named',
+        );
 
-    test('the column is genuinely nullable, not empty-string-defaulted', () async {
-      await insert('o-null-explicit', served: const Value(null));
-      expect(
-        await readServed('o-null-explicit'),
-        isNull,
-        reason:
-            "'' and NULL must not be conflated: the UI shows a chip when "
-            'this is non-null, and an empty chip is worse than no chip',
-      );
-    });
+        await insert('o-null-explicit', served: const Value(null));
+        expect(
+          await readServed('o-null-explicit'), isNull, reason:
+              "'' and NULL must not be conflated: the UI shows a chip when " 'this is non-null, and an empty chip is worse than no chip',
+        );
+      },
+    );
   });
 
   group('the tag round-trips when the proposal set one', () {
-    test('stores and returns the ambition TEXT verbatim', () async {
+    test('stores and returns the ambition TEXT verbatim, and the generated row '
+        'exposes it as a nullable String', () async {
       await insert('o-tagged', served: const Value('open her own bakery'));
       expect(await readServed('o-tagged'), 'open her own bakery');
-    });
 
-    test('the generated row exposes it as a nullable String', () async {
-      await insert('o-tagged2', served: const Value('reconcile with her sister'));
+      await insert(
+        'o-tagged2', served: const Value('reconcile with her sister'),
+      );
       final objs = await db.getObjectivesForCharacter('Jennifer_1782587668376');
       final row = objs.firstWhere((o) => o.id == 'o-tagged2');
       expect(
-        row.servedAmbition,
-        'reconcile with her sister',
-        reason:
-            'this is the field AmbitionService reads to skip re-asking '
-            'which ambition a completed quest belonged to',
+        row.servedAmbition, 'reconcile with her sister', reason:
+            'this is the field AmbitionService reads to skip re-asking ' 'which ambition a completed quest belonged to',
       );
     });
   });
@@ -89,35 +89,35 @@ void main() {
       old = AppDatabase.forTesting(sameIsolate: true);
       await old.customStatement('DROP TABLE objectives');
       await old.customStatement(
-        'CREATE TABLE objectives (id TEXT NOT NULL, '
-        'character_id TEXT NOT NULL, chat_id TEXT, objective TEXT NOT NULL, '
-        "tasks TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1, "
-        'is_primary INTEGER NOT NULL DEFAULT 0, '
-        'check_frequency INTEGER NOT NULL DEFAULT 3, '
-        'injection_depth INTEGER NOT NULL DEFAULT 4, served_ambition TEXT, '
+        'CREATE TABLE objectives (id TEXT NOT NULL, ' 'character_id TEXT NOT NULL, chat_id TEXT, objective TEXT NOT NULL, ' "tasks TEXT NOT NULL DEFAULT '[]', active INTEGER NOT NULL DEFAULT 1, "
+        'is_primary INTEGER NOT NULL DEFAULT 0, ' 'check_frequency INTEGER NOT NULL DEFAULT 3, ' 'injection_depth INTEGER NOT NULL DEFAULT 4, served_ambition TEXT, '
         'created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id))',
       );
     });
     tearDown(() async => old.close());
 
-    test('origin is backfilled from served ambition', () async {
+    test('origin is backfilled from served ambition, and a goal made after the '
+        'upgrade gets a real creation time', () async {
       await old.customStatement(
-        'INSERT INTO objectives (id, character_id, objective, served_ambition) '
-        "VALUES ('mine', 'c', 'bake bread', 'open a bakery'), "
-        "('yours', 'c', 'find the key', NULL)",
+        'INSERT INTO objectives (id, character_id, objective, served_ambition) ' "VALUES ('mine', 'c', 'bake bread', 'open a bakery'), " "('yours', 'c', 'find the key', NULL)",
       );
       await old.migration.onUpgrade(Migrator(old), 57, old.schemaVersion);
-      final rows = {for (final o in await old.getObjectivesForCharacter('c')) o.id: o};
+      final rows = {
+        for (final o in await old.getObjectivesForCharacter('c')) o.id: o,
+      };
       expect(rows['mine']!.origin, 'character');
       expect(rows['yours']!.origin, 'user');
       expect(rows['yours']!.status, isNull, reason: 'still open, not ended');
-    });
 
-    test('a goal made after the upgrade gets a real creation time', () async {
-      await old.migration.onUpgrade(Migrator(old), 57, old.schemaVersion);
-      await old.insertObjective(ObjectivesCompanion.insert(id: 'new', characterId: 'c', objective: 'mend the porch'));
-      final row = (await old.getObjectivesForCharacter('c')).single;
-      expect(row.createdAt.year, greaterThan(2000));
+      await old.insertObjective(
+        ObjectivesCompanion.insert(
+          id: 'new', characterId: 'c', objective: 'mend the porch',
+        ),
+      );
+      final fresh = (await old.getObjectivesForCharacter(
+        'c',
+      )).firstWhere((o) => o.id == 'new');
+      expect(fresh.createdAt.year, greaterThan(2000));
     });
   });
 }

@@ -34,151 +34,16 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('CharacterRepository — in-memory operations', () {
-    test('allTags returns sorted unique tags across characters', () {
-      final chars = <CharacterCard>[
-        CharacterCard(name: 'A', tags: ['z_tag', 'a_tag'], imagePath: 'a.png'),
-        CharacterCard(name: 'B', tags: ['m_tag', 'a_tag'], imagePath: 'b.png'),
-        CharacterCard(name: 'C', tags: ['z_tag'], imagePath: 'c.png'),
-      ];
-      final tags = <String>{};
-      for (final c in chars) {
-        tags.addAll(c.tags);
-      }
-      final sorted = tags.toList()..sort();
-      expect(sorted, ['a_tag', 'm_tag', 'z_tag']);
-    });
-
-    test('allTags returns empty for no characters', () {
-      final chars = <CharacterCard>[];
-      final tags = <String>{};
-      for (final c in chars) {
-        tags.addAll(c.tags);
-      }
-      expect(tags.toList()..sort(), isEmpty);
-    });
-
-    test('getById returns character by dbId', () {
-      final chars = <CharacterCard>[
-        CharacterCard(name: 'Find Me', imagePath: 'find.png')..dbId = 'char-1',
-        CharacterCard(name: 'Not Me', imagePath: 'not.png')..dbId = 'char-2',
-      ];
-      final found = chars.where((c) => c.dbId == 'char-1').toList();
-      expect(found.length, 1);
-      expect(found[0].name, 'Find Me');
-    });
-
-    test('getById returns empty for non-existent ID', () {
-      final chars = <CharacterCard>[
-        CharacterCard(name: 'Test', imagePath: 'test.png')..dbId = 'char-1',
-      ];
-      final found = chars.where((c) => c.dbId == 'nonexistent').toList();
-      expect(found, isEmpty);
-    });
-
-    test('getCharactersByTag filters by tag', () {
-      final chars = <CharacterCard>[
-        CharacterCard(
-          name: 'Cat',
-          tags: ['animal', 'pet'],
-          imagePath: 'cat.png',
-        ),
-        CharacterCard(
-          name: 'Dog',
-          tags: ['animal', 'pet'],
-          imagePath: 'dog.png',
-        ),
-        CharacterCard(name: 'Car', tags: ['vehicle'], imagePath: 'car.png'),
-      ];
-      final animals = chars.where((c) => c.tags.contains('animal')).toList();
-      expect(animals.length, 2);
-    });
-
-    test('getCharactersByTag returns empty when no match', () {
-      final chars = <CharacterCard>[
-        CharacterCard(name: 'Test', tags: ['fantasy'], imagePath: 'test.png'),
-      ];
-      final sciFi = chars.where((c) => c.tags.contains('scifi')).toList();
-      expect(sciFi, isEmpty);
-    });
-
-    test('duplicateCharacter creates deep copy with new name', () {
-      final original = CharacterCard(
-        name: 'Original',
-        personality: 'Brave',
-        alternateGreetings: ['Hi!', 'Hello!'],
-        tags: ['hero'],
-        imagePath: 'original.png',
-        lorebook: Lorebook(
-          entries: [LorebookEntry(key: 'lore', content: 'Some lore')],
-        ),
-        worldNames: ['World 1'],
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          shortTermBond: 50,
-        ),
-        rawExtensions: {'custom': 'data'},
-      );
-
-      final cloned = CharacterCard(
-        name: '${original.name} (duplicate)',
-        description: original.description,
-        personality: original.personality,
-        scenario: original.scenario,
-        firstMessage: original.firstMessage,
-        mesExample: original.mesExample,
-        systemPrompt: original.systemPrompt,
-        postHistoryInstructions: original.postHistoryInstructions,
-        alternateGreetings: List.from(original.alternateGreetings),
-        tags: List.from(original.tags),
-        ttsVoice: original.ttsVoice,
-        lorebook: original.lorebook != null
-            ? Lorebook(entries: List.from(original.lorebook!.entries))
-            : null,
-        worldNames: List.from(original.worldNames),
-        frontPorchExtensions: original.frontPorchExtensions != null
-            ? original.frontPorchExtensions!.copyWith()
-            : null,
-        rawExtensions: original.rawExtensions != null
-            ? Map<String, dynamic>.from(original.rawExtensions!)
-            : null,
-      );
-
-      expect(cloned.name, 'Original (duplicate)');
-      expect(cloned.personality, 'Brave');
-      expect(cloned.alternateGreetings, ['Hi!', 'Hello!']);
-      expect(cloned.tags, ['hero']);
-      expect(cloned.lorebook!.entries.length, 1);
-      expect(cloned.frontPorchExtensions!.realismEnabled, true);
-      expect(cloned.frontPorchExtensions!.shortTermBond, 50);
-      expect(cloned.rawExtensions!['custom'], 'data');
-
-      // Verify deep copy — modifying clone doesn't affect original
-      cloned.alternateGreetings.add('Hey!');
-      expect(original.alternateGreetings, ['Hi!', 'Hello!']);
-    });
-
     test('duplicateCharacter preserves FrontPorch extensions', () {
       final original = CharacterCard(
-        name: 'Ext Character',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          shortTermBond: 75,
-          longTermBond: -20,
-          trustLevel: 40,
-          dayCount: 10,
-          timeOfDay: 'night',
-          characterEmotion: 'happy',
-          emotionIntensity: 'strong',
-          nsfwCooldownEnabled: true,
-          passageOfTimeEnabled: false,
-          chaosModeEnabled: true,
-          currentTask: 'Guard the gate',
+        name: 'Ext Character', frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true, shortTermBond: 75, longTermBond: -20, trustLevel: 40, dayCount: 10, timeOfDay: 'night', characterEmotion: 'happy', emotionIntensity: 'strong',
+          nsfwCooldownEnabled: true, passageOfTimeEnabled: false, chaosModeEnabled: true, currentTask: 'Guard the gate',
         ),
       );
 
       final cloned = CharacterCard(
-        name: '${original.name} (duplicate)',
-        frontPorchExtensions: original.frontPorchExtensions!.copyWith(),
+        name: '${original.name} (duplicate)', frontPorchExtensions: original.frontPorchExtensions!.copyWith(),
       );
 
       expect(cloned.frontPorchExtensions!.realismEnabled, true);
@@ -195,104 +60,102 @@ void main() {
       expect(cloned.frontPorchExtensions!.currentTask, 'Guard the gate');
     });
 
-    test('CharacterCard allGreetings combines firstMessage and alternates', () {
+    test('CharacterCard allGreetings joins firstMessage with the alternates '
+        'and drops the empties', () {
       final card = CharacterCard(
-        name: 'Test',
-        firstMessage: 'Hello!',
-        alternateGreetings: ['Hi!', '', 'Hey!'],
+        name: 'Test', firstMessage: 'Hello!', alternateGreetings: ['Hi!', '', 'Hey!'],
       );
       expect(card.allGreetings, ['Hello!', 'Hi!', 'Hey!']);
-    });
 
-    test('CharacterCard allGreetings filters empty entries', () {
-      final card = CharacterCard(
-        name: 'Test',
-        firstMessage: '',
-        alternateGreetings: ['', '', ''],
+      final allEmpty = CharacterCard(
+        name: 'Test', firstMessage: '', alternateGreetings: ['', '', ''],
       );
-      expect(card.allGreetings, isEmpty);
-    });
+      expect(allEmpty.allGreetings, isEmpty);
 
-    test(
-      'CharacterCard allGreetings includes only firstMessage when no alternates',
-      () {
-        final card = CharacterCard(name: 'Test', firstMessage: 'Hi there');
-        expect(card.allGreetings, ['Hi there']);
-      },
-    );
-
-    test('CharacterCard formattedDescription replaces placeholders', () {
-      final card = CharacterCard(
-        name: 'Luna',
-        description: '{{char}} is a cat',
+      final noAlternates = CharacterCard(
+        name: 'Test', firstMessage: 'Hi there',
       );
-      expect(card.formattedDescription, 'Luna is a cat');
+      expect(noAlternates.allGreetings, ['Hi there']);
     });
 
     test('CharacterCard hasFrontPorchExtensions reflects state', () {
       final card1 = CharacterCard(name: 'No Extensions');
       final card2 = CharacterCard(
-        name: 'Has Extensions',
-        frontPorchExtensions: FrontPorchExtensions(),
+        name: 'Has Extensions', frontPorchExtensions: FrontPorchExtensions(),
       );
       expect(card1.hasFrontPorchExtensions, false);
       expect(card2.hasFrontPorchExtensions, true);
     });
 
-    test('CharacterCard toJson includes tts_voice when set', () {
+    test('CharacterCard toJson writes tts_voice only when set and merges '
+        'rawExtensions with frontPorch', () {
       final card = CharacterCard(name: 'Test', ttsVoice: 'en_us');
       final json = card.toJson();
       expect(json['tts_voice'], 'en_us');
-    });
 
-    test('CharacterCard toJson omits tts_voice when null', () {
-      final card = CharacterCard(name: 'Test');
-      final json = card.toJson();
-      expect(json.containsKey('tts_voice'), false);
-    });
+      final bare = CharacterCard(name: 'Test');
+      final bareJson = bare.toJson();
+      expect(bareJson.containsKey('tts_voice'), false);
 
-    test('CharacterCard toJson merges rawExtensions with frontPorch', () {
-      final card = CharacterCard(
-        name: 'Test',
-        rawExtensions: {'third_party': 'data'},
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
+      final merged = CharacterCard(
+        name: 'Test', rawExtensions: {'third_party': 'data'}, frontPorchExtensions: FrontPorchExtensions(realismEnabled: true),
       );
-      final json = card.toJson();
-      expect(json['extensions']['third_party'], 'data');
+      final mergedJson = merged.toJson();
+      expect(mergedJson['extensions']['third_party'], 'data');
       expect(
-        json['extensions']['front_porch']['realism_engine']['enabled'],
-        true,
+        mergedJson['extensions']['front_porch']['realism_engine']['enabled'], true,
       );
     });
 
-    test('CharacterCard replacePlaceholders handles {{char}}', () {
-      final card = CharacterCard(
-        name: 'Luna',
-        description: '{{char}} is a cat',
-      );
-      expect(card.replacePlaceholders(card.description), 'Luna is a cat');
-    });
+    test(
+      'CharacterCard replacePlaceholders covers {{char}}, <char>, {{user}} ' 'and either case; formattedDescription is the card description through it', () {
+        final card = CharacterCard(
+          name: 'Luna', description: '{{char}} is a cat',
+        );
+        expect(card.formattedDescription, 'Luna is a cat');
+        expect(card.replacePlaceholders(card.description), 'Luna is a cat');
 
-    test('CharacterCard replacePlaceholders handles <char>', () {
-      final card = CharacterCard(name: 'Luna', description: '<char> is a cat');
-      expect(card.replacePlaceholders(card.description), 'Luna is a cat');
-    });
+        final angleCard = CharacterCard(
+          name: 'Luna', description: '<char> is a cat',
+        );
+        expect(
+          angleCard.replacePlaceholders(angleCard.description), 'Luna is a cat',
+        );
 
-    test('CharacterCard replacePlaceholders handles {{user}}', () {
-      final card = CharacterCard(name: 'Luna');
-      expect(
-        card.replacePlaceholders('{{user}} pet the cat', userName: 'Alex'),
-        'Alex pet the cat',
-      );
-    });
-
-    test('CharacterCard replacePlaceholders is case-insensitive', () {
-      final card = CharacterCard(name: 'Luna');
-      expect(card.replacePlaceholders('{{CHAR}}', userName: 'Alex'), 'Luna');
-      expect(card.replacePlaceholders('{{USER}}', userName: 'Alex'), 'Alex');
-    });
+        final bare = CharacterCard(name: 'Luna');
+        expect(
+          bare.replacePlaceholders('{{user}} pet the cat', userName: 'Alex'), 'Alex pet the cat',
+        );
+        expect(bare.replacePlaceholders('{{CHAR}}', userName: 'Alex'), 'Luna');
+        expect(bare.replacePlaceholders('{{USER}}', userName: 'Alex'), 'Alex');
+      },
+    );
 
     // --- New coverage for stableId + duplicate/persist paths (review Issues 5-8,14) ---
+    // The getter tag_dialog.dart reads for its suggestions. The two tests that
+    // used to cover it hand-built the same set and sorted it themselves without
+    // ever calling the getter, so they could not fail when the product broke;
+    // this one drives the real call.
+    test('allTags returns the sorted unique tags across characters', () async {
+      _setupPathProviderMock();
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      await storage.initialized;
+      final testDb = AppDatabase.forTesting();
+      final repo = CharacterRepository(testDb, storage);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(repo.allTags, isEmpty);
+
+      final zeta = CharacterCard(name: 'Zeta', tags: ['beta', 'alpha']);
+      final eta = CharacterCard(name: 'Eta', tags: ['alpha', 'gamma']);
+      await repo.addCharacter(zeta);
+      await repo.addCharacter(eta);
+
+      // Sorted, and the tag two cards share appears once.
+      expect(repo.allTags, ['alpha', 'beta', 'gamma']);
+    });
+
     test('duplicateCharacter (real call) produces fresh stableId', () async {
       _setupPathProviderMock();
       SharedPreferences.setMockInitialValues({});
@@ -302,10 +165,8 @@ void main() {
       final testRepo = CharacterRepository(testDb, storage);
       await Future<void>.delayed(Duration.zero);
       final card = CharacterCard(
-        name: 'DupStableTest',
-        frontPorchExtensions: FrontPorchExtensions(
-          realismEnabled: true,
-          stableId: 'existing-stable-for-dup',
+        name: 'DupStableTest', frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true, stableId: 'existing-stable-for-dup',
         ),
       );
       final v2 = V2CardService();
@@ -318,8 +179,7 @@ void main() {
       expect(cloned != null, true);
       expect(cloned!.name, contains('duplicate'));
       expect(
-        cloned.frontPorchExtensions?.stableId,
-        isNot('existing-stable-for-dup'),
+        cloned.frontPorchExtensions?.stableId, isNot('existing-stable-for-dup'),
       );
       expect(cloned.frontPorchExtensions?.stableId != null, true);
       expect(cloned.frontPorchExtensions!.stableId!.isNotEmpty, true);
@@ -366,8 +226,7 @@ void main() {
 
       charId = await db.insertCharacterReturningId(
         CharactersCompanion(
-          name: const Value('Test Character'),
-          description: const Value('Integration test character'),
+          name: const Value('Test Character'), description: const Value('Integration test character'),
         ),
       );
 
@@ -384,91 +243,71 @@ void main() {
       await db.close();
     });
 
-    test('getMemorySources returns empty list for a fresh character', () async {
-      final sources = await repo.getMemorySources(charId);
-      expect(sources, isEmpty);
-    });
-
     test(
-      'setMemorySources then getMemorySources round-trips correctly',
-      () async {
-        const sources = ['src-1', 'src-2', 'src-3'];
-        await repo.setMemorySources(charId, sources);
+      'memory sources round-trip, overwrite, clear and miss; a fresh character ' 'and an unknown id both read empty', () async {
+        final sources = await repo.getMemorySources(charId);
+        expect(sources, isEmpty);
+
+        const written = ['src-1', 'src-2', 'src-3'];
+        await repo.setMemorySources(charId, written);
         final retrieved = await repo.getMemorySources(charId);
-        expect(retrieved, unorderedEquals(sources));
+        expect(retrieved, unorderedEquals(written));
+
+        await repo.setMemorySources(charId, ['old-src']);
+        await repo.setMemorySources(charId, ['new-src-1', 'new-src-2']);
+        final overwritten = await repo.getMemorySources(charId);
+        expect(overwritten, unorderedEquals(['new-src-1', 'new-src-2']));
+        expect(overwritten, hasLength(2));
+
+        await repo.setMemorySources(charId, ['src-a']);
+        await repo.setMemorySources(charId, []);
+        final cleared = await repo.getMemorySources(charId);
+        expect(cleared, isEmpty);
+
+        final missing = await repo.getMemorySources('nonexistent-id');
+        expect(missing, isEmpty);
       },
     );
 
-    test('setMemorySources overwrites previous sources', () async {
-      await repo.setMemorySources(charId, ['old-src']);
-      await repo.setMemorySources(charId, ['new-src-1', 'new-src-2']);
-      final retrieved = await repo.getMemorySources(charId);
-      expect(retrieved, unorderedEquals(['new-src-1', 'new-src-2']));
-      expect(retrieved, hasLength(2));
+    test('loadCharacters performs a full reload, ends with isLoading=false, populates '
+        'characters, and a re-entrant second call changes nothing', () async {
+      // Explicitly exercise the canonical full-reload path used by the home
+      // grid refresh button (and cloud sync, web imports, etc.). The constructor
+      // already fired one; call again to simulate user-initiated refresh.
+      //
+      // Note on scope (addresses review feedback): the inserted test row has
+      // no imagePath, so only the outer reload skeleton (clear, DB query,
+      // notify, isLoading transitions, guard interaction) is covered here.
+      // The inner per-char PNG/V2CardService/avatar/missing-PNG loop that
+      // real toolbar refreshes exercise for user cards is covered by actual
+      // usage + other integration paths.
+      await repo.loadCharacters();
+      await _waitUntilNotLoading(repo); // belt-and-suspenders with guard
+
+      expect(repo.isLoading, isFalse);
+      expect(repo.characters, isNotEmpty);
+      expect(repo.characters.any((c) => c.name == 'Test Character'), isTrue);
+
+      // Exercises the guard (added for the toolbar button) under sequential calls.
+      // (Real overlap is hard to force deterministically here because the test
+      // character has no imagePath and the inner loop is tiny; the guard contract
+      // + final consistent state are verified. Real slow PNG cases are protected
+      // in production usage.)
+      await repo.loadCharacters();
+      final lenBefore = repo.characters.length;
+
+      // Immediate second call (would early-return under guard if still busy)
+      await repo.loadCharacters();
+      await _waitUntilNotLoading(repo);
+
+      expect(repo.isLoading, isFalse);
+      expect(repo.characters.length, lenBefore); // no corruption/duplication
+      expect(repo.characters.any((c) => c.name == 'Test Character'), isTrue);
     });
-
-    test('setMemorySources with empty list clears sources', () async {
-      await repo.setMemorySources(charId, ['src-a']);
-      await repo.setMemorySources(charId, []);
-      final retrieved = await repo.getMemorySources(charId);
-      expect(retrieved, isEmpty);
-    });
-
-    test(
-      'getMemorySources returns empty list when character does not exist',
-      () async {
-        final result = await repo.getMemorySources('nonexistent-id');
-        expect(result, isEmpty);
-      },
-    );
-
-    test(
-      'loadCharacters performs full reload, ends with isLoading=false, and populates characters',
-      () async {
-        // Explicitly exercise the canonical full-reload path used by the home
-        // grid refresh button (and cloud sync, web imports, etc.). The constructor
-        // already fired one; call again to simulate user-initiated refresh.
-        //
-        // Note on scope (addresses review feedback): the inserted test row has
-        // no imagePath, so only the outer reload skeleton (clear, DB query,
-        // notify, isLoading transitions, guard interaction) is covered here.
-        // The inner per-char PNG/V2CardService/avatar/missing-PNG loop that
-        // real toolbar refreshes exercise for user cards is covered by actual
-        // usage + other integration paths.
-        await repo.loadCharacters();
-        await _waitUntilNotLoading(repo); // belt-and-suspenders with guard
-
-        expect(repo.isLoading, isFalse);
-        expect(repo.characters, isNotEmpty);
-        expect(repo.characters.any((c) => c.name == 'Test Character'), isTrue);
-      },
-    );
-
-    test(
-      'loadCharacters guard safely skips re-entrant call; first load still completes cleanly',
-      () async {
-        // Exercises the guard (added for the toolbar button) under sequential calls.
-        // (Real overlap is hard to force deterministically here because the test
-        // character has no imagePath and the inner loop is tiny; the guard contract
-        // + final consistent state are verified. Real slow PNG cases are protected
-        // in production usage.)
-        await repo.loadCharacters();
-        final lenBefore = repo.characters.length;
-
-        // Immediate second call (would early-return under guard if still busy)
-        await repo.loadCharacters();
-        await _waitUntilNotLoading(repo);
-
-        expect(repo.isLoading, isFalse);
-        expect(repo.characters.length, lenBefore); // no corruption/duplication
-        expect(repo.characters.any((c) => c.name == 'Test Character'), isTrue);
-      },
-    );
 
     // --- Coverage for stableId collision paths, ensure, session preserve, legacy (review Issues) ---
     test(
-      'import with stable match reuses dbId and injects/carries stable (no new id, no nuke)',
-      () async {
+      'import with stable match reuses dbId and injects/carries stable (no new id, no nuke)', () async {
         _setupPathProviderMock();
         SharedPreferences.setMockInitialValues({});
         final storage = StorageService();
@@ -477,11 +316,8 @@ void main() {
         // Seed via importCharacter so the library PNG + in-memory list both
         // carry the stableId (name-only match is no longer a fallback).
         final preCard = CharacterCard(
-          name: 'StableMatchTarget',
-          description: 'target',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            stableId: 'reimport-stable-uuid-abc',
+          name: 'StableMatchTarget', description: 'target', frontPorchExtensions: FrontPorchExtensions(
+            realismEnabled: true, stableId: 'reimport-stable-uuid-abc',
           ),
         );
         final v2 = V2CardService();
@@ -494,8 +330,7 @@ void main() {
         expect(existing != null, true);
         final preId = existing!.dbId!;
         expect(
-          existing.frontPorchExtensions?.stableId,
-          'reimport-stable-uuid-abc',
+          existing.frontPorchExtensions?.stableId, 'reimport-stable-uuid-abc',
         );
 
         // create a session for the pre char to verify preservation (minimal)
@@ -503,9 +338,7 @@ void main() {
             'sess-' + DateTime.now().millisecondsSinceEpoch.toString();
         await db.insertSession(
           SessionsCompanion(
-            id: Value(sessId),
-            characterId: Value(preId),
-            name: const Value('history session'),
+            id: Value(sessId), characterId: Value(preId), name: const Value('history session'),
           ),
         );
         final preSessions = await db.getSessionsForCharacter(preId);
@@ -513,11 +346,8 @@ void main() {
 
         // re-"import" a card with same stable (simulates edit export reimport)
         final cardWithStable = CharacterCard(
-          name: 'StableMatchTarget',
-          description: 'target updated',
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            stableId: 'reimport-stable-uuid-abc',
+          name: 'StableMatchTarget', description: 'target updated', frontPorchExtensions: FrontPorchExtensions(
+            realismEnabled: true, stableId: 'reimport-stable-uuid-abc',
           ),
         );
         final reimportPng = '${tmpDir.path}/reimport2.png';
@@ -527,8 +357,7 @@ void main() {
         expect(imported != null, true);
         expect(imported!.dbId, preId); // key: reused, no new id from collision
         expect(
-          imported.frontPorchExtensions?.stableId,
-          'reimport-stable-uuid-abc',
+          imported.frontPorchExtensions?.stableId, 'reimport-stable-uuid-abc',
         );
         expect(imported.description, 'target updated');
 
@@ -540,54 +369,44 @@ void main() {
       },
     );
 
-    test(
-      'importing a card with a lorebook does NOT auto-create a linked World '
-      '(Phase 4: single source of truth — lore lives on the card)',
-      () async {
-        _setupPathProviderMock();
-        SharedPreferences.setMockInitialValues({});
-        final storage = StorageService();
-        await storage.initialized;
+    test('importing a card with a lorebook does NOT auto-create a linked World '
+        '(Phase 4: single source of truth — lore lives on the card)', () async {
+      _setupPathProviderMock();
+      SharedPreferences.setMockInitialValues({});
+      final storage = StorageService();
+      await storage.initialized;
 
-        final card = CharacterCard(
-          name: 'LoreCarrier',
-          description: 'carries lore',
-          lorebook: Lorebook(
-            entries: [LorebookEntry(key: 'vale', content: 'The Vale.')],
-          ),
-        );
-        final v2 = V2CardService();
-        final tmpDir = Directory.systemTemp.createTempSync('no_autoworld_');
-        final png = '${tmpDir.path}/lore.png';
-        await v2.saveCardAsPng(card, png, null);
+      final card = CharacterCard(
+        name: 'LoreCarrier', description: 'carries lore', lorebook: Lorebook(
+          entries: [LorebookEntry(key: 'vale', content: 'The Vale.')],
+        ),
+      );
+      final v2 = V2CardService();
+      final tmpDir = Directory.systemTemp.createTempSync('no_autoworld_');
+      final png = '${tmpDir.path}/lore.png';
+      await v2.saveCardAsPng(card, png, null);
 
-        final imported = await repo.importCharacter(File(png));
-        expect(imported != null, true);
-        expect(imported!.lorebook != null, true);
-        expect(imported.lorebook!.entries.single.keys, ['vale']);
+      final imported = await repo.importCharacter(File(png));
+      expect(imported != null, true);
+      expect(imported!.lorebook != null, true);
+      expect(imported.lorebook!.entries.single.keys, ['vale']);
 
-        // The old behavior wrote a "<name>'s world lore" row into worlds.
-        final worldRows = await db.select(db.worlds).get();
-        expect(
-          worldRows.where((w) => w.name.contains('LoreCarrier')),
-          isEmpty,
-        );
+      // The old behavior wrote a "<name>'s world lore" row into worlds.
+      final worldRows = await db.select(db.worlds).get();
+      expect(worldRows.where((w) => w.name.contains('LoreCarrier')), isEmpty);
 
-        await tmpDir.delete(recursive: true);
-      },
-    );
+      await tmpDir.delete(recursive: true);
+    });
 
     test(
-      'legacy name-only import (no stable) still works, ensure injects on touch',
-      () async {
+      'legacy name-only import (no stable) still works, ensure injects on touch', () async {
         _setupPathProviderMock();
         SharedPreferences.setMockInitialValues({});
         final storage = StorageService();
         await storage.initialized;
 
         final legacyCard = CharacterCard(
-          name: 'LegacyNoStable',
-          description: 'no stable yet',
+          name: 'LegacyNoStable', description: 'no stable yet',
         );
         final v2 = V2CardService();
         final tmpDir = Directory.systemTemp.createTempSync('legacy_import_');
@@ -598,8 +417,7 @@ void main() {
         expect(imported != null, true);
         expect(imported!.frontPorchExtensions != null, true);
         expect(
-          imported.frontPorchExtensions!.stableId != null,
-          true,
+          imported.frontPorchExtensions!.stableId != null, true,
         ); // injected
         expect(imported.frontPorchExtensions!.stableId!.isNotEmpty, true);
 
@@ -608,8 +426,7 @@ void main() {
     );
 
     test(
-      'same-name no-stableId imports keep both (issue #161 — no clobber)',
-      () async {
+      'same-name no-stableId imports keep both (issue #161 — no clobber)', () async {
         _setupPathProviderMock();
         SharedPreferences.setMockInitialValues({});
         final storage = StorageService();
@@ -620,8 +437,7 @@ void main() {
 
         Future<File> writeVariant(String desc, String fileName) async {
           final card = CharacterCard(
-            name: 'SharedName',
-            description: desc,
+            name: 'SharedName', description: desc,
             // No frontPorchExtensions / stableId — community / ST cards.
           );
           final png = '${tmpDir.path}/$fileName';
@@ -638,15 +454,14 @@ void main() {
         final ic = await repo.importCharacter(c);
 
         expect(ia != null && ib != null && ic != null, true);
-        final sameName =
-            repo.characters.where((c) => c.name == 'SharedName').toList();
+        final sameName = repo.characters
+            .where((c) => c.name == 'SharedName') .toList();
         expect(sameName.length, 3);
         // Distinct library identities
         final ids = sameName.map((c) => c.dbId).toSet();
         expect(ids.length, 3);
         final stables = sameName
-            .map((c) => c.frontPorchExtensions?.stableId)
-            .toSet();
+            .map((c) => c.frontPorchExtensions?.stableId) .toSet();
         expect(stables.length, 3);
         // Content not clobbered to last-only
         final descs = sameName.map((c) => c.description).toSet();
@@ -657,8 +472,7 @@ void main() {
     );
 
     test(
-      'forceReplaceTarget updates in place and preserves dbId (phase 2)',
-      () async {
+      'forceReplaceTarget updates in place and preserves dbId (phase 2)', () async {
         _setupPathProviderMock();
         SharedPreferences.setMockInitialValues({});
         final storage = StorageService();
@@ -668,8 +482,7 @@ void main() {
         final tmpDir = Directory.systemTemp.createTempSync('force_replace_');
 
         final original = CharacterCard(
-          name: 'ReplaceMe',
-          description: 'original body',
+          name: 'ReplaceMe', description: 'original body',
         );
         final origPng = '${tmpDir.path}/orig.png';
         await v2.saveCardAsPng(original, origPng, null);
@@ -680,30 +493,23 @@ void main() {
         // Session on that character — must survive replace.
         await db.insertSession(
           SessionsCompanion(
-            id: Value('sess-replace-${DateTime.now().millisecondsSinceEpoch}'),
-            characterId: Value(preId),
-            name: const Value('history'),
+            id: Value('sess-replace-${DateTime.now().millisecondsSinceEpoch}'), characterId: Value(preId), name: const Value('history'),
           ),
         );
 
         final incoming = CharacterCard(
-          name: 'ReplaceMe',
-          description: 'replacement body',
+          name: 'ReplaceMe', description: 'replacement body',
         );
         final newPng = '${tmpDir.path}/new.png';
         await v2.saveCardAsPng(incoming, newPng, null);
 
         final replaced = await repo.importCharacter(
-          File(newPng),
-          forceReplaceTarget: first,
+          File(newPng), forceReplaceTarget: first,
         );
         expect(replaced != null, true);
         expect(replaced!.dbId, preId);
         expect(replaced.description, 'replacement body');
-        expect(
-          repo.characters.where((c) => c.name == 'ReplaceMe').length,
-          1,
-        );
+        expect(repo.characters.where((c) => c.name == 'ReplaceMe').length, 1);
         final sessions = await db.getSessionsForCharacter(preId);
         expect(sessions.length, 1);
 
@@ -712,8 +518,7 @@ void main() {
     );
 
     test(
-      'same-name peer with different stableId is not soft-deleted on reimport',
-      () async {
+      'same-name peer with different stableId is not soft-deleted on reimport', () async {
         _setupPathProviderMock();
         SharedPreferences.setMockInitialValues({});
         final storage = StorageService();
@@ -723,18 +528,10 @@ void main() {
         final tmpDir = Directory.systemTemp.createTempSync('peer_stable_');
 
         final peerA = CharacterCard(
-          name: 'Twin',
-          description: 'A',
-          frontPorchExtensions: FrontPorchExtensions(
-            stableId: 'stable-peer-a',
-          ),
+          name: 'Twin', description: 'A', frontPorchExtensions: FrontPorchExtensions(stableId: 'stable-peer-a'),
         );
         final peerB = CharacterCard(
-          name: 'Twin',
-          description: 'B',
-          frontPorchExtensions: FrontPorchExtensions(
-            stableId: 'stable-peer-b',
-          ),
+          name: 'Twin', description: 'B', frontPorchExtensions: FrontPorchExtensions(stableId: 'stable-peer-b'),
         );
         final pathA = '${tmpDir.path}/a.png';
         final pathB = '${tmpDir.path}/b.png';
@@ -748,11 +545,7 @@ void main() {
 
         // Reimport A (same stable) — B must remain.
         final peerA2 = CharacterCard(
-          name: 'Twin',
-          description: 'A updated',
-          frontPorchExtensions: FrontPorchExtensions(
-            stableId: 'stable-peer-a',
-          ),
+          name: 'Twin', description: 'A updated', frontPorchExtensions: FrontPorchExtensions(stableId: 'stable-peer-a'),
         );
         final pathA2 = '${tmpDir.path}/a2.png';
         await v2.saveCardAsPng(peerA2, pathA2, null);
@@ -768,24 +561,16 @@ void main() {
     );
 
     test(
-      'standalone .json import parses fields and synthesizes a placeholder avatar',
-      () async {
+      'standalone .json import parses fields and synthesizes a placeholder avatar', () async {
         // Covers the user-facing fix: a raw .json card carries no image, so the
         // importer must route through readCardFromJsonFile and let persist
         // synthesize a placeholder PNG instead of producing an empty,
         // name-only character (the pre-fix behavior).
         final card = CharacterCard(
-          name: 'JsonImportChar',
-          description: 'imported from json',
-          personality: 'Curious',
-          firstMessage: 'Hi from JSON',
-          tags: ['imported'],
-          lorebook: Lorebook(
+          name: 'JsonImportChar', description: 'imported from json', personality: 'Curious', firstMessage: 'Hi from JSON', tags: ['imported'], lorebook: Lorebook(
             entries: [LorebookEntry(key: 'lore', content: 'Some lore')],
-          ),
-          frontPorchExtensions: FrontPorchExtensions(
-            realismEnabled: true,
-            trustLevel: 15,
+          ), frontPorchExtensions: FrontPorchExtensions(
+            realismEnabled: true, trustLevel: 15,
           ),
         );
         final v2 = V2CardService();
@@ -819,25 +604,23 @@ void main() {
     );
 
     test(
-      'deleteCharacters bulk-removes all cards and reports progress',
-      () async {
+      'deleteCharacters bulk-removes all cards, reports progress, and an empty ' 'list is a safe no-op', () async {
         // Seed three extra cards alongside the setUp character.
         final cards = <CharacterCard>[];
         for (var i = 0; i < 3; i++) {
           final card = CharacterCard(
-            name: 'Bulk $i',
-            description: 'to be purged',
-            imagePath: 'bulk_$i.png',
+            name: 'Bulk $i', description: 'to be purged', imagePath: 'bulk_$i.png',
           );
           await repo.addCharacter(card);
           cards.add(card);
         }
-        expect(repo.characters.where((c) => c.name.startsWith('Bulk')), hasLength(3));
+        expect(
+          repo.characters.where((c) => c.name.startsWith('Bulk')), hasLength(3),
+        );
 
         final progress = <int>[];
         final deleted = await repo.deleteCharacters(
-          cards,
-          onProgress: (done, total) {
+          cards, onProgress: (done, total) {
             expect(total, 3);
             progress.add(done);
           },
@@ -848,15 +631,14 @@ void main() {
         expect(progress, [1, 2, 3]);
         // All bulk cards gone from the in-memory list.
         expect(repo.characters.any((c) => c.name.startsWith('Bulk')), isFalse);
+
+        // An empty list is a safe no-op.
+        final before = repo.characters.length;
+        final noneDeleted = await repo.deleteCharacters(const []);
+        expect(noneDeleted, 0);
+        expect(repo.characters.length, before);
       },
     );
-
-    test('deleteCharacters on an empty list is a safe no-op', () async {
-      final before = repo.characters.length;
-      final deleted = await repo.deleteCharacters(const []);
-      expect(deleted, 0);
-      expect(repo.characters.length, before);
-    });
 
     // --- Cover-resolution cache (20260716 nightly sluggishness regression) ---
     test('coverImageFileFor caches disk stats; mutations invalidate', () async {
@@ -872,20 +654,17 @@ void main() {
       // stats the disk.
       final base = storage.characterBaseDir('CacheTest');
       final avatarFile = File('${base.path}/avatars/star.png')
-        ..createSync(recursive: true)
-        ..writeAsBytesSync([1, 2, 3]);
-      final card = CharacterCard(
-        name: 'CacheTest',
-        frontPorchExtensions: FrontPorchExtensions(favoriteAvatarId: 'a1'),
-      )..avatarImages = [
-          model.AvatarImage(
-            id: 'a1',
-            characterId: 'c1',
-            filename: 'star.png',
-            displayOrder: 0,
-            createdAt: DateTime(2026),
-          ),
-        ];
+        ..createSync(recursive: true) ..writeAsBytesSync([1, 2, 3]);
+      final card =
+          CharacterCard(
+              name: 'CacheTest', frontPorchExtensions: FrontPorchExtensions(
+                favoriteAvatarId: 'a1',
+              ),
+            ) ..avatarImages = [
+              model.AvatarImage(
+                id: 'a1', characterId: 'c1', filename: 'star.png', displayOrder: 0, createdAt: DateTime(2026),
+              ),
+            ];
 
       final first = testRepo.coverImageFileFor(card);
       expect(first?.path, avatarFile.path);
@@ -929,8 +708,7 @@ void main() {
       // A 1:1 quest of the library character Mara, filed under her bare
       // name as cards with no portrait file are.
       await db.customStatement(
-        "INSERT INTO objectives (id, character_id, objective) "
-        "VALUES ('quest-1', 'Mara', 'find the brass key')",
+        "INSERT INTO objectives (id, character_id, objective) " "VALUES ('quest-1', 'Mara', 'find the brass key')",
       );
 
       final dir = Directory.systemTemp.createTempSync('no_row_card_');
@@ -939,20 +717,16 @@ void main() {
       final png = '${dir.path}/mem-mara.png';
       await V2CardService().saveCardAsPng(member, png, null);
       member
-        ..imagePath = png
-        ..dbId = 'mem-mara';
+        ..imagePath = png ..dbId = 'mem-mara';
 
       await repo.updateCharacter(member);
 
       final row = await db
           .customSelect(
             "SELECT character_id AS c FROM objectives WHERE id = 'quest-1'",
-          )
-          .getSingle();
+          ) .getSingle();
       expect(
-        row.data['c'],
-        'Mara',
-        reason: 'her quest was moved onto a group member\x27s id',
+        row.data['c'], 'Mara', reason: 'her quest was moved onto a group member\x27s id',
       );
     });
   });

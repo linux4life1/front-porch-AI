@@ -45,51 +45,42 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/services/chat/climax_eval.dart';
 
 void main() {
-  String prompt({String reply = 'Closer now, and closer still.', String recent = ''}) =>
-      ClimaxEval.buildPrompt(
-        charName: 'Jennifer',
-        reply: reply,
-        recentExchange: recent,
-        toolsMode: false,
-      );
+  String prompt({
+    String reply = 'Closer now, and closer still.', String recent = '',
+  }) => ClimaxEval.buildPrompt(
+    charName: 'Jennifer', reply: reply, recentExchange: recent, toolsMode: false,
+  );
 
   group('the exchange reaches the model', () {
-    test('a climax the USER narrated is visible to the check', () {
-      final p = prompt(recent: 'You: the wave crests over us both\nJennifer: Closer now.');
+    test('a climax the USER narrated is visible to the check, labelled as '
+        'context that follows the reply it is read against', () {
+      final p = prompt(
+        recent: 'You: the wave crests over us both\nJennifer: Closer now.',
+      );
 
       expect(
-        p,
-        contains('the wave crests'),
-        reason: 'the character rarely narrates her own release in so many '
-            'words; if only her reply reaches the model, the answer is false '
-            'and the refractory never starts',
+        p, contains('the wave crests'), reason:
+            'the character rarely narrates her own release in so many ' 'words; if only her reply reaches the model, the answer is false ' 'and the refractory never starts',
       );
-    });
 
-    test('it is labelled as context, not as a second thing to score', () {
       // The verdict is still about the CHARACTER and still judged on a reply
       // that already exists. The exchange is there to read that reply against.
-      final p = prompt(recent: 'You: something\nJennifer: something else');
-
       expect(p, contains('Recent exchange for context:'));
       expect(
-        p.indexOf('The scene:'),
-        lessThan(p.indexOf('Recent exchange for context:')),
-        reason: 'the reply under judgement comes first; the exchange follows '
-            'it as background',
+        p.indexOf('The scene:'), lessThan(p.indexOf('Recent exchange for context:')), reason:
+            'the reply under judgement comes first; the exchange follows ' 'it as background',
       );
-    });
 
-    test('the reply itself is still the subject', () {
-      final p = prompt(reply: 'she shuddered and went limp');
+      final subject = prompt(reply: 'she shuddered and went limp');
 
-      expect(p, contains('she shuddered and went limp'));
-      expect(p, contains('CLIMAX DETECTION'));
+      expect(subject, contains('she shuddered and went limp'));
+      expect(subject, contains('CLIMAX DETECTION'));
     });
   });
 
   group('an empty exchange changes nothing', () {
-    test('no context means no empty section header', () {
+    test('no context, or only whitespace, adds no section header, and the '
+        'parameter is REQUIRED so it cannot be dropped again silently', () {
       // The very first turn of a chat has nothing behind it. A bare
       // "Recent exchange for context:" with nothing under it reads to a model
       // as "the exchange was empty", which is a different claim from silence.
@@ -97,27 +88,18 @@ void main() {
 
       expect(p, isNot(contains('Recent exchange for context:')));
       expect(p, contains('CLIMAX DETECTION'));
-    });
-
-    test('whitespace-only context is treated as none', () {
       expect(prompt(recent: '   \n  '), isNot(contains('Recent exchange')));
-    });
-  });
 
-  test('the parameter is REQUIRED, so it cannot be dropped again silently', () {
-    // Not a behaviour check — a design one, and the reason this bug cannot
-    // recur the same way. `recentExchange` is a required named parameter on
-    // buildPrompt, so a future caller that forgets it fails to compile instead
-    // of quietly narrowing what the detector sees. The compiler enforces this;
-    // this test exists to say WHY, next to the assertions it protects.
-    expect(
-      () => ClimaxEval.buildPrompt(
-        charName: 'Jennifer',
-        reply: 'x',
-        recentExchange: '',
-        toolsMode: false,
-      ),
-      returnsNormally,
-    );
+      // Not a behaviour check — a design one, and the reason this bug cannot
+      // recur the same way. `recentExchange` is a required named parameter on
+      // buildPrompt, so a future caller that forgets it fails to compile instead
+      // of quietly narrowing what the detector sees. The compiler enforces this;
+      // this test exists to say WHY, next to the assertions it protects.
+      expect(
+        () => ClimaxEval.buildPrompt(
+          charName: 'Jennifer', reply: 'x', recentExchange: '', toolsMode: false,
+        ), returnsNormally,
+      );
+    });
   });
 }

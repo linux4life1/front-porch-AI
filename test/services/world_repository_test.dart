@@ -66,48 +66,37 @@ void main() {
       await db.close();
     });
 
-    test('renames the existing row in place — no duplicate', () async {
+    test('renames the existing row in place with a stable id (attachments use '
+        'id, not name), and empty and unchanged names are no-ops', () async {
       final world = model.World(
-        name: 'Old Vale',
-        description: 'd',
-        lorebook: Lorebook(
+        name: 'Old Vale', description: 'd', lorebook: Lorebook(
           entries: [LorebookEntry(key: 'vale', content: 'x')],
         ),
       );
       await repo.saveWorld(world);
 
+      await repo.renameWorld(world, '  ');
+      await repo.renameWorld(world, 'Old Vale');
+      final untouched = await db.getAllWorlds();
+      expect(untouched.single.name, 'Old Vale');
+
+      final id = world.id;
       await repo.renameWorld(world, 'New Vale');
 
       final rows = await db.getAllWorlds();
       expect(rows.length, 1); // the old save path used to leave two rows
       expect(rows.single.name, 'New Vale');
       expect(world.name, 'New Vale');
-    });
-
-    test('rename keeps stable id (attachments use id, not name)', () async {
-      final world = model.World(
-        name: 'Old Vale',
-        lorebook: Lorebook(entries: []),
-      );
-      await repo.saveWorld(world);
-      final id = world.id;
-
-      await repo.renameWorld(world, 'New Vale');
-
-      final rows = await db.getAllWorlds();
       expect(rows.single.id, id);
-      expect(rows.single.name, 'New Vale');
       expect(repo.worldById(id)?.name, 'New Vale');
     });
 
     test('collision with an existing world name throws', () async {
       final a = model.World(
-        name: 'A',
-        lorebook: Lorebook(entries: []),
+        name: 'A', lorebook: Lorebook(entries: []),
       );
       final b = model.World(
-        name: 'B',
-        lorebook: Lorebook(entries: []),
+        name: 'B', lorebook: Lorebook(entries: []),
       );
       await repo.saveWorld(a);
       await repo.saveWorld(b);
@@ -116,36 +105,20 @@ void main() {
     });
 
     test(
-      'saveWorld: overlapping creates of one name each get their own name',
-      () async {
+      'saveWorld: overlapping creates of one name each get their own name', () async {
         // A double-clicked Create World: both saves are in flight at once.
         model.World make() => model.World(
-          name: 'The Cinder Wastes',
-          lorebook: Lorebook(entries: []),
+          name: 'The Cinder Wastes', lorebook: Lorebook(entries: []),
         );
         await repo.saveWorld(make());
         await Future.wait([repo.saveWorld(make()), repo.saveWorld(make())]);
 
         final names = (await db.getAllWorlds()).map((w) => w.name).toSet();
         expect(names, {
-          'The Cinder Wastes',
-          'The Cinder Wastes (2)',
-          'The Cinder Wastes (3)',
+          'The Cinder Wastes', 'The Cinder Wastes (2)', 'The Cinder Wastes (3)',
         });
       },
     );
-
-    test('empty and unchanged names are no-ops', () async {
-      final world = model.World(
-        name: 'Keep',
-        lorebook: Lorebook(entries: []),
-      );
-      await repo.saveWorld(world);
-      await repo.renameWorld(world, '  ');
-      await repo.renameWorld(world, 'Keep');
-      final rows = await db.getAllWorlds();
-      expect(rows.single.name, 'Keep');
-    });
   });
 
   group('WorldRepository purge safety (character-linked clones)', () {
@@ -162,8 +135,7 @@ void main() {
         WorldsCompanion.insert(
           id: 'clone-1',
           name: "Aerin's Lorebook",
-          description: const Value('Auto-imported from character card'),
-          linkedCharacterName: const Value('Aerin'),
+          description: const Value('Auto-imported from character card'), linkedCharacterName: const Value('Aerin'),
         ),
       );
     });
@@ -209,9 +181,7 @@ void main() {
         blocker.path,
       ).listSync().whereType<File>().where((f) => f.path.endsWith('.fpworld'));
       expect(
-        recovered,
-        hasLength(1),
-        reason: 'the deleted clone must exist as a recovery .fpworld',
+        recovered, hasLength(1), reason: 'the deleted clone must exist as a recovery .fpworld',
       );
     });
   });
@@ -235,49 +205,30 @@ void main() {
     });
 
     test(
-      'keeps custom climate, place traits, and lore; mints fresh id',
-      () async {
+      'keeps custom climate, place traits, and lore; mints fresh id', () async {
         final world = model.World(
-          name: 'The Cindermaw',
-          description: 'Black glass and live lava.',
-          lorebook: Lorebook(
+          name: 'The Cindermaw', description: 'Black glass and live lava.', lorebook: Lorebook(
             entries: [
               LorebookEntry(
-                keys: ['White Peak'],
-                content: 'The frozen mountain.',
+                keys: ['White Peak'], content: 'The frozen mountain.',
               ),
             ],
           ),
         )..atmosphere = model.WorldAtmosphere.hostile;
         final packageId = world.id;
         final biome = Biome(
-          id: 'custom',
-          displayName: 'Cindermaw climate',
-          description: 'Furnace seasons.',
-          weights: {
+          id: 'custom', displayName: 'Cindermaw climate', description: 'Furnace seasons.', weights: {
             for (final s in kSeasons) s: [50, 20, 12, 8, 4, 6, 0],
-          },
-          baseTemp: {'winter': 4, 'spring': 6, 'summer': 7, 'autumn': 6},
-          bandRange: (3, 6),
-          displayAnchorsC: {
-            'winter': 62,
-            'spring': 240,
-            'summer': 540,
-            'autumn': 205,
-          },
-          diurnalAmplitude: 2.6,
-          conditionSkin: {
+          }, baseTemp: {'winter': 4, 'spring': 6, 'summer': 7, 'autumn': 6}, bandRange: (3, 6), displayAnchorsC: {
+            'winter': 62, 'spring': 240, 'summer': 540, 'autumn': 205,
+          }, diurnalAmplitude: 2.6, conditionSkin: {
             'storm': ConditionSkin(
-              label: 'Pyroclastic Surge',
-              emoji: '🌋',
-              stance: WeatherStance.deadly,
+              label: 'Pyroclastic Surge', emoji: '🌋', stance: WeatherStance.deadly,
             ),
           },
         );
         expect(
-          biome.validate(),
-          isEmpty,
-          reason: 'the test climate itself must be engine-valid',
+          biome.validate(), isEmpty, reason: 'the test climate itself must be engine-valid',
         );
 
         final tmpDir = Directory.systemTemp.createTempSync('fpai_import_test_');
@@ -290,14 +241,10 @@ void main() {
         final imported = await repo.importWorld(file);
 
         expect(
-          imported.id,
-          isNot(packageId),
-          reason: 'import must mint a fresh local id',
+          imported.id, isNot(packageId), reason: 'import must mint a fresh local id',
         );
         expect(
-          imported.sourceId,
-          packageId,
-          reason: 'package id must be preserved as provenance',
+          imported.sourceId, packageId, reason: 'package id must be preserved as provenance',
         );
         expect(imported.name, 'The Cindermaw');
         expect(imported.atmosphere, model.WorldAtmosphere.hostile);
@@ -305,9 +252,7 @@ void main() {
 
         final climate = Biome.tryParse(imported.biomeJson);
         expect(
-          climate,
-          isNotNull,
-          reason: 'custom climate must survive as biomeJson',
+          climate, isNotNull, reason: 'custom climate must survive as biomeJson',
         );
         expect(climate!.bandRange, (3, 6));
         expect(climate.displayAnchorsC['summer'], 540);
@@ -341,36 +286,29 @@ void main() {
     });
 
     Future<void> makeSession(String id, String characterId) => db
-        .into(db.sessions)
-        .insert(
+        .into(db.sessions) .insert(
           SessionsCompanion.insert(id: id, characterId: Value(characterId)),
         );
 
     test(
-      'back-fills chats with no worlds, leaves chats that have one alone',
-      () async {
+      'back-fills chats with no worlds, leaves chats that have one alone, and ' 'no added worlds means no writes at all', () async {
         final world = model.World(
-          name: 'Cindermaw',
-          lorebook: Lorebook(entries: []),
+          name: 'Cindermaw', lorebook: Lorebook(entries: []),
         );
         final other = model.World(
-          name: 'Green Vale',
-          lorebook: Lorebook(entries: []),
+          name: 'Green Vale', lorebook: Lorebook(entries: []),
         );
         await repo.saveWorld(world);
         await repo.saveWorld(other);
 
         await makeSession(
-          'chat-empty',
-          'char-1',
+          'chat-empty', 'char-1',
         ); // opened before the world existed
         await makeSession(
-          'chat-owned',
-          'char-1',
+          'chat-owned', 'char-1',
         ); // the user sent this one elsewhere
         await makeSession(
-          'chat-other',
-          'char-2',
+          'chat-other', 'char-2',
         ); // a different character entirely
         await repo.setChatWorlds('chat-owned', [other.id]);
 
@@ -385,18 +323,15 @@ void main() {
         expect(await repo.getChatWorldIds('chat-owned'), [other.id]);
         // …and another character's chats are untouched.
         expect(await repo.getChatWorldIds('chat-other'), isEmpty);
+
+        await makeSession('chat-x', 'char-9');
+        final noWrites = await repo.applyAddedCharacterWorldsToChats(
+          characterId: 'char-9', addedRefs: const [],
+        );
+        expect(noWrites, isEmpty);
+        expect(await repo.getChatWorldIds('chat-x'), isEmpty);
       },
     );
-
-    test('no added worlds means no writes at all', () async {
-      await makeSession('chat-x', 'char-9');
-      final touched = await repo.applyAddedCharacterWorldsToChats(
-        characterId: 'char-9',
-        addedRefs: const [],
-      );
-      expect(touched, isEmpty);
-      expect(await repo.getChatWorldIds('chat-x'), isEmpty);
-    });
   });
 
   group('WorldRepository.backfillChatWorldsFromCharacter', () {
@@ -418,65 +353,49 @@ void main() {
     });
 
     Future<void> makeSession(String id) => db
-        .into(db.sessions)
-        .insert(
+        .into(db.sessions) .insert(
           SessionsCompanion.insert(id: id, characterId: const Value('c1')),
         );
 
-    test(
-      'a chat that predates the world gets it; a deliberate detach does not',
-      () async {
-        final w = model.World(
-          name: 'Cindermaw',
-          lorebook: Lorebook(entries: []),
-        );
-        await repo.saveWorld(w);
-
-        // Chat opened before the character had any world — never decided.
-        await makeSession('old-chat');
-        expect(
-          await repo.backfillChatWorldsFromCharacter(
-            chatId: 'old-chat',
-            characterWorldRefs: ['Cindermaw'],
-          ),
-          isTrue,
-        );
-        expect(await repo.getChatWorldIds('old-chat'), [w.id]);
-
-        // Now the user deliberately empties it. That IS a decision.
-        await repo.setChatWorlds('old-chat', const []);
-        expect(
-          await repo.backfillChatWorldsFromCharacter(
-            chatId: 'old-chat',
-            characterWorldRefs: ['Cindermaw'],
-          ),
-          isFalse,
-          reason: 'a deliberate detach must never be undone by a back-fill',
-        );
-        expect(await repo.getChatWorldIds('old-chat'), isEmpty);
-      },
-    );
-
-    test('runs once — a second call is a no-op', () async {
+    test('a chat that predates the world gets it and a second call is a no-op; '
+        'a deliberate detach does not', () async {
       final w = model.World(
-        name: 'Vale',
-        lorebook: Lorebook(entries: []),
+        name: 'Cindermaw', lorebook: Lorebook(entries: []),
       );
       await repo.saveWorld(w);
+
+      // Chat opened before the character had any world — never decided.
+      await makeSession('old-chat');
+      expect(
+        await repo.backfillChatWorldsFromCharacter(
+          chatId: 'old-chat', characterWorldRefs: ['Cindermaw'],
+        ), isTrue,
+      );
+      expect(await repo.getChatWorldIds('old-chat'), [w.id]);
+
+      // Now the user deliberately empties it. That IS a decision.
+      await repo.setChatWorlds('old-chat', const []);
+      expect(
+        await repo.backfillChatWorldsFromCharacter(
+          chatId: 'old-chat', characterWorldRefs: ['Cindermaw'],
+        ), isFalse, reason: 'a deliberate detach must never be undone by a back-fill',
+      );
+      expect(await repo.getChatWorldIds('old-chat'), isEmpty);
+
+      final vale = model.World(
+        name: 'Vale', lorebook: Lorebook(entries: []),
+      );
+      await repo.saveWorld(vale);
       await makeSession('chat-2');
       expect(
         await repo.backfillChatWorldsFromCharacter(
-          chatId: 'chat-2',
-          characterWorldRefs: ['Vale'],
-        ),
-        isTrue,
+          chatId: 'chat-2', characterWorldRefs: ['Vale'],
+        ), isTrue,
       );
       expect(
         await repo.backfillChatWorldsFromCharacter(
-          chatId: 'chat-2',
-          characterWorldRefs: ['Vale'],
-        ),
-        isFalse,
+          chatId: 'chat-2', characterWorldRefs: ['Vale'],
+        ), isFalse,
       );
     });
   });
@@ -501,12 +420,10 @@ void main() {
 
     test('seeds a chat from names OR ids; unresolved refs dropped', () async {
       final byName = model.World(
-        name: 'The Cindermaw',
-        lorebook: Lorebook(entries: []),
+        name: 'The Cindermaw', lorebook: Lorebook(entries: []),
       );
       final byId = model.World(
-        name: 'Green Vale',
-        lorebook: Lorebook(entries: []),
+        name: 'Green Vale', lorebook: Lorebook(entries: []),
       );
       await repo.saveWorld(byName);
       await repo.saveWorld(byId);
@@ -544,78 +461,64 @@ void main() {
 
     model.World place(String name, {String? parent, bool climate = true}) =>
         model.World(
-          name: name,
-          lorebook: Lorebook(entries: []),
-          parentWorldId: parent,
-          climateEnabled: climate,
+          name: name, lorebook: Lorebook(entries: []), parentWorldId: parent, climateEnabled: climate,
         );
 
-    test(
-      'chainFor walks leaf-first to the root; a root is itself alone',
-      () async {
-        final town = place('Bletchfield');
-        await repo.saveWorld(town);
-        final academy = place('Bletchmore Academy', parent: town.id);
-        await repo.saveWorld(academy);
-        final room = place('Library', parent: academy.id);
-        await repo.saveWorld(room);
-
-        expect(repo.chainFor(room.id).map((w) => w.id).toList(), [
-          room.id,
-          academy.id,
-          town.id,
-        ]);
-        expect(repo.chainFor(town.id).map((w) => w.id).toList(), [town.id]);
-        expect(repo.chainFor('no-such-world'), isEmpty);
-      },
-    );
-
-    test(
-      'a ring in the library terminates the walk and dedupes by id',
-      () async {
-        // The save check refuses new rings; this pins that a ring from a direct
-        // DB write (dual-version library, repair tool) never spins the walker.
-        final a = place('Root A');
-        await repo.saveWorld(a);
-        final b = place('Room B', parent: a.id);
-        await repo.saveWorld(b);
-        // Raw SQL on purpose: this is exactly the write the save check
-        // refuses, done behind the repository's back (dual-version library).
-        await db.customStatement(
-          'UPDATE worlds SET parent_world_id = ? WHERE id = ?',
-          [b.id, a.id],
-        );
-        await repo.loadWorlds();
-
-        final chain = repo.chainFor(b.id).map((w) => w.id).toList();
-        expect(chain, [b.id, a.id]); // stops at the repeat visit, no hang
-        expect(chain.toSet().length, chain.length);
-      },
-    );
-
-    test('climateAuthorFor is the nearest climate-on ancestor', () async {
+    test('chainFor walks leaf-first to the root, a root is itself alone, and a '
+        'ring in the library terminates the walk and dedupes by id', () async {
       final town = place('Bletchfield');
       await repo.saveWorld(town);
-      final cafe = place('Tea Rooms', parent: town.id, climate: false);
-      await repo.saveWorld(cafe);
-      final table = place('Back corner table', parent: cafe.id, climate: false);
-      await repo.saveWorld(table);
+      final academy = place('Bletchmore Academy', parent: town.id);
+      await repo.saveWorld(academy);
+      final room = place('Library', parent: academy.id);
+      await repo.saveWorld(room);
 
-      expect(repo.climateAuthorFor(table.id)?.id, town.id);
-      expect(repo.climateAuthorFor(cafe.id)?.id, town.id);
+      expect(repo.chainFor(room.id).map((w) => w.id).toList(), [
+        room.id, academy.id, town.id,
+      ]);
+      expect(repo.chainFor(town.id).map((w) => w.id).toList(), [town.id]);
+      expect(repo.chainFor('no-such-world'), isEmpty);
 
-      // A location that owns its climate is the author for itself and
-      // everything inside it.
-      final cavern = place('Cavern', parent: town.id);
-      await repo.saveWorld(cavern);
-      final pool = place('Hot pool', parent: cavern.id, climate: false);
-      await repo.saveWorld(pool);
-      expect(repo.climateAuthorFor(pool.id)?.id, cavern.id);
+      // The save check refuses new rings; this pins that a ring from a direct
+      // DB write (dual-version library, repair tool) never spins the walker.
+      final a = place('Root A');
+      await repo.saveWorld(a);
+      final b = place('Room B', parent: a.id);
+      await repo.saveWorld(b);
+      // Raw SQL on purpose: this is exactly the write the save check
+      // refuses, done behind the repository's back (dual-version library).
+      await db.customStatement(
+        'UPDATE worlds SET parent_world_id = ? WHERE id = ?', [b.id, a.id],
+      );
+      await repo.loadWorlds();
+
+      final chain = repo.chainFor(b.id).map((w) => w.id).toList();
+      expect(chain, [b.id, a.id]); // stops at the repeat visit, no hang
+      expect(chain.toSet().length, chain.length);
     });
 
     test(
-      'an all-climate-off chain has no author (weather stays off)',
-      () async {
+      'climateAuthorFor is the nearest climate-on ancestor, and an all-climate-off ' 'chain has no author (weather stays off)', () async {
+        final town = place('Bletchfield');
+        await repo.saveWorld(town);
+        final cafe = place('Tea Rooms', parent: town.id, climate: false);
+        await repo.saveWorld(cafe);
+        final table = place(
+          'Back corner table', parent: cafe.id, climate: false,
+        );
+        await repo.saveWorld(table);
+
+        expect(repo.climateAuthorFor(table.id)?.id, town.id);
+        expect(repo.climateAuthorFor(cafe.id)?.id, town.id);
+
+        // A location that owns its climate is the author for itself and
+        // everything inside it.
+        final cavern = place('Cavern', parent: town.id);
+        await repo.saveWorld(cavern);
+        final pool = place('Hot pool', parent: cavern.id, climate: false);
+        await repo.saveWorld(pool);
+        expect(repo.climateAuthorFor(pool.id)?.id, cavern.id);
+
         final root = place('Earth', climate: false);
         await repo.saveWorld(root);
         final city = place('City', parent: root.id, climate: false);
@@ -624,53 +527,43 @@ void main() {
       },
     );
 
-    test(
-      'save refuses a parent that is the world itself or a descendant',
-      () async {
-        final town = place('Bletchfield');
-        await repo.saveWorld(town);
-        final academy = place('Bletchmore Academy', parent: town.id);
-        await repo.saveWorld(academy);
-        final room = place('Library', parent: academy.id);
-        await repo.saveWorld(room);
+    test('save refuses a parent that is the world itself or a descendant, and '
+        'refuses an unknown parent while plain saves are unaffected', () async {
+      final town = place('Bletchfield');
+      await repo.saveWorld(town);
+      final academy = place('Bletchmore Academy', parent: town.id);
+      await repo.saveWorld(academy);
+      final room = place('Library', parent: academy.id);
+      await repo.saveWorld(room);
 
-        await expectLater(
-          () => repo.saveWorld(
-            place('Bletchfield', parent: 'self')
-              ..id = town.id
-              ..parentWorldId = town.id,
-          ),
-          throwsStateError,
-        );
-        // Grandchild as parent of the town: a ring through existing links.
-        town.parentWorldId = room.id;
-        await expectLater(() => repo.saveWorld(town), throwsStateError);
+      await expectLater(
+        () => repo.saveWorld(
+          place('Bletchfield', parent: 'self')
+            ..id = town.id ..parentWorldId = town.id,
+        ), throwsStateError,
+      );
+      // Grandchild as parent of the town: a ring through existing links.
+      town.parentWorldId = room.id;
+      await expectLater(() => repo.saveWorld(town), throwsStateError);
 
-        // Refused means not written: the DB keeps the pre-edit chain.
-        await repo.loadWorlds();
-        final rows = {for (final r in await db.getAllWorlds()) r.id: r};
-        expect(rows[town.id]!.parentWorldId, isNull);
-        expect(rows[academy.id]!.parentWorldId, town.id);
-        expect(rows[room.id]!.parentWorldId, academy.id);
-      },
-    );
+      // Refused means not written: the DB keeps the pre-edit chain.
+      await repo.loadWorlds();
+      final rows = {for (final r in await db.getAllWorlds()) r.id: r};
+      expect(rows[town.id]!.parentWorldId, isNull);
+      expect(rows[academy.id]!.parentWorldId, town.id);
+      expect(rows[room.id]!.parentWorldId, academy.id);
 
-    test(
-      'save refuses an unknown parent; plain saves are unaffected',
-      () async {
-        final ghost = place('Nowhere Kid', parent: 'no-such-parent');
-        await expectLater(() => repo.saveWorld(ghost), throwsStateError);
-        expect(repo.worldByName('Nowhere Kid'), isNull);
+      final ghost = place('Nowhere Kid', parent: 'no-such-parent');
+      await expectLater(() => repo.saveWorld(ghost), throwsStateError);
+      expect(repo.worldByName('Nowhere Kid'), isNull);
 
-        final root = place('Root');
-        await repo.saveWorld(root); // null parent — no extra rules apply
-        expect(repo.chainFor(root.id).single.id, root.id);
-      },
-    );
+      final root = place('Root');
+      await repo.saveWorld(root); // null parent — no extra rules apply
+      expect(repo.chainFor(root.id).single.id, root.id);
+    });
 
     test(
-      'deleting a world deletes its whole place tree and reports how many',
-      () async {
+      'deleting a world deletes its whole place tree and reports how many', () async {
         final town = place('Bletchfield');
         await repo.saveWorld(town);
         final academy = place('Bletchmore Academy', parent: town.id);
@@ -690,8 +583,7 @@ void main() {
         expect(rows.keys, [other.id]);
         expect(repo.worlds.map((w) => w.id), [other.id]);
         expect(
-          (await db.getChatWorldAttachments('chat-in-the-library')).allIds,
-          isEmpty,
+          (await db.getChatWorldAttachments('chat-in-the-library')).allIds, isEmpty,
         );
         // A world with nothing inside reports zero, not an error.
         expect(await repo.deleteWorld(other), 0);
@@ -719,9 +611,7 @@ void main() {
       // Until locations ride the envelope (slice 5), an imported place
       // arrives as a root: the sender's parent id is meaningless here.
       final json = <String, dynamic>{
-        'name': 'Imported Room',
-        'parent_world_id': 'sender-side-parent',
-        'entries': [],
+        'name': 'Imported Room', 'parent_world_id': 'sender-side-parent', 'entries': [],
       };
       final imported = await repo.importWorldJson(json);
       expect(imported.parentWorldId, isNull);
@@ -753,11 +643,7 @@ void main() {
 
     Future<model.World> seed(String name, {String? parent}) async {
       final w = model.World(
-        name: name,
-        description: '$name prose.',
-        lorebook: Lorebook(entries: []),
-        climateEnabled: parent == null,
-        parentWorldId: parent,
+        name: name, description: '$name prose.', lorebook: Lorebook(entries: []), climateEnabled: parent == null, parentWorldId: parent,
       );
       await repo.saveWorld(w);
       return w;
@@ -795,31 +681,32 @@ void main() {
       expect(newTown.climateEnabled, isFalse, reason: 'inherit survives');
     });
 
-    test(
-      'an old envelope without locations imports exactly as before',
-      () async {
-        final old = <String, dynamic>{
-          'formatVersion': 1,
-          'id': 'legacy-1',
-          'name': 'Old Hat',
-          'description': 'No locations key.',
-          'lorebook': {'entries': []},
-          'climate_enabled': true,
-          'meta': {'createdAt': '2025-01-01T00:00:00.000Z'},
-        };
-        final imported = await repo.importWorldJson(old);
-        expect(imported.parentWorldId, isNull);
+    test('an old envelope without locations, and a malformed locations value, '
+        'import the root and nothing else', () async {
+      final old = <String, dynamic>{
+        'formatVersion': 1, 'id': 'legacy-1', 'name': 'Old Hat', 'description': 'No locations key.', 'lorebook': {'entries': []}, 'climate_enabled': true,
+        'meta': {'createdAt': '2025-01-01T00:00:00.000Z'},
+      };
+      final legacy = await repo.importWorldJson(old);
+      expect(legacy.parentWorldId, isNull);
+      expect(
+        repo.worlds.where((w) => w.parentWorldId != null), isEmpty, reason: 'no phantom children',
+      );
+
+      final root = await seed('Paperweight');
+      for (final bad in [
+        {}, 'nope', ['a string', 42],
+      ]) {
+        final env = {...encodeFpWorld(world: root), 'locations': bad};
+        final imported = await repo.importWorldJson(env);
         expect(
-          repo.worlds.where((w) => w.parentWorldId != null),
-          isEmpty,
-          reason: 'no phantom children',
+          repo.worlds.where((w) => w.parentWorldId == imported.id), isEmpty, reason: 'junk locations must not fabricate or throw',
         );
-      },
-    );
+      }
+    });
 
     test(
-      'exporting a location exports its whole world, siblings included',
-      () async {
+      'exporting a location exports its whole world, siblings included', () async {
         final root = await seed('Earth');
         final asia = await seed('Asia', parent: root.id);
         await seed('Europe', parent: root.id); // sibling — rides too
@@ -827,14 +714,11 @@ void main() {
 
         final envelope = repo.fpWorldJson(room);
         expect(
-          envelope['name'],
-          'Earth',
-          reason: 'root envelope, not the leaf',
+          envelope['name'], 'Earth', reason: 'root envelope, not the leaf',
         );
         final locs = (envelope['locations'] as List).cast<Map>();
         expect(locs.map((l) => l['name']).toSet(), {
-          'Asia',
-          'Europe',
+          'Asia', 'Europe',
         }, reason: 'a pruned branch read as the world but dropped places');
         final asiaEnv = locs.firstWhere((l) => l['name'] == 'Asia');
         final nested = (asiaEnv['locations'] as List).cast<Map>();
@@ -845,9 +729,7 @@ void main() {
     test('nesting past town > building > room imports to the cap, not '
         'past it', () async {
       model.World deepAt(int level) => model.World(
-        name: 'Deep $level',
-        lorebook: Lorebook(entries: []),
-        climateEnabled: false,
+        name: 'Deep $level', lorebook: Lorebook(entries: []), climateEnabled: false,
       );
 
       // Levels below the imported root: 2 is the cap (building > room).
@@ -856,18 +738,15 @@ void main() {
       final room = deepAt(2);
       final tooDeep = deepAt(3);
       final roomEnv = {
-        ...encodeFpWorld(world: room),
-        'locations': [encodeFpWorld(world: tooDeep)],
+        ...encodeFpWorld(world: room), 'locations': [encodeFpWorld(world: tooDeep)],
       };
       final building = deepAt(1);
       final buildingEnv = {
-        ...encodeFpWorld(world: building),
-        'locations': [roomEnv],
+        ...encodeFpWorld(world: building), 'locations': [roomEnv],
       };
       final town = deepAt(0);
       final env = {
-        ...encodeFpWorld(world: town),
-        'locations': [buildingEnv],
+        ...encodeFpWorld(world: town), 'locations': [buildingEnv],
       };
 
       final imported = await repo.importWorldJson(env);
@@ -880,63 +759,32 @@ void main() {
     // Review #599 guards: sibling collisions inside one envelope,
     // malformed locations values, and the runaway-tree budget.
     test(
-      'duplicate child names inside one envelope both land, renamed',
-      () async {
+      'duplicate child names inside one envelope both land, renamed', () async {
         final root = await seed('Harbor');
         model.World dock(String prose) => model.World(
-          name: 'Dock',
-          description: prose,
-          lorebook: Lorebook(entries: []),
-          climateEnabled: false,
+          name: 'Dock', description: prose, lorebook: Lorebook(entries: []), climateEnabled: false,
         );
         final env = {
-          ...encodeFpWorld(world: root),
-          'locations': [
-            encodeFpWorld(world: dock('East side.')),
-            encodeFpWorld(world: dock('West side.')),
+          ...encodeFpWorld(world: root), 'locations': [
+            encodeFpWorld(world: dock('East side.')), encodeFpWorld(world: dock('West side.')),
           ],
         };
         final imported = await repo.importWorldJson(env);
         final kids = repo.worlds
-            .where((w) => w.parentWorldId == imported.id)
-            .toList();
+            .where((w) => w.parentWorldId == imported.id) .toList();
         expect(kids, hasLength(2));
         expect(kids.map((w) => w.name).toSet(), {
-          'Dock',
-          'Dock (2)',
+          'Dock', 'Dock (2)',
         }, reason: 'uniqueWorldName runs against the live list per child');
       },
     );
 
     test(
-      'a malformed locations value imports the root and nothing else',
-      () async {
-        final root = await seed('Paperweight');
-        for (final bad in [
-          {},
-          'nope',
-          ['a string', 42],
-        ]) {
-          final env = {...encodeFpWorld(world: root), 'locations': bad};
-          final imported = await repo.importWorldJson(env);
-          expect(
-            repo.worlds.where((w) => w.parentWorldId == imported.id),
-            isEmpty,
-            reason: 'junk locations must not fabricate or throw',
-          );
-        }
-      },
-    );
-
-    test(
-      'the total import budget stops a runaway tree without throwing',
-      () async {
+      'the total import budget stops a runaway tree without throwing', () async {
         final codec = WorldEnvelopeCodec(repo, totalCap: 3);
         final root = await seed('Metropolis');
         model.World kid(String name) => model.World(
-          name: name,
-          lorebook: Lorebook(entries: []),
-          climateEnabled: false,
+          name: name, lorebook: Lorebook(entries: []), climateEnabled: false,
         );
         List<Map<String, dynamic>> branch(int n) => [
           for (var i = 0; i < n; i++)
@@ -945,8 +793,7 @@ void main() {
             ),
         ];
         final envs = [
-          {...encodeFpWorld(world: kid('Alpha')), 'locations': branch(3)},
-          {...encodeFpWorld(world: kid('Beta')), 'locations': branch(3)},
+          {...encodeFpWorld(world: kid('Alpha')), 'locations': branch(3)}, {...encodeFpWorld(world: kid('Beta')), 'locations': branch(3)},
         ];
         await codec.importLocations(envs, root.id, 1);
         // Budget of 3: Alpha, Alpha/0, Alpha/1 land and the budget is spent —
@@ -980,14 +827,10 @@ void main() {
 
     Future<model.World> seed(
       String name, {
-      String? parent,
-      bool climate = false,
+      String? parent, bool climate = false,
     }) async {
       final w = model.World(
-        name: name,
-        lorebook: Lorebook(entries: []),
-        climateEnabled: climate,
-        parentWorldId: parent,
+        name: name, lorebook: Lorebook(entries: []), climateEnabled: climate, parentWorldId: parent,
       );
       await repo.saveWorld(w);
       return w;
@@ -1011,30 +854,25 @@ void main() {
     });
 
     test(
-      'a lore-only world with a star still gives the chat a Setting',
-      () async {
+      'a lore-only world with a star still gives the chat a Setting', () async {
         final realm = await seed('Neokosmos');
         final court = await seed('Hrive Court', parent: realm.id);
 
         await repo.applyTemplateWorldsToChat('chat-before', [realm.id]);
         expect(
-          (await repo.getChatWorldAttachments('chat-before')).primaryId,
-          isNull,
-          reason: 'no star: a lore-only world stays lore, as before',
+          (await repo.getChatWorldAttachments('chat-before')).primaryId, isNull, reason: 'no star: a lore-only world stays lore, as before',
         );
 
         await repo.setDefaultPlace(realm, court.id);
         await repo.applyTemplateWorldsToChat('chat-after', [realm.id]);
         expect(
-          (await repo.getChatWorldAttachments('chat-after')).primaryId,
-          court.id,
+          (await repo.getChatWorldAttachments('chat-after')).primaryId, court.id,
         );
       },
     );
 
     test(
-      'a fork (startAtStar false) keeps the world itself as Setting',
-      () async {
+      'a fork (startAtStar false) keeps the world itself as Setting', () async {
         final town = await seed('Bletchfield', climate: true);
         final tea = await seed('Tea Rooms', parent: town.id);
         await repo.setDefaultPlace(town, tea.id);
@@ -1044,15 +882,13 @@ void main() {
         ], startAtStar: false);
 
         expect(
-          (await repo.getChatWorldAttachments('chat-fork')).primaryId,
-          town.id,
+          (await repo.getChatWorldAttachments('chat-fork')).primaryId, town.id,
         );
       },
     );
 
     test(
-      'a star whose place moved out of the world resolves to the world',
-      () async {
+      'a star whose place moved out of the world resolves to the world', () async {
         final town = await seed('Bletchfield', climate: true);
         final elsewhere = await seed('Elsewhere', climate: true);
         final tea = await seed('Tea Rooms', parent: town.id);
@@ -1064,8 +900,7 @@ void main() {
         expect(repo.startingPlaceFor(town.id)?.id, town.id);
         await repo.applyTemplateWorldsToChat('chat-stale', [town.id]);
         expect(
-          (await repo.getChatWorldAttachments('chat-stale')).primaryId,
-          town.id,
+          (await repo.getChatWorldAttachments('chat-stale')).primaryId, town.id,
         );
       },
     );
@@ -1078,8 +913,7 @@ void main() {
       await repo.setDefaultPlace(realm, court.id);
 
       await expectLater(
-        repo.setDefaultPlace(realm, stranger.id),
-        throwsA(isA<StateError>()),
+        repo.setDefaultPlace(realm, stranger.id), throwsA(isA<StateError>()),
       );
       expect(realm.defaultPlaceId, court.id);
 
@@ -1126,66 +960,46 @@ void main() {
     });
 
     model.World root(String name) => model.World(
-      name: name,
-      lorebook: Lorebook(entries: []),
+      name: name, lorebook: Lorebook(entries: []),
     );
     model.World placeWorld(WorldPlaceWrite p, String parentId) => model.World(
-      name: p.name,
-      description: p.description,
-      lorebook: Lorebook(entries: []),
-      climateEnabled: false,
-      parentWorldId: parentId,
+      name: p.name, description: p.description, lorebook: Lorebook(entries: []), climateEnabled: false, parentWorldId: parentId,
     );
     WorldPlaceWrite write(String name, {String parent = ''}) => WorldPlaceWrite(
-      name: name,
-      parentName: parent,
-      description: '$name prose.',
-      entries: const [],
+      name: name, parentName: parent, description: '$name prose.', entries: const [],
     );
 
-    test('a tree mint stars the written place the author picked', () async {
-      final start = WorldStartPick()..placeName = 'The Quay';
-      addTearDown(start.dispose);
-      final why = await mintWorldFromWiki(
-        repo,
-        root: root('Harborside'),
-        tree: WorldWriteTree(
-          root: write('Harborside'),
-          places: [write('Lantern Market'), write('The Quay')],
-        ),
-        start: start,
-        placeWorld: placeWorld,
-      );
-
-      expect(why, isNull);
-      final world = repo.worldByName('Harborside')!;
-      expect(repo.startingPlaceFor(world.id)?.name, 'The Quay');
-      expect(repo.chainFor('The Quay').last.id, world.id);
-    });
-
     test(
-      'a flat mint creates the named starting place inside the world',
-      () async {
+      'a tree mint stars the written place the author picked, and a flat mint ' 'creates the named starting place inside the world', () async {
+        final treeStart = WorldStartPick()..placeName = 'The Quay';
+        addTearDown(treeStart.dispose);
+        final why = await mintWorldFromWiki(
+          repo, root: root('Harborside'), tree: WorldWriteTree(
+            root: write('Harborside'), places: [write('Lantern Market'), write('The Quay')],
+          ), start: treeStart, placeWorld: placeWorld,
+        );
+
+        expect(why, isNull);
+        final world = repo.worldByName('Harborside')!;
+        expect(repo.startingPlaceFor(world.id)?.name, 'The Quay');
+        expect(repo.chainFor('The Quay').last.id, world.id);
+
         final start = WorldStartPick();
         addTearDown(start.dispose);
         start.nameController.text = 'The Green';
         start.descController.text = 'Sheep and a well.';
         expect(start.problem(const []), isNull);
 
-        final why = await mintWorldFromWiki(
-          repo,
-          root: root('Maple Run'),
-          tree: null,
-          start: start,
-          placeWorld: placeWorld,
+        final flatWhy = await mintWorldFromWiki(
+          repo, root: root('Maple Run'), tree: null, start: start, placeWorld: placeWorld,
         );
 
-        expect(why, isNull);
-        final world = repo.worldByName('Maple Run')!;
-        final green = repo.startingPlaceFor(world.id)!;
+        expect(flatWhy, isNull);
+        final flatWorld = repo.worldByName('Maple Run')!;
+        final green = repo.startingPlaceFor(flatWorld.id)!;
         expect(green.name, 'The Green');
         expect(green.description, 'Sheep and a well.');
-        expect(green.parentWorldId, world.id);
+        expect(green.parentWorldId, flatWorld.id);
         expect(green.climateEnabled, isFalse, reason: 'inherits the weather');
       },
     );
@@ -1216,84 +1030,59 @@ void main() {
       await db.close();
     });
 
-    test('a new world is saved with its new starting place inside it, '
-        'starred', () async {
+    test('a new world is saved with its new starting place inside it and '
+        'starred, and a starting place outside the world is refused and ' 'nothing moves', () async {
       final world = model.World(
-        name: 'Bletchfield',
-        lorebook: Lorebook(entries: []),
+        name: 'Bletchfield', lorebook: Lorebook(entries: []),
       );
       final place = await saveWorldWithStartingPlace(
-        repo,
-        world,
-        const StartAtNewPlace('Tea Rooms', description: 'Steam.'),
-        isNew: true,
+        repo, world, const StartAtNewPlace('Tea Rooms', description: 'Steam.'), isNew: true,
       );
 
       expect(place!.parentWorldId, world.id);
       expect(repo.startingPlaceFor(world.id)?.id, place.id);
       final rows = await db.getAllWorlds();
       expect(
-        rows.map((r) => r.name),
-        containsAll(['Bletchfield', 'Tea Rooms']),
+        rows.map((r) => r.name), containsAll(['Bletchfield', 'Tea Rooms']),
       );
+
+      final town = model.World(
+        name: 'Town', lorebook: Lorebook(entries: []),
+      );
+      await repo.saveWorld(town);
+      final stranger = model.World(
+        name: 'Elsewhere', lorebook: Lorebook(entries: []),
+      );
+      await repo.saveWorld(stranger);
+
+      await expectLater(
+        saveWorldWithStartingPlace(
+          repo, town, StartAtExistingPlace(stranger.id), isNew: false,
+        ), throwsA(isA<StateError>()),
+      );
+      expect(town.defaultPlaceId, isNull);
     });
-
-    test(
-      'a starting place outside the world is refused and nothing moves',
-      () async {
-        final town = model.World(
-          name: 'Town',
-          lorebook: Lorebook(entries: []),
-        );
-        await repo.saveWorld(town);
-        final stranger = model.World(
-          name: 'Elsewhere',
-          lorebook: Lorebook(entries: []),
-        );
-        await repo.saveWorld(stranger);
-
-        await expectLater(
-          saveWorldWithStartingPlace(
-            repo,
-            town,
-            StartAtExistingPlace(stranger.id),
-            isNew: false,
-          ),
-          throwsA(isA<StateError>()),
-        );
-        expect(town.defaultPlaceId, isNull);
-      },
-    );
 
     test('the rule: new worlds name one, worlds with places pick one, older '
         'worlds with none may stay', () {
       expect(
-        startingPlaceRejection(null, isNew: true, hasPlaces: false),
-        kWorldStartingPlaceRequired,
+        startingPlaceRejection(null, isNew: true, hasPlaces: false), kWorldStartingPlaceRequired,
       );
       expect(
         startingPlaceRejection(
-          const StartAtNewPlace('  '),
-          isNew: true,
-          hasPlaces: false,
-        ),
-        kWorldStartingPlaceRequired,
+          const StartAtNewPlace('  '), isNew: true, hasPlaces: false,
+        ), kWorldStartingPlaceRequired,
       );
       expect(
-        startingPlaceRejection(null, isNew: false, hasPlaces: true),
-        kWorldStartingPlacePick,
+        startingPlaceRejection(null, isNew: false, hasPlaces: true), kWorldStartingPlacePick,
       );
       expect(
-        startingPlaceRejection(null, isNew: false, hasPlaces: false),
-        isNull,
+        startingPlaceRejection(null, isNew: false, hasPlaces: false), isNull,
       );
       expect(
         startingPlaceRejection(
-          const StartAtExistingPlace('p'),
-          isNew: false,
-          hasPlaces: true,
-        ),
-        isNull,
+          const StartAtExistingPlace('p'), isNew: false, hasPlaces: true,
+        ), isNull,
       );
     });
   });
@@ -1319,14 +1108,10 @@ void main() {
 
     Future<model.World> seed(
       String name, {
-      String? parent,
-      bool climate = false,
+      String? parent, bool climate = false,
     }) async {
       final w = model.World(
-        name: name,
-        lorebook: Lorebook(entries: []),
-        climateEnabled: climate,
-        parentWorldId: parent,
+        name: name, lorebook: Lorebook(entries: []), climateEnabled: climate, parentWorldId: parent,
       );
       await repo.saveWorld(w);
       return w;
@@ -1347,8 +1132,7 @@ void main() {
       // Like a starred place, it holds the Setting in a lore-only world too.
       await repo.applyTemplateWorldsToChat('chat-lore', [court.id]);
       expect(
-        (await repo.getChatWorldAttachments('chat-lore')).primaryId,
-        court.id,
+        (await repo.getChatWorldAttachments('chat-lore')).primaryId, court.id,
       );
     });
 
@@ -1371,9 +1155,7 @@ void main() {
       final stilt = await seed('Stiltwater', parent: basin.id);
       final mars = await seed('Mars', climate: true);
       await db.setChatWorldAttachments(
-        'chat-old',
-        primaryId: null,
-        loreIds: [mars.id, stilt.id],
+        'chat-old', primaryId: null, loreIds: [mars.id, stilt.id],
       );
 
       // The first launch after the upgrade: the one-shot has not run on
@@ -1388,9 +1170,7 @@ void main() {
       await repo.setChatWorldAttachments('chat-old', loreIds: [stilt.id]);
       await WorldRepository(storage, db).ready;
       expect(
-        (await repo.getChatWorldAttachments('chat-old')).primaryId,
-        isNull,
-        reason: 'a Setting the user cleared afterwards stays cleared',
+        (await repo.getChatWorldAttachments('chat-old')).primaryId, isNull, reason: 'a Setting the user cleared afterwards stays cleared',
       );
     });
 
@@ -1400,8 +1180,7 @@ void main() {
       await seed('The Cindermaw', climate: true);
 
       expect(repo.linkableWorlds.map((w) => w.name), [
-        'Verdance Basin',
-        'The Cindermaw',
+        'Verdance Basin', 'The Cindermaw',
       ]);
     });
   });
@@ -1429,33 +1208,22 @@ void main() {
       repo = WorldRepository(storage, db);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       attic = model.World(
-        name: 'Attic Books',
-        lorebook: Lorebook(entries: []),
-        climateEnabled: false,
+        name: 'Attic Books', lorebook: Lorebook(entries: []), climateEnabled: false,
       );
       vale = model.World(
-        name: 'Green Vale',
-        lorebook: Lorebook(entries: []),
+        name: 'Green Vale', lorebook: Lorebook(entries: []),
       );
       reach = model.World(
-        name: 'Salt Reach',
-        lorebook: Lorebook(entries: []),
-        biomeId: 'coastal',
+        name: 'Salt Reach', lorebook: Lorebook(entries: []), biomeId: 'coastal',
       );
       for (final w in [attic, vale, reach]) {
         await repo.saveWorld(w);
       }
       mill = model.World(
-        name: 'The Mill',
-        lorebook: Lorebook(entries: []),
-        parentWorldId: vale.id,
-        climateEnabled: false,
+        name: 'The Mill', lorebook: Lorebook(entries: []), parentWorldId: vale.id, climateEnabled: false,
       );
       bridge = model.World(
-        name: 'Old Bridge',
-        lorebook: Lorebook(entries: []),
-        parentWorldId: vale.id,
-        climateEnabled: false,
+        name: 'Old Bridge', lorebook: Lorebook(entries: []), parentWorldId: vale.id, climateEnabled: false,
       );
       await repo.saveWorld(mill);
       await repo.saveWorld(bridge);
@@ -1466,54 +1234,40 @@ void main() {
       await db.close();
     });
 
-    test('an unsplit group re-saved unchanged seeds the same slots', () async {
-      final legacy = GroupChat(
-        id: 'g-legacy',
-        name: 'Legacy',
-        worldIds: [attic.id, vale.id, reach.id],
-      );
-      await repo.applyTemplateWorldsToChat('before', legacy.worldIds);
-      final before = await repo.getChatWorldAttachments('before');
-      expect(before.primaryId, mill.id, reason: 'today: the star wins');
-      expect(before.loreIds, [attic.id, reach.id]);
-
-      final choice = groupWorldChoiceIn(legacy, repo);
-      expect(choice.settingId, vale.id);
-      expect(choice.loreIds, [attic.id, reach.id]);
-      final f = choice.fields;
-      await repo.applyTemplateWorldsToChat(
-        'after',
-        f.worldIds,
-        loreRefs: f.loreWorldIds,
-      );
-      final after = await repo.getChatWorldAttachments('after');
-      expect(after.primaryId, before.primaryId);
-      expect(after.loreIds, before.loreIds);
-    });
-
     test(
-      'a split Setting is never moved by a lore world with a climate',
-      () async {
+      'an unsplit group re-saved unchanged seeds the same slots, a split Setting ' 'is never moved by a lore world with a climate, and a picked place starts '
+      'there while the world itself starts at its star', () async {
+        final legacy = GroupChat(
+          id: 'g-legacy', name: 'Legacy', worldIds: [attic.id, vale.id, reach.id],
+        );
+        await repo.applyTemplateWorldsToChat('before', legacy.worldIds);
+        final before = await repo.getChatWorldAttachments('before');
+        expect(before.primaryId, mill.id, reason: 'today: the star wins');
+        expect(before.loreIds, [attic.id, reach.id]);
+
+        final choice = groupWorldChoiceIn(legacy, repo);
+        expect(choice.settingId, vale.id);
+        expect(choice.loreIds, [attic.id, reach.id]);
+        final f = choice.fields;
         await repo.applyTemplateWorldsToChat(
-          'split',
-          [attic.id],
-          loreRefs: [reach.id],
+          'after', f.worldIds, loreRefs: f.loreWorldIds,
+        );
+        final after = await repo.getChatWorldAttachments('after');
+        expect(after.primaryId, before.primaryId);
+        expect(after.loreIds, before.loreIds);
+
+        await repo.applyTemplateWorldsToChat(
+          'split', [attic.id], loreRefs: [reach.id],
         );
         final slots = await repo.getChatWorldAttachments('split');
         expect(slots.primaryId, attic.id);
         expect(slots.loreIds, [reach.id]);
-      },
-    );
 
-    test(
-      'a picked place starts there; the world itself starts at its star',
-      () async {
         await repo.applyTemplateWorldsToChat('bridge', [
           bridge.id,
         ], loreRefs: const []);
         expect(
-          (await repo.getChatWorldAttachments('bridge')).primaryId,
-          bridge.id,
+          (await repo.getChatWorldAttachments('bridge')).primaryId, bridge.id,
         );
         await repo.applyTemplateWorldsToChat('star', [
           vale.id,
@@ -1523,23 +1277,16 @@ void main() {
     );
 
     test(
-      'an editor save that leaves the worlds alone keeps a group unsplit',
-      () {
+      'an editor save that leaves the worlds alone keeps a group unsplit', () {
         final stored = [attic.id, vale.id, reach.id];
         const asLoaded = GroupWorldChoice(settingId: 'v', loreIds: ['a']);
         final untouched = groupWorldFieldsToSave(
-          storedWorldIds: stored,
-          storedLoreWorldIds: null,
-          chosen: const GroupWorldChoice(settingId: 'v', loreIds: ['a']),
-          asLoaded: asLoaded,
+          storedWorldIds: stored, storedLoreWorldIds: null, chosen: const GroupWorldChoice(settingId: 'v', loreIds: ['a']), asLoaded: asLoaded,
         );
         expect(untouched.worldIds, stored);
         expect(untouched.loreWorldIds, isNull);
         final changed = groupWorldFieldsToSave(
-          storedWorldIds: stored,
-          storedLoreWorldIds: null,
-          chosen: GroupWorldChoice(settingId: reach.id, loreIds: [attic.id]),
-          asLoaded: asLoaded,
+          storedWorldIds: stored, storedLoreWorldIds: null, chosen: GroupWorldChoice(settingId: reach.id, loreIds: [attic.id]), asLoaded: asLoaded,
         );
         expect(changed.worldIds, [reach.id]);
         expect(changed.loreWorldIds, [attic.id]);
@@ -1551,27 +1298,21 @@ void main() {
       final groups = GroupChatRepository(storage, db);
       await groups.save(
         GroupChat(
-          id: 'g-split',
-          name: 'Split',
-          worldIds: [vale.id],
-          loreWorldIds: [reach.id, attic.id],
+          id: 'g-split', name: 'Split', worldIds: [vale.id], loreWorldIds: [reach.id, attic.id],
         ),
       );
       await groups.save(
         GroupChat(id: 'g-flat', name: 'Flat', worldIds: [reach.id]),
       );
       await db.stripWorldRefsFromCharactersAndGroups(
-        ids: {reach.id},
-        names: const {},
+        ids: {reach.id}, names: const {},
       );
       await groups.reload();
       expect(groups.getById('g-split')!.loreWorldIds, [attic.id]);
       expect(groups.getById('g-split')!.worldIds, [vale.id]);
       expect(groups.getById('g-flat')!.worldIds, isEmpty);
       expect(
-        groups.getById('g-flat')!.loreWorldIds,
-        isNull,
-        reason: 'an unsplit group must stay unsplit',
+        groups.getById('g-flat')!.loreWorldIds, isNull, reason: 'an unsplit group must stay unsplit',
       );
     });
   });
@@ -1593,27 +1334,19 @@ void main() {
       repo = WorldRepository(storage, db);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       attic = model.World(
-        name: 'Attic Books',
-        lorebook: Lorebook(entries: []),
-        climateEnabled: false,
+        name: 'Attic Books', lorebook: Lorebook(entries: []), climateEnabled: false,
       );
       vale = model.World(
-        name: 'Green Vale',
-        lorebook: Lorebook(entries: []),
+        name: 'Green Vale', lorebook: Lorebook(entries: []),
       );
       reach = model.World(
-        name: 'Salt Reach',
-        lorebook: Lorebook(entries: []),
-        biomeId: 'coastal',
+        name: 'Salt Reach', lorebook: Lorebook(entries: []), biomeId: 'coastal',
       );
       for (final w in [attic, vale, reach]) {
         await repo.saveWorld(w);
       }
       mill = model.World(
-        name: 'The Mill',
-        lorebook: Lorebook(entries: []),
-        parentWorldId: vale.id,
-        climateEnabled: false,
+        name: 'The Mill', lorebook: Lorebook(entries: []), parentWorldId: vale.id, climateEnabled: false,
       );
       await repo.saveWorld(mill);
       await repo.setDefaultPlace(vale, mill.id);
@@ -1624,16 +1357,15 @@ void main() {
     });
 
     Future<void> makeSession(String id) => db
-        .into(db.sessions)
-        .insert(
+        .into(db.sessions) .insert(
           SessionsCompanion.insert(id: id, characterId: const Value('c1')),
         );
 
-    test('an unsplit card reads as the slots its chats get today', () async {
+    test('an unsplit card reads as the slots its chats get today, a split card '
+        'back-fills its Setting and Lore apart, and worlds added to a split card ' 'reach empty chats in their roles', () async {
       // Names, as older cards store them.
       final card = CharacterCard(
-        name: 'Mira',
-        worldNames: ['Attic Books', 'Green Vale', 'Salt Reach'],
+        name: 'Mira', worldNames: ['Attic Books', 'Green Vale', 'Salt Reach'],
       );
       await repo.applyTemplateWorldsToChat('before', card.worldNames);
       final before = await repo.getChatWorldAttachments('before');
@@ -1644,69 +1376,48 @@ void main() {
       expect(characterNeedsWorldSplitNotice(card), isTrue);
       final f = choice.fields;
       await repo.applyTemplateWorldsToChat(
-        'after',
-        f.worldIds,
-        loreRefs: f.loreWorldIds,
+        'after', f.worldIds, loreRefs: f.loreWorldIds,
       );
       final after = await repo.getChatWorldAttachments('after');
       expect(after.primaryId, before.primaryId);
       expect(after.loreIds, before.loreIds);
-    });
 
-    test('a split card back-fills its Setting and Lore apart', () async {
       await makeSession('old-chat');
       expect(
         await repo.backfillChatWorldsFromCharacter(
-          chatId: 'old-chat',
-          characterWorldRefs: [attic.id],
-          characterLoreRefs: [reach.id],
-        ),
-        isTrue,
+          chatId: 'old-chat', characterWorldRefs: [attic.id], characterLoreRefs: [reach.id],
+        ), isTrue,
       );
       final slots = await repo.getChatWorldAttachments('old-chat');
       expect(
-        slots.primaryId,
-        attic.id,
-        reason: 'the picked Setting holds even without a climate',
+        slots.primaryId, attic.id, reason: 'the picked Setting holds even without a climate',
       );
       expect(slots.loreIds, [reach.id]);
-    });
 
-    test(
-      'worlds added to a split card reach empty chats in their roles',
-      () async {
-        await makeSession('empty');
-        final touched = await repo.applyAddedCharacterWorldsToChats(
-          characterId: 'c1',
-          addedRefs: [attic.id],
-          addedLoreRefs: [reach.id],
-        );
-        expect(touched, ['empty']);
-        final slots = await repo.getChatWorldAttachments('empty');
-        expect(slots.primaryId, attic.id);
-        expect(slots.loreIds, [reach.id]);
-      },
-    );
+      await makeSession('empty');
+      final touched = await repo.applyAddedCharacterWorldsToChats(
+        characterId: 'c1', addedRefs: [attic.id], addedLoreRefs: [reach.id],
+      );
+      expect(touched, ['empty']);
+      final emptySlots = await repo.getChatWorldAttachments('empty');
+      expect(emptySlots.primaryId, attic.id);
+      expect(emptySlots.loreIds, [reach.id]);
+    });
 
     test('lore_world_names round-trips, NULL stays NULL, and a deleted '
         'world leaves both lists', () async {
       Future<void> put(String id, CharacterCard card) => db
-          .into(db.characters)
-          .insert(
+          .into(db.characters) .insert(
             characterCompanion(card, dbImagePath: null).copyWith(id: Value(id)),
           );
       await put(
-        'split',
-        CharacterCard(
-          name: 'Split',
-          worldNames: [vale.id],
-          loreWorldNames: [reach.id, attic.id],
+        'split', CharacterCard(
+          name: 'Split', worldNames: [vale.id], loreWorldNames: [reach.id, attic.id],
         ),
       );
       await put('flat', CharacterCard(name: 'Flat', worldNames: [reach.id]));
       await db.stripWorldRefsFromCharactersAndGroups(
-        ids: {reach.id},
-        names: const {},
+        ids: {reach.id}, names: const {},
       );
       final split = characterFromRow((await db.getCharacterById('split')));
       final flat = characterFromRow((await db.getCharacterById('flat')));
@@ -1714,36 +1425,29 @@ void main() {
       expect(split.loreWorldNames, [attic.id]);
       expect(flat.worldNames, isEmpty);
       expect(
-        flat.loreWorldNames,
-        isNull,
-        reason: 'an unsplit card must stay unsplit',
+        flat.loreWorldNames, isNull, reason: 'an unsplit card must stay unsplit',
       );
     });
 
     test('the web relay shows today\'s split and saves with the desktop '
         'rule', () {
       CharacterCard legacy() => CharacterCard(
-        name: 'Mira',
-        worldNames: ['Attic Books', 'Salt Reach'],
+        name: 'Mira', worldNames: ['Attic Books', 'Salt Reach'],
       );
       expect(characterWorldsJson(legacy(), repo), {
-        'settingId': reach.id,
-        'loreIds': [attic.id],
-        'legacyWorldCount': 2,
+        'settingId': reach.id, 'loreIds': [attic.id], 'legacyWorldCount': 2,
       });
 
       final untouched = legacy();
       applyCharacterWorlds(untouched, {
-        'settingId': reach.id,
-        'loreIds': [attic.id],
+        'settingId': reach.id, 'loreIds': [attic.id],
       }, repo);
       expect(untouched.worldNames, ['Attic Books', 'Salt Reach']);
       expect(untouched.loreWorldNames, isNull);
 
       final moved = legacy();
       applyCharacterWorlds(moved, {
-        'settingId': vale.id,
-        'loreIds': [attic.id, 'gone', vale.id],
+        'settingId': vale.id, 'loreIds': [attic.id, 'gone', vale.id],
       }, repo);
       expect(moved.worldNames, [vale.id]);
       expect(moved.loreWorldNames, [attic.id]);
@@ -1751,9 +1455,7 @@ void main() {
 
     test('lore_world_names survives the card file', () {
       final card = CharacterCard(
-        name: 'Split',
-        worldNames: [vale.id],
-        loreWorldNames: [attic.id],
+        name: 'Split', worldNames: [vale.id], loreWorldNames: [attic.id],
       );
       final back = V2CardService().parseCardJson(jsonEncode(card.toJson()))!;
       expect(back.loreWorldNames, [attic.id]);
