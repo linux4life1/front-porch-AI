@@ -51,185 +51,130 @@ Future<int?> _kvBytesPerToken(String path) async => (await GGUFParser.getModelAr
 
 void main() {
   group('GGUFParser', () {
-    test('returns null for non-existent file', () async {
-      final result = await _kvBytesPerToken('/nonexistent/path/model.gguf');
-      expect(result, isNull);
-    });
+    test(
+      'returns null for a missing file, a header it cannot read or a model with no heads', () async {
+        expect(await _kvBytesPerToken('/nonexistent/path/model.gguf'), isNull);
 
-    test('returns null for empty file', () async {
-      final file = File('${Directory.systemTemp.path}/gguf_empty_test.gguf');
-      await file.writeAsBytes([]);
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-      if (await file.exists()) await file.delete();
-    });
+        final empty = File('${Directory.systemTemp.path}/gguf_empty_test.gguf');
+        await empty.writeAsBytes([]);
+        expect(await _kvBytesPerToken(empty.path), isNull);
+        if (await empty.exists()) await empty.delete();
 
-    test('returns null for file without GGUF magic', () async {
-      final file = File('${Directory.systemTemp.path}/gguf_nomagic_test.gguf');
-      await file.writeAsBytes(utf8.encode('not a gguf file'));
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-      if (await file.exists()) await file.delete();
-    });
+        final noMagic = File(
+          '${Directory.systemTemp.path}/gguf_nomagic_test.gguf',
+        );
+        await noMagic.writeAsBytes(utf8.encode('not a gguf file'));
+        expect(await _kvBytesPerToken(noMagic.path), isNull);
+        if (await noMagic.exists()) await noMagic.delete();
 
-    test('returns null for truncated GGUF header', () async {
-      final file = File('${Directory.systemTemp.path}/gguf_truncated_test.gguf');
-      await file.writeAsBytes(Uint8List(2));
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-      if (await file.exists()) await file.delete();
-    });
+        final shortHeader = File(
+          '${Directory.systemTemp.path}/gguf_truncated_test.gguf',
+        );
+        await shortHeader.writeAsBytes(Uint8List(2));
+        expect(await _kvBytesPerToken(shortHeader.path), isNull);
+        if (await shortHeader.exists()) await shortHeader.delete();
 
-    test('parses valid GGUF file with llama architecture', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'llama',
-        'llama.block_count': '32',
-        'llama.attention.head_count': '32',
-        'llama.attention.head_count_kv': '8',
-        'llama.embedding_length': '4096',
-      });
+        final zeroHeads = _buildGgufV3({
+          'general.architecture': 'llama', 'llama.block_count': '32', 'llama.attention.head_count': '0', 'llama.attention.head_count_kv': '8', 'llama.embedding_length': '4096',
+        });
+        final zeroHeadsFile = File(
+          '${Directory.systemTemp.path}/gguf_zero_heads_test.gguf',
+        );
+        await zeroHeadsFile.writeAsBytes(zeroHeads);
+        expect(await _kvBytesPerToken(zeroHeadsFile.path), isNull);
+        if (await zeroHeadsFile.exists()) await zeroHeadsFile.delete();
 
-      final file = File('${Directory.systemTemp.path}/gguf_llama_test.gguf');
-      await file.writeAsBytes(data);
+        // No general.architecture key: the arch-prefixed counts are all absent.
+        final loneArch = _buildGgufV3({'general.architecture': 'llama'});
+        final truncated = Uint8List(loneArch.length ~/ 2);
+        truncated.setRange(0, loneArch.length ~/ 2, loneArch);
+        final truncatedKvFile = File(
+          '${Directory.systemTemp.path}/gguf_trunc_kv_test.gguf',
+        );
+        await truncatedKvFile.writeAsBytes(truncated);
+        expect(await _kvBytesPerToken(truncatedKvFile.path), isNull);
+        if (await truncatedKvFile.exists()) await truncatedKvFile.delete();
 
-      final result = await _kvBytesPerToken(file.path);
+        final builder = BytesBuilder();
+        builder.add(utf8.encode('GGUF'));
+        builder.add(_uint32(3));
+        builder.add(_uint64(0)); // KV count = 0
+        builder.add(_uint64(0)); // Tensor count = 0
+        final zeroKvFile = File(
+          '${Directory.systemTemp.path}/gguf_zero_kv_test.gguf',
+        );
+        await zeroKvFile.writeAsBytes(Uint8List.fromList(builder.takeBytes()));
+        expect(await _kvBytesPerToken(zeroKvFile.path), isNull);
+        if (await zeroKvFile.exists()) await zeroKvFile.delete();
+      },
+    );
 
-      expect(result, equals(131072));
+    test(
+      'computes kvBytesPerToken for each architecture and for the missing keys', () async {
+        final llama = _buildGgufV3({
+          'general.architecture': 'llama', 'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.attention.head_count_kv': '8', 'llama.embedding_length': '4096',
+        });
+        final llamaFile = File(
+          '${Directory.systemTemp.path}/gguf_llama_test.gguf',
+        );
+        await llamaFile.writeAsBytes(llama);
+        expect(await _kvBytesPerToken(llamaFile.path), equals(131072));
+        if (await llamaFile.exists()) await llamaFile.delete();
 
-      if (await file.exists()) await file.delete();
-    });
+        final mistral = _buildGgufV3({
+          'general.architecture': 'mistral', 'mistral.block_count': '32', 'mistral.attention.head_count': '32', 'mistral.attention.head_count_kv': '8', 'mistral.embedding_length': '4096',
+        });
+        final mistralFile = File(
+          '${Directory.systemTemp.path}/gguf_mistral_test.gguf',
+        );
+        await mistralFile.writeAsBytes(mistral);
+        expect(await _kvBytesPerToken(mistralFile.path), equals(131072));
+        if (await mistralFile.exists()) await mistralFile.delete();
 
-    test('parses GGUF with mistral architecture', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'mistral',
-        'mistral.block_count': '32',
-        'mistral.attention.head_count': '32',
-        'mistral.attention.head_count_kv': '8',
-        'mistral.embedding_length': '4096',
-      });
+        final qwen = _buildGgufV3({
+          'general.architecture': 'qwen2', 'qwen2.block_count': '24', 'qwen2.attention.head_count': '24', 'qwen2.attention.head_count_kv': '8', 'qwen2.embedding_length': '2048',
+        });
+        final qwenFile = File(
+          '${Directory.systemTemp.path}/gguf_qwen_test.gguf',
+        );
+        await qwenFile.writeAsBytes(qwen);
+        final qwenResult = await _kvBytesPerToken(qwenFile.path);
+        expect(qwenResult, isNotNull);
+        expect(qwenResult!, greaterThan(0));
+        if (await qwenFile.exists()) await qwenFile.delete();
 
-      final file = File('${Directory.systemTemp.path}/gguf_mistral_test.gguf');
-      await file.writeAsBytes(data);
+        // No general.architecture key: the llama defaults apply.
+        final noArch = _buildGgufV3({
+          'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096',
+        });
+        final noArchFile = File(
+          '${Directory.systemTemp.path}/gguf_noarch_test.gguf',
+        );
+        await noArchFile.writeAsBytes(noArch);
+        expect(await _kvBytesPerToken(noArchFile.path), equals(524288));
+        if (await noArchFile.exists()) await noArchFile.delete();
 
-      final result = await _kvBytesPerToken(file.path);
+        // No head_count_kv key: it defaults to head_count.
+        final noKvHeads = _buildGgufV3({
+          'general.architecture': 'llama', 'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096',
+        });
+        final noKvHeadsFile = File(
+          '${Directory.systemTemp.path}/gguf_no_kvheads_test.gguf',
+        );
+        await noKvHeadsFile.writeAsBytes(noKvHeads);
+        expect(await _kvBytesPerToken(noKvHeadsFile.path), equals(524288));
+        if (await noKvHeadsFile.exists()) await noKvHeadsFile.delete();
 
-      expect(result, equals(131072));
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('parses GGUF with qwen architecture', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'qwen2',
-        'qwen2.block_count': '24',
-        'qwen2.attention.head_count': '24',
-        'qwen2.attention.head_count_kv': '8',
-        'qwen2.embedding_length': '2048',
-      });
-
-      final file = File('${Directory.systemTemp.path}/gguf_qwen_test.gguf');
-      await file.writeAsBytes(data);
-
-      final result = await _kvBytesPerToken(file.path);
-
-      expect(result, isNotNull);
-      expect(result!, greaterThan(0));
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('returns null when head_count is zero', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'llama',
-        'llama.block_count': '32',
-        'llama.attention.head_count': '0',
-        'llama.attention.head_count_kv': '8',
-        'llama.embedding_length': '4096',
-      });
-
-      final file = File('${Directory.systemTemp.path}/gguf_zero_heads_test.gguf');
-      await file.writeAsBytes(data);
-
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('defaults to llama architecture when general.architecture is missing', () async {
-      final data = _buildGgufV3({'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096'});
-
-      final file = File('${Directory.systemTemp.path}/gguf_noarch_test.gguf');
-      await file.writeAsBytes(data);
-
-      final result = await _kvBytesPerToken(file.path);
-
-      expect(result, equals(524288));
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('returns null for truncated KV data', () async {
-      final data = _buildGgufV3({'general.architecture': 'llama'});
-
-      final truncated = Uint8List(data.length ~/ 2);
-      truncated.setRange(0, data.length ~/ 2, data);
-
-      final file = File('${Directory.systemTemp.path}/gguf_trunc_kv_test.gguf');
-      await file.writeAsBytes(truncated);
-
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('returns null when kv_count is zero', () async {
-      final builder = BytesBuilder();
-      builder.add(utf8.encode('GGUF'));
-      builder.add(_uint32(3));
-      builder.add(_uint64(0)); // KV count = 0
-      builder.add(_uint64(0)); // Tensor count = 0
-
-      final file = File('${Directory.systemTemp.path}/gguf_zero_kv_test.gguf');
-      await file.writeAsBytes(Uint8List.fromList(builder.takeBytes()));
-
-      final result = await _kvBytesPerToken(file.path);
-      expect(result, isNull);
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('handles large model parameters', () async {
-      final data = _buildGgufV3({
-        'general.architecture': 'llama',
-        'llama.block_count': '96',
-        'llama.attention.head_count': '96',
-        'llama.attention.head_count_kv': '8',
-        'llama.embedding_length': '12288',
-      });
-
-      final file = File('${Directory.systemTemp.path}/gguf_large_test.gguf');
-      await file.writeAsBytes(data);
-
-      final result = await _kvBytesPerToken(file.path);
-
-      expect(result, equals(393216));
-
-      if (await file.exists()) await file.delete();
-    });
-
-    test('uses head_count_kv default to head_count when missing', () async {
-      final data = _buildGgufV3({'general.architecture': 'llama', 'llama.block_count': '32', 'llama.attention.head_count': '32', 'llama.embedding_length': '4096'});
-
-      final file = File('${Directory.systemTemp.path}/gguf_no_kvheads_test.gguf');
-      await file.writeAsBytes(data);
-
-      final result = await _kvBytesPerToken(file.path);
-
-      expect(result, equals(524288));
-
-      if (await file.exists()) await file.delete();
-    });
+        final large = _buildGgufV3({
+          'general.architecture': 'llama', 'llama.block_count': '96', 'llama.attention.head_count': '96', 'llama.attention.head_count_kv': '8', 'llama.embedding_length': '12288',
+        });
+        final largeFile = File(
+          '${Directory.systemTemp.path}/gguf_large_test.gguf',
+        );
+        await largeFile.writeAsBytes(large);
+        expect(await _kvBytesPerToken(largeFile.path), equals(393216));
+        if (await largeFile.exists()) await largeFile.delete();
+      },
+    );
   });
 }
