@@ -29,9 +29,9 @@ const scenarioGroupRole =
     'and decisions to them, too.';
 
 const scenarioReplyCue =
-    '\n[Write one facilitator reply, with the world or NPCs reacting first. '
-    'Keep the player where they are unless they said they moved. Leave their '
-    'next move open. Start directly with the prose.]';
+    '\n[Begin with a sound, sight, or NPC response to the player’s last line. '
+    'Only describe the world and NPCs. Leave the player’s actions, words, '
+    'thoughts, and next move to them. Start directly with the prose.]';
 
 String scenarioContinueCue(String partial) =>
     '\n[Extend only the unfinished facilitator reply below. Keep its style '

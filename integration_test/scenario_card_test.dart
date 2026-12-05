@@ -127,7 +127,7 @@ void main() {
       await driver.sendMessage('I wait near the timetable.');
       await driver.waitFor(
         () => !chat.messages.last.isUser && !chat.isGenerating,
-        'the facilitator to finish replying',
+        () => 'the facilitator to finish replying',
       );
       await driver.waitSendable();
       expect(chat.messages.last.isUser, isFalse);
