@@ -304,6 +304,7 @@ class _ParticipantRoster extends StatelessWidget {
           final queued = identical(chatService.queuedSpeaker, p.card);
           final turnBusy = chatService.isTurnBusy;
           return CastRosterChip(
+            key: ValueKey('cast-member-${p.id}'),
             name: p.name,
             color: groupCharacterColor(i),
             isFocused: p.id == focused.id,

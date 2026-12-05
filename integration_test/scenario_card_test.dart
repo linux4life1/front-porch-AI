@@ -151,9 +151,10 @@ void main() {
       await driver.waitSendable();
       final facilitator = chat.cast.first;
       final ordinary = chat.cast.last;
-      final queue = find
-          .byTooltip('Queue Night Depot to answer the next turn')
-          .first;
+      final queue = find.descendant(
+        of: find.byKey(ValueKey('cast-member-${facilitator.id}')),
+        matching: find.byTooltip('Queue Night Depot to answer the next turn'),
+      );
       await driver.waitForWidget(queue);
       await driver.revealInSidebar(queue);
       final queuePill = find.descendant(
