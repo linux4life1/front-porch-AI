@@ -289,6 +289,10 @@ void main() {
   test('Scenario Continue rejects independent sentences at a cut-off', () {
     for (final (prefix, newSentence) in [
       ('A figure stands just beyond the', 'Rain strikes the window.'),
+      (
+        'The guard steps beyond the',
+        'Station Keeper waves from the ticket booth.',
+      ),
       ('A figure stands just beyond the', '**and vanishes into the fog.**'),
       (
         'The lights glowed for those who needed to',
@@ -309,6 +313,7 @@ void main() {
     }
     for (final (prefix, fragment) in [
       ('A figure stands just beyond the', 'North Gate.'),
+      ('The guard steps beyond the', 'Station Keeper’s office.'),
       ('The guide turns toward', 'Orion.'),
       ('When the clock chimes,', 'the door opens.'),
     ]) {
@@ -342,6 +347,9 @@ void main() {
     for (final attribution in [
       'Your voice echoes back into the darkness.',
       'Pat’s whisper carries into the next hall.',
+      '\nYour voice echoes through the hall.',
+      '\nPat says into the radio.',
+      '\nPat’s voice carries into the next hall.',
     ]) {
       const world = 'The radio crackles.';
       expect(
@@ -387,6 +395,8 @@ void main() {
       'As Pat presses the alarm, the light flashes.',
       'The guard watches Pat press the emergency button.',
       'Why did you open the service door?',
+      '**Pat:** “I open the door.” The hinges complain.',
+      '**Pat**: “I open the door.” The hinges complain.',
     ]) {
       expect(
         screenScenarioReply(draft, playerName: 'Pat').text,

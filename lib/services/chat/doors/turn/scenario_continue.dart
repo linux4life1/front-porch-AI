@@ -4,7 +4,7 @@
 import 'package:front_porch_ai/services/chat/continue_glue.dart';
 
 final _dialogue = RegExp(
-  r'''"[^"\n]*(?:"|$)|“[^”\n]*(?:”|$)|‘[^’\n]*(?:’|$)|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w)''',
+  r'''("[^"\n]*(?:"|$)|“[^”\n]*(?:”|$)|‘[^’\n]*(?:’|$)|(?<!\w)'(?:[^'\n]|'(?=\w))*'(?!\w))([\s*_~]*)''',
 );
 final _sentenceEnd = RegExp(r'[.!?]+[*_~]*(?=\s|$)|\n|$');
 final _trailingModifier = RegExp(
@@ -45,14 +45,13 @@ final _newSubject = RegExp(r'^[A-Z][a-z]*\b');
 final _freshSentence = RegExp(
   r'^(?:[A-Z][a-z]+,\s|'
   r'(?:A|An|The|He|She|It|We|They|Their|Someone)\s+[a-z]|'
-  r'[A-Z][a-z]+\s+(?:is|are|was|were|has|have|can|could|'
-  r'begins|breaks|creaks|falls|flickers|groans|hisses|moves|opens|pours|'
-  r'rises|shifts|stirs|strikes|turns|walks|whispers)\b)',
+  r'(?:[A-Z][a-z]+\s+){1,4}(?:is|are|was|were|has|have|can|could|'
+  r'begins|breaks|calls|creaks|falls|flickers|groans|hisses|moves|opens|'
+  r'pours|rises|shifts|stirs|strikes|turns|walks|waves|whispers)\b)',
 );
 final _leadingEmphasis = RegExp(r'^[*_~]+\s*');
 final _leadingContinuationMark = RegExp(r'^\s*(?:\.{3,}|…+)\s*');
 final _endOfQuote = RegExp(r'''([.!?])["'”’]$''');
-final _afterQuote = RegExp(r'^\s*[*_~]*\s*');
 const _voiceNoun =
     r'(?:voice|words|question|shout|whisper|reply|call|answer)\b';
 final _yourVoice = RegExp(r'^your\s+' + _voiceNoun, caseSensitive: false);
@@ -147,9 +146,10 @@ String preserveScenarioContinueAgency(
       ? null
       : RegExp('^' + name + r"['’]s\s+" + _voiceNoun, caseSensitive: false);
   final narration = text.replaceAllMapped(_dialogue, (match) {
-    final quote = match[0]!;
+    final quote = match[1]!;
+    final gap = match[2]!;
     final punctuation = _endOfQuote.firstMatch(quote)?.group(1);
-    final following = text.substring(match.end).replaceFirst(_afterQuote, '');
+    final following = text.substring(match.end);
     // Screen the attribution together with the quote if the following words
     // identify the speaker. Otherwise this quote can end the sentence.
     final attribution =
@@ -159,13 +159,13 @@ String preserveScenarioContinueAgency(
     if (punctuation != null &&
         (following.isEmpty ||
             (_newSubject.hasMatch(following) && !attribution))) {
-      return '${' ' * (quote.length - 1)}$punctuation';
+      return '${' ' * (quote.length - 1)}$punctuation$gap';
     }
-    return ' ' * quote.length;
+    return attribution ? ' ' * match[0]!.length : '${' ' * quote.length}$gap';
   });
   final playerLabel = name.isEmpty
       ? null
-      : RegExp(r'^\s*' + name + r'\s*:', caseSensitive: false);
+      : RegExp(r'^[\s*_~]*' + name + r'[\s*_~]*:', caseSensitive: false);
   final namedPlayer = name.isEmpty
       ? null
       : RegExp(
