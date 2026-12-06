@@ -119,7 +119,7 @@ class ClimateEditorFooter extends StatelessWidget {
               textStyle: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
             ),
             onPressed: canSave ? onSave : null,
-            child: const Text('Save climate'),
+            child: const Text('Save climate P2PROBE'),
           ),
         ],
       ),
