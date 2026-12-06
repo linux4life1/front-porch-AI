@@ -66,6 +66,7 @@ class CharacterVoicePicker extends StatelessWidget {
         globalOverride ?? (globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})');
 
     return DropdownButtonFormField<String>(
+      key: ValueKey(assigned),
       initialValue: assigned,
       isExpanded: true,
       isDense: dense,

@@ -56,6 +56,7 @@ interface RawLore {
 const CARD_TITLE_HINT = 'Optional: a full name, or what the card is about';
 const CARD_TITLE_HELP = 'Shown under the name in your library. Chats still use the name.';
 
+import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
 import { ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
 
 interface CharDetail {
@@ -100,7 +101,7 @@ interface CharDetail {
 
 interface VoiceStatus {
   zonosSupported?: boolean;
-  zonosPackPresent?: boolean;
+  zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
   ttsEnabled?: boolean;
   ttsEngine?: string;
   globalVoice?: string;
@@ -464,8 +465,14 @@ export function CharacterEditPage() {
             </>
           )}
 
+          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+            <ZonosVoiceImport<VoiceStatus> onImport={(id, status) => {
+              setTtsVoice(id);
+              setVoiceStatus(status);
+            }} />}
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
             <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
+              steeringReady={voiceStatus?.zonosSteeringReady}
               previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 
           <h3 className="section-label">Personality &amp; World</h3>

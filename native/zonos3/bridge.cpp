@@ -6,10 +6,14 @@
 #include <bit>
 #include <cmath>
 #include <condition_variable>
+#if defined(__x86_64__)
+#include <cpuid.h>
+#endif
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <thread>
 #include <vector>
@@ -25,6 +29,7 @@ struct Job {
     std::mutex mutex;
     std::condition_variable space;
     std::vector<int16_t> pcm;
+    std::optional<Embedding> embedding;
     std::string error;
     size_t offset = 0;
     bool done = false;
@@ -35,6 +40,13 @@ struct Runtime {
     std::filesystem::path pack;
     std::unique_ptr<Engine> engine;
     std::unique_ptr<AccentBundle> bundle;
+
+    Engine &load() {
+        if (!engine) {
+            engine = std::make_unique<Engine>((pack / "backbone-ptq.gguf").c_str(), 4);
+        }
+        return *engine;
+    }
 };
 
 Embedding read_voice(const std::filesystem::path &path) {
@@ -78,55 +90,81 @@ void queue_audio(Job &job, std::span<const float> samples) {
     }
 }
 
-void run(Runtime &runtime, Job &job, const std::string &text, const std::string &voice,
-         const std::string &accent, float dose, int output_rate, bool play) noexcept {
+bool catalog_id(std::string_view voice) {
+    if (voice.size() != 10 + 36 || !voice.starts_with("zonos-ref-")) return false;
+    const auto uuid = voice.substr(10);
+    for (size_t i = 0; i < uuid.size(); ++i) {
+        const bool dash = i == 8 || i == 13 || i == 18 || i == 23;
+        if (dash ? uuid[i] != '-' : std::string_view("0123456789abcdef").find(uuid[i]) == std::string_view::npos) return false;
+    }
+    return true;
+}
+
+Embedding voice_for(Runtime &runtime, const std::string &voice) {
+    if (!catalog_id(voice)) return read_voice(runtime.pack / (voice + ".embedding.npy"));
+    const auto path = runtime.pack.parent_path() / "zonos3-voices-v1" / voice / "embedding.bin";
+    std::ifstream file(path, std::ios::binary);
+    Embedding result{};
+    if (!file.read(reinterpret_cast<char *>(result.data()), sizeof(result)) || file.peek() != EOF ||
+        !std::all_of(result.begin(), result.end(), [](float sample) { return std::isfinite(sample); })) {
+        throw std::runtime_error("The selected ZONOS3 reference is unavailable");
+    }
+    return result;
+}
+
+template <class Function>
+void work(Job &job, Function operation) noexcept {
     try {
-        if (job.cancel.requested()) {
-            std::lock_guard lock(job.mutex);
-            job.done = true;
-            return;
-        }
-        if (dose != 0 && !runtime.bundle) {
-            runtime.bundle = std::make_unique<AccentBundle>((runtime.pack / "steer.gguf").c_str());
-        }
-        if (!runtime.engine) {
-            runtime.engine = std::make_unique<Engine>((runtime.pack / "backbone-ptq.gguf").c_str(), 4);
-        }
-        const auto base = read_voice(runtime.pack / (voice + ".embedding.npy"));
-        const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
-        if (!job.cancel.requested()) {
-            if (play) {
-                Playback output(job.cancel, output_rate);
-                if (runtime.engine->render(text.c_str(), steered, 42, true, job.cancel,
-                        [&](auto chunk) { output.write(chunk); })) {
-                    output.drain();
-                }
-            } else {
-                runtime.engine->render(text.c_str(), steered, 42, true, job.cancel,
-                    [&](auto chunk) { queue_audio(job, chunk); });
-            }
-        }
+        if (!job.cancel.requested()) operation();
     } catch (const std::exception &error) {
-        std::lock_guard lock(job.mutex);
         if (!job.cancel.requested()) job.error = error.what();
     } catch (...) {
-        std::lock_guard lock(job.mutex);
         if (!job.cancel.requested()) job.error = "Unknown ZONOS3 error";
     }
     std::lock_guard lock(job.mutex);
     job.done = true;
 }
 
+void run(Runtime &runtime, Job &job, const std::string &text, const std::string &voice,
+         const std::string &accent, float dose, int output_rate, bool play) noexcept {
+    work(job, [&] {
+        if (dose != 0 && !runtime.bundle) {
+            runtime.bundle = std::make_unique<AccentBundle>((runtime.pack / "steer.gguf").c_str());
+        }
+        const auto base = voice_for(runtime, voice);
+        const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
+        if (job.cancel.requested()) return;
+        auto &engine = runtime.load();
+        if (job.cancel.requested()) return;
+        if (play) {
+            Playback output(job.cancel, output_rate);
+            if (engine.render(text.c_str(), steered, 42, true, job.cancel, [&](auto chunk) { output.write(chunk); })) {
+                output.drain();
+            }
+        } else {
+            engine.render(text.c_str(), steered, 42, true, job.cancel, [&](auto chunk) { queue_audio(job, chunk); });
+        }
+    });
+}
+
+void prepare(Runtime &runtime, Job &job, const std::vector<float> &samples, int rate) noexcept {
+    work(job, [&] {
+        auto &engine = runtime.load();
+        if (!job.cancel.requested()) job.embedding = engine.embed(samples, rate, job.cancel);
+    });
+}
+
 }  // namespace
 
 #define API extern "C" __attribute__((visibility("default")))
 
-API int fpai_zonos3_abi() { return 1; }
+API int fpai_zonos3_abi() { return 2; }
 
 API int fpai_zonos3_cpu_supported() {
 #if defined(__x86_64__)
-    return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") &&
-           __builtin_cpu_supports("f16c") && __builtin_cpu_supports("bmi2");
+    unsigned eax = 0, ebx = 0, ecx = 0, edx = 0;
+    return __get_cpuid(1, &eax, &ebx, &ecx, &edx) && (ecx & bit_F16C) != 0 &&
+           __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2");
 #else
     return 0;
 #endif
@@ -149,7 +187,7 @@ API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice
     if (!runtime || !text || !voice || !accent || !std::isfinite(dose) || output_rate < 22050 || output_rate > 88200) return nullptr;
     try {
         std::string voice_id(voice);
-        if (voice_id != "savannah" && voice_id != "wyatt") return nullptr;
+        if (voice_id != "savannah" && voice_id != "wyatt" && !catalog_id(voice_id)) return nullptr;
         auto job = std::make_unique<Job>();
         job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
                                   voice_id, std::string(accent), dose, output_rate, play != 0);
@@ -157,6 +195,26 @@ API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice
     } catch (...) {
         return nullptr;
     }
+}
+
+API Job *fpai_zonos3_prepare(Runtime *runtime, const float *samples, int frames, int rate) noexcept {
+    if (!runtime || !samples || rate < 8000 || rate > 48000 || frames < rate || frames > rate * 30) return nullptr;
+    try {
+        auto job = std::make_unique<Job>();
+        job->worker = std::thread(prepare, std::ref(*runtime), std::ref(*job), std::vector<float>(samples, samples + frames), rate);
+        return job.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+API int fpai_zonos3_embedding(Job *job, float *output) noexcept {
+    std::lock_guard lock(job->mutex);
+    if (!job->done || job->cancel.requested() || !job->embedding || !output) return 0;
+    const auto &value = *job->embedding;
+    if (!std::all_of(value.begin(), value.end(), [](float sample) { return std::isfinite(sample); })) return 0;
+    std::memcpy(output, value.data(), sizeof(value));
+    return 1;
 }
 
 API void fpai_zonos3_cancel(Job *job) noexcept {

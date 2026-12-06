@@ -20,6 +20,11 @@ class ZonosBindings {
       start = library.lookupFunction<Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, Float, Int, Int), _Start>(
         'fpai_zonos3_start',
       ),
+      prepare = library
+          .lookupFunction<Pointer<Void> Function(Pointer<Void>, Pointer<Float>, Int, Int), Pointer<Void> Function(Pointer<Void>, Pointer<Float>, int, int)>(
+            'fpai_zonos3_prepare',
+          ),
+      embedding = library.lookupFunction<Int Function(Pointer<Void>, Pointer<Float>), int Function(Pointer<Void>, Pointer<Float>)>('fpai_zonos3_embedding'),
       read = library.lookupFunction<Int Function(Pointer<Void>, Pointer<Int16>, Int), _Read>('fpai_zonos3_read'),
       cancel = library.lookupFunction<Void Function(Pointer<Void>), _Release>('fpai_zonos3_cancel'),
       error = library.lookupFunction<_Error, _Error>('fpai_zonos3_error'),
@@ -28,6 +33,8 @@ class ZonosBindings {
   final Pointer<Void> Function(Pointer<Utf8>) open;
   final void Function(Pointer<Void>) close;
   final Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Utf8>, Pointer<Utf8>, double, int, int) start;
+  final Pointer<Void> Function(Pointer<Void>, Pointer<Float>, int, int) prepare;
+  final int Function(Pointer<Void>, Pointer<Float>) embedding;
   final int Function(Pointer<Void>, Pointer<Int16>, int) read;
   final void Function(Pointer<Void>) cancel;
   final Pointer<Utf8> Function(Pointer<Void>) error;
@@ -37,7 +44,7 @@ class ZonosBindings {
     if (!Platform.isLinux) return null;
     try {
       final library = DynamicLibrary.open(p.join(p.dirname(Platform.resolvedExecutable), 'lib', 'libfpai_zonos3.so'));
-      if (library.lookupFunction<Int Function(), int Function()>('fpai_zonos3_abi')() != 1 ||
+      if (library.lookupFunction<Int Function(), int Function()>('fpai_zonos3_abi')() != 2 ||
           library.lookupFunction<Int Function(), int Function()>('fpai_zonos3_cpu_supported')() == 0) {
         return null;
       }

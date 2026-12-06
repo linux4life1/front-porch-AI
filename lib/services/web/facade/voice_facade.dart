@@ -48,6 +48,7 @@ class VoiceFacade {
   Map<String, dynamic> status() => {
     'zonosSupported': _tts.supportsZonos,
     'zonosPackPresent': _tts.hasZonosPack,
+    'zonosSteeringReady': ?_tts.zonosSteeringReady,
     'zonosInstalling': _tts.usesZonos && _tts.isDownloadingModel,
     'zonosInstallProgress': _tts.usesZonos ? _tts.modelDownloadProgress : 0,
     'zonosError': _tts.usesZonos ? _tts.lastError : null,
@@ -83,6 +84,11 @@ class VoiceFacade {
   bool get canStreamZonos => _tts.canStreamZonos;
   Future<bool> get zonosReady => _tts.zonosReady;
   int get zonosRate => _tts.zonosRate;
+
+  Future<Map<String, dynamic>?> importZonosVoice(String name, Uint8List bytes) async {
+    final voice = await _tts.importZonosVoice(name, bytes);
+    return voice == null ? null : {'id': voice.id, 'name': voice.name, 'status': status()};
+  }
 
   bool installZonos() {
     if (!_tts.usesZonos || !_tts.supportsZonos) return false;

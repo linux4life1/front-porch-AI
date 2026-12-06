@@ -4,11 +4,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/zonos_accent.dart';
 import '../../services/tts_service.dart';
 
-import '../../models/zonos_accent.dart';
-
-class ZonosAccentFields extends StatelessWidget {
+class ZonosAccentFields extends StatefulWidget {
   const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey});
 
   final ZonosAccent? value;
@@ -16,11 +15,46 @@ class ZonosAccentFields extends StatelessWidget {
   final ValueChanged<ZonosAccent?> onChanged;
 
   @override
+  State<ZonosAccentFields> createState() => _ZonosAccentFieldsState();
+}
+
+class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
+  static int _nextPreview = 0;
+  late final _previewId = 'zonos-accent-preview-${++_nextPreview}';
+  TtsService? _previewService;
+  String? _error;
+  bool _requested = false;
+
+  Future<void> _playPreview(TtsService tts) async {
+    if (_requested) {
+      await tts.stop();
+      return;
+    }
+    _previewService = tts;
+    setState(() {
+      _requested = true;
+      _error = null;
+    });
+    try {
+      await tts.previewZonosVoice(widget.voiceKey, widget.value, messageId: _previewId, isOpen: () => mounted);
+      if (mounted) setState(() => _error = tts.lastError);
+    } finally {
+      if (mounted) setState(() => _requested = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    final tts = _previewService;
+    if (tts?.currentMessageId == _previewId) tts?.stop();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final current = value;
+    final current = widget.value;
     final tts = context.watch<TtsService?>();
-    const previewId = 'zonos-accent-preview';
-    final previewing = tts?.currentMessageId == previewId;
+    final canPreview = tts?.canStreamZonos == true && tts!.hasZonosPack;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -35,9 +69,9 @@ class ZonosAccentFields extends StatelessWidget {
           ],
           onChanged: (id) {
             if (id == null || id.isEmpty) {
-              onChanged(null);
+              widget.onChanged(null);
             } else {
-              onChanged((kind: ZonosAccentKind.values.byName(id), strength: current?.strength ?? 2.0));
+              widget.onChanged((kind: ZonosAccentKind.values.byName(id), strength: current?.strength ?? 1.5));
             }
           },
         ),
@@ -48,23 +82,31 @@ class ZonosAccentFields extends StatelessWidget {
             initialValue: current.strength,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Accent strength'),
-            items: [for (final strength in zonosAccentStrengths) DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×'))],
+            items: [
+              for (final strength in zonosAccentStrengths.take(2)) DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
+              const DropdownMenuItem<double>(enabled: false, child: Text('Advanced')),
+              for (final strength in zonosAccentStrengths.skip(2)) DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
+            ],
             onChanged: (strength) {
-              if (strength != null) onChanged((kind: current.kind, strength: strength));
+              if (strength != null) widget.onChanged((kind: current.kind, strength: strength));
             },
           ),
           const SizedBox(height: 6),
-          const Text('Higher strengths can change the voice quality. Start at 2.0×.'),
+          const Text('Higher strengths can change the voice quality.'),
         ],
-        if (tts?.canStreamZonos == true && tts!.hasZonosPack)
+        if (canPreview)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
-              icon: Icon(previewing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
-              label: Text(previewing ? 'Stop preview' : 'Preview voice'),
-              onPressed: previewing ? tts.stop : () => tts.speakCharacter(zonosPreviewLine, voiceKey: voiceKey, accent: current, messageId: previewId),
+              icon: Icon(_requested ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+              label: Text(_requested ? 'Stop preview' : 'Preview voice'),
+              onPressed: () => _playPreview(tts),
             ),
-          ),
+          )
+        else
+          const Text('Accent steering plays when ZONOS3 is enabled and its models are installed.'),
+        if (canPreview && tts.zonosSteeringReady == false) const Text('Accent steering is unavailable. Verify the ZONOS3 models.'),
+        if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ],
     );
   }

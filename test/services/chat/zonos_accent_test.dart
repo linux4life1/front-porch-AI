@@ -90,6 +90,24 @@ void main() {
     expect(messageSpeechRef('scenario', narration), isNotNull);
   });
 
+  test('group overrides and public projection keep raw library input private and untouched', () {
+    final source = CharacterCard(
+      name: 'Alex',
+      rawExtensions: {
+        zonosAccentExtension: {'version': 1, 'accent': encodeZonosAccent(irish), 'localPath': '/private.wav'},
+      },
+    );
+    final inherited = groupZonosExtensions(source, 'member', {});
+    final off = groupZonosExtensions(source, 'member', {'member': null});
+    expect(inherited?[zonosAccentExtension]['accent'], encodeZonosAccent(irish));
+    expect(off?[zonosAccentExtension].containsKey('accent'), isFalse);
+    final public = publicZonosCard({
+      'members': [source.toJson()],
+    });
+    expect(public['members'][0]['extensions'][zonosAccentExtension], {'version': 1, 'accent': encodeZonosAccent(irish)});
+    expect(source.rawExtensions?[zonosAccentExtension]['localPath'], '/private.wav');
+  });
+
   test('browser speech references distinguish same-text rows, swipes, edits and sessions', () {
     final first = ChatMessage(text: 'Meet me outside.', sender: 'Alex', isUser: false, swipes: ['Meet me outside.', 'Meet me outside.']);
     final second = line();

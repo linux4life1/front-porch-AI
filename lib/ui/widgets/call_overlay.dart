@@ -66,7 +66,8 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
       if (_torndown) return;
       // The call stream contains anonymous text. Only a solo conversation
       // without guests has a reliably known speaker here.
-      final character = chat.isGroupMode || chat.sceneGuestCards.isNotEmpty ? null : chat.activeCharacter;
+      final ambiguous = chat.isGroupMode || chat.sceneGuestCards.isNotEmpty;
+      final character = tts.usesZonos && ambiguous ? null : chat.activeCharacter;
       final sentenceController = StreamController<String>();
       final sub = chat.sentenceStream.listen((sentence) {
         if (sentence == '__DONE__') {

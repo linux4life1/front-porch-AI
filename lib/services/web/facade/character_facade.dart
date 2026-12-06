@@ -87,6 +87,8 @@ class CharacterFacade {
           (c) => {
             'id': c.id,
             'name': c.name,
+            'zonosAccent': ?encodeZonosAccent(byDbId[c.id]?.zonosAccent),
+            'ttsVoice': ?c.ttsVoice,
             'title': byDbId[c.id]?.title ?? '',
             'tags': decodeJsonList(c.tags),
             'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,

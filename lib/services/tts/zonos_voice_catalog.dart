@@ -1,0 +1,166 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
+
+import '../tts_voice_info.dart';
+
+const zonosReferenceMaxBytes = 6 * 1024 * 1024;
+final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+const _embeddingSize = 192 * 4;
+
+typedef ZonosReference = ({Float32List samples, ByteData wave, int rate});
+
+ZonosReference readZonosReference(Uint8List bytes) {
+  if (bytes.length < 44 || bytes.length > zonosReferenceMaxBytes) throw const FormatException('Invalid WAV file size');
+  final wave = ByteData.sublistView(bytes);
+  int u16(int offset) => wave.getUint16(offset, Endian.little);
+  int u32(int offset) => wave.getUint32(offset, Endian.little);
+  if (wave.getUint32(0) != 0x52494646 || wave.getUint32(8) != 0x57415645 || u32(4) != bytes.length - 8) {
+    throw const FormatException('Choose a RIFF WAV reference');
+  }
+
+  int? format;
+  int? audio;
+  int? audioBytes;
+  for (var at = 12; at + 8 <= bytes.length;) {
+    final id = wave.getUint32(at);
+    final size = u32(at + 4);
+    final start = at + 8;
+    at = start + size + (size.isOdd ? 1 : 0);
+    if (at > bytes.length) throw const FormatException('The WAV reference has an incomplete chunk');
+    if (id == 0x666d7420 && size >= 16) format ??= start;
+    if (id == 0x64617461 && audio == null) {
+      audio = start;
+      audioBytes = size;
+    }
+  }
+  if (format == null || audio == null || audioBytes == null) throw const FormatException('The WAV reference is missing audio data');
+  final channels = u16(format + 2);
+  final rate = u32(format + 4);
+  final stride = channels * 2;
+  if (u16(format) != 1 ||
+      u16(format + 14) != 16 ||
+      (channels != 1 && channels != 2) ||
+      u16(format + 12) != stride ||
+      rate < 8000 ||
+      rate > 48000 ||
+      audioBytes % stride != 0) {
+    throw const FormatException('Choose a 16-bit PCM WAV at 8–48 kHz with one or two channels');
+  }
+
+  final frames = audioBytes ~/ stride;
+  if (frames < rate || frames > rate * 30) throw const FormatException('Choose a recording between 1 and 30 seconds');
+  final samples = Float32List(frames);
+  final canonical = zonosWavHeader(frames * 2, rate, dataSize: frames * 2);
+  var peak = 0;
+  for (var frame = 0; frame < frames; frame++) {
+    final at = audio + frame * stride;
+    var sample = wave.getInt16(at, Endian.little);
+    if (channels == 2) sample = (sample + wave.getInt16(at + 2, Endian.little)) ~/ 2;
+    final amplitude = sample.abs();
+    if (amplitude > peak) peak = amplitude;
+    samples[frame] = sample / 32768;
+    canonical.setInt16(44 + frame * 2, sample, Endian.little);
+  }
+  if (peak < 256) throw const FormatException('The WAV reference is too quiet');
+  return (samples: samples, wave: canonical, rate: rate);
+}
+
+ByteData zonosWavHeader(int bytes, int rate, {int dataSize = 0}) => ByteData(44 + dataSize)
+  ..setUint32(0, 0x52494646)
+  ..setUint32(4, bytes + 36, Endian.little)
+  ..setUint32(8, 0x57415645)
+  ..setUint32(12, 0x666d7420)
+  ..setUint32(16, 16, Endian.little)
+  ..setUint16(20, 1, Endian.little)
+  ..setUint16(22, 1, Endian.little)
+  ..setUint32(24, rate, Endian.little)
+  ..setUint32(28, rate * 2, Endian.little)
+  ..setUint16(32, 2, Endian.little)
+  ..setUint16(34, 16, Endian.little)
+  ..setUint32(36, 0x64617461)
+  ..setUint32(40, bytes, Endian.little);
+
+class ZonosVoiceCatalog {
+  ZonosVoiceCatalog(Directory models) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
+
+  final Directory directory;
+  static const maxVoices = 64;
+
+  Future<List<TtsVoiceInfo>> list() async => (await _entries()).map((entry) => entry.voice).toList();
+
+  Future<List<({TtsVoiceInfo voice, String digest})>> _entries() async {
+    if (!await directory.exists()) return const [];
+    final voices = <({TtsVoiceInfo voice, String digest})>[];
+    await for (final child in directory.list(followLinks: false)) {
+      final id = p.basename(child.path);
+      if (child is! Directory || !_referenceId.hasMatch(id)) continue;
+      final embedding = File(p.join(child.path, 'embedding.bin'));
+      final reference = File(p.join(child.path, 'reference.wav'));
+      final label = File(p.join(child.path, 'metadata.json'));
+      try {
+        if (!await embedding.exists() ||
+            await embedding.length() != _embeddingSize ||
+            !await reference.exists() ||
+            !await label.exists() ||
+            await label.length() > 1024) {
+          continue;
+        }
+        final metadata = jsonDecode(await label.readAsString());
+        if (metadata is Map && metadata['name'] is String && metadata['digest'] is String) {
+          voices.add((voice: _voice(id, metadata['name'] as String), digest: metadata['digest'] as String));
+        }
+      } on FileSystemException {
+        // A manually removed voice is unavailable on this host.
+      } on FormatException {
+        // Corrupt catalog metadata goes unused.
+      }
+    }
+    voices.sort((a, b) => a.voice.name.compareTo(b.voice.name));
+    return voices;
+  }
+
+  Future<TtsVoiceInfo?> import({
+    required String name,
+    required ZonosReference reference,
+    required Future<Uint8List?> Function(Float32List samples, int rate) prepare,
+  }) async {
+    name = name.trim();
+    if (name.isEmpty || name.runes.length > 80 || name.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+      throw const FormatException('Use a voice name between 1 and 80 characters');
+    }
+    final bytes = reference.wave.buffer.asUint8List();
+    final id = 'zonos-ref-${const Uuid().v4()}';
+    final digest = sha256.convert(bytes).toString();
+    final voices = await _entries();
+    for (final existing in voices) {
+      if (existing.digest == digest) return existing.voice;
+    }
+    if (voices.length >= maxVoices) throw const FormatException('The ZONOS3 voice catalog is full');
+    final embedding = await prepare(reference.samples, reference.rate);
+    if (embedding == null) return null;
+    if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
+    await directory.create(recursive: true);
+    final stage = await directory.createTemp('.voice-');
+    try {
+      await Future.wait([
+        File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
+        File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
+        File(p.join(stage.path, 'metadata.json')).writeAsString(jsonEncode({'name': name, 'digest': digest}), flush: true),
+      ]);
+      await stage.rename(p.join(directory.path, id));
+      return _voice(id, name);
+    } finally {
+      if (await stage.exists()) await stage.delete(recursive: true);
+    }
+  }
+
+  static TtsVoiceInfo _voice(String id, String name) => TtsVoiceInfo(id: id, name: name, gender: '', language: '', engine: 'zonos3');
+}

@@ -52,7 +52,7 @@ c++ -std=c++20 -O2 -Wall -Wextra -fvisibility=hidden -fPIC -shared -pthread \
     -I "$source_dir/include" -I "$source_dir/external/ggml/include" -I "$work" \
     "$here/zonos_native.cpp" "$here/playback.cpp" "$here/bridge.cpp" "$build/miniaudio.o" \
     "$build/ggml/src/libggml-base.a" -L "$bin" -laudiocpp -ldl -lm \
-    -Wl,--exclude-libs,ALL -Wl,-rpath,'$ORIGIN' -o "$bin/libfpai_zonos3.so"
+    -Wl,--version-script,"$here/exports.map" -Wl,-rpath,'$ORIGIN' -o "$bin/libfpai_zonos3.so"
 notices="$bin/zonos3-notices"
 mkdir -p "$notices"
 cp "$source_dir/LICENSE" "$notices/audio-cpp.txt"

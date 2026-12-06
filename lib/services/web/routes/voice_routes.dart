@@ -16,9 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -33,6 +37,7 @@ class WebVoiceRoutes {
     router.post('/api/tts/speak', _speak);
     router.post('/api/voice/zonos/install', _installZonos);
     router.post('/api/voice/zonos/preview', _preview);
+    router.post('/api/voice/zonos/import', _importZonos);
     router.post('/api/stt/transcribe', _transcribe);
   }
 
@@ -92,6 +97,25 @@ class WebVoiceRoutes {
     return _pcmResponse(pcm, rate);
   }
 
+  Future<shelf.Response> _importZonos(shelf.Request request) async {
+    if (!_facade.canStreamZonos) return JsonResponse.error(503, 'Enable ZONOS3 and install the model pack on the host.');
+    final name = request.url.queryParameters['filename'] ?? '';
+    if (!name.toLowerCase().endsWith('.wav') || name.contains('/') || name.contains(r'\')) {
+      return JsonResponse.badRequest('Choose a WAV reference');
+    }
+    try {
+      final bytes = await RequestBody.readBytes(request, maxBytes: zonosReferenceMaxBytes);
+      final voice = await _facade.importZonosVoice(name.substring(0, name.length - 4), Uint8List.fromList(bytes));
+      return voice == null ? JsonResponse.error(409, 'The voice import was interrupted') : JsonResponse.ok(voice);
+    } on BodyTooLarge {
+      return JsonResponse.error(413, 'Choose a WAV reference under 6 MB');
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(503, error.message);
+    }
+  }
+
   Future<shelf.Response> _preview(shelf.Request r) async {
     try {
       final body = await RequestBody.readJsonMap(r);
@@ -125,6 +149,9 @@ class WebVoiceRoutes {
     }
     final text = body['text']?.toString() ?? '';
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
+    if (_facade.usesZonos && (utf8.encode(text).length > 8192 || text.contains('\u0000'))) {
+      return JsonResponse.badRequest('ZONOS3 needs speech text within 8 KB');
+    }
     final voiceKey = body['voiceKey']?.toString();
     final index = body['messageIndex'];
     final ref = body['speechRef'];

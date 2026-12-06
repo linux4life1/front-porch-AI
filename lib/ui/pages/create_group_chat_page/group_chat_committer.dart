@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -67,6 +68,7 @@ class GroupChatCommitter {
       final seed = seeds[id] = groupMemberStartingSeed(source.frontPorchExtensions, d.memberRealismSeeds[id] ?? const {});
       final memberFp = groupMemberExtensions(source, seed, realismEnabled: d.realismEnabled, startsAway: d.characterStartsAway[id]);
 
+      final raw = groupZonosExtensions(source, id, d.characterAccents);
       await database.insertGroupMember(
         db.GroupMembersCompanion(
           id: Value(mid),
@@ -88,7 +90,7 @@ class GroupChatCommitter {
           frontPorchExtensions: Value(
             memberFp != null ? jsonEncode(memberFp.toJson()) : (source.frontPorchExtensions != null ? jsonEncode(source.frontPorchExtensions!.toJson()) : null),
           ),
-          rawExtensions: Value(source.rawExtensions != null ? jsonEncode(source.rawExtensions!) : null),
+          rawExtensions: Value(raw == null ? null : jsonEncode(raw)),
           memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
         ),
       );

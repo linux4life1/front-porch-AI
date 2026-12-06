@@ -23,6 +23,7 @@ import { NeedsFormSection } from '../components/realism/NeedsFormSection';
 import { type RealismValues, REALISM_DEFAULTS, NEW_CHATS_OFF_LINE, compactGreetingPairs, inventoryToChips, kitReviewLine, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 
+import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
 import { ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
 import { botOpeningHelp, botInstructionsHelp, botScopeHelp } from "../components/BotCardTypeField";
 
@@ -75,7 +76,7 @@ export function CreateCharacterPage() {
   const clockOn = usePassageOfTime();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
     api.get<typeof voiceStatus>('/api/voice/status').then((status) => {
@@ -165,7 +166,13 @@ export function CreateCharacterPage() {
                   {voiceStatus.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
+              {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+                <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={(id, status) => {
+                  set('ttsVoice', id);
+                  setVoiceStatus(status);
+                }} />}
               <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
+                steeringReady={voiceStatus.zonosSteeringReady}
                 previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />
             </>}
             <label>

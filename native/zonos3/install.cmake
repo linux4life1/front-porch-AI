@@ -23,6 +23,7 @@ elseif(FPAI_BUILD_ZONOS3)
       "${CMAKE_CURRENT_LIST_DIR}/audio-cpp.patch"
       "${CMAKE_CURRENT_LIST_DIR}/no-debugger.patch"
       "${CMAKE_CURRENT_LIST_DIR}/bridge.cpp"
+      "${CMAKE_CURRENT_LIST_DIR}/exports.map"
       "${CMAKE_CURRENT_LIST_DIR}/zonos_native.cpp"
       "${CMAKE_CURRENT_LIST_DIR}/zonos_native.h"
       "${CMAKE_CURRENT_LIST_DIR}/miniaudio_bridge.c"

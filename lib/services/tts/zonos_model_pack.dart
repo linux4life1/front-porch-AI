@@ -30,26 +30,58 @@ class ZonosModelPack {
 
   final Directory directory;
   Future<bool>? _verification;
+  String? _verifiedFiles;
   Future<bool>? _installing;
+  bool hasFiles = false;
+  bool? steeringReady;
 
-  bool get hasFiles => _assets.keys.every((name) => File(p.join(directory.path, name)).existsSync());
+  Future<void> refreshAvailability() async {
+    final root = directory;
+    hasFiles = true;
+    for (final asset in _assets.keys.where((name) => name != 'steer.gguf')) {
+      if (!await File(p.join(root.path, asset)).exists()) {
+        hasFiles = false;
+        break;
+      }
+    }
+    await verifySteering();
+  }
+
+  Future<bool> verifySteering() async {
+    final file = File(p.join(directory.path, 'steer.gguf'));
+    final expected = _assets['steer.gguf']!;
+    try {
+      return steeringReady = await _matches(file, expected.bytes, expected.sha);
+    } on FileSystemException {
+      steeringReady = false;
+      return false;
+    }
+  }
 
   Future<bool> verify() async {
+    final status = await Future.wait([
+      for (final name in _assets.keys)
+        if (name != 'steer.gguf') File(p.join(directory.path, name)).stat(),
+    ]);
+    if (status.any((file) => file.type != FileSystemEntityType.file)) return false;
+    final signature = status.map((file) => '${file.size}/${file.modified.microsecondsSinceEpoch}/${file.changed.microsecondsSinceEpoch}').join('|');
+    if (_verifiedFiles != signature) {
+      _verification = null;
+      _verifiedFiles = signature;
+    }
     final root = directory;
-    final result = await (_verification ??= Isolate.run(() => _verify(root)));
-    if (!result) _verification = null;
+    final verification = _verification ??= Isolate.run(() => _verifyCore(root));
+    final result = await verification;
+    if (!result && identical(verification, _verification)) _verification = null;
     return result;
   }
 
   Future<bool> install(void Function(double)? progress) => _installing ??= _install(progress).whenComplete(() => _installing = null);
 
   Future<bool> _install(void Function(double)? progress) async {
-    if (await verify()) {
+    if (await verify() && await verifySteering()) {
       progress?.call(1);
       return true;
-    }
-    if (await directory.exists()) {
-      throw const FileSystemException('The existing ZONOS3 model pack is damaged. Move it out of the models folder and install again.');
     }
     final parent = await directory.parent.create(recursive: true);
     final stage = await parent.createTemp('.zonos3-download-');
@@ -90,12 +122,11 @@ class ZonosModelPack {
         }
         completed += entry.value.bytes;
       }
-      if (await directory.exists()) {
-        if (await _verify(directory)) return true;
-        throw const FileSystemException('The existing ZONOS3 model pack is damaged. Move it out of the models folder and install again.');
-      }
-      await stage.rename(directory.path);
-      _verification = Future.value(true);
+      await _activate(stage);
+      hasFiles = true;
+      steeringReady = true;
+      _verifiedFiles = null;
+      _verification = null;
       return true;
     } finally {
       client.close(force: true);
@@ -103,9 +134,26 @@ class ZonosModelPack {
     }
   }
 
-  static Future<bool> _verify(Directory directory) async {
+  Future<void> _activate(Directory stage) async {
+    if (!await directory.exists()) {
+      await stage.rename(directory.path);
+      return;
+    }
+    final holding = await directory.parent.createTemp('.zonos3-replaced-');
+    final previous = await directory.rename(p.join(holding.path, 'pack'));
     try {
-      for (final entry in _assets.entries) {
+      await stage.rename(directory.path);
+    } catch (_) {
+      await previous.rename(directory.path);
+      await holding.delete();
+      rethrow;
+    }
+    await holding.delete(recursive: true);
+  }
+
+  static Future<bool> _verifyCore(Directory directory) async {
+    try {
+      for (final entry in _assets.entries.where((entry) => entry.key != 'steer.gguf')) {
         if (!await _matches(File(p.join(directory.path, entry.key)), entry.value.bytes, entry.value.sha)) return false;
       }
       return true;

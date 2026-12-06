@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_accent_fields.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -97,6 +99,7 @@ class GroupMembersStep extends StatelessWidget {
               final c = members[i];
               final id = draft.stableId(c);
               final voice = draft.characterVoices[id] ?? c.ttsVoice ?? '';
+              final accent = draft.characterAccents.containsKey(id) ? draft.characterAccents[id] : c.zonosAccent;
               final picked = draft.characterStartsAway[id];
               final startsAway = picked ?? (c.frontPorchExtensions?.startsAway ?? false);
               final String pickState;
@@ -122,6 +125,10 @@ class GroupMembersStep extends StatelessWidget {
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
                       Text(pickState, style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
+                      if (accent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
+                        const SizedBox(height: 8),
+                        ZonosAccentFields(value: accent, voiceKey: voice, onChanged: (value) => draft.setAccent(id, value)),
+                      ],
                     ],
                   ),
                   trailing: Row(

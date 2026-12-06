@@ -31,7 +31,7 @@ async function playPcm(response: Response, context: AudioContext, signal: AbortS
 
   try {
     for (;;) {
-      if (sources.size > 3) {
+      while (sources.size > 3) {
         const ms = Math.max(10, (scheduledUntil - context.currentTime - 0.2) * 1000);
         await untilAbort(new Promise((resolve) => setTimeout(resolve, ms)), signal);
       }

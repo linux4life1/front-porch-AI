@@ -79,7 +79,12 @@ class WebGroupRoutes {
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON');
     }
-    final result = await _facade.createGroup(body);
+    final Map<String, dynamic>? result;
+    try {
+      result = await _facade.createGroup(body);
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    }
     if (result == null) {
       return JsonResponse.badRequest('A group needs a name and at least 2 members');
     }

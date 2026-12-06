@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
 import 'package:front_porch_ai/ui/widgets/zonos_accent_fields.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_voice_import_button.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -85,6 +86,12 @@ class CreatorIdentityStep extends StatelessWidget {
             },
           ),
           const SizedBox(height: 8),
+          ZonosVoiceImportButton(
+            onVoiceSelected: (id) {
+              draft.ttsVoice = id;
+              onChanged();
+            },
+          ),
           ZonosAccentFields(
             value: draft.zonosAccent,
             voiceKey: draft.ttsVoice,
