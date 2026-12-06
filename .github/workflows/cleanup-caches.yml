@@ -11,14 +11,20 @@ jobs:
     permissions:
       actions: write
     steps:
-      - name: Delete old caches (ml-engines, apt-debs, playwright)
+      - name: Delete old caches (ml-engines, apt-debs, playwright, webui-bundle, app-build)
         uses: actions/github-script@v9
         with:
           script: |
             // apt-debs- and playwright- come from ci.yml's Linux jobs
             // (.github/actions/linux-desktop-deps): each runner image or
             // Playwright version leaves a superseded entry behind.
-            const keyPrefixes = ['ml-engines-', 'apt-debs-', 'playwright-'];
+            // webui-bundle- and fpai-app- are the CI speedup caches (PR #792
+            // and #794): the bundle key changes with every web_ui/ edit and
+            // the app-build key with every pubspec/linux change, so superseded
+            // entries accumulate (~350 MB each for the app build). A cache
+            // still in use is accessed within the window and survives; only
+            // abandoned keys are deleted.
+            const keyPrefixes = ['ml-engines-', 'apt-debs-', 'playwright-', 'webui-bundle-', 'fpai-app-'];
             const daysToKeep = 10;   // Keep the last 10 days of caches (adjust as needed)
 
             const cutoffDate = new Date();
