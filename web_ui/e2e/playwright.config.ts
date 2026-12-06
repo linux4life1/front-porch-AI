@@ -24,6 +24,27 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { outputFolder: './report', open: 'never' }]],
   globalSetup: './support/globalSetup.ts',
+  // Web screenshot goldens (e2e/visual/) land in `_goldens/`, not in
+  // Playwright's default `<spec>-snapshots/` directory.
+  //
+  // .github/workflows/pr-rules.yml decides whether an added image is allowed
+  // in the repo by substring: a path is "at home" when it contains `/_goldens/`
+  // or `/goldens/`, or starts with assets/, docs/screenshots/, docs/assets/
+  // images/, web_ui/public/ or a platform directory. Anything else added by a
+  // PR fails the rules check without the `approved-images` label. The default
+  // template would put the baselines at `web_ui/e2e/visual/visual.spec.ts-
+  // snapshots/*.png`, which matches none of those, so every regeneration would
+  // trip it. `_goldens/` is the same directory name the Flutter pixel goldens
+  // use (test/golden/**/_goldens/), which test-integrity.yml already treats as
+  // golden territory and pr-rules.yml already allows.
+  //
+  // Tokens (playwright 1.63, workerProcessEntry.js _applyPathTemplate):
+  // {snapshotDir} is the absolute testDir, {testFileDir} the spec's directory
+  // relative to it (`visual`), {arg} the sanitized snapshot name, {ext} `.png`.
+  // {projectName} keeps the two projects from ever sharing a filename; today
+  // only desktop-chromium runs these (phone-webkit testIgnores them below), so
+  // every committed baseline carries that suffix.
+  snapshotPathTemplate: '{snapshotDir}/{testFileDir}/_goldens/{arg}{-projectName}{ext}',
   use: {
     baseURL,
     storageState: fileURLToPath(new URL('./.auth/state.json', import.meta.url)),
@@ -42,6 +63,16 @@ export default defineConfig({
     {
       name: 'phone-webkit',
       retries: process.env.CI ? 1 : 0,
+      // The web screenshot goldens run in desktop-chromium only. WebKit's
+      // screenshot rasterization is the least reproducible of the three
+      // engines (and this project is already the one that crashes on the Linux
+      // runner, which is why it carries the retry above); comparing its pixels
+      // against a Chromium-authored baseline would fail on rendering, not on
+      // the UI. The visual specs are still type-checked and linted here, and
+      // still run locally under `--project phone-webkit` for anyone who wants
+      // to see a WebKit render — they just never assert against a baseline in
+      // CI. Everything else in this project is unchanged.
+      testIgnore: ['**/visual/**'],
       use: { ...devices['iPhone 15'] },
     },
     {

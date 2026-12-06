@@ -83,3 +83,200 @@ jobs:
           # `test/golden/...` so they drop straight back into the repo on download.
           path: _changed_goldens
           if-no-files-found: error
+
+  # Web screenshot goldens (web_ui/e2e/visual/). Same manual-only contract and
+  # the same pinning rationale as the job above: the baselines are only valid
+  # on the image ci.yml's web-e2e desktop-chromium job renders on, so they are
+  # authored here and never on a dev machine. This job does NOT push either —
+  # it writes the PNGs, uploads only the changed ones, and a human commits them
+  # so the branch keeps an authored commit and CI re-validates the result.
+  #
+  # The whole ~57-spec journeys suite must NOT run here: it would compare
+  # against committed snapshots (red, because this job is what creates them)
+  # and cost ~10 minutes. FPAI_PLAYWRIGHT_ARGS does both jobs at once —
+  # browser_test.dart appends those tokens to the Playwright invocation,
+  # `--update-snapshots` writes instead of compares, and the positional filter
+  # narrows the run to the visual spec. Verified against playwright 1.63 with
+  # `--list`: the pattern is matched against the ABSOLUTE test-file path, so it
+  # must be specific enough not to hit an unrelated directory.
+  # `e2e/visual/visual.spec.ts` lists exactly "8 tests in 1 file"; a bare
+  # `visual` listed all 123 tests in 17 files on a checkout whose parent
+  # directory happens to contain that word.
+  # FPAI_PLAYWRIGHT_PROJECT pins desktop-chromium, the only project that runs
+  # these specs — phone-webkit testIgnores **/visual/** (playwright.config.ts).
+  screenshots:
+    name: Regenerate web screenshot goldens
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[update-goldens]')
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web_ui/package-lock.json
+
+      # Before the apt step: it runs Playwright's install-deps from here.
+      - name: Install WebUI dependencies
+        run: npm ci --ignore-scripts
+        working-directory: web_ui
+
+      # Same action, same browser set and same cache key as ci.yml's web-e2e,
+      # so a run that follows a web-e2e run on the same commit hits the cache
+      # instead of downloading the browsers twice.
+      - name: Install Linux desktop dependencies
+        timeout-minutes: 20
+        uses: ./.github/actions/linux-desktop-deps
+        with:
+          playwright-browsers: chromium webkit
+
+      - name: Playwright browser cache key
+        id: pw-key
+        run: |
+          version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")
+          echo "key=playwright-${RUNNER_OS}-${version}-chromium-webkit" >> "$GITHUB_OUTPUT"
+        working-directory: web_ui
+
+      - name: Restore Playwright browsers
+        id: pw-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-key.outputs.key }}
+
+      - name: Install browsers
+        run: npx playwright install chromium webkit
+        working-directory: web_ui
+
+      - name: Save Playwright browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.pw-key.outputs.key }}
+
+      # The app serves assets/web_app from disk first, so the bundle has to be
+      # this commit's. Exact key, no restore-keys — same script and same
+      # rationale as ci.yml's web-e2e (keep the copies byte-identical).
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        run: npm run build
+        working-directory: web_ui
+
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Write web screenshot goldens (under xvfb)
+        env:
+          FPAI_REPO_ROOT: ${{ github.workspace }}
+          FPAI_PLAYWRIGHT_PROJECT: desktop-chromium
+          FPAI_PLAYWRIGHT_ARGS: '--update-snapshots e2e/visual/visual.spec.ts'
+        run: |
+          xvfb-run -a -s "-screen 0 1600x1000x24" \
+            flutter test integration_test/web_ui/browser_test.dart -d linux
+
+      - name: Collect changed screenshot goldens
+        id: collect
+        run: |
+          mkdir -p _changed_screenshots
+          # The baselines live under web_ui/e2e/visual/_goldens/ — the one
+          # directory name pr-rules.yml accepts for an added image and
+          # test-integrity.yml treats as golden territory (playwright.config.ts
+          # sets snapshotPathTemplate to put them there instead of in
+          # Playwright's default <spec>-snapshots/).
+          CHANGED=$(git status --porcelain -- 'web_ui/e2e/visual/_goldens/*.png' | awk '{print $2}')
+          if [ -z "$CHANGED" ]; then
+            echo "No web screenshot goldens changed — nothing to upload."
+            echo "changed=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Changed web screenshot goldens:"
+          echo "$CHANGED"
+          echo "$CHANGED" | while read -r f; do
+            dest="_changed_screenshots/$f"
+            mkdir -p "$(dirname "$dest")"
+            cp "$f" "$dest"
+          done
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+
+      - name: Upload changed screenshot goldens
+        if: steps.collect.outputs.changed == '1'
+        uses: actions/upload-artifact@v7
+        with:
+          name: updated-web-screenshots
+          # Artifact root = contents of _changed_screenshots, i.e. paths begin
+          # at `web_ui/e2e/visual/...` so they drop straight back into the repo.
+          path: _changed_screenshots
+          if-no-files-found: error
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-screenshots-report
+          path: |
+            web_ui/e2e/report
+            web_ui/e2e/results
+          retention-days: 14
