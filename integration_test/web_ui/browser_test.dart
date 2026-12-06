@@ -121,12 +121,30 @@ Future<void> _awaitPumpDone() async {
   }
 }
 
-const _playwrightArgs = [
-  'playwright',
-  'test',
-  '--config',
-  'e2e/playwright.config.ts',
-];
+/// The Playwright invocation.
+///
+/// Since 2026-12-06 CI splits the suite by Playwright project: web-e2e runs
+/// phone-webkit and desktop-chromium as two parallel jobs and sets
+/// FPAI_PLAYWRIGHT_PROJECT per job; when that env var is set and non-empty,
+/// `--project <value>` narrows this run to one project. Unset — local runs,
+/// preflight, FPAI_E2E_HOLD iteration — the args are exactly what they were
+/// before and both projects run.
+///
+/// The split is state-safe: each CI job boots its OWN app instance (this
+/// file creates a fresh sandbox, a fresh FakeBackendServer and a fresh
+/// WebServerHost on an ephemeral port per run), and
+/// web_ui/e2e/support/globalSetup.ts seeds the library idempotently per
+/// instance, so no state can couple the two projects across jobs. Within
+/// one job the full spec list still runs serially (workers: 1 in
+/// playwright.config.ts — specs share server state by design).
+List<String> _playwrightArgs() {
+  final args = ['playwright', 'test', '--config', 'e2e/playwright.config.ts'];
+  final project = Platform.environment['FPAI_PLAYWRIGHT_PROJECT'];
+  if (project != null && project.isNotEmpty) {
+    args.addAll(['--project', project]);
+  }
+  return args;
+}
 
 /// Playwright, started so teardown can signal the whole child tree.
 ///
@@ -146,7 +164,7 @@ Future<Process> _startPlaywright(
           r'use POSIX qw(setsid); POSIX::setsid(); exec @ARGV or die $!',
           '--',
           'npx',
-          ..._playwrightArgs,
+          ..._playwrightArgs(),
         ],
         workingDirectory: webUi.path,
         environment: env,
@@ -157,7 +175,7 @@ Future<Process> _startPlaywright(
   }
   return Process.start(
     'npx',
-    _playwrightArgs,
+    _playwrightArgs(),
     workingDirectory: webUi.path,
     runInShell: Platform.isWindows,
     environment: env,
