@@ -7,7 +7,7 @@ final _identities = Expando<int>();
 var _nextIdentity = 0;
 
 String? messageSpeechRef(String? session, ChatMessage message) {
-  if (session == null || message.isUser || message.isStatusBanner || message.isScenarioProse || message.isDirectorNarration) return null;
+  if (session == null || message.isUser || message.isStatusBanner) return null;
   final id = _identities[message] ??= ++_nextIdentity;
   return '$session/$id/${message.swipeIndex}/${message.editRevision}';
 }

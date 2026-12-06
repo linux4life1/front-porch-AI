@@ -23,6 +23,7 @@ import 'package:front_porch_ai/utils/reasoning_markers.dart';
 const String kStatusBannerMeta = 'is_status_banner';
 
 const String kDirectorNarrationMeta = 'is_director_narration';
+const String kTranscriptOnlySpeakerMeta = 'transcript_only_speaker';
 
 enum GenerationMode { normal, continue_, impersonate }
 

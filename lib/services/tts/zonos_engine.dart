@@ -138,10 +138,11 @@ class ZonosEngine extends TtsEngine {
   }
 
   @override
-  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double)? onProgress}) async {
-    final rate = zonosOutputRate(speed);
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double)? onProgress}) => generateWav(text, voice, zonosOutputRate(speed));
+
+  Future<File?> generateWav(String text, String voice, int rate, {ZonosAccent? accent}) async {
     final audio = BytesBuilder(copy: false);
-    await for (final chunk in pcm(text, voice)) {
+    await for (final chunk in pcm(text, voice, accent: accent)) {
       audio.add(chunk);
     }
     if (audio.length == 0) return null;

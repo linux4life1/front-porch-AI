@@ -39,7 +39,7 @@ The native runtime inputs remain separate downloads. audio.cpp is Apache-2.0, th
 
 ## Rawhide integration
 
-For an opt-in Linux x86-64 bundle with AVX2, build the runtime as above and set `FPAI_ZONOS3_BUNDLE_DIR` to the absolute runtime `bin` directory when configuring a fresh Flutter Linux build. The app resolves the two libraries relative to the executable. CMake installs the actual audio.cpp library at its ELF soname. The libraries must be built on a distribution compatible with the intended target and packaged with their notices. Standard bundles can omit the optional libraries.
+For an opt-in Linux x86-64 bundle with AVX2, build the runtime as above and set `FPAI_ZONOS3_BUNDLE_DIR` to the absolute runtime `bin` directory when configuring a fresh Flutter Linux build. The app resolves the two libraries relative to the executable. CMake installs the actual audio.cpp library at its ELF soname. The libraries must be built on a distribution compatible with the intended target and packaged with their notices. The Linux x86-64 CI release configuration builds and stages them through the application’s CMake target. Other builds can opt in with the `FPAI_BUILD_ZONOS3` CMake option. The CPU runtime uses the system OpenMP library (`libgomp1` on Debian and Ubuntu, `libgomp` on Fedora).
 
 Select **ZONOS3 Mini** in Text-to-Speech and install its model pack. Its four GGUF files and two curated voice embeddings download from the same pinned revision, undergo size and SHA-256 verification, and become available together. The pack is approximately 1.16 GB. The model files live in a revisioned subdirectory of the configured models directory.
 

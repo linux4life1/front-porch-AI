@@ -20,6 +20,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'chat/message_speech_ref.dart';
 
@@ -90,27 +91,43 @@ class VoiceFacade {
     return true;
   }
 
-  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey}) {
+  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {
+    final speaker = speechRef == null ? null : _zonosSpeaker(text, speechRef);
+    return _tts.streamZonos(text, voiceKey: speechRef == null ? voiceKey : speaker?.ttsVoice, accent: speaker?.zonosAccent, rate: rate);
+  }
+
+  Stream<Uint8List> zonosPreview(String? voice, ZonosAccent? accent, int rate) =>
+      _tts.streamZonos(zonosPreviewLine, voiceKey: voice, accent: accent, rate: rate);
+
+  Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent) async =>
+      _readAudio(await _tts.generateZonosAudioFile(zonosPreviewLine, voiceKey: voice, accent: accent));
+
+  CharacterCard? _zonosSpeaker(String text, String ref) {
     final chat = _chat;
-    if (speechRef == null) return _tts.streamZonos(text, voiceKey: voiceKey, rate: zonosRate);
     if (chat == null) throw StateError('The conversation changed. Refresh the chat before playing this message.');
     for (final msg in chat.messages) {
-      if (messageSpeechRef(chat.currentSessionId, msg) != speechRef) continue;
+      if (messageSpeechRef(chat.currentSessionId, msg) != ref) continue;
       if (msg.displayText.trim() != text.trim()) break;
       final group = chat.activeGroup != null ? chat.groupCharacters : null;
       final host = chat.activeCharacter;
       final guests = chat.sceneGuestCards;
-      final speaker = zonosSpeakerForMessage(msg, groupCast: group, host: host, sceneGuests: guests);
-      return _tts.streamZonos(msg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, rate: zonosRate);
+      return zonosSpeakerForMessage(msg, groupCast: group, host: host, sceneGuests: guests);
     }
     throw StateError('The conversation changed. Refresh the chat before playing this message.');
   }
 
-  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex}) async {
+  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef}) async {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
+    final speaker = usesZonos && speechRef != null ? _zonosSpeaker(text, speechRef) : null;
     final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
-    final file = await _tts.generateAudioFile(text, voiceKey: voice);
-    if (file == null || !file.existsSync()) return null;
+    final file = usesZonos
+        ? await _tts.generateZonosAudioFile(text, voiceKey: speechRef == null ? voiceKey : speaker?.ttsVoice, accent: speaker?.zonosAccent)
+        : await _tts.generateAudioFile(text, voiceKey: voice);
+    return _readAudio(file);
+  }
+
+  Future<AudioPayload?> _readAudio(File? file) async {
+    if (file == null || !await file.exists()) return null;
     try {
       final bytes = await file.readAsBytes();
       final contentType = p.extension(file.path).toLowerCase() == '.mp3' ? 'audio/mpeg' : 'audio/wav';

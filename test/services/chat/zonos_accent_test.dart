@@ -4,6 +4,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/models/scenario_card.dart';
+import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/chat/group_speaker_resolution.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
@@ -32,6 +34,12 @@ void main() {
       'other_extension': 'keep',
       zonosAccentExtension: {'version': 1, 'future': true},
     });
+  });
+
+  test('clearing the last setting writes an empty map to a private member row', () {
+    final privateMember = CharacterCard(name: 'Alex', dbId: 'private-1')..zonosAccent = irish;
+    privateMember.zonosAccent = null;
+    expect(groupMemberCardColumns(privateMember).rawExtensions.value, '{}');
   });
 
   test('omitted patches retain unknown versions and invalid patches do not edit the card', () {
@@ -66,8 +74,20 @@ void main() {
     expect(zonosSpeakerForMessage(line(speakerId: 'missing'), groupCast: [first]), isNull);
     expect(zonosSpeakerForMessage(line(), groupCast: cast), isNull);
     expect(zonosSpeakerForMessage(line(), groupCast: [first]), same(first));
+    expect(zonosSpeakerForMessage(line(metadata: {kTranscriptOnlySpeakerMeta: true}), groupCast: [first]), isNull);
     expect(zonosSpeakerForMessage(line(user: true, speakerId: 'private-1'), groupCast: cast), isNull);
     expect(zonosSpeakerForMessage(line(speakerId: '__director__'), groupCast: cast), isNull);
+  });
+
+  test('Scenario facilitator prose uses its card and director narration stays neutral', () {
+    final host = CharacterCard(name: 'Alex', dbId: 'host')..zonosAccent = irish;
+    final prose = line(speakerId: 'host', metadata: {'presentation': scenarioPresentation});
+    expect(prose.isScenarioProse, isTrue);
+    expect(zonosSpeakerForMessage(prose, groupCast: null, host: host), same(host));
+    expect(messageSpeechRef('scenario', prose), isNotNull);
+    final narration = line(speakerId: '__director__', metadata: {kDirectorNarrationMeta: true});
+    expect(zonosSpeakerForMessage(narration, groupCast: [host]), isNull);
+    expect(messageSpeechRef('scenario', narration), isNotNull);
   });
 
   test('browser speech references distinguish same-text rows, swipes, edits and sessions', () {

@@ -3,6 +3,7 @@
 
 import { parseApiErrorBody } from '../api/client';
 import { markVoicePlaying, trackVoice } from './voiceActivity';
+import type { ZonosAccent } from './ZonosAccentFields';
 
 const pcmType = 'application/x-front-porch-pcm';
 let stopCurrent: (() => void) | undefined;
@@ -26,6 +27,7 @@ async function playPcm(response: Response, context: AudioContext, signal: AbortS
   const setPlaying = markVoicePlaying();
   let scheduledUntil = context.currentTime;
   let remainder: number | undefined;
+  let heard = false;
 
   try {
     for (;;) {
@@ -57,8 +59,10 @@ async function playPcm(response: Response, context: AudioContext, signal: AbortS
       const start = Math.max(context.currentTime + 0.02, scheduledUntil);
       source.start(start);
       scheduledUntil = start + buffer.duration;
+      heard = true;
       setPlaying(true);
     }
+    if (!heard) throw new Error('The host produced no speech.');
     if (remainder !== undefined) throw new Error('The host returned incomplete audio.');
     const remaining = [...sources];
     const tail = remaining[remaining.length - 1];
@@ -91,6 +95,14 @@ async function playFile(response: Response, signal: AbortSignal) {
 }
 
 export function speakMessage(text: string, messageIndex?: number, speechRef?: string) {
+  return playSpeech('/api/tts/speak', { text, messageIndex, speechRef });
+}
+
+export function previewZonosVoice(voiceKey: string | undefined, zonosAccent: ZonosAccent | null) {
+  return playSpeech('/api/voice/zonos/preview', { voiceKey, zonosAccent });
+}
+
+function playSpeech(path: string, body: object) {
   stopCurrent?.();
   const controller = new AbortController();
   const stop = () => controller.abort();
@@ -102,11 +114,11 @@ export function speakMessage(text: string, messageIndex?: number, speechRef?: st
   void ready?.catch(() => undefined);
   const finished = (async () => {
     try {
-      const response = await fetch('/api/tts/speak', {
+      const response = await fetch(path, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', ...(context ? { Accept: pcmType } : {}) },
-        body: JSON.stringify({ text, messageIndex, speechRef }),
+        body: JSON.stringify(body),
         signal,
       });
       if (!response.ok) throw parseApiErrorBody(await response.text(), response.status);

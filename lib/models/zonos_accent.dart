@@ -15,6 +15,7 @@ typedef ZonosAccent = ({ZonosAccentKind kind, double strength});
 
 const zonosAccentStrengths = [1.5, 2.0, 2.5, 3.0];
 const zonosAccentExtension = 'front_porch_zonos_voice';
+const zonosPreviewLine = 'I left the keys beside the radio, if you need to get back inside.';
 
 ZonosAccent? decodeZonosAccent(Object? raw) {
   if (raw is! Map || raw['strength'] is! num) return null;
@@ -48,6 +49,7 @@ extension CharacterZonosAccent on CharacterCard {
     } else {
       extensions[zonosAccentExtension] = voice;
     }
-    rawExtensions = extensions.isEmpty ? null : extensions;
+    // Group rows treat null as "leave the stored extensions alone".
+    rawExtensions = extensions;
   }
 }

@@ -100,7 +100,9 @@ interface CharDetail {
 
 interface VoiceStatus {
   zonosSupported?: boolean;
+  zonosPackPresent?: boolean;
   ttsEnabled?: boolean;
+  ttsEngine?: string;
   globalVoice?: string;
   voices?: { id: string; name: string; gender?: string }[];
 }
@@ -463,7 +465,8 @@ export function CharacterEditPage() {
           )}
 
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
-            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} />}
+            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
+              previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 
           <h3 className="section-label">Personality &amp; World</h3>
           {field('description')}

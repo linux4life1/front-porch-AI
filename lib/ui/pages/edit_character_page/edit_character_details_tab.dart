@@ -183,6 +183,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     const SizedBox(height: 8),
                     ZonosAccentFields(
                       value: d.zonosAccent,
+                      voiceKey: d.ttsVoice,
                       onChanged: (value) => _edit(() {
                         d.zonosAccent = value;
                         d.zonosAccentChanged = true;

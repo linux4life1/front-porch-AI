@@ -87,6 +87,7 @@ class CreatorIdentityStep extends StatelessWidget {
           const SizedBox(height: 8),
           ZonosAccentFields(
             value: draft.zonosAccent,
+            voiceKey: draft.ttsVoice,
             onChanged: (accent) {
               draft.zonosAccent = accent;
               onChanged();

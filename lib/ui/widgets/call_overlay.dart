@@ -64,7 +64,9 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
 
     stt.call.onTranscription = (text) async {
       if (_torndown) return;
-      final character = chat.activeCharacter;
+      // The call stream contains anonymous text. Only a solo conversation
+      // without guests has a reliably known speaker here.
+      final character = chat.isGroupMode || chat.sceneGuestCards.isNotEmpty ? null : chat.activeCharacter;
       final sentenceController = StreamController<String>();
       final sub = chat.sentenceStream.listen((sentence) {
         if (sentence == '__DONE__') {

@@ -95,19 +95,25 @@ class TtsService extends ChangeNotifier {
   Future<void> speakCharacterStreaming(Stream<String> sentences, {String? voiceKey, ZonosAccent? accent}) =>
       usesZonos ? _speakZonos(sentences, voiceKey: voiceKey, accent: accent) : speakStreaming(sentences, voiceKey: voiceKey);
 
-  Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate}) async* {
-    if (!canStreamZonos) return;
-    yield* _zonos.pcm(_context.sanitize(text), voiceKey ?? _storageService.ttsSettings.ttsVoiceModel, accent: accent, rate: rate);
-  }
-
   int _speechEpoch = 0;
   StreamIterator<String>? _sentences;
 
-  Future<void> _speakZonos(Stream<String> sentences, {String? voiceKey, String? messageId, ZonosAccent? accent}) async {
+  Future<int?> _claimZonosSpeech() async {
     final stopping = stop();
     final epoch = _speechEpoch;
     await stopping;
-    if (_disposed || epoch != _speechEpoch || !canStreamZonos) return;
+    return !_disposed && epoch == _speechEpoch && canStreamZonos ? epoch : null;
+  }
+
+  Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate}) async* {
+    final epoch = await _claimZonosSpeech();
+    if (epoch == null || epoch != _speechEpoch) return;
+    yield* _zonos.pcm(_context.sanitize(text), voiceKey ?? _storageService.ttsSettings.ttsVoiceModel, accent: accent, rate: rate);
+  }
+
+  Future<void> _speakZonos(Stream<String> sentences, {String? voiceKey, String? messageId, ZonosAccent? accent}) async {
+    final epoch = await _claimZonosSpeech();
+    if (epoch == null || epoch != _speechEpoch) return;
     final input = _sentences = StreamIterator(sentences);
     _state.lastError = null;
     _state.currentMessageId = messageId;
@@ -137,18 +143,22 @@ class TtsService extends ChangeNotifier {
     }
   }
 
-  Future<File?> generateAudioFile(String text, {String? voiceKey}) async {
-    if (!usesZonos) return _headless.generateAudioFile(text, voiceKey: voiceKey);
-    if (!_storageService.ttsSettings.ttsEnabled) return null;
+  Future<File?> generateAudioFile(String text, {String? voiceKey}) =>
+      usesZonos ? generateZonosAudioFile(text, voiceKey: voiceKey) : _headless.generateAudioFile(text, voiceKey: voiceKey);
+
+  Future<File?> generateZonosAudioFile(String text, {String? voiceKey, ZonosAccent? accent}) async {
+    final epoch = await _claimZonosSpeech();
+    if (epoch == null || epoch != _speechEpoch) return null;
     try {
-      return await _zonos.generateAudio(
-        _context.sanitize(text),
-        voiceKey ?? _storageService.ttsSettings.ttsVoiceModel,
-        _storageService.ttsSettings.ttsSpeechRate,
-      );
+      final file = await _zonos.generateWav(_context.sanitize(text), voiceKey ?? _storageService.ttsSettings.ttsVoiceModel, zonosRate, accent: accent);
+      if (epoch == _speechEpoch) return file;
+      await file?.delete();
+      return null;
     } catch (error) {
-      _state.lastError = error.toString();
-      _notify();
+      if (epoch == _speechEpoch) {
+        _state.lastError = error.toString();
+        _notify();
+      }
       return null;
     }
   }
@@ -236,6 +246,15 @@ class TtsService extends ChangeNotifier {
 
   TtsService(this._storageService, this._voiceManager) {
     unawaited(refreshAvailableVoices());
+    if (usesZonos && hasZonosPack) unawaited(_warmZonosPack());
+  }
+
+  Future<void> _warmZonosPack() async {
+    try {
+      await _zonos.isAvailable;
+    } catch (error) {
+      debugPrint('ZONOS3 model verification failed: $error');
+    }
   }
 
   bool _disposed = false;
@@ -253,6 +272,7 @@ class TtsService extends ChangeNotifier {
     await stop();
     if (usesZonos) await _zonos.shutdown();
     await _storageService.ttsSettings.setTtsEngine(id);
+    if (usesZonos && hasZonosPack) unawaited(_warmZonosPack());
   }
 
   void releaseLocalEngine() {

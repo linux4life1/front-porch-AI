@@ -168,7 +168,7 @@ class CharacterFacade {
   Future<bool> update(String id, Map<String, dynamic> fields) async {
     final repo = _repo;
     if (repo == null) return false;
-    final card = cardByDbId(id);
+    final card = cardByDbId(id) ?? await repo.getActiveCharacterCardById(id);
     if (card == null) return false;
     final kitBefore = [...?card.frontPorchExtensions?.traitKit];
     applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
@@ -248,7 +248,7 @@ class CharacterFacade {
   Future<Map<String, dynamic>?> detail(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      final inMemory = cardByDbId(id);
+      final inMemory = cardByDbId(id) ?? await _repo?.getActiveCharacterCardById(id);
       final ext = inMemory?.frontPorchExtensions;
       final voice = readNarrativeVoice(inMemory);
       return {

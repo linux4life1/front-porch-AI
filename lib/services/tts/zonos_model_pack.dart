@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -34,7 +35,8 @@ class ZonosModelPack {
   bool get hasFiles => _assets.keys.every((name) => File(p.join(directory.path, name)).existsSync());
 
   Future<bool> verify() async {
-    final result = await (_verification ??= _verify(directory));
+    final root = directory;
+    final result = await (_verification ??= Isolate.run(() => _verify(root)));
     if (!result) _verification = null;
     return result;
   }

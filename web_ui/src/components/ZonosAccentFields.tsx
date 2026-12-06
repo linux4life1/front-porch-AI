@@ -1,6 +1,9 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { useEffect, useRef, useState } from 'react';
+import { previewZonosVoice } from './zonosSpeech';
+
 const accents = { irish: 'Irish', australian: 'Australian' } as const;
 type AccentId = keyof typeof accents;
 export interface ZonosAccent {
@@ -8,10 +11,41 @@ export interface ZonosAccent {
   strength: number;
 }
 
-export function ZonosAccentFields({ value, onChange }: {
+export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable }: {
   value: ZonosAccent | null;
   onChange: (value: ZonosAccent | null) => void;
+  voiceKey?: string;
+  previewAvailable?: boolean;
 }) {
+  const turn = useRef<ReturnType<typeof previewZonosVoice> | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => () => {
+    turn.current?.stop();
+    turn.current = null;
+  }, []);
+
+  const preview = async () => {
+    if (turn.current) {
+      turn.current.stop();
+      return;
+    }
+    setPlaying(true);
+    setError('');
+    try {
+      const current = turn.current = previewZonosVoice(voiceKey, value);
+      try {
+        await current.finished;
+      } finally {
+        if (turn.current === current) turn.current = null;
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not play the voice preview.');
+    } finally {
+      setPlaying(false);
+    }
+  };
+
   return (
     <>
       <label>
@@ -33,6 +67,10 @@ export function ZonosAccentFields({ value, onChange }: {
         </label>
         <p className="muted small">Higher strengths can change the voice quality. Start at 2.0×.</p>
       </>}
+      {previewAvailable && <button type="button" className="settings-btn" onClick={preview}>
+        {playing ? 'Stop preview' : 'Preview voice'}
+      </button>}
+      {error && <p className="error" role="alert">{error}</p>}
     </>
   );
 }

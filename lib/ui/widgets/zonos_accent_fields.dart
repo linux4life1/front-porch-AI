@@ -2,18 +2,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../services/tts_service.dart';
 
 import '../../models/zonos_accent.dart';
 
 class ZonosAccentFields extends StatelessWidget {
-  const ZonosAccentFields({super.key, required this.value, required this.onChanged});
+  const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey});
 
   final ZonosAccent? value;
+  final String? voiceKey;
   final ValueChanged<ZonosAccent?> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final current = value;
+    final tts = context.watch<TtsService?>();
+    const previewId = 'zonos-accent-preview';
+    final previewing = tts?.currentMessageId == previewId;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -49,6 +56,15 @@ class ZonosAccentFields extends StatelessWidget {
           const SizedBox(height: 6),
           const Text('Higher strengths can change the voice quality. Start at 2.0×.'),
         ],
+        if (tts?.canStreamZonos == true && tts!.hasZonosPack)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              icon: Icon(previewing ? Icons.stop_circle_outlined : Icons.play_circle_outline),
+              label: Text(previewing ? 'Stop preview' : 'Preview voice'),
+              onPressed: previewing ? tts.stop : () => tts.speakCharacter(zonosPreviewLine, voiceKey: voiceKey, accent: current, messageId: previewId),
+            ),
+          ),
       ],
     );
   }

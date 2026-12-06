@@ -53,4 +53,14 @@ c++ -std=c++20 -O2 -Wall -Wextra -fvisibility=hidden -fPIC -shared -pthread \
     "$here/zonos_native.cpp" "$here/playback.cpp" "$here/bridge.cpp" "$build/miniaudio.o" \
     "$build/ggml/src/libggml-base.a" -L "$bin" -laudiocpp -ldl -lm \
     -Wl,--exclude-libs,ALL -Wl,-rpath,'$ORIGIN' -o "$bin/libfpai_zonos3.so"
+notices="$bin/zonos3-notices"
+mkdir -p "$notices"
+cp "$source_dir/LICENSE" "$notices/audio-cpp.txt"
+cp "$source_dir/external/ggml/LICENSE" "$notices/ggml.txt"
+cp "$source_dir/external/sentencepiece/LICENSE" "$notices/sentencepiece.txt"
+curl -fLsS --retry 2 "https://raw.githubusercontent.com/mackron/miniaudio/$miniaudio_rev/LICENSE" -o "$notices/miniaudio.txt"
+curl -fLsS --retry 2 "https://raw.githubusercontent.com/Zyphra/ZONOS3-Mini/aaa1a9887046592759f950d60931141ff759a5ed/LICENSE" -o "$notices/zonos3.txt"
+printf '%s  %s\n' \
+    457f1b500e0adf6bc059edddfa78a2f62012e7c3bb43476c20e0bd23b25ba0eb "$notices/miniaudio.txt" \
+    98216c34413fa17aeaaba8aeec41d157609b6b8f6c07cf6250239128cf616bb5 "$notices/zonos3.txt" | sha256sum -c -
 printf 'Built %s and %s\n' "$bin/zonos3-probe" "$bin/libfpai_zonos3.so"

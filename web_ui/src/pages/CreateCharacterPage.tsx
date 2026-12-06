@@ -75,7 +75,7 @@ export function CreateCharacterPage() {
   const clockOn = usePassageOfTime();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; voices?: { id: string; name: string }[] } | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
     api.get<typeof voiceStatus>('/api/voice/status').then((status) => {
@@ -165,7 +165,8 @@ export function CreateCharacterPage() {
                   {voiceStatus.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
-              <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} />
+              <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
+                previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />
             </>}
             <label>
               Tags (comma-separated)
