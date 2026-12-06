@@ -195,7 +195,13 @@ test.describe('web screenshot goldens', () => {
     // turn, not a streaming bubble.
     await sendLine(page, 'A line the goldens send.');
     await waitSendable(page);
-    await expect(page.locator('.msg-row').last()).toBeVisible();
+    // waitSendable proves the HOST is idle, not that the page has caught up:
+    // the realism eval overlay (.proc-overlay) outlives the send, and the
+    // baseline authored by run 47635008409 was shot inside it — reply row
+    // missing, "Evaluating relationship, mood & scene state" card on screen.
+    // Wait for the overlay to clear and the reply row to land before shooting.
+    await expect(page.locator('.proc-overlay')).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.locator('.msg-row').last().locator('.bubble.ai')).toBeVisible();
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot('chat-transcript.png', { ...SHOT, mask: chatMasks(page) });
   });
