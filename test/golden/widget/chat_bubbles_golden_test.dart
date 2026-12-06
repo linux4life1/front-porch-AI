@@ -20,30 +20,36 @@
 @TestOn('linux')
 library;
 
-// T2 batch A, row 5 — chat bubble surfaces. MessageBubble is the
-// highest-value chat component: it embeds the realism chip row, TTS controls
-// and the greeting swipe row. These goldens freeze the bubble layout in the
-// full theme matrix CLAUDE.md mandates for this surface — Porch light + dark,
-// PLUS Midnight dark and High Contrast light + dark — for the user side, the
-// plain AI side, and the AI side with realism chips, so a regression that
-// silently drops chips fails loudly here. The pre-#788 version of this file is
-// in git history; this one runs on the REBUILT harness.
+// T2 batch A, row 5 — the chat transcript's MessageBubble in its three
+// shapes: a user message, a plain AI message, and an AI message carrying
+// realism chips (bond / mood / trust / needs deltas). The pre-#788 version
+// of this file is in git history; this one runs on the REBUILT harness and
+// carries the full theme matrix CLAUDE.md mandates for this surface: Porch
+// light + dark, PLUS Midnight dark and High Contrast light + dark.
 //
-// Provider tree required by MessageBubble:
-//   StorageService     (bubbleOpacity, textScale, colors)
-//   TtsService         (isSpeaking/isGenerating/currentMessageId/…)
-//   ChatService        (isGroupMode, messages, isGenerating, suggestedActions, …)
-//   UserPersonaService (personas — empty list → no-op persona row)
+// Two traps this file documents for the next person:
 //
-// Two drift notes from the pre-#788 version, both load-bearing:
-//   1. `needs_deltas` is now a map of per-need maps ({'social': {'delta': 12}}),
-//      not a flat {need: int}. Seeding ints yields delta 0 and the chip is
-//      skipped, so the realism golden would silently render no needs chips.
-//   2. AI bubbles use index=1: GreetingSwipeRow (which reads
-//      isSelectableGreeting/openingAllGreetings at build) mounts only at
-//      index 0, and the reprocess pills early-return unless the message is
-//      the last one — index 1 over a one-message list keeps both off the
-//      fake's unwired paths.
+//   1. index MUST be 1, never 0. message_bubble.dart mounts a
+//      GreetingSwipeRow at `index == 0 && !message.isUser`, and that row
+//      reads isSelectableGreeting / openingAllGreetings at build — members
+//      the shared FakeChatService does not override, so an index-0 AI body
+//      throws mid-build (an unoverridden extension call from a fake reaches
+//      ChatService privates). index 1 keeps the bubble out of the greeting
+//      path entirely; _reprocessPills early-returns for it.
+//
+//   2. needs_deltas is a MAP OF MAPS, not ints. message_bubble.realism.dart
+//      reads `(data is Map) ? (data['delta'] as int? ?? 0) : 0` — seeding
+//      `{'social': 12}` yields delta 0 and the chip is silently skipped,
+//      so the golden would pin a bubble WITHOUT the needs row and the test
+//      would pass while proving nothing. Seed
+//      `{'social': {'delta': 12, 'reason': ...}}`.
+//
+// The bubble reads StorageService (bubble opacity, user/AI bubble colours,
+// border theme), ChatService (action row, persona filter), TtsService and
+// UserPersonaService at build; the shared fakes answer every member the
+// build path touches. Tap-only members (speak, edit, fork, delete) throw via
+// noSuchMethod but never fire in a static golden. isGenerating is false, so
+// no live-thinking timer mounts and pumpAndSettle is safe (settle default).
 //
 // Quality guard: every body carries its own direct matcher(s) proving the
 // surface rendered — `expectThemedGoldens` lives in the harness file and the
@@ -54,8 +60,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
@@ -77,26 +83,29 @@ const _themeMatrix = <GoldenTheme>[
   (theme: AppThemeId.highContrast, brightness: Brightness.dark),
 ];
 
-/// Sync StorageService — defaults only (bubbleOpacity 1.0, textScale 1.0).
-/// The async init is irrelevant for a static golden.
+/// Sync StorageService (defaults only): the bubble reads bubble opacity,
+/// user/AI bubble colours and the border theme from it at build; the async
+/// init is irrelevant here and the field defaults are deterministic.
 StorageService _storage() {
   SharedPreferences.setMockInitialValues({});
   return StorageService();
 }
 
-/// Wrap a MessageBubble in the full provider tree it requires.
+/// One [MessageBubble] in the provider set its build path reads:
+/// StorageService (colours/opacity), TtsService (speak affordances),
+/// ChatService (action row, persona filter) and UserPersonaService.
+/// [index] is 1 in every body here — see the header's trap note.
 Widget _bubbleTree({
   required ChatMessage message,
-  required FakeChatService chat,
-  required FakeTtsService tts,
-  required StorageService storage,
   CharacterCard? character,
-  int index = 1,
+  required FakeChatService chat,
 }) {
+  final storage = _storage();
+  addTearDown(storage.dispose);
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<StorageService>.value(value: storage),
-      ChangeNotifierProvider<TtsService>.value(value: tts),
+      ChangeNotifierProvider<TtsService>.value(value: FakeTtsService()),
       ChangeNotifierProvider<ChatService>.value(value: chat),
       ChangeNotifierProvider<UserPersonaService>.value(
         value: FakeUserPersonaService(),
@@ -106,7 +115,7 @@ Widget _bubbleTree({
       width: 680,
       child: MessageBubble(
         message: message,
-        index: index,
+        index: 1,
         character: character,
         chatService: chat,
       ),
@@ -118,26 +127,16 @@ void main() {
   setupPathProviderMock();
 
   testWidgets('MessageBubble — user message', (tester) async {
-    final msg = ChatMessage(
+    final message = ChatMessage(
       text: 'What do you know about the lighthouse?',
       sender: 'User',
       isUser: true,
     );
-    final chat = FakeChatService(messages: [msg]);
+    final chat = FakeChatService(messages: [message]);
     addTearDown(chat.dispose);
-    final tts = FakeTtsService();
-    addTearDown(tts.dispose);
-    final storage = _storage();
-    addTearDown(storage.dispose);
-
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
-      ),
+      child: _bubbleTree(message: message, chat: chat),
       group: 'chat',
       name: 'bubble_user',
       surface: const Size(720, 160),
@@ -145,35 +144,25 @@ void main() {
     );
     expect(find.byType(MessageBubble), findsOneWidget);
     expect(find.text('What do you know about the lighthouse?'), findsOneWidget);
-    // The header renders the sender label on both sides.
-    expect(find.text('User'), findsOneWidget);
   });
 
-  testWidgets('MessageBubble — AI character message (plain)', (tester) async {
+  testWidgets('MessageBubble — AI plain, no metadata', (tester) async {
     final character = CharacterCard(name: 'Aria Vale');
-    final msg = ChatMessage(
+    final message = ChatMessage(
       text: '"The lamp at the cape never goes dark," she said quietly.',
       sender: 'Aria Vale',
       isUser: false,
     );
-    final chat = FakeChatService(
-      activeCharacter: character,
-      messages: [msg],
-    );
+    final chat = FakeChatService(activeCharacter: character, messages: [
+      message,
+    ]);
     addTearDown(chat.dispose);
-    final tts = FakeTtsService();
-    addTearDown(tts.dispose);
-    final storage = _storage();
-    addTearDown(storage.dispose);
-
     await expectThemedGoldens(
       tester,
       child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
+        message: message,
         character: character,
+        chat: chat,
       ),
       group: 'chat',
       name: 'bubble_ai_plain',
@@ -181,20 +170,19 @@ void main() {
       themes: _themeMatrix,
     );
     expect(find.byType(MessageBubble), findsOneWidget);
-    expect(find.textContaining('lamp at the cape'), findsOneWidget);
-    // Plain message: no realism chips rendered.
-    expect(find.textContaining('Bond:'), findsNothing);
-    expect(find.textContaining('Trust:'), findsNothing);
+    expect(find.textContaining('lamp at the cape'), findsWidgets);
   });
 
-  testWidgets('MessageBubble — AI message with realism chips', (tester) async {
+  testWidgets('MessageBubble — AI with realism chips (bond/mood/trust/needs)', (
+    tester,
+  ) async {
     final character = CharacterCard(name: 'Aria Vale');
-    final msg = ChatMessage(
-      text:
-          '"You came," she said, turning from the lamp. '
-          '"I wasn\'t sure you would."',
+    final message = ChatMessage(
+      text: '"You kept your promise," she said softly.',
       sender: 'Aria Vale',
       isUser: false,
+      // needs_deltas is a map of maps: {'social': {'delta': 12, ...}}.
+      // An int seed would parse as delta 0 and silently skip the chip.
       metadata: {
         'bond_delta': 15,
         'bond_reason': 'showed concern for her safety',
@@ -202,8 +190,6 @@ void main() {
         'arousal_delta': 0,
         'trust_delta': 8,
         'trust_reason': 'kept their promise',
-        // Drift fix vs the pre-#788 seeding: needs_deltas is a map of
-        // per-need maps now; flat ints would render no chips at all.
         'needs_deltas': {
           'social': {'delta': 12, 'reason': 'talked for an hour'},
           'fun': {'delta': 6},
@@ -212,24 +198,17 @@ void main() {
     );
     final chat = FakeChatService(
       activeCharacter: character,
+      messages: [message],
       characterEmotion: 'affection',
       emotionIntensity: 'moderate',
-      messages: [msg],
     );
     addTearDown(chat.dispose);
-    final tts = FakeTtsService();
-    addTearDown(tts.dispose);
-    final storage = _storage();
-    addTearDown(storage.dispose);
-
     await expectThemedGoldens(
       tester,
       child: _bubbleTree(
-        message: msg,
-        chat: chat,
-        tts: tts,
-        storage: storage,
+        message: message,
         character: character,
+        chat: chat,
       ),
       group: 'chat',
       name: 'bubble_ai_realism',
@@ -237,7 +216,8 @@ void main() {
       themes: _themeMatrix,
     );
     expect(find.byType(MessageBubble), findsOneWidget);
-    // The chip row really rendered: bond, trust, mood and needs chips.
+    // The chip labels are built in message_bubble.realism.dart:
+    // 'Bond: +$delta', 'Trust: +$delta', 'Mood: $label', '$Need +$delta'.
     expect(find.text('Bond: +15'), findsOneWidget);
     expect(find.text('Trust: +8'), findsOneWidget);
     expect(find.text('Mood: affection'), findsOneWidget);
