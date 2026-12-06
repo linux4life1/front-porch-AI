@@ -407,11 +407,13 @@ void main() {
         },
       );
       final running = session.run();
-      session.dispose();
+      // Disposing mid-generation must itself be safe...
+      expect(() => session.dispose(), returnsNormally);
       gate.complete();
-      // Must complete without throwing — notifying a disposed ChangeNotifier
-      // would assert in debug mode, so this proves the disposed bail-out.
-      await running;
+      // ...and the in-flight run completes cleanly: notifying a disposed
+      // ChangeNotifier would assert in debug mode, so a clean completion is
+      // the proof of the disposed bail-out.
+      await expectLater(running, completes);
     });
 
     test('a second cancel() is ignored: ComfyUI is interrupted once, and the '
