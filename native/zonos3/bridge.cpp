@@ -163,8 +163,13 @@ API int fpai_zonos3_abi() { return 2; }
 API int fpai_zonos3_cpu_supported() {
 #if defined(__x86_64__)
     unsigned eax = 0, ebx = 0, ecx = 0, edx = 0;
-    return __get_cpuid(1, &eax, &ebx, &ecx, &edx) && (ecx & bit_F16C) != 0 &&
-           __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma") && __builtin_cpu_supports("bmi2");
+    constexpr unsigned leaf1 = bit_OSXSAVE | bit_AVX | bit_F16C | bit_FMA | bit_SSE4_2;
+    if (!__get_cpuid(1, &eax, &ebx, &ecx, &edx) || (ecx & leaf1) != leaf1) return 0;
+    // Only execute XGETBV after CPUID reports that the OS added XSAVE support.
+    asm volatile("xgetbv" : "=a"(eax), "=d"(edx) : "c"(0));
+    if ((eax & 6u) != 6u) return 0;
+    constexpr unsigned leaf7 = bit_AVX2 | bit_BMI2;
+    return __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx) && (ebx & leaf7) == leaf7;
 #else
     return 0;
 #endif
