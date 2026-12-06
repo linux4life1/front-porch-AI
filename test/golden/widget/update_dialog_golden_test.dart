@@ -68,8 +68,7 @@ void main() {
     final updateService = FakeUpdateService(
       updateAvailable: true,
       latestVersion: '0.9.1',
-      releaseNotes:
-          "## What's New\n- Realism Engine improvements\n- Bug fixes",
+      releaseNotes: "## What's New\n- Realism Engine improvements\n- Bug fixes",
     );
     addTearDown(updateService.dispose);
 

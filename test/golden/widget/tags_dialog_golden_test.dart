@@ -71,7 +71,10 @@ void main() {
     );
     expect(find.byType(TagDialog), findsOneWidget);
     expect(find.text('Tag "Dex Marlowe"'), findsOneWidget);
-    expect(find.text('Tags imported from card data. Add more or edit below.'), findsOneWidget);
+    expect(
+      find.text('Tags imported from card data. Add more or edit below.'),
+      findsOneWidget,
+    );
     // The seeded tags render as deletable chips.
     expect(find.text('detective'), findsOneWidget);
     expect(find.text('Save Tags'), findsOneWidget);

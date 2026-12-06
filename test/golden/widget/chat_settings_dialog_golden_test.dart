@@ -38,6 +38,14 @@ library;
 // (`if (!isRemote)`) and re-ranges the context-size slider. Both bodies pin
 // that split, so a refactor cannot silently drop one branch's controls.
 //
+// WHY THE REMOTE BODY SCROLLS: the first CI dispatch proved the two branches
+// are BYTE-IDENTICAL at the default 800px fold — every divergence (the hidden
+// editor, the re-ranged slider) lives below it, so an unscrolled remote
+// capture would be a duplicate golden pinning nothing. The remote body
+// therefore jumps its scroller to maxScrollExtent in `afterPump`, capturing
+// the divergent tail: the Stop Sequences / Output Sanitizer region where the
+// local branch would show the Banned Phrases editor.
+//
 // STORAGE: FakeStorageService over real *Settings objects (batch A/B
 // precedent). `genPresetsOf` catches the fake's NoSuchMethodError for the
 // un-overridden genPreset getters and renders the preset row as an empty box
@@ -85,7 +93,9 @@ void main() {
   // ever touched the result.
   setupPathProviderMock();
 
-  testWidgets('ChatSettingsDialog — local backend, default gen settings', (tester) async {
+  testWidgets('ChatSettingsDialog — local backend, default gen settings', (
+    tester,
+  ) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final llm = FakeLLMProvider();
@@ -119,7 +129,9 @@ void main() {
     expect(find.text('Banned Phrases'), findsOneWidget);
   });
 
-  testWidgets('ChatSettingsDialog — remote backend (openRouter)', (tester) async {
+  testWidgets('ChatSettingsDialog — remote backend (openRouter)', (
+    tester,
+  ) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
@@ -142,6 +154,17 @@ void main() {
       surface: const Size(580, 800),
       settle: false,
       themes: _themeMatrix,
+      // The branch divergence is below the 800px fold (file header): jump the
+      // dialog's body scroller to the end of its content so the captured tail
+      // actually shows the remote branch — Stop Sequences straight into Output
+      // Sanitizer, with no Banned Phrases editor in between. jumpTo is
+      // instantaneous, so the extra 50ms pump stays deterministic.
+      afterPump: (tester) async {
+        final scroller = tester.state<ScrollableState>(
+          find.byType(Scrollable).first,
+        );
+        scroller.position.jumpTo(scroller.position.maxScrollExtent);
+      },
     );
     expect(find.byType(ChatSettingsDialog), findsOneWidget);
     expect(find.text('Chat Settings'), findsOneWidget);

@@ -73,7 +73,9 @@ void main() {
   // ever touched the result.
   setupPathProviderMock();
 
-  testWidgets('UiSettingsDialog — global defaults (no character)', (tester) async {
+  testWidgets('UiSettingsDialog — global defaults (no character)', (
+    tester,
+  ) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
     final chat = FakeChatService();
@@ -131,7 +133,9 @@ void main() {
     expect(find.text('Bubble Opacity'), findsOneWidget);
   });
 
-  testWidgets('BackgroundSettingsDialog — no background selected', (tester) async {
+  testWidgets('BackgroundSettingsDialog — no background selected', (
+    tester,
+  ) async {
     final storage = FakeStorageService();
     addTearDown(storage.dispose);
 
@@ -152,30 +156,33 @@ void main() {
     expect(find.text('None'), findsOneWidget);
   });
 
-  testWidgets('ModelSettingsDialog — openRouter backend (remote settings only)', (tester) async {
-    final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
-    addTearDown(llm.dispose);
-    final storage = FakeStorageService();
-    addTearDown(storage.dispose);
+  testWidgets(
+    'ModelSettingsDialog — openRouter backend (remote settings only)',
+    (tester) async {
+      final llm = FakeLLMProvider(activeBackend: BackendType.openRouter);
+      addTearDown(llm.dispose);
+      final storage = FakeStorageService();
+      addTearDown(storage.dispose);
 
-    await expectThemedGoldens(
-      tester,
-      child: MultiProvider(
-        providers: [
-          ChangeNotifierProvider<LLMProvider>.value(value: llm),
-          ChangeNotifierProvider<StorageService>.value(value: storage),
-        ],
-        child: const ModelSettingsDialog(),
-      ),
-      group: 'dialogs_remaining',
-      name: 'model_settings',
-      surface: const Size(620, 780),
-      // TextEditingControllers for API key / URL / model name fields.
-      settle: false,
-    );
-    expect(find.byType(ModelSettingsDialog), findsOneWidget);
-    expect(find.text('Model Settings'), findsOneWidget);
-    // The worker section's header renders below the remote settings.
-    expect(find.text('Realism evals'), findsOneWidget);
-  });
+      await expectThemedGoldens(
+        tester,
+        child: MultiProvider(
+          providers: [
+            ChangeNotifierProvider<LLMProvider>.value(value: llm),
+            ChangeNotifierProvider<StorageService>.value(value: storage),
+          ],
+          child: const ModelSettingsDialog(),
+        ),
+        group: 'dialogs_remaining',
+        name: 'model_settings',
+        surface: const Size(620, 780),
+        // TextEditingControllers for API key / URL / model name fields.
+        settle: false,
+      );
+      expect(find.byType(ModelSettingsDialog), findsOneWidget);
+      expect(find.text('Model Settings'), findsOneWidget);
+      // The worker section's header renders below the remote settings.
+      expect(find.text('Realism evals'), findsOneWidget);
+    },
+  );
 }
