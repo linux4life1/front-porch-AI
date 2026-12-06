@@ -1,19 +1,20 @@
 # Test tags for Front Porch AI.
 #
 # The `golden` tag marks Flutter widget pixel goldens (matchesGoldenFile). The
-# golden suite was purged as dead (PR #788 deleted every tagged test) and is
-# being rebuilt; the tag stays declared so the rebuilt suite and CI's
-# `--exclude-tags golden` (a harmless no-op until then) have it. Pixel goldens
-# are render-sensitive and will be authored against the Linux CI image,
+# suite was purged as dead in #788 and rebuilt 2026-12-06: curated surfaces
+# live under test/golden/ (ledger: test/golden/COVERAGE.md) and run in the
+# `Widget Golden Tests` job in ci.yml on the pinned ubuntu-24.04 image. Pixel
+# goldens are render-sensitive and are authored against that Linux CI image,
 # carrying `@TestOn('linux')` so they auto-skip on macOS/Windows (where
-# anti-aliasing differs) and run on Linux / CI.
+# anti-aliasing differs) and run on Linux / CI. CI's test shards keep
+# `--exclude-tags golden` so a tagged file never runs in both places.
 #
 #   Run everything except pixel goldens (e.g. main CI step):
 #     flutter test --exclude-tags golden
-#   Run only the pixel goldens (Linux / CI), once the rebuild lands:
-#     flutter test --tags golden
+#   Run only the pixel goldens (Linux / CI):
+#     flutter test --tags golden test/golden
 #   Refresh pixel goldens after an intentional UI change (Linux / CI):
-#     flutter test --tags golden --update-goldens
+#     flutter test --tags golden --update-goldens test/golden
 #
 # The `perf` tag marks startup/throughput benchmarks. They PRINT numbers rather
 # than assert them (a wall-clock threshold would flake on shared CI runners), and

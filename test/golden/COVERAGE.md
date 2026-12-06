@@ -1,0 +1,78 @@
+# Golden coverage ledger (curated)
+
+The T2 surface list for the rebuilt pixel golden system. **This list awaits
+maintainer sign-off before the batch PRs spend render time** — the pilot row
+landed first to prove the harness; the rest are proposals extracted from the
+pre-#788 ledger's ✅ rows (`git show 79edc4390~1:test/golden/widget/COVERAGE.md`).
+
+Status: 🔶 in progress (pilot) · ⬜ proposed (awaiting sign-off) · ✅ covered
+(flip when the suite lands with CI-authored baselines).
+
+Every surface renders through `expectThemedGoldens` (real production theme,
+committed Inter TTFs, fixed surface, light + dark). Baselines are authored on
+the pinned ubuntu-24.04 image only. Every body carries direct matchers per the
+quality-guard rule in README.md.
+
+## Infrastructure (landed with the pilot, 2026-12-06)
+
+- ✅ `support/golden_app.dart` — `pumpGolden` / `expectThemedGoldens` on the
+  REAL `AppTheme.build` (palettes + Inter + corners), `themes:` parameter,
+  fixed physical surface, `devicePixelRatio: 1.0`, image precache.
+- ✅ `flutter_test_config.dart` — google_fonts fetch disabled; Roboto/Fraunces
+  (test-only) + **Inter** (production typography) loaded from committed TTFs.
+- ✅ `Widget Golden Tests` CI job (ci.yml, ubuntu-24.04, path-scoped on the
+  `changes` job's `golden` output, failure-diff artifact upload).
+- ✅ `Update Goldens` workflow (dispatch or `[update-goldens]` sentinel;
+  regenerates, uploads changed PNGs, never pushes).
+- ✅ `scripts/ci-local.sh golden | update-goldens | all` modes, byte-identical
+  to the CI commands.
+
+## T2 surface list (proposed — maintainer sign-off pending)
+
+| # | Surface | Pre-#788 coverage | Theme matrix | Status |
+|---|---------|-------------------|--------------|--------|
+| 1 | One-UI sidebar parity: Character State 1:1 baseline + group member (all on / Realism off / Needs off) + Group Dynamics | ✅ (real ChatService, in-memory DB) | porch l+d; **midnight dark demo on Group Dynamics** | 🔶 pilot (this PR) |
+| 2 | Chat sidebar sections: scene-time, author-note, summary, nsfw, chaos, lorebook, objective, realism | ✅ (FakeChatService) | — | ⬜ |
+| 3 | Navigation sidebar (`lib/ui/widgets/sidebar.dart`: Home/Settings selected, update badge) | ✅ | midnight dark + highContrast l+d | ⬜ |
+| 4 | Home character grid (empty library + 3-character grid) | ✅ | midnight dark + highContrast l+d | ⬜ |
+| 5 | Chat bubbles (user, AI plain, AI + realism chips) | ✅ | midnight dark + highContrast l+d | ⬜ |
+| 6 | Chat overlays: generation-status bar, objective-check overlay, realism-processing overlay | ✅ | — | ⬜ |
+| 7 | Creator wizard steps (all 7 steps; `childBuilder` + `afterPump` navigation) | ✅ | — | ⬜ |
+| 8 | Settings tabs: general, appearance, generation (wide 1440 + phone 400) | ✅ | appearance tab: midnight dark + highContrast l+d | ⬜ |
+| 9 | Dialog: chat settings | ✅ | midnight dark + highContrast l+d | ⬜ |
+| 10 | Dialog: UI settings | ✅ | — | ⬜ |
+| 11 | Dialog: background settings | ✅ | — | ⬜ |
+| 12 | Dialog: model settings (remote backend branch) | ✅ | — | ⬜ |
+| 13 | Dialog: update prompt | ✅ | — | ⬜ |
+| 14 | Dialog: tags | ✅ | — | ⬜ |
+| 15 | Leaf widgets I: needs bar/grid, fixation chip, realism progress row | ✅ | — | ⬜ |
+| 16 | Leaf widgets II: realism/needs form sections, slider-with-input, styled dropdown, nsfw toggle | ✅ | — | ⬜ |
+| 17 | Model manager page (My Models tab, empty local list) | ✅ | — | ⬜ |
+| 18 | World management page (empty state) | ✅ | — | ⬜ |
+
+18 surfaces; the plan's 14–18 window. Rows 9–14 are the "4–6 key dialogs"
+spread across two batch PRs if render time is a concern.
+
+## Theme matrix (the non-Porch rule, in pixels)
+
+CLAUDE.md: "Check new UI under a non-Porch theme before calling it done." The
+harness enforces it on the five surfaces the plan names — home grid (#4), chat
+bubbles (#5), settings appearance tab (#8), navigation sidebar (#3) and one
+dialog (#9, chat settings): each additionally captures **Midnight dark** and
+**High Contrast light + dark** via `themes:`, filenames
+`<name>.midnight.dark.png`, `<name>.high_contrast.light.png`,
+`<name>.high_contrast.dark.png`. The pilot demonstrates the mechanism on
+Group Dynamics (row 1) with Midnight dark.
+
+## Known gaps carried over from the old ledger (not proposed yet)
+
+- Memory sidebar section + `rag_setup_dialog.dart` — need an
+  `EmbeddingSidecar` double.
+- Full chat page golden — needs `FakeExpressionClassifierService` + a seeded
+  `ChatService` message list; component-by-component (row 5) is the route.
+- Image studio surfaces; remaining settings tabs (voice-media, backend);
+  `lib/ui/layout/main_layout.dart`.
+- 🚫 not pumpable (private widgets / real platform channels in initState):
+  `_hoverable_card.dart`, `kcpps_selector.dart`, `rocm_guidance_dialog.dart`,
+  `lorebook_entry_dialog.dart`, `data_bank_dialog.dart`,
+  `database_cleanup_dialog.dart`.
