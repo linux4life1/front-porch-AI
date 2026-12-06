@@ -274,6 +274,16 @@ test.describe('web screenshot goldens', () => {
         // Generated art, and an indeterminate <progress> Chromium animates forever.
         page.locator('.fp-shown img, .fp-recent-thumb img, .image-result img'),
         page.locator('progress[aria-label="Generation progress"]'),
+        // The whole right-hand connection rail. It is a pure function of the
+        // SERVER-side backend configuration, which the ~57 specs ahead of this
+        // one mutate (run 47633216980's diff was entirely inside it: the
+        // selected host pill, the URL, the billing line, the key box and its
+        // placeholder, and the "add a key" ready line all differed because an
+        // earlier spec had pointed the backend at xAI), and the URL carries the
+        // stand-in backend's EPHEMERAL port, which is different on every boot.
+        // The desk itself — the studio proper — stays fully compared; the diff
+        // image proved nothing else on the page moves.
+        page.locator('.fp-desk-remote'),
       ],
     });
   });
