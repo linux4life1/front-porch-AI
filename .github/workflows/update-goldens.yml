@@ -248,7 +248,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x1000x24" \
             flutter test integration_test/web_ui/browser_test.dart -d linux
 
-      - name: Collect changed screenshot goldens
+      - name: Collect regenerated screenshot goldens
         id: collect
         run: |
           mkdir -p _changed_screenshots
@@ -257,28 +257,50 @@ jobs:
           # test-integrity.yml treats as golden territory (playwright.config.ts
           # sets snapshotPathTemplate to put them there instead of in
           # Playwright's default <spec>-snapshots/).
-          CHANGED=$(git status --porcelain -- 'web_ui/e2e/visual/_goldens/*.png' | awk '{print $2}')
-          if [ -z "$CHANGED" ]; then
-            echo "No web screenshot goldens changed — nothing to upload."
-            echo "changed=0" >> "$GITHUB_OUTPUT"
-            exit 0
+          #
+          # This step deliberately does NOT ask git what changed, which is the
+          # opposite of the widget-golden job above. .gitignore has a bare
+          # `*.png` rule (line 135) whose negations cover only
+          # test/golden/widget/_goldens/, web_ui/public/icon-*.png,
+          # assets/web_app/icon-*.png and assets/backgrounds/*.png. A baseline
+          # git has never seen is therefore IGNORED: `git status --porcelain`
+          # does not list it, so a git-driven collect step reports "nothing
+          # changed" and uploads no artifact — which is exactly what run
+          # 47630501522 did while writing all eight baselines successfully.
+          # (Once a PNG is tracked, gitignore stops applying and git status
+          # sees it again; the first commit has to be `git add -f`.)
+          # Listing the directory is immune to all of that.
+          DIR=web_ui/e2e/visual/_goldens
+          if [ ! -d "$DIR" ]; then
+            echo "No $DIR — the run wrote no baselines. Failing loudly."
+            exit 1
           fi
-          echo "Changed web screenshot goldens:"
-          echo "$CHANGED"
-          echo "$CHANGED" | while read -r f; do
+          FOUND=$(find "$DIR" -type f -name '*.png' | sort)
+          if [ -z "$FOUND" ]; then
+            echo "No PNGs under $DIR — the run wrote no baselines. Failing loudly."
+            exit 1
+          fi
+          echo "Regenerated web screenshot goldens:"
+          echo "$FOUND"
+          # Informational only: which of them git already knows about.
+          echo "Tracked by git (the rest are new and need \`git add -f\`):"
+          git status --porcelain -uall -- "$DIR/" || true
+          echo "$FOUND" | while read -r f; do
             dest="_changed_screenshots/$f"
             mkdir -p "$(dirname "$dest")"
             cp "$f" "$dest"
           done
           echo "changed=1" >> "$GITHUB_OUTPUT"
 
-      - name: Upload changed screenshot goldens
+      - name: Upload regenerated screenshot goldens
         if: steps.collect.outputs.changed == '1'
         uses: actions/upload-artifact@v7
         with:
           name: updated-web-screenshots
           # Artifact root = contents of _changed_screenshots, i.e. paths begin
           # at `web_ui/e2e/visual/...` so they drop straight back into the repo.
+          # Committing them needs `git add -f` while .gitignore's bare `*.png`
+          # rule stands (see the collect step) — once tracked they stay tracked.
           path: _changed_screenshots
           if-no-files-found: error
 
