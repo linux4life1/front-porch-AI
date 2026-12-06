@@ -254,10 +254,13 @@ test.describe('web screenshot goldens', () => {
 
   test('studio: the image studio', async ({ page }) => {
     await openRoute(page, '/images');
-    // The desk renders nothing until GET /api/image/config resolves, and the
-    // recent shelf nothing until GET /api/image/recent does: shooting before
-    // either lands is a shot of the bare <h2>.
+    // Two independent loads race here: ImageGen renders nothing until
+    // GET /api/image/config resolves, and the recent shelf nothing until
+    // GET /api/image/recent does. Waiting for the desk alone can still catch
+    // the page before the shelf has arrived, so settle the network as well —
+    // a shot of a half-loaded studio is a baseline that never reproduces.
     await expect(page.locator('.studio-desk')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot('image-studio.png', {
       ...SHOT,

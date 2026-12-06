@@ -142,14 +142,17 @@ Future<void> _awaitPumpDone() async {
 /// arguments, whitespace-split, AFTER `--project`. Contract: it exists for
 /// .github/workflows/update-goldens.yml, which regenerates the web screenshot
 /// goldens with
-/// `FPAI_PLAYWRIGHT_ARGS: '--update-snapshots e2e/visual/visual.spec.ts'` —
-/// `--update-snapshots` writes baselines instead of comparing, and the
-/// positional filter narrows the run to that one spec, so the job boots the
-/// app once and writes 8 screenshots without running the ~57-spec journeys
-/// suite. The pattern is matched against the absolute test-file path, so it
-/// has to name the directory as well as the file. Unset or empty — every
-/// normal run, including ci.yml's web-e2e — the arguments are exactly what
-/// they were before.
+/// `FPAI_PLAYWRIGHT_ARGS: '--update-snapshots=all e2e/visual/visual.spec.ts'`.
+///
+/// The `=all` is not optional: `--update-snapshots` takes an optional mode
+/// (all/changed/missing/none), so a space-separated path after it is swallowed
+/// as the mode and rejected. The positional filter is matched against the
+/// absolute test-file path, so it names the directory as well as the file.
+///
+/// Together they let that job boot the app once and write 8 screenshots
+/// without running the ~57-spec journeys suite. Unset or empty — every normal
+/// run, including ci.yml's web-e2e — the arguments are exactly what they were
+/// before.
 List<String> _playwrightArgs() {
   final args = ['playwright', 'test', '--config', 'e2e/playwright.config.ts'];
   final project = Platform.environment['FPAI_PLAYWRIGHT_PROJECT'];

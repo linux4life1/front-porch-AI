@@ -96,12 +96,23 @@ jobs:
   # and cost ~10 minutes. FPAI_PLAYWRIGHT_ARGS does both jobs at once —
   # browser_test.dart appends those tokens to the Playwright invocation,
   # `--update-snapshots` writes instead of compares, and the positional filter
-  # narrows the run to the visual spec. Verified against playwright 1.63 with
-  # `--list`: the pattern is matched against the ABSOLUTE test-file path, so it
-  # must be specific enough not to hit an unrelated directory.
-  # `e2e/visual/visual.spec.ts` lists exactly "8 tests in 1 file"; a bare
-  # `visual` listed all 123 tests in 17 files on a checkout whose parent
-  # directory happens to contain that word.
+  # narrows the run to the visual spec.
+  #
+  # Two syntax facts, both learned by failing run 47629917048 and both
+  # verified against playwright 1.63:
+  #
+  #  - `--update-snapshots` takes an OPTIONAL mode (`-u, --update-snapshots
+  #    [mode]`, choices all/changed/missing/none), so a space-separated path
+  #    after it is swallowed as the mode and rejected: "argument
+  #    'e2e/visual/visual.spec.ts' is invalid". The `=all` form is required.
+  #    `all` rather than the default `missing` so a baseline that changed is
+  #    rewritten, not just the ones that are absent.
+  #  - the positional filter is matched against the ABSOLUTE test-file path, so
+  #    it must be specific enough not to hit an unrelated directory.
+  #    `e2e/visual/visual.spec.ts` lists exactly "8 tests in 1 file"; a bare
+  #    `visual` listed all 123 tests in 17 files on a checkout whose parent
+  #    directory happens to contain that word.
+  #
   # FPAI_PLAYWRIGHT_PROJECT pins desktop-chromium, the only project that runs
   # these specs — phone-webkit testIgnores **/visual/** (playwright.config.ts).
   screenshots:
@@ -232,7 +243,7 @@ jobs:
         env:
           FPAI_REPO_ROOT: ${{ github.workspace }}
           FPAI_PLAYWRIGHT_PROJECT: desktop-chromium
-          FPAI_PLAYWRIGHT_ARGS: '--update-snapshots e2e/visual/visual.spec.ts'
+          FPAI_PLAYWRIGHT_ARGS: '--update-snapshots=all e2e/visual/visual.spec.ts'
         run: |
           xvfb-run -a -s "-screen 0 1600x1000x24" \
             flutter test integration_test/web_ui/browser_test.dart -d linux
