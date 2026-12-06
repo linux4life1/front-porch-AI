@@ -52,7 +52,25 @@ void main() {
       addTearDown(() async {
         await backend.close();
         PathProviderPlatform.instance = paths;
-        await root.delete(recursive: true);
+        // The app isolate is still alive at teardown and can hold handles
+        // inside the sandbox (Drift database, an in-flight avatar PNG write).
+        // Windows refuses to delete a directory with an open handle (errno 32,
+        // nightly run 47616182587 windows E2E leg) where Linux/macOS unlink it
+        // happily. Retry — each attempt yields to the event loop — then report
+        // and move on: a leftover temp dir on an ephemeral runner must not red
+        // the suite (same contract as group_smoke_test's cleanup). No
+        // Future.delayed between attempts: tearDown runs in the fake-async
+        // zone, where timers never fire.
+        for (var attempt = 1; attempt <= 5; attempt++) {
+          try {
+            await root.delete(recursive: true);
+            return;
+          } on FileSystemException catch (error) {
+            if (attempt == 5) {
+              debugPrint('[e2e] sandbox cleanup left files behind: $error');
+            }
+          }
+        }
       });
 
       app.main(const []);
@@ -64,6 +82,15 @@ void main() {
 
       Future<void> press(Finder finder) async {
         await tester.ensureVisible(finder);
+        // ensureVisible's jumpTo moves the scroll POSITION only; the sliver
+        // paint offsets the tap's hit test walks are not recomputed until the
+        // next frame. Tapping straight after it aims at the pre-scroll point —
+        // off-screen on the small macOS/Windows E2E windows (nightly run
+        // 47616182587: the director-cue chip was tapped at y=686 under a
+        // 645px root, silently missed, queuedSpeaker stayed null and the
+        // expect below line 246 failed). Pump one frame so the scroll lands
+        // before the hit test — the same order ChatDriver.tapUntilTrue uses.
+        await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(finder);
         await tester.pump(const Duration(milliseconds: 350));
       }
