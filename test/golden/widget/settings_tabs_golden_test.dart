@@ -70,6 +70,7 @@ import 'package:front_porch_ai/ui/settings/tabs/appearance_tab/theme_card_grid.d
 import 'package:front_porch_ai/ui/settings/tabs/tabs.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
+import '../support/creator_test_support.dart';
 import '../support/fakes.dart';
 import '../support/golden_app.dart';
 
@@ -114,6 +115,12 @@ class _ModeSyncedToHarness extends StatelessWidget {
 }
 
 void main() {
+  // StorageService's constructor kicks off an async _init() that resolves
+  // path_provider; without the mock that future rejects with a
+  // MissingPluginException and fails the test even though no build-time read
+  // ever touched the result.
+  setupPathProviderMock();
+
   testWidgets('General tab — wide (1440)', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
@@ -220,9 +227,11 @@ void main() {
     expect(find.byType(AppearanceTab), findsOneWidget);
     expect(find.text('Theme & Chrome'), findsOneWidget);
     // The three model-driven choices render with their seeded selections.
-    expect(find.text('Mode'), findsOneWidget);
-    expect(find.text('UI font'), findsOneWidget);
-    expect(find.text('Corners'), findsOneWidget);
+    // AppearanceCaption upper-cases its label, so the on-screen text is the
+    // shouty form, not the widget's `label` argument.
+    expect(find.text('MODE'), findsOneWidget);
+    expect(find.text('UI FONT'), findsOneWidget);
+    expect(find.text('CORNERS'), findsOneWidget);
     expect(find.byType(ThemeCardGrid), findsOneWidget);
   });
 
@@ -244,7 +253,7 @@ void main() {
     expect(find.text('Theme & Chrome'), findsOneWidget);
     // The narrow branch of the tab's LayoutBuilder still carries the grid.
     expect(find.byType(ThemeCardGrid), findsOneWidget);
-    expect(find.text('Mode'), findsOneWidget);
+    expect(find.text('MODE'), findsOneWidget);
   });
 }
 

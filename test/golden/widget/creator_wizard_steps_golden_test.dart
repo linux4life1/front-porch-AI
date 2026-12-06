@@ -53,6 +53,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/lorebook.dart';
+import 'package:front_porch_ai/services/character_gen/character_gen.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/image_gen_service.dart';
@@ -111,6 +112,20 @@ CreatorState _seedState() {
   state.firstMessageController.text = card.firstMessage;
   state.lorebookEntryEnabled = {0: true, 1: true};
   return state;
+}
+
+/// ProfileStep is the RESUME screen for an interrupted profile generation: its
+/// build returns the error fallback while `profile.paused` is null, so a paused
+/// run is part of the step's contract, not decoration. Seeded with the same
+/// shape the production resume path produces.
+void _seedPausedRun(CreatorState state) {
+  state.profile.paused = GenPausedRun(
+    inputs: const GenRunInputs(name: 'Aria Vale', concept: 'A keeper.'),
+    card: state.generatedCard!,
+    interviewTranscript:
+        'Q: What do you do all day?\nA: I keep the light.\n\n'
+        'Q: What do you want most?\nA: One quiet winter.',
+  );
 }
 
 /// The page wraps every step in [CreatorTheme] (fields, chips and menus take
@@ -312,6 +327,7 @@ void main() {
   testWidgets('ProfileStep — at rest', (tester) async {
     final state = _seedState();
     addTearDown(state.dispose);
+    _seedPausedRun(state);
     state.adoptProfileBoxes(
       '{{char}} is tall and weathered, with salt-grey braids.',
       '*Dry, patient, slow to warm.* She says "Sit by the stove" instead of hello.',
@@ -335,6 +351,7 @@ void main() {
   testWidgets('ProfileStep — the rewrite streaming', (tester) async {
     final state = _seedState();
     addTearDown(state.dispose);
+    _seedPausedRun(state);
     state.adoptProfileBoxes(
       'old description',
       'old personality',
@@ -356,9 +373,11 @@ void main() {
       settle: false,
     );
     expect(find.byType(ProfileStep), findsOneWidget);
-    // The streaming branch paints the partial JSON's description text.
+    // The streaming branch paints the partial JSON's description text; the
+    // steer keeps its typed text (the field is disabled while writing, and
+    // the hint that also mentions Tsundere is hidden once the field has text).
     expect(find.textContaining('storm-worn'), findsOneWidget);
-    expect(find.textContaining('Tsundere'), findsOneWidget);
+    expect(find.textContaining('Tsundere'), findsWidgets);
   });
 
   testWidgets('ProfileHint — the profile changed', (tester) async {
