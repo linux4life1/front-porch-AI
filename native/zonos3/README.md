@@ -1,0 +1,38 @@
+# ZONOS3 native feasibility probe
+
+This is the first implementation step for ZONOS3 speech on Rawhide. The probe runs the model and audio device in one Linux x86-64 process. To establish that boundary, the executable installs a Linux seccomp filter before model loading. It denies process creation and program execution while allowing worker threads. An independent PulseAudio or PipeWire monitor captures the device's output. The probe has no application settings or card registration.
+
+## Build and run
+
+Prerequisites are a C++20 compiler, CMake, Ninja, Git, curl, and a working PulseAudio/PipeWire audio session with `pactl` and `parec`. Build from the repository root with `native/zonos3/build-probe.sh /path/to/build`. It pins audio.cpp `2d58fb251e4eb396f2b07f25c60d2fde16cd633c` and miniaudio `0.11.23`, and embeds only the ZONOS3 family. The checked-in audio.cpp patch accepts a 192-float speaker embedding and checks cancellation on generation rows. The build disables the optional Rust text normalizer. Validate release candidates on the Ubuntu 22.04 build baseline.
+
+Download the four GGUFs listed in [models.sha256](models.sha256) from Zyphra's [pinned model revision](https://huggingface.co/Zyphra/ZONOS3-Mini/tree/2921b8821772b0bd10a04456863d21abf9d2f283/gguf) into a single folder. Run `sha256sum --check /path/to/repo/native/zonos3/models.sha256` from that folder. Use two recordings you are authorized to test as inputs, each mono PCM, 1–30 seconds.
+
+```sh
+python3 native/zonos3/monitor-probe.py \
+  /path/to/build/bin/zonos3-probe \
+  /path/to/models/backbone-ptq.gguf /path/to/models/steer.gguf \
+  /path/to/neutral.wav /path/to/another-voice.wav /path/to/evidence
+```
+
+The monitor makes and later removes its own null sink. It leaves the user's default device alone. The output includes two-speaker cancellation and recovery checks, matching PCM/WAV renders, seven regional audition WAVs, warm native timing CSV, raw monitor audio and its timing summary. It uses seed 42 and does not install voices in Rawhide. The `--device-only` option rechecks device playback, queued Stop and fresh-owner recovery.
+
+The optional `steering_oracle.cpp` builds against the upstream ZONOS3 native core at `aaa1a9887046592759f950d60931141ff759a5ed` and compares the probe's 192-float vectors with Zyphra's resolver. Compile with the pinned source's `servers/ggml/src` and `servers/ggml/ggml/include` headers, then link its `libzonos3.a`, `libzonos3-text.a` and ggml libraries. Run it with the backbone path, steering bundle path and probe output folder.
+
+## Reference-host results
+
+On a Ryzen 9 5900X with four inference threads, 30 warm requests at Off, Irish +2 and Australian +2 had native first-PCM p50/p95 of **192/218 ms** and native completion RTF p50/p95 of **0.24/0.26**. First non-silent monitor blocks for Off/Irish/Australian arrived in **650/615/530 ms**. Queue Stop was detected within the next observed monitor period, whose median was **21 ms**. Warm worker interruption returned within **18 ms** and a fresh voice request produced audio. Peak process RSS was approximately **1.63 GiB**. These are lab probe measures on the reference Linux host. They do not qualify the packaged app, browser path or constrained machine.
+
+| Regional English direction | Bundle | Matched independent upstream embedding oracle | Produced distinct mono WAV/PCM |
+|---|---|---|---|
+| Irish | `accents_en.irish` | Yes | Yes |
+| Australian | `accents_en.australian` | Yes | Yes |
+| British (England) | `accents_en.british` | Yes | Yes |
+| American (North America) | `accents_en.american` | Yes | Yes |
+| Scottish | `accents_en.scottish` | Yes | Yes |
+| Indian English | `accents_en.indian` | Yes | Yes |
+| Welsh | `accents_en.welsh` | Yes | Yes |
+
+Each +2.0 run used the same calibration text and base speaker. The float vectors matched the independent oracle exactly for all seven. PCM/WAV agreement within the probe uses a float tolerance of `0.0001`. An unsteered run returned to the same samples after another speaker and the cancellation tests. ZONOS3 Studio describes American as the reverse British direction, and describes Welsh as slightly slowing speech. This probe verifies the raw embedding operation. It does not apply the auxiliary Studio timing adjustments. The five regional additions need their own multi-voice listening checks before product enablement. The separate `accents_l1` controls and hidden-space/adapter accents are outside the probe's regional allowlist. [Zyphra accent documentation](https://github.com/Zyphra/ZONOS3-Mini/blob/aaa1a9887046592759f950d60931141ff759a5ed/docs/guide.md#regional-english-accents)
+
+The native runtime inputs remain separate downloads. audio.cpp is Apache-2.0, the adapted regional steering transform follows Zyphra's MIT-licensed resolver, and miniaudio offers MIT-0. Zyphra publishes these model files as Apache-2.0. No reference voice files are redistributed by the probe. Preserve the upstream notices when packaging the runtime.
