@@ -1,15 +1,23 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
 import 'package:front_porch_ai/models/scenario_card.dart';
-import 'package:front_porch_ai/services/group_member_card_save.dart';
+import 'package:front_porch_ai/models/group_card.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/chat/group_speaker_resolution.dart';
+import 'package:front_porch_ai/services/group_card_importer.dart';
+import 'package:front_porch_ai/services/group_card_service.dart';
+import 'package:front_porch_ai/services/group_chat_repository.dart';
+import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/web/facade/chat/message_speech_ref.dart';
+
+import '../../helpers/reprocess_needs_harness.dart' show ReprocessHarness, setupReprocessPathProviderMock;
 
 const irish = (kind: ZonosAccentKind.irish, strength: 2.0);
 const australian = (kind: ZonosAccentKind.australian, strength: 1.5);
@@ -18,6 +26,9 @@ ChatMessage line({String? speakerId, bool user = false, Map<String, dynamic>? me
     ChatMessage(text: 'Meet me outside.', sender: 'Alex', isUser: user, characterId: speakerId, metadata: metadata);
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setupReprocessPathProviderMock();
+
   test('accent round trips with a V2 card; explicit Off preserves sibling metadata', () {
     final card = CharacterCard(
       name: 'Alex',
@@ -112,6 +123,36 @@ void main() {
     });
     expect(public['members'][0]['extensions'][zonosAccentExtension], {'version': 1, 'accent': encodeZonosAccent(irish)});
     expect(source.rawExtensions?[zonosAccentExtension]['localPath'], '/private.wav');
+  });
+
+  test('a portable group PNG restores the two private voices on the same dialogue line', () async {
+    final temp = await Directory.systemTemp.createTemp('zonos-group-png-');
+    addTearDown(() => temp.delete(recursive: true));
+    final first = CharacterCard(name: 'Mara', ttsVoice: 'wyatt')..zonosAccent = irish;
+    final second = CharacterCard(name: 'June', ttsVoice: 'savannah')..zonosAccent = australian;
+    final card = GroupCard(name: 'Harbor shift', members: [first, second], turnOrder: 'roundRobin');
+    final png = '${temp.path}/group.png';
+
+    final codec = GroupCardService();
+    await codec.saveGroupCardAsPng(card, png);
+    final portable = await codec.readGroupCard(png);
+    expect(portable?.rawMemberData.map((m) => m['extensions'][zonosAccentExtension]['accent']), [encodeZonosAccent(irish), encodeZonosAccent(australian)]);
+
+    final app = ReprocessHarness();
+    addTearDown(app.dispose);
+    await app.boot();
+    final groups = GroupChatRepository(app.storage, app.db);
+    final imported = await GroupCardImporter(groups, app.storage, app.db).importCard(portable!);
+    expect(imported.created, isTrue);
+    expect(imported.failCount, 0);
+    final group = groups.groups.singleWhere((g) => g.name == imported.groupName);
+    final rows = await GroupChatRepository(app.storage, app.db).getMembersForGroup(group.id);
+    final cast = rows.map((row) => row.toCharacterCard(resolvedImagePath: '')).toList();
+    final byName = {for (final member in cast) member.name: member};
+    final mara = zonosSpeakerForMessage(line(speakerId: byName['Mara']!.dbId), groupCast: cast);
+    final june = zonosSpeakerForMessage(line(speakerId: byName['June']!.dbId), groupCast: cast);
+    expect((mara?.ttsVoice, mara?.zonosAccent), ('wyatt', irish));
+    expect((june?.ttsVoice, june?.zonosAccent), ('savannah', australian));
   });
 
   test('browser speech references distinguish same-text rows, swipes, edits and sessions', () {
