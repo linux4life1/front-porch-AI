@@ -1,17 +1,18 @@
-# The `fpai-golden` image scripts/ci-local.sh runs the Linux CI-parity jobs
-# in. Reconstructed from `docker history fpai-golden:3.41.1` (the original
-# Dockerfile was never committed); keep FLUTTER_VERSION in lock-step with the
-# `flutter-version:` used by .github/workflows/ci.yml or the local gate
-# false-fails on pub get / renders goldens with the wrong engine.
+# The `fpai-golden` image scripts/ci-local.sh runs the full Linux CI-parity
+# test suite in. Reconstructed from `docker history fpai-golden:3.41.1` (the
+# original Dockerfile was never committed); keep FLUTTER_VERSION in lock-step
+# with the `flutter-version:` used by .github/workflows/ci.yml or the local
+# gate false-fails on pub get / runs the suite with the wrong engine.
 #
 # Rebuild (from the repo root):
 #   docker build --platform linux/amd64 \
 #     --build-arg FLUTTER_VERSION=3.47.7 \
 #     -t fpai-golden:3.47.7 -f scripts/ci-golden.Dockerfile scripts
 #
-# Desktop/E2E deps (GTK, xvfb, ninja, gstreamer) are baked in so
-# `scripts/ci-local.sh e2e` does not re-apt on every run. Containers are
-# still --rm for isolation; the *image* holds the packages.
+# Desktop/E2E deps (GTK, xvfb, ninja, gstreamer) are baked in so the suite
+# and the Linux desktop E2E runs do not re-apt on every run (ci-local.sh has
+# no e2e mode; the deps serve `flutter test integration_test/... -d linux`).
+# Containers are still --rm for isolation; the *image* holds the packages.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -2,8 +2,8 @@ name: CI
 
 # Push to Rawhide/main still runs the cheap gates (analyze, full-lint,
 # theme-lint, io-lint, web-tests) plus the unit/integration `test` suite
-# (four file shards behind one `test` check). Widget goldens and the live
-# The heavy jobs already ran on the PR that landed the commit, so they skip when
+# (eight file shards behind one `test` check). The heavy jobs already ran
+# on the PR that landed the commit, so they skip when
 # github.event_name == 'push' (`if: github.event_name != 'push'`, ANDed with
 # any existing job `if:`). Re-queueing them on squash-merge starves open PRs.
 #
@@ -17,7 +17,7 @@ name: CI
 # for review starts a new run on the same head commit. `changes` asks GitHub
 # which jobs of this workflow already succeeded on that commit for this PR
 # (output `passed`), and the cheap gates in that list do not run again:
-# analyze, the four test shards, web-tests, theme-lint and io-lint. A job
+# analyze, the eight test shards, web-tests, theme-lint and io-lint. A job
 # that failed, was cancelled or never ran on that commit runs as usual, and
 # the heavy jobs start exactly as before. Every other event (a push to the
 # PR, opened, reopened, a branch push, the schedule) reuses nothing. The
@@ -25,10 +25,12 @@ name: CI
 # start. A skipped job satisfies a required check, and the success it
 # stands in for is already recorded on the PR's commit, so no required check
 # goes missing. Two details: the test shards are skipped all
-# four or none (a job-level `if:` cannot see `matrix`), and analyze skips its
-# steps instead of the job, because test-shard and the heavy jobs `need` it
-# and a skipped need would skip them too. If the lookup fails, `passed` is
-# empty and everything runs.
+# eight or none — the `reuse` step emits a `shards_passed` boolean (2026-12-
+# 06) so the job-level `if:`, which cannot see `matrix`, keeps that
+# semantics — and analyze skips its steps instead of the job, because the
+# `test` aggregator's reuse path reads its result and a skipped job would
+# not read as success. If the lookup fails, `passed` is empty and everything
+# runs.
 # A `pull_request` run tests the PR merged onto its base as the base was
 # then, so only an earlier run made against the same base commit counts: if
 # Rawhide moved while the PR was a draft, the gates run again instead of
@@ -37,6 +39,30 @@ name: CI
 # Trade-off: a gate that went green by luck (a flake) on the draft run is
 # not re-checked when the PR leaves draft. Push a commit, or close and
 # reopen the PR, to run every gate again.
+#
+# Pipeline speed I (2026-12-06). Measured baseline: a full PR run took
+# 19-22 min; every job that serves the PWA re-paid ~50-95 s for `npm ci &&
+# npm run build` of the WebUI bundle; `analyze` serialized ~65-75 s ahead of
+# everything that needs it; the four test shards each took ~5-6.5 min. What
+# changed:
+#   - The built bundle (assets/web_app) is cached in test-shard, e2e-smoke
+#     and web-e2e under an EXACT key: sha256 over the whole web_ui/ tree
+#     (pruning node_modules/, e2e/, results/, report/ — a spec-only change
+#     must not invalidate the bundle) plus the tracked assets/web_app/
+#     icon-*.png files. No restore-keys: a stale bundle must never be
+#     served; a miss rebuilds. web-tests does not use the cache and still
+#     runs tsc via `npm run lint` on every run it makes.
+#   - analyze is no longer a `need` of test-shard or e2e-smoke; the `test`
+#     aggregator keeps it (its REUSED condition reads analyze's result, and
+#     analyze finishes long before the shards, so it costs no wall time).
+#     Trade-off: shards now run on analyze-red PRs — rare, and `flutter
+#     test` compilation catches most real errors anyway.
+#   - test-shard went 4 -> 8 (843 test files, ~105/shard; the union of the
+#     shards is unchanged, so scripts/ci-local.sh still matches CI).
+#   - `changes` gained `web` and `golden` path-scope outputs. web-tests is
+#     scoped on `web != 'false'` (a docs-only PR skips it). `golden` is
+#     wired but no job consumes it yet — the golden job returns in a later
+#     phase.
 
 on:
   push:
@@ -64,14 +90,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether this run needs the heavy jobs (e2e-smoke, web-e2e,
-  # golden). A draft PR runs only the cheap gates; leaving draft starts the
+  # Whether this run needs the heavy jobs (e2e-smoke, web-e2e). A draft PR
+  # runs only the cheap gates; leaving draft starts the
   # rest, so the merge queue decides who gets the runners by taking PRs out
   # of draft in order (maintainer decision, 2026-10-19). A PR that only
   # changes Markdown or docs/ never needs them. Pushes and the schedule
   # always do. When a PR leaves draft, `passed` also lists the jobs that
   # already succeeded on its head commit, so the cheap gates skip a second
   # run (see the file header).
+  #
+  # Outputs (2026-12-06): `heavy` gates the heavy jobs, unchanged. `web` is
+  # true when the PR touches anything the PWA can reach — web_ui/,
+  # lib/services/web/, integration_test/web_ui/, assets/web_app/,
+  # pubspec.yaml/lock — or this workflow's own files (ciTouched: a CI change
+  # must run everything). web-tests is scoped on `web != 'false'`, so a
+  # docs-only PR skips it and a failed `changes` job (empty outputs) still
+  # runs it — the existing fail-safe pattern. `golden` is the same idea for
+  # the golden job (lib/ui/, test/golden/, assets/fonts|images|backgrounds/,
+  # pubspec.yaml); no job consumes it yet — the golden job returns in a
+  # later phase. `shards_passed` is true only when all eight test-shard
+  # names are in `passed`, and 'false' when the reuse step did not run (see
+  # the file header).
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
@@ -82,9 +121,14 @@ jobs:
       pull-requests: read
     outputs:
       heavy: ${{ steps.pick.outputs.heavy }}
+      web: ${{ steps.pick.outputs.web }}
+      golden: ${{ steps.pick.outputs.golden }}
       # JSON array of job names. Always valid JSON, so `fromJSON` downstream
       # cannot fail; an empty array means every job runs.
       passed: ${{ steps.reuse.outputs.passed || '[]' }}
+      # 'false' when the reuse step did not run (every non-ready_for_review
+      # event), so the shard `if:` runs the shards.
+      shards_passed: ${{ steps.reuse.outputs.shards_passed || 'false' }}
     steps:
       - id: pick
         uses: actions/github-script@v9
@@ -92,12 +136,10 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             if (!pr) {
+              // Push or schedule: everything runs.
               core.setOutput('heavy', 'true');
-              return;
-            }
-            if (pr.draft) {
-              core.notice('Draft PR: E2E, Playwright and goldens start when it leaves draft. The checks that pass now are not run again then.');
-              core.setOutput('heavy', 'false');
+              core.setOutput('web', 'true');
+              core.setOutput('golden', 'true');
               return;
             }
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -105,6 +147,54 @@ jobs:
               pull_number: pr.number,
               per_page: 100,
             });
+            // ciTouched (2026-12-06): a change to this workflow or its
+            // composite actions must run everything, including the jobs its
+            // own paths would scope — the self-test safety rule. A .yml/.js
+            // file under .github/ is never docsish, so ciTouched also
+            // implies heavy=true through the docs-only check below.
+            const ciTouched = files.some(
+              (f) =>
+                f.filename.startsWith('.github/workflows/') ||
+                f.filename.startsWith('.github/actions/'),
+            );
+            // Path scopes. `web` gates web-tests; `golden` is reserved for
+            // the golden job that returns in a later phase. pubspec.yaml/
+            // lock join both: a dependency change can reach every surface.
+            // previous_filename is checked so a rename INTO or OUT of a
+            // scope still counts (mirrors the docs-only rule below).
+            const anyFile = (pred) =>
+              files.some(
+                (f) => pred(f.filename) || (f.previous_filename && pred(f.previous_filename)),
+              );
+            const web =
+              ciTouched ||
+              anyFile(
+                (n) =>
+                  n.startsWith('web_ui/') ||
+                  n.startsWith('lib/services/web/') ||
+                  n.startsWith('integration_test/web_ui/') ||
+                  n.startsWith('assets/web_app/') ||
+                  n === 'pubspec.yaml' ||
+                  n === 'pubspec.lock',
+              );
+            const golden =
+              ciTouched ||
+              anyFile(
+                (n) =>
+                  n.startsWith('lib/ui/') ||
+                  n.startsWith('test/golden/') ||
+                  n.startsWith('assets/fonts/') ||
+                  n.startsWith('assets/images/') ||
+                  n.startsWith('assets/backgrounds/') ||
+                  n === 'pubspec.yaml',
+              );
+            core.setOutput('web', web ? 'true' : 'false');
+            core.setOutput('golden', golden ? 'true' : 'false');
+            if (pr.draft) {
+              core.notice('Draft PR: E2E and Playwright start when it leaves draft. The checks that pass now are not run again then.');
+              core.setOutput('heavy', 'false');
+              return;
+            }
             const docsish = (n) => n.endsWith('.md') || n.startsWith('docs/');
             const docsOnly = files.every(
               (f) => docsish(f.filename) && (!f.previous_filename || docsish(f.previous_filename)),
@@ -167,6 +257,18 @@ jobs:
               core.notice(`Passed earlier on ${pr.head.sha.slice(0, 7)}; the cheap gates among these are not run again: ${names.join(', ')}`);
             }
             core.setOutput('passed', JSON.stringify(names));
+            // All eight test-shard names or nothing (2026-12-06): the shard
+            // `if:` is job-level and cannot see `matrix`, so it reads this
+            // boolean instead of eight contains() clauses. A run from before
+            // the 4->8 change lists 1/4…4/4, which never satisfies this —
+            // the first ready_for_review after the change re-runs all
+            // eight, which is correct: those shards were 4-way splits.
+            const shardNames = Array.from(
+              { length: 8 },
+              (_, i) => `Tests (unit + integration) ${i + 1}/8`,
+            );
+            const shardsPassed = shardNames.every((n) => passed.has(n));
+            core.setOutput('shards_passed', shardsPassed ? 'true' : 'false');
 
   analyze:
     name: CI (changed Dart files)
@@ -174,8 +276,11 @@ jobs:
     needs: changes
     # Runs even if `changes` failed (then `passed` is empty). When it already
     # passed on this commit it skips its steps, not the job, and reports
-    # success: test-shard and the heavy jobs `need` it, and a skipped need
-    # would skip them. Every step below carries the REUSED guard.
+    # success: the `test` aggregator's reuse path reads its result, and a
+    # skipped job would not read as success. Since 2026-12-06 nothing else
+    # `need`s analyze — test-shard and e2e-smoke dropped it so it no longer
+    # serializes ~65-75 s ahead of them (see the file header). Every step
+    # below carries the REUSED guard.
     if: ${{ !cancelled() }}
     env:
       REUSED: ${{ contains(fromJSON(needs.changes.outputs.passed || '[]'), 'CI (changed Dart files)') }}
@@ -249,15 +354,19 @@ jobs:
       - name: Run full Flutter Analyze
         run: flutter analyze --no-fatal-warnings --no-fatal-infos || true
 
-  # Four runners, each taking every fourth test FILE. Each file is its own
-  # compile and launch, and those costs, not the test bodies, were most of the
-  # unsharded job's 21 minutes on 2026-10-12. `--total-shards` would not help:
-  # it splits test CASES, so every shard would still load every file. Round-
-  # robin over the sorted list (as e2e-smoke does) spreads each directory
-  # across the shards. The union of the shards is exactly what one unsharded
-  # run covers, so scripts/ci-local.sh keeps running the whole suite at once.
+  # Eight runners, each taking every eighth test FILE (2026-12-06; was four.
+  # The measured baseline had each 4-way shard at ~5-6.5 min; 843 files at
+  # ~105/shard puts every shard at ~3-4 min once the bundle cache below
+  # removes the ~50-95 s build. The union of the shards is unchanged, so
+  # ci-local.sh still matches CI). Each file is its own compile and launch,
+  # and those costs, not the test bodies, were most of the unsharded job's
+  # 21 minutes on 2026-10-12. `--total-shards` would not help: it splits
+  # test CASES, so every shard would still load every file. Round-robin over
+  # the sorted list (as e2e-smoke does) spreads each directory across the
+  # shards. The union of the shards is exactly what one unsharded run
+  # covers, so scripts/ci-local.sh keeps running the whole suite at once.
   test-shard:
-    name: Tests (unit + integration) ${{ matrix.shard }}/4
+    name: Tests (unit + integration) ${{ matrix.shard }}/8
     # Pinned to 24.04 on purpose. On ubuntu-latest's 26.04 image (rolled
     # 2026-11-14) /bin/sleep is uutils coreutils, which refuses to run under
     # another name: "Security violation: Requested utility `koboldcpp` does
@@ -268,21 +377,20 @@ jobs:
     # relying on argv[0] aliasing (or the image changes); the other jobs run
     # fine on ubuntu-latest. Probe: actions run 43620040224 on the debug branch.
     runs-on: ubuntu-24.04
-    needs: [analyze, changes]
-    # Skipped when all four shards already passed on this commit (see the
-    # file header). One shard missing from `passed` re-runs all four: a
-    # job-level `if:` cannot see `matrix`. `!cancelled()` keeps the shards
-    # running if `changes` failed; analyze must still have passed.
-    if: >-
-      ${{ !cancelled() && needs.analyze.result == 'success' &&
-      !(contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 1/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 2/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 3/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 4/4')) }}
+    needs: [changes]
+    # Skipped when all eight shards already passed on this commit (see the
+    # file header): `changes` emits `shards_passed`, true only when every
+    # shard name is in `passed`, so this job-level `if:` (which cannot see
+    # `matrix`) keeps the "all eight or none" semantics. `!cancelled()`
+    # keeps the shards running if `changes` failed. analyze is deliberately
+    # NOT a need (2026-12-06, see the file header): the trade-off is that
+    # shards run on analyze-red PRs — rare, and `flutter test` compilation
+    # catches most real errors anyway.
+    if: ${{ !cancelled() && needs.changes.outputs.shards_passed != 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -303,10 +411,91 @@ jobs:
 
       # The bundle is built, not tracked (it conflicted on every merge). The
       # server tests and the smoke suites serve it, so it is built here from
-      # this commit, as the nightly and the release do.
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # e2e-smoke and web-e2e; keep the copies byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts && npm run build
         working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
 
       - name: Install dependencies
         run: flutter pub get
@@ -332,11 +521,12 @@ jobs:
         # DBs — is the usual culprit) and fix or serialise that file. Slowing
         # every test in the repo to hide one racy one is what got us here.
         #
-        # Pixel golden tests run in the dedicated `golden` job below so a render
-        # diff never masks a logic failure here and vice-versa.
+        # The dedicated `golden` job was purged as dead (zero tagged tests
+        # since #788); `--exclude-tags golden` above stays a harmless no-op
+        # until the golden rebuild returns the tag.
         env:
           TEST_SHARD: ${{ matrix.shard }}
-          TEST_SHARDS: 4
+          TEST_SHARDS: 8
         run: |
           mapfile -t files < <(find test -name '*_test.dart' | LC_ALL=C sort |
             awk -v n="$TEST_SHARDS" -v k="$TEST_SHARD" '(NR - 1) % n == k - 1')
@@ -368,15 +558,13 @@ jobs:
         env:
           RESULT: ${{ needs.test-shard.result }}
           ANALYZE: ${{ needs.analyze.result }}
-          REUSED: >-
-            ${{ contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 1/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 2/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 3/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 4/4') }}
+          # The `reuse` step's boolean (2026-12-06): true only when all
+          # eight shard names are in `passed`.
+          REUSED: ${{ needs.changes.outputs.shards_passed == 'true' }}
         run: |
           echo "shards: $RESULT (all passed earlier on this commit: $REUSED; analyze: $ANALYZE)"
           if [ "$RESULT" = skipped ] && [ "$REUSED" = true ] && [ "$ANALYZE" = success ]; then
-            echo "::notice::All four shards passed on this commit before the PR left draft; not run again."
+            echo "::notice::All eight shards passed on this commit before the PR left draft; not run again."
             exit 0
           fi
           [ "$RESULT" = success ]
@@ -406,7 +594,10 @@ jobs:
   # each having passed from its very first execution.
   e2e-smoke:
     name: E2E smoke (${{ matrix.device }} ${{ matrix.shard }}/5)
-    needs: [analyze, changes]
+    # analyze dropped from needs 2026-12-06 (see the file header): it
+    # serialized ~65-75 s ahead of every shard. The `test` aggregator still
+    # needs analyze for its REUSED condition.
+    needs: [changes]
     if: needs.changes.outputs.heavy == 'true'
     # OS split by event — see the file-header note. No `include` mapping for
     # the runner: an include entry naming a device absent from this event's
@@ -467,10 +658,91 @@ jobs:
 
       # The bundle is built, not tracked (it conflicted on every merge). The
       # server tests and the smoke suites serve it, so it is built here from
-      # this commit, as the nightly and the release do.
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # e2e-smoke and web-e2e; keep the copies byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts && npm run build
         working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
 
       - name: Install dependencies
         run: flutter pub get
@@ -557,8 +829,15 @@ jobs:
     name: WebUI tests (vitest)
     runs-on: ubuntu-latest
     needs: changes
-    # Skipped when it already passed on this commit (see the file header).
-    if: ${{ !cancelled() && !contains(fromJSON(needs.changes.outputs.passed || '[]'), 'WebUI tests (vitest)') }}
+    # Skipped when it already passed on this commit (see the file header),
+    # and path-scoped since 2026-12-06: `web` is false only when no file in
+    # the PR can reach the PWA (a docs-only PR skips this gate). `!= 'false'`
+    # rather than `== 'true'` so a failed `changes` job (empty outputs)
+    # still runs the cheap gate — the existing fail-safe pattern.
+    if: >-
+      ${{ !cancelled() &&
+      needs.changes.outputs.web != 'false' &&
+      !contains(fromJSON(needs.changes.outputs.passed || '[]'), 'WebUI tests (vitest)') }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -669,10 +948,93 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.pw-key.outputs.key }}
 
-      # Serve the bundle built from this commit, not whatever was committed.
+      # Serve the bundle built from this commit, not whatever was committed
+      # — unless the exact-key cache already holds a bundle built from these
+      # exact web_ui/ sources (2026-12-06). Exact key, no restore-keys: a
+      # stale bundle must never be served; a miss rebuilds. `npm ci` above
+      # stays unconditional: Playwright needs node_modules even on a hit.
+      # The key script is duplicated in test-shard and e2e-smoke; keep the
+      # copies byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm run build
         working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
 
       - name: Install dependencies
         run: flutter pub get
@@ -795,50 +1157,4 @@ jobs:
             exit 1
           fi
           echo "No new synchronous I/O under lib/ui. ✔"
-
-
-  golden:
-    name: Widget Golden Tests
-    runs-on: ubuntu-latest
-    needs: [analyze, changes]
-    # Skip on branch push — see the file-header note. PR + schedule still
-    # run pixel goldens.
-    if: needs.changes.outputs.heavy == 'true' && github.event_name != 'push'
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.7'
-          channel: 'stable'
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Run Widget Golden Tests
-        # Pixel goldens are authored against this ubuntu image and must match
-        # exactly. Any UI change that shifts a pixel will fail this job.
-        # To update goldens after an intentional UI change, run on Linux:
-        #   flutter test --tags golden --update-goldens test/golden
-        # then commit the refreshed PNGs alongside the UI change.
-        #
-        # This job runs in parallel with `test` (both need `analyze` to pass)
-        # so a golden failure is always reported independently of logic failures.
-        # --concurrency=4 since 2026-08-07: goldens render with
-        # --enable-software-rendering + --skia-deterministic-rendering, so
-        # parallel load cannot change a pixel. Measured 490s -> 156s (3.1x) with
-        # 3 consecutive green runs and zero diffs. See the `test` job above for
-        # the full rationale and the rollback rule.
-        # Scoped to test/golden since 2026-10-26: `--tags golden` alone made
-        # flutter test load and compile every test file to find the tagged
-        # ones, and at ~1700 files the step ran 15-20 minutes and timed out
-        # on PR #626. Every golden-tagged file lives under test/golden, so the
-        # path loads only those and the tag filter still applies.
-        run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
-        # 20 since 2026-09-30, kept as a ceiling; the scoped run needs a
-        # fraction of it.
-        timeout-minutes: 20
 

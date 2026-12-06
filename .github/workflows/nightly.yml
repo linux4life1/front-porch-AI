@@ -674,6 +674,106 @@ jobs:
             Front_Porch_AI_Nightly-Linux.tar.gz
           if-no-files-found: ignore
 
+  # ─────────────────────────────────────────────────────────────────────────
+  # E2E smoke on macOS + Windows. This workflow is the ONLY place they run:
+  # Rawhide pushes no longer carry mac/Windows e2e (ci.yml keeps Linux-only
+  # e2e on pushes), so a mac/win-only break surfaces here, at the nightly,
+  # instead of at push. Accepted cost of the CI overhaul (decision 3).
+  #
+  # One job, matrixed over device × shard (mirrors ci.yml's e2e-smoke
+  # structure) instead of two near-duplicate jobs — the steps are identical
+  # per OS, only the runner and `-d` device differ.
+  #
+  # REMINDER: `schedule:` is evaluated from the DEFAULT branch's copy of this
+  # file. This job does nothing until this change is promoted to `main`.
+  #
+  # Mirrors ci.yml's NON-linux e2e step: round-robin shards over the sorted
+  # `integration_test/*_test.dart` glob (top-level only — the Playwright-
+  # driven browser suite lives in integration_test/web_ui/ and is not part of
+  # this sweep), one `flutter test` per file, pinned to the same full_sha the
+  # binaries were built from. No xvfb and no retry loop (those are Linux
+  # display-flake workarounds), no linux-desktop-deps, no artifact uploads —
+  # the per-suite ::group:: logs are the diagnostics, same as ci.yml.
+  # Gated on should_build like every other job: no new commits since the last
+  # nightly means nothing new to smoke-test.
+  e2e-smoke:
+    name: E2E smoke (${{ matrix.device }} ${{ matrix.shard }}/5)
+    needs: resolve
+    if: needs.resolve.outputs.should_build == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [macos, windows]
+        shard: [1, 2, 3, 4, 5]
+    runs-on: ${{ matrix.device == 'macos' && 'macos-latest' || 'windows-latest' }}
+    env:
+      E2E_SHARDS: 5
+      E2E_SHARD: ${{ matrix.shard }}
+    # Same sizing as ci.yml's e2e-smoke: a failing suite is far more expensive
+    # than a passing one (its waits burn the full CI-scaled deadline twice
+    # over), so 60 keeps a red round fully diagnostic instead of hiding the
+    # tail.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Rawhide (pinned to the resolved commit)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.full_sha }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Node (for the WebUI bundle)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web_ui/package-lock.json
+
+      # The bundle is built, not tracked. The smoke suites serve it, so it is
+      # built here from the pinned commit, as the release build does.
+      - name: Build WebUI bundle
+        # --ignore-scripts: no package in this tree runs an install-time
+        # script today (verified 2026-08-05), so this changes nothing now
+        # and blocks the ChainDrop vector if one ever arrives.
+        run: npm ci --ignore-scripts && npm run build
+        working-directory: web_ui
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # One `flutter test` PER FILE, not `flutter test integration_test`:
+      # passing the directory launches a second copy of the app while the
+      # first still holds the desktop device — the second file then dies at
+      # "loading" with no stack (measured 2026-08-01; see ci.yml).
+      - name: Run E2E smoke suite
+        shell: bash
+        run: |
+          set -e
+          i=0
+          ran=0
+          for f in integration_test/*_test.dart; do
+            if [ $(( i % E2E_SHARDS )) -ne $(( E2E_SHARD - 1 )) ]; then
+              i=$((i + 1)); continue
+            fi
+            i=$((i + 1)); ran=$((ran + 1))
+            echo "::group::$f"
+            flutter test "$f" -d ${{ matrix.device }}
+            echo "::endgroup::"
+          done
+          # A shard that silently matched nothing would report green having
+          # tested nothing at all — the exact failure mode the glob was
+          # introduced to kill. Only legal once suites < shards.
+          echo "shard $E2E_SHARD/$E2E_SHARDS ran $ran suite(s)"
+          if [ "$ran" -eq 0 ]; then
+            echo "::error::shard $E2E_SHARD matched no suites"
+            exit 1
+          fi
+
   publish-nightly:
     name: Publish Nightly Release
     needs: [resolve, nightly]

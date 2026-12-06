@@ -1,14 +1,16 @@
 # Test tags for Front Porch AI.
 #
-# The `golden` tag marks Flutter widget pixel goldens (matchesGoldenFile). These
-# are render-sensitive and are authored against the Linux CI image. The widget
-# golden files also carry `@TestOn('linux')`, so they auto-skip on macOS/Windows
-# (where anti-aliasing differs) and run on Linux / CI. Text and JSON snapshot
-# goldens are untagged and always run on every platform.
+# The `golden` tag marks Flutter widget pixel goldens (matchesGoldenFile). The
+# golden suite was purged as dead (PR #788 deleted every tagged test) and is
+# being rebuilt; the tag stays declared so the rebuilt suite and CI's
+# `--exclude-tags golden` (a harmless no-op until then) have it. Pixel goldens
+# are render-sensitive and will be authored against the Linux CI image,
+# carrying `@TestOn('linux')` so they auto-skip on macOS/Windows (where
+# anti-aliasing differs) and run on Linux / CI.
 #
 #   Run everything except pixel goldens (e.g. main CI step):
 #     flutter test --exclude-tags golden
-#   Run only the pixel goldens (Linux / CI):
+#   Run only the pixel goldens (Linux / CI), once the rebuild lands:
 #     flutter test --tags golden
 #   Refresh pixel goldens after an intentional UI change (Linux / CI):
 #     flutter test --tags golden --update-goldens
