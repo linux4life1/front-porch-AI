@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -16,6 +17,8 @@ final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 const _embeddingSize = 192 * 4;
 
 typedef ZonosReference = ({Float32List samples, ByteData wave, int rate});
+
+Future<ZonosReference> parseZonosReference(Uint8List bytes) => Isolate.run(() => readZonosReference(bytes));
 
 ZonosReference readZonosReference(Uint8List bytes) {
   if (bytes.length < 44 || bytes.length > zonosReferenceMaxBytes) throw const FormatException('Invalid WAV file size');

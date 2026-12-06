@@ -116,12 +116,12 @@ class TtsService extends ChangeNotifier {
     return _ownsZonos(epoch) ? epoch : null;
   }
 
-  Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate}) async* {
+  Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate, bool Function()? isCurrent}) async* {
     final epoch = await _claimZonosSpeech();
-    if (epoch == null || !_ownsZonos(epoch)) throw const ZonosSpeechCancelled();
+    if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
     final voice = _zonosVoice(voiceKey, accent);
-    yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch));
-    if (!_ownsZonos(epoch)) throw const ZonosSpeechCancelled();
+    yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch) && isCurrent?.call() != false);
+    if (!_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
   }
 
   Future<void> _speakZonos(Stream<String> sentences, {String? voiceKey, String? messageId, ZonosAccent? accent, bool Function()? isOpen}) async {
@@ -170,13 +170,19 @@ class TtsService extends ChangeNotifier {
   Future<File?> generateAudioFile(String text, {String? voiceKey}) =>
       usesZonos ? generateZonosAudioFile(text, voiceKey: voiceKey) : _headless.generateAudioFile(text, voiceKey: voiceKey);
 
-  Future<File?> generateZonosAudioFile(String text, {String? voiceKey, ZonosAccent? accent}) async {
+  Future<File?> generateZonosAudioFile(String text, {String? voiceKey, ZonosAccent? accent, bool Function()? isCurrent}) async {
     final epoch = await _claimZonosSpeech();
-    if (epoch == null || !_ownsZonos(epoch)) return null;
+    if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) return null;
     try {
       final voice = _zonosVoice(voiceKey, accent);
-      final file = await _zonos.generateWav(_context.sanitize(text), voice.voice, zonosRate, accent: voice.accent, owned: () => _ownsZonos(epoch));
-      if (_ownsZonos(epoch)) return file;
+      final file = await _zonos.generateWav(
+        _context.sanitize(text),
+        voice.voice,
+        zonosRate,
+        accent: voice.accent,
+        owned: () => _ownsZonos(epoch) && isCurrent?.call() != false,
+      );
+      if (_ownsZonos(epoch) && isCurrent?.call() != false) return file;
       await file?.delete();
       return null;
     } catch (error) {

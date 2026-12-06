@@ -32,9 +32,9 @@ void main() {
     expect(resolveZonosVoice(voices, voiceKey: 'savannah', globalVoice: 'wyatt', accent: accent), (voice: 'savannah', accent: accent));
   });
 
-  test('the reference parser accepts PCM and rejects silence, short recordings and malformed chunks', () {
+  test('the reference parser accepts PCM and rejects silence, short recordings and malformed chunks', () async {
     final valid = pcmReference();
-    final ref = readZonosReference(valid);
+    final ref = await parseZonosReference(valid);
     expect(ref.samples.length, 8000);
     expect(ref.samples.take(2), [0.03125, -0.03125]);
     expect(ref.rate, 8000);

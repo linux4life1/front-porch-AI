@@ -5,7 +5,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
@@ -101,7 +100,7 @@ class ZonosEngine extends TtsEngine {
   }
 
   Future<TtsVoiceInfo?> importVoice(String name, Uint8List bytes, bool Function() stillOwnsSpeech) async {
-    final reference = await Isolate.run(() => readZonosReference(bytes));
+    final reference = await parseZonosReference(bytes);
     await _syncModelsPath();
     final catalog = _catalog;
     final voice = await catalog.import(name: name, reference: reference, prepare: (samples, rate) => _prepare(samples, rate, stillOwnsSpeech));
@@ -197,6 +196,7 @@ class ZonosEngine extends TtsEngine {
     if (job == null) throw const ZonosSpeechCancelled();
     try {
       while (job.active) {
+        if (owned?.call() == false) throw const ZonosSpeechCancelled();
         final chunk = job.read();
         if (chunk != null) {
           yield chunk;
