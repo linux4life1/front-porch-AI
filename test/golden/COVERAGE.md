@@ -36,9 +36,9 @@ quality-guard rule in README.md.
 | 3 | Navigation sidebar (`lib/ui/widgets/sidebar.dart`: Home/Settings selected, update badge) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`sidebar_nav_golden_test.dart`: home, settings, update badge) — 15 baselines (3 bodies × 5 themes) |
 | 4 | Home character grid (empty library + 3-character grid) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`home_grid_golden_test.dart`: empty + 3-character grid) — 10 baselines (2 bodies × 5 themes) |
 | 5 | Chat bubbles (user, AI plain, AI + realism chips) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`chat_bubbles_golden_test.dart`: user, AI plain, AI + realism chips) — 15 baselines (3 bodies × 5 themes) |
-| 6 | Chat overlays: generation-status bar, objective-check overlay, realism-processing overlay | ✅ | — | ⬜ |
-| 7 | Creator wizard steps (all 7 steps; `childBuilder` + `afterPump` navigation) | ✅ | — | ⬜ |
-| 8 | Settings tabs: general, appearance, generation (wide 1440 + phone 400) | ✅ | appearance tab: midnight dark + highContrast l+d | ⬜ |
+| 6 | Chat overlays: generation-status bar, objective-check overlay, realism-processing overlay | ✅ | — | ✅ T2 batch B (`chat_overlays_golden_test.dart`: status bar idle / generating / prefilling, objective check, realism eval / greeting / verifying) — 14 baselines (7 bodies × porch l+d) |
+| 7 | Creator wizard steps (all 7 steps; `childBuilder` + `afterPump` navigation) | ✅ | — | ✅ T2 batch B (`creator_wizard_steps_golden_test.dart`: mode select, quick config, realism, review, greetings at rest / writing, profile at rest / writing, outfit hint, profile hint, review rewrite row) — 22 baselines (11 bodies × porch l+d) |
+| 8 | Settings tabs: general, appearance, generation (wide 1440 + phone 400) | ✅ | appearance tab: midnight dark + highContrast l+d | ✅ T2 batch B (`settings_tabs_golden_test.dart`: general / generation / appearance × wide + phone) — 18 baselines (general + generation 2 bodies × porch l+d each, appearance 2 bodies × 5 themes) |
 | 9 | Dialog: chat settings | ✅ | midnight dark + highContrast l+d | ⬜ |
 | 10 | Dialog: UI settings | ✅ | — | ⬜ |
 | 11 | Dialog: background settings | ✅ | — | ⬜ |
