@@ -101,8 +101,19 @@ test('author and edit a Bot, then reopen its direct-prose chat', async ({ page, 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Temporary save failure.');
   await expect(scope).toHaveValue('Practice silent rehearsal on a train.');
-  await save.focus();
-  await page.keyboard.press('Enter');
+  let releaseSave!: () => void;
+  const saveGate = new Promise<void>((resolve) => { releaseSave = resolve; });
+  await page.route(`**${savePath}`, async (route) => {
+    await saveGate;
+    await route.continue();
+  }, { times: 1 });
+  try {
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Saving…', exact: true })).toBeDisabled();
+  } finally {
+    releaseSave();
+  }
   await expect(page).not.toHaveURL(/#\/edit\//);
   await openRoute(page, `/edit/${state.character.id}`);
   await expect(page.getByLabel('Scope', { exact: true })).toHaveValue('Practice silent rehearsal on a train.');
