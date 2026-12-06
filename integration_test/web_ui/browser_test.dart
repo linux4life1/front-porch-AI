@@ -137,11 +137,31 @@ Future<void> _awaitPumpDone() async {
 /// instance, so no state can couple the two projects across jobs. Within
 /// one job the full spec list still runs serially (workers: 1 in
 /// playwright.config.ts — specs share server state by design).
+///
+/// FPAI_PLAYWRIGHT_ARGS (2026-12-06) appends arbitrary extra Playwright
+/// arguments, whitespace-split, AFTER `--project`. Contract: it exists for
+/// .github/workflows/update-goldens.yml, which regenerates the web screenshot
+/// goldens with
+/// `FPAI_PLAYWRIGHT_ARGS: '--update-snapshots=all e2e/visual/visual.spec.ts'`.
+///
+/// The `=all` is not optional: `--update-snapshots` takes an optional mode
+/// (all/changed/missing/none), so a space-separated path after it is swallowed
+/// as the mode and rejected. The positional filter is matched against the
+/// absolute test-file path, so it names the directory as well as the file.
+///
+/// Together they let that job boot the app once and write 8 screenshots
+/// without running the ~57-spec journeys suite. Unset or empty — every normal
+/// run, including ci.yml's web-e2e — the arguments are exactly what they were
+/// before.
 List<String> _playwrightArgs() {
   final args = ['playwright', 'test', '--config', 'e2e/playwright.config.ts'];
   final project = Platform.environment['FPAI_PLAYWRIGHT_PROJECT'];
   if (project != null && project.isNotEmpty) {
     args.addAll(['--project', project]);
+  }
+  final extra = Platform.environment['FPAI_PLAYWRIGHT_ARGS'];
+  if (extra != null && extra.isNotEmpty) {
+    args.addAll(extra.split(RegExp(r'\s+')).where((a) => a.isNotEmpty));
   }
   return args;
 }
