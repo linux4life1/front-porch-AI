@@ -39,12 +39,12 @@ quality-guard rule in README.md.
 | 6 | Chat overlays: generation-status bar, objective-check overlay, realism-processing overlay | ✅ | — | ✅ T2 batch B (`chat_overlays_golden_test.dart`: status bar idle / generating / prefilling, objective check, realism eval / greeting / verifying) — 14 baselines (7 bodies × porch l+d) |
 | 7 | Creator wizard steps (all 7 steps; `childBuilder` + `afterPump` navigation) | ✅ | — | ✅ T2 batch B (`creator_wizard_steps_golden_test.dart`: mode select, quick config, realism, review, greetings at rest / writing, profile at rest / writing, outfit hint, profile hint, review rewrite row) — 22 baselines (11 bodies × porch l+d) |
 | 8 | Settings tabs: general, appearance, generation (wide 1440 + phone 400) | ✅ | appearance tab: midnight dark + highContrast l+d | ✅ T2 batch B (`settings_tabs_golden_test.dart`: general / generation / appearance × wide + phone) — 18 baselines (general + generation 2 bodies × porch l+d each, appearance 2 bodies × 5 themes) |
-| 9 | Dialog: chat settings | ✅ | midnight dark + highContrast l+d | ⬜ |
-| 10 | Dialog: UI settings | ✅ | — | ⬜ |
-| 11 | Dialog: background settings | ✅ | — | ⬜ |
-| 12 | Dialog: model settings (remote backend branch) | ✅ | — | ⬜ |
-| 13 | Dialog: update prompt | ✅ | — | ⬜ |
-| 14 | Dialog: tags | ✅ | — | ⬜ |
+| 9 | Dialog: chat settings | ✅ | midnight dark + highContrast l+d | ✅ T2 batch C (`chat_settings_dialog_golden_test.dart`: local backend defaults, openRouter remote branch) — 10 baselines (2 bodies × 5-theme matrix) |
+| 10 | Dialog: UI settings | ✅ | — | ✅ T2 batch C (`settings_dialogs_golden_test.dart`: global defaults, fantasy chat theme active) — 4 baselines (2 bodies × porch l+d) |
+| 11 | Dialog: background settings | ✅ | — | ✅ T2 batch C (`settings_dialogs_golden_test.dart`: "none" background selected) — 2 baselines (1 body × porch l+d) |
+| 12 | Dialog: model settings (remote backend branch) | ✅ | — | ✅ T2 batch C (`settings_dialogs_golden_test.dart`: openRouter remote settings) — 2 baselines (1 body × porch l+d) |
+| 13 | Dialog: update prompt | ✅ | — | ✅ T2 batch C (`update_dialog_golden_test.dart`: prompt stage, downloading stage) — 4 baselines (2 bodies × porch l+d) |
+| 14 | Dialog: tags | ✅ | — | ✅ T2 batch C (`tags_dialog_golden_test.dart`: character with tags, without tags) — 4 baselines (2 bodies × porch l+d) |
 | 15 | Leaf widgets I: needs bar/grid, fixation chip, realism progress row | ✅ | — | ⬜ |
 | 16 | Leaf widgets II: realism/needs form sections, slider-with-input, styled dropdown, nsfw toggle | ✅ | — | ⬜ |
 | 17 | Model manager page (My Models tab, empty local list) | ✅ | — | ⬜ |
