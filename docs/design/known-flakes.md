@@ -155,6 +155,15 @@ dependencies" never ran a test.
   leaves the active persona alone"**: `UNIQUE constraint failed:
   personas.id` once under `--concurrency=4`; a test-isolation slip in that
   file.
+- **`Update Goldens` dispatch, web screenshot job: `chat-transcript-
+  desktop-chromium.png` comes back structurally different from its committed
+  baseline** — a render race in the transcript area the existing masks do not
+  cover. Observed in dispatch runs 47694477442 and 47701023291 (two
+  consecutive dispatches); the comparison jobs stay green on the same commit,
+  so this only bites when someone trusts the regenerated PNG. Rule: never
+  commit web PNGs from a single dispatch without comparing them against a
+  control run; the widget-goldens artifact (`updated-goldens`) is unaffected
+  and is the one batch PRs commit.
 
 ## Not flakes, though they look like one
 
