@@ -153,17 +153,14 @@ void main() {
       sender: 'Aria Vale',
       isUser: false,
     );
-    final chat = FakeChatService(activeCharacter: character, messages: [
-      message,
-    ]);
+    final chat = FakeChatService(
+      activeCharacter: character,
+      messages: [message],
+    );
     addTearDown(chat.dispose);
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: message,
-        character: character,
-        chat: chat,
-      ),
+      child: _bubbleTree(message: message, character: character, chat: chat),
       group: 'chat',
       name: 'bubble_ai_plain',
       surface: const Size(720, 200),
@@ -205,11 +202,7 @@ void main() {
     addTearDown(chat.dispose);
     await expectThemedGoldens(
       tester,
-      child: _bubbleTree(
-        message: message,
-        character: character,
-        chat: chat,
-      ),
+      child: _bubbleTree(message: message, character: character, chat: chat),
       group: 'chat',
       name: 'bubble_ai_realism',
       surface: const Size(720, 380),
