@@ -262,7 +262,8 @@ class GroupEntry {
             sender: greetingSender,
             isUser: false,
             characterId: greetingCharId,
-            metadata: scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+            metadata: botOpeningMetadata(_store.genSettings.groupBots[greetingCharId]) ??
+                scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
           ));
           _lorebookScanner.scanLatest();
           _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);

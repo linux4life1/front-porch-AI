@@ -48,6 +48,8 @@ class GenTurn {
   String regenCritique = '';
 
   late CharacterCard speakingCharacter;
+  BotCardSnapshot? botCard;
+  bool get speaksAsBot => botCard != null;
   ScenarioCardSnapshot? scenarioCard;
   bool get facilitatesScenario => scenarioCard != null;
   bool get continuesScenario =>
@@ -127,6 +129,17 @@ class GenTurn {
   Map<String, dynamic>? searchReceipt;
 
   Map<String, dynamic>? wikiReceipt;
+
+  void recordLookupReceipts({
+    Map<String, dynamic>? search,
+    Map<String, dynamic>? wiki,
+  }) {
+    if (search != null &&
+        (search['source'] != 'wiki' || searchReceipt == null)) {
+      searchReceipt = search;
+    }
+    wikiReceipt = wiki ?? wikiReceipt;
+  }
 
   Map<String, dynamic>? toolReceipt;
 

@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -37,28 +38,43 @@ class CreatorPersonalityStep extends StatelessWidget {
         const CreatorStepTitle('Personality & World'),
         const SizedBox(height: 8),
         CreatorStepLead(
-          draft.isScenario
+          draft.isBot
+              ? 'Define the Bot’s role, personality, and scope.'
+              : draft.isScenario
               ? 'Set the scene and decide how it will be narrated.'
               : 'Define who your character is and the world they inhabit.'),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
-          draft.isScenario ? 'Scene notes' : 'Description', draft.descriptionController, hint: draft.isScenario
+          draft.isBot ? 'Role' : draft.isScenario ? 'Scene notes' : 'Description', draft.descriptionController, hint: draft.isBot
+              ? 'For example, a study coach who helps plan practice.'
+              : draft.isScenario
               ? 'World and incidental cast notes...'
               : 'Physical appearance, backstory, key traits...', maxLines: 4),
         const SizedBox(height: 20),
 
         CreatorExpandableField(
-          draft.isScenario ? 'Narration style' : 'Personality', draft.personalityController, hint: draft.isScenario
+          draft.isScenario ? 'Narration style' : 'Personality', draft.personalityController, hint: draft.isBot
+              ? 'Tone, habits, and speaking style...'
+              : draft.isScenario
               ? 'Voice, tense, and text format...'
               : 'How they act, speak, think...', maxLines: 3),
         const SizedBox(height: 20),
 
         CreatorExpandableField(
-          draft.isScenario ? 'Setting' : 'Scenario', draft.scenarioController, hint: 'The setting, situation, or context...',
-          help: draft.isScenario ? scenarioSettingHelp : null, maxLines: 3),
+          draft.isBot ? 'Scope' : draft.isScenario ? 'Setting' : 'Scenario', draft.scenarioController, hint: 'The setting, situation, or context...',
+          help: draft.isBot ? botScopeHelp : draft.isScenario ? scenarioSettingHelp : null, maxLines: 3),
         const SizedBox(height: 24),
 
+        if (draft.isBot) ...[
+          CreatorExpandableField(
+            'Behavior instructions',
+            draft.behaviorController,
+            hint: 'For example, ask one question at a time.',
+            help: botInstructionsHelp,
+          ),
+          const SizedBox(height: 24),
+        ],
         if (draft.isScenario) ...[
           CreatorExpandableField(
             'Facilitation rules',

@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_draft.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_kit.dart';
@@ -43,18 +44,20 @@ class EditCharacterDialogueTab extends StatelessWidget {
             children: [
               kit.sectionCard(
                 icon: Icons.chat_bubble_outline,
-                title: d.isScenario ? 'Opening message' : 'First Message',
+                title: (d.isScenario || d.isBot) ? 'Opening message' : 'First Message',
                 color: AppColors.formAccentOf(context),
                 children: [
                   kit.styledField(
                     controller: d.firstMessageController,
-                    label: d.isScenario ? 'Opening message' : 'Opening Message',
+                    label: (d.isScenario || d.isBot) ? 'Opening message' : 'Opening Message',
                     maxLines: 6,
                     expandable: true,
-                    hint: d.isScenario
+                    hint: d.isBot
+                        ? 'Greet the user or ask what they would like to work on...'
+                        : d.isScenario
                         ? 'Open the scene or ask where to begin...'
                         : 'The character\'s opening line when a conversation starts...',
-                    help: d.isScenario ? scenarioOpeningHelp : null,
+                    help: d.isBot ? botOpeningHelp : d.isScenario ? scenarioOpeningHelp : null,
                   ),
                 ],
               ),
@@ -130,17 +133,19 @@ class EditCharacterDialogueTab extends StatelessWidget {
 
               kit.sectionCard(
                 icon: Icons.format_quote_outlined,
-                title: d.isScenario ? 'Reply examples' : 'Example Dialogue',
+                title: (d.isScenario || d.isBot) ? 'Reply examples' : 'Example Dialogue',
                 color: AppColors.porchTerracottaOf(context),
                 children: [
                   kit.styledField(
                     controller: d.mesExampleController,
-                    label: d.isScenario
+                    label: (d.isScenario || d.isBot)
                         ? 'Reply examples'
                         : 'Example Conversations',
                     maxLines: 6,
                     expandable: true,
-                    hint: d.isScenario
+                    hint: d.isBot
+                        ? 'Show how the Bot addresses the user in a typical reply.'
+                        : d.isScenario
                         ? 'For example, describe what the player can observe and leave a choice open.'
                         : '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*',
                   ),

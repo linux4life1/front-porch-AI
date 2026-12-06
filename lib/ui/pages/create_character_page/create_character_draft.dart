@@ -31,7 +31,10 @@ class CreateCharacterDraft {
     _blank = fingerprint();
   }
 
-  bool isScenario = false;
+  CardMode cardMode = CardMode.character;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
+  final behaviorController = TextEditingController();
   final facilitationController = TextEditingController();
 
   late String _blank;
@@ -39,7 +42,7 @@ class CreateCharacterDraft {
   bool get hasContent => fingerprint() != _blank;
 
   String fingerprint() => jsonEncode([
-    isScenario,
+    cardMode.name,
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in lorebookEntries) e.toJson()],
@@ -182,6 +185,7 @@ class CreateCharacterDraft {
     descriptionController,
     personalityController,
     scenarioController,
+    behaviorController,
     facilitationController,
     systemPromptController,
     postHistoryController,
@@ -193,7 +197,9 @@ class CreateCharacterDraft {
   void updateTokenEstimate() {
     int total = 0;
     for (final c in allControllers) {
-      final value = identical(c, facilitationController)
+      final value = identical(c, behaviorController)
+          ? (isBot ? limitBotInstructions(c.text) : '')
+          : identical(c, facilitationController)
           ? (isScenario ? limitScenarioRules(c.text) : '')
           : c.text;
       total += (value.length / 4).ceil();
@@ -235,8 +241,9 @@ class CreateCharacterDraft {
     descriptionController.clear();
     personalityController.clear();
     scenarioController.clear();
+    behaviorController.clear();
     facilitationController.clear();
-    isScenario = false;
+    cardMode = CardMode.character;
     firstMessageController.clear();
     exampleDialogueController.clear();
     systemPromptController.clear();
@@ -304,6 +311,7 @@ class CreateCharacterDraft {
     descriptionController.dispose();
     personalityController.dispose();
     scenarioController.dispose();
+    behaviorController.dispose();
     facilitationController.dispose();
     systemPromptController.dispose();
     postHistoryController.dispose();

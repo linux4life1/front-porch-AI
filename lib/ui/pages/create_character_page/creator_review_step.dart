@@ -17,8 +17,13 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:front_porch_ai/services/macro_resolver.dart';
+import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
+import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'create_character_draft.dart';
@@ -58,42 +63,123 @@ class CreatorReviewStep extends StatelessWidget {
                   style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  d.isScenario
-                      ? 'Card type · Scenario'
-                      : 'Card type · Character',
-                ),
+                Text('Card type · ${d.cardMode.label}'),
                 const SizedBox(height: 12),
                 CreatorReviewField(
-                  d.isScenario ? 'Scene notes' : 'Description', d.descriptionController, maxLines: 4),
+                  d.isBot ? 'Role' : d.isScenario ? 'Scene notes' : 'Description', d.descriptionController, maxLines: 4),
                 CreatorReviewField(
                   d.isScenario ? 'Narration style' : 'Personality', d.personalityController, maxLines: 3),
                 CreatorReviewField(
-                  d.isScenario ? 'Setting' : 'Scenario', d.scenarioController,
-                  help: d.isScenario ? scenarioSettingHelp : null,
+                  d.isBot ? 'Scope' : d.isScenario ? 'Setting' : 'Scenario', d.scenarioController,
+                  help: d.isBot ? botScopeHelp : d.isScenario ? scenarioSettingHelp : null,
                   maxLines: 3,
                 ),
+                if (d.isBot)
+                  CreatorReviewField(
+                    'Behavior instructions',
+                    d.behaviorController,
+                    help: botInstructionsHelp, maxLines: 3),
                 if (d.isScenario)
                   CreatorReviewField(
                     'Facilitation rules',
                     d.facilitationController,
                     help: scenarioRulesHelp, maxLines: 3),
                 CreatorReviewField(
-                  d.isScenario ? 'Opening message' : 'First Message', d.firstMessageController,
-                  help: d.isScenario ? scenarioOpeningHelp : null, maxLines: 5),
+                  (d.isScenario || d.isBot) ? 'Opening message' : 'First Message', d.firstMessageController,
+                  help: d.isBot ? botOpeningHelp : d.isScenario ? scenarioOpeningHelp : null, maxLines: 5),
+                if (d.isBot)
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      d.nameController,
+                      d.firstMessageController,
+                      ...d.altGreetingControllers,
+                    ]),
+                    builder: (context, _) {
+                      final opening = [
+                        d.firstMessageController.text,
+                        ...d.altGreetingControllers.map((controller) => controller.text),
+                      ].where((text) => text.trim().isNotEmpty).firstOrNull;
+                      if (opening == null) {
+                        return const SizedBox.shrink();
+                      }
+                      final user = context.watch<UserPersonaService?>()?.persona.name ?? 'User';
+                      final preview = MacroResolver().resolveOpening(
+                        opening,
+                        character: d.nameController.text.trim(),
+                        user: user,
+                      );
+                      return ExpansionTile(
+                        title: const Text('Opening preview'),
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(d.nameController.text),
+                                const SizedBox(height: 4),
+                                StyledChatMessage(
+                                  text: preview,
+                                  isUser: false,
+                                  plainProse: true,
+                                  onPage: true,
+                                  externalImagesAllowed: false,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      );
+                    }),
                 if (d.isScenario || d.exampleDialogueController.text.isNotEmpty) CreatorReviewField(
-                    d.isScenario ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
+                    (d.isScenario || d.isBot) ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
                 if (d.isScenario || d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
                 if (d.isScenario || d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
+                if (d.isBot)
+                  Row(
+                    children: [
+                      const CreatorInputLabel('Alternate Greetings', required: false),
+                      const SizedBox(width: 12),
+                      TextButton.icon(
+                        onPressed: () {
+                          d.addAltGreeting();
+                          onChanged();
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add Greeting'),
+                      ),
+                    ],
+                  ),
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
+                  final field = CreatorReviewField(
+                    d.isBot ? 'Alternate greeting ${idx + 1}' : 'Alt Greeting ${idx + 1}',
+                    entry.value,
+                    maxLines: 3,
+                  );
                   return Column(
+                    key: ObjectKey(entry.value),
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CreatorReviewField('Alt Greeting ${idx + 1}', entry.value, maxLines: 3),
-                      if (!d.isScenario)
-                        GreetingSeedForm(
+                      if (d.isBot)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: field),
+                            IconButton(
+                              onPressed: () {
+                                d.removeAltGreeting(idx);
+                                onChanged();
+                              },
+                              icon: const Icon(Icons.remove_circle_outline),
+                              tooltip: 'Remove greeting ${idx + 1}',
+                            ),
+                          ],
+                        )
+                      else
+                        field,
+                      if (!d.isScenario) GreetingSeedForm(
                         seed: d.altGreetingSeedAt(idx),
                         showNeeds: true,
                         showInventory: true,

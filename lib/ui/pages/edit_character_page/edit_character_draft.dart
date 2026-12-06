@@ -31,9 +31,11 @@ class EditCharacterDraft {
   final StyledTextController descriptionController;
   final StyledTextController personalityController;
   final StyledTextController scenarioController;
+  final TextEditingController behaviorController;
   final TextEditingController facilitationController;
-  final bool unsupportedCardMode;
-  bool isScenario;
+  CardMode cardMode;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
   final StyledTextController firstMessageController;
   final StyledTextController mesExampleController;
   final StyledTextController systemPromptController;
@@ -119,8 +121,10 @@ class EditCharacterDraft {
   int needsBaselineComfort = 80;
 
   EditCharacterDraft(CharacterCard character, {required bool Function() porchLifeNeedsDefault, WorldRepository? worlds})
-    : isScenario = character.isScenarioCard,
-       unsupportedCardMode = character.hasUnsupportedCardMode,
+    : cardMode = character.cardMode,
+       behaviorController = TextEditingController(
+         text: character.behaviorInstructions,
+       ),
        facilitationController = TextEditingController(
          text: character.facilitationRules,
        ),
@@ -165,6 +169,7 @@ class EditCharacterDraft {
       descriptionController,
       personalityController,
       scenarioController,
+      behaviorController,
       facilitationController,
       firstMessageController,
       mesExampleController,
@@ -185,7 +190,8 @@ class EditCharacterDraft {
   bool get isDirty => fingerprint() != _start;
 
   String fingerprint() => jsonEncode([
-    isScenario,
+    cardMode.name,
+    behaviorController.text,
     facilitationController.text,
     for (final c in [
       nameController,
@@ -327,6 +333,9 @@ class EditCharacterDraft {
         mesExampleController.text.length +
         systemPromptController.text.length +
         postHistoryController.text.length;
+    if (isBot) {
+      totalChars += limitBotInstructions(behaviorController.text).length;
+    }
     if (isScenario) {
       totalChars += limitScenarioRules(facilitationController.text).length;
     }
@@ -364,6 +373,7 @@ class EditCharacterDraft {
     descriptionController.dispose();
     personalityController.dispose();
     scenarioController.dispose();
+    behaviorController.dispose();
     facilitationController.dispose();
     firstMessageController.dispose();
     mesExampleController.dispose();

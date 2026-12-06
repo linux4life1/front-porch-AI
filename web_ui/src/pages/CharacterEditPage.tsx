@@ -18,6 +18,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { AltGreetingsEditor } from '../components/AltGreetingsEditor';
+import {
+  botInstructionsHelp, botNewChatHelp, botOpeningHelp, botScopeHelp,
+} from '../components/BotCardTypeField';
 import { TagsField } from '../components/TagsField';
 import { CharacterStatsCard } from '../components/CharacterStatsCard';
 import { scenarioGroupScopeHelp, scenarioNewChatHelp, scenarioOpeningHelp, scenarioRulesHelp, scenarioSettingHelp, ScenarioCardTypeField, type CardType } from "../components/ScenarioCardTypeField";
@@ -62,6 +65,7 @@ interface CharDetail {
   personality: string;
   scenario: string;
   cardType?: CardType;
+  behaviorInstructions?: string;
   facilitationRules?: string;
   firstMessage: string;
   mesExample: string;
@@ -194,10 +198,9 @@ export function CharacterEditPage() {
     const fieldText =
       c.name.length + FIELDS.reduce((sum, f) => sum + ((c[f.key] as string) ?? '').length, 0);
     const greetingText = greetings.reduce((sum, g) => sum + g.length, 0);
-    const scenarioRules = c.cardType === 'scenario'
-      ? Array.from((c.facilitationRules ?? '').trim()).slice(0, 2000).join('').length
-      : 0;
-    return fieldText + greetingText + scenarioRules;
+    const rules = c.cardType === 'bot' ? c.behaviorInstructions : c.cardType === 'scenario' ? c.facilitationRules : '';
+    const guidanceLength = Array.from((rules ?? '').trim()).slice(0, 2000).join('').length;
+    return fieldText + greetingText + guidanceLength;
   }, [c, greetings]);
 
   if (error && !c) return <div className="page"><p className="error" role="alert">{error}</p></div>;
@@ -228,6 +231,7 @@ export function CharacterEditPage() {
         scenario: c.scenario,
         ...(c.cardType && c.cardType !== 'unsupported' ? {
           cardType: c.cardType,
+          behaviorInstructions: c.behaviorInstructions ?? '',
           facilitationRules: c.facilitationRules ?? '',
         } : {}),
         firstMessage: c.firstMessage,
@@ -306,19 +310,23 @@ export function CharacterEditPage() {
 
   const field = (key: keyof CharDetail) => {
     const f = FIELDS.find((x) => x.key === key)!;
+    const botLabels: Partial<Record<keyof CharDetail, string>> = {
+      description: 'Role',
+      scenario: 'Scope', firstMessage: 'Opening message', mesExample: 'Reply examples',
+    };
     const scenarioLabels: Partial<Record<keyof CharDetail, string>> = {
       description: 'Scene notes', personality: 'Narration style',
       scenario: 'Setting', firstMessage: 'Opening message', mesExample: 'Reply examples',
     };
-    const label = (c.cardType === 'scenario' ? scenarioLabels[key] : undefined) ?? f.label;
+    const label = (c.cardType === 'scenario' ? scenarioLabels[key] : c.cardType === 'bot' ? botLabels[key] : undefined) ?? f.label;
     return (
       <MacroField
         label={label}
         ariaLabel={label}
-        describedBy={c.cardType !== 'scenario' ? undefined : {
-          scenario: 'edit-scenario-setting-help',
-          firstMessage: 'edit-scenario-opening-help',
-        }[key as 'scenario' | 'firstMessage']}
+        describedBy={c.cardType === 'bot' || c.cardType === 'scenario' ? {
+          scenario: `edit-${c.cardType}-setting-help`,
+          firstMessage: `edit-${c.cardType}-opening-help`,
+        }[key as 'scenario' | 'firstMessage'] : undefined}
         rows={f.rows}
         value={(c[f.key] as string) ?? ''}
         onChange={(val) => setField(f.key, val)}
@@ -335,6 +343,7 @@ export function CharacterEditPage() {
           <TokenBadge chars={tokenChars} />
           <button className="ghost" onClick={leave}>Cancel</button>
           <button className="primary" onClick={save} disabled={saving}
+            aria-busy={saving}
             aria-describedby={error ? 'character-save-error' : undefined}>
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -390,7 +399,7 @@ export function CharacterEditPage() {
           </label>
           <ScenarioCardTypeField value={c.cardType ?? 'character'}
             onChange={(value) => setField('cardType', value)} />
-          <p className="muted small">{scenarioNewChatHelp}</p>
+          <p className="muted small">{c.cardType === 'scenario' ? scenarioNewChatHelp : botNewChatHelp}</p>
           {member && <p className="muted small">{scenarioGroupScopeHelp}</p>}
           {!member && (
             <>
@@ -450,6 +459,16 @@ export function CharacterEditPage() {
           {field('description')}
           {field('personality')}
           {field('scenario')}
+          {c.cardType === 'bot' && <>
+            <p id="edit-bot-setting-help" className="muted small">{botScopeHelp}</p>
+            <label>
+              Behavior instructions
+              <textarea rows={3} aria-describedby="edit-bot-rules-help" value={c.behaviorInstructions ?? ''}
+                placeholder="For example, ask one question at a time."
+                onChange={(event) => setField('behaviorInstructions', event.target.value)} />
+            </label>
+            <p id="edit-bot-rules-help" className="muted small">{botInstructionsHelp}</p>
+          </>}
           {c.cardType === 'scenario' && <>
             <p id="edit-scenario-setting-help" className="muted small">{scenarioSettingHelp}</p>
             <label>
@@ -516,9 +535,10 @@ export function CharacterEditPage() {
 
       {tab === 'Dialogue' && (
         <>
-          <h3 className="section-label">{c.cardType === 'scenario' ? 'Opening message' : 'First Message'}</h3>
+          <h3 className="section-label">{(c.cardType === 'scenario' || c.cardType === 'bot') ? 'Opening message' : 'First Message'}</h3>
           {field('firstMessage')}
           {c.cardType === 'scenario' && <p id="edit-scenario-opening-help" className="muted small">{scenarioOpeningHelp}</p>}
+          {c.cardType === 'bot' && <p id="edit-bot-opening-help" className="muted small">{botOpeningHelp}</p>}
           <AltGreetingsEditor
             showOpeningState={c.cardType !== 'scenario'}
             editorCopy
@@ -529,7 +549,7 @@ export function CharacterEditPage() {
             clockOn={clockOn}
             onSeedsChange={(seeds) => patch({ greetingSeeds: seeds })}
           />
-          <h3 className="section-label">{c.cardType === 'scenario' ? 'Reply examples' : 'Example Dialogue'}</h3>
+          <h3 className="section-label">{(c.cardType === 'scenario' || c.cardType === 'bot') ? 'Reply examples' : 'Example Dialogue'}</h3>
           {field('mesExample')}
         </>
       )}

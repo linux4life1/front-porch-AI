@@ -3,7 +3,9 @@
 
 import 'package:front_porch_ai/models/character_card.dart';
 
-const scenarioCardExtension = 'front_porch_card_mode';
+import 'card_mode.dart';
+
+const scenarioCardExtension = cardModeExtension;
 const scenarioPresentation = 'scenario_prose';
 const scenarioRulesLimit = 2000;
 
@@ -11,55 +13,18 @@ Map<String, dynamic>? scenarioOpeningMetadata(ScenarioCardSnapshot? snapshot) =>
     snapshot == null ? null : {'presentation': scenarioPresentation};
 
 extension ScenarioCardFields on CharacterCard {
-  String get cardTypeLabel => isScenarioCard
-      ? 'scenario'
-      : hasUnsupportedCardMode
-      ? 'unsupported'
-      : 'character';
-
-  bool get isScenarioCard {
-    final mode = rawExtensions?[scenarioCardExtension];
-    return mode is Map &&
-        mode['version'] == 1 &&
-        mode['kind'] == 'scenario' &&
-        (!mode.containsKey('facilitation_rules') ||
-            mode['facilitation_rules'] is String);
-  }
-
-  bool get hasUnsupportedCardMode =>
-      rawExtensions?.containsKey(scenarioCardExtension) == true &&
-      !isScenarioCard;
+  bool get isScenarioCard => cardMode == CardMode.scenario;
 
   String get facilitationRules {
     if (!isScenarioCard) return '';
-    final mode = rawExtensions![scenarioCardExtension] as Map;
-    return mode['facilitation_rules'] as String? ?? '';
+    final mode = rawExtensions![cardModeExtension] as Map;
+    return mode[CardMode.scenario.rulesKey] as String? ?? '';
   }
 
-  /// Replace only our recognized selection. Ordinary edits must preserve even
-  /// opaque values written by another client or a later card version.
-  void setScenarioCard(bool enabled, String rules) {
-    if (hasUnsupportedCardMode || (!enabled && !isScenarioCard)) return;
-    final extensions = Map<String, dynamic>.of(rawExtensions ?? {});
-    if (enabled) {
-      final previous = isScenarioCard
-          ? Map<String, dynamic>.from(extensions[scenarioCardExtension] as Map)
-          : const <String, dynamic>{};
-      final trimmedRules = rules.trim();
-      extensions[scenarioCardExtension] = {
-        ...previous,
-        'version': 1,
-        'kind': 'scenario',
-        if (trimmedRules.isNotEmpty) 'facilitation_rules': trimmedRules,
-      };
-      if (trimmedRules.isEmpty) {
-        (extensions[scenarioCardExtension] as Map).remove('facilitation_rules');
-      }
-    } else if (isScenarioCard) {
-      extensions.remove(scenarioCardExtension);
+  void setScenarioCard(bool enabled, String guidance) {
+    if (enabled || isScenarioCard) {
+      setCardMode(enabled ? CardMode.scenario : CardMode.character, guidance);
     }
-    // Group row saves distinguish an empty map (clear) from null (omit).
-    rawExtensions = extensions;
   }
 }
 

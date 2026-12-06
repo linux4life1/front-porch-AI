@@ -235,7 +235,8 @@ class NewChatOpener {
           sender: greetingSender,
           isUser: false,
           characterId: greetingCharId,
-          metadata: scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+          metadata: botOpeningMetadata(_store.genSettings.groupBots[greetingCharId]) ??
+                scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
         ));
         _lorebookScanner.scanLatest();
         _s.clockWriter().writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
@@ -253,7 +254,8 @@ class NewChatOpener {
           ChatMessage(
             text: greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
             sender: _session.activeCharacter!.name,
-            metadata: scenarioOpeningMetadata(_store.genSettings.soloScenario),
+            metadata: botOpeningMetadata(_store.genSettings.soloBot) ??
+                scenarioOpeningMetadata(_store.genSettings.soloScenario),
             isUser: false,
           ),
         );

@@ -101,7 +101,7 @@ class CreateCharacterSaver {
       frontPorchExtensions: fpExt,
     );
 
-    card.setScenarioCard(draft.isScenario, draft.facilitationController.text);
+    card.setCardMode(draft.cardMode, draft.isBot ? draft.behaviorController.text : draft.facilitationController.text);
 
     final charDir = storage.charactersDir;
     final dirExists = charDir.existsSync(); // io-ok: save action

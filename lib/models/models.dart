@@ -18,6 +18,8 @@
 
 export 'avatar_image.dart';
 export 'character_card.dart';
+export 'bot_card.dart';
+export 'card_mode.dart';
 export 'scenario_card.dart';
 export 'character/pcd_mood.dart';
 export 'character/recovery_profile.dart';

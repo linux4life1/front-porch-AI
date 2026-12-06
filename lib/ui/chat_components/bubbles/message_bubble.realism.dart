@@ -64,7 +64,9 @@ class MessageRealismIndicator extends StatelessWidget {
     final searchOk = searchReceipt?['ok'] == true;
     final wikiReceipt = metadata['wiki_receipt'] as Map<String, dynamic>?;
     final wikiQueryRaw = (wikiReceipt?['query'] as String?)?.trim() ?? '';
-    final wikiQuery = wikiQueryRaw == searchQuery ? '' : wikiQueryRaw;
+    final wikiQuery = searchReceipt?['source'] == 'wiki' && wikiQueryRaw == searchQuery
+        ? ''
+        : wikiQueryRaw;
     final wikiOk = wikiReceipt?['ok'] == true;
     final toolReceipt = metadata['tool_receipt'] as Map<String, dynamic>?;
     final toolName = (toolReceipt?['tool'] as String?)?.trim() ?? '';

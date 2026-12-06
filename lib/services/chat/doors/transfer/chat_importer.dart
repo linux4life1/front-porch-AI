@@ -154,10 +154,17 @@ class ChatImporter {
 
     final remapTo = ownerRemapFrom == null ? null : _host.characterIdFor(_session.activeCharacter!);
 
-    await _host.sessions().seed.seedImported(transcriptOnly: !full);
+    final sessions = _host.sessions();
+    await sessions.seed.seedImported(transcriptOnly: !full);
 
     final extras = full && fpai != null ? rekeyFpchatMessageOwner(fpai['messages_extra'] as List?, ownerRemapFrom, remapTo) : null;
-    final msgs = messagesFromPackage(laneA: laneA, extras: extras);
+    final msgs = messagesFromPackage(
+      laneA: laneA,
+      extras: extras,
+      fallbackBotName: !full && sessions.genSettings.soloBot != null
+          ? _session.activeCharacter?.name
+          : null,
+    );
 
     _session.currentSessionId = DateTime.now().millisecondsSinceEpoch.toString();
     if (full && decoded.images.isNotEmpty) {

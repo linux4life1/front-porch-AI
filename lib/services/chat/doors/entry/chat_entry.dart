@@ -239,9 +239,8 @@ class ChatEntry {
               ChatMessage(
                 text: _cast.greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
                 sender: _session.activeCharacter!.name,
-                metadata: scenarioOpeningMetadata(
-                  _store.genSettings.soloScenario,
-                ),
+                metadata: botOpeningMetadata(_store.genSettings.soloBot) ??
+                    scenarioOpeningMetadata(_store.genSettings.soloScenario),
                 isUser: false,
               ),
             );

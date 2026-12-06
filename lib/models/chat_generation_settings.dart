@@ -18,6 +18,7 @@
 
 import 'dart:convert';
 import 'package:front_porch_ai/models/output_sanitizer_rule.dart';
+import 'package:front_porch_ai/models/bot_card.dart';
 import 'package:front_porch_ai/models/scenario_card.dart';
 import 'package:front_porch_ai/services/services.dart';
 
@@ -49,6 +50,8 @@ class ChatGenerationSettings {
 
   String? genPresetName;
 
+  BotCardSnapshot? soloBot;
+  Map<String, BotCardSnapshot> groupBots;
   ScenarioCardSnapshot? soloScenario;
   Map<String, ScenarioCardSnapshot> groupScenarios;
 
@@ -76,9 +79,11 @@ class ChatGenerationSettings {
     this.systemPromptSource,
     this.promptAmendmentsEnabled,
     this.genPresetName,
+    this.soloBot,
+    Map<String, BotCardSnapshot>? groupBots,
     this.soloScenario,
     Map<String, ScenarioCardSnapshot>? groupScenarios,
-  }) : groupScenarios = groupScenarios ?? {};
+  }) : groupBots = groupBots ?? {}, groupScenarios = groupScenarios ?? {};
 
   bool get hasOverrides =>
       temperature != null ||
@@ -161,6 +166,12 @@ class ChatGenerationSettings {
     if (promptAmendmentsEnabled != null) {
       map['prompt_amendments_enabled'] = promptAmendmentsEnabled;
     }
+    if (soloBot != null) map['bot_card'] = soloBot!.toJson();
+    if (groupBots.isNotEmpty) {
+      map['group_bot_cards'] = groupBots.map(
+        (id, snapshot) => MapEntry(id, snapshot.toJson()),
+      );
+    }
     if (soloScenario != null) map['scenario_card'] = soloScenario!.toJson();
     if (groupScenarios.isNotEmpty) {
       map['group_scenario_cards'] = groupScenarios.map(
@@ -172,7 +183,7 @@ class ChatGenerationSettings {
   }
 
   String? toJsonString() {
-    if (!hasOverrides && soloScenario == null && groupScenarios.isEmpty) {
+    if (!hasOverrides && soloBot == null && groupBots.isEmpty && soloScenario == null && groupScenarios.isEmpty) {
       return null;
     }
     return jsonEncode(toJson());
@@ -180,6 +191,8 @@ class ChatGenerationSettings {
 
   factory ChatGenerationSettings.fromJson(Map<String, dynamic> json) {
     return ChatGenerationSettings(
+      soloBot: BotCardSnapshot.fromJson(json['bot_card']),
+      groupBots: readGroupBots(json['group_bot_cards']),
       soloScenario: ScenarioCardSnapshot.fromJson(json['scenario_card']),
       groupScenarios: readGroupScenarios(json['group_scenario_cards']),
       temperature: (json['temperature'] as num?)?.toDouble(),
