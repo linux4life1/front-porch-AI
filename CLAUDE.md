@@ -51,10 +51,11 @@ product law, not a preference, and it outranks speed of delivery.
   components literally and compare the render against it. A redesign
   covers the whole flow, not one screen. CI checks that screenshots exist,
   not that they match; that check is yours.
-- Drift fails CI: `one_ui_parity_test` (section and leaf order, desktop vs
-  web, group vs 1:1), `settings_parity_manifest_test`, and the
-  `group_sidebar_parity` pixel goldens. A new shared surface gets a
-  golden and a parity entry in the PR that adds it.
+- Drift enforcement was removed by #788 (`one_ui_parity_test`,
+  `settings_parity_manifest_test` and the `group_sidebar_parity` pixel
+  goldens are gone) and is being rebuilt with the golden overhaul. Until it
+  lands, One UI parity is enforced by review and the PR screenshots. A new
+  shared surface gets a golden and a parity entry in the PR that adds it.
 - Every UI or UX change carries screenshots in the PR description itself
   (the body's `## Screenshots` section, never a comment or a linked
   page): each changed screen, desktop and web, before and after where
@@ -74,7 +75,7 @@ dart format lib/path/you/touched.dart                      # edited files only, 
 tools/preflight.sh            # the checks the branch needs, chosen from what it changes
 flutter test --concurrency=4 --exclude-tags golden          # CI `test`
 flutter test test/path/to/file.dart
-./scripts/ci-local.sh test | all | update-goldens          # Linux-gated pixel goldens
+./scripts/ci-local.sh test   # full suite on Linux (CI parity)
 
 flutter test integration_test/app_smoke_test.dart -d linux  # E2E: ONE file per run
 cd web_ui && npm ci && npm run lint && npm test             # CI `web-tests`
@@ -100,16 +101,16 @@ lib/services/world_from_wiki/  story/  image/  grpc/
 lib/ui/pages/ settings/ dialogs/ widgets/ chat_components/ layout/ theme/
 web_ui/                       React PWA; desktop parity is mandatory
 integration_test/             one suite per *_test.dart file
-test/hygiene/                 the ratchets listed under CI
 docs/design/                  design docs; user docs under docs/ are not rules
 ```
 
 Barrels: if a directory has `<dir>/<dir>.dart`, import it. Do not run mass
 import rewrites.
 
-`ChatService` is a single file under 500 lines. Members the golden fakes
-override stay on the class as forwarders; new behaviour goes in the door
-that owns its domain under `lib/services/chat/doors/`, reached by the old
+`ChatService` is a single file under 500 lines. Members the golden-support
+fakes (`test/golden/support/`) override stay on the class as forwarders;
+new behaviour goes in the door that owns its domain under
+`lib/services/chat/doors/`, reached by the old
 name through that door's `*_api.dart` bridge the shell exports.
 
 ## What CI enforces
@@ -121,16 +122,13 @@ name through that door's `*_api.dart` bridge the shell exports.
 | `e2e-smoke` | any `integration_test/*_test.dart` suite | none; Linux on PRs, all OSes on Rawhide/main pushes |
 | `web-tests` | `npm run lint` or `npm test` in `web_ui/` | none |
 | `web-e2e` | Playwright sweep and journeys against the real app | none |
-| `golden` | pixel drift (Linux image) | `update-goldens` with the label below |
 | `theme-lint` | new raw `Colors.*` under `lib/` | `// theme-keep: <reason>` for a maintainer-approved semantic hue |
 | `io-lint` | new sync I/O under `lib/ui/` | `// io-ok: <reason>` |
-| `god_file_ratchet_test` | handwritten `lib/` Dart at or over 500 lines; `test/baselines/god_files.json` is empty and stays empty | split the file |
-| `part_file_ratchet_test` | a library gains a `part` | extract a class instead |
-| `generated_dart_size_test` | `*.g.dart` over its recorded ceiling; Drift managers on | none; `build.yaml` keeps `generate_manager: false` |
-| `raw_colors_ratchet_test`, `raw_dialogs_ratchet_test` | a file gains a raw colour or a dialog opened outside `showWarmDialog`; a new file must have none | none |
-| `needs_gate_ratchet_test`, `clock_*_ratchet_test`, `picker_calls_guarded_test`, `settings_parity_manifest_test` | the gates in **Chat contracts** are bypassed; a setting lacks its web twin | none |
 | PR rules | a UI PR's `## Hand-check` lines do not each name a test or start `eye-only:`; a UI PR has no `## Screenshots` section with at least one image; a PR changes `lib/ui/` or `web_ui/src/` but not both and has no `## Web parity` line (`none: <why>` or `deferred: <what>`); images added outside goldens, `assets/`, `docs/screenshots/` | none for screenshots or parity; `approved-images` for a stray image |
 | Test integrity | an existing test, golden, baseline, dependency floor, `.github/`, `scripts/ci-local.sh` or `analysis_options.yaml` is modified or deleted | maintainer applies `approved-test-change` |
+
+The hygiene-ratchet and `golden` rows were removed by #788; the test-quality
+guard and the golden rebuild land as follow-up phases.
 
 Adding a new test file, or appending whole `test(` / `group(` calls and
 imports to an existing one, never blocks. Touching a helper, fake or
@@ -198,8 +196,8 @@ Live product behaviour, each pinned by a test. Do not collapse the cases.
 | Continue | Not regen. Does not tick the clock, scores only `newPart`, keeps the turn's `pockets_before`, does not consume one-shots, finalizes pre-continue + new body | `doors/turn/turn_stops.dart`, `doors/turn/post_gen.dart` |
 | Pockets | Hide, never erase: `pocketsFor` is null when off; stored records and the save wire are untouched | `pockets_rewind_test` |
 | Objectives | `objectivesActive` is a live AND of the per-chat switch (in a group, the speaking member's own switch) and `realismSettings.objectivesEnabled`, read every turn | `doors/controls/controls_door.dart` |
-| Needs | One gate, `NeedsPass.active` = engine AND chat switch (in a group, the speaking member's own Realism and Needs switches; a rewind reads the reply speaker's) AND global default, read live by every pass; the stored flag only seeds and rewinds | `needs_gate_ratchet_test` |
-| Clock | Passage of time needs a model call. `_clockRunning` is Porch Life `passageOfTimeDefault` live. Regen rewinds from `story_clock_before`. One-shot must not apply minutes twice | `clock_*_ratchet_test`, `scene_time_evaluator.dart` |
+| Needs | One gate, `NeedsPass.active` = engine AND chat switch (in a group, the speaking member's own Realism and Needs switches; a rewind reads the reply speaker's) AND global default, read live by every pass; the stored flag only seeds and rewinds | (ratchet removed in #788; contract stands) |
+| Clock | Passage of time needs a model call. `_clockRunning` is Porch Life `passageOfTimeDefault` live. Regen rewinds from `story_clock_before`. One-shot must not apply minutes twice | (ratchet removed in #788; contract stands), `scene_time_evaluator.dart` |
 | Evals | Score the user's message before generation, never the reply. Regen with the same inputs reproduces the same deltas; non-scalar inputs join `captureCadenceAndFeelings` / `restoreFromMessageState` | `regen_feelings_cadence_test` |
 | Eval transport | Native tool call first, then the regex/JSON text floor. No GBNF on the floor. The prefix-sharing judges send the same `kJudgeEvalTools` list | `docs/design/tools-transport.md` |
 | One-shot | Tri-state auto/on/off; when active it matches the multi-call path; local backends stay multi-call in auto | `one_shot_parity_test` |
@@ -226,7 +224,7 @@ without group speaker restore, desktop without web.
 - **Desktop ↔ web.** Anything the user can see, tap or configure on
   desktop ships in `web_ui/` in the same change. Phone vs wide adaptation is
   fine; omission is not, unless the maintainer deferred that item in the
-  current conversation. `settings_parity_manifest_test` checks settings.
+  current conversation.
 - **1:1 ↔ group.** A character's observable Realism and Needs results match
   in both modes. Storage may differ; the simulation may not.
 - **Stoop.** An endpoint or field is three edits: Dart client

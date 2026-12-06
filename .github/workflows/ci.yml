@@ -2,8 +2,8 @@ name: CI
 
 # Push to Rawhide/main still runs the cheap gates (analyze, full-lint,
 # theme-lint, io-lint, web-tests) plus the unit/integration `test` suite
-# (four file shards behind one `test` check). Widget goldens and the live
-# The heavy jobs already ran on the PR that landed the commit, so they skip when
+# (four file shards behind one `test` check). The heavy jobs already ran
+# on the PR that landed the commit, so they skip when
 # github.event_name == 'push' (`if: github.event_name != 'push'`, ANDed with
 # any existing job `if:`). Re-queueing them on squash-merge starves open PRs.
 #
@@ -64,8 +64,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether this run needs the heavy jobs (e2e-smoke, web-e2e,
-  # golden). A draft PR runs only the cheap gates; leaving draft starts the
+  # Whether this run needs the heavy jobs (e2e-smoke, web-e2e). A draft PR
+  # runs only the cheap gates; leaving draft starts the
   # rest, so the merge queue decides who gets the runners by taking PRs out
   # of draft in order (maintainer decision, 2026-10-19). A PR that only
   # changes Markdown or docs/ never needs them. Pushes and the schedule
@@ -96,7 +96,7 @@ jobs:
               return;
             }
             if (pr.draft) {
-              core.notice('Draft PR: E2E, Playwright and goldens start when it leaves draft. The checks that pass now are not run again then.');
+              core.notice('Draft PR: E2E and Playwright start when it leaves draft. The checks that pass now are not run again then.');
               core.setOutput('heavy', 'false');
               return;
             }
@@ -332,8 +332,9 @@ jobs:
         # DBs — is the usual culprit) and fix or serialise that file. Slowing
         # every test in the repo to hide one racy one is what got us here.
         #
-        # Pixel golden tests run in the dedicated `golden` job below so a render
-        # diff never masks a logic failure here and vice-versa.
+        # The dedicated `golden` job was purged as dead (zero tagged tests
+        # since #788); `--exclude-tags golden` above stays a harmless no-op
+        # until the golden rebuild returns the tag.
         env:
           TEST_SHARD: ${{ matrix.shard }}
           TEST_SHARDS: 4
@@ -795,50 +796,4 @@ jobs:
             exit 1
           fi
           echo "No new synchronous I/O under lib/ui. ✔"
-
-
-  golden:
-    name: Widget Golden Tests
-    runs-on: ubuntu-latest
-    needs: [analyze, changes]
-    # Skip on branch push — see the file-header note. PR + schedule still
-    # run pixel goldens.
-    if: needs.changes.outputs.heavy == 'true' && github.event_name != 'push'
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.7'
-          channel: 'stable'
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Run Widget Golden Tests
-        # Pixel goldens are authored against this ubuntu image and must match
-        # exactly. Any UI change that shifts a pixel will fail this job.
-        # To update goldens after an intentional UI change, run on Linux:
-        #   flutter test --tags golden --update-goldens test/golden
-        # then commit the refreshed PNGs alongside the UI change.
-        #
-        # This job runs in parallel with `test` (both need `analyze` to pass)
-        # so a golden failure is always reported independently of logic failures.
-        # --concurrency=4 since 2026-08-07: goldens render with
-        # --enable-software-rendering + --skia-deterministic-rendering, so
-        # parallel load cannot change a pixel. Measured 490s -> 156s (3.1x) with
-        # 3 consecutive green runs and zero diffs. See the `test` job above for
-        # the full rationale and the rollback rule.
-        # Scoped to test/golden since 2026-10-26: `--tags golden` alone made
-        # flutter test load and compile every test file to find the tagged
-        # ones, and at ~1700 files the step ran 15-20 minutes and timed out
-        # on PR #626. Every golden-tagged file lives under test/golden, so the
-        # path loads only those and the tag filter still applies.
-        run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
-        # 20 since 2026-09-30, kept as a ceiling; the scoped run needs a
-        # fraction of it.
-        timeout-minutes: 20
 

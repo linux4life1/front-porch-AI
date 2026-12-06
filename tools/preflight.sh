@@ -11,7 +11,6 @@
 #
 # It looks at what the branch changes and runs the checks those files need:
 #   - flutter analyze on every changed Dart file (CI's analyze job is the same)
-#   - the hygiene ratchets (god files, raw dialogs, raw colours, pickers)
 #   - the Dart test files the branch adds or edits
 #   - web_ui changed: npm run lint, the vitests, npm run build
 #   - --browser (or web_ui changed and not --no-web): the Playwright suite
@@ -30,7 +29,7 @@ while [ $# -gt 0 ]; do
     --base) BASE="$2"; shift 2 ;;
     --browser) BROWSER=1; shift ;;
     --no-web) WEB=0; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -58,9 +57,6 @@ if [ -n "$DART" ]; then
 else
   echo "no Dart changes"
 fi
-
-step "hygiene ratchets"
-run flutter test --concurrency=4 test/hygiene/
 
 if [ -n "$TESTS" ]; then
   step "the $(echo "$TESTS" | wc -l | tr -d ' ') test file(s) this branch adds or edits"

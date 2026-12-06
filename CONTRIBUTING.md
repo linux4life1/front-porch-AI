@@ -115,7 +115,6 @@ CI runs these on PRs to `main` and `Rawhide`. Run them locally first.
 ```bash
 flutter analyze
 flutter test --concurrency=4 --exclude-tags golden
-flutter test --tags golden              # pixel goldens; authored on Linux
 cd web_ui && npm run lint && npm test   # only if you touched web_ui/
 ```
 
@@ -126,11 +125,14 @@ the browser suite when `web_ui/` changed (a web journey only runs there):
 tools/preflight.sh
 ```
 
-Linux goldens that a Mac `flutter test` never executes:
+The full test suite on Linux, in the CI-parity Docker image — the Linux-gated
+tests a Mac `flutter test` never executes:
 
 ```bash
-./scripts/ci-local.sh
+./scripts/ci-local.sh test
 ```
+
+Pixel goldens return with the golden rebuild.
 
 | Job | What fails it |
 |---|---|
@@ -140,7 +142,6 @@ Linux goldens that a Mac `flutter test` never executes:
 | `web-tests` | `tsc` errors or failing vitest specs |
 | `theme-lint` | Adding a raw `Colors.blueAccent` under `lib/` |
 | `io-lint` | Adding synchronous I/O under `lib/ui/` |
-| `golden` | A pixel golden that changed without being updated |
 
 Two surprises:
 
@@ -169,11 +170,11 @@ the wrap introduced.
 [CLAUDE.md](CLAUDE.md) is the full engineering law. The ones that most
 often send a PR back:
 
-- **Handwritten Dart under `lib/` stays under 500 lines.** That is CI
-  (`test/hygiene/god_file_ratchet_test.dart`, empty
-  `test/baselines/god_files.json`). Split instead of growing. Generated
-  `.g.dart` (including `database.g.dart`) is a different test
-  (`generated_dart_size_test.dart`). Do not invent a second 500-line gate.
+- **Handwritten Dart under `lib/` stays under 500 lines.** The law stands
+  as a review rule; the CI ratchets that enforced it (the god-file and
+  generated-size tests and their `test/baselines/` counts) were removed by
+  #788 and are planned for rebuild. Split instead of growing. Do not invent
+  a second 500-line gate.
 - **Web/mobile parity.** A user-visible desktop change ships in `web_ui/`
   in the same work, including its settings and toggles, unless the
   maintainer defers that item on the PR.
@@ -197,7 +198,6 @@ flutter test --concurrency=4 --exclude-tags golden
 flutter test --coverage
 flutter test test/path/to/file.dart
 flutter test -n "test name"
-flutter test --tags golden
 # E2E: one file per invocation
 flutter test integration_test/app_smoke_test.dart -d linux
 ```
