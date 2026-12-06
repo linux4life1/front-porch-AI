@@ -100,6 +100,7 @@ class GroupMembersStep extends StatelessWidget {
               final id = draft.stableId(c);
               final voice = draft.characterVoices[id] ?? c.ttsVoice ?? '';
               final accent = draft.characterAccents.containsKey(id) ? draft.characterAccents[id] : c.zonosAccent;
+              final showAccent = accent != null || context.watch<TtsService?>()?.supportsZonos == true;
               final picked = draft.characterStartsAway[id];
               final startsAway = picked ?? (c.frontPorchExtensions?.startsAway ?? false);
               final String pickState;
@@ -125,7 +126,9 @@ class GroupMembersStep extends StatelessWidget {
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
                       Text(pickState, style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
-                      if (accent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
+                      if (showAccent) ...[
+                        const SizedBox(height: 8),
+                        CharacterVoicePicker(value: voice, dense: true, onChanged: (v) => draft.setVoice(id, v)),
                         const SizedBox(height: 8),
                         ZonosAccentFields(value: accent, voiceKey: voice, onChanged: (value) => draft.setAccent(id, value)),
                       ],
@@ -135,10 +138,11 @@ class GroupMembersStep extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Switch(value: startsAway, onChanged: (v) => draft.setStartsAway(id, v)),
-                      SizedBox(
-                        width: 200,
-                        child: CharacterVoicePicker(value: voice, dense: true, onChanged: (v) => draft.setVoice(id, v)),
-                      ),
+                      if (!showAccent)
+                        SizedBox(
+                          width: 200,
+                          child: CharacterVoicePicker(value: voice, dense: true, onChanged: (v) => draft.setVoice(id, v)),
+                        ),
                       IconButton(icon: const Icon(Icons.close), onPressed: () => draft.removeMember(id)),
                     ],
                   ),

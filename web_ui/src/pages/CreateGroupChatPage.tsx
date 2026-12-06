@@ -140,6 +140,19 @@ export function CreateGroupChatPage() {
               selected={selected}
               onToggle={toggle}
             />
+            <MemberVoicePicks
+              members={members}
+              voices={draft.memberVoices}
+              accents={draft.memberAccents}
+              setAccents={(memberAccents) => set({ memberAccents })}
+              set={(memberVoices) => set({ memberVoices })}
+            />
+            <MemberStartsAwayPicks
+              members={members}
+              cardStartsAway={cards.startsAway}
+              picks={draft.memberStartsAway}
+              set={(memberStartsAway) => set({ memberStartsAway })}
+            />
           </div>
         )}
 
@@ -182,19 +195,6 @@ export function CreateGroupChatPage() {
                 {selectedChars.map((c) => <span key={c.id} className="cg-chip on">{c.name}</span>)}
               </div>
             </div>
-            <MemberVoicePicks
-              members={members}
-              voices={draft.memberVoices}
-              accents={draft.memberAccents}
-              setAccents={(memberAccents) => set({ memberAccents })}
-              set={(memberVoices) => set({ memberVoices })}
-            />
-            <MemberStartsAwayPicks
-              members={members}
-              cardStartsAway={cards.startsAway}
-              picks={draft.memberStartsAway}
-              set={(memberStartsAway) => set({ memberStartsAway })}
-            />
           </div>
         )}
 

@@ -39,7 +39,10 @@ void main() {
   test('clearing the last setting writes an empty map to a private member row', () {
     final privateMember = CharacterCard(name: 'Alex', dbId: 'private-1')..zonosAccent = irish;
     privateMember.zonosAccent = null;
-    expect(groupMemberCardColumns(privateMember).rawExtensions.value, '{}');
+    final columns = groupMemberCardColumns(privateMember);
+    expect(columns.id.value, 'private-1');
+    expect(columns.rawExtensions.present, isTrue);
+    expect(columns.rawExtensions.value, '{}');
   });
 
   test('omitted patches retain unknown versions and invalid patches do not edit the card', () {
