@@ -2,10 +2,14 @@
 
 These notes are the in-app "Update Available" text for Rawhide builds. The
 nightly takes every bullet under **Unreleased** as that build's release
-body, and `tools/rotate-rawhide-notes.sh <tag>` then removes the bullets it
-shipped, so a note is read here once and lives on in the GitHub release.
-Write one bullet per change, on one line, with a bold title. Nothing else
-goes in this file; `test/hygiene/rawhide_notes_test.dart` checks that.
+body. `tools/rotate-rawhide-notes.sh <tag>` removes the bullets it shipped
+and records the tag on the "Last shipped nightly:" line, so a note is read
+here once and lives on in the GitHub release. (The script exists but the
+nightly does not yet call it — that job was proposed and never landed, so
+rotation is currently manual; the old `test/hygiene/rawhide_notes_test.dart`
+that enforced this shape was deleted by #788 and has no replacement.) Write
+one bullet per change, on one line, with a bold title. Nothing else goes in
+this file.
 
 Last shipped nightly: `nightly-rawhide.20261101.6274933`
 

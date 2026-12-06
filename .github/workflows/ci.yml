@@ -108,6 +108,15 @@ name: CI
 #     Ninja may still rebuild the small runner target because checkout
 #     rewrites mtimes (probe P3; fallback = `touch -d @1600000000` source
 #     normalization).
+#   - web-e2e is now path-scoped on PUSHES too (2026-12-06). It was already
+#     gated on `web == 'true'`, but the `changes` job hardcoded web=true for
+#     every push, so a Rawhide push that touched nothing web still paid the
+#     ~9-13 min job (measured: push run 47621933366 = 14m42s with web-e2e as
+#     the long pole). The `pick` script now computes web from the push diff
+#     (compareCommits before..after) with the same web globs the PR path
+#     uses; the fail-safe rules (truncated/ambiguous compare, missing
+#     before/after SHA, a CI-file change -> web=true) are commented in the
+#     script. `heavy` and `golden` stay true on push.
 
 on:
   push:
@@ -158,6 +167,16 @@ jobs:
   # job consumes it since 2026-12-06. `shards_passed` is true only
   # when all eight test-shard names are in `passed`, and 'false' when the
   # reuse step did not run (see the file header).
+  #
+  # Push scoping (2026-12-06): on a push the `web` output is now computed
+  # from the push diff (compareCommits before..after) with the SAME web
+  # globs the PR path uses, instead of being hardcoded true. A Rawhide push
+  # that touched nothing the PWA can reach skips web-e2e (~9-13 min). The
+  # fail-safe rules live in the `pick` script and are commented there: a
+  # truncated/ambiguous compare, a missing before/after SHA, or a CI-file
+  # change all resolve to web=true, so a wrong "false" can never silently
+  # skip the browser suite. `heavy` and `golden` stay true on push (the
+  # golden job skips pushes anyway).
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
@@ -183,10 +202,75 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             if (!pr) {
-              // Push or schedule: everything runs.
+              // Push or schedule. `heavy` and `golden` stay true (the golden
+              // job skips pushes anyway, so a true there is harmless). `web`
+              // is now path-scoped on a push too (2026-12-06): a Rawhide push
+              // that touched nothing the PWA can reach no longer pays for the
+              // ~9-13 min web-e2e job. Measured: push run 47621933366 was
+              // 14m42s with web-e2e as the long pole, ~9-10 min without it.
+              //
+              // FAIL-SAFE rules (a wrong "false" here silently skips the only
+              // browser coverage, so every uncertain path resolves to true):
+              //   (a) compare returns a full 300-file list — the API caps the
+              //       file array at 300 with NO truncation flag, so a full
+              //       list may be incomplete; or status is diverged/empty/
+              //       unknown — set web=true.
+              //   (b) before/after SHAs missing (force-push, shallow clone) —
+              //       web=true.
+              //   (c) any changed file under .github/workflows/ or
+              //       .github/actions/ (ciTouched) — web=true.
+              // The web globs are the SAME ones the PR path uses below.
               core.setOutput('heavy', 'true');
-              core.setOutput('web', 'true');
               core.setOutput('golden', 'true');
+              const before = context.payload.before;
+              const after = context.payload.after;
+              if (!before || !after) {
+                core.warning('Push without before/after SHAs (force-push?): web-e2e runs to be safe.');
+                core.setOutput('web', 'true');
+                return;
+              }
+              let web = true; // default: run it unless we can prove otherwise
+              try {
+                const cmp = await github.rest.repos.compareCommits({
+                  ...context.repo,
+                  base: before,
+                  head: after,
+                });
+                const data = cmp.data;
+                const files = data.files || [];
+                // (a) A full 300-file list may be truncated (the API caps the
+                //     array there and reports no flag), and a diverged/empty/
+                //     unknown status means the diff is not a clean ahead.
+                const truncated = files.length >= 300;
+                const badStatus = !['ahead', 'identical', 'behind'].includes(data.status);
+                if (truncated || badStatus) {
+                  core.warning(`Push compare not conclusive (status=${data.status}, files=${files.length}); web-e2e runs to be safe.`);
+                  web = true;
+                } else {
+                  const ciTouched = files.some(
+                    (f) =>
+                      f.filename.startsWith('.github/workflows/') ||
+                      f.filename.startsWith('.github/actions/'),
+                  );
+                  const webHit = files.some(
+                    (f) =>
+                      f.filename.startsWith('web_ui/') ||
+                      f.filename.startsWith('lib/services/web/') ||
+                      f.filename.startsWith('integration_test/web_ui/') ||
+                      f.filename.startsWith('assets/web_app/') ||
+                      f.filename === 'pubspec.yaml' ||
+                      f.filename === 'pubspec.lock',
+                  );
+                  web = ciTouched || webHit;
+                  core.info(`Push compare: ${files.length} files, ciTouched=${ciTouched}, webHit=${webHit} -> web=${web}`);
+                }
+              } catch (err) {
+                // Fail-safe (a): any API failure resolves to web=true — never
+                // let a transient error skip the browser suite.
+                core.warning(`Push compare failed (${err.message}); web-e2e runs to be safe.`);
+                web = true;
+              }
+              core.setOutput('web', web ? 'true' : 'false');
               return;
             }
             const files = await github.paginate(github.rest.pulls.listFiles, {
