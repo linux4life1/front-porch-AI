@@ -45,10 +45,10 @@ quality-guard rule in README.md.
 | 12 | Dialog: model settings (remote backend branch) | ✅ | — | ✅ T2 batch C (`settings_dialogs_golden_test.dart`: openRouter remote settings) — 2 baselines (1 body × porch l+d) |
 | 13 | Dialog: update prompt | ✅ | — | ✅ T2 batch C (`update_dialog_golden_test.dart`: prompt stage, downloading stage) — 4 baselines (2 bodies × porch l+d) |
 | 14 | Dialog: tags | ✅ | — | ✅ T2 batch C (`tags_dialog_golden_test.dart`: character with tags, without tags) — 4 baselines (2 bodies × porch l+d) |
-| 15 | Leaf widgets I: needs bar/grid, fixation chip, realism progress row | ✅ | — | ⬜ |
-| 16 | Leaf widgets II: realism/needs form sections, slider-with-input, styled dropdown, nsfw toggle | ✅ | — | ⬜ |
-| 17 | Model manager page (My Models tab, empty local list) | ✅ | — | ⬜ |
-| 18 | World management page (empty state) | ✅ | — | ⬜ |
+| 15 | Leaf widgets I: needs bar/grid, fixation chip, realism progress row | ✅ | — | ✅ T2 batch D (`leaf_widgets_i_golden_test.dart`: needs bar healthy/critical/mini, needs grid full 7-need set, fixation chip compact/expanded with lifespan, realism progress bond "Close"/trust negative) — 16 baselines (8 bodies × porch l+d) |
+| 16 | Leaf widgets II: realism/needs form sections, slider-with-input, styled dropdown, nsfw toggle | ✅ | — | ✅ T2 batch D (`leaf_widgets_ii_golden_test.dart`: realism form enabled, needs form with all baselines, slider mid-range float, dropdown three options, nsfw toggle off/on) — 12 baselines (6 bodies × porch l+d) |
+| 17 | Model manager page (My Models tab, empty local list) | ✅ | — | ✅ T2 batch D (`model_manager_golden_test.dart`: empty local list + seeded Q4_K_M 8B model) — 4 baselines (2 bodies × porch l+d) |
+| 18 | World management page (empty state) | ✅ | — | ✅ T2 batch D (`world_management_golden_test.dart`: empty world list + seeded place world with lorebook entry) — 4 baselines (2 bodies × porch l+d) |
 
 18 surfaces; the plan's 14–18 window. Rows 9–14 are the "4–6 key dialogs"
 spread across two batch PRs if render time is a concern.
