@@ -12,7 +12,9 @@
 // state: the bars seeded from a card or a session (the chat's stored
 // switch). Regen / delete undoing a stamp a reply already carries, which
 // came from wear that happened, lives in needs_rewinds.dart.
-// test/hygiene/needs_gate_ratchet_test.dart keeps new Needs code here.
+// The Needs contract this file implements is documented in CLAUDE.md
+// ("Chat contracts" -> Needs); the ratchet test that pinned it was removed
+// in #788 and has no replacement.
 //
 // The wear: after the clock commits, every present body wears the beat's
 // story minutes at fixed rates (needs_wear.dart); the scene eval then

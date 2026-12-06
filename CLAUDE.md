@@ -129,13 +129,15 @@ name through that door's `*_api.dart` bridge the shell exports.
 | `golden` | pixel drift on the curated surfaces (ubuntu-24.04 image, path-scoped to UI changes) | the `update-goldens` workflow with the `approved-test-change` label |
 | `theme-lint` | new raw `Colors.*` under `lib/` | `// theme-keep: <reason>` for a maintainer-approved semantic hue |
 | `io-lint` | new sync I/O under `lib/ui/` | `// io-ok: <reason>` |
+| `test-quality guard` | a new test body with zero assertions (rule Z, hard fail), or new single-assertion / grouping / e2e-density / Playwright debt beyond the `test/baselines/test_quality_*.json` baselines (rules S/G/E/P) | `// quality-ok: <reason>` for a deliberate case; `FPAI_TIGHTEN_BASELINES=1` ratchets the debt down (it only shrinks) |
 | PR rules | a UI PR's `## Hand-check` lines do not each name a test or start `eye-only:`; a UI PR has no `## Screenshots` section with at least one image; a PR changes `lib/ui/` or `web_ui/src/` but not both and has no `## Web parity` line (`none: <why>` or `deferred: <what>`); images added outside goldens, `assets/`, `docs/screenshots/` | none for screenshots or parity; `approved-images` for a stray image |
 | Test integrity | an existing test, golden, baseline, dependency floor, `.github/`, `scripts/ci-local.sh` or `analysis_options.yaml` is modified or deleted | maintainer applies `approved-test-change` |
 
 The hygiene-ratchet row was removed by #788 and replaced by the test-quality
-guard (`test/quality/`); the `golden` row returns with the rebuild
-(2026-12-06 — pilot suite landed, the full T2 batch awaits sign-off of the
-surface list in `test/golden/COVERAGE.md`).
+guard (`test/quality/test_quality_census_test.dart`, rules Z/S/G/E/P over
+the census in `test/helpers/test_census.dart`); the `golden` row returns
+with the rebuild (2026-12-06 — pilot suite landed, the full T2 batch awaits
+sign-off of the surface list in `test/golden/COVERAGE.md`).
 
 Adding a new test file, or appending whole `test(` / `group(` calls and
 imports to an existing one, never blocks. Touching a helper, fake or
@@ -301,9 +303,11 @@ No personal names in anything that ships to users. What's New: nightly in
 `docs/Rawhide.md`, stable in `docs/main.md`, long form in
 `docs/release-notes.md`. Never paste commit messages or session logs there.
 `docs/Rawhide.md` holds only bullets no nightly has shipped yet, one line
-each under a single `## Unreleased` heading; the nightly's `rotate-notes`
-job clears what it shipped (`tools/rotate-rawhide-notes.sh`) and
-`rawhide_notes_test` fails on a second heading, a duplicate, or a stall.
+each under a single `## Unreleased` heading. `tools/rotate-rawhide-notes.sh`
+clears what a nightly shipped and records its tag, but the nightly does not
+yet call it (the `rotate-notes` job was proposed and never landed), so
+rotation is manual today; the `rawhide_notes_test` that enforced this shape
+was deleted by #788 and has no replacement.
 `.claude/changelog.md` is a pointer, not a diary. Screenshots show seeded
 or synthetic data only, never a real chat, library or user data. PR
 screenshots are either GitHub uploads dragged into the description or files
