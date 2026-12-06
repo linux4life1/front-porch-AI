@@ -1,0 +1,9 @@
+{
+  "integration_test/growth_rings_test.dart": 1,
+  "integration_test/journal_review_test.dart": 1,
+  "integration_test/layout_sweep_test.dart": 1,
+  "integration_test/regen_shortcut_test.dart": 1,
+  "integration_test/web_ui/browser_test.dart": 1,
+  "integration_test/world_starting_place_test.dart": 1,
+  "integration_test/worlds_management_test.dart": 1
+}
