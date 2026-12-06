@@ -128,7 +128,7 @@ class NewChatPrep {
     _store.summary = '';
     _store.summaryLastIndex = 0;
     _store.selectedLooks.clear();
-    _store.genSettings = ChatGenerationSettings();
+    _store.genSettings = _store.freshGenerationSettings();
     _s.prompts().source.armPickerIfDue(); // prompt-picker SOW: new 1:1 with a card prompt asks (or applies the remembered choice)
     _s.prompts().budget.clear();
     _store.summaryPaused = false;

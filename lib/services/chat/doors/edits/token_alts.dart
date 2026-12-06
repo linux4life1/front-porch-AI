@@ -44,6 +44,8 @@ class TokenAlts {
   void Function(List<Object?>) sinkFor(Object turn) =>
       (tokens) => (_turnLogprobs[turn] ??= []).addAll(tokens);
 
+  void discardDraft(Object turn) => _turnLogprobs[turn] = null;
+
   void stamp(Object turn, ChatMessage target, {required int from}) {
     final tokens = _turnLogprobs[turn];
     if (tokens == null || tokens.isEmpty) return;

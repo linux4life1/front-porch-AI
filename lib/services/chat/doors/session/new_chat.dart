@@ -201,7 +201,9 @@ class NewChatOpener {
     await _s.graph().growthDesk.refreshCache();
     _d.notify();
 
-    if (_activeGroup == null && _session.messages.isNotEmpty && _session.activeCharacter!.frontPorchExtensions == null) {
+    if (_activeGroup == null &&
+        _store.genSettings.soloScenario == null &&
+        _session.messages.isNotEmpty && _session.activeCharacter!.frontPorchExtensions == null) {
       _cast.baseline.greetingEvalPending = true;
       if (_s.controls().realismEnabled) {
         _cast.baseline.runPostGreetingEval();
@@ -228,7 +230,13 @@ class NewChatOpener {
       }
 
       if (greetingText.isNotEmpty) {
-        _session.messages.add(ChatMessage(text: greetingText, sender: greetingSender, isUser: false, characterId: greetingCharId));
+        _session.messages.add(ChatMessage(
+          text: greetingText,
+          sender: greetingSender,
+          isUser: false,
+          characterId: greetingCharId,
+          metadata: scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+        ));
         _lorebookScanner.scanLatest();
         _s.clockWriter().writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
         if (!greetingFirstMesEmpty(_activeGroup!.firstMessage)) {
@@ -245,6 +253,7 @@ class NewChatOpener {
           ChatMessage(
             text: greetings.buildFirstMessage(_session.activeCharacter!, greetingText: opening.first),
             sender: _session.activeCharacter!.name,
+            metadata: scenarioOpeningMetadata(_store.genSettings.soloScenario),
             isUser: false,
           ),
         );

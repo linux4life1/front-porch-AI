@@ -20,6 +20,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
+
+import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
@@ -54,6 +56,30 @@ class TurnStream {
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
+    if (await _consumeDraft(t)) return true;
+    final retry = t.startScenarioRetry;
+    if (retry == null) return false;
+    if (t.epoch != _p.generationEpoch) return true;
+    final screened = t.screenScenarioDraft();
+    if (screened.rejection == null || screened.text.trim().isNotEmpty) {
+      return false;
+    }
+
+    bool stillWant() =>
+        !_p.cancelRequested &&
+        t.epoch == _p.generationEpoch &&
+        t.matchesScenarioDraftTarget(_session.messages.lastOrNull);
+
+    final started = stillWant() && await retry(stillWant);
+    if (t.epoch != _p.generationEpoch) return true;
+    if (_p.cancelRequested) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return true;
+    }
+    return started && await _consumeDraft(t, retryingScenario: true);
+  }
+
+  Future<bool> _consumeDraft(GenTurn t, {bool retryingScenario = false}) async {
     t.accumulatedResponse = "";
     bool stopFound = false;
     _p.tokenBuffer.clear();
@@ -67,14 +93,19 @@ class TurnStream {
     String targetSender;
     bool isUserTarget;
 
-    if (_pendingRealismMetadata != null) {
+    if (!retryingScenario && _pendingRealismMetadata != null) {
       _standingMood.stamp(_pendingRealismMetadata!);
       _mood.stampCause(_pendingRealismMetadata!);
     }
 
-    if (t.mode == GenerationMode.continue_) {
-      t.streamTarget = _session.messages.last;
-      t.continuePrefix = closeOpenThink(t.streamTarget.text);
+    if (t.mode == GenerationMode.continue_ || retryingScenario) {
+      if (!retryingScenario) {
+        final captured = t.scenarioContinueTarget;
+        t.streamTarget = captured?.reply ?? _session.messages.last;
+      t.continuePrefix = closeOpenThink(
+          captured?.text ?? t.streamTarget.text,
+        );
+      }
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
       isUserTarget = t.streamTarget.isUser;
@@ -82,7 +113,9 @@ class TurnStream {
       originalText = t.continuePrefix; // a rewrite's seed; else empty
       targetSender = t.mode == GenerationMode.normal ? t.speakingCharacter.name : _userPersonaService.persona.name;
       isUserTarget = t.mode == GenerationMode.impersonate;
-      final Map<String, dynamic>? initialMetadata;
+      // Lite turns inherit only the chat's time-skip stamp from the
+      // pending metadata or the previous reply.
+      Map<String, dynamic>? initialMetadata;
       if (_e.entry.isLiteTurn(t)) {
         var skip = _pendingRealismMetadata?['time_skip_to'] as String? ?? '';
         if (skip.isEmpty) {
@@ -98,6 +131,12 @@ class TurnStream {
         initialMetadata = null;
       } else {
         initialMetadata = Map<String, dynamic>.from(_pendingRealismMetadata!)..remove('needs_time_wear');
+      }
+      if (t.facilitatesScenario && !isUserTarget) {
+        initialMetadata = {
+          ...?initialMetadata,
+          'presentation': scenarioPresentation,
+        };
       }
       debugPrint(
         '[Realism:Metadata] PRE-GEN attach (needs_deltas + any post-gen '
@@ -123,6 +162,7 @@ class TurnStream {
       _d.doors.cast().memory.stamp(t.streamTarget, speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null);
     }
     final streamTarget = t.streamTarget;
+    _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
     final displayedBuf = StringBuffer();
     var displayedInBuf = 0;
@@ -169,7 +209,27 @@ class TurnStream {
     final maxStopLen = t.stopList.fold<int>(0, (m, s) => s.length > m ? s.length : m);
     var tpsWindowStart = 0;
 
+    final sceneReply = t.facilitatesScenario
+        ? ScenarioReplyStream(t.stopList)
+        : null;
+    if (sceneReply != null &&
+        t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+      t.scenarioSanitizerRules = t.g2.resolveOutputSanitizerRules(
+        _storageService,
+      );
+    }
+    void publishScene({bool done = false}) {
+      if (sceneReply == null || t.buffersScenarioReply) return;
+      final accepted = sceneReply.take(t.accumulatedResponse, done: done);
+      if (accepted.isNotEmpty) _p.tokenBuffer.add(accepted);
+      _p.publishReplyText(
+        accepted,
+        speech: sceneReply.speechText(accepted, done: done),
+      );
+    }
+
     await for (final token in t.stream) {
+      if (retryingScenario && t.epoch != _p.generationEpoch) return true;
       if (_p.cancelRequested) break;
       t.accumulatedResponse += token;
       _p.tokensGenerated++;
@@ -189,17 +249,17 @@ class TurnStream {
         _p.prefillStartTime = null;
       }
 
-      _p.tokenBroadcast.add(token);
+      if (sceneReply == null) _p.publishReplyText(token);
       _p.generationProgress = _p.maxTokens > 0 ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0) : 0.0;
-
-      _p.sentenceBuffer = drainCompleteSentences(_p.sentenceBuffer + token, _p.sentenceBroadcast.add);
 
       final tailLower = t.accumulatedResponse.substring(tailStart).toLowerCase();
       if (!_thinkStarted && tailLower.contains('<think>')) {
         _thinkStarted = true;
         final startedAt = t.thinkStartedAt = DateTime.now();
         _p.generationPhase = GenerationPhase.thinking;
-        streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        if (!t.continuesScenario) {
+          streamTarget.thinkingStartTime = startedAt.millisecondsSinceEpoch;
+        }
       }
       final closeIdxInTail = (_thinkStarted && !_thinkEnded) ? tailLower.indexOf('</think>') : -1;
       final thinkClosedThisChunk = closeIdxInTail != -1;
@@ -212,7 +272,7 @@ class TurnStream {
             final trimmedTotal = t.accumulatedResponse.substring(0, index);
             final previousTotal = _p.tokenBuffer.join();
             final lastTokenContribution = trimmedTotal.substring(previousTotal.length.clamp(0, trimmedTotal.length));
-            if (lastTokenContribution.isNotEmpty) {
+            if (sceneReply == null && lastTokenContribution.isNotEmpty) {
               _p.tokenBuffer.add(lastTokenContribution);
             }
             t.accumulatedResponse = trimmedTotal;
@@ -222,7 +282,9 @@ class TurnStream {
         }
       }
 
-      if (!stopFound) {
+      if (sceneReply != null) {
+        publishScene(done: stopFound);
+      } else if (!stopFound) {
         _p.tokenBuffer.add(token);
       }
 
@@ -230,7 +292,7 @@ class TurnStream {
         _thinkEnded = true;
         _p.generationPhase = bufferEnabled ? GenerationPhase.buffering : GenerationPhase.generating;
         final startedAt = t.thinkStartedAt;
-        if (startedAt != null) {
+        if (!t.continuesScenario && startedAt != null) {
           streamTarget.thinkingDurationMs = DateTime.now().difference(startedAt).inMilliseconds;
         }
       }
@@ -286,6 +348,8 @@ class TurnStream {
     streamDone = true;
     _p.cancelStreamNotifyThrottle();
 
+    if (!_p.cancelRequested) publishScene(done: true);
+
     if (_p.cancelRequested) {
     } else if (!bufferEnabled) {
       _p.displayedTokenCount = _p.tokenBuffer.length;
@@ -306,10 +370,12 @@ class TurnStream {
     }
 
     if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(t, streamTarget);
+      await _e.stops.haltStoppedTurn(t,
+        t.continuesScenario ? null : streamTarget,
+      );
       return true;
     }
-    t.sealThinkClock();
+    if (!t.continuesScenario) t.sealThinkClock();
     return false;
   }
 }

@@ -126,7 +126,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
 
   Future<void> _saveCharacter() async {
     if (_saving) return;
-    _saving = true;
+    setState(() => _saving = true);
     var left = false;
     final kitBefore = List<TraitKitEntry>.of(widget.character.frontPorchExtensions?.traitKit ?? const []);
     ChatService? chat;
@@ -189,7 +189,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         );
       }
     } finally {
-      if (!left) _saving = false;
+      if (!left && mounted) setState(() => _saving = false);
     }
   }
 
@@ -220,9 +220,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     final mode = widget.member;
     return EditCharacterScaffold(
       characterName: widget.character.name,
-      saveLabel: widget.saveLabel,
+      saveLabel: _saving ? 'Saving…' : widget.saveLabel,
       popWithCardOnSave: widget.popWithCardOnSave,
-      onSave: _saveCharacter,
+      onSave: _saving ? null : _saveCharacter,
       tabController: _tabController,
       tokenNotifier: _draft.tokenNotifier,
       worldsLockedTooltip: mode == null ? null : kWorldsLockedTooltip,

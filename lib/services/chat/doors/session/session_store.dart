@@ -75,6 +75,34 @@ class SessionStore {
 
   ChatGenerationSettings genSettings = ChatGenerationSettings();
 
+  ChatGenerationSettings freshGenerationSettings() {
+    final session = _d.session;
+    if (session.activeGroup == null) {
+      return ChatGenerationSettings(
+        soloScenario: ScenarioCardSnapshot.fromCard(session.activeCharacter),
+      );
+    }
+    return ChatGenerationSettings(
+      groupScenarios: {
+        for (final member in session.groupCharacters)
+          session.characterIdFor(member): ?ScenarioCardSnapshot.fromCard(
+            member,
+          ),
+      },
+    );
+  }
+
+  ScenarioCardSnapshot? scenarioFor(CharacterCard? speaker) {
+    if (speaker == null) return null;
+    final session = _d.session;
+    if (session.activeGroup == null) {
+      return identical(session.activeCharacter, speaker)
+          ? genSettings.soloScenario
+          : null;
+    }
+    return genSettings.groupScenarios[session.characterIdFor(speaker)];
+  }
+
   ChatThemeOverrides themeOverrides = ChatThemeOverrides();
   String? sessionName;
   String? sessionDescription;
@@ -128,6 +156,8 @@ class SessionStore {
   }
 
   void setGenSettings(ChatGenerationSettings value) {
+    value.soloScenario = genSettings.soloScenario;
+    value.groupScenarios = Map.of(genSettings.groupScenarios);
     genSettings = value;
     save();
     _d.notify();

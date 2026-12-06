@@ -101,6 +101,8 @@ class CreateCharacterSaver {
       frontPorchExtensions: fpExt,
     );
 
+    card.setScenarioCard(draft.isScenario, draft.facilitationController.text);
+
     final charDir = storage.charactersDir;
     final dirExists = charDir.existsSync(); // io-ok: save action
     if (!dirExists) charDir.createSync(recursive: true); // io-ok: save action

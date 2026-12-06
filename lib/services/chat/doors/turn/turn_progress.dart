@@ -69,6 +69,9 @@ class TurnProgress {
 
   Map<String, dynamic>? lastPerfData;
 
+  /// Presentation of the reply currently publishing live tokens.
+  bool streamingScenarioProse = false;
+
   final List<String> tokenBuffer = [];
   Timer? drainTimer;
   int displayedTokenCount = 0;
@@ -83,6 +86,34 @@ class TurnProgress {
   final StreamController<String> sentenceBroadcast = StreamController<String>.broadcast();
 
   String sentenceBuffer = '';
+
+  void publishReplyText(String text, {String? speech}) {
+    if (text.isNotEmpty) tokenBroadcast.add(text);
+    final spoken = speech ?? text;
+    if (spoken.isEmpty) return;
+    sentenceBuffer = drainCompleteSentences(
+      sentenceBuffer + spoken,
+      sentenceBroadcast.add,
+    );
+  }
+
+  /// Scenario waits until filtering completes, then publishes only new prose.
+  void finishScenarioReply(String visibleReply, String visiblePrefix) {
+    final accepted = visibleReply.startsWith(visiblePrefix)
+        ? visibleReply.substring(visiblePrefix.length)
+        : '';
+    publishReplyText(accepted);
+    finishReplyStream();
+  }
+
+  void finishReplyStream() {
+    tokenBroadcast.add('__DONE__');
+    if (sentenceBuffer.trim().isNotEmpty) {
+      sentenceBroadcast.add(sentenceBuffer.trim());
+      sentenceBuffer = '';
+    }
+    sentenceBroadcast.add('__DONE__');
+  }
 
   double get prefillElapsedSeconds => prefillStartTime != null ? DateTime.now().difference(prefillStartTime!).inMilliseconds / 1000.0 : 0.0;
 

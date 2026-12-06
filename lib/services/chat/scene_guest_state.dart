@@ -53,6 +53,7 @@ class SceneGuestState {
 
   String? activityStatus;
   bool activityIsError = false;
+  bool activityAtComposer = false;
   Timer? statusClearTimer;
 
   bool busy = false;

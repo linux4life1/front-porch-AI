@@ -11,7 +11,8 @@ const List<int> kDirectorTurnBudgetChoices = [0, 3, 6, 10, 20];
 class DirectorTools extends StatefulWidget {
   const DirectorTools({
     super.key,
-    required this.memberNames,
+    required this.members,
+    this.hasUnavailableFacilitators = false,
     this.beats = kDirectorQuickBeats,
     required this.goal,
     required this.whispers,
@@ -23,10 +24,11 @@ class DirectorTools extends StatefulWidget {
     required this.onGoal,
     required this.onClearWhisper,
     required this.onTurnBudget,
-    this.queuedName,
+    this.queuedId,
   });
 
-  final List<String> memberNames;
+  final List<({String id, String name})> members;
+  final bool hasUnavailableFacilitators;
   final List<DirectorBeat> beats;
   final String goal;
   final List<({String id, String name, String text})> whispers;
@@ -36,7 +38,7 @@ class DirectorTools extends StatefulWidget {
 
   final bool busy;
 
-  final String? queuedName;
+  final String? queuedId;
   final ValueChanged<String> onCue;
   final ValueChanged<String> onBeat;
   final ValueChanged<String> onGoal;
@@ -68,27 +70,40 @@ class _DirectorToolsState extends State<DirectorTools> {
     final amber = AppColors.porchAmberOf(context);
     final secondary = AppColors.textSecondary(context);
     final label = TextStyle(color: secondary, fontSize: 11);
+    final queuedName = widget.members
+        .where((member) => member.id == widget.queuedId)
+        .firstOrNull
+        ?.name;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        Text(widget.queuedName == null ? 'Cue who speaks next' : 'Cue who speaks next — ${widget.queuedName} is held', style: label),
+        Text(
+          queuedName == null ? 'Cue who speaks next' : 'Cue who speaks next — $queuedName is held', style: label),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
           runSpacing: 4,
           children: [
-            for (final name in widget.memberNames)
+            for (final member in widget.members)
               ActionChip(
-                key: ValueKey('director-cue-$name'),
-                label: Text(name, style: const TextStyle(fontSize: 11)),
-                avatar: widget.queuedName == name ? Icon(Icons.check, size: 13, color: amber) : null,
-                backgroundColor: widget.queuedName == name ? amber.withValues(alpha: 0.22) : null,
-                side: widget.queuedName == name ? BorderSide(color: amber) : null,
-                onPressed: widget.busy ? null : () => widget.onCue(name),
+                key: ValueKey('director-cue-${member.id}'),
+                label: Text(member.name, style: const TextStyle(fontSize: 11)),
+                avatar: widget.queuedId == member.id
+                    ? Icon(Icons.check, size: 13, color: amber) : null,
+                backgroundColor: widget.queuedId == member.id
+                    ? amber.withValues(alpha: 0.22) : null,
+                side: widget.queuedId == member.id
+                    ? BorderSide(color: amber) : null,
+                onPressed: widget.busy ? null : () => widget.onCue(member.id),
                 visualDensity: VisualDensity.compact,
               ),
           ],
+        ),
+        if (widget.hasUnavailableFacilitators)
+          Text(
+            'Scenario facilitators take turns in Player mode.',
+            style: label,
         ),
         const SizedBox(height: 8),
         Text('Quick beats', style: label),

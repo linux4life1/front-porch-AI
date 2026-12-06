@@ -121,7 +121,9 @@ class GuestFlow {
     if (speak) await generateGuestTurn(guest);
   }
 
-  void setStatus(String? msg, {bool isError = false, bool sticky = false}) {
+  void setStatus(String? msg, {bool isError = false, bool sticky = false,
+    bool atComposer = false,
+  }) {
     state.statusClearTimer?.cancel();
     state.statusClearTimer = null;
     if (msg != null && msg.startsWith('⚠')) {
@@ -130,11 +132,13 @@ class GuestFlow {
     }
     state.activityStatus = msg;
     state.activityIsError = isError;
+    state.activityAtComposer = atComposer;
     _d.notify();
     if (msg != null && !sticky) {
       state.statusClearTimer = Timer(Duration(seconds: isError ? 6 : 3), () {
         state.activityStatus = null;
         state.activityIsError = false;
+        state.activityAtComposer = false;
         _d.notify();
       });
     }
@@ -168,6 +172,7 @@ class GuestFlow {
     state.statusClearTimer = null;
     state.activityStatus = null;
     state.activityIsError = false;
+    state.activityAtComposer = false;
     state.busy = false;
     state.avatarEvictPath = null;
     clearExitUndo();

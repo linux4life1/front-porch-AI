@@ -27,8 +27,9 @@ String closeOpenThink(String text) {
   return text;
 }
 
-String resolveMouthSpeech(String raw) {
+String resolveMouthSpeech(String raw, {bool retainThoughts = false}) {
   final closed = closeOpenThink(raw);
+  if (retainThoughts) return closed;
   final source = canonicalizeReasoning(raw);
   final lower = source.toLowerCase();
   if (lower.lastIndexOf('<think>') > lower.lastIndexOf('</think>')) {

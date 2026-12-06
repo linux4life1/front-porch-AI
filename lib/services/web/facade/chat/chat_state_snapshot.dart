@@ -68,6 +68,7 @@ class ChatStateSnapshot {
         'sender': m.sender,
         'text': m.displayText,
         'isUser': m.isUser,
+        if (m.isScenarioProse) 'scenarioProse': true,
         'isDream': ?isDream,
         'hasThinking': m.hasThinking,
         'thinkingContent': m.thinkingContent,
@@ -173,7 +174,9 @@ class ChatStateSnapshot {
       'expressionLabel': _chat.currentExpressionLabel,
       'absencePhrase': _chat.absenceBannerPhrase,
       'cast': _castJson(),
-      'guestActivity': {'status': _chat.guestActivityStatus, 'isError': _chat.guestActivityIsError, 'busy': _chat.isGuestBusy},
+      'guestActivity': {'status': _chat.guestActivityStatus, 'isError': _chat.guestActivityIsError,
+        if (_chat.castDoor.guests.state.activityAtComposer) 'atComposer': true,
+        'busy': _chat.isGuestBusy},
       'regenerableHostBelowGuests': _chat.regenerableHostBelowGuestsIndex,
       'director': {
         'directing': _chat.observerMode,
@@ -181,7 +184,9 @@ class ChatStateSnapshot {
         'delaySeconds': _chat.observerMode ? _chat.savedDirectorDelay : null,
         'canRemoveMember': !_chat.isGroupMode || _chat.canRemoveCastMember,
         'beats': [for (final b in kDirectorQuickBeats) b.toJson()],
-        'members': [for (final c in _chat.groupCharacters) c.name],
+        'members': [for (final p in _chat.cast)
+            if (_chat.isGroupMode && p.canQueue) p.name,
+        ],
         'goal': _chat.directorGoal,
         'whispers': [
           for (final w in _chat.directorWhisperRows) {'id': w.id, 'name': w.name, 'text': w.text},
@@ -221,6 +226,7 @@ class ChatStateSnapshot {
   List<Map<String, dynamic>> _castJson() {
     final groupId = _chat.activeGroup?.id;
     final nextDbId = _chat.nextCharacter?.dbId;
+    final queued = _chat.queuedSpeaker;
     final isGroup = _chat.isGroupMode;
     final placeholders = _placeholderCastIds(isGroup);
     return _chat.cast.map((p) {
@@ -235,7 +241,8 @@ class ChatStateSnapshot {
         'realismEnabled': p.realismEnabled,
         'emotion': !p.realismEnabled ? null : (isGroup ? _chat.getEmotionForGroupCharacter(card) : _chat.characterEmotion),
         'isNext': card.dbId != null && card.dbId == nextDbId,
-        'queued': _chat.queuedSpeaker?.name == p.name,
+        'queued': identical(queued, card),
+        if (!p.canQueue) 'canQueue': false,
         'presence': isGroup ? _chat.groupMemberPresence(p.id)?.name : null,
         'chaos': isGroup && !p.isLite ? _chat.chaosSwitchFor(p.id) : null,
         'hasAvatar': card.imagePath != null && card.imagePath!.isNotEmpty,

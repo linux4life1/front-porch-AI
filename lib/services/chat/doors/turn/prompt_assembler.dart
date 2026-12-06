@@ -78,7 +78,11 @@ class PromptAssembler {
 
   int get contextSize => _d.doors.sessions().genSettings.resolveContextSize(_d.services.storage);
 
-  bool isLiteTurn(GenTurn t) => t.guestSpeaker != null || _d.doors.cast().roster.speakerIsSoft(t.speakingCharacter);
+  bool isLiteTurn(GenTurn t) => t.facilitatesScenario ||
+      t.guestSpeaker != null || _d.doors.cast().roster.speakerIsSoft(t.speakingCharacter);
+
+  ScenarioCardSnapshot? scenarioFor(CharacterCard? speaker) =>
+      _d.doors.sessions().scenarioFor(speaker);
 
   Future<void> assembleBlocks(GenTurn t) => _blocksPhase.assemble(t);
 

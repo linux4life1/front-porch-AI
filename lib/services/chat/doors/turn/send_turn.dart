@@ -159,7 +159,11 @@ class SendTurn {
       addressedGuest = _s.cast.guests.takeNextQueuedGuest();
     }
 
-    final chaosGate = addressedGuest == null ? _chance.chaosGateForTurn() : null;
+    final soloScenario =
+        _session.activeGroup == null &&
+        _s.deps.doors.sessions().genSettings.soloScenario != null;
+    final chaosGate = addressedGuest == null && !soloScenario
+        ? _chance.chaosGateForTurn() : null;
     var chaosFired = false;
     if (chaosGate != null) {
       final gateBag = chaosGate.bag;
@@ -211,7 +215,7 @@ class SendTurn {
       _setGuestStatus(kSkipNeedsClock, isError: true);
     }
 
-    await _maybeCheckTaskCompletionSync();
+    if (!soloScenario) await _maybeCheckTaskCompletionSync();
 
     await _s.handoff.sendDecayAndGenerate(
       addressedGuest: addressedGuest,

@@ -126,6 +126,29 @@ class TurnEntry {
     }
   }
 
+  Future<bool> refuseScenarioTurn(GenTurn t, bool explicitlyPicked) async {
+    final groupUnavailable =
+        _activeGroup != null &&
+        (_directing || _entry.director.observerMode || !explicitlyPicked);
+    if (!t.facilitatesScenario || (!t.autonomous && !groupUnavailable)) {
+      return false;
+    }
+    _p.isGenerating = false;
+    _p.generationPhase = GenerationPhase.idle;
+    _p.tokenBroadcast.add('__DONE__');
+    _p.sentenceBroadcast.add('__DONE__');
+    if (!t.autonomous && !_directing) {
+      _setGuestStatus(
+        'Address the Scenario facilitator by name in player mode.',
+        isError: true,
+      );
+    }
+    await _saveChat();
+    _d.notify();
+    return true;
+  }
+
+  /// A facilitator, Scene Guest or soft member has no speaker simulation.
   bool isLiteTurn(GenTurn t) => _prompts.isLiteTurn(t);
 
   void tickRefractoryAfterClock(GenTurn t) =>
@@ -179,6 +202,8 @@ class TurnEntry {
           _setGuestStatus('Busy — try again in a moment.', isError: true);
           return;
         }
+        final speakers = _d.doors.send().speakers;
+        if (speakers.rejectUnavailableScenarioSpeaker(member)) return;
         _releaseHeldAway(member);
         _session.groupManager?.setNextSpeaker(member);
         final tipBefore = _session.messages.lastOrNull;

@@ -84,20 +84,11 @@ class CastController {
     }
     final stillMember = _cast.any((c) => _d.characterIdFor(c) == _d.characterIdFor(member));
     if (!stillMember) return false;
-    _session.groupManager?.setNextSpeaker(member);
-    _door.entranceDirective =
-        'Stage direction (hidden — do NOT quote or copy this text into the '
-        'reply): ${member.name} is leaving the conversation now. Write '
-        '${member.name}\'s short, in-character goodbye / exit, in their own '
-        'voice and words.';
     final before = _session.messages.length;
-    try {
-      await _turn.generate(GenerationMode.normal);
-    } catch (e) {
-      debugPrint('[Cast] exit narration for ${member.name} failed: $e');
-      _door.entranceDirective = null; // don't leak into a later turn
+    // A facilitator is offstage. Remove it without inventing a character exit.
+    if (!_d.send().speakers.isScenarioFacilitator(member)) {
+      await _narrateMemberExit(member, before);
     }
-    await _door.stage.dropSilentStagedTurn(before);
     final memberId = _d.characterIdFor(member);
     final remaining = _cast.where((c) => _d.characterIdFor(c) != memberId).toList();
     if (remaining.length < 2) {
@@ -107,7 +98,7 @@ class CastController {
     }
     _session.groupManager?.refreshCharacters(remaining);
     _state.pendingMemberExit = member;
-    _state.exitUndoMessage = (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
+    _state.exitUndoMessage = (_session.messages.length > before && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
         ? _session.messages.last
         : null;
     _state.exitUndoOfferName = member.name;
@@ -115,6 +106,23 @@ class CastController {
     await _d.saveChat();
     _d.notify();
     return true;
+  }
+
+  Future<void> _narrateMemberExit(CharacterCard member, int before) async {
+    _session.groupManager?.setNextSpeaker(member);
+    _door.entranceDirective =
+        'Stage direction (hidden — do NOT quote or copy this text into the '
+        'reply): ${member.name} is leaving the conversation now. Write '
+        '${member.name}\'s short, in-character goodbye / exit, in their own '
+        'voice and words.';
+    try {
+      await _turn.generate(GenerationMode.normal);
+    } catch (e) {
+      debugPrint('[Cast] exit narration for ${member.name} failed: $e');
+    } finally {
+      _door.entranceDirective = null;
+    }
+    await _door.stage.dropSilentStagedTurn(before);
   }
 
   Future<void> commitPendingMemberExit() async {

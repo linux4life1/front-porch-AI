@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
@@ -56,14 +57,34 @@ class CreatorReviewStep extends StatelessWidget {
                   'Review your character card. All fields are still editable before saving.',
                   style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
-                const SizedBox(height: 24),
-                CreatorReviewField('Description', d.descriptionController, maxLines: 4),
-                CreatorReviewField('Personality', d.personalityController, maxLines: 3),
-                CreatorReviewField('Scenario', d.scenarioController, maxLines: 3),
-                CreatorReviewField('First Message', d.firstMessageController, maxLines: 5),
-                if (d.exampleDialogueController.text.isNotEmpty) CreatorReviewField('Example Dialogue', d.exampleDialogueController, maxLines: 4),
-                if (d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
-                if (d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
+                const SizedBox(height: 12),
+                Text(
+                  d.isScenario
+                      ? 'Card type · Scenario'
+                      : 'Card type · Character',
+                ),
+                const SizedBox(height: 12),
+                CreatorReviewField(
+                  d.isScenario ? 'Scene notes' : 'Description', d.descriptionController, maxLines: 4),
+                CreatorReviewField(
+                  d.isScenario ? 'Narration style' : 'Personality', d.personalityController, maxLines: 3),
+                CreatorReviewField(
+                  d.isScenario ? 'Setting' : 'Scenario', d.scenarioController,
+                  help: d.isScenario ? scenarioSettingHelp : null,
+                  maxLines: 3,
+                ),
+                if (d.isScenario)
+                  CreatorReviewField(
+                    'Facilitation rules',
+                    d.facilitationController,
+                    help: scenarioRulesHelp, maxLines: 3),
+                CreatorReviewField(
+                  d.isScenario ? 'Opening message' : 'First Message', d.firstMessageController,
+                  help: d.isScenario ? scenarioOpeningHelp : null, maxLines: 5),
+                if (d.isScenario || d.exampleDialogueController.text.isNotEmpty) CreatorReviewField(
+                    d.isScenario ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
+                if (d.isScenario || d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
+                if (d.isScenario || d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
@@ -71,7 +92,8 @@ class CreatorReviewStep extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CreatorReviewField('Alt Greeting ${idx + 1}', entry.value, maxLines: 3),
-                      GreetingSeedForm(
+                      if (!d.isScenario)
+                        GreetingSeedForm(
                         seed: d.altGreetingSeedAt(idx),
                         showNeeds: true,
                         showInventory: true,

@@ -28,6 +28,7 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
@@ -97,6 +98,13 @@ class PostGen {
       });
     }
 
+    if (t.facilitatesScenario &&
+        t.epoch == _p.generationEpoch &&
+        !t.matchesScenarioDraftTarget(_session.messages.lastOrNull)) {
+      await _e.stops.haltStoppedTurn(t, null);
+      return;
+    }
+
     if (t.epoch == _p.generationEpoch &&
         emptySpeechAfterPregen(accumulated: t.accumulatedResponse, isContinue: t.mode == GenerationMode.continue_ || _isSeeded(t))) {
       debugPrint('[GpuSwap] empty mouth stream after PRE-GEN attach — not success');
@@ -108,30 +116,47 @@ class PostGen {
       return;
     }
 
-    _p.tokenBroadcast.add('__DONE__');
+    final deferredScenario = t.buffersScenarioReply;
 
-    if (_p.sentenceBuffer.trim().isNotEmpty) {
-      _p.sentenceBroadcast.add(_p.sentenceBuffer.trim());
-      _p.sentenceBuffer = '';
+    if (!deferredScenario || t.epoch != _p.generationEpoch) {
+      _p.finishReplyStream();
     }
-    _p.sentenceBroadcast.add('__DONE__');
-
-    _d.notify();
+    if (!deferredScenario) _d.notify();
 
     if (t.epoch == _p.generationEpoch) {
       String newPart = t.accumulatedResponse;
 
-      if (t.mode == GenerationMode.continue_ || _callMode) {
+      if (!t.facilitatesScenario &&
+          (t.mode == GenerationMode.continue_ || _callMode)) {
         newPart = stripEvalThinkBlocks(newPart);
       }
 
       final prefix = t.mode == GenerationMode.continue_ ? closeOpenThink(t.continuePrefix) : '';
-      String finalResponse = t.mode == GenerationMode.continue_
-          ? glueContinueText(prefix, newPart)
-          : (t.continuePrefix + newPart).trim(); // prefix: a rewrite's seed
+      ScenarioContinueRejection? scenarioRejection;
+      if (t.facilitatesScenario) {
+        final screened = t.screenScenarioDraft();
+        newPart = screened.text;
+        scenarioRejection = screened.rejection;
+        if (!t.continuesScenario &&
+            scenarioRejection != null &&
+            newPart.trim().isEmpty) {
+          t.discardEmptyScenarioDraft(_session.messages);
+          _p.finishReplyStream();
+          _cast.guests.setStatus(
+            'The narrator is waiting for the player’s next action.',
+            atComposer: true,
+          );
+          await _saveChat();
+          return;
+        }
+      }
+      String finalResponse = t.assembleReply(prefix, newPart);
+
+      String finishSpeech(String text) =>
+          resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);
 
       final mouthIn = finalResponse;
-      finalResponse = resolveMouthSpeech(mouthIn);
+      finalResponse = finishSpeech(mouthIn);
       final mouthParts = splitMessageForEdit(closeOpenThink(mouthIn));
       if (mouthParts.body.trim().isEmpty && mouthParts.thinking.trim().isNotEmpty) {
         final kept = finalResponse.toLowerCase().contains('<think>');
@@ -143,9 +168,12 @@ class PostGen {
         );
       }
 
-      if (t.g2.resolveOutputSanitizerEnabled(_storageService)) {
-        final rules = t.g2.resolveOutputSanitizerRules(_storageService);
-        final sanitized = sanitizeOutput(finalResponse, rules);
+      if (!t.facilitatesScenario &&
+          t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+        final sanitized = sanitizeOutput(
+          finalResponse,
+          t.g2.resolveOutputSanitizerRules(_storageService),
+        );
         if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
@@ -162,7 +190,25 @@ class PostGen {
       if (finalResponse.isNotEmpty || t.mode == GenerationMode.continue_) {
         t.streamTarget.text = finalResponse;
       }
+      t.stampScenarioContinuation();
+      if (deferredScenario) {
+        _p.finishScenarioReply(
+          t.streamTarget.displayText,
+          stripThinkTags(prefix),
+        );
+        _d.notify();
+      }
       _stampTokenAlts(t);
+      if (scenarioRejection != null) {
+        _cast.guests.setStatus(switch (scenarioRejection) {
+          ScenarioContinueRejection.playerTurn =>
+            t.continuesScenario
+                ? 'Continue stopped at the player’s turn.'
+                : 'The narrator is waiting for the player’s next action.',
+          ScenarioContinueRejection.sentenceRestart =>
+            'Continue couldn’t finish the sentence.',
+        }, atComposer: true);
+      }
 
       await _saveChat();
 
@@ -183,7 +229,9 @@ class PostGen {
 
       if (_e.entry.isLiteTurn(t)) {
         final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
-        await _e.group.runLiteGroupGlancePass(t, scored);
+        if (!t.facilitatesScenario) {
+          await _e.group.runLiteGroupGlancePass(t, scored);
+        }
         if (t.mode == GenerationMode.continue_ || !_clockRunning) {
           _timeService.clearBodyBeat();
         }
@@ -201,9 +249,11 @@ class PostGen {
           if (_p.postGenAbortRequested) {
             _clockWriter.abortSlotClockIfThisTurnTicked(() => t.streamTarget, isContinue: t.mode == GenerationMode.continue_);
           } else {
-            _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
+            if (!t.facilitatesScenario) {
+              _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
             _e.entry.tickRefractoryAfterClock(t);
             _e.side.maybeKickDreamPrefetch();
+            }
             await _saveChat();
           }
         }

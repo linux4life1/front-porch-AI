@@ -51,26 +51,32 @@ class PromptHistory {
 
   String formatHistoryLine(ChatMessage m) => m.toPromptHistoryLine();
 
-  List<String> _promptOrderedLines() => bridgesAfterSkipLines(_session.messages, _session.messages.map(formatHistoryLine).toList());
+  List<String> _promptOrderedLines(List<ChatMessage> messages) => bridgesAfterSkipLines(messages, messages.map(formatHistoryLine).toList());
 
   Iterable<String> _promptHistoryLines(Iterable<String> lines) => lines.where((l) => l.isNotEmpty);
 
-  ({String history, int droppedCount}) overflowContinuityHistory() {
-    if (_session.messages.isEmpty) return (history: '', droppedCount: 0);
-    final start = overflowHistoryStart(_session.messages);
-    return (history: _promptHistoryLines(_session.messages.sublist(start).map(formatHistoryLine)).join('\n'), droppedCount: start);
+  ({String history, int droppedCount}) overflowContinuityHistory({
+    List<ChatMessage>? transcript,
+  }) {
+    final messages = transcript ?? _session.messages;
+    if (messages.isEmpty) return (history: '', droppedCount: 0);
+    final start = overflowHistoryStart(messages);
+    return (history: _promptHistoryLines(
+        messages.sublist(start).map(formatHistoryLine)).join('\n'), droppedCount: start);
   }
 
-  int _latestTurnLineCount(List<String> formatted) {
+  int _latestTurnLineCount(List<String> formatted, List<ChatMessage> messages) {
     var n = 0;
-    for (var i = latestTurnStart(_session.messages); i < formatted.length; i++) {
+    for (var i = latestTurnStart(messages); i < formatted.length; i++) {
       if (formatted[i].isNotEmpty) n++;
     }
     return n;
   }
 
-  String buildChatHistory({List<LoreDepthEntry> depthLore = const []}) {
-    final lines = _promptOrderedLines();
+  String buildChatHistory({List<LoreDepthEntry> depthLore = const [],
+    List<ChatMessage>? transcript,
+  }) {
+    final lines = _promptOrderedLines(transcript ?? _session.messages);
     if (lines.any((l) => _macroPattern.hasMatch(l))) {
       debugPrint('[MacroResolver] ⚠ Unresolved macro detected in chat history');
     }
@@ -81,12 +87,17 @@ class PromptHistory {
     int tokenBudget, {
     List<LoreDepthEntry> depthLore = const [],
     bool splitLatestTurn = false,
+    List<ChatMessage>? transcript,
   }) async {
-    if (_session.messages.isEmpty) {
+    final messages = transcript ?? _session.messages;
+    if (messages.isEmpty) {
       return (history: '', latestTurn: '', droppedCount: 0, tokenCount: 0);
     }
 
-    final formatted = _promptOrderedLines();
+    final formatted = _promptOrderedLines(messages);
+    final tailCount = splitLatestTurn
+        ? _latestTurnLineCount(formatted, messages)
+        : 0;
     if (formatted.any((l) => _macroPattern.hasMatch(l))) {
       debugPrint('[MacroResolver] ⚠ Unresolved macro detected in chat history');
     }
@@ -147,7 +158,7 @@ class PromptHistory {
       anchor.dropped = droppedCount;
     }
 
-    final spliced = spliceDepthLoreSplit(included, depthLore, tailCount: splitLatestTurn ? _latestTurnLineCount(formatted) : 0);
+    final spliced = spliceDepthLoreSplit(included, depthLore, tailCount: tailCount);
 
     String history = spliced.body.join('\n');
     if (droppedCount > 0) {

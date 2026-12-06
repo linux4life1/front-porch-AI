@@ -8,6 +8,7 @@
 export type WsEvent = {
   event: string;
   data?: string;
+  scenarioProse?: boolean;
   id?: string | number;
   name?: string;
   theme?: unknown;

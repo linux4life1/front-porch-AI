@@ -118,16 +118,33 @@ class GroupFork {
     );
     await groupRepo.save(group);
 
-    bool hasEntrance(CharacterCard c) => (entrances[_getCharacterIdFromCard(c)]?.text.trim().isNotEmpty) ?? false;
+    bool hasEntrance(CharacterCard c) {
+      final entry = entrances[_getCharacterIdFromCard(c)];
+      return entry != null &&
+          entry.text.trim().isNotEmpty &&
+          !(c.isScenarioCard && entry.creative);
+    }
+
     final entranceArrivals = arrivals.where(hasEntrance).toList();
     final silentArrivals = arrivals.where((c) => !hasEntrance(c)).toList();
     final orderedArrivals = [...entranceArrivals, ...silentArrivals];
 
-    await _door.roster.createGroupMember(group.id, _session.activeCharacter!);
+    final hostMemberId = await _door.roster.createGroupMember(group.id, _session.activeCharacter!,
+    );
+    final scenarioSettings = ChatGenerationSettings();
+    if (_store.genSettings.soloScenario case final hostScenario?) {
+      scenarioSettings.groupScenarios[hostMemberId] = hostScenario;
+    }
+    final arrivalIds = <String, String>{};
     for (final c in orderedArrivals) {
       final key = _getCharacterIdFromCard(c);
       final asLite = liteArrivalKeys.contains(key) || (c.dbId != null && liteArrivalKeys.contains(c.dbId));
-      await _door.roster.createGroupMember(group.id, c, asLite: asLite);
+      final memberId = await _door.roster.createGroupMember(group.id, c, asLite: asLite,
+      );
+      arrivalIds[key] = memberId;
+      if (ScenarioCardSnapshot.fromCard(c) case final arrivalScenario?) {
+        scenarioSettings.groupScenarios[memberId] = arrivalScenario;
+      }
     }
 
     final newSessionId = DateTime.now().millisecondsSinceEpoch.toString();
@@ -135,7 +152,9 @@ class GroupFork {
     for (int i = 0; i < _session.messages.length; i++) {
       final m = _session.messages[i];
       String? charId = m.characterId;
-      if (!m.isUser && charId == null) {
+      if (m.isScenarioProse && (charId == null || charId == originalCharId)) {
+        charId = hostMemberId;
+      } else if (!m.isUser && charId == null) {
         charId = originalCharId;
       }
       copiedMessages.add(
@@ -158,6 +177,7 @@ class GroupFork {
       SessionsCompanion.insert(
         id: newSessionId,
         groupId: drift.Value(group.id),
+        generationSettings: drift.Value(scenarioSettings.toJsonString()),
         name: drift.Value(_store.sessionName),
         description: drift.Value(_store.sessionDescription),
         authorNote: drift.Value(_store.authorNote),
@@ -208,14 +228,20 @@ class GroupFork {
     await _saveForkTemplate(group, groupRepo, hostState);
 
     if (entranceArrivals.isNotEmpty) {
+      CharacterCard? resolveArrival(CharacterCard source) {
+        if (_activeGroup?.id != group.id) return null;
+        final id = arrivalIds[_getCharacterIdFromCard(source)];
+        return _groupCharacters.where((c) => c.dbId == id).firstOrNull;
+      }
+
       _door.entrancesInFlight = true;
       unawaited(() async {
         try {
           for (final addCard in entranceArrivals) {
+            final resolved = resolveArrival(addCard);
+            if (resolved == null) break;
             final entry = entrances[_getCharacterIdFromCard(addCard)]!;
             final text = entry.text.trim();
-
-            final resolved = _groupCharacters.firstWhere((c) => c.name == addCard.name, orElse: () => addCard);
             final resolvedId = _getCharacterIdFromCard(resolved);
 
             if (entry.creative) {
@@ -226,7 +252,13 @@ class GroupFork {
                 _d.notify();
               }
             } else {
-              _session.messages.add(ChatMessage(text: text, sender: resolved.name, isUser: false, characterId: resolvedId));
+              _session.messages.add(ChatMessage(
+                text: text,
+                sender: resolved.name,
+                isUser: false,
+                characterId: resolvedId,
+                metadata: resolved.isScenarioCard ? {'presentation': scenarioPresentation} : null,
+              ));
               await _store.save();
               _d.notify();
             }
@@ -234,9 +266,8 @@ class GroupFork {
         } catch (e) {
           debugPrint('[Fork:Entrance] sequence failed: $e');
         } finally {
-          final lastEntrantName = entranceArrivals.last.name;
-          if (turnOrder == TurnOrder.roundRobin && _groupCharacters.any((c) => c.name == lastEntrantName)) {
-            final lastEntrant = _groupCharacters.firstWhere((c) => c.name == lastEntrantName);
+          final lastEntrant = resolveArrival(entranceArrivals.last);
+          if (turnOrder == TurnOrder.roundRobin && lastEntrant != null) {
             _session.groupManager?.advanceAfterRegeneration(lastEntrant);
           }
           _door.entrancesInFlight = false; // user turns allowed again

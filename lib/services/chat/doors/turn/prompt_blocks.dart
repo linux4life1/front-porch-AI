@@ -88,6 +88,18 @@ class PromptBlocks {
     }
   }
 
+  String groupAuthorNoteBlock(CharacterCard speaker) {
+    final note = _members.getAuthorNoteForGroupCharacter(speaker);
+    if (note.isEmpty) return '';
+    final strength = _members.getAuthorNoteStrengthForGroupCharacter(speaker);
+    final name = speaker.name;
+    if (strength <= 3) {
+      return "[Author's Note (gentle suggestion for $name): $note]\n";
+    }
+    if (strength <= 7) return "[Author's Note (for $name): $note]\n";
+    return "[Author's Note (IMPORTANT for $name — apply immediately): $note]\n";
+  }
+
   Future<String> userPersonaBlock(String userName) async {
     final persona = _userPersonaService.persona;
     final personaText = persona.persona.trim();
@@ -144,6 +156,15 @@ class PromptBlocks {
   }
 
   MacroContext macroContext(CharacterCard speaking, {String? scenario}) {
+    if (_a.scenarioFor(speaking) case final scene?) {
+      return MacroContext(
+        userName: _userPersonaService.persona.name,
+        characterName: speaking.name,
+        description: scene.description,
+        personality: scene.personality,
+        scenario: scenario ?? scene.setting,
+      );
+    }
     ChatMessage? lastUser;
     ChatMessage? lastChar;
     for (final m in _session.messages.reversed) {

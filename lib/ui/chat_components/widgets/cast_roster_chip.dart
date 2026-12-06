@@ -91,8 +91,9 @@ class CastRosterChip extends StatelessWidget {
     final fg = queued ? AppColors.onAccentOf(context) : amber;
     return Tooltip(
       message: queued ? 'Queued to speak next — tap to cancel' : 'Queue $name to answer the next turn',
-      child: GestureDetector(
-        onTap: enabled ? onQueue : null,
+      child: InkWell(
+        onTap: onQueue,
+        borderRadius: BorderRadius.circular(10),
         child: Container(
           key: ValueKey('cast-chip-queue-${queued ? 'on' : 'off'}'),
           height: 20,

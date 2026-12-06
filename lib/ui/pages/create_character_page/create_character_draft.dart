@@ -31,11 +31,15 @@ class CreateCharacterDraft {
     _blank = fingerprint();
   }
 
+  bool isScenario = false;
+  final facilitationController = TextEditingController();
+
   late String _blank;
 
   bool get hasContent => fingerprint() != _blank;
 
   String fingerprint() => jsonEncode([
+    isScenario,
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in lorebookEntries) e.toJson()],
@@ -178,6 +182,7 @@ class CreateCharacterDraft {
     descriptionController,
     personalityController,
     scenarioController,
+    facilitationController,
     systemPromptController,
     postHistoryController,
     firstMessageController,
@@ -188,7 +193,10 @@ class CreateCharacterDraft {
   void updateTokenEstimate() {
     int total = 0;
     for (final c in allControllers) {
-      total += (c.text.length / 4).ceil();
+      final value = identical(c, facilitationController)
+          ? (isScenario ? limitScenarioRules(c.text) : '')
+          : c.text;
+      total += (value.length / 4).ceil();
     }
     for (final entry in lorebookEntries) {
       total += ((entry.name.length + entry.key.length + entry.content.length) / 4).ceil();
@@ -227,6 +235,8 @@ class CreateCharacterDraft {
     descriptionController.clear();
     personalityController.clear();
     scenarioController.clear();
+    facilitationController.clear();
+    isScenario = false;
     firstMessageController.clear();
     exampleDialogueController.clear();
     systemPromptController.clear();
@@ -294,6 +304,7 @@ class CreateCharacterDraft {
     descriptionController.dispose();
     personalityController.dispose();
     scenarioController.dispose();
+    facilitationController.dispose();
     systemPromptController.dispose();
     postHistoryController.dispose();
     firstMessageController.dispose();

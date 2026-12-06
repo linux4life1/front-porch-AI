@@ -62,17 +62,21 @@ class Impersonator {
         speakingCharacter = _session.activeCharacter!;
       }
 
+      final facilitator = _p.scenarioFor(speakingCharacter);
       String systemPrompt;
-      if (_activeGroup != null) {
+      if (facilitator != null) {
+        systemPrompt =
+            'Draft only what the player might choose to say or do next.';
+      } else if (_activeGroup != null) {
         systemPrompt = _p.source.groupBasePrompt;
       } else {
         systemPrompt = _p.source.resolveOneToOneBase(speakingCharacter);
       }
 
-      if (_p.source.amendmentsAllowed) {
+      if (facilitator == null && _p.source.amendmentsAllowed) {
         systemPrompt = _storage.generationSettings.withSystemPromptAddition(systemPrompt);
       }
-      if (_activeGroup != null) {
+      if (facilitator == null && _activeGroup != null) {
         systemPrompt = withGroupSceneRules(systemPrompt, directing: _directing);
       }
       final directorNote = _activeGroup != null && _directing;
@@ -100,10 +104,14 @@ class Impersonator {
               if (ch.isLite) ch.name,
           },
         );
+      } else if (facilitator != null) {
+        personaBlock = '';
       } else {
         personaBlock = "${speakingCharacter.name}'s Persona: ${_s.graph().growthDesk.resolvedCardPersonality(speakingCharacter, userName)}";
       }
-      final growthBlock = _s.graph().growthDesk.resolvedGrowthBlock(speakingCharacter, userName);
+      final growthBlock = facilitator == null
+          ? _s.graph().growthDesk.resolvedGrowthBlock(speakingCharacter, userName)
+          : '';
 
       final userPersonaBlock = _directing ? '' : await _p.blocks.userPersonaBlock(userName);
 
@@ -113,7 +121,9 @@ class Impersonator {
       } else {
         rawScenario = _s.graph().growthDesk.effectiveScenario(speakingCharacter);
       }
-      String scenario = rawScenario;
+      String scenario = _activeGroup?.scenario.isNotEmpty == true
+          ? rawScenario
+          : facilitator?.setting ?? rawScenario;
 
       String history = _p.history.buildChatHistory();
 

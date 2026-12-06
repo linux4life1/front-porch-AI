@@ -54,6 +54,7 @@ class SessionLoader {
     } else if (_session.activeCharacter?.dbId != null) {
       sessions = await _db.getSessionsForCharacter(_session.activeCharacter!.dbId!);
     } else {
+      _store.genSettings = _store.freshGenerationSettings();
       return;
     }
 
@@ -85,7 +86,7 @@ class SessionLoader {
       _s.graph().growthPassRunning = false;
       _s.growthStore().invalidate(); // no session — nothing to inject
       _store.selectedLooks.clear(); // 0-session: no per-chat look selection
-      _store.genSettings = ChatGenerationSettings();
+      _store.genSettings = _store.freshGenerationSettings();
       _s.prompts().source.armPickerIfDue(); // prompt-picker SOW: a card with no saved session is a new chat
       _s.prompts().budget.clear();
       return;

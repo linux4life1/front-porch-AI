@@ -20,10 +20,14 @@ bool continueNeedsJoiningSpace(String text) => text.isNotEmpty && text.trimRight
 
 String padContinuePartial(String partial) => continueNeedsJoiningSpace(partial) ? '$partial ' : partial;
 
-String glueContinueText(String prefix, String newPart) {
+String glueContinueText(String prefix, String newPart, {
+  bool attachLeadingPunctuation = false,
+}) {
   final right = newPart.trimLeft();
   if (prefix.isEmpty) return right.trimRight();
   if (right.isEmpty) return prefix.trimRight();
-  final joined = continueNeedsJoiningSpace(prefix) ? '$prefix $right' : '$prefix$right';
+  final attached = attachLeadingPunctuation && ',.:;!?'.contains(right[0]);
+  final needsSpace = continueNeedsJoiningSpace(prefix) && !attached;
+  final joined = needsSpace ? '$prefix $right' : '$prefix$right';
   return joined.trimRight();
 }

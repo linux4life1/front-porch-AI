@@ -26,7 +26,11 @@ class ChatParticipant {
 
   final bool isSceneGuest;
 
-  const ChatParticipant({required this.card, required this.isHost, this.isSceneGuest = false});
+  /// Whether this speaker can be held for the next turn in the current mode.
+  final bool canQueue;
+
+  const ChatParticipant({required this.card, required this.isHost, this.isSceneGuest = false,
+    this.canQueue = true});
 
   String get id => isHost ? card.stableGroupId : groupMemberStoreId(card);
 

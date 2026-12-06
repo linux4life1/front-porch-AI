@@ -89,9 +89,16 @@ class CastCollapse {
     final restoreSurvivor = _d.graph().carries.captureSurvivor(soleId);
     String soleLegacyPers = '';
     String soleLegacyScen = '';
+    ChatGenerationSettings? settings;
     try {
       final sessRow = await _d.db.getSessionById(sessionId);
       if (sessRow != null) {
+        final current = ChatGenerationSettings.fromJsonString(
+          sessRow.generationSettings,
+        );
+        settings = current
+          ..soloScenario = current.groupScenarios[soleId]
+          ..groupScenarios = {};
         soleLegacyPers = _h.parseJsonMap(sessRow.groupEvolvedPersonalities)[soleId] ?? '';
         soleLegacyScen = _h.parseJsonMap(sessRow.groupEvolvedScenarios)[soleId] ?? '';
       }
@@ -99,16 +106,33 @@ class CastCollapse {
       /* no-op */
     }
 
-    final reHomed = await _d.db.patchSession(
+    final reHomed = await _d.db.transaction(() async {
+      final moved = await _d.db.patchSession(
       SessionsCompanion(
         id: drift.Value(sessionId),
         groupId: const drift.Value(null),
         characterId: drift.Value(origin.dbId),
         groupRealismState: const drift.Value('{}'),
-        createdAt: drift.Value(DateTime.now()),
+          generationSettings: settings == null
+              ? const drift.Value.absent()
+              : drift.Value(settings.toJsonString()),
+          createdAt: drift.Value(DateTime.now()),
         updatedAt: drift.Value(DateTime.now()),
       ),
-    );
+      );
+      if (moved && settings?.soloScenario != null) {
+        // Preserve attribution to the surviving facilitator across the
+        // instance-id change. Departed members keep their historical ids.
+        await (_d.db.update(_d.db.messages)..where(
+              (row) =>
+                  row.sessionId.equals(sessionId) &
+                  row.characterId.equals(soleId) &
+                  row.isUser.equals(false),
+            ))
+            .write(MessagesCompanion(characterId: drift.Value(originId)));
+      }
+      return moved;
+    });
     if (!reHomed) {
       debugPrint('[Cast] collapse aborted: re-home patchSession matched no row');
       _d.notify();
@@ -129,6 +153,12 @@ class CastCollapse {
       await _d.db.deleteDataBankEntriesForCharacter(soleId);
     } catch (e) {
       debugPrint('[Cast] state re-key (non-fatal): $e');
+    }
+
+    // The outgoing flush in setActiveCharacter still has this session id.
+    // Give that flush the converted snapshot so it cannot undo the patch.
+    if (settings != null) {
+      _d.turn().deps.doors.sessions().genSettings = settings;
     }
 
     await _h.setActiveCharacter(origin);

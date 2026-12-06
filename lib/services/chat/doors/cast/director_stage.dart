@@ -46,14 +46,7 @@ class DirectorStage {
     if (_session.activeGroup == null) return false;
     final name = _d.personas.persona.name;
     final before = _session.messages.length;
-    _door.entranceDirective = userStepsOutDirective(name);
-    try {
-      await _turn.generate(GenerationMode.normal, skipSpeakerEval: true);
-    } catch (e) {
-      debugPrint('[Director] step-out narration failed: $e');
-      _door.entranceDirective = null; // don't leak into a later turn
-    }
-    await dropSilentStagedTurn(before);
+    await _narrateUserStageBeat(userStepsOutDirective(name), before);
     _h.setObserverMode(true);
     final last = _session.messages.lastOrNull;
     _state.exitUndoUserStep = true;
@@ -68,18 +61,28 @@ class DirectorStage {
     if (!_h.directing() || _turn.isTurnBusy) return false;
     _guests.clearExitUndo();
     _h.setObserverMode(false);
-    _door.entranceDirective = userReturnsDirective(_d.personas.persona.name);
-    final before = _session.messages.length;
-    try {
-      await _turn.generate(GenerationMode.normal, skipSpeakerEval: true);
-    } catch (e) {
-      debugPrint('[Director] step-in narration failed: $e');
-      _door.entranceDirective = null;
-    }
-    await dropSilentStagedTurn(before);
+    await _narrateUserStageBeat(
+      userReturnsDirective(_d.personas.persona.name),
+      _session.messages.length,
+    );
     await _d.saveChat();
     _d.notify();
     return true;
+  }
+
+  Future<void> _narrateUserStageBeat(String directive, int before) async {
+    final speakers = _d.send().speakers;
+    speakers.discardUnavailableScenarioHold(stageBeat: true);
+    if (_session.groupCharacters.every(speakers.isScenarioFacilitator)) return;
+    _door.entranceDirective = directive;
+    try {
+      await _turn.generate(GenerationMode.normal, skipSpeakerEval: true);
+    } catch (e) {
+      debugPrint('[Director] stage narration failed: $e');
+    } finally {
+      _door.entranceDirective = null;
+    }
+    await dropSilentStagedTurn(before);
   }
 
   Future<bool> undoUserStepOut() async {
