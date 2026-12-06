@@ -32,10 +32,10 @@ quality-guard rule in README.md.
 | # | Surface | Pre-#788 coverage | Theme matrix | Status |
 |---|---------|-------------------|--------------|--------|
 | 1 | One-UI sidebar parity: Character State 1:1 baseline + group member (all on / Realism off / Needs off) + Group Dynamics | ✅ (real ChatService, in-memory DB) | porch l+d; **midnight dark demo on Group Dynamics** | 🔶 pilot (this PR) |
-| 2 | Chat sidebar sections: scene-time, author-note, summary, nsfw, chaos, lorebook, objective, realism | ✅ (FakeChatService) | — | ✅ T2 batch A (`sidebar_sections_golden_test.dart`: time-strip evening/dawn, author's note on/off, summary, chaos, lorebook, objectives; nsfw/realism strips live in Character State = row 1) |
-| 3 | Navigation sidebar (`lib/ui/widgets/sidebar.dart`: Home/Settings selected, update badge) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`sidebar_nav_golden_test.dart`: home, settings, update badge) |
-| 4 | Home character grid (empty library + 3-character grid) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`home_grid_golden_test.dart`: empty + 3-character grid) |
-| 5 | Chat bubbles (user, AI plain, AI + realism chips) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`chat_bubbles_golden_test.dart`: user, AI plain, AI + realism chips) |
+| 2 | Chat sidebar sections: scene-time, author-note, summary, nsfw, chaos, lorebook, objective, realism | ✅ (FakeChatService) | — | ✅ T2 batch A (`sidebar_sections_golden_test.dart`: time-strip evening/dawn, author's note on/off, summary, chaos, lorebook, objectives; nsfw/realism strips live in Character State = row 1) — 16 baselines (8 bodies × porch l+d) |
+| 3 | Navigation sidebar (`lib/ui/widgets/sidebar.dart`: Home/Settings selected, update badge) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`sidebar_nav_golden_test.dart`: home, settings, update badge) — 15 baselines (3 bodies × 5 themes) |
+| 4 | Home character grid (empty library + 3-character grid) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`home_grid_golden_test.dart`: empty + 3-character grid) — 10 baselines (2 bodies × 5 themes) |
+| 5 | Chat bubbles (user, AI plain, AI + realism chips) | ✅ | midnight dark + highContrast l+d | ✅ T2 batch A (`chat_bubbles_golden_test.dart`: user, AI plain, AI + realism chips) — 15 baselines (3 bodies × 5 themes) |
 | 6 | Chat overlays: generation-status bar, objective-check overlay, realism-processing overlay | ✅ | — | ⬜ |
 | 7 | Creator wizard steps (all 7 steps; `childBuilder` + `afterPump` navigation) | ✅ | — | ⬜ |
 | 8 | Settings tabs: general, appearance, generation (wide 1440 + phone 400) | ✅ | appearance tab: midnight dark + highContrast l+d | ⬜ |
