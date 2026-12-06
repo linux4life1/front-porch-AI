@@ -30,8 +30,7 @@ import type { TreeWorld } from './worlds/locations';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { kitGroupLine } from '../components/realism/realismTypes';
 import { EMPTY_DRAFT, GROUP_STEPS, createBody, draftTouched, type GroupDraft } from './createGroup/groupDraft';
-import { MemberVoicePicks } from './createGroup/MemberVoicePicks';
-import { MemberStartsAwayPicks } from './createGroup/MemberStartsAwayPicks';
+import { GroupRosterPicks } from './createGroup/GroupRosterPicks';
 import { OpeningStep } from './createGroup/OpeningStep';
 import { RealismStep } from './createGroup/RealismStep';
 import { useMemberCardSeeds } from './createGroup/useMemberCardSeeds';
@@ -140,18 +139,15 @@ export function CreateGroupChatPage() {
               selected={selected}
               onToggle={toggle}
             />
-            <MemberVoicePicks
+            <GroupRosterPicks
               members={members}
               voices={draft.memberVoices}
               accents={draft.memberAccents}
-              setAccents={(memberAccents) => set({ memberAccents })}
-              set={(memberVoices) => set({ memberVoices })}
-            />
-            <MemberStartsAwayPicks
-              members={members}
+              startsAway={draft.memberStartsAway}
               cardStartsAway={cards.startsAway}
-              picks={draft.memberStartsAway}
-              set={(memberStartsAway) => set({ memberStartsAway })}
+              setVoices={(memberVoices) => set({ memberVoices })}
+              setAccents={(memberAccents) => set({ memberAccents })}
+              setStartsAway={(memberStartsAway) => set({ memberStartsAway })}
             />
           </div>
         )}
