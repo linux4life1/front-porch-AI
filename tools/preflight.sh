@@ -12,6 +12,7 @@
 # It looks at what the branch changes and runs the checks those files need:
 #   - flutter analyze on every changed Dart file (CI's analyze job is the same)
 #   - the Dart test files the branch adds or edits
+#   - the test-quality guard: test/quality/ (the zero-assertion/grouping census)
 #   - web_ui changed: npm run lint, the vitests, npm run build
 #   - --browser (or web_ui changed and not --no-web): the Playwright suite
 #     against the real app, which is the only place a web journey runs
@@ -29,7 +30,7 @@ while [ $# -gt 0 ]; do
     --base) BASE="$2"; shift 2 ;;
     --browser) BROWSER=1; shift ;;
     --no-web) WEB=0; shift ;;
-    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -63,6 +64,12 @@ if [ -n "$TESTS" ]; then
   # shellcheck disable=SC2086
   run flutter test --concurrency=4 $TESTS
 fi
+
+# The census guard scans the whole tree (not just changed files), so it runs
+# unconditionally: a branch that only appends a zero-assertion body to an
+# existing file still has to pass it before pushing.
+step "test-quality guard"
+run flutter test --concurrency=4 test/quality/
 
 if [ ! -f assets/web_app/index.html ] && [ "$WEB" -eq 1 ]; then
   step "the WebUI bundle is missing (it is built, not tracked): building it"

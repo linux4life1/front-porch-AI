@@ -524,12 +524,9 @@ void main() {
           ),
         ],
       );
-      await client.report(
-        cardId: "card1", commentId: "c1", actor: visitor, category: "OTHER", reason: "still spam",
-      );
-      await client.reportReply(
-        cardId: "card1", commentId: "c2", actor: visitor, category: "OTHER", reason: "still spam",
-      );
+      // Both tombstones still exist and the visitor is not their author, so every report gate passes: each call must complete rather than throw. Hiding deleted comments from _indexOf would 404 here.
+      await expectLater(client.report(cardId: "card1", commentId: "c1", actor: visitor, category: "OTHER", reason: "still spam"), completes);
+      await expectLater(client.reportReply(cardId: "card1", commentId: "c2", actor: visitor, category: "OTHER", reason: "still spam"), completes);
     },
   );
 }

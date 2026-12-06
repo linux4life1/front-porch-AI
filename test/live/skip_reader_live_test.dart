@@ -151,6 +151,7 @@ void main() {
     final from = DateTime.utc(2026, 8, 22, 22);
 
     void judged(String name, String reply, void Function(TimeService) check) {
+      // quality-ok: live test gated on FPAI_LIVE_API_URL; the assertions live in the check callback handed to judged(), which the census cannot see through
       test(name, () async {
         if (apiUrl == null || model == null) {
           markTestSkipped('FPAI_LIVE_API_URL / FPAI_LIVE_MODEL not set');

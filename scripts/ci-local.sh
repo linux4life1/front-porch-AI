@@ -4,11 +4,11 @@
 #
 # Why this exists: the full test suite has to pass on Linux with the SAME
 # command CI uses — a green macOS `flutter test` is not the evidence CI
-# builds its verdict on (the Linux-gated pixel goldens that made this
-# script's golden mode were purged as dead; they return with the golden
-# rebuild). This script mirrors the GitHub `test` job byte-for-byte (same
-# Flutter version as ci.yml, same flags) so pushes can be gated on the
-# same evidence CI uses.
+# builds its verdict on. This script mirrors the GitHub `test` and
+# `Widget Golden Tests` jobs byte-for-byte (same Flutter version as ci.yml,
+# same flags, same path scope) so pushes can be gated on the same evidence
+# CI uses. The golden modes were purged as dead in #788 and returned with
+# the golden rebuild (2026-12-06).
 #
 # The image is built from scripts/ci-golden.Dockerfile — when ci.yml bumps
 # its flutter-version, rebuild with the matching FLUTTER_VERSION build-arg
@@ -17,8 +17,10 @@
 # Usage:
 #   scripts/ci-local.sh                 # full unit/integration suite on Linux
 #   scripts/ci-local.sh test            # same (the default mode)
-#   scripts/ci-local.sh all             # the full suite; golden mode returns
-#                                       # with the golden rebuild
+#   scripts/ci-local.sh golden          # the pixel golden suite (CI parity)
+#   scripts/ci-local.sh update-goldens  # regenerate pixel goldens on the
+#                                       # pinned image, rsync them back
+#   scripts/ci-local.sh all             # test + golden
 #
 # Every mode first refuses a stale base: CI tests a PR merged with Rawhide's
 # head, so a green run on a branch that is not on the current Rawhide proves
@@ -122,16 +124,39 @@ case "$MODE" in
     # concurrency=1 → 4 change.
     run_in "flutter test --concurrency=4 --exclude-tags golden"
     ;;
+  golden)
+    echo "── widget golden suite on Linux (CI parity)…"
+    # Must stay byte-identical to the `Widget Golden Tests` job's command in
+    # ci.yml — same flags, same path scope (the old pre-#788 mode lacked the
+    # scope and loaded every test file in the repo). The image is the pinned
+    # ubuntu-24.04 fpai-golden:3.47.7, so the render matches CI's baselines.
+    run_in "flutter test --concurrency=4 --reporter expanded --tags golden test/golden"
+    ;;
   all)
-    # The golden half of `all` was purged as dead (zero golden-tagged tests
-    # since #788); it returns with the golden rebuild. Until then `all` is
-    # the full suite, same as `test`.
-    echo "── note: golden mode returns with the golden rebuild; 'all' runs the full suite only."
     echo "── full test suite on Linux (CI parity)…"
+    # Must stay byte-identical to the `test` job's command in ci.yml — that is
+    # this script's entire reason to exist. It said bare `flutter test` for a
+    # long time, which is NOT what CI runs: no --exclude-tags golden (so the
+    # pixel suite ran twice, once here and once in the golden step) and default
+    # concurrency instead of CI's explicit flag. Fixed 2026-08-07 alongside the
+    # concurrency=1 → 4 change.
     run_in "flutter test --concurrency=4 --exclude-tags golden"
+    echo "── widget golden suite on Linux (CI parity)…"
+    run_in "flutter test --concurrency=4 --reporter expanded --tags golden test/golden"
+    ;;
+  update-goldens)
+    echo "── regenerating pixel goldens…"
+    # Byte-identical to the Update Goldens workflow's command (minus the
+    # artifact upload, which cannot happen inside the image).
+    run_in "flutter test --concurrency=4 --tags golden --update-goldens test/golden"
+    echo "── syncing refreshed goldens back into the repo…"
+    docker run --rm --platform "$PLATFORM" \
+      -v "$PWD":/src -v "$VOL":/build "$IMG" \
+      bash -lc "rsync -a /build/test/golden/ /src/test/golden/"
+    echo "✓ goldens updated — review the PNG diffs before committing."
     ;;
   *)
-    echo "Unknown mode: $MODE (use test | all)" >&2
+    echo "Unknown mode: $MODE (use test | golden | all | update-goldens)" >&2
     exit 1
     ;;
 esac

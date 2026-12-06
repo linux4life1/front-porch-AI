@@ -1,68 +1,106 @@
 # Golden tests
 
-This directory holds **golden (snapshot) tests** — the regression net that locks
-down deterministic behavior so it can't drift silently. There are two kinds:
+This directory holds the **pixel golden** tier: rendered-pixel snapshots of
+curated UI surfaces that fail loudly when the UI drifts. There is exactly one
+kind — the text/JSON logic-golden tier was purged in #788's redesign ahead of
+the rebuild and did not return (deterministic logic belongs in unit tests;
+pixels belong here).
 
-| Kind | What it captures | Stored as | Runs on |
-|------|------------------|-----------|---------|
-| **Text / JSON goldens** | Deterministic string/structured output of pure logic (prompt normalization, needs curves, parse results, serialization) | `_goldens/<area>/<name>.golden` and `.golden.json` | every platform, every run |
-| **Widget goldens** | Rendered pixels of UI widgets, light + dark | `widget/_goldens/<area>/<name>.<light\|dark>.png` | Linux / CI only (tagged `golden`, gated `@TestOn('linux')`) |
+| What it captures | Stored as | Runs on |
+|------------------|-----------|---------|
+| Rendered pixels of curated surfaces, real production theme, light + dark (+ non-Porch themes on the theme-matrix surfaces) | `widget/_goldens/<group>/<name>.<light\|dark>.png` (extras: `<name>.<themeId>.<light\|dark>.png`) | Linux / CI only (tagged `golden`, gated `@TestOn('linux')`) |
 
-## Why this exists
+## The system as it stands (rebuilt 2026-12-06)
 
-The first golden anchors a real, user-reported regression (commit `8a0844f`):
-AI-generated characters baked their literal **name** into card fields instead of
-the portable `{{char}}` macro, and think-only model output silently produced a
-blank first message. Golden tests make that class of bug — and any future drift
-in the deterministic logic and UI that drive character behavior — fail loudly in
-review instead of shipping.
+- **Harness**: `support/golden_app.dart` — `pumpGolden` / `expectThemedGoldens`
+  pump every surface through the REAL app theme (`AppTheme.build`, the same
+  call the app makes) with the committed Inter TTFs, at a fixed physical
+  surface and `devicePixelRatio: 1.0`. `themes:` adds non-Porch pairs
+  (e.g. Midnight dark); the default pair stays Porch light + dark so baseline
+  filenames keep their historical `<name>.<mode>.png` shape.
+- **Fonts**: `../flutter_test_config.dart` disables `google_fonts` runtime
+  fetching and loads the committed Roboto/Fraunces (test-only families) plus
+  **Inter** from `assets/fonts/inter/` — the goldens lock production
+  typography, not Ahem boxes.
+- **Image determinism**: `pumpGolden` precaches every mounted `Image` before
+  capture (`pumpAndSettle` does not await real decode frames); keep that.
+- **Curated, not exhaustive**: surfaces are chosen deliberately (the ledger is
+  [COVERAGE.md](COVERAGE.md)); the full 14–18-suite batch waits on
+  maintainer sign-off of that list.
+- **CI**: the `Widget Golden Tests` job in `.github/workflows/ci.yml` runs
+  `flutter test --concurrency=4 --reporter expanded --tags golden test/golden`
+  on **ubuntu-24.04**, path-scoped to UI changes via the `changes` job's
+  `golden` output. On failure it uploads `test/golden` (the `.fail.png` /
+  `.diff.png` files `matchesGoldenFile` writes next to the baselines).
+
+## Authoring rule: the pinned image
+
+Pixel goldens are render-sensitive: anti-aliasing differs between runner
+images, and the pre-#788 baselines were orphaned exactly that way (authored on
+ubuntu-latest, which rolled 24.04 → 26.04 on 2026-11-14). Baselines are
+authored **only** on the pinned ubuntu-24.04 image — CI's `Update Goldens`
+workflow or `scripts/ci-local.sh update-goldens` (the same image,
+`fpai-golden:3.47.7`) — never on a dev machine. `@TestOn('linux')` makes the
+suite auto-skip on macOS/Windows, where a local run compiles but cannot
+produce valid bytes.
 
 ## Running
 
 ```bash
-# Everything except pixel goldens (fast; the default dev loop):
-flutter test --exclude-tags golden
+# The pixel suite (Linux / CI only; skips elsewhere):
+flutter test --concurrency=4 --tags golden test/golden
 
-# Just the text/JSON goldens:
-flutter test test/golden --exclude-tags golden
+# CI parity inside the pinned Docker image:
+scripts/ci-local.sh golden
 
-# Pixel/widget goldens (Linux / CI only):
-flutter test --tags golden
+# The rest of the repo, excluding the pixel suite:
+flutter test --concurrency=4 --exclude-tags golden
 ```
 
 ## Updating goldens (after an *intentional* change)
 
-A golden diff is a behavior change. **Never blind-update** — regenerate, then
-review the `git diff` and justify it in the PR.
+A golden diff is a behavior change. **Never blind-update** — regenerate on the
+pinned image, then review the `git diff` and justify it in the PR.
 
 ```bash
-# Text / JSON goldens (writes/overwrites *.golden / *.golden.json):
-UPDATE_GOLDENS=1 flutter test test/golden
+# Regenerate on the pinned image and rsync the PNGs back into the tree:
+scripts/ci-local.sh update-goldens
 
-# Widget PNGs — run on Linux (matches CI's renderer):
-flutter test --tags golden --update-goldens
+# Or let CI do it (never pushes): dispatch the workflow, download the
+# `updated-goldens` artifact, drop the PNGs in place, commit.
+gh workflow run update-goldens.yml --ref <your-branch>
 ```
 
-## How it's kept deterministic
+The baselines live under `test/golden/**/_goldens/`, so test-integrity guards
+every modification behind the maintainer's `approved-test-change` label.
 
-- **Text/JSON** — `golden_harness.dart` normalizes line endings + trailing
-  whitespace and canonicalizes JSON (recursively sorted keys), so formatting
-  churn never produces a false diff.
-- **Widgets** — `flutter_test_config.dart` disables `google_fonts` runtime
-  fetching and loads the committed Roboto font (`fonts/`), and
-  `support/golden_app.dart` pumps every widget at a fixed surface size in both
-  themes. Pixel goldens are authored on Linux only; `@TestOn('linux')` skips
-  them elsewhere because anti-aliasing differs by platform.
+## Quality-guard compliance (mandatory for every golden body)
+
+The test-quality census (`test/quality/`) resolves assertions made through
+**in-file** helpers only. `expectThemedGoldens` lives in this directory's
+harness file, so the census cannot see it and counts a golden call as **zero**
+assertions. A golden test body whose only assertion is `expectThemedGoldens(…)`
+fails rule Z (hard fail, no baseline). Every golden body therefore carries its
+own direct matcher(s) proving the surface rendered — e.g.
+`expect(find.byType(TheSurface), findsOneWidget)` plus a content `find.text`
+— in addition to the golden call. Every suite file also registers ≥2 test
+bodies (rule G). See `test/quality/test_quality_census_test.dart`.
 
 ## Layout
 
 ```
 test/golden/
-  golden_harness.dart        # text/JSON snapshot helper (expectGolden / expectGoldenJson)
-  support/golden_app.dart    # widget harness (pumpGolden / expectThemedGoldens)
-  fonts/                     # committed Roboto for deterministic widget text
-  _goldens/                  # committed text/JSON snapshots, by area
-  chargen|needs|emotion|card|realism/  *_golden_test.dart   # logic goldens
-  widget/                    # widget golden tests + widget/_goldens/*.png
-  widget/COVERAGE.md         # full-app UI coverage ledger (what's done / pending)
+  README.md                  # this file
+  COVERAGE.md                # the curated surface ledger (what's covered / proposed)
+  support/golden_app.dart    # widget harness (pumpGolden / expectThemedGoldens / themes:)
+  support/fakes*.dart        # service doubles for provider-backed goldens
+  support/creator_test_support.dart  # path_provider mock + makeGoldenStorage
+  fonts/                     # committed Roboto/Fraunces (test-only families)
+  widget/                    # widget golden suites + widget/_goldens/<group>/*.png
 ```
+
+The orphaned pre-#788 PNG baselines are gone: the 166 the rebuilt suite does
+not re-cover (including the whole `stoop_comments/_goldens/` tree, whose suite
+#788 deleted) were removed once all 18 curated surfaces landed. The 183 PNGs
+under `widget/_goldens/` are exactly what the 16 suite files in `widget/`
+write — that ledger ([COVERAGE.md](COVERAGE.md)) is the contract.
