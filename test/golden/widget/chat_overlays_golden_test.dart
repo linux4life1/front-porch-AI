@@ -46,6 +46,11 @@ library;
 // lands fails the direct matcher below instead of quietly writing different
 // pixels — nondeterminism becomes a loud failure, not a flaky diff.
 //
+// The overlay bodies also pass `childBuilder`, not `child`: the captured still
+// lives in the overlay's State, and a plain `child` would reuse that State
+// across the light and dark passes, painting the dark pass with the light
+// pass's backdrop. A fresh widget per pass means a fresh capture per pass.
+//
 // Quality guard: every body carries its own direct matcher(s) proving the
 // surface rendered — `expectThemedGoldens` lives in the harness file and the
 // census cannot resolve it cross-file (test/quality/ rule Z).
@@ -185,7 +190,8 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _overlayHost(ObjectiveCheckOverlay(chatService: chat)),
+      childBuilder: () =>
+          _overlayHost(ObjectiveCheckOverlay(chatService: chat)),
       group: 'overlays',
       name: 'objective_check',
       surface: const Size(720, 620),
@@ -211,7 +217,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _overlayHost(
+      childBuilder: () => _overlayHost(
         RealismProcessingOverlay(chatService: chat, isGreeting: false),
       ),
       group: 'overlays',
@@ -240,7 +246,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _overlayHost(
+      childBuilder: () => _overlayHost(
         RealismProcessingOverlay(chatService: chat, isGreeting: true),
       ),
       group: 'overlays',
@@ -273,7 +279,7 @@ void main() {
 
     await expectThemedGoldens(
       tester,
-      child: _overlayHost(
+      childBuilder: () => _overlayHost(
         RealismProcessingOverlay(chatService: chat, isGreeting: false),
       ),
       group: 'overlays',
