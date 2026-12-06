@@ -18,18 +18,62 @@
 
 // Shared widget-golden harness. Every widget golden renders through
 // [expectThemedGoldens] so the suite scales: one deterministic surface, the
-// bundled Roboto font (see flutter_test_config.dart), and both light + dark
-// themes captured so the mandated AppColors system is locked in both modes.
+// PRODUCTION theme (`AppTheme.build` — the same call the app makes, locked to
+// the committed Inter TTFs by flutter_test_config.dart, so the goldens pin
+// real typography and the real AppColors-backed palettes), and both light +
+// dark themes captured so the mandated AppColors system is locked in both
+// modes. Extra non-Porch themes (midnight, high contrast, …) can be added per
+// test through [themes] — pixels enforcing CLAUDE.md's non-Porch-theme rule.
 //
 // PNGs are written relative to the calling test file under
-// `_goldens/<group>/<name>.<light|dark>.png` (i.e. test/golden/widget/_goldens/).
+// `_goldens/<group>/<name>.<light|dark>.png` for the default Porch pair
+// (i.e. test/golden/widget/_goldens/); an extra theme captures
+// `_goldens/<group>/<name>.<themeId>.<light|dark>.png`.
+//
+// QUALITY-GUARD NOTE: `expectThemedGoldens` lives in this file, so the
+// test-quality census (test/quality/) cannot resolve it as an in-file helper
+// and counts it as ZERO assertions in the calling body. Every golden test
+// body must therefore also carry its own direct matcher(s) — e.g. a
+// `find.byType(<the surface>)` proving the widget really rendered — or the
+// guard fails the file. See test/golden/README.md.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:front_porch_ai/ui/theme/theme.dart';
+
 const Key _rootKey = Key('golden-root');
 
-/// Pump [child] in a deterministic MaterialApp for the given [brightness] and
+/// One (theme, brightness) pair a golden is captured in.
+typedef GoldenTheme = ({AppThemeId theme, Brightness brightness});
+
+/// The default capture set: Porch light + Porch dark. Filenames stay the
+/// historical `<name>.<light|dark>.png` pair; only extra themes introduce a
+/// `<themeId>` segment.
+const List<GoldenTheme> defaultGoldenThemes = <GoldenTheme>[
+  (theme: AppThemeId.porch, brightness: Brightness.light),
+  (theme: AppThemeId.porch, brightness: Brightness.dark),
+];
+
+/// The production font every golden locks to (the app's default; the TTFs are
+/// committed under assets/fonts/inter/ and loaded by flutter_test_config).
+const UiFont _goldenFont = UiFont.inter;
+
+/// The production corner scale every golden locks to.
+const UiCorners _goldenCorners = UiCorners.standard;
+
+/// The baseline filename stem for [t]: the Porch pair keeps the historical
+/// `<name>.<mode>` shape; every other theme inserts its key
+/// (`<name>.<themeId>.<mode>`).
+String goldenStem(String name, GoldenTheme t) {
+  final mode = t.brightness == Brightness.light ? 'light' : 'dark';
+  return t.theme == AppThemeId.porch
+      ? '$name.$mode'
+      : '$name.${t.theme.key}.$mode';
+}
+
+/// Pump [child] in a deterministic MaterialApp carrying the REAL app theme
+/// ([AppTheme.build] with [theme]'s palettes) for the given [brightness] and
 /// [surface] size, then settle.
 ///
 /// Set [settle] to false for screens that own a perpetual ticker (e.g. a focused
@@ -41,6 +85,7 @@ Future<void> pumpGolden(
   required Brightness brightness,
   required Size surface,
   bool settle = true,
+  AppThemeId theme = AppThemeId.porch,
 }) async {
   tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
@@ -50,15 +95,22 @@ Future<void> pumpGolden(
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
+      // The production theme, not a bare ThemeData: the goldens pin what the
+      // app actually paints (palettes, Inter text theme, corner shapes, and
+      // the AppThemePalettes/AppCorners theme extensions the AppColors.*
+      // helpers read through context).
+      theme: AppTheme.build(
+        palettes: theme.palettes,
         brightness: brightness,
-        fontFamily: 'Roboto',
-        useMaterial3: true,
+        font: _goldenFont,
+        corners: _goldenCorners,
       ),
       home: RepaintBoundary(
         key: _rootKey,
         child: Scaffold(
-          body: Center(child: Padding(padding: const EdgeInsets.all(12), child: child)),
+          body: Center(
+            child: Padding(padding: const EdgeInsets.all(12), child: child),
+          ),
         ),
       ),
     ),
@@ -92,14 +144,16 @@ Future<void> _precacheMountedImages(WidgetTester tester) async {
   });
 }
 
-/// Render [child] in both light and dark themes and assert each against its
-/// committed PNG golden. Refresh intentional UI changes with
-/// `flutter test --tags golden --update-goldens` on the Linux/CI image.
+/// Render [child] in every (theme, brightness) pair of [themes] (default: the
+/// Porch light + dark pair) and assert each against its committed PNG golden.
+/// Refresh intentional UI changes with `flutter test --tags golden
+/// --update-goldens` on the Linux/CI image (ubuntu-24.04 — the pinned image the
+/// baselines are authored on).
 ///
 /// For tests that navigate a [StatefulWidget] via [afterPump], pass
-/// [childBuilder] instead of [child]: it is called once per brightness so each
+/// [childBuilder] instead of [child]: it is called once per pass so each
 /// pass gets a fresh widget instance (and therefore a fresh [State]).  Using a
-/// plain [child] would reuse the same [State] across both passes, leaving
+/// plain [child] would reuse the same [State] across every pass, leaving
 /// `_currentStep` or similar fields set to the value from the previous pass.
 Future<void> expectThemedGoldens(
   WidgetTester tester, {
@@ -109,20 +163,21 @@ Future<void> expectThemedGoldens(
   required String name,
   Size surface = const Size(420, 220),
   bool settle = true,
+  List<GoldenTheme> themes = defaultGoldenThemes,
   Future<void> Function(WidgetTester tester)? afterPump,
 }) async {
   assert(
     child != null || childBuilder != null,
     'Provide either child or childBuilder.',
   );
-  for (final brightness in Brightness.values) {
-    final mode = brightness == Brightness.light ? 'light' : 'dark';
+  for (final t in themes) {
     await pumpGolden(
       tester,
       childBuilder != null ? childBuilder() : child!,
-      brightness: brightness,
+      brightness: t.brightness,
       surface: surface,
       settle: settle,
+      theme: t.theme,
     );
     // Optional interaction (e.g. expand a collapsible section) before capture.
     if (afterPump != null) {
@@ -131,7 +186,7 @@ Future<void> expectThemedGoldens(
     }
     await expectLater(
       find.byKey(_rootKey),
-      matchesGoldenFile('_goldens/$group/$name.$mode.png'),
+      matchesGoldenFile('_goldens/$group/${goldenStem(name, t)}.png'),
     );
   }
 }

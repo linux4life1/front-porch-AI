@@ -61,9 +61,9 @@ name: CI
 #   - test-shard went 4 -> 8 (843 test files, ~105/shard; the union of the
 #     shards is unchanged, so scripts/ci-local.sh still matches CI).
 #   - `changes` gained `web` and `golden` path-scope outputs. web-tests is
-#     scoped on `web != 'false'` (a docs-only PR skips it). `golden` is
-#     wired but no job consumes it yet — the golden job returns in a later
-#     phase.
+#     scoped on `web != 'false'` (a docs-only PR skips it). `golden` was
+#     wired here but consumed by no job; the golden job (Widget Golden Tests)
+#     returned on 2026-12-06 and is its first consumer.
 #
 # Pipeline speed II (2026-12-06). Measured baseline: a full PR run took
 # 19-22 min, of which web-e2e alone was 19.2 min (1011 s of serial
@@ -100,10 +100,14 @@ name: CI
 #     and the runner image. e2e-linux is pinned to ubuntu-24.04: the
 #     26.04 image already broke test-shard once (/bin/sleep argv[0]),
 #     and 24.04 unifies the cache keys with web-e2e, which is already
-#     pinned. Expected on a hit: the C++ phase (~2-3 min of the 3-5 min
-#     build) is skipped; ninja may still rebuild the small runner target
-#     because checkout rewrites mtimes (~10-30 s; probe P3 measures this,
-#     fallback = `touch -d @1600000000` source normalization).
+#     pinned. Corrected 2026-12-06 with measured numbers (run 47618752400,
+#     PR #794): the cold Linux app build on ubuntu-24.04 is ~45-48 s, not
+#     the ~3-5 min this comment used to claim (that figure predated the
+#     24.04 pin and the dependency preinstall), and a cache hit saves
+#     ~40 s per shard — the C++ phase is the small part, not the majority.
+#     Ninja may still rebuild the small runner target because checkout
+#     rewrites mtimes (probe P3; fallback = `touch -d @1600000000` source
+#     normalization).
 
 on:
   push:
@@ -150,8 +154,8 @@ jobs:
   # docs-only PR skips both, and a failed `changes` job (empty outputs)
   # still runs the cheap gate — the existing fail-safe pattern. `golden` is
   # the same idea for the golden job (lib/ui/, test/golden/,
-  # assets/fonts|images|backgrounds/, pubspec.yaml); no job consumes it yet
-  # — the golden job returns in a later phase. `shards_passed` is true only
+  # assets/fonts|images|backgrounds/, pubspec.yaml); the Widget Golden Tests
+  # job consumes it since 2026-12-06. `shards_passed` is true only
   # when all eight test-shard names are in `passed`, and 'false' when the
   # reuse step did not run (see the file header).
   changes:
@@ -565,9 +569,10 @@ jobs:
         # DBs — is the usual culprit) and fix or serialise that file. Slowing
         # every test in the repo to hide one racy one is what got us here.
         #
-        # The dedicated `golden` job was purged as dead (zero tagged tests
-        # since #788); `--exclude-tags golden` above stays a harmless no-op
-        # until the golden rebuild returns the tag.
+        # The dedicated `golden` job was purged as dead in #788 (zero tagged
+        # tests) and returned 2026-12-06 as "Widget Golden Tests";
+        # `--exclude-tags golden` above keeps the shards from running the
+        # tagged files a second time (they run in the golden job only).
         env:
           TEST_SHARD: ${{ matrix.shard }}
           TEST_SHARDS: 8
@@ -612,6 +617,67 @@ jobs:
             exit 0
           fi
           [ "$RESULT" = success ]
+
+  # Widget Golden Tests — the pixel tier of the rebuilt golden system
+  # (2026-12-06). The old job was purged as dead in #788 (zero tagged tests);
+  # this is its replacement, and the first consumer of `changes`' `golden`
+  # output. Curated surfaces only (test/golden/COVERAGE.md is the ledger),
+  # each rendered through the real production theme (AppTheme.build + the
+  # committed Inter TTFs) at a fixed surface, light + dark, plus a non-Porch
+  # theme on the theme-matrix surfaces.
+  #
+  # Pinned to ubuntu-24.04 on purpose: the 302 pre-#788 PNGs were authored on
+  # the older ubuntu-latest image, which rolled to 26.04 on 2026-11-14 and
+  # orphaned every baseline (different anti-aliasing = different bytes).
+  # 24.04 is also what scripts/ci-golden.Dockerfile (fpai-golden:3.47.7) and
+  # scripts/ci-local.sh run, so local, update-goldens and this job render
+  # identically. Baselines are authored on THIS image only, never on a dev
+  # machine (Update Goldens workflow / ci-local.sh update-goldens).
+  #
+  # No npm/node step: widget tests never serve the PWA; the pubspec asset
+  # dirs resolve from the tracked .gitkeep markers in a fresh checkout.
+  # Path-scoped via `golden` (lib/ui/, test/golden/, assets/fonts|images|
+  # backgrounds/, pubspec.yaml, or any CI file) and skipped on pushes — the
+  # heavy jobs already ran on the PR that landed the commit. If this job ever
+  # grows past ~8 min, shard by area exactly like test-shard (the documented
+  # expansion path); the pilot (5 bodies) is expected in the low minutes.
+  golden:
+    name: Widget Golden Tests
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.heavy == 'true' && needs.changes.outputs.golden == 'true' && github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run widget golden tests
+        # Path-scoped to test/golden like the old job: every tagged file
+        # lives there, and loading the other ~1700 test files is what made
+        # the old golden job 15.7 min. scripts/ci-local.sh golden runs this
+        # exact command in the fpai-golden image.
+        run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
+
+      # matchesGoldenFile writes the failing render as <name>.fail.png and the
+      # comparison as <name>.diff.png NEXT TO the committed baseline, so the
+      # whole test/golden tree (baselines + diffs) travels together.
+      - name: Upload failure diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failure-diffs
+          path: test/golden
+          retention-days: 14
 
   # Full-array E2E smoke: boots the REAL desktop app (windowed, on the runner's
   # display session) through a sandboxed two-turn chat against an in-process
@@ -805,8 +871,10 @@ jobs:
         run: flutter pub get
 
       # App-build cache (2026-12-06). The first `flutter test -d linux`
-      # invocation builds the app (~3-5 min, ~2-3 of it the C++ phase);
-      # every shard of the same commit re-pays that unless it is cached.
+      # invocation builds the app — measured ~45-48 s cold on ubuntu-24.04
+      # (run 47618752400, PR #794; the ~3-5 min figure this comment used to
+      # carry predated the 24.04 pin) — and every shard of the same commit
+      # re-pays that unless it is cached; a hit saves ~40 s per shard.
       # Paths: build/linux (ninja output + the app), build/unit_test_assets
       # (the test asset bundle), .dart_tool (package resolution + the
       # flutter_build kernel caches). The PWA bundle the suites serve is
