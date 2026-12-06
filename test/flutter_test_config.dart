@@ -54,6 +54,18 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     'assets/fonts/inter/Inter-Bold.ttf',
     'assets/fonts/inter/Inter-Italic.ttf',
   ]);
+  // MaterialIcons: the family every Icons.* glyph asks for. Without it the
+  // goldens render a tofu box per icon — pixels still catch layout drift but
+  // pin no glyph identity, so a swapped or missing icon would go uncaught.
+  // Committed from the Flutter SDK's own artifact
+  // (<sdk>/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf,
+  // Flutter 3.47.8 stable, revision 737ba8f885; the font is Apache 2.0 like
+  // the rest of the Flutter-bundled families and does not change between
+  // patch releases). Regenerate the baselines after touching this file:
+  // every PNG containing an Icon() changes.
+  await _loadFont('MaterialIcons', const [
+    'test/golden/fonts/MaterialIcons-Regular.otf',
+  ]);
 
   await testMain();
 }
