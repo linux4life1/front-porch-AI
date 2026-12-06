@@ -214,6 +214,8 @@ class _SidebarBodyState extends State<SidebarBody> {
           builder: (context, storage, _) {
             final delay = storage.ttsSettings.directorDelay;
             chat.directorDelaySec = delay;
+            final cast = chat.cast;
+            final queued = chat.queuedSpeaker;
             return DirectorPanel(
               directing: chat.observerMode,
               busy: chat.isGenerating || chat.isNarrating,
@@ -223,21 +225,27 @@ class _SidebarBodyState extends State<SidebarBody> {
               onDelayChanged: storage.ttsSettings.setDirectorDelay,
               dragHandle: grip,
               tools: DirectorTools(
-                memberNames: [for (final c in chat.groupCharacters) c.name],
-                queuedName: chat.queuedSpeaker?.name,
+                members: [for (final p in cast)
+                    if (p.canQueue) (id: p.id, name: p.name),
+                ],
+                hasUnavailableFacilitators: cast.any((p) => !p.canQueue),
+                queuedId: cast
+                    .where((p) => identical(p.card, queued))
+                    .firstOrNull
+                    ?.id,
                 goal: chat.directorGoal,
                 whispers: chat.directorWhisperRows,
                 turnBudget: storage.ttsSettings.directorTurnBudget,
                 turnsLeft: chat.autoChatTurnsLeft,
                 busy: chat.isGenerating || chat.isNarrating,
-                onCue: (name) {
-                  final held = chat.queuedSpeaker?.name == name;
-                  if (held) {
+                onCue: (id) {
+                  final member = cast.where((p) => p.id == id).firstOrNull;
+                  if (member == null) return;
+                  if (identical(chat.queuedSpeaker, member.card)) {
                     chat.clearQueuedSpeaker();
-                    return;
+                  } else {
+                    chat.queueSpeaker(member.card);
                   }
-                  final card = chat.groupCharacters.where((c) => c.name == name).firstOrNull;
-                  if (card != null) chat.queueSpeaker(card);
                 },
                 onBeat: (note) => unawaited(chat.sendMessage(note)),
                 onGoal: (text) => unawaited(chat.setDirectorGoal(text)),

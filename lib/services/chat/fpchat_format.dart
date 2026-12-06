@@ -22,7 +22,9 @@ const _characterPresentation = 'character';
 
 String? _transcriptPresentation(ChatMessage message) {
   if (message.isUser || message.isStatusBanner) return null;
-  return message.isBotProse ? botPresentation : _characterPresentation;
+  if (message.isBotProse) return botPresentation;
+  if (message.isScenarioProse) return scenarioPresentation;
+  return _characterPresentation;
 }
 
 const Set<String> kFpchatRealismStateCoreKeys = {
@@ -155,7 +157,7 @@ Map<String, dynamic>? tryParseSillyTavernJsonl(String text) {
       'is_user': isUser,
       'mes': mes,
       'send_date': ?obj['send_date'],
-      if (presentation == botPresentation || presentation == _characterPresentation) _presentationKey: presentation,
+      if ([botPresentation, scenarioPresentation, _characterPresentation].contains(presentation)) _presentationKey: presentation,
     };
     final swipes = obj['swipes'];
     if (swipes is List && swipes.isNotEmpty) {
@@ -238,7 +240,8 @@ List<ChatMessage> messagesFromPackage({
                   fallbackSpeaker.isNotEmpty &&
                   sender != 'System' &&
                   sender.trim().toLowerCase() == fallbackSpeaker));
-      final metadata = botProse ? {'presentation': botPresentation} : null;
+      final mode = botProse ? botPresentation : !isUser && presentation == scenarioPresentation ? scenarioPresentation : null;
+      final metadata = mode == null ? null : {'presentation': mode};
       final swipesRaw = a['swipes'];
       if (swipesRaw is List && swipesRaw.isNotEmpty) {
         final swipes = swipesRaw.map((e) => e.toString()).toList();

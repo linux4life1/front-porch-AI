@@ -253,7 +253,10 @@ class WebServerHost extends ChangeNotifier {
     await auth.sessions.sweep();
 
     final chatService = _services.chat;
-    final streamHub = _streamHub = chatService != null ? StreamHub(chatService.tokenStream, () => chatService.isGenerating) : null;
+    final streamHub = _streamHub = chatService != null ? StreamHub(chatService.tokenStream, () => chatService.isGenerating,
+            isScenarioProse: () =>
+                chatService.turnEngine.progress.streamingScenarioProse,
+          ) : null;
 
     _relays.attachLive(streamHub);
 

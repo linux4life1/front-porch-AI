@@ -19,6 +19,7 @@
 import 'dart:convert';
 import 'package:front_porch_ai/models/output_sanitizer_rule.dart';
 import 'package:front_porch_ai/models/bot_card.dart';
+import 'package:front_porch_ai/models/scenario_card.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 class ChatGenerationSettings {
@@ -51,6 +52,8 @@ class ChatGenerationSettings {
 
   BotCardSnapshot? soloBot;
   Map<String, BotCardSnapshot> groupBots;
+  ScenarioCardSnapshot? soloScenario;
+  Map<String, ScenarioCardSnapshot> groupScenarios;
 
   ChatGenerationSettings({
     this.temperature,
@@ -78,7 +81,9 @@ class ChatGenerationSettings {
     this.genPresetName,
     this.soloBot,
     Map<String, BotCardSnapshot>? groupBots,
-  }) : groupBots = groupBots ?? {};
+    this.soloScenario,
+    Map<String, ScenarioCardSnapshot>? groupScenarios,
+  }) : groupBots = groupBots ?? {}, groupScenarios = groupScenarios ?? {};
 
   bool get hasOverrides =>
       temperature != null ||
@@ -167,12 +172,18 @@ class ChatGenerationSettings {
         (id, snapshot) => MapEntry(id, snapshot.toJson()),
       );
     }
+    if (soloScenario != null) map['scenario_card'] = soloScenario!.toJson();
+    if (groupScenarios.isNotEmpty) {
+      map['group_scenario_cards'] = groupScenarios.map(
+        (id, snapshot) => MapEntry(id, snapshot.toJson()),
+      );
+    }
     if (genPresetName != null) map['gen_preset'] = genPresetName;
     return map;
   }
 
   String? toJsonString() {
-    if (!hasOverrides && soloBot == null && groupBots.isEmpty) {
+    if (!hasOverrides && soloBot == null && groupBots.isEmpty && soloScenario == null && groupScenarios.isEmpty) {
       return null;
     }
     return jsonEncode(toJson());
@@ -182,6 +193,8 @@ class ChatGenerationSettings {
     return ChatGenerationSettings(
       soloBot: BotCardSnapshot.fromJson(json['bot_card']),
       groupBots: readGroupBots(json['group_bot_cards']),
+      soloScenario: ScenarioCardSnapshot.fromJson(json['scenario_card']),
+      groupScenarios: readGroupScenarios(json['group_scenario_cards']),
       temperature: (json['temperature'] as num?)?.toDouble(),
       minP: (json['min_p'] as num?)?.toDouble(),
       topP: (json['top_p'] as num?)?.toDouble(),

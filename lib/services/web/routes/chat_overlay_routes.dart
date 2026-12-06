@@ -129,8 +129,9 @@ class WebChatOverlayRoutes {
         return JsonResponse.error(409, 'That member is not in the cast');
       }
       chat.queueSpeaker(member.card);
-      if (chat.queuedSpeaker?.name != member.card.name && !member.isHost) {
-        return JsonResponse.error(409, 'That member cannot be queued right now');
+      if (!identical(chat.queuedSpeaker, member.card) && !member.isHost) {
+        return JsonResponse.error(409, 'That member cannot be queued right now',
+        );
       }
     } else {
       chat.clearQueuedSpeaker();

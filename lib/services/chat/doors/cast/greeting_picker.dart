@@ -25,6 +25,7 @@ import 'package:front_porch_ai/services/chat/doors/entry/group_start_seeds.dart'
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 
 class GreetingPicker {
   GreetingPicker(this._door, this._d);
@@ -69,8 +70,19 @@ class GreetingPicker {
   }
 
   String buildFirstMessage(CharacterCard character, {String? greetingText}) {
+    final msg = greetingText ?? character.firstMessage;
+    final scenario = _d.prompts().scenarioFor(character);
+    if (scenario != null) {
+      return resolveScenarioText(
+        msg,
+        scenario,
+        cardName: character.name,
+        playerName: _d.personas.persona.name,
+        setting: scenario.setting,
+      );
+    }
     return _d.macros.resolveOpening(
-      greetingText ?? character.firstMessage,
+      msg,
       user: _d.personas.persona.name,
       character: character.name,
     );
@@ -149,6 +161,7 @@ class GreetingPicker {
   }
 
   Future<void> applyGreetingOpeningSeed({required CharacterCard card, required int index, bool scheduleEval = true}) async {
+    if (_d.prompts().scenarioFor(card) != null) return;
     final ext = card.frontPorchExtensions;
     final firstMesEmpty = greetingFirstMesEmpty(card.firstMessage);
     final overlay = greetingOverlayAt(ext?.greetingSeeds ?? const [], index, firstMesEmpty: firstMesEmpty);

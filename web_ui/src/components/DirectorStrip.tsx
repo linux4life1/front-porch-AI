@@ -7,7 +7,7 @@
 // and the UNDO all come from ChatService.
 
 import { useEffect, useState } from 'react';
-import { DirectorTools, type DirectorBeat, type DirectorWhisper } from './DirectorTools';
+import { DirectorTools, type DirectorBeat, type DirectorCueMember, type DirectorWhisper } from './DirectorTools';
 
 export interface DirectorState {
   directing: boolean;
@@ -53,7 +53,10 @@ export function DirectorStrip({
   onPauseAutoPlay,
   onDelay,
   memberNames = [],
+  cueMembers,
+  hasUnavailableFacilitators = false,
   queuedName = null,
+  queuedMemberId,
   onCueQueue,
   onGoal,
   onClearWhisper,
@@ -69,11 +72,14 @@ export function DirectorStrip({
   onPauseAutoPlay?: () => void;
   onDelay: (seconds: number) => void;
   memberNames?: string[];
+  cueMembers?: DirectorCueMember[];
+  hasUnavailableFacilitators?: boolean;
   /** The member held for the next turn (cast chip / cue), passed to the
    *  tools so the cue chip shows the filled state. */
   queuedName?: string | null;
+  queuedMemberId?: string | null;
   /** Hold (or release) a cue for the next turn — the cast chip's slot. */
-  onCueQueue?: (name: string, queue: boolean) => void;
+  onCueQueue?: (id: string, queue: boolean) => void;
   onGoal?: (text: string) => void;
   onClearWhisper?: (id: string) => void;
   onTurnBudget?: (turns: number) => void;
@@ -164,14 +170,15 @@ export function DirectorStrip({
       )}
       {directing && director.beats && onGoal && onClearWhisper && onTurnBudget && (
         <DirectorTools
-          memberNames={director.members ?? memberNames}
+          members={cueMembers ?? (director.members ?? memberNames).map((name) => ({ id: name, name }))}
+          hasUnavailableFacilitators={hasUnavailableFacilitators}
           beats={director.beats}
           goal={director.goal ?? ''}
           whispers={director.whispers ?? []}
           turnBudget={director.turnBudget ?? 0}
           turnsLeft={director.turnsLeft ?? null}
           busy={turnBusy}
-          queuedName={queuedName}
+          queuedMemberId={cueMembers ? queuedMemberId : queuedName}
           onCommand={onCommand}
           onCueQueue={onCueQueue}
           onGoal={onGoal}

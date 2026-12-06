@@ -44,7 +44,7 @@ class PromptSource {
 
   String get groupBasePrompt => resolveGroupBase();
 
-  String resolveGroupBase({bool bot = false}) {
+  String resolveGroupBase({bool bot = false, bool scenario = false}) {
     final own = _activeGroup?.systemPrompt ?? '';
     if (own.isNotEmpty) return own;
     final global = _storageService.generationSettings.groupSystemPrompt;
@@ -52,15 +52,15 @@ class PromptSource {
         (!bot || global.trim() != defaultGroupSystemPrompt)) {
       return global;
     }
-    return bot ? '' : defaultGroupSystemPrompt;
+    return bot || scenario ? '' : defaultGroupSystemPrompt;
   }
 
-  String resolveOneToOneBase(CharacterCard card, {bool bot = false}) {
+  String resolveOneToOneBase(CharacterCard card, {bool bot = false, bool scenario = false}) {
     if (_promptSourceOverride != 'user' && card.systemPrompt.isNotEmpty) {
       return card.systemPrompt;
     }
     final fallback = _storageService.generationSettings.systemPrompt;
-    if (bot &&
+    if ((bot || scenario) &&
         (fallback.trim().isEmpty ||
             fallback.trim() == GenerationSettings.defaultSystemPrompt)) {
       return '';

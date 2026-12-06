@@ -80,6 +80,7 @@ function MessageContentImpl({
         markRanges(plain, offset, hits.body, activeStart, key)
     : undefined;
 
+  if (plainProse) return <>{mark ? mark(text, 'prose', 0) : text}</>;
   const parts: ReactNode[] = [];
   let last = 0;
   let seg = 0;

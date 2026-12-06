@@ -101,6 +101,17 @@ class MessageBubbleHeader extends StatelessWidget {
               final single = senderSpans.length == 1 && senderSpans.single.text == message.sender && senderSpans.single.style == nameStyle;
               final nameWidget = single ? Text(message.sender, style: nameStyle) : Text.rich(TextSpan(children: senderSpans));
               if (chatService != null && chatService.isGroupMode && !message.isUser) {
+                if (chatService.observerMode) {
+                  final speaker = resolveGroupSpeakerForMessage(
+                    chatService.groupCharacters,
+                    message,
+                  );
+                  if (chatService.cast.any(
+                    (p) => identical(p.card, speaker) && !p.canQueue,
+                  )) {
+                    return nameWidget;
+                  }
+                }
                 return GestureDetector(
                   onTap: () {
                     final ch = resolveGroupSpeakerForMessage(chatService.groupCharacters, message);
@@ -109,7 +120,8 @@ class MessageBubbleHeader extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            chatService.queuedSpeaker?.name == ch.name ? '${message.sender} will respond next' : '${message.sender} left the cast mid-turn',
+                            identical(chatService.queuedSpeaker, ch)
+                                ? '${message.sender} will respond next' : '${message.sender} left the cast mid-turn',
                           ),
                           duration: const Duration(seconds: 1),
                           backgroundColor: senderColor ?? AppColors.porchAmberOf(context),

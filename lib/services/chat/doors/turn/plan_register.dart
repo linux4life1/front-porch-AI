@@ -21,6 +21,8 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
 
+import 'scenario_prompt.dart';
+
 class PlanRegister {
   PlanRegister(this._a, this._d);
 
@@ -56,7 +58,9 @@ class PlanRegister {
       t.loreBefore,
       t.growthBlock,
       t.loreAfter,
-      ScenarioFade.wrapForChat(t.scenario, _session.messages),
+      t.facilitatesScenario && t.scenario.trim().isNotEmpty
+          ? '[Setting] ${t.scenario}\n'
+          : ScenarioFade.wrapForChat(t.scenario, _session.messages),
       t.loreExTop,
       t.loreExBottom,
     ]);
@@ -105,7 +109,24 @@ class PlanRegister {
     );
     plan.add(id: 'web_search', text: '');
     plan.add(id: 'regen_critique', label: 'Regen Critique', text: t.regenCritique);
-    plan.add(id: 'suffix', text: t.suffix);
+    plan.add(id: 'suffix',
+      label: t.facilitatesScenario ? 'Scenario reply instructions' : '',
+      text: t.suffix,
+    );
+    if (t.scenarioContinueSeed case final seed?) {
+      plan.add(
+        id: 'scenario_continued_reply',
+        label: 'Scenario reply being continued',
+        text: seed,
+        rendered: false,
+      );
+      plan.add(
+        id: 'scenario_continue_request',
+        label: 'Scenario reply instructions',
+        text: scenarioContinueRequest(seed),
+        rendered: false,
+      );
+    }
     plan.add(id: 'chance_time', text: chanceTimeBlock);
     plan.add(id: 'porch_night', text: porchNightBlock);
     plan.add(id: 'item_intro', text: itemIntroBlock);

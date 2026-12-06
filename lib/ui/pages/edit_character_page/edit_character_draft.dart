@@ -32,8 +32,10 @@ class EditCharacterDraft {
   final StyledTextController personalityController;
   final StyledTextController scenarioController;
   final TextEditingController behaviorController;
-  final bool unsupportedCardMode;
-  bool isBot;
+  final TextEditingController facilitationController;
+  CardMode cardMode;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
   final StyledTextController firstMessageController;
   final StyledTextController mesExampleController;
   final StyledTextController systemPromptController;
@@ -119,10 +121,12 @@ class EditCharacterDraft {
   int needsBaselineComfort = 80;
 
   EditCharacterDraft(CharacterCard character, {required bool Function() porchLifeNeedsDefault, WorldRepository? worlds})
-    : isBot = character.isBotCard,
-       unsupportedCardMode = character.hasUnsupportedCardMode,
+    : cardMode = character.cardMode,
        behaviorController = TextEditingController(
          text: character.behaviorInstructions,
+       ),
+       facilitationController = TextEditingController(
+         text: character.facilitationRules,
        ),
        nameController = TextEditingController(text: character.name),
       titleController = TextEditingController(text: character.title),
@@ -166,6 +170,7 @@ class EditCharacterDraft {
       personalityController,
       scenarioController,
       behaviorController,
+      facilitationController,
       firstMessageController,
       mesExampleController,
       systemPromptController,
@@ -185,14 +190,16 @@ class EditCharacterDraft {
   bool get isDirty => fingerprint() != _start;
 
   String fingerprint() => jsonEncode([
-    isBot,
+    cardMode.name,
     behaviorController.text,
+    facilitationController.text,
     for (final c in [
       nameController,
       titleController,
       descriptionController,
       personalityController,
       scenarioController,
+      facilitationController,
       firstMessageController,
       mesExampleController,
       systemPromptController,
@@ -329,6 +336,9 @@ class EditCharacterDraft {
     if (isBot) {
       totalChars += limitBotInstructions(behaviorController.text).length;
     }
+    if (isScenario) {
+      totalChars += limitScenarioRules(facilitationController.text).length;
+    }
     for (final c in altGreetingControllers) {
       totalChars += c.text.length;
     }
@@ -364,6 +374,7 @@ class EditCharacterDraft {
     personalityController.dispose();
     scenarioController.dispose();
     behaviorController.dispose();
+    facilitationController.dispose();
     firstMessageController.dispose();
     mesExampleController.dispose();
     systemPromptController.dispose();

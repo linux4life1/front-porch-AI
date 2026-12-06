@@ -17,7 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
-import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'create_character_draft.dart';
@@ -61,10 +61,10 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        BotCardTypeField(
-          bot: draft.isBot,
-          onChanged: (value) {
-            draft.isBot = value;
+        ScenarioCardTypeField.all(
+          mode: draft.cardMode,
+          onModeChanged: (value) {
+            draft.cardMode = value;
             onChanged();
           },
         ),

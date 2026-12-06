@@ -76,6 +76,7 @@ class GroupMemberEdit {
       'scenario': c.scenario,
       'cardType': c.cardTypeLabel,
       'behaviorInstructions': c.behaviorInstructions,
+      'facilitationRules': c.facilitationRules,
       'firstMessage': c.firstMessage,
       'mesExample': c.mesExample,
       'systemPrompt': c.systemPrompt,

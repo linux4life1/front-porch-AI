@@ -98,9 +98,16 @@ class GuestJoin {
     return repo.characters.where((c) => !memberNames.contains(c.name.trim().toLowerCase())).toList();
   }
 
-  Future<void> joinSceneGuest(CharacterCard card) {
+  Future<void> joinSceneGuest(CharacterCard card) async {
     dismissGuestPicker();
-    return _guests.addGuestWithStatus(displayName: card.name, existing: card);
+    if (card.isScenarioCard) {
+      _guests.setStatus(
+        'Scenario cards join as group facilitators. Use /join --full ${card.name}.',
+        isError: true,
+      );
+      return;
+    }
+    await _guests.addGuestWithStatus(displayName: card.name, existing: card);
   }
 
   Future<void> joinFull(CharacterCard card) async {
@@ -148,7 +155,7 @@ class GuestJoin {
       for (final g in present)
         if (g.dbId != null && g.dbId != card.dbId && _d.characterIdFor(g) != cardId) g.dbId!,
     };
-    final CastEntrances entrances = isPresentGuest
+    final CastEntrances entrances = isPresentGuest || card.isScenarioCard
         ? const <String, ({String text, bool creative})>{}
         : {cardId: (text: 'enter the scene naturally, reacting to what is happening', creative: true)};
 
@@ -197,6 +204,7 @@ class GuestJoin {
   }
 
   Future<bool> generateMemberEntrance(CharacterCard resolved, String intent) async {
+    if (resolved.isScenarioCard) return false;
     final safeText = intent.replaceAll(']', ')').replaceAll(RegExp(r'\s+'), ' ').trim();
     _session.groupManager?.setNextSpeaker(resolved);
     _door.entranceDirective =

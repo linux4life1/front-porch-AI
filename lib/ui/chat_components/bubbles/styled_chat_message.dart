@@ -169,7 +169,7 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
       _imageMatches = _markdownImageRegex.allMatches(text).toList();
     }
     final imageMatches = _imageMatches!;
-    if (imageMatches.isEmpty) {
+    if (widget.plainProse || imageMatches.isEmpty) {
       return _buildStyledText(text, 0, readingScaler, findSplit);
     }
 

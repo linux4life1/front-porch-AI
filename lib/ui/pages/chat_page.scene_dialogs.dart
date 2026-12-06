@@ -193,7 +193,9 @@ class ChatScenePrompts {
     final characters = chat.activeGroup != null ? chat.joinableGroupCharacters : chat.joinableGuestCharacters;
     final selected = await showDialog<CharacterCard>(
       context: context,
-      builder: (_) => SceneGuestPickerDialog(characters: characters, initialFilter: initial, resolveImage: (card) => coverFor(chat, card)),
+      builder: (_) => SceneGuestPickerDialog(characters: full
+            ? characters
+            : characters.where((card) => !card.isScenarioCard).toList(), initialFilter: initial, resolveImage: (card) => coverFor(chat, card)),
     );
     _showingGuestPicker = false;
     chat.dismissGuestPicker();

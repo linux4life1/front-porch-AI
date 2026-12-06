@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/models.dart';
+import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
@@ -59,11 +60,26 @@ class TurnPlan {
     _a.tokenAlts.applyRegenSeed(t);
     ChatMessage? _continuePoppedMessage;
     if (t.mode == GenerationMode.continue_ && _session.messages.isNotEmpty) {
-      _continuePoppedMessage = _session.messages.removeLast();
-      final partial = _continuePoppedMessage.promptText;
+      final reply = t.continuesScenario
+          ? _session.messages.last
+          : (_continuePoppedMessage = _session.messages.removeLast());
+      final partial = reply.promptText;
       final safeUser = t.userName.replaceAll(RegExp(r'[\n\r\[\]]'), ' ').trim();
       final ruleUser = safeUser.isEmpty ? 'the user' : safeUser;
-      if (t.speaksAsBot) {
+      if (t.facilitatesScenario) {
+        t.scenarioContinueSeed = partial.trimRight();
+        // Only the prompt excludes the reply. The editor can still find
+        // the live message while prompt token counts are being awaited.
+        t.scenarioContinueHistory = _session.messages.sublist(
+          0,
+          _session.messages.length - 1,
+        );
+        t.scenarioContinueTarget = (
+          reply: reply,
+          text: reply.text,
+          revision: reply.editRevision,
+        );
+      } else if (t.speaksAsBot) {
         t.suffix =
             '\n[Continue the exact reply below in the Bot’s voice. '
             'Add only the continuation, without a speaker label.]\n'
@@ -90,13 +106,30 @@ class TurnPlan {
       }
     }
 
-    var macroCtx = _a.blocks.macroContext(
-      t.speakingCharacter,
-      scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
-      bot: t.botCard,
-    );
-    t.systemPrompt = _macroResolver.resolve(t.systemPrompt, macroCtx, section: 'systemPrompt');
-    String loreMacro(String s) => s.isEmpty ? s : _macroResolver.resolve(s, macroCtx, section: 'lore');
+    final scene = t.scenarioCard;
+    var macroCtx = scene == null
+        ? _a.blocks.macroContext(
+            t.speakingCharacter,
+            scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
+            bot: t.botCard,
+          )
+        : null;
+    final rawSetting = t.scenario;
+    String resolve(String text, {required String section}) => scene == null
+        ? _macroResolver.resolve(text, macroCtx!, section: section)
+        : resolveScenarioText(
+            text,
+            scene,
+            cardName: t.speakingCharacter.name,
+            playerName: t.userName,
+            setting: rawSetting,
+          );
+    if (scene != null) {
+      t.personaBlock = resolve(t.personaBlock, section: 'persona');
+    t.speakerCardBlock = resolve(t.speakerCardBlock, section: 'speaker');
+    }
+    t.systemPrompt = resolve(t.systemPrompt, section: 'systemPrompt');
+    String loreMacro(String s) => s.isEmpty ? s : resolve(s, section: 'lore');
     t.loreBefore = loreMacro(t.loreBefore);
     t.loreAfter = loreMacro(t.loreAfter);
     t.loreAnTop = loreMacro(t.loreAnTop);
@@ -106,40 +139,38 @@ class TurnPlan {
     t.loreDepth = [for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
     final loreDepthJoined = t.loreDepth.map((d) => d.content).join('\n');
     final hasSharedBotSetting = t.speaksAsBot && t.scenario.trim().isNotEmpty;
-    t.scenario = _macroResolver.resolve(t.scenario, macroCtx, section: 'scenario');
+    t.scenario = resolve(t.scenario, section: 'scenario');
     if (t.speaksAsBot) {
-      if (hasSharedBotSetting) {
-        macroCtx = macroCtx.withScenario(t.scenario.trim());
-      }
-      t.speakerCardBlock = _macroResolver.resolve(
-        t.speakerCardBlock,
-        macroCtx,
-        section: 'speaker',
-      );
+      if (hasSharedBotSetting) macroCtx = macroCtx!.withScenario(t.scenario.trim());
+      t.speakerCardBlock = resolve(t.speakerCardBlock, section: 'speaker');
     }
-    if ((_activeGroup == null || t.speaksAsBot) && t.mesExampleBlock.isNotEmpty) {
-      t.mesExampleBlock = _macroResolver.resolve(t.mesExampleBlock, macroCtx, section: 'mesExample');
+    if ((scene != null || _activeGroup == null || t.speaksAsBot) && t.mesExampleBlock.isNotEmpty) {
+      t.mesExampleBlock = resolve(t.mesExampleBlock, section: 'mesExample');
     }
     if (t.postHistoryBlock.isNotEmpty) {
-      t.postHistoryBlock = _macroResolver.resolve(t.postHistoryBlock, macroCtx, section: 'postHistory');
+      t.postHistoryBlock = resolve(t.postHistoryBlock, section: 'postHistory');
     }
     if (t.authorNoteBlock.isNotEmpty) {
-      t.authorNoteBlock = _macroResolver.resolve(t.authorNoteBlock, macroCtx, section: 'authorNote');
+      t.authorNoteBlock = resolve(t.authorNoteBlock, section: 'authorNote');
     }
 
     try {
-      t.history = _transcript.buildChatHistory(depthLore: t.loreDepth);
+      final history = t.scenarioContinueHistory;
+      t.history = _transcript.buildChatHistory(depthLore: t.loreDepth,
+        transcript: history,
+      );
 
       final liteTurn = _isLiteTurn(t);
       final rawRealism = liteTurn ? '' : _a.blocks.realismStateInjection();
-      final realismBlock = rawRealism.isEmpty ? '' : _macroResolver.resolve(rawRealism, macroCtx, section: 'realism');
+      final realismBlock = rawRealism.isEmpty ? '' : resolve(rawRealism, section: 'realism');
 
       final primaryId = _chatPlaceSlots.primaryId;
       final settingChain = primaryId == null ? const <World>[] : _worldRepository.chainFor(primaryId);
       final rawWorld = buildWorldInjection(settingChain);
-      final worldBlock = rawWorld.isEmpty ? '' : _macroResolver.resolve(rawWorld, macroCtx, section: 'world');
+      final worldBlock = rawWorld.isEmpty ? '' : resolve(rawWorld, section: 'world');
 
-      final skipOneShots = t.mode == GenerationMode.continue_;
+      final skipOneShots =
+          t.facilitatesScenario || t.mode == GenerationMode.continue_;
 
       final chanceTimeBlock = skipOneShots ? '' : _chaosInjection.buildChanceTimeInjection();
 
@@ -147,17 +178,17 @@ class TurnPlan {
 
       final porchDiaryId = _getCharacterIdFromCard(t.speakingCharacter);
       final porchSessionId = _session.currentSessionId;
-      if (porchSessionId != null) {
+      if (!skipOneShots && porchSessionId != null) {
         await _porchMemoryImport.ensureArmedForDiary(sessionId: porchSessionId, diaryCharacterId: porchDiaryId);
       }
       final porchNightRaw = skipOneShots ? '' : _porchMemoryImport.takeInjectionForDiary(porchDiaryId);
-      final porchNightBlock = porchNightRaw.isEmpty ? '' : _macroResolver.resolve(porchNightRaw, macroCtx, section: 'realism');
+      final porchNightBlock = porchNightRaw.isEmpty ? '' : resolve(porchNightRaw, section: 'realism');
 
-      final objectiveBlock = liteTurn ? '' : _macroResolver.resolve(_authorNoteBuilder.buildObjectiveInjection(), macroCtx, section: 'objectives');
+      final objectiveBlock = liteTurn ? '' : resolve(_authorNoteBuilder.buildObjectiveInjection(), section: 'objectives');
 
       String needsCatastropheBlock = '';
       if (!liteTurn && !skipOneShots && _needsSimulation.pendingCatastrophe != null) {
-        needsCatastropheBlock = _macroResolver.resolve(
+        needsCatastropheBlock = resolve(
           '[SCENE EVENT — CANON, happening this turn]\n'
           '${_needsSimulation.pendingCatastrophe}\n'
           'Open the reply with this event as it happens; do not skip it, '
@@ -165,7 +196,6 @@ class TurnPlan {
           'specific event makes observable, then let the scene continue from '
           'its consequences. Do NOT decide {{user}}\'s actions, words, or '
           'feelings — write only {{char}} and the surroundings.]\n',
-          macroCtx,
           section: 'realism',
         );
         _needsSimulation.consumePendingCatastrophe();
@@ -184,13 +214,44 @@ class TurnPlan {
       );
 
       final plan = t.plan;
-      final fixedTokens = await _transcript.countTokens(plan.fixedCountText);
+      var fixedTokens = await _transcript.countTokens(plan.fixedCountText);
       final contextBudget = _sessionGenSettings.resolveContextSize(_storageService);
       final generationReserve = _sessionGenSettings.resolveMaxLength(_storageService) + 50; // +50 safety margin
+      if (t.facilitatesScenario && (history ?? _session.messages).isNotEmpty) {
+        final latest = _transcript
+            .overflowContinuityHistory(transcript: history)
+            .history;
+        final latestTokens = await _transcript.countTokens(latest);
+        final fixedLimit = contextBudget - generationReserve - latestTokens;
+        if (fixedTokens > fixedLimit) {
+          // Drop optional additions before removing any of the current beat,
+          // the facilitator role, or the authored Setting.
+          for (final id in [
+            'examples',
+            'summary',
+            'journal',
+            'lore.ex_top',
+            'lore.ex_bottom',
+            'lore.before',
+            'lore.after',
+            'lore.an_top',
+            'lore.an_bottom',
+            'lore.depth',
+          ]) {
+            final section = plan.section(id);
+            if (section.text.isEmpty) continue;
+            section.text = '';
+            if (id == 'lore.depth') t.loreDepth = const [];
+            fixedTokens = await _transcript.countTokens(plan.fixedCountText);
+            if (fixedTokens <= fixedLimit) break;
+          }
+        }
+      }
       t.historyBudget = contextBudget - fixedTokens - generationReserve;
 
       if (t.historyBudget > 0) {
-        final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true);
+        final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true,
+          transcript: history);
         t.history = result.history;
         t.latestTurn = result.latestTurn;
         t.droppedMessages = result.droppedCount;
@@ -202,8 +263,10 @@ class TurnPlan {
           }
         }
       }
-      if (t.historyBudget <= 0 && _session.messages.isNotEmpty) {
-        final overflow = _transcript.overflowContinuityHistory();
+      if (t.historyBudget <= 0 && (history ?? _session.messages).isNotEmpty) {
+        final overflow = _transcript.overflowContinuityHistory(
+          transcript: history,
+        );
         t.history = '';
         t.latestTurn = overflow.history;
         t.droppedMessages = overflow.droppedCount;

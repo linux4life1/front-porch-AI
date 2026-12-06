@@ -15,6 +15,7 @@ import { StepIndicator } from '../components/StepIndicator';
 import { PersonaSeedNote, usePersonaSeed } from '../components/library/PersonaConvertDialogs';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
 import { AltGreetingsEditor } from '../components/AltGreetingsEditor';
+import { MacroField } from '../components/MacroField';
 import { RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
 import { usePassageOfTime } from '../components/realism/usePassageOfTime';
@@ -22,9 +23,10 @@ import { NeedsFormSection } from '../components/realism/NeedsFormSection';
 import { type RealismValues, REALISM_DEFAULTS, NEW_CHATS_OFF_LINE, compactGreetingPairs, inventoryToChips, kitReviewLine, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 
-import { botOpeningHelp, botInstructionsHelp, botScopeHelp, BotCardTypeField, type CardType } from "../components/BotCardTypeField";
+import { botOpeningHelp, botInstructionsHelp, botScopeHelp } from "../components/BotCardTypeField";
 
 import { MessageContent } from '../components/MessageContent';
+import { scenarioOpeningHelp, scenarioRulesHelp, scenarioSettingHelp, ScenarioCardTypeField, type CardType } from "../components/ScenarioCardTypeField";
 
 interface Draft extends RealismValues {
   name: string;
@@ -34,6 +36,7 @@ interface Draft extends RealismValues {
   scenario: string;
   cardType: CardType;
   behaviorInstructions: string;
+  facilitationRules: string;
   firstMessage: string;
   alternateGreetings: string[];
   mesExample: string;
@@ -52,6 +55,7 @@ const EMPTY: Draft = {
   scenario: '',
   cardType: 'character',
   behaviorInstructions: '',
+  facilitationRules: '',
   firstMessage: '',
   alternateGreetings: [],
   mesExample: '',
@@ -139,12 +143,12 @@ export function CreateCharacterPage() {
               Name<span className="req"> *</span>
               <input value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus />
             </label>
-            <BotCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
+            <ScenarioCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />
             </label>
-            {d.cardType !== 'bot' && <label>
+            {d.cardType !== 'bot' && d.cardType !== 'scenario' && <label>
               Description
               <textarea rows={6} value={d.description} onChange={(e) => set('description', e.target.value)} />
             </label>}
@@ -153,50 +157,52 @@ export function CreateCharacterPage() {
 
         {step === 1 && (
           <>
-            {d.cardType === 'bot' && <label>
-              Role
-              <textarea rows={6} value={d.description} onChange={(e) => set('description', e.target.value)} />
-            </label>}
-            <label>
-              {'Personality'}
-              <textarea rows={6} value={d.personality} onChange={(e) => set('personality', e.target.value)} />
-            </label>
-            <label>
-              {d.cardType === 'bot' ? 'Scope' : 'Scenario'}
-              <textarea rows={6} aria-describedby={d.cardType === 'bot' ? 'create-bot-setting-help' : undefined} value={d.scenario} onChange={(e) => set('scenario', e.target.value)} />
-            </label>
-            {d.cardType === 'bot' && <p id="create-bot-setting-help" className="muted small">{botScopeHelp}</p>}
-            {d.cardType === 'bot' && <>
-              <label>
-              Behavior instructions
-              <textarea rows={3} aria-describedby="create-bot-rules-help" value={d.behaviorInstructions}
-                placeholder="For example, ask one question at a time."
-                onChange={(e) => set('behaviorInstructions', e.target.value)} />
-              </label>
-              <p id="create-bot-rules-help" className="muted small">{botInstructionsHelp}</p>
-            </>}
-            {d.cardType === 'bot' && <details>
-              <summary>Advanced Prompts</summary>
-              <label>
-              System prompt (optional)
-              <textarea rows={3} value={d.systemPrompt} onChange={(e) => set('systemPrompt', e.target.value)} />
-            </label>
-            <label>
-              Post-history instructions (optional)
-              <textarea rows={3} value={d.postHistoryInstructions} onChange={(e) => set('postHistoryInstructions', e.target.value)} />
-            </label>
+            {d.cardType === 'scenario' ? (
+              <>
+                <ScenarioWritingField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
+                <ScenarioWritingField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ScenarioWritingField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
+                <ScenarioWritingField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
+              </>
+            ) : d.cardType === 'bot' ? (
+              <>
+                <ScenarioWritingField label="Role" value={d.description} onChange={(text) => set('description', text)} />
+                <ScenarioWritingField label="Personality" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ScenarioWritingField label="Scope" value={d.scenario} help={botScopeHelp} onChange={(text) => set('scenario', text)} />
+                <ScenarioWritingField label="Behavior instructions" value={d.behaviorInstructions} help={botInstructionsHelp} onChange={(text) => set('behaviorInstructions', text)} />
+              </>
+            ) : (
+              <>
+                <label>
+                  Personality
+                  <textarea rows={6} value={d.personality} onChange={(e) => set('personality', e.target.value)} />
+                </label>
+                <label>
+                  Scenario
+                  <textarea rows={6} value={d.scenario} onChange={(e) => set('scenario', e.target.value)} />
+                </label>
+              </>
+            )}
+            {(d.cardType === 'scenario' || d.cardType === 'bot') && <details>
+              <summary>Advanced Prompts (optional)</summary>
+              <ScenarioWritingField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
+              <ScenarioWritingField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
             </details>}
           </>
         )}
 
         {step === 2 && (
           <>
-            <label>
-              {d.cardType === 'bot' ? 'Opening message' : 'First message (greeting)'}
-              <textarea rows={5} aria-describedby={d.cardType === 'bot' ? 'create-bot-opening-help' : undefined} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
-            </label>
-            {d.cardType === 'bot' && <p id="create-bot-opening-help" className="muted small">{botOpeningHelp}</p>}
+            {(d.cardType === 'scenario' || d.cardType === 'bot') ? (
+              <ScenarioWritingField label="Opening message" value={d.firstMessage} rows={5} help={d.cardType === 'bot' ? botOpeningHelp : scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+            ) : (
+              <label>
+                First message (greeting)
+                <textarea rows={5} value={d.firstMessage} onChange={(e) => set('firstMessage', e.target.value)} />
+              </label>
+            )}
             <AltGreetingsEditor
+              showOpeningState={d.cardType !== 'scenario'}
               greetings={d.alternateGreetings}
               onChange={(g) => set('alternateGreetings', g)}
               seeds={d.greetingSeeds}
@@ -204,11 +210,15 @@ export function CreateCharacterPage() {
               clockOn={clockOn}
               onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
             />
-            <label>
-              {d.cardType === 'bot' ? 'Reply examples' : 'Example dialogue'}
-              <textarea rows={4} value={d.mesExample} onChange={(e) => set('mesExample', e.target.value)} />
-            </label>
-            {d.cardType !== 'bot' && <><label>
+            {(d.cardType === 'scenario' || d.cardType === 'bot') ? (
+              <ScenarioWritingField label="Reply examples" value={d.mesExample} rows={4} onChange={(text) => set('mesExample', text)} />
+            ) : (
+              <label>
+                Example dialogue
+                <textarea rows={4} value={d.mesExample} onChange={(e) => set('mesExample', e.target.value)} />
+              </label>
+            )}
+            {d.cardType !== 'scenario' && d.cardType !== 'bot' && <><label>
               System prompt (optional)
               <textarea rows={3} value={d.systemPrompt} onChange={(e) => set('systemPrompt', e.target.value)} />
             </label>
@@ -240,7 +250,7 @@ export function CreateCharacterPage() {
         {step === 5 && (
           <div className="review">
             <p><strong>{d.name || '(unnamed)'}</strong>{d.tags && <span className="muted"> · {d.tags}</span>}</p>
-            <ReviewRow label="Card type" value={d.cardType === 'bot' ? 'Bot' : 'Character'} />
+            <ReviewRow label="Card type" value={{ bot: 'Bot', scenario: 'Scenario', character: 'Character', unsupported: 'Unsupported' }[d.cardType]} />
             {d.cardType === 'bot' ? <>
               <ReviewTextField label="Role" value={d.description} rows={4} onChange={(v) => set('description', v)} />
               <ReviewTextField label="Personality" value={d.personality} onChange={(v) => set('personality', v)} />
@@ -265,12 +275,33 @@ export function CreateCharacterPage() {
                 clockOn={clockOn}
                 onSeedsChange={(seeds) => set('greetingSeeds', seeds)}
               />
-            </> : <>
-              <ReviewRow label="Description" value={d.description} />
-              <ReviewRow label="Personality" value={d.personality} />
-              <ReviewRow label="Scenario" value={d.scenario} />
-              <ReviewRow label="First message" value={d.firstMessage} />
-            </>}
+            </> : d.cardType === 'scenario' ? (
+              <>
+                <ReviewTextField label="Scene notes" value={d.description} onChange={(text) => set('description', text)} />
+                <ReviewTextField label="Narration style" value={d.personality} onChange={(text) => set('personality', text)} />
+                <ReviewTextField label="Setting" value={d.scenario} help={scenarioSettingHelp} onChange={(text) => set('scenario', text)} />
+                <ReviewTextField label="Facilitation rules" value={d.facilitationRules} help={scenarioRulesHelp} onChange={(text) => set('facilitationRules', text)} />
+                <ReviewTextField label="Opening message" value={d.firstMessage} help={scenarioOpeningHelp} onChange={(text) => set('firstMessage', text)} />
+                <ReviewTextField label="Reply examples" value={d.mesExample} onChange={(text) => set('mesExample', text)} />
+                <ReviewTextField label="System Prompt" value={d.systemPrompt} onChange={(text) => set('systemPrompt', text)} />
+                <ReviewTextField label="Post-History Instructions" value={d.postHistoryInstructions} onChange={(text) => set('postHistoryInstructions', text)} />
+                {d.alternateGreetings.map((greeting, index) => (
+                  <ReviewTextField
+                    key={index}
+                    label={`Alt Greeting ${index + 1}`}
+                    value={greeting}
+                    onChange={(text) => set('alternateGreetings', d.alternateGreetings.map((value, at) => at === index ? text : value))}
+                  />
+                ))}
+              </>
+            ) : (
+              <>
+                <ReviewRow label="Description" value={d.description} />
+                <ReviewRow label="Personality" value={d.personality} />
+                <ReviewRow label="Scenario" value={d.scenario} />
+                <ReviewRow label="First message" value={d.firstMessage} />
+              </>
+            )}
             <ReviewRow label="Lorebook" value={d.lorebook.length ? `${d.lorebook.length} entr${d.lorebook.length === 1 ? 'y' : 'ies'}` : 'None'} />
             <ReviewRow
               label="Porch Life"
@@ -369,5 +400,28 @@ function ReviewRow({ label, value }: { label: string; value: string }) {
       <span className="muted">{label}</span>
       <span className="review-val">{value.length > 60 ? `${value.slice(0, 60)}…` : value}</span>
     </div>
+  );
+}
+
+function ScenarioWritingField({
+  label,
+  value,
+  help,
+  onChange,
+  rows,
+}: {
+  label: string;
+  value: string;
+  help?: string;
+  onChange: (text: string) => void;
+  rows?: number;
+}) {
+  const helpId = useId();
+  return (
+    <>
+      <MacroField label={label} ariaLabel={label} expandLabel={`Expand ${label}`} value={value} rows={rows}
+        describedBy={help ? helpId : undefined} onChange={onChange} />
+      {help && <p id={helpId} className="muted small">{help}</p>}
+    </>
   );
 }

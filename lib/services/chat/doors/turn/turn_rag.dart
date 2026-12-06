@@ -56,6 +56,8 @@ class TurnRag {
   Future<void> retrieve(GenTurn t) async {
     final effectiveRagEnabled = _storageService.memorySettings.ragEnabled && (_activeGroup == null || _members.groupRagEnabled);
 
+    if (t.facilitatesScenario) return;
+
     if (_isNewChat) {
       debugPrint('[RAG:Chat] Skipping memory retrieval - new chat in progress');
     } else if (t.mode == GenerationMode.continue_) {
@@ -187,7 +189,12 @@ class TurnRag {
               memTokens = t.memoriesBlock.isEmpty ? 0 : await _transcript.countTokens(t.memoriesBlock);
             }
             if (memTokens > 0) {
-              final rebudget = await _transcript.buildChatHistoryWithBudget(t.historyBudget - memTokens, depthLore: t.loreDepth, splitLatestTurn: true);
+              final rebudget = await _transcript.buildChatHistoryWithBudget(
+                t.historyBudget - memTokens,
+                depthLore: t.loreDepth,
+                splitLatestTurn: true,
+                transcript: t.scenarioContinueHistory,
+              );
               t.history = rebudget.history;
               t.latestTurn = rebudget.latestTurn;
               t.droppedMessages = rebudget.droppedCount;

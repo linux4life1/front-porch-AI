@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/models/card_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:provider/provider.dart';
@@ -32,7 +33,7 @@ void main() {
   testWidgets('Bot review previews the first alternate with active names', (
     tester,
   ) async {
-    final draft = CreateCharacterDraft()..isBot = true;
+    final draft = CreateCharacterDraft()..cardMode = CardMode.bot;
     addTearDown(draft.dispose);
     draft.nameController.text = 'Juniper';
     await tester.pumpWidget(

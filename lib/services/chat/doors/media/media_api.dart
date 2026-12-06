@@ -29,6 +29,8 @@ extension ChatServicePhoto on ChatService {
 extension ChatServiceWebSearch on ChatService {
   bool get webSearchEnabled => mediaDoor.webSearchDefault;
   bool get wikiLookupAvailable => mediaDoor.wikiLookupAvailable;
-  String? lookupCommandBlock(String raw) => mediaDoor.lookupCommandBlock(raw);
+  String? lookupCommandBlock(String raw) => mediaDoor.lookupCommandBlock(raw,
+    scenario: activeGroup == null && sessionGenSettings.soloScenario != null,
+  );
   void announceLookupForce(String message) => mediaDoor.announceLookupForce(message);
 }

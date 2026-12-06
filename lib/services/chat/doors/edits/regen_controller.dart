@@ -182,12 +182,14 @@ class RegenController {
 
       _s.graph().timeline.invalidateFrom(persistMessagePosition(base: _s.history().basePosition, index: _session.messages.length));
 
-      if (_realismEnabled && _activeGroup == null && regenGuest == null) {
+      if (!lastMsg.isScenarioProse &&
+          _realismEnabled && _activeGroup == null && regenGuest == null) {
         if (!await _d.engine().replay.replayRegenJudges(lastMsg)) return;
       }
 
       Map<String, int>? regenPreTurn;
-      if (_activeGroup == null && regenGuest == null) {
+      if (!lastMsg.isScenarioProse &&
+          _activeGroup == null && regenGuest == null) {
         regenPreTurn = _pendingRealismMetadata?['needs_pre_turn_vector'] as Map<String, int>?;
 
         _pendingRealismMetadata ??= {};

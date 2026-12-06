@@ -18,6 +18,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 
@@ -41,16 +42,20 @@ class CreatorDialogueStep extends StatelessWidget {
         CreatorStepLead(
           draft.isBot
               ? 'Write an opening and examples of the Bot’s replies.'
+              : draft.isScenario
+              ? 'Write an opening for the scene and examples of its replies.'
               : 'Configure the character\'s opening message and example dialogue.'),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
-          draft.isBot ? 'Opening message' : 'First Message',
+          (draft.isBot || draft.isScenario) ? 'Opening message' : 'First Message',
           draft.firstMessageController,
           hint: draft.isBot
               ? 'Greet the user or ask what they would like to work on...'
+              : draft.isScenario
+              ? 'Open the scene or ask where to begin...'
               : 'The character\'s opening message when a conversation starts...',
-          help: draft.isBot ? botOpeningHelp : null,
+          help: draft.isBot ? botOpeningHelp : draft.isScenario ? scenarioOpeningHelp : null,
           maxLines: 6,
         ),
         const SizedBox(height: 24),
@@ -94,7 +99,8 @@ class CreatorDialogueStep extends StatelessWidget {
                     ),
                   ],
                 ),
-                GreetingSeedForm(
+                if (!draft.isScenario)
+                  GreetingSeedForm(
                   seed: draft.altGreetingSeedAt(idx),
                   showNeeds: true,
                   showInventory: true,
@@ -110,8 +116,10 @@ class CreatorDialogueStep extends StatelessWidget {
         const SizedBox(height: 20),
 
         CreatorExpandableField(
-          draft.isBot ? 'Reply examples' : 'Example Dialogue', draft.exampleDialogueController, hint: draft.isBot
+          (draft.isBot || draft.isScenario) ? 'Reply examples' : 'Example Dialogue', draft.exampleDialogueController, hint: draft.isBot
               ? 'Show how the Bot addresses the user in a typical reply.'
+              : draft.isScenario
+              ? 'For example, describe what the player can observe and leave a choice open.'
               : '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*', maxLines: 6),
 
         CreatorNavButtons(currentStep: 2, nameController: draft.nameController, onGoToStep: onGoToStep),

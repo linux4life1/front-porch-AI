@@ -203,9 +203,10 @@ class _ParticipantRoster extends StatelessWidget {
           final p = cast[i];
           final path = p.card.imagePath;
           final img = (path != null && path.isNotEmpty) ? resolveCharImage(path) : null;
-          final queued = chatService.queuedSpeaker?.name == p.name;
+          final queued = identical(chatService.queuedSpeaker, p.card);
           final turnBusy = chatService.isTurnBusy;
           return CastRosterChip(
+            key: ValueKey('cast-member-${p.id}'),
             name: p.name,
             color: groupCharacterColor(i),
             isFocused: p.id == focused.id,
@@ -215,13 +216,15 @@ class _ParticipantRoster extends StatelessWidget {
             presence: presenceOf(p),
             chaosOn: chatService.isGroupMode && !p.isLite && chatService.chaosSwitchFor(p.id),
             onSetAway: turnBusy ? null : (away) => unawaited(chatService.setGroupMemberAway(p.id, away: away)),
-            onQueue: () {
+            onQueue: p.canQueue
+                ? () {
               if (queued) {
                 chatService.clearQueuedSpeaker();
               } else {
                 chatService.queueSpeaker(p.card);
               }
-            },
+            }
+                : null,
             queued: queued,
             onFocus: () => onFocus(p.id),
             onPromote: p.isLite

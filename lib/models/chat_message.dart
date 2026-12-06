@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/bot_card.dart';
+import 'package:front_porch_ai/models/scenario_card.dart';
 import 'package:front_porch_ai/utils/reasoning_markers.dart';
 
 const String kStatusBannerMeta = 'is_status_banner';
@@ -34,6 +35,7 @@ class ChatMessage {
   final bool isUser;
   final String? characterId; // which character card sent this (null = user or 1:1 mode)
   final List<int> swipeDurations; // thinking duration in ms per swipe
+  int editRevision = 0; // Runtime only. Changes on an explicit transcript edit.
 
   String get text => (swipes.isNotEmpty && swipeIndex >= 0 && swipeIndex < swipes.length) ? swipes[swipeIndex] : '';
   set text(String value) {
@@ -75,6 +77,8 @@ class ChatMessage {
 
   bool get isBotProse =>
       !isUser && activeMetadata?['presentation'] == botPresentation;
+  bool get isScenarioProse =>
+      !isUser && activeMetadata?['presentation'] == scenarioPresentation;
 
   bool get isStatusBanner => activeMetadata?[kStatusBannerMeta] == true;
 
@@ -82,6 +86,7 @@ class ChatMessage {
 
   String toPromptHistoryLine() {
     if (isStatusBanner) return '';
+    if (isScenarioProse) return 'Narrator: $promptText';
     if (characterId == '__director__') {
       return isDirectorNarration ? '[Narration: $text]' : '[Director: $text]';
     }

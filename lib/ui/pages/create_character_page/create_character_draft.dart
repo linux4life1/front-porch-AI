@@ -31,15 +31,18 @@ class CreateCharacterDraft {
     _blank = fingerprint();
   }
 
-  bool isBot = false;
+  CardMode cardMode = CardMode.character;
+  bool get isBot => cardMode == CardMode.bot;
+  bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
+  final facilitationController = TextEditingController();
 
   late String _blank;
 
   bool get hasContent => fingerprint() != _blank;
 
   String fingerprint() => jsonEncode([
-    isBot,
+    cardMode.name,
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in lorebookEntries) e.toJson()],
@@ -183,6 +186,7 @@ class CreateCharacterDraft {
     personalityController,
     scenarioController,
     behaviorController,
+    facilitationController,
     systemPromptController,
     postHistoryController,
     firstMessageController,
@@ -195,6 +199,8 @@ class CreateCharacterDraft {
     for (final c in allControllers) {
       final value = identical(c, behaviorController)
           ? (isBot ? limitBotInstructions(c.text) : '')
+          : identical(c, facilitationController)
+          ? (isScenario ? limitScenarioRules(c.text) : '')
           : c.text;
       total += (value.length / 4).ceil();
     }
@@ -236,7 +242,8 @@ class CreateCharacterDraft {
     personalityController.clear();
     scenarioController.clear();
     behaviorController.clear();
-    isBot = false;
+    facilitationController.clear();
+    cardMode = CardMode.character;
     firstMessageController.clear();
     exampleDialogueController.clear();
     systemPromptController.clear();
@@ -305,6 +312,7 @@ class CreateCharacterDraft {
     personalityController.dispose();
     scenarioController.dispose();
     behaviorController.dispose();
+    facilitationController.dispose();
     systemPromptController.dispose();
     postHistoryController.dispose();
     firstMessageController.dispose();

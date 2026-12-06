@@ -259,6 +259,7 @@ class CharacterFacade {
         'scenario': c.scenario,
         'cardType': inMemory?.cardTypeLabel ?? 'character',
         'behaviorInstructions': inMemory?.behaviorInstructions ?? '',
+        'facilitationRules': inMemory?.facilitationRules ?? '',
         'firstMessage': c.firstMessage,
         'mesExample': c.mesExample,
         'systemPrompt': c.systemPrompt,

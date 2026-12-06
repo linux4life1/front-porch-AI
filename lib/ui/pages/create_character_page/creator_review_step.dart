@@ -24,6 +24,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/chat_components/bubbles/styled_chat_message.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'create_character_draft.dart';
 import 'creator_form_fields.dart';
@@ -62,14 +63,15 @@ class CreatorReviewStep extends StatelessWidget {
                   style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
                 ),
                 const SizedBox(height: 12),
-                Text(d.isBot ? 'Card type · Bot' : 'Card type · Character'),
+                Text('Card type · ${d.cardMode.label}'),
                 const SizedBox(height: 12),
                 CreatorReviewField(
-                  d.isBot ? 'Role' : 'Description', d.descriptionController, maxLines: 4),
-                CreatorReviewField('Personality', d.personalityController, maxLines: 3),
+                  d.isBot ? 'Role' : d.isScenario ? 'Scene notes' : 'Description', d.descriptionController, maxLines: 4),
                 CreatorReviewField(
-                  d.isBot ? 'Scope' : 'Scenario', d.scenarioController,
-                  help: d.isBot ? botScopeHelp : null,
+                  d.isScenario ? 'Narration style' : 'Personality', d.personalityController, maxLines: 3),
+                CreatorReviewField(
+                  d.isBot ? 'Scope' : d.isScenario ? 'Setting' : 'Scenario', d.scenarioController,
+                  help: d.isBot ? botScopeHelp : d.isScenario ? scenarioSettingHelp : null,
                   maxLines: 3,
                 ),
                 if (d.isBot)
@@ -77,11 +79,14 @@ class CreatorReviewStep extends StatelessWidget {
                     'Behavior instructions',
                     d.behaviorController,
                     help: botInstructionsHelp, maxLines: 3),
+                if (d.isScenario)
+                  CreatorReviewField(
+                    'Facilitation rules',
+                    d.facilitationController,
+                    help: scenarioRulesHelp, maxLines: 3),
                 CreatorReviewField(
-                  d.isBot ? 'Opening message' : 'First Message', d.firstMessageController,
-                  help: d.isBot ? botOpeningHelp : null,
-                  maxLines: 5,
-                ),
+                  (d.isScenario || d.isBot) ? 'Opening message' : 'First Message', d.firstMessageController,
+                  help: d.isBot ? botOpeningHelp : d.isScenario ? scenarioOpeningHelp : null, maxLines: 5),
                 if (d.isBot)
                   ListenableBuilder(
                     listenable: Listenable.merge([
@@ -126,10 +131,10 @@ class CreatorReviewStep extends StatelessWidget {
                         ],
                       );
                     }),
-                if (d.exampleDialogueController.text.isNotEmpty) CreatorReviewField(
-                    d.isBot ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
-                if (d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
-                if (d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
+                if (d.isScenario || d.exampleDialogueController.text.isNotEmpty) CreatorReviewField(
+                    (d.isScenario || d.isBot) ? 'Reply examples' : 'Example Dialogue', d.exampleDialogueController, maxLines: 4),
+                if (d.isScenario || d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
+                if (d.isScenario || d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
                 if (d.isBot)
                   Row(
@@ -174,7 +179,7 @@ class CreatorReviewStep extends StatelessWidget {
                         )
                       else
                         field,
-                      GreetingSeedForm(
+                      if (!d.isScenario) GreetingSeedForm(
                         seed: d.altGreetingSeedAt(idx),
                         showNeeds: true,
                         showInventory: true,

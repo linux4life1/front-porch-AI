@@ -48,6 +48,7 @@ export function useChatSession() {
   const tokenGateRef = useRef(new LiveTokenGate());
   const [loadError, setLoadError] = useState('');
   const [streaming, setStreaming] = useState('');
+  const [streamingScenarioProse, setStreamingScenarioProse] = useState(false);
   const [chance, setChance] = useState<ChanceState | null>(null);
   const [imageProg, setImageProg] = useState<{ progress: number | null; preview: string | null } | null>(null);
   const [genStatus, setGenStatus] = useState<GenStatus | null>(null);
@@ -155,6 +156,7 @@ export function useChatSession() {
         ) {
           return;
         }
+        setStreamingScenarioProse(e.scenarioProse === true);
         setStreaming((prev) => prev + e.data);
       } else if (e.event === 'done' || e.event === 'error') {
         tokenGateRef.current.replyOver();
@@ -364,6 +366,7 @@ export function useChatSession() {
     state,
     loadError,
     streaming,
+    streamingScenarioProse,
     replying: !!state?.isGenerating || streaming !== '',
     chance,
     imageProg,

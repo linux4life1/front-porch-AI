@@ -257,17 +257,14 @@ class GroupEntry {
         }
 
         if (greetingText.isNotEmpty) {
-          _session.messages.add(
-            ChatMessage(
-              text: greetingText,
-              sender: greetingSender,
-              isUser: false,
-              characterId: greetingCharId,
-              metadata: botOpeningMetadata(
-                _store.genSettings.groupBots[greetingCharId],
-              ),
-            ),
-          );
+          _session.messages.add(ChatMessage(
+            text: greetingText,
+            sender: greetingSender,
+            isUser: false,
+            characterId: greetingCharId,
+            metadata: botOpeningMetadata(_store.genSettings.groupBots[greetingCharId]) ??
+                scenarioOpeningMetadata(_store.genSettings.groupScenarios[greetingCharId]),
+          ));
           _lorebookScanner.scanLatest();
           _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
           if (greetingFirstMesEmpty(group.firstMessage) && greetingFirstMesEmpty(_groupCharacters.first.firstMessage)) {

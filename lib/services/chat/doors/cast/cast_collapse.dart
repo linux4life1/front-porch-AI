@@ -97,6 +97,8 @@ class CastCollapse {
           sessRow.generationSettings,
         );
         settings = current
+          ..soloScenario = current.groupScenarios[soleId]
+          ..groupScenarios = {}
           ..soloBot = current.groupBots[soleId]
           ..groupBots = {};
         soleLegacyPers = _h.parseJsonMap(sessRow.groupEvolvedPersonalities)[soleId] ?? '';
@@ -120,8 +122,8 @@ class CastCollapse {
         updatedAt: drift.Value(DateTime.now()),
       ),
       );
-      if (moved && settings?.soloBot != null) {
-        // Preserve attribution to the surviving Bot across the
+      if (moved && (settings?.soloScenario != null || settings?.soloBot != null)) {
+        // Preserve attribution to the surviving speaker across the
         // instance-id change. Departed members keep their historical ids.
         await (_d.db.update(_d.db.messages)..where(
               (row) =>

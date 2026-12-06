@@ -182,7 +182,7 @@ void main() {
   });
 
   test(
-    'Bot and foreign Scenario mode survive a persisted PNG round trip',
+    'Bot and opaque future modes survive a persisted PNG round trip',
     () async {
       final (_, storage, library, _) = await openIsolatedChat();
       final service = V2CardService();
@@ -195,7 +195,7 @@ void main() {
       expect(reopenedBot.scenario, 'Interview coaching');
 
       const foreign = {
-        'version': 1,
+        'version': 2,
         'kind': 'scenario',
         'facilitation_rules': 'Leave the next move open.',
       };
@@ -212,6 +212,68 @@ void main() {
       final roundTrip = (await service.readCard(card.imagePath!))!;
       expect(roundTrip.rawExtensions?[botCardExtension], foreign);
       expect(roundTrip.name, 'New Station');
+    },
+  );
+
+  test('Scenario and Bot share one card type without sharing guidance', () {
+    final card = CharacterCard(name: 'Juniper')
+      ..rawExtensions = {'foreign_tool': true}
+      ..setScenarioCard(true, 'Leave the next choice open.');
+    expect(card.cardMode, CardMode.scenario);
+    expect(card.facilitationRules, 'Leave the next choice open.');
+
+    applyCharacterFields(card, {
+      'cardType': 'bot',
+      'behaviorInstructions': 'Offer one exercise.',
+    }, needsSimDefault: false);
+    expect(card.cardMode, CardMode.bot);
+    expect(card.behaviorInstructions, 'Offer one exercise.');
+    expect(card.facilitationRules, isEmpty);
+
+    applyCharacterFields(card, {
+      'cardType': 'scenario',
+      'facilitationRules': 'Leave the next choice open.',
+    }, needsSimDefault: false);
+    expect(card.cardMode, CardMode.scenario);
+    expect(card.behaviorInstructions, isEmpty);
+
+    applyCharacterFields(card, {
+      'cardType': 'character',
+    }, needsSimDefault: false);
+    expect(card.cardMode, CardMode.character);
+    expect(card.rawExtensions, {'foreign_tool': true});
+  });
+
+  test(
+    'a Bot and a Scenario keep separate snapshots in one saved group',
+    () async {
+      final (chat, storage, library, groups) = await openIsolatedChat();
+      final bot = CharacterCard(
+        name: 'Juniper',
+        firstMessage: 'Let us practice.',
+      )..setBotCard(true, 'Start with one step.');
+      final scene = CharacterCard(
+        name: 'Station',
+        scenario: 'A quiet reading room.',
+      )..setScenarioCard(true, 'Wait for the player’s choice.');
+      await persistCharacterCard(library, storage, bot);
+      await persistCharacterCard(library, storage, scene);
+      await chat.setActiveCharacter(bot);
+      await chat.forkToGroupChat([scene], groups, groupName: 'Mixed formats');
+      final sessionId = chat.currentSessionId!;
+      await chat.startNewChat();
+      await chat.loadSession(sessionId);
+
+      expect(
+        chat.sessionGenSettings.groupBots.values.single.instructions,
+        'Start with one step.',
+      );
+      expect(
+        chat.sessionGenSettings.groupScenarios.values.single.rules,
+        'Wait for the player’s choice.',
+      );
+      expect(chat.messages.first.isBotProse, isTrue);
+      expect(chat.messages.first.isScenarioProse, isFalse);
     },
   );
 

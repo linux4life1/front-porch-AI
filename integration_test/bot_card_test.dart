@@ -18,7 +18,7 @@ import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
-import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'support/e2e_sandbox.dart';
 import 'support/fake_backend.dart';
@@ -67,7 +67,7 @@ void main() {
     navigator.push(
       MaterialPageRoute(builder: (_) => const CreateCharacterPage()),
     );
-    await pumpUntilFound(tester, find.byType(BotCardTypeField));
+    await pumpUntilFound(tester, find.byType(ScenarioCardTypeField));
     await tester.enterText(find.byType(TextField).first, 'Juniper QA');
     await press(find.byType(DropdownButton<bool>));
     await press(find.text('Bot').last);
@@ -121,10 +121,10 @@ void main() {
     navigator.push(
       MaterialPageRoute(builder: (_) => EditCharacterPage(character: bot)),
     );
-    await pumpUntilFound(tester, find.byType(BotCardTypeField));
+    await pumpUntilFound(tester, find.byType(ScenarioCardTypeField));
     expect(
-      tester.widget<BotCardTypeField>(find.byType(BotCardTypeField)).bot,
-      isTrue,
+      tester.widget<ScenarioCardTypeField>(find.byType(ScenarioCardTypeField)).value,
+      CardMode.bot,
     );
     await tester.enterText(
       find.widgetWithText(TextField, 'Offer one step.'),

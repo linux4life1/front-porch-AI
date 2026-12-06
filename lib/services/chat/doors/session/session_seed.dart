@@ -190,6 +190,12 @@ class SessionSeed {
         'group_bot_cards': _store.genSettings.groupBots.map(
           (id, bot) => MapEntry(id, bot.toJson()),
         ),
+      if (_store.genSettings.soloScenario case final scenario?)
+        'scenario_card': scenario.toJson(),
+      if (_store.genSettings.groupScenarios.isNotEmpty)
+        'group_scenario_cards': _store.genSettings.groupScenarios.map(
+          (id, scenario) => MapEntry(id, scenario.toJson()),
+        ),
       'long_term_score': _relationshipService.longTermScore,
       'trust_level': _relationshipService.trustLevel,
       'relationship_tier': _relationshipService.relationshipTier,
@@ -229,10 +235,16 @@ class SessionSeed {
 
   Future<void> applyHead(Map<String, dynamic> head) async {
     if (_activeGroup == null) {
+      _store.genSettings.soloScenario = ScenarioCardSnapshot.fromJson(head['scenario_card']);
       _store.genSettings.soloBot = BotCardSnapshot.fromJson(head['bot_card']);
     } else {
-      final stored = readGroupBots(head['group_bot_cards']);
+      final bots = readGroupBots(head['group_bot_cards']);
       _store.genSettings.groupBots = {
+        for (final member in _session.groupCharacters)
+          _session.characterIdFor(member): ?bots[_session.characterIdFor(member)],
+      };
+      final stored = readGroupScenarios(head['group_scenario_cards']);
+      _store.genSettings.groupScenarios = {
         for (final member in _session.groupCharacters)
           _session.characterIdFor(member):
               ?stored[_session.characterIdFor(member)],

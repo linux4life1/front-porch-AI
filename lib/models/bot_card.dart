@@ -3,7 +3,9 @@
 
 import 'package:front_porch_ai/models/character_card.dart';
 
-const botCardExtension = 'front_porch_card_mode';
+import 'card_mode.dart';
+
+const botCardExtension = cardModeExtension;
 const botPresentation = 'bot_prose';
 const botInstructionsLimit = 2000;
 
@@ -11,54 +13,18 @@ Map<String, dynamic>? botOpeningMetadata(BotCardSnapshot? snapshot) =>
     snapshot == null ? null : {'presentation': botPresentation};
 
 extension BotCardFields on CharacterCard {
-  String get cardTypeLabel => isBotCard
-      ? 'bot'
-      : hasUnsupportedCardMode
-      ? 'unsupported'
-      : 'character';
-
-  bool get isBotCard {
-    final mode = rawExtensions?[botCardExtension];
-    return mode is Map &&
-        mode['version'] == 1 &&
-        mode['kind'] == 'bot' &&
-        (!mode.containsKey('behavior_instructions') ||
-            mode['behavior_instructions'] is String);
-  }
-
-  bool get hasUnsupportedCardMode =>
-      rawExtensions?.containsKey(botCardExtension) == true && !isBotCard;
+  bool get isBotCard => cardMode == CardMode.bot;
 
   String get behaviorInstructions {
     if (!isBotCard) return '';
-    final mode = rawExtensions![botCardExtension] as Map;
-    return mode['behavior_instructions'] as String? ?? '';
+    final mode = rawExtensions![cardModeExtension] as Map;
+    return mode[CardMode.bot.rulesKey] as String? ?? '';
   }
 
-  /// Replace only our recognized selection. Ordinary edits must preserve even
-  /// opaque values written by another client or a later card version.
-  void setBotCard(bool enabled, String instructions) {
-    if (hasUnsupportedCardMode || (!enabled && !isBotCard)) return;
-    final extensions = Map<String, dynamic>.of(rawExtensions ?? {});
-    if (enabled) {
-      final previous = isBotCard
-          ? Map<String, dynamic>.from(extensions[botCardExtension] as Map)
-          : const <String, dynamic>{};
-      final trimmed = instructions.trim();
-      extensions[botCardExtension] = {
-        ...previous,
-        'version': 1,
-        'kind': 'bot',
-        if (trimmed.isNotEmpty) 'behavior_instructions': trimmed,
-      };
-      if (trimmed.isEmpty) {
-        (extensions[botCardExtension] as Map).remove('behavior_instructions');
-      }
-    } else if (isBotCard) {
-      extensions.remove(botCardExtension);
+  void setBotCard(bool enabled, String guidance) {
+    if (enabled || isBotCard) {
+      setCardMode(enabled ? CardMode.bot : CardMode.character, guidance);
     }
-    // Group row saves distinguish an empty map (clear) from null (omit).
-    rawExtensions = extensions;
   }
 }
 

@@ -193,8 +193,8 @@ class SwipeVariants {
       sender: groupCustom ? _activeGroup!.name : (old.sender),
       isUser: false,
       characterId: groupCustom ? null : old.characterId,
-      metadata: !groupCustom && old.isBotProse
-          ? {'presentation': botPresentation}
+      metadata: !groupCustom && (old.isBotProse || old.isScenarioProse)
+          ? {'presentation': old.activeMetadata!['presentation']}
           : null,
     );
     _d.cast.stampGreetingIndex(index);
@@ -202,7 +202,7 @@ class SwipeVariants {
     if (_d.cast.isOpeningGreetingChat()) {
       if (groupCustom) {
         await _d.cast.seedGroupGreeting(index);
-      } else {
+      } else if (!old.isScenarioProse) {
         final owner = _d.cast.greetingOwner() ?? _session.activeCharacter;
         if (owner != null) {
           await _d.cast.seedGreeting(card: owner, index: index);

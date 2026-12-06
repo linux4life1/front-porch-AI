@@ -65,6 +65,7 @@ export interface Message {
   text: string;
   isUser: boolean;
   botProse?: boolean;
+  scenarioProse?: boolean;
   chips?: Chips;
   swipeCount?: number;
   swipeIndex?: number;

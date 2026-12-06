@@ -165,7 +165,9 @@ class ReprocessHarness {
 
   bool _disposed = false;
 
-  Future<void> boot({bool quiet = true}) async {
+  Future<void> boot({bool quiet = true,
+    KoboldService Function(StorageService)? buildKobold,
+  }) async {
     if (quiet) {
       _previousPrint = debugPrint;
       debugPrint = (String? message, {int? wrapWidth}) {};
@@ -176,7 +178,8 @@ class ReprocessHarness {
     storage = StorageService();
     repo = CharacterRepository(db, storage);
     llm = RecordingLlm();
-    chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+    chat = ChatService(
+            buildKobold?.call(storage) ?? KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
       ..setDatabase(db)
       ..setCharacterRepository(repo)
       ..testLlmServiceOverride = llm;

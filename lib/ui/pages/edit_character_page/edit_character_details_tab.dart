@@ -20,6 +20,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -146,16 +147,15 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(controller: d.nameController, label: 'Name'),
                   const SizedBox(height: 16),
-                  BotCardTypeField(
-                    bot: d.isBot,
-                    unsupported: d.unsupportedCardMode,
-                    onChanged: (value) {
-                      d.isBot = value;
+                  ScenarioCardTypeField.all(
+                    mode: d.cardMode,
+                    onModeChanged: (value) {
+                      d.cardMode = value;
                       d.updateTokenCount();
                       onChanged();
                     },
                   ),
-                  const Text(botNewChatHelp),
+                  Text(d.isScenario ? scenarioNewChatHelp : botNewChatHelp),
                   if (member != null) const Text(botGroupScopeHelp),
                   const SizedBox(height: 16),
                   if (member == null) ...[
@@ -200,31 +200,35 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(
                     controller: d.descriptionController,
-                    label: d.isBot ? 'Role' : 'Description',
+                    label: d.isBot ? 'Role' : d.isScenario ? 'Scene notes' : 'Description',
                     maxLines: 4,
                     expandable: true,
                     hint: d.isBot
                         ? 'For example, a study coach who helps plan practice.'
+                        : d.isScenario
+                        ? 'World and incidental cast notes...'
                         : 'Physical appearance, backstory, key traits...',
                   ),
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.personalityController,
-                    label: 'Personality',
+                    label: d.isScenario ? 'Narration style' : 'Personality',
                     maxLines: 3,
                     expandable: true,
                     hint: d.isBot
                         ? 'Tone, habits, and speaking style...'
+                    : d.isScenario
+                        ? 'Voice, tense, and text format...'
                         : 'How they act, speak, think...',
                   ),
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.scenarioController,
-                    label: d.isBot ? 'Scope' : 'Scenario',
+                    label: d.isBot ? 'Scope' : d.isScenario ? 'Setting' : 'Scenario',
                     maxLines: 3,
                     expandable: true,
                     hint: 'The setting, situation, or context...',
-                    help: d.isBot ? botScopeHelp : null,
+                    help: d.isBot ? botScopeHelp : d.isScenario ? scenarioSettingHelp : null,
                   ),
                 ],
               ),
@@ -237,6 +241,14 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   maxLines: 3,
                   hint: 'For example, ask one question at a time.',
                   help: botInstructionsHelp,
+                ),
+              if (d.isScenario)
+                kit.styledField(
+                  controller: d.facilitationController,
+                  label: 'Facilitation rules',
+                  maxLines: 3,
+                  hint: 'How to run the scene...',
+                  help: scenarioRulesHelp,
                 ),
 
               kit.sectionCard(

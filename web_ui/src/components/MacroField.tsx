@@ -90,6 +90,7 @@ export function MacroField({
   placeholder,
   ariaLabel,
   describedBy,
+  expandLabel,
   showHead = true,
   full: fullProp,
   onFullChange,
@@ -105,6 +106,7 @@ export function MacroField({
   /** False hides the label + expand row; the caller then opens the
    *  fullscreen editor itself through [full] / [onFullChange]. */
   showHead?: boolean;
+  expandLabel?: string;
   full?: boolean;
   onFullChange?: (open: boolean) => void;
 }) {
@@ -138,7 +140,7 @@ export function MacroField({
               type="button"
               className="icon-btn macro-expand"
               title="Expand to fullscreen"
-              aria-label="Expand to fullscreen"
+              aria-label={expandLabel ?? "Expand to fullscreen"}
               aria-describedby={label ? fieldLabel : undefined}
               onClick={() => setFull(true)}
             >

@@ -173,6 +173,8 @@ class TurnEngine {
       final userName = _userPersonaService.persona.name;
       t.userName = userName;
 
+      final pickedScenarioExplicitly = _send.speakers
+          .wasSpeakerExplicitlyPicked(forceSpeaker);
       CharacterCard speakingCharacter;
       if (guestSpeaker != null) {
         speakingCharacter = guestSpeaker;
@@ -189,10 +191,13 @@ class TurnEngine {
       }
       t.speakingCharacter = speakingCharacter;
       if (guestSpeaker == null && mode != GenerationMode.impersonate) {
-        t.botCard = _sessions.botFor(speakingCharacter);
+        t.scenarioCard = _sessions.scenarioFor(speakingCharacter);
+        if (t.scenarioCard == null) t.botCard = _sessions.botFor(speakingCharacter);
       }
+      if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
 
-      if (guestSpeaker == null &&
+      if (!t.facilitatesScenario &&
+          guestSpeaker == null &&
           _activeGroup != null &&
           mode != GenerationMode.continue_ &&
           forceSpeaker == null &&
@@ -255,7 +260,7 @@ class TurnEngine {
       await postGen.finalize(t);
     } catch (e) {
       _clockWriter.restoreCapturedThroughReader();
-      if (t.thinkStartedAt != null) t.sealThinkClock();
+      if (!t.continuesScenario && t.thinkStartedAt != null) t.sealThinkClock();
       final wasCancelled = _p.cancelRequested;
       _p.drainTimer?.cancel();
       _p.drainTimer = null;
@@ -271,10 +276,12 @@ class TurnEngine {
       final treatAsCancel = wasCancelled || looksLikeBackendUnreachable(e);
 
       if (treatAsCancel) {
-        await stops.haltStoppedTurn(t, t.thinkStartedAt != null ? t.streamTarget : null);
+        await stops.haltStoppedTurn(t,
+          !t.continuesScenario && t.thinkStartedAt != null ? t.streamTarget : null);
         return;
       }
 
+      t.discardEmptyScenarioDraft(_session.messages);
       final errorMsg = friendlyGenerationError(e.toString());
 
       _session.messages.add(statusBannerMessage(errorMsg));

@@ -66,8 +66,7 @@ InputDecoration creatorInputDecoration(BuildContext context, String hint) {
 }
 
 class CreatorExpandableField extends StatelessWidget {
-  const CreatorExpandableField(this.label, this.controller, {super.key, this.hint = '', this.help,
-    this.maxLines = 3});
+  const CreatorExpandableField(this.label, this.controller, {super.key, this.hint = '', this.help, this.maxLines = 3});
 
   final String label;
   final TextEditingController controller;
@@ -96,12 +95,11 @@ class CreatorExpandableField extends StatelessWidget {
         Semantics(
           label: label,
           child: AppTextField(
-          controller: controller,
-          maxLines: maxLines,
-          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, height: 1.5),
-          spellCheckConfiguration: AppTextField.platformSpellCheck(),
-          decoration: creatorInputDecoration(context, hint,
-            ).copyWith(helperText: help, helperMaxLines: 3),
+            controller: controller,
+            maxLines: maxLines,
+            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, height: 1.5),
+            spellCheckConfiguration: AppTextField.platformSpellCheck(),
+            decoration: creatorInputDecoration(context, hint).copyWith(helperText: help, helperMaxLines: 3),
           ),
         ),
       ],
@@ -110,13 +108,7 @@ class CreatorExpandableField extends StatelessWidget {
 }
 
 class CreatorReviewField extends StatelessWidget {
-  const CreatorReviewField(
-    this.label,
-    this.controller, {
-    super.key,
-    this.maxLines = 3,
-    this.help,
-  });
+  const CreatorReviewField(this.label, this.controller, {super.key, this.maxLines = 3, this.help});
 
   final String label;
   final TextEditingController controller;

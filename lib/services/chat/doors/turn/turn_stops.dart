@@ -239,6 +239,7 @@ class TurnStops {
     if (t.originalModelName != null && _llmProvider != null) {
       _llmProvider!.openRouterService.configure(modelName: t.originalModelName);
     }
+    t.discardEmptyScenarioDraft(_session.messages);
     if (target != null) {
       t.sealThinkClock();
       final closed = closeOpenThink(target.text);
