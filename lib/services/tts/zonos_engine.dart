@@ -18,7 +18,6 @@ import 'zonos_model_pack.dart';
 import 'zonos_voice_catalog.dart';
 
 const zonosSampleRate = 44100;
-const zonosEngineId = 'zonos3';
 
 class ZonosSpeechCancelled implements Exception {
   const ZonosSpeechCancelled();
@@ -103,9 +102,9 @@ class ZonosEngine extends TtsEngine {
     final reference = await parseZonosReference(bytes);
     await _syncModelsPath();
     final catalog = _catalog;
-    final voice = await catalog.import(name: name, reference: reference, prepare: (samples, rate) => _prepare(samples, rate, stillOwnsSpeech));
-    await refreshVoices();
-    return voice;
+    bool owned() => identical(catalog, _catalog) && stillOwnsSpeech();
+    if (!owned()) return null;
+    return catalog.import(name: name, reference: reference, owned: owned, prepare: (samples, rate) => _prepare(samples, rate, owned));
   }
 
   Future<_ZonosJob?> _newJob(Pointer<Void> Function(ZonosBindings native, Pointer<Void> runtime) start, bool Function() owned) async {

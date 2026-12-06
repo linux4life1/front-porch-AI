@@ -77,7 +77,10 @@ void main() {
     expect(zonosSpeakerForMessage(line(speakerId: 'missing'), groupCast: [first]), isNull);
     expect(zonosSpeakerForMessage(line(), groupCast: cast), isNull);
     expect(zonosSpeakerForMessage(line(), groupCast: [first]), same(first));
-    expect(zonosSpeakerForMessage(line(metadata: {kTranscriptOnlySpeakerMeta: true}), groupCast: [first]), isNull);
+    final imported = line()..isTranscriptOnly = true;
+    expect(imported.activeMetadata, isNull);
+    expect(imported.persistedMetadata?[kTranscriptOnlySpeakerKey], isTrue);
+    expect(zonosSpeakerForMessage(ChatMessage.fromJson(imported.toJson()), groupCast: [first]), isNull);
     expect(zonosSpeakerForMessage(line(user: true, speakerId: 'private-1'), groupCast: cast), isNull);
     expect(zonosSpeakerForMessage(line(speakerId: '__director__'), groupCast: cast), isNull);
   });

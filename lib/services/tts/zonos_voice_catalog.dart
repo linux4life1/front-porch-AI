@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -95,6 +96,7 @@ class ZonosVoiceCatalog {
   ZonosVoiceCatalog(Directory models) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
+  Future<void> _published = Future<void>.value();
   static const maxVoices = 64;
 
   Future<List<TtsVoiceInfo>> list() async => (await _entries()).map((entry) => entry.voice).toList();
@@ -130,9 +132,19 @@ class ZonosVoiceCatalog {
     return voices;
   }
 
+  Future<TtsVoiceInfo?> _findExisting(String digest) async {
+    final voices = await _entries();
+    for (final existing in voices) {
+      if (existing.digest == digest) return existing.voice;
+    }
+    if (voices.length >= maxVoices) throw const FormatException('The ZONOS3 voice catalog is full');
+    return null;
+  }
+
   Future<TtsVoiceInfo?> import({
     required String name,
     required ZonosReference reference,
+    required bool Function() owned,
     required Future<Uint8List?> Function(Float32List samples, int rate) prepare,
   }) async {
     name = name.trim();
@@ -142,13 +154,11 @@ class ZonosVoiceCatalog {
     final bytes = reference.wave.buffer.asUint8List();
     final id = 'zonos-ref-${const Uuid().v4()}';
     final digest = sha256.convert(bytes).toString();
-    final voices = await _entries();
-    for (final existing in voices) {
-      if (existing.digest == digest) return existing.voice;
-    }
-    if (voices.length >= maxVoices) throw const FormatException('The ZONOS3 voice catalog is full');
+    final existing = await _findExisting(digest);
+    if (!owned()) return null;
+    if (existing != null) return existing;
     final embedding = await prepare(reference.samples, reference.rate);
-    if (embedding == null) return null;
+    if (embedding == null || !owned()) return null;
     if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
     await directory.create(recursive: true);
     final stage = await directory.createTemp('.voice-');
@@ -158,8 +168,20 @@ class ZonosVoiceCatalog {
         File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
         File(p.join(stage.path, 'metadata.json')).writeAsString(jsonEncode({'name': name, 'digest': digest}), flush: true),
       ]);
-      await stage.rename(p.join(directory.path, id));
-      return _voice(id, name);
+      final previous = _published;
+      final publication = Completer<void>();
+      _published = publication.future;
+      await previous;
+      try {
+        if (!owned()) return null;
+        final existing = await _findExisting(digest);
+        if (!owned()) return null;
+        if (existing != null) return existing;
+        await stage.rename(p.join(directory.path, id));
+        return _voice(id, name);
+      } finally {
+        publication.complete();
+      }
     } finally {
       if (await stage.exists()) await stage.delete(recursive: true);
     }

@@ -35,7 +35,12 @@ async function playPcm(response: Response, context: AudioContext, signal: AbortS
         const ms = Math.max(10, (scheduledUntil - context.currentTime - 0.2) * 1000);
         await untilAbort(new Promise((resolve) => setTimeout(resolve, ms)), signal);
       }
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(() => {
+        const message = heard
+          ? 'The host interrupted speech playback.'
+          : 'The host could not start ZONOS3 speech. Check Voice & Media on the host.';
+        throw new Error(message);
+      });
       signal.throwIfAborted();
       if (done) break;
       const bytes = new Uint8Array(value.length + (remainder === undefined ? 0 : 1));

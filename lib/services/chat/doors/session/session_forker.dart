@@ -105,6 +105,7 @@ class SessionForker {
             sender: m.sender,
             isUser: m.isUser,
             characterId: m.characterId,
+            isTranscriptOnly: m.isTranscriptOnly,
             swipes: List.from(m.swipes),
             swipeIndex: (m.swipeIndex >= 0 && m.swipeIndex < m.swipes.length) ? m.swipeIndex : 0,
             swipeDurations: List.from(m.swipeDurations),

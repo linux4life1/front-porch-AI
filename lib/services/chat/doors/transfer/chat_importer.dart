@@ -169,10 +169,7 @@ class ChatImporter {
       for (final message in msgs.where((m) => !m.isUser)) {
         // A transcript can have a matching display name without sharing the
         // current scenario's speaker identity. This marker survives reloading.
-        message.metadata = {...?message.metadata, kTranscriptOnlySpeakerMeta: true};
-        for (final (index, metadata) in message.swipeMetadata.indexed) {
-          if (metadata != null) message.swipeMetadata[index] = {...metadata, kTranscriptOnlySpeakerMeta: true};
-        }
+        message.isTranscriptOnly = true;
       }
     }
 

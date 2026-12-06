@@ -21,7 +21,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:front_porch_ai/models/character_card.dart';
-import 'package:front_porch_ai/models/chat_message.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'chat/message_speech_ref.dart';
 
@@ -50,9 +49,9 @@ class VoiceFacade {
     'zonosSupported': _tts.supportsZonos,
     'zonosPackPresent': _tts.hasZonosPack,
     'zonosSteeringReady': ?_tts.zonosSteeringReady,
-    'zonosInstalling': _tts.usesZonos && _tts.isDownloadingModel,
-    'zonosInstallProgress': _tts.usesZonos ? _tts.modelDownloadProgress : 0,
-    'zonosError': _tts.usesZonos ? _tts.lastError : null,
+    'zonosInstalling': usesZonos && _tts.isDownloadingModel,
+    'zonosInstallProgress': usesZonos ? _tts.modelDownloadProgress : 0,
+    'zonosError': usesZonos ? _tts.lastError : null,
     'ttsEnabled': _storage.ttsSettings.ttsEnabled,
     'ttsEngine': _storage.ttsSettings.ttsEngine,
     'sttEnabled': _storage.sttSettings.sttEnabled,
@@ -68,11 +67,11 @@ class VoiceFacade {
     final useZonos = body['useZonos'];
     if (useZonos == true && _tts.supportsZonos) {
       await _tts.selectEngine('zonos3');
-    } else if (useZonos == false && _tts.usesZonos) {
+    } else if (useZonos == false && usesZonos) {
       await _tts.selectEngine(_storage.ttsSettings.previousNonZonosEngine);
     }
     final voice = body['zonosGlobalVoice'];
-    if (_tts.usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
+    if (usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
       await _storage.ttsSettings.setTtsVoiceModel(voice);
     }
     final stt = body['sttEnabled'];
@@ -81,7 +80,7 @@ class VoiceFacade {
     return status();
   }
 
-  bool get usesZonos => _tts.usesZonos;
+  bool get usesZonos => _storage.ttsSettings.ttsEngine == zonosEngineId;
   bool get canStreamZonos => _tts.canStreamZonos;
   Future<bool> get zonosReady => _tts.zonosReady;
   int get zonosRate => _tts.zonosRate;
@@ -92,20 +91,20 @@ class VoiceFacade {
   }
 
   bool installZonos() {
-    if (!_tts.usesZonos || !_tts.supportsZonos) return false;
+    if (!usesZonos || !_tts.supportsZonos) return false;
     _tts.clearError();
     unawaited(_tts.downloadModel());
     return true;
   }
 
   Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {
-    final speaker = speechRef == null ? null : _zonosSpeaker(text, speechRef);
+    final turn = speechRef == null ? null : _speechTurn(text, speechRef);
     return _tts.streamZonos(
       text,
-      voiceKey: speechRef == null ? voiceKey : speaker?.ttsVoice,
-      accent: speaker?.zonosAccent,
+      voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
+      accent: turn?.speaker?.zonosAccent,
       rate: rate,
-      isCurrent: speechRef == null ? null : () => _messageForSpeech(text, speechRef) != null,
+      isCurrent: turn?.isCurrent,
     );
   }
 
@@ -115,39 +114,42 @@ class VoiceFacade {
   Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent) async =>
       _readAudio(await _tts.generateZonosAudioFile(zonosPreviewLine, voiceKey: voice, accent: accent));
 
-  ChatMessage? _messageForSpeech(String text, String ref) {
+  ({CharacterCard? speaker, bool Function() isCurrent}) _speechTurn(String text, String ref) {
     final chat = _chat;
-    if (chat == null) return null;
-    for (final message in chat.messages) {
-      if (messageSpeechRef(chat.currentSessionId, message) == ref && message.displayText.trim() == text.trim()) return message;
+    if (chat != null) {
+      final session = chat.currentSessionId;
+      final line = text.trim();
+      for (final message in chat.messages) {
+        if (messageSpeechRef(session, message) != ref || message.displayText != line) continue;
+        final speaker = zonosSpeakerForMessage(
+          message,
+          groupCast: chat.activeGroup != null ? chat.groupCharacters : null,
+          host: chat.activeCharacter,
+          sceneGuests: chat.sceneGuestCards,
+        );
+        return (
+          speaker: speaker,
+          isCurrent: () =>
+              messageSpeechRef(chat.currentSessionId, message) == ref && message.displayText == line && chat.messages.contains(message),
+        );
+      }
     }
-    return null;
-  }
-
-  CharacterCard? _zonosSpeaker(String text, String ref) {
-    final chat = _chat;
-    final message = _messageForSpeech(text, ref);
-    if (chat == null || message == null) throw StateError('The conversation changed. Refresh the chat before playing this message.');
-    return zonosSpeakerForMessage(
-      message,
-      groupCast: chat.activeGroup != null ? chat.groupCharacters : null,
-      host: chat.activeCharacter,
-      sceneGuests: chat.sceneGuestCards,
-    );
+    throw StateError('The conversation changed. Refresh the chat before playing this message.');
   }
 
   Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef}) async {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
-    final speaker = usesZonos && speechRef != null ? _zonosSpeaker(text, speechRef) : null;
+    if (usesZonos) {
+      final turn = speechRef == null ? null : _speechTurn(text, speechRef);
+      return _readAudio(await _tts.generateZonosAudioFile(
+        text,
+        voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
+        accent: turn?.speaker?.zonosAccent,
+        isCurrent: turn?.isCurrent,
+      ));
+    }
     final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
-    final file = usesZonos
-        ? await _tts.generateZonosAudioFile(
-            text,
-            voiceKey: speechRef == null ? voiceKey : speaker?.ttsVoice,
-            accent: speaker?.zonosAccent,
-            isCurrent: speechRef == null ? null : () => _messageForSpeech(text, speechRef) != null,
-          )
-        : await _tts.generateAudioFile(text, voiceKey: voice);
+    final file = await _tts.generateAudioFile(text, voiceKey: voice);
     return _readAudio(file);
   }
 

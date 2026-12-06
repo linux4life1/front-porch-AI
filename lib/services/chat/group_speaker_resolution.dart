@@ -61,7 +61,7 @@ CharacterCard? zonosSpeakerForMessage(
   CharacterCard? host,
   List<CharacterCard> sceneGuests = const [],
 }) {
-  if (msg.isUser || msg.isStatusBanner || msg.isDirectorNarration || msg.metadata?[kTranscriptOnlySpeakerMeta] == true || msg.characterId == '__director__') {
+  if (msg.isUser || msg.isStatusBanner || msg.isDirectorNarration || msg.isTranscriptOnly || msg.characterId == '__director__') {
     return null;
   }
   final cast = groupCast ?? [?host, ...sceneGuests];

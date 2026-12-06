@@ -173,7 +173,7 @@ class GroupFork {
           swipes: drift.Value(jsonEncode(m.swipes)),
           swipeIndex: drift.Value(m.swipeIndex),
           swipeDurations: drift.Value(jsonEncode(m.swipeDurations)),
-          metadata: drift.Value(m.metadata != null ? jsonEncode(m.metadata) : null),
+          metadata: drift.Value(m.persistedMetadata != null ? jsonEncode(m.persistedMetadata) : null),
           swipeMetadata: drift.Value(m.swipeMetadata.any((e) => e != null) ? jsonEncode(m.swipeMetadata) : null),
         ),
       );

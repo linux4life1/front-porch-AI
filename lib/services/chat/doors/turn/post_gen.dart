@@ -275,13 +275,13 @@ class PostGen {
         final group = _activeGroup != null ? _groupCharacters : null;
         final host = _session.activeCharacter;
         final guests = _sceneGuest.cards;
-        final speaker = zonosSpeakerForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
-        _ttsService!.speakCharacter(
-          lastMsg.displayText,
-          voiceKey: _ttsService!.usesZonos ? speaker?.ttsVoice : ttsVoiceForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests),
-          accent: speaker?.zonosAccent,
-          messageId: msgId,
-        );
+        if (_storageService.ttsSettings.ttsEngine == zonosEngineId) {
+          final speaker = zonosSpeakerForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speakCharacter(lastMsg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
+        } else {
+          final voice = ttsVoiceForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speak(lastMsg.displayText, voiceKey: voice, messageId: msgId);
+        }
       }
 
       if (!_autoPlayActive && _autoChatBudget.turnRunning && !t.streamTarget.isUser) {

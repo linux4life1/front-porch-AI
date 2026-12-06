@@ -204,13 +204,13 @@ class MessageBubbleHeader extends StatelessWidget {
                             final group = chatService.activeGroup != null ? chatService.groupCharacters : null;
                             final host = chatService.activeCharacter;
                             final guests = chatService.sceneGuestCards;
-                            final speaker = zonosSpeakerForMessage(message, groupCast: group, host: host, sceneGuests: guests);
-                            tts.speakCharacter(
-                              message.displayText,
-                              voiceKey: tts.usesZonos ? speaker?.ttsVoice : ttsVoiceForMessage(message, groupCast: group, host: host, sceneGuests: guests),
-                              accent: speaker?.zonosAccent,
-                              messageId: msgId,
-                            );
+                            if (storage.ttsSettings.ttsEngine == zonosEngineId) {
+                              final speaker = zonosSpeakerForMessage(message, groupCast: group, host: host, sceneGuests: guests);
+                              tts.speakCharacter(message.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
+                            } else {
+                              final voice = ttsVoiceForMessage(message, groupCast: group, host: host, sceneGuests: guests);
+                              tts.speak(message.displayText, voiceKey: voice, messageId: msgId);
+                            }
                           }
                         },
                       ),

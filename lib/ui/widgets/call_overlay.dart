@@ -66,8 +66,9 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
       if (_torndown) return;
       // The call stream contains anonymous text. Only a solo conversation
       // without guests has a reliably known speaker here.
+      final usesZonos = context.read<StorageService>().ttsSettings.ttsEngine == zonosEngineId;
       final ambiguous = chat.isGroupMode || chat.sceneGuestCards.isNotEmpty;
-      final character = tts.usesZonos && ambiguous ? null : chat.activeCharacter;
+      final character = usesZonos && ambiguous ? null : chat.activeCharacter;
       final sentenceController = StreamController<String>();
       final sub = chat.sentenceStream.listen((sentence) {
         if (sentence == '__DONE__') {
@@ -83,7 +84,11 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
       chat.sendMessage(text);
 
       try {
-        await tts.speakCharacterStreaming(sentenceController.stream, voiceKey: character?.ttsVoice, accent: character?.zonosAccent);
+        if (usesZonos) {
+          await tts.speakCharacterStreaming(sentenceController.stream, voiceKey: character?.ttsVoice, accent: character?.zonosAccent);
+        } else {
+          await tts.speakStreaming(sentenceController.stream, voiceKey: character?.ttsVoice);
+        }
       } finally {
         await sub.cancel();
         if (!sentenceController.isClosed) await sentenceController.close();
