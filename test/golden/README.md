@@ -99,7 +99,8 @@ test/golden/
   widget/                    # widget golden suites + widget/_goldens/<group>/*.png
 ```
 
-The 302 orphaned PNG baselines from the pre-#788 suite still sit under
-`widget/_goldens/` and `stoop_comments/_goldens/` as the curation reference
-for the T2 batch; whatever the rebuilt suite does not re-cover is deleted then,
-not before.
+The orphaned pre-#788 PNG baselines are gone: the 166 the rebuilt suite does
+not re-cover (including the whole `stoop_comments/_goldens/` tree, whose suite
+#788 deleted) were removed once all 18 curated surfaces landed. The 183 PNGs
+under `widget/_goldens/` are exactly what the 16 suite files in `widget/`
+write — that ledger ([COVERAGE.md](COVERAGE.md)) is the contract.
