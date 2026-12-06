@@ -74,6 +74,8 @@ class _TtsSection extends StatelessWidget {
 
   static String _engineDisplayName(String engineId) {
     switch (engineId) {
+      case 'zonos3':
+        return 'ZONOS3 Mini';
       case 'kokoro':
         return 'Kokoro TTS';
       case 'openai':

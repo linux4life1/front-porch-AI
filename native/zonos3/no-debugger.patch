@@ -1,0 +1,15 @@
+diff --git a/external/ggml/src/ggml.c b/external/ggml/src/ggml.c
+index 15f64c8..a556b1c 100644
+--- a/external/ggml/src/ggml.c
++++ b/external/ggml/src/ggml.c
+@@ -159,6 +159,10 @@ void ggml_print_backtrace(void) {
+     if (GGML_NO_BACKTRACE) {
+         return;
+     }
++#if defined(__linux__)
++    ggml_print_backtrace_symbols();
++    return;
++#endif
+ #if defined(__APPLE__)
+     // On macOS, fork+debugger attachment is problematic due to:
+     // 1. libdispatch "poisons" forked child processes

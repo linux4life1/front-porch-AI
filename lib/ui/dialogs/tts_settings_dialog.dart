@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -145,12 +146,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                           value: storage.ttsSettings.ttsEnabled,
                           activeTrackColor: AppColors.formAccentOf(context),
                           contentPadding: EdgeInsets.zero,
-                          onChanged: (val) async {
-                            await storage.ttsSettings.setTtsEnabled(val);
-                            if (!val && context.mounted) {
-                              context.read<TtsService>().releaseLocalEngine();
-                            }
-                          },
+                          onChanged: tts.setEnabled,
                         ),
 
                         const SizedBox(height: 20),
@@ -160,16 +156,31 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                           style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
-                        TtsEngineSelector(
-                          selectedEngine: engineId,
-                          onSelected: (id) {
-                            storage.ttsSettings.setTtsEngine(id);
-                            storage.ttsSettings.setTtsVoiceModel('');
-                          },
-                        ),
+                        TtsEngineSelector(selectedEngine: engineId, showZonos: tts.supportsZonos || tts.usesZonos, onSelected: tts.selectEngine),
 
                         const SizedBox(height: 20),
 
+                        if (tts.usesZonos) ...[
+                          if (!tts.supportsZonos)
+                            const Text('This application bundle does not include ZONOS3.')
+                          else ...[
+                            if (tts.isDownloadingModel)
+                              LinearProgressIndicator(value: tts.modelDownloadProgress)
+                            else
+                              OutlinedButton.icon(
+                                onPressed: tts.downloadModel,
+                                icon: const Icon(Icons.download),
+                                label: Text(tts.hasZonosPack ? 'Verify ZONOS3 models' : 'Install ZONOS3 models (1.1 GB)'),
+                              ),
+                            if (tts.lastError != null) Text(tts.lastError!),
+                            const SizedBox(height: 8),
+                            CharacterVoicePicker(
+                              value: storage.ttsSettings.ttsVoiceModel,
+                              onChanged: storage.ttsSettings.setTtsVoiceModel,
+                              globalOverride: 'Savannah (default)',
+                            ),
+                          ],
+                        ],
                         if (engineId == 'kokoro') KokoroTtsSettings(settings: storage.ttsSettings, tts: tts, voices: voices),
                         if (engineId == 'openai')
                           OpenAiTtsSettings(

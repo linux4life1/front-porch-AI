@@ -206,7 +206,7 @@ export function MessageActions({
       )}
       {/* Desktop parity: a System banner is not spoken (director notes are user rows). */}
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} />
+        <SpeakButton text={m.text} messageIndex={m.index} speechRef={m.speechRef} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}>📊</button>
@@ -338,7 +338,7 @@ export function BubbleActions({
   return (
     <>
       {canSpeak && !m.isUser && m.sender !== 'System' && m.text.trim() !== '' && (
-        <SpeakButton text={m.text} messageIndex={m.index} icon={<IconSpeaker />} />
+        <SpeakButton text={m.text} messageIndex={m.index} speechRef={m.speechRef} icon={<IconSpeaker />} />
       )}
       {!m.isUser && m.hasContext && (
         <button className="icon-btn" title="Inspect prompt" onClick={() => setInspecting(true)}><IconInspect /></button>

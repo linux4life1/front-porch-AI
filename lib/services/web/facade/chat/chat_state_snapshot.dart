@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'message_speech_ref.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -64,6 +65,7 @@ class ChatStateSnapshot {
       return {
         'index': e.key,
         'rowKey': identityHashCode(m),
+        'speechRef': ?messageSpeechRef(_chat.currentSessionId, m),
         'position': base + e.key,
         'sender': m.sender,
         'text': m.displayText,
@@ -175,9 +177,12 @@ class ChatStateSnapshot {
       'expressionLabel': _chat.currentExpressionLabel,
       'absencePhrase': _chat.absenceBannerPhrase,
       'cast': _castJson(),
-      'guestActivity': {'status': _chat.guestActivityStatus, 'isError': _chat.guestActivityIsError,
+      'guestActivity': {
+        'status': _chat.guestActivityStatus,
+        'isError': _chat.guestActivityIsError,
         if (_chat.castDoor.guests.state.activityAtComposer) 'atComposer': true,
-        'busy': _chat.isGuestBusy},
+        'busy': _chat.isGuestBusy,
+      },
       'regenerableHostBelowGuests': _chat.regenerableHostBelowGuestsIndex,
       'director': {
         'directing': _chat.observerMode,
@@ -185,7 +190,8 @@ class ChatStateSnapshot {
         'delaySeconds': _chat.observerMode ? _chat.savedDirectorDelay : null,
         'canRemoveMember': !_chat.isGroupMode || _chat.canRemoveCastMember,
         'beats': [for (final b in kDirectorQuickBeats) b.toJson()],
-        'members': [for (final p in _chat.cast)
+        'members': [
+          for (final p in _chat.cast)
             if (_chat.isGroupMode && p.canQueue) p.name,
         ],
         'goal': _chat.directorGoal,

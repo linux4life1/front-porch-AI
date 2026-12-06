@@ -17,6 +17,10 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:front_porch_ai/services/tts_service.dart';
+import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_accent_fields.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -70,6 +74,26 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
+        if (context.watch<TtsService?>()?.supportsZonos == true) ...[
+          const CreatorInputLabel('Text-to-speech voice', required: false),
+          const SizedBox(height: 8),
+          CharacterVoicePicker(
+            value: draft.ttsVoice,
+            onChanged: (voice) {
+              draft.ttsVoice = voice;
+              onChanged();
+            },
+          ),
+          const SizedBox(height: 8),
+          ZonosAccentFields(
+            value: draft.zonosAccent,
+            onChanged: (accent) {
+              draft.zonosAccent = accent;
+              onChanged();
+            },
+          ),
+          const SizedBox(height: 20),
+        ],
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(

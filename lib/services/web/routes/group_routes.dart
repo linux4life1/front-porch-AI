@@ -144,10 +144,14 @@ class WebGroupRoutes {
       return JsonResponse.badRequest('Invalid JSON body');
     }
     final edit = _facade.memberEdit;
-    if (edit == null || !await edit.update(id, memberId, body)) {
-      return JsonResponse.error(404, 'Member not found');
+    try {
+      if (edit == null || !await edit.update(id, memberId, body)) {
+        return JsonResponse.error(404, 'Member not found');
+      }
+      return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
     }
-    return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});
   }
 
   Future<shelf.Response> _newChats(shelf.Request request, String id) async {

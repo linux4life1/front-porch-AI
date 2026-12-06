@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -270,6 +271,7 @@ class CharacterFacade {
         'worlds': ?characterWorldsJson(inMemory, worlds),
         'lorebook': normalizeLorebookJson(c.lorebook),
         'ttsVoice': c.ttsVoice,
+        'zonosAccent': encodeZonosAccent(inMemory?.zonosAccent),
         'imagePath': c.imagePath,
         'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
         'narrativePerspective': voice.perspective,

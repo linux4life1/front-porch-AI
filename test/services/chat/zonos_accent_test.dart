@@ -1,0 +1,88 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'package:front_porch_ai/services/chat/group_speaker_resolution.dart';
+import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
+import 'package:front_porch_ai/services/web/facade/chat/message_speech_ref.dart';
+
+const irish = (kind: ZonosAccentKind.irish, strength: 2.0);
+const australian = (kind: ZonosAccentKind.australian, strength: 1.5);
+
+ChatMessage line({String? speakerId, bool user = false, Map<String, dynamic>? metadata}) =>
+    ChatMessage(text: 'Meet me outside.', sender: 'Alex', isUser: user, characterId: speakerId, metadata: metadata);
+
+void main() {
+  test('accent round trips with a V2 card; explicit Off preserves sibling metadata', () {
+    final card = CharacterCard(
+      name: 'Alex',
+      rawExtensions: {
+        'other_extension': 'keep',
+        zonosAccentExtension: {'version': 1, 'future': true},
+      },
+    )..zonosAccent = irish;
+    expect(card.zonosAccent, irish);
+    expect(card.toJson()['extensions'][zonosAccentExtension]['accent'], {'id': 'irish', 'strength': 2.0});
+    applyCharacterFields(card, {'zonosAccent': null}, needsSimDefault: false);
+    expect(card.zonosAccent, isNull);
+    expect(card.rawExtensions, {
+      'other_extension': 'keep',
+      zonosAccentExtension: {'version': 1, 'future': true},
+    });
+  });
+
+  test('omitted patches retain unknown versions and invalid patches do not edit the card', () {
+    final card = CharacterCard(
+      name: 'Alex',
+      rawExtensions: {
+        zonosAccentExtension: {
+          'version': 2,
+          'accent': {'id': 'irish', 'strength': 2.0},
+        },
+      },
+    );
+    expect(card.zonosAccent, isNull);
+    applyCharacterFields(card, {'name': 'Avery'}, needsSimDefault: false);
+    expect(card.rawExtensions![zonosAccentExtension]['version'], 2);
+    for (final invalid in [
+      {'id': 'irish', 'strength': 3.5},
+      {'id': 'unknown', 'strength': 2},
+      {'id': 'australian', 'strength': double.nan},
+    ]) {
+      expect(() => applyCharacterFields(card, {'name': 'Wrong name', 'zonosAccent': invalid}, needsSimDefault: false), throwsFormatException);
+      expect(card.name, 'Avery');
+    }
+  });
+
+  test('private group IDs win over same-named members and deleted or ambiguous speakers stay neutral', () {
+    final first = CharacterCard(name: 'Alex', dbId: 'private-1')..zonosAccent = irish;
+    final second = CharacterCard(name: 'Alex', dbId: 'private-2')..zonosAccent = australian;
+    final cast = [first, second];
+    expect(zonosSpeakerForMessage(line(speakerId: 'private-1'), groupCast: cast), same(first));
+    expect(zonosSpeakerForMessage(line(speakerId: 'private-2'), groupCast: cast), same(second));
+    expect(zonosSpeakerForMessage(line(speakerId: 'missing'), groupCast: [first]), isNull);
+    expect(zonosSpeakerForMessage(line(), groupCast: cast), isNull);
+    expect(zonosSpeakerForMessage(line(), groupCast: [first]), same(first));
+    expect(zonosSpeakerForMessage(line(user: true, speakerId: 'private-1'), groupCast: cast), isNull);
+    expect(zonosSpeakerForMessage(line(speakerId: '__director__'), groupCast: cast), isNull);
+  });
+
+  test('browser speech references distinguish same-text rows, swipes, edits and sessions', () {
+    final first = ChatMessage(text: 'Meet me outside.', sender: 'Alex', isUser: false, swipes: ['Meet me outside.', 'Meet me outside.']);
+    final second = line();
+    final reference = messageSpeechRef('session-1', first);
+    expect(reference, isNotNull);
+    expect(messageSpeechRef('session-1', first), reference);
+    expect(messageSpeechRef('session-1', second), isNot(reference));
+    expect(messageSpeechRef('session-2', first), isNot(reference));
+    expect(messageSpeechRef('session-1', line(user: true)), isNull);
+    first.swipeIndex = 1;
+    expect(messageSpeechRef('session-1', first), isNot(reference));
+    first.swipeIndex = 0;
+    first.editRevision++;
+    expect(messageSpeechRef('session-1', first), isNot(reference));
+  });
+}

@@ -58,7 +58,7 @@ private:
 
 class Playback {
 public:
-    explicit Playback(const Cancel &cancel);
+    explicit Playback(const Cancel &cancel, int output_rate = sample_rate);
     ~Playback();
     Playback(const Playback &) = delete;
     Playback &operator=(const Playback &) = delete;

@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
@@ -75,6 +76,7 @@ class EditCharacterCardWriter {
     character.alternateGreetings = greetingPairs.greetings;
     character.tags = List.from(d.tags);
     character.ttsVoice = d.ttsVoice.isEmpty ? null : d.ttsVoice;
+    if (d.zonosAccentChanged) character.zonosAccent = d.zonosAccent;
     final worlds = worldFields;
     character.worldNames = worlds.worldIds;
     character.loreWorldNames = worlds.loreWorldIds;

@@ -93,7 +93,7 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
 
         const SizedBox(height: 16),
 
-        if (engineId != 'piper') ...[
+        if (engineId != 'piper' && engineId != 'zonos3') ...[
           Row(
             children: [
               Text(

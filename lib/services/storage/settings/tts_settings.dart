@@ -22,7 +22,9 @@ import 'settings_base.dart';
 
 class TtsSettings with SettingsBase {
   bool _ttsEnabled = false;
-  String _ttsEngine = 'kokoro'; // 'kokoro', 'openai', 'elevenlabs', 'piper'
+  String _ttsEngine = 'kokoro';
+  String _previousNonZonosEngine = 'kokoro';
+  final _engineVoices = <String, String>{};
   String _ttsVoiceModel = ''; // voice key, e.g. 'af_heart' or 'en_US-lessac-medium'
   double _ttsSpeechRate = 1.0;
   bool _ttsAutoPlay = false;
@@ -44,6 +46,7 @@ class TtsSettings with SettingsBase {
 
   bool get ttsEnabled => _ttsEnabled;
   String get ttsEngine => _ttsEngine;
+  String get previousNonZonosEngine => _previousNonZonosEngine;
   String get ttsVoiceModel => _ttsVoiceModel;
   double get ttsSpeechRate => _ttsSpeechRate;
   bool get ttsAutoPlay => _ttsAutoPlay;
@@ -67,6 +70,7 @@ class TtsSettings with SettingsBase {
   void load() {
     _ttsEnabled = prefs?.getBool(k('tts_enabled')) ?? false;
     _ttsEngine = prefs?.getString(k('tts_engine')) ?? 'kokoro';
+    _previousNonZonosEngine = prefs?.getString(k('tts_previous_non_zonos_engine')) ?? 'kokoro';
     _ttsVoiceModel = prefs?.getString(k('tts_voice_model')) ?? '';
     _ttsSpeechRate = prefs?.getDouble(k('tts_speech_rate')) ?? 1.0;
     _ttsAutoPlay = prefs?.getBool(k('tts_auto_play')) ?? false;
@@ -94,8 +98,18 @@ class TtsSettings with SettingsBase {
   }
 
   Future<void> setTtsEngine(String value) async {
+    final previous = _ttsEngine;
+    if (previous == value) return;
+    final priorVoice = _engineVoices[previous] = _ttsVoiceModel;
     _ttsEngine = value;
+    _ttsVoiceModel = _engineVoices[value] ?? prefs?.getString(k('tts_voice_for_$value')) ?? '';
+    if (value == 'zonos3') {
+      _previousNonZonosEngine = previous;
+      await prefs?.setString(k('tts_previous_non_zonos_engine'), previous);
+    }
+    await prefs?.setString(k('tts_voice_for_$previous'), priorVoice);
     await prefs?.setString(k('tts_engine'), value);
+    await prefs?.setString(k('tts_voice_model'), _ttsVoiceModel);
     notify();
   }
 

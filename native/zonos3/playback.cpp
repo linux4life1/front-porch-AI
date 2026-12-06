@@ -51,14 +51,14 @@ struct Playback::State {
     }
 };
 
-Playback::Playback(const Cancel &cancel) : state_(std::make_unique<State>(cancel)) {
+Playback::Playback(const Cancel &cancel, int output_rate) : state_(std::make_unique<State>(cancel)) {
     require(ma_pcm_rb_init(ma_format_f32, 1, sample_rate, nullptr, nullptr, &state_->ring),
             "could not allocate the audio playback ring");
     state_->have_ring = true;
     auto config = ma_device_config_init(ma_device_type_playback);
     config.playback.format = ma_format_f32;
     config.playback.channels = 1;
-    config.sampleRate = sample_rate;
+    config.sampleRate = output_rate;
     config.periodSizeInMilliseconds = 20;
     config.dataCallback = State::read;
     config.pUserData = state_.get();

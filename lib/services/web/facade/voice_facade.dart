@@ -16,8 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'chat/message_speech_ref.dart';
 
 import 'package:path/path.dart' as p;
 
@@ -41,6 +45,11 @@ class VoiceFacade {
   final VoiceMediaWire media;
 
   Map<String, dynamic> status() => {
+    'zonosSupported': _tts.supportsZonos,
+    'zonosPackPresent': _tts.hasZonosPack,
+    'zonosInstalling': _tts.usesZonos && _tts.isDownloadingModel,
+    'zonosInstallProgress': _tts.usesZonos ? _tts.modelDownloadProgress : 0,
+    'zonosError': _tts.usesZonos ? _tts.lastError : null,
     'ttsEnabled': _storage.ttsSettings.ttsEnabled,
     'ttsEngine': _storage.ttsSettings.ttsEngine,
     'sttEnabled': _storage.sttSettings.sttEnabled,
@@ -52,11 +61,49 @@ class VoiceFacade {
 
   Future<Map<String, dynamic>> apply(Map<String, dynamic> body) async {
     final tts = body['ttsEnabled'];
-    if (tts is bool) await _storage.ttsSettings.setTtsEnabled(tts);
+    if (tts is bool) await _tts.setEnabled(tts);
+    final useZonos = body['useZonos'];
+    if (useZonos == true && _tts.supportsZonos) {
+      await _tts.selectEngine('zonos3');
+    } else if (useZonos == false && _tts.usesZonos) {
+      await _tts.selectEngine(_storage.ttsSettings.previousNonZonosEngine);
+    }
+    final voice = body['zonosGlobalVoice'];
+    if (_tts.usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
+      await _storage.ttsSettings.setTtsVoiceModel(voice);
+    }
     final stt = body['sttEnabled'];
     if (stt is bool) await _storage.sttSettings.setSttEnabled(stt);
     await media.write(body);
     return status();
+  }
+
+  bool get usesZonos => _tts.usesZonos;
+  bool get canStreamZonos => _tts.canStreamZonos;
+  Future<bool> get zonosReady => _tts.zonosReady;
+  int get zonosRate => _tts.zonosRate;
+
+  bool installZonos() {
+    if (!_tts.usesZonos || !_tts.supportsZonos) return false;
+    _tts.clearError();
+    unawaited(_tts.downloadModel());
+    return true;
+  }
+
+  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey}) {
+    final chat = _chat;
+    if (speechRef == null) return _tts.streamZonos(text, voiceKey: voiceKey, rate: zonosRate);
+    if (chat == null) throw StateError('The conversation changed. Refresh the chat before playing this message.');
+    for (final msg in chat.messages) {
+      if (messageSpeechRef(chat.currentSessionId, msg) != speechRef) continue;
+      if (msg.displayText.trim() != text.trim()) break;
+      final group = chat.activeGroup != null ? chat.groupCharacters : null;
+      final host = chat.activeCharacter;
+      final guests = chat.sceneGuestCards;
+      final speaker = zonosSpeakerForMessage(msg, groupCast: group, host: host, sceneGuests: guests);
+      return _tts.streamZonos(msg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, rate: zonosRate);
+    }
+    throw StateError('The conversation changed. Refresh the chat before playing this message.');
   }
 
   Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex}) async {
@@ -64,9 +111,17 @@ class VoiceFacade {
     final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
     final file = await _tts.generateAudioFile(text, voiceKey: voice);
     if (file == null || !file.existsSync()) return null;
-    final bytes = await file.readAsBytes();
-    final contentType = p.extension(file.path).toLowerCase() == '.mp3' ? 'audio/mpeg' : 'audio/wav';
-    return (bytes: bytes, contentType: contentType);
+    try {
+      final bytes = await file.readAsBytes();
+      final contentType = p.extension(file.path).toLowerCase() == '.mp3' ? 'audio/mpeg' : 'audio/wav';
+      return (bytes: bytes, contentType: contentType);
+    } finally {
+      try {
+        await file.delete();
+      } on FileSystemException {
+        // The temporary file may already have been cleaned up.
+      }
+    }
   }
 
   String? _voiceForMessageAt(int? index, String text) {

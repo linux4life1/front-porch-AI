@@ -54,3 +54,22 @@ String? ttsVoiceForMessage(ChatMessage msg, {required List<CharacterCard>? group
   }
   return resolveGroupSpeakerForMessage(groupCast, msg, logOnMiss: false)?.ttsVoice;
 }
+
+CharacterCard? zonosSpeakerForMessage(
+  ChatMessage msg, {
+  required List<CharacterCard>? groupCast,
+  CharacterCard? host,
+  List<CharacterCard> sceneGuests = const [],
+}) {
+  if (msg.isUser || msg.isStatusBanner || msg.isDirectorNarration || msg.isScenarioProse || msg.characterId == '__director__') return null;
+  final cast = groupCast ?? [?host, ...sceneGuests];
+  final stamp = msg.characterId;
+  if (stamp != null && stamp.isNotEmpty) {
+    final privateMatches = cast.where((c) => groupMemberStoreId(c) == stamp).toList();
+    if (privateMatches.isNotEmpty) return privateMatches.length == 1 ? privateMatches.single : null;
+    final stableMatches = cast.where((c) => c.stableGroupId == stamp).toList();
+    return stableMatches.length == 1 ? stableMatches.single : null;
+  }
+  final matches = cast.where((c) => c.name == msg.sender).toList();
+  return matches.length == 1 ? matches.single : null;
+}

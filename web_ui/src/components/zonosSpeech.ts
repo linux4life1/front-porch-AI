@@ -1,0 +1,128 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { parseApiErrorBody } from '../api/client';
+import { markVoicePlaying, trackVoice } from './voiceActivity';
+
+const pcmType = 'application/x-front-porch-pcm';
+let stopCurrent: (() => void) | undefined;
+
+function untilAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+
+async function playPcm(response: Response, context: AudioContext, signal: AbortSignal) {
+  const rate = Number(response.headers.get('X-Sample-Rate'));
+  if (!Number.isInteger(rate) || rate < 22050 || rate > 88200 || !response.body) {
+    throw new Error('The host returned an unsupported audio stream.');
+  }
+  const reader = response.body.getReader();
+  const sources = new Set<AudioBufferSourceNode>();
+  const setPlaying = markVoicePlaying();
+  let scheduledUntil = context.currentTime;
+  let remainder: number | undefined;
+
+  try {
+    for (;;) {
+      if (sources.size > 3) {
+        const ms = Math.max(10, (scheduledUntil - context.currentTime - 0.2) * 1000);
+        await untilAbort(new Promise((resolve) => setTimeout(resolve, ms)), signal);
+      }
+      const { done, value } = await reader.read();
+      signal.throwIfAborted();
+      if (done) break;
+      const bytes = new Uint8Array(value.length + (remainder === undefined ? 0 : 1));
+      if (remainder !== undefined) bytes[0] = remainder;
+      bytes.set(value, bytes.length - value.length);
+      const length = Math.floor(bytes.length / 2);
+      remainder = bytes.length % 2 === 1 ? bytes[bytes.length - 1] : undefined;
+      if (length === 0) continue;
+      const data = new DataView(bytes.buffer);
+      const buffer = context.createBuffer(1, length, rate);
+      const channel = buffer.getChannelData(0);
+      for (let index = 0; index < length; index++) channel[index] = data.getInt16(index * 2, true) / 32768;
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(context.destination);
+      source.addEventListener('ended', () => {
+        sources.delete(source);
+        source.disconnect();
+      }, { once: true });
+      sources.add(source);
+      const start = Math.max(context.currentTime + 0.02, scheduledUntil);
+      source.start(start);
+      scheduledUntil = start + buffer.duration;
+      setPlaying(true);
+    }
+    if (remainder !== undefined) throw new Error('The host returned incomplete audio.');
+    const remaining = [...sources];
+    const tail = remaining[remaining.length - 1];
+    if (tail) await untilAbort(new Promise<void>((resolve) => tail.addEventListener('ended', () => resolve(), { once: true })), signal);
+  } finally {
+    for (const source of sources) source.stop();
+    setPlaying(false);
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
+async function playFile(response: Response, signal: AbortSignal) {
+  const blob = await response.blob();
+  signal.throwIfAborted();
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  trackVoice(audio);
+  try {
+    await untilAbort(audio.play(), signal);
+    if (!audio.ended) {
+      await untilAbort(new Promise<void>((resolve, reject) => {
+        audio.addEventListener('ended', () => resolve(), { once: true });
+        audio.addEventListener('error', () => reject(new Error('The browser could not play the audio.')), { once: true });
+      }), signal);
+    }
+  } finally {
+    audio.pause();
+    URL.revokeObjectURL(url);
+  }
+}
+
+export function speakMessage(text: string, messageIndex?: number, speechRef?: string) {
+  stopCurrent?.();
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const { signal } = controller;
+  stopCurrent = stop;
+  // Resume during the button gesture for browsers that suspend new contexts.
+  const context = typeof AudioContext === 'undefined' ? undefined : new AudioContext();
+  const ready = context?.resume();
+  void ready?.catch(() => undefined);
+  const finished = (async () => {
+    try {
+      const response = await fetch('/api/tts/speak', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...(context ? { Accept: pcmType } : {}) },
+        body: JSON.stringify({ text, messageIndex, speechRef }),
+        signal,
+      });
+      if (!response.ok) throw parseApiErrorBody(await response.text(), response.status);
+      if (context && response.headers.get('content-type')?.startsWith(pcmType)) {
+        await untilAbort(ready!, signal);
+        await playPcm(response, context, signal);
+      } else {
+        await playFile(response, signal);
+      }
+    } catch (error) {
+      if (!signal.aborted) throw error;
+    } finally {
+      if (stopCurrent === stop) stopCurrent = undefined;
+      stop();
+      await context?.close();
+    }
+  })();
+  return { stop, finished };
+}

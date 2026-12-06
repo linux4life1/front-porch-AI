@@ -35,6 +35,11 @@ export interface VoiceVoice {
 export interface VoiceMediaStatus {
   ttsEnabled: boolean;
   ttsEngine?: string;
+  zonosSupported?: boolean;
+  zonosPackPresent?: boolean;
+  zonosInstalling?: boolean;
+  zonosInstallProgress?: number;
+  zonosError?: string;
   sttEnabled?: boolean;
   sttAvailable: boolean;
   globalVoice?: string;
@@ -68,7 +73,7 @@ export type VoiceMediaPatch = Partial<
     | 'expressionEmojiBurstSize'
     | 'expressionFallback'
   >
->;
+> & { useZonos?: boolean; zonosGlobalVoice?: string };
 
 export interface VoiceMediaWire {
   status: VoiceMediaStatus | null;
@@ -111,7 +116,7 @@ export function useVoiceMediaWire(): VoiceMediaWire {
   }, [read]);
 
   const downloading =
-    status?.onnxModel?.state === 'downloading' || status?.photoHelper?.state === 'downloading';
+    status?.zonosInstalling || status?.onnxModel?.state === 'downloading' || status?.photoHelper?.state === 'downloading';
   useEffect(() => {
     if (!downloading) return;
     const t = setInterval(read, POLL_MS);

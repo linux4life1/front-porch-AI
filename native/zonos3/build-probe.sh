@@ -21,10 +21,11 @@ if [[ ! -d "$source_dir/.git" ]]; then
     git -C "$source_dir" switch --detach FETCH_HEAD
 fi
 test "$(git -C "$source_dir" rev-parse HEAD)" = "$runtime_rev"
-if git -C "$source_dir" apply --check "$here/audio-cpp.patch"; then
-    git -C "$source_dir" apply "$here/audio-cpp.patch"
-fi
-git -C "$source_dir" apply --check --reverse "$here/audio-cpp.patch"
+for patch in audio-cpp.patch no-debugger.patch; do
+    if ! git -C "$source_dir" apply --check --reverse "$here/$patch" 2>/dev/null; then
+        git -C "$source_dir" apply "$here/$patch"
+    fi
+done
 
 if [[ ! -f "$work/miniaudio.h" ]]; then
     curl -fLsS "https://raw.githubusercontent.com/mackron/miniaudio/$miniaudio_rev/miniaudio.h" -o "$work/miniaudio.h"
@@ -47,4 +48,9 @@ c++ -std=c++20 -O2 -Wall -Wextra -pthread -I "$source_dir/include" \
     -I "$source_dir/external/ggml/include" -I "$work" \
     "$here/zonos_native.cpp" "$here/playback.cpp" "$here/probe.cpp" "$build/miniaudio.o" \
     "$build/ggml/src/libggml-base.a" -L "$bin" -laudiocpp -ldl -lm -Wl,-rpath,'$ORIGIN' -o "$bin/zonos3-probe"
-printf 'Built %s\n' "$bin/zonos3-probe"
+c++ -std=c++20 -O2 -Wall -Wextra -fvisibility=hidden -fPIC -shared -pthread \
+    -I "$source_dir/include" -I "$source_dir/external/ggml/include" -I "$work" \
+    "$here/zonos_native.cpp" "$here/playback.cpp" "$here/bridge.cpp" "$build/miniaudio.o" \
+    "$build/ggml/src/libggml-base.a" -L "$bin" -laudiocpp -ldl -lm \
+    -Wl,--exclude-libs,ALL -Wl,-rpath,'$ORIGIN' -o "$bin/libfpai_zonos3.so"
+printf 'Built %s and %s\n' "$bin/zonos3-probe" "$bin/libfpai_zonos3.so"
