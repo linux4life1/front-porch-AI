@@ -75,8 +75,8 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
       </>}
       {previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
         {playing ? 'Stop preview' : 'Preview voice'}
-      </button> : <p className="muted small">Accent steering plays when ZONOS3 is enabled and its models are installed.</p>}
-      {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Verify the ZONOS3 models.</p>}
+      </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
+      {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );

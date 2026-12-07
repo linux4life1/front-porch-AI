@@ -29,6 +29,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/caption/local_caption_service.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 
 typedef AudioPayload = ({Uint8List bytes, String contentType});
@@ -45,21 +46,27 @@ class VoiceFacade {
 
   final VoiceMediaWire media;
 
-  Map<String, dynamic> status() => {
-    'zonosSupported': _tts.supportsZonos,
-    'zonosPackPresent': _tts.hasZonosPack,
-    'zonosSteeringReady': ?_tts.zonosSteeringReady,
-    'zonosInstalling': usesZonos && _tts.isDownloadingModel,
-    'zonosInstallProgress': usesZonos ? _tts.modelDownloadProgress : 0,
-    'zonosError': usesZonos ? _tts.lastError : null,
-    'ttsEnabled': _storage.ttsSettings.ttsEnabled,
-    'ttsEngine': _storage.ttsSettings.ttsEngine,
-    'sttEnabled': _storage.sttSettings.sttEnabled,
-    'sttAvailable': _stt.isAvailable,
-    'globalVoice': _storage.ttsSettings.ttsVoiceModel,
-    'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
-    ...media.read(),
-  };
+  Map<String, dynamic> status() {
+    if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());
+    final model = _tts.zonosModelStatus;
+    return {
+      'zonosSupported': _tts.supportsZonos,
+      'zonosPackPresent': _tts.hasZonosPack,
+      'zonosSteeringReady': ?_tts.zonosSteeringReady,
+      if (_tts.supportsZonos)
+        'zonosModel': {'phase': model.phase.name, 'totalBytes': ZonosModelPack.totalBytes, 'progress': model.progress, 'error': model.error},
+      'zonosInstalling': model.phase == ZonosModelPhase.downloading || model.phase == ZonosModelPhase.verifying,
+      'zonosInstallProgress': model.progress ?? 0,
+      'zonosError': model.error,
+      'ttsEnabled': _storage.ttsSettings.ttsEnabled,
+      'ttsEngine': _storage.ttsSettings.ttsEngine,
+      'sttEnabled': _storage.sttSettings.sttEnabled,
+      'sttAvailable': _stt.isAvailable,
+      'globalVoice': _storage.ttsSettings.ttsVoiceModel,
+      'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
+      ...media.read(),
+    };
+  }
 
   Future<Map<String, dynamic>> apply(Map<String, dynamic> body) async {
     final tts = body['ttsEnabled'];
@@ -91,9 +98,8 @@ class VoiceFacade {
   }
 
   bool installZonos() {
-    if (!usesZonos || !_tts.supportsZonos) return false;
-    _tts.clearError();
-    unawaited(_tts.downloadModel());
+    if (!_tts.supportsZonos) return false;
+    unawaited(_tts.downloadZonosModels());
     return true;
   }
 
@@ -129,8 +135,7 @@ class VoiceFacade {
         );
         return (
           speaker: speaker,
-          isCurrent: () =>
-              messageSpeechRef(chat.currentSessionId, message) == ref && message.displayText == line && chat.messages.contains(message),
+          isCurrent: () => messageSpeechRef(chat.currentSessionId, message) == ref && message.displayText == line && chat.messages.contains(message),
         );
       }
     }
@@ -141,12 +146,14 @@ class VoiceFacade {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
     if (usesZonos) {
       final turn = speechRef == null ? null : _speechTurn(text, speechRef);
-      return _readAudio(await _tts.generateZonosAudioFile(
-        text,
-        voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
-        accent: turn?.speaker?.zonosAccent,
-        isCurrent: turn?.isCurrent,
-      ));
+      return _readAudio(
+        await _tts.generateZonosAudioFile(
+          text,
+          voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
+          accent: turn?.speaker?.zonosAccent,
+          isCurrent: turn?.isCurrent,
+        ),
+      );
     }
     final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
     final file = await _tts.generateAudioFile(text, voiceKey: voice);

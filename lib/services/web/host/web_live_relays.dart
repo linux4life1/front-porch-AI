@@ -65,6 +65,7 @@ class WebLiveRelays {
   VoidCallback? _libraryListener;
   Timer? _libraryDebounce;
   VoidCallback? _settingsListener;
+  VoidCallback? _modelListener;
   Timer? _settingsDebounce;
 
   void attachLive(StreamHub? streamHub) {
@@ -269,6 +270,18 @@ class WebLiveRelays {
       });
     }
 
+    if (_services.tts case final tts?) {
+      var phase = tts.zonosModelStatus.phase;
+      void onModelChanged() {
+        final current = tts.zonosModelStatus.phase;
+        if (current == phase) return;
+        phase = current;
+        streamHub.broadcast({'event': 'voice_models_changed'});
+      }
+
+      _modelListener = onModelChanged;
+      tts.addListener(onModelChanged);
+    }
     _settingsListener = onSettingsChanged;
     _storage.addListener(onSettingsChanged);
   }
@@ -282,6 +295,7 @@ class WebLiveRelays {
       _packBoardListener != null ||
       _libraryListener != null ||
       _settingsListener != null ||
+      _modelListener != null ||
       _genStatusTicker != null ||
       _libraryDebounce != null ||
       _settingsDebounce != null;
@@ -331,6 +345,10 @@ class WebLiveRelays {
     }
     _settingsDebounce?.cancel();
     _settingsDebounce = null;
+    if (_modelListener case final listener?) {
+      _services.tts?.removeListener(listener);
+      _modelListener = null;
+    }
     if (_libraryListener != null) {
       _services.characters?.removeListener(_libraryListener!);
       _services.folders?.removeListener(_libraryListener!);

@@ -7,7 +7,8 @@
 // the desktop (maintainer ruling 2026-11-13); in its place the web keeps the
 // switch that turns spoken replies on.
 
-import type { VoiceMediaPatch, VoiceMediaStatus } from './useVoiceMediaWire';
+import { useRef } from 'react';
+import type { VoiceMediaPatch, VoiceMediaStatus, ZonosModel } from './useVoiceMediaWire';
 import { VoiceMediaCard, VoiceMediaSubRow } from './VoiceMediaCard';
 import { IconVolume } from './voiceMediaIcons';
 
@@ -68,14 +69,10 @@ export function TtsCard({
             onChange={(event) => write({ useZonos: event.target.checked })} />
         </VoiceMediaSubRow>
       )}
-      {status.ttsEngine === 'zonos3' && (status.zonosSupported ? <>
-        <VoiceMediaSubRow label="ZONOS3 model pack">
-          {status.zonosInstalling ? <progress aria-label="Installing ZONOS3 models" max={1} value={status.zonosInstallProgress} /> :
-            <button type="button" className="settings-btn" onClick={() => act('/api/voice/zonos/install', 'Could not start ZONOS3 installation.')}>
-              {status.zonosPackPresent ? 'Verify models' : 'Install models (1.1 GB)'}
-            </button>}
-        </VoiceMediaSubRow>
-        {status.zonosError && <p className="error" role="alert">{status.zonosError}</p>}
+      {status.zonosSupported && status.zonosModel && (
+        <ZonosModelDownload model={status.zonosModel} onDownload={() => act('/api/voice/zonos/install', 'Could not start the ZONOS3 download.')} />
+      )}
+      {status.ttsEngine === 'zonos3' && (status.zonosSupported ? (
         <VoiceMediaSubRow label="Default voice" fill>
           <select aria-label="Default ZONOS3 voice" value={status.globalVoice ?? ''}
             onChange={(event) => write({ zonosGlobalVoice: event.target.value })}>
@@ -83,7 +80,36 @@ export function TtsCard({
             {status.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
           </select>
         </VoiceMediaSubRow>
-      </> : <p className="muted small">The host application bundle does not include ZONOS3.</p>)}
+      ) : <p className="muted small">The host application bundle does not include ZONOS3.</p>)}
     </VoiceMediaCard>
+  );
+}
+
+
+export function ZonosModelDownload({ model, onDownload }: { model: ZonosModel; onDownload: () => void }) {
+  const status = useRef<HTMLParagraphElement>(null);
+  const percent = model.progress == null ? null : Math.floor(model.progress * 100);
+  const busy = ['checking', 'downloading', 'verifying'].includes(model.phase);
+  const descriptions = {
+    checking: 'Checking ZONOS3 model files…',
+    missing: `${(model.totalBytes / 1024 ** 3).toFixed(1)} GiB download required for ZONOS3 voices.`,
+    downloading: `Downloading ZONOS3 model${percent == null ? '' : ` (${percent}%)`}…`,
+    verifying: 'Verifying ZONOS3 model files…',
+    ready: 'ZONOS3 model ready',
+    repair: 'ZONOS3 model ready. Accent files need repair.',
+    failed: 'ZONOS3 model download or verification failed.',
+  };
+  const action = model.phase === 'missing' ? 'Download' : model.phase === 'failed' ? 'Retry download' : model.phase === 'repair' ? 'Repair' : null;
+  return (
+    <div className="vm-model-download">
+      <div className="vm-model-download-header">
+        <p ref={status} tabIndex={-1} role="status">{descriptions[model.phase]}</p>
+        {action && <button type="button" className="settings-btn" onClick={() => { status.current?.focus(); onDownload(); }}>{action}</button>}
+      </div>
+      {busy && (
+        <progress max={1} value={model.phase === 'downloading' ? model.progress ?? undefined : undefined} aria-label={descriptions[model.phase]} />
+      )}
+      {model.error && <p className="error" role="alert">{model.error}</p>}
+    </div>
   );
 }

@@ -38,11 +38,13 @@ int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.
 }
 
 class ZonosEngine extends TtsEngine {
-  ZonosEngine(this._storage);
+  ZonosEngine(this._storage, {this.onModelChanged});
+
+  final void Function()? onModelChanged;
 
   final StorageService _storage;
   late final _native = ZonosBindings.load();
-  late ZonosModelPack _pack = ZonosModelPack(_storage.modelsDir);
+  late ZonosModelPack _pack = _modelPack(_storage.modelsDir);
   late ZonosVoiceCatalog _catalog = ZonosVoiceCatalog(_storage.modelsDir);
   List<TtsVoiceInfo> _localVoices = const [];
   late String _modelsPath = _storage.modelsDir.absolute.path;
@@ -58,6 +60,23 @@ class ZonosEngine extends TtsEngine {
   bool get supported => _native != null;
   bool get hasFiles => supported && _pack.hasFiles;
   bool? get steeringReady => _pack.steeringReady;
+  ZonosModelStatus get modelStatus => _pack.status;
+
+  Future<void> checkModelPack() async {
+    await _syncModelsPath();
+    if (supported) await _pack.inspect();
+  }
+
+  ZonosModelPack _modelPack(Directory directory) {
+    late final ZonosModelPack pack;
+    pack = ZonosModelPack(
+      directory,
+      onChanged: () {
+        if (identical(pack, _pack)) onModelChanged?.call();
+      },
+    );
+    return pack;
+  }
 
   @override
   List<TtsVoiceInfo> get availableVoices => [
@@ -75,18 +94,21 @@ class ZonosEngine extends TtsEngine {
   }
 
   @override
-  Future<bool> ensureModelReady({void Function(double)? onProgress}) async {
-    await _syncModelsPath();
-    return supported && await _pack.install(onProgress);
+  Future<bool> ensureModelReady({void Function(double)? onProgress}) {
+    final pathChange = _syncModelsPath();
+    if (!supported) return Future.value(false);
+    if (pathChange == null) return _pack.install(onProgress);
+    return pathChange.then((_) => _pack.install(onProgress));
   }
 
   Future<void>? _syncModelsPath() {
     final path = _storage.modelsDir.absolute.path;
     if (path == _modelsPath) return null;
     _modelsPath = path;
-    _pack = ZonosModelPack(Directory(path));
+    _pack = _modelPack(Directory(path));
     _catalog = ZonosVoiceCatalog(Directory(path));
     _localVoices = const [];
+    onModelChanged?.call();
     return shutdown();
   }
 

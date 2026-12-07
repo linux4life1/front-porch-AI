@@ -80,8 +80,14 @@ class WebVoiceRoutes {
     return JsonResponse.ok(_facade.status());
   }
 
-  shelf.Response _installZonos(shelf.Request r) =>
-      _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
+  shelf.Response _installZonos(shelf.Request r) {
+    final origin = r.headers['origin'];
+    final site = r.headers['sec-fetch-site'];
+    if ((origin != null && !wsOriginAllowed(r, origin)) || (site != null && site != 'same-origin' && site != 'none')) {
+      return JsonResponse.error(403, 'Download models from this host’s settings.');
+    }
+    return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
+  }
 
   Future<shelf.Response> _streamZonos(String text, String? ref, String? voice) async {
     if (!_facade.canStreamZonos || !await _facade.zonosReady) {

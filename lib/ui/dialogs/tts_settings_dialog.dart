@@ -22,6 +22,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/elevenlabs_tts_engine.dart';
 import 'package:front_porch_ai/ui/dialogs/tts_settings/tts_settings.dart';
+import 'package:front_porch_ai/ui/dialogs/tts_settings/zonos_model_download.dart';
 import 'package:front_porch_ai/ui/dialogs/voice_browser_dialog.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -44,6 +45,8 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
   void initState() {
     super.initState();
     _loadInstalledVoices();
+    final tts = context.read<TtsService>();
+    if (tts.supportsZonos) tts.checkZonosModels();
     final storage = Provider.of<StorageService>(context, listen: false);
     _apiKeyController.text = storage.ttsSettings.openaiTtsApiKey;
     _baseUrlController.text = storage.ttsSettings.openaiTtsBaseUrl;
@@ -160,27 +163,16 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
 
                         const SizedBox(height: 20),
 
-                        if (tts.usesZonos) ...[
-                          if (!tts.supportsZonos)
-                            const Text('This application bundle does not include ZONOS3.')
-                          else ...[
-                            if (tts.isDownloadingModel)
-                              LinearProgressIndicator(value: tts.modelDownloadProgress)
-                            else
-                              OutlinedButton.icon(
-                                onPressed: tts.downloadModel,
-                                icon: const Icon(Icons.download),
-                                label: Text(tts.hasZonosPack ? 'Verify ZONOS3 models' : 'Install ZONOS3 models (1.1 GB)'),
-                              ),
-                            if (tts.lastError != null) Text(tts.lastError!),
-                            const SizedBox(height: 8),
+                        if (tts.supportsZonos) ...[ZonosModelDownload(tts: tts), const SizedBox(height: 8)],
+                        if (tts.usesZonos)
+                          if (tts.supportsZonos)
                             CharacterVoicePicker(
                               value: storage.ttsSettings.ttsVoiceModel,
                               onChanged: storage.ttsSettings.setTtsVoiceModel,
                               globalOverride: 'Savannah (default)',
-                            ),
-                          ],
-                        ],
+                            )
+                          else
+                            const Text('This application bundle does not include ZONOS3.'),
                         if (engineId == 'kokoro') KokoroTtsSettings(settings: storage.ttsSettings, tts: tts, voices: voices),
                         if (engineId == 'openai')
                           OpenAiTtsSettings(

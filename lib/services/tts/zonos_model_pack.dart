@@ -8,7 +8,9 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 const _revision = '2921b8821772b0bd10a04456863d21abf9d2f283';
-const _assets = <String, ({int bytes, String sha, String? source})>{
+typedef ZonosModelAsset = ({int bytes, String sha, String? source});
+
+const _assets = <String, ZonosModelAsset>{
   'backbone-ptq.gguf': (bytes: 663150624, sha: '66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec', source: null),
   'zac-keep2.gguf': (bytes: 452325440, sha: '834e5b70b88294afc3c702a478487e0664dcc6b574c16fc6167d72444aabeafd', source: null),
   'spk-encoder.gguf': (bytes: 45385728, sha: '9539f340b70be246005403b9c254732e180e85e0b3c57fb1973f0d6bc6c59bdc', source: null),
@@ -25,8 +27,58 @@ const _assets = <String, ({int bytes, String sha, String? source})>{
   ),
 };
 
+enum ZonosModelPhase { checking, missing, downloading, verifying, ready, repair, failed }
+
+typedef ZonosModelStatus = ({ZonosModelPhase phase, double? progress, String? error});
+
 class ZonosModelPack {
-  ZonosModelPack(Directory models) : directory = Directory(p.join(models.path, 'zonos3-mini-$_revision'));
+  ZonosModelPack(Directory models, {void Function()? onChanged, Map<String, ZonosModelAsset> assets = _assets, Uri? source})
+    : directory = Directory(p.join(models.path, 'zonos3-mini-$_revision')),
+      _onChanged = onChanged,
+      _files = Map.unmodifiable(assets),
+      _source = source ?? Uri.parse('https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/$_revision/gguf/');
+
+  final void Function()? _onChanged;
+  final Map<String, ZonosModelAsset> _files;
+  final Uri _source;
+  static final totalBytes = _assets.values.fold(0, (int total, asset) => total + asset.bytes);
+  ZonosModelStatus _status = (phase: ZonosModelPhase.checking, progress: null, error: null);
+  ZonosModelStatus get status => _status;
+
+  void _update(ZonosModelPhase phase, {double? progress, String? error}) {
+    final next = (phase: phase, progress: progress, error: error);
+    if (_status == next) return;
+    _status = next;
+    _onChanged?.call();
+  }
+
+  Future<void>? _inspecting;
+
+  Future<void> inspect() async {
+    if (_installing != null) return;
+    await (_inspecting ??= _inspect().whenComplete(() => _inspecting = null));
+  }
+
+  Future<void> _inspect() async {
+    try {
+      await refreshAvailability();
+      final valid =
+          hasFiles &&
+          await verify(
+            onChecking: () {
+              if (_installing == null && _status.phase != ZonosModelPhase.failed) _update(ZonosModelPhase.checking);
+            },
+          );
+      if (_installing != null) return;
+      if (valid && steeringReady == true) {
+        _update(ZonosModelPhase.ready);
+      } else if (_status.phase != ZonosModelPhase.failed) {
+        _update(valid ? ZonosModelPhase.repair : ZonosModelPhase.missing);
+      }
+    } on FileSystemException catch (error) {
+      if (_installing == null) _update(ZonosModelPhase.failed, error: error.toString());
+    }
+  }
 
   final Directory directory;
   Future<bool>? _verification;
@@ -37,19 +89,20 @@ class ZonosModelPack {
 
   Future<void> refreshAvailability() async {
     final root = directory;
-    hasFiles = true;
-    for (final asset in _assets.keys.where((name) => name != 'steer.gguf')) {
+    var complete = true;
+    for (final asset in _files.keys.where((name) => name != 'steer.gguf')) {
       if (!await File(p.join(root.path, asset)).exists()) {
-        hasFiles = false;
+        complete = false;
         break;
       }
     }
+    hasFiles = complete;
     await verifySteering();
   }
 
   Future<bool> verifySteering() async {
     final file = File(p.join(directory.path, 'steer.gguf'));
-    final expected = _assets['steer.gguf']!;
+    final expected = _files['steer.gguf']!;
     try {
       return steeringReady = await _matches(file, expected.bytes, expected.sha);
     } on FileSystemException {
@@ -58,9 +111,9 @@ class ZonosModelPack {
     }
   }
 
-  Future<bool> verify() async {
+  Future<bool> verify({void Function()? onChecking}) async {
     final status = await Future.wait([
-      for (final name in _assets.keys)
+      for (final name in _files.keys)
         if (name != 'steer.gguf') File(p.join(directory.path, name)).stat(),
     ]);
     if (status.any((file) => file.type != FileSystemEntityType.file)) return false;
@@ -68,31 +121,54 @@ class ZonosModelPack {
     if (_verifiedFiles != signature) {
       _verification = null;
       _verifiedFiles = signature;
+      onChecking?.call();
     }
     final root = directory;
-    final verification = _verification ??= Isolate.run(() => _verifyCore(root));
+    final manifest = _files;
+    final verification = _verification ??= Isolate.run(() => _verifyCore(root, manifest));
     final result = await verification;
     if (!result && identical(verification, _verification)) _verification = null;
     return result;
   }
 
-  Future<bool> install(void Function(double)? progress) => _installing ??= _install(progress).whenComplete(() => _installing = null);
+  Future<bool> install(void Function(double)? progress) {
+    final active = _installing;
+    if (active != null) return active;
+    final job = Future.microtask(() => _install(progress)).whenComplete(() => _installing = null);
+    _installing = job;
+    _update(ZonosModelPhase.verifying);
+    return job;
+  }
 
   Future<bool> _install(void Function(double)? progress) async {
+    try {
+      await _inspecting;
+      final ready = await _installFiles(progress);
+      _update(ready ? ZonosModelPhase.ready : ZonosModelPhase.failed);
+      return ready;
+    } catch (error) {
+      _update(ZonosModelPhase.failed, error: error.toString());
+      return false;
+    }
+  }
+
+  Future<bool> _installFiles(void Function(double)? progress) async {
     if (await verify() && await verifySteering()) {
+      hasFiles = true;
       progress?.call(1);
       return true;
     }
+    _update(ZonosModelPhase.downloading);
     final parent = await directory.parent.create(recursive: true);
     final stage = await parent.createTemp('.zonos3-download-');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
     try {
       var completed = 0;
       var reported = 0.0;
-      final total = _assets.values.fold(0, (int bytes, asset) => bytes + asset.bytes);
-      for (final entry in _assets.entries) {
+      final size = _files.values.fold(0, (int total, asset) => total + asset.bytes);
+      for (final entry in _files.entries) {
         final source = entry.value.source ?? entry.key;
-        final request = await client.getUrl(Uri.parse('https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/$_revision/gguf/$source'));
+        final request = await client.getUrl(_source.resolve(source));
         final response = await request.close();
         if (response.statusCode != HttpStatus.ok) {
           throw HttpException('ZONOS3 download returned HTTP ${response.statusCode}');
@@ -108,15 +184,17 @@ class ZonosModelPack {
             received += chunk.length;
             if (received > entry.value.bytes) throw const FileSystemException('Unexpected ZONOS3 model file size');
             sink.add(chunk);
-            final fraction = (completed + received) / total;
+            final fraction = (completed + received) / size;
             if (fraction - reported >= 0.005 || fraction == 1) {
               reported = fraction;
               progress?.call(fraction);
+              if (fraction < 1) _update(ZonosModelPhase.downloading, progress: fraction);
             }
           }
         } finally {
           await sink.close();
         }
+        if (completed + entry.value.bytes == size) _update(ZonosModelPhase.verifying);
         if (!await _matches(target, entry.value.bytes, entry.value.sha)) {
           throw const FileSystemException('ZONOS3 model file failed its integrity check');
         }
@@ -151,9 +229,9 @@ class ZonosModelPack {
     await holding.delete(recursive: true);
   }
 
-  static Future<bool> _verifyCore(Directory directory) async {
+  static Future<bool> _verifyCore(Directory directory, Map<String, ZonosModelAsset> manifest) async {
     try {
-      for (final entry in _assets.entries.where((entry) => entry.key != 'steer.gguf')) {
+      for (final entry in manifest.entries.where((entry) => entry.key != 'steer.gguf')) {
         if (!await _matches(File(p.join(directory.path, entry.key)), entry.value.bytes, entry.value.sha)) return false;
       }
       return true;

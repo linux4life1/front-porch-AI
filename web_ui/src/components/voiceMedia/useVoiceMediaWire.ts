@@ -18,6 +18,13 @@ export interface OnnxModel {
   failed: boolean;
 }
 
+export interface ZonosModel {
+  phase: 'checking' | 'missing' | 'downloading' | 'verifying' | 'ready' | 'repair' | 'failed';
+  totalBytes: number;
+  progress: number | null;
+  error: string | null;
+}
+
 export interface PhotoHelper {
   state: 'installed' | 'downloading' | 'absent';
   progress: number;
@@ -37,9 +44,7 @@ export interface VoiceMediaStatus {
   ttsEngine?: string;
   zonosSupported?: boolean;
   zonosPackPresent?: boolean;
-  zonosInstalling?: boolean;
-  zonosInstallProgress?: number;
-  zonosError?: string;
+  zonosModel?: ZonosModel;
   sttEnabled?: boolean;
   sttAvailable: boolean;
   globalVoice?: string;
@@ -90,14 +95,16 @@ export function useVoiceMediaWire(): VoiceMediaWire {
   const [error, setError] = useState('');
   const pending = useRef(0);
   const alive = useRef(true);
+  const readVersion = useRef(0);
   const statusRef = useRef(status);
   statusRef.current = status;
 
   const read = useCallback(() => {
+    const version = ++readVersion.current;
     api
       .get<VoiceMediaStatus>('/api/voice/status')
       .then((s) => {
-        if (alive.current && pending.current === 0) setStatus(s);
+        if (alive.current && version === readVersion.current && pending.current === 0) setStatus(s);
       })
       .catch((e: unknown) => console.warn('Could not read the Voice & Media settings', e));
   }, []);
@@ -106,7 +113,7 @@ export function useVoiceMediaWire(): VoiceMediaWire {
     alive.current = true;
     read();
     const socket = new ChatSocket((e) => {
-      if (e.event === 'connected' || e.event === 'settings_changed') read();
+      if (e.event === 'connected' || e.event === 'settings_changed' || e.event === 'voice_models_changed') read();
     });
     socket.connect();
     return () => {
@@ -115,8 +122,10 @@ export function useVoiceMediaWire(): VoiceMediaWire {
     };
   }, [read]);
 
+  const zonosPhase = status?.zonosModel?.phase;
+  const zonosBusy = zonosPhase === 'checking' || zonosPhase === 'downloading' || zonosPhase === 'verifying';
   const downloading =
-    status?.zonosInstalling || status?.onnxModel?.state === 'downloading' || status?.photoHelper?.state === 'downloading';
+    zonosBusy || status?.onnxModel?.state === 'downloading' || status?.photoHelper?.state === 'downloading';
   useEffect(() => {
     if (!downloading) return;
     const t = setInterval(read, POLL_MS);
@@ -146,13 +155,13 @@ export function useVoiceMediaWire(): VoiceMediaWire {
     setError('');
     api
       .post<VoiceMediaStatus>(path, {})
-      .then((next) => {
-        if (alive.current) setStatus(next);
+      .then(() => {
+        if (alive.current) read();
       })
       .catch((e: unknown) => {
         if (alive.current) setError(`${failure} ${e instanceof Error ? e.message : String(e)}`);
       });
-  }, []);
+  }, [read]);
 
   return { status, error, write, act };
 }

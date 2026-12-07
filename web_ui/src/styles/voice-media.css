@@ -110,3 +110,27 @@ button.ghost.vm-text-btn {
   .vm-card-head { align-items: flex-start; }
   .vm-card-control { padding-top: 2px; }
 }
+
+.vm-model-download {
+  display: grid;
+  gap: 6px;
+  padding-block: 8px;
+}
+
+.vm-model-download-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.vm-model-download p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.vm-model-download progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

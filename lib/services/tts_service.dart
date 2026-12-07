@@ -20,6 +20,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
+import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/audio_playback.dart';
@@ -56,7 +57,7 @@ class TtsService extends ChangeNotifier {
   late final TtsHeadlessGenerator _headless = TtsHeadlessGenerator(_context);
 
   late final KokoroEngine _kokoroEngine = KokoroEngine(_storageService);
-  late final ZonosEngine _zonos = ZonosEngine(_storageService);
+  late final ZonosEngine _zonos = ZonosEngine(_storageService, onModelChanged: _notify);
   final OpenAiTtsEngine _openaiEngine = OpenAiTtsEngine();
   final ElevenLabsTtsEngine _elevenlabsEngine = ElevenLabsTtsEngine();
 
@@ -79,6 +80,9 @@ class TtsService extends ChangeNotifier {
   bool get supportsZonos => _zonos.supported;
   bool get hasZonosPack => _zonos.hasFiles;
   bool? get zonosSteeringReady => _zonos.steeringReady;
+  ZonosModelStatus get zonosModelStatus => _zonos.modelStatus;
+  Future<void> checkZonosModels() => _zonos.checkModelPack();
+  Future<bool> downloadZonosModels() => _zonos.ensureModelReady();
   bool get canStreamZonos => _settingsChangesPending == 0 && usesZonos && supportsZonos && _storageService.ttsSettings.ttsEnabled;
   bool _ownsZonos(int epoch) => !_disposed && epoch == _speechEpoch && canStreamZonos;
   Future<bool> get zonosReady => _zonos.isAvailable;
@@ -256,6 +260,7 @@ class TtsService extends ChangeNotifier {
   }
 
   Future<bool> downloadModel() async {
+    if (usesZonos) return downloadZonosModels();
     if (_state.isDownloadingModel) return false; // already downloading
     _state.lastError = null;
     _state.isDownloadingModel = true;
@@ -289,7 +294,7 @@ class TtsService extends ChangeNotifier {
 
   Future<void> _warmZonosPack() async {
     try {
-      await _zonos.isAvailable;
+      await checkZonosModels();
     } catch (error) {
       debugPrint('ZONOS3 model verification failed: $error');
     }

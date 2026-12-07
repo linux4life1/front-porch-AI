@@ -104,8 +104,8 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
             ),
           )
         else
-          const Text('Accent steering plays when ZONOS3 is enabled and its models are installed.'),
-        if (canPreview && tts.zonosSteeringReady == false) const Text('Accent steering is unavailable. Verify the ZONOS3 models.'),
+          const Text('Enable ZONOS3 and download its model in Voice & Media to hear a preview.'),
+        if (canPreview && tts.zonosSteeringReady == false) const Text('Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.'),
         if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ],
     );
