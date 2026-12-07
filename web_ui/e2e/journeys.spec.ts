@@ -511,10 +511,20 @@ test('the Memory section: pick memory sources and keep a Data Bank, as on the de
     const links = memory.locator('.memory-link');
     await expect(links).toHaveText(['Settings', 'Sources', 'Data Bank']);
 
-    // Sources: pick another character; it is saved at once and survives a reload.
+    // Sources: wait for the save before testing that the choice survives reload.
+    // The badge updates optimistically, so it can change before the POST completes.
     await links.nth(1).click();
     const first = memory.getByRole('checkbox', { name: /^Include memories from / }).first();
-    await first.check();
+    const [saved] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/chat/tools/memory/sources',
+      ),
+      first.check(),
+    ]);
+    expect(saved.ok()).toBe(true);
+    const { id: sourceId } = saved.request().postDataJSON() as { id: string };
+    expect((await saved.json()).selected).toEqual([sourceId]);
     await expect(links.nth(1)).toHaveText('Sources (1)');
     await page.reload();
     await waitIdle(page);
