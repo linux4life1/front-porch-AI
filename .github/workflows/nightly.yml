@@ -262,6 +262,8 @@ jobs:
 
       - name: Build Application
         if: matrix.platform != 'linux'
+        env:
+          FPAI_BUILD_ZONOS3: "ON"
         run: flutter build ${{ matrix.platform }} --release
 
       - name: Build Application (Linux)

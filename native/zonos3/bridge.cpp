@@ -6,7 +6,9 @@
 #include <bit>
 #include <cmath>
 #include <condition_variable>
-#if defined(__x86_64__)
+#if defined(_MSC_VER) && defined(_M_X64)
+#include <intrin.h>
+#elif defined(__x86_64__)
 #include <cpuid.h>
 #endif
 #include <cstring>
@@ -36,6 +38,11 @@ struct Job {
     std::thread worker;
 };
 
+std::string utf8_path(const std::filesystem::path &path) {
+    const auto utf8 = path.u8string();
+    return {utf8.begin(), utf8.end()};
+}
+
 struct Runtime {
     std::filesystem::path pack;
     std::unique_ptr<Engine> engine;
@@ -43,7 +50,7 @@ struct Runtime {
 
     Engine &load() {
         if (!engine) {
-            engine = std::make_unique<Engine>((pack / "backbone-ptq.gguf").c_str(), 4);
+            engine = std::make_unique<Engine>(utf8_path(pack / "backbone-ptq.gguf").c_str(), 4);
         }
         return *engine;
     }
@@ -129,7 +136,7 @@ void run(Runtime &runtime, Job &job, const std::string &text, const std::string 
          const std::string &accent, float dose, int output_rate, bool play) noexcept {
     work(job, [&] {
         if (dose != 0 && !runtime.bundle) {
-            runtime.bundle = std::make_unique<AccentBundle>((runtime.pack / "steer.gguf").c_str());
+            runtime.bundle = std::make_unique<AccentBundle>(utf8_path(runtime.pack / "steer.gguf").c_str());
         }
         const auto base = voice_for(runtime, voice);
         const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
@@ -156,12 +163,26 @@ void prepare(Runtime &runtime, Job &job, const std::vector<float> &samples, int 
 
 }  // namespace
 
+#if defined(_WIN32)
+#define API extern "C" __declspec(dllexport)
+#else
 #define API extern "C" __attribute__((visibility("default")))
+#endif
 
 API int fpai_zonos3_abi() { return 2; }
 
 API int fpai_zonos3_cpu_supported() {
-#if defined(__x86_64__)
+#if defined(_MSC_VER) && defined(_M_X64)
+    int registers[4]{};
+    __cpuid(registers, 0);
+    if (registers[0] < 7) return 0;
+    __cpuid(registers, 1);
+    constexpr int leaf1 = (1 << 27) | (1 << 28) | (1 << 29) | (1 << 12) | (1 << 20);
+    if ((registers[2] & leaf1) != leaf1 || (_xgetbv(0) & 6u) != 6u) return 0;
+    __cpuidex(registers, 7, 0);
+    constexpr int leaf7 = (1 << 5) | (1 << 8);
+    return (registers[1] & leaf7) == leaf7;
+#elif defined(__x86_64__)
     unsigned eax = 0, ebx = 0, ecx = 0, edx = 0;
     constexpr unsigned leaf1 = bit_OSXSAVE | bit_AVX | bit_F16C | bit_FMA | bit_SSE4_2;
     if (!__get_cpuid(1, &eax, &ebx, &ecx, &edx) || (ecx & leaf1) != leaf1) return 0;
@@ -170,6 +191,8 @@ API int fpai_zonos3_cpu_supported() {
     if ((eax & 6u) != 6u) return 0;
     constexpr unsigned leaf7 = bit_AVX2 | bit_BMI2;
     return __get_cpuid_count(7, 0, &eax, &ebx, &ecx, &edx) && (ebx & leaf7) == leaf7;
+#elif defined(__aarch64__) || defined(_M_ARM64)
+    return 1;
 #else
     return 0;
 #endif
@@ -177,7 +200,7 @@ API int fpai_zonos3_cpu_supported() {
 
 API Runtime *fpai_zonos3_open(const char *pack) noexcept {
     try {
-        return pack ? new Runtime{std::filesystem::path(pack), nullptr, nullptr} : nullptr;
+        return pack ? new Runtime{std::filesystem::path(reinterpret_cast<const char8_t *>(pack)), nullptr, nullptr} : nullptr;
     } catch (...) {
         return nullptr;
     }
