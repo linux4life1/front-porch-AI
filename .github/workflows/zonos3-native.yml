@@ -91,7 +91,19 @@ jobs:
               smoke=build/zonos3/bin/zonos3-smoke
               ;;
           esac
-          "$smoke" "$pack"
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            "$smoke" "$pack" &
+            smoke_pid=$!
+            (sleep 20; if kill -0 "$smoke_pid" 2>/dev/null; then sample "$smoke_pid" 1 -file "$RUNNER_TEMP/zonos3.sample"; fi) &
+            sampler=$!
+            if ! wait "$smoke_pid"; then
+              if [[ -f "$RUNNER_TEMP/zonos3.sample" ]]; then head -200 "$RUNNER_TEMP/zonos3.sample"; fi
+              exit 1
+            fi
+            kill "$sampler" 2>/dev/null || true
+          else
+            "$smoke" "$pack"
+          fi
 
       - name: Reject a CPU without AVX2 before inference (Linux x64)
         if: runner.os == 'Linux'

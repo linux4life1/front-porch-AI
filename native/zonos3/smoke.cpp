@@ -59,7 +59,7 @@ void collect(const Job &job, std::vector<int16_t> &audio, bool stop_after_pcm = 
             if (stop_after_pcm) fpai_zonos3_cancel(job.get());
         }
     }
-    throw std::runtime_error("ZONOS3 smoke job timed out");
+    throw std::runtime_error("ZONOS3 smoke job timed out after " + std::to_string(audio.size()) + " PCM samples");
 }
 
 std::vector<int16_t> render(const Runtime &runtime, const char *voice,
@@ -87,20 +87,24 @@ int main(int argc, char **argv) try {
 
     const Runtime runtime(fpai_zonos3_open(argv[1]), fpai_zonos3_close);
     require(runtime != nullptr, "model path could not be opened");
+    std::cout << "Rendering neutral speech on " << std::thread::hardware_concurrency() << " hardware threads" << std::endl;
     const auto neutral = render(runtime, "savannah");
     require(neutral.size() >= sample_rate &&
             std::any_of(neutral.begin(), neutral.end(), [](int16_t sample) { return std::abs(sample) > 512; }),
             "neutral voice did not render audible PCM");
 
+    std::cout << "Rendering Irish and Australian speech" << std::endl;
     const auto irish = render(runtime, "savannah", "accents_en.irish", 2.f);
     const auto australian = render(runtime, "savannah", "accents_en.australian", 2.f);
     require(!irish.empty() && !australian.empty() && irish != australian &&
             irish != neutral && australian != neutral, "regional accents did not produce distinct PCM");
 
+    std::cout << "Checking cancellation and recovery" << std::endl;
     const auto stopped = render(runtime, "savannah", "", 0.f, true);
     require(!stopped.empty() && stopped.size() <= 4096, "PCM continued after cancellation");
     require(render(runtime, "savannah") == neutral, "next voice did not recover the neutral reference");
 
+    std::cout << "Preparing a reference voice from generated PCM" << std::endl;
     std::vector<float> reference;
     reference.reserve(neutral.size());
     for (auto sample : neutral) reference.push_back(sample / 32768.f);

@@ -50,7 +50,8 @@ struct Runtime {
 
     Engine &load() {
         if (!engine) {
-            engine = std::make_unique<Engine>(utf8_path(pack / "backbone-ptq.gguf").c_str(), 4);
+            const auto threads = std::clamp(std::thread::hardware_concurrency(), 1u, 4u);
+            engine = std::make_unique<Engine>(utf8_path(pack / "backbone-ptq.gguf").c_str(), threads);
         }
         return *engine;
     }
