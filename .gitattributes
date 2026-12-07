@@ -1,2 +1,4 @@
 docs/Rawhide.md merge=union
 .claude/changelog.md merge=union
+
+native/zonos3/*.patch -text
