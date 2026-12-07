@@ -67,3 +67,15 @@ details p{padding-bottom:9px}
   .dialog-footer .row{margin-inline-start:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.appbar > span { margin-inline-start: auto }
+.appbar button { flex: none }
+.model-settings-content, #model-rows { display: grid; gap: 12px }
+.model-settings-content { padding: 16px }
+.model-setting h4 { margin: 0 }
+.model-setting button { justify-self: start }
+dialog progress { width: 100%; height: 12px; accent-color: var(--accent) }
+@media (max-width: 640px) {
+  .appbar { flex-wrap: wrap }
+  .appbar > span { order: 3; flex-basis: 100%; margin: 0 }
+}

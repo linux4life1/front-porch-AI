@@ -287,7 +287,7 @@ try {
       await page.getByRole('radio', { name: /Qwen/ }).check();
       await el(page, 'brief').fill('Quiet and measured.');
       assert(await el(page, 'generate').isDisabled());
-      assert.equal(await el(page, 'install').textContent(), 'Install Qwen');
+      assert.equal(await el(page, 'install').textContent(), 'Download Qwen');
       await el(page, 'install').click();
       await generate(page);
       assert.equal((await getState(page, 'takes')).takes[0].provider, 'qwen');
@@ -325,13 +325,66 @@ try {
       await el(page, 'brief').fill('Quiet and measured.');
       await generate(page);
       await play(page, 'sample');
-      await status(page, 'renderer-note', 'Ask the host owner to install ZONOS3');
+      await status(page, 'renderer-note', 'Ask the host owner to download ZONOS3');
       assert(await el(page, 'install-renderer').isHidden());
       assert(await el(page, 'dialogue').isDisabled());
       assert(await el(page, 'use').isDisabled());
       assert.deepEqual(await getState(page, 'savedId'), { savedId: 'savannah' });
     }, viewport);
   }
+
+  for (const [surface, viewport, theme] of [
+    ['desktop', { width: 1440, height: 960 }, 'dark'],
+    ['web', { width: 1440, height: 900 }, 'light'],
+    ['web', { width: 400, height: 844 }, 'dark'],
+  ]) {
+    await run(surface + ' ' + viewport.width + ' shared host download across settings and creator', { surface, theme, case: 'install-error' }, async (page) => {
+      await page.getByRole('radio', { name: /MOSS/ }).check();
+      assert.deepEqual(await page.evaluate(() => Object.values(window.voicePrototype.packs).map((pack) => pack.starts || 0)), [0, 0, 0]);
+      await el(page, 'cancel').click();
+      await el(page, 'open-model-settings').focus();
+      await page.keyboard.press('Enter');
+      assert.equal(await focus(page), 'models-title');
+      await el(page, 'moss-settings-download').click();
+      await status(page, 'moss-settings-status', 'Downloading MOSS model');
+      assert(await el(page, 'moss-settings-progress').isVisible());
+      await page.screenshot({ path: join(output, surface + '-' + viewport.width + '-model-download.png') });
+      await el(page, 'close-model-settings').click();
+      await el(page, 'open').click();
+      await status(page, 'provider-message', 'Verifying MOSS model files');
+      assert(await el(page, 'provider-progress').isVisible());
+      await status(page, 'provider-message', 'Download interrupted');
+      assert(await el(page, 'install').isEnabled());
+      await el(page, 'install').click();
+      await status(page, 'provider-message', 'Downloading MOSS model');
+      assert(await el(page, 'install').isHidden());
+      await status(page, 'provider-message', 'MOSS model ready');
+      assert.deepEqual(await page.evaluate(() => Object.values(window.voicePrototype.packs).map((pack) => pack.starts || 0)), [2, 0, 0]);
+      assert.deepEqual(await getState(page, 'pending', 'savedId'), { pending: '', savedId: 'savannah' });
+      await el(page, 'cancel').click();
+      await el(page, 'open-model-settings').click();
+      await status(page, 'moss-settings-status', 'MOSS model ready');
+      assert(await el(page, 'moss-settings-download').isHidden());
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    }, viewport);
+  }
+
+  await run('renderer says Ready consistently before any take and moves focus to a useful control', { case: 'renderer-missing' }, async (page) => {
+    await el(page, 'install-renderer').focus();
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => {
+      document.getElementById('install-renderer').click();
+      document.getElementById('zonos-settings-download').click();
+    });
+    assert.equal(await page.evaluate(() => window.voicePrototype.packs.zonos.starts), 1);
+    await status(page, 'renderer-note', 'Verifying ZONOS3 model files');
+    await status(page, 'renderer-note', 'ZONOS3 model ready');
+    assert(await page.getByRole('radio', { name: /MOSS/ }).evaluate((radio) => radio === document.activeElement));
+    assert(await el(page, 'empty-takes').isVisible());
+    await el(page, 'cancel').click();
+    await el(page, 'open-model-settings').click();
+    await status(page, 'zonos-settings-status', 'ZONOS3 model ready');
+  }, { width: 400, height: 844 });
 
   for (const [width, height, surface, theme, editor, capture] of [
     [1440, 960, 'desktop', 'dark', 'edit', 'desktop-dark'],
