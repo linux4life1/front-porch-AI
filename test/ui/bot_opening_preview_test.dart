@@ -113,6 +113,10 @@ void main() {
     // the disposal invariant.
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Example Dialogue'), findsOneWidget);
+    // The Bot-only label and the Bot greeting row must not leak into an
+    // ordinary card's review.
+    expect(find.text('Reply examples'), findsNothing);
+    expect(find.text('Add Greeting'), findsNothing);
   });
 
   testWidgets('Review labels the examples field Reply examples for a Bot', (
