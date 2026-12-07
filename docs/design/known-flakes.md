@@ -164,6 +164,21 @@ dependencies" never ran a test.
   commit web PNGs from a single dispatch without comparing them against a
   control run; the widget-goldens artifact (`updated-goldens`) is unaffected
   and is the one batch PRs commit.
+- **`web_ui/e2e/journeys.spec.ts` creator-interview journey ("the
+  creator's Interview card switches off…"), desktop-chromium**: fails at
+  teardown with `page problems while the test ran` carrying one attached
+  problem, `HTTP 404 from GET /api/chargen/review`, while every assertion
+  of the journey itself passed — the Review card rendered its content. The
+  route 404s when the facade cannot find the card (`cardByDbId`), so an
+  early Review probe most likely raced the library seeing the character
+  the journey had just saved; whatever rendered the card found it. Seen
+  during the v1.7.2 freeze at `dc51a79cf` (run 47748347424, the #809 tip,
+  which touched a different journey in the same file); re-ran green on the
+  same commit and PR #812 passed both projects. How to tell: a lone
+  chargen/review 404 attached to green assertions. Would fix: let the
+  journey `allowHttp` that 404 the way it already allows the
+  `/api/image/studio/ready` 500, or retry the probe until the card
+  resolves.
 
 ## Workflow concurrency (draft → ready race)
 
