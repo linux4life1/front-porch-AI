@@ -34,7 +34,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep a running platform matrix available as evidence across follow-up pushes.
+  cancel-in-progress: false
 
 jobs:
   runtime:

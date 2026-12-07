@@ -57,9 +57,12 @@ if(APPLE OR WIN32)
   set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 endif()
 # A changed or removed adapter patch must get a pristine extraction.
+set(adapter_patches audio-cpp.patch no-debugger.patch utf8-paths.patch)
 set(patch_set "${audio_rev}")
-foreach(patch audio-cpp.patch no-debugger.patch utf8-paths.patch)
-  file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${patch}" patch_hash)
+foreach(patch IN LISTS adapter_patches)
+  set(patch_file "${CMAKE_CURRENT_SOURCE_DIR}/${patch}")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch_file}")
+  file(SHA256 "${patch_file}" patch_hash)
   string(APPEND patch_set ":${patch_hash}")
 endforeach()
 string(SHA256 source_key "${patch_set}")
@@ -79,8 +82,10 @@ if(NOT audiocpp_POPULATED)
   endif()
   FetchContent_Populate(audiocpp)
   execute_process(COMMAND "${CMAKE_COMMAND}" "-Dsource_dir=${audiocpp_SOURCE_DIR}"
-    "-Dgit=${GIT_EXECUTABLE}" "-Dpatch_dir=${CMAKE_CURRENT_SOURCE_DIR}"
+    "-Dgit=${GIT_EXECUTABLE}" "-Dpatch_dir=${CMAKE_CURRENT_SOURCE_DIR}" "-Dpatches=${adapter_patches}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/patch-audiocpp.cmake" COMMAND_ERROR_IS_FATAL ANY)
+  # audio.cpp stores its nested ggml path in the build cache as well.
+  set(AUDIOCPP_GGML_SOURCE_DIR "${audiocpp_SOURCE_DIR}/external/ggml" CACHE PATH "" FORCE)
   add_subdirectory("${audiocpp_SOURCE_DIR}" "${audiocpp_BINARY_DIR}" EXCLUDE_FROM_ALL)
 endif()
 
