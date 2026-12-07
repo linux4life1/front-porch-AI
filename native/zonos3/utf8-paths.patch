@@ -1,0 +1,76 @@
+--- a/src/capi/audiocpp.cpp
++++ b/src/capi/audiocpp.cpp
+@@ -547,7 +547,7 @@
+     return guard([&] {
+         auto handle = std::make_unique<audiocpp_model>();
+         handle->registry = registry->registry;
+-        handle->load_request.model_path = std::filesystem::path(model_path);
++        handle->load_request.model_path = std::filesystem::u8path(model_path);
+         if (family_hint != nullptr) {
+             handle->load_request.family_hint = std::string(family_hint);
+         }
+--- a/src/community_models/zonos3/assets.cpp
++++ b/src/community_models/zonos3/assets.cpp
+@@ -26,8 +26,8 @@
+         gguf_init_params params{};
+         params.no_alloc = true;
+         params.ctx = nullptr;
+-        ctx_.reset(gguf_init_from_file(path.string().c_str(), params));
+-        if (ctx_ == nullptr) throw std::runtime_error("zonos3: cannot read GGUF metadata: " + path.string());
++        ctx_.reset(gguf_init_from_file(path.u8string().c_str(), params));
++        if (ctx_ == nullptr) throw std::runtime_error("zonos3: cannot read GGUF metadata: " + path.u8string());
+     }
+ 
+     std::vector<float> require(const std::string & key) const {
+--- a/src/framework/assets/gguf_metadata.cpp
++++ b/src/framework/assets/gguf_metadata.cpp
+@@ -9,9 +9,9 @@
+ namespace engine::assets {
+ 
+ GgufMetadata::GgufMetadata(const std::filesystem::path & path)
+-    : path_(path), context_(gguf_init_from_file(path.string().c_str(), {true, nullptr})) {
++    : path_(path), context_(gguf_init_from_file(path.u8string().c_str(), {true, nullptr})) {
+     if (!context_) {
+-        throw std::runtime_error("cannot read GGUF metadata: " + path.string());
++        throw std::runtime_error("cannot read GGUF metadata: " + path.u8string());
+     }
+ }
+ 
+--- a/src/framework/assets/tensor_source.cpp
++++ b/src/framework/assets/tensor_source.cpp
+@@ -802,7 +802,7 @@
+         : source_path_(std::filesystem::weakly_canonical(path)), synchronized_access_(options.synchronized_access) {
+         ggml_context * tensor_context = nullptr;
+         gguf_context * gguf = gguf_init_from_file(
+-            source_path_.string().c_str(),
++            source_path_.u8string().c_str(),
+             gguf_init_params{true, &tensor_context});
+         if (gguf == nullptr || tensor_context == nullptr) {
+             if (gguf != nullptr) gguf_free(gguf);
+@@ -1785,10 +1785,10 @@
+     bool with_contents) {
+     ggml_context * tensor_context = nullptr;
+     gguf_context * gguf = gguf_init_from_file(
+-        path.string().c_str(), gguf_init_params{true, &tensor_context});
++        path.u8string().c_str(), gguf_init_params{true, &tensor_context});
+     if (gguf == nullptr) {
+         if (tensor_context != nullptr) ggml_free(tensor_context);
+-        throw std::runtime_error("failed to read GGUF metadata: " + path.string());
++        throw std::runtime_error("failed to read GGUF metadata: " + path.u8string());
+     }
+     std::vector<std::pair<std::string, std::string>> result;
+     try {
+@@ -1878,11 +1878,11 @@
+ 
+ std::optional<GgufEmbeddedModelSpec> read_gguf_embedded_model_spec(const std::filesystem::path & path) {
+     ggml_context * tensor_context = nullptr;
+-    gguf_context * gguf = gguf_init_from_file(path.string().c_str(), gguf_init_params{true, &tensor_context});
++    gguf_context * gguf = gguf_init_from_file(path.u8string().c_str(), gguf_init_params{true, &tensor_context});
+     if (gguf == nullptr) {
+         if (tensor_context != nullptr)
+             ggml_free(tensor_context);
+-        throw std::runtime_error("failed to read GGUF metadata: " + path.string());
++        throw std::runtime_error("failed to read GGUF metadata: " + path.u8string());
+     }
+     std::optional<GgufEmbeddedModelSpec> result;
+     try {

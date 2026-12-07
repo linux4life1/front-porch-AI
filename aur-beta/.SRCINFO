@@ -8,6 +8,7 @@ pkgbase = front-porch-ai-beta-bin
 	depends = gtk3
 	depends = glib2
 	depends = libsecret
+	depends = libgomp
 	depends = fuse2
 	provides = front-porch-ai
 	conflicts = front-porch-ai

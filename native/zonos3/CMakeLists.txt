@@ -76,6 +76,11 @@ endif()
 
 configure_file("${audiocpp_SOURCE_DIR}/LICENSE" "${notices}/audio-cpp.txt" COPYONLY)
 configure_file("${audiocpp_SOURCE_DIR}/external/ggml/LICENSE" "${notices}/ggml.txt" COPYONLY)
+# llama.cpp's vendored ggml includes a separately attributed llamafile kernel.
+file(STRINGS "${audiocpp_SOURCE_DIR}/external/ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+  llamafile_notice LIMIT_COUNT 20)
+string(JOIN "\n" llamafile_notice ${llamafile_notice})
+file(WRITE "${notices}/llamafile.txt" "${llamafile_notice}\n")
 configure_file("${audiocpp_SOURCE_DIR}/external/sentencepiece/LICENSE" "${notices}/sentencepiece.txt" COPYONLY)
 configure_file("${audiocpp_SOURCE_DIR}/external/cJSON/LICENSE" "${notices}/cJSON.txt" COPYONLY)
 configure_file("${audiocpp_SOURCE_DIR}/external/libyaml/License" "${notices}/libyaml.txt" COPYONLY)

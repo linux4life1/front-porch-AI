@@ -1,4 +1,5 @@
 docs/Rawhide.md merge=union
 .claude/changelog.md merge=union
 
-native/zonos3/*.patch -text
+# Preserve upstream file line endings and whitespace in patch context lines.
+native/zonos3/*.patch -text whitespace=-blank-at-eol

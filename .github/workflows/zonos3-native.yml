@@ -5,24 +5,42 @@ on:
     branches: [Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'lib/services/tts/zonos_*.dart'
+      - 'linux/CMakeLists.txt'
+      - 'windows/CMakeLists.txt'
       - 'windows/runner/runner.exe.manifest'
+      - 'macos/Runner.xcodeproj/project.pbxproj'
+      - 'tool/zonos3_bundle_probe.dart'
+      - '.github/workflows/*release.yml'
+      - '.github/workflows/nightly.yml'
       - '.github/workflows/zonos3-native.yml'
   push:
     branches: ['codex/**', Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'lib/services/tts/zonos_*.dart'
+      - 'linux/CMakeLists.txt'
+      - 'windows/CMakeLists.txt'
       - 'windows/runner/runner.exe.manifest'
+      - 'macos/Runner.xcodeproj/project.pbxproj'
+      - 'tool/zonos3_bundle_probe.dart'
+      - '.github/workflows/*release.yml'
+      - '.github/workflows/nightly.yml'
       - '.github/workflows/zonos3-native.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   runtime:
     name: ZONOS3 ABI and inference (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -55,15 +73,16 @@ jobs:
         shell: bash
         run: |
           # Use a relative path so Git Bash does not rewrite the Windows argument.
-          pack='build/zonos3/modèles/voix'
+          pack='build/zonos3/音声/voix'
           python native/zonos3/fetch-smoke-pack.py "$pack"
+          echo "ZONOS3_SMOKE_PACK=$pack" >> "$GITHUB_ENV"
           case "$RUNNER_OS" in
             Windows)
               test -f build/zonos3/bin/fpai_zonos3.dll
               smoke=build/zonos3/bin/zonos3-smoke.exe
               ;;
             macOS)
-              lipo -verify_arch "${{ matrix.apple_arch }}" build/zonos3/bin/libfpai_zonos3.dylib
+              lipo build/zonos3/bin/libfpai_zonos3.dylib -verify_arch "${{ matrix.apple_arch }}"
               otool -L build/zonos3/bin/libfpai_zonos3.dylib
               smoke=build/zonos3/bin/zonos3-smoke
               ;;
@@ -80,3 +99,95 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y --no-install-recommends qemu-user
           qemu-x86_64 -cpu Nehalem build/zonos3/bin/zonos3-smoke --expect-unsupported
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web_ui/package-lock.json
+
+      - name: Install Linux app and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libsecret-1-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-dev \
+            libunwind-dev ninja-build pkg-config xvfb xauth
+
+      - name: Build the web app bundle
+        working-directory: web_ui
+        run: npm ci --ignore-scripts && npm run build
+
+      - name: Build through the Flutter release packager
+        shell: bash
+        env:
+          FPAI_BUILD_ZONOS3: 'ON'
+        run: |
+          case "$RUNNER_OS" in
+            Windows) platform=windows ;;
+            macOS) platform=macos ;;
+            Linux) platform=linux; export CXXFLAGS=-Wno-unknown-warning-option ;;
+          esac
+          flutter build "$platform" --release --target tool/zonos3_bundle_probe.dart
+
+      - name: Check the release bundle and exercise the app engine
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              bundle=build/windows/x64/runner/Release
+              app="$bundle/front_porch_ai.exe"
+              native="$bundle/fpai_zonos3.dll"
+              notices="$bundle/data/zonos3-notices"
+              ;;
+            macOS)
+              bundle=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+              name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+              app="$bundle/Contents/MacOS/$name"
+              native="$bundle/Contents/Frameworks/libfpai_zonos3.dylib"
+              notices="$bundle/Contents/Resources/zonos3-notices"
+              lipo "$native" -verify_arch arm64 x86_64
+              codesign --verify --strict "$native"
+              ;;
+            Linux)
+              bundle=build/linux/x64/release/bundle
+              app="$bundle/front_porch_ai"
+              native="$bundle/lib/libfpai_zonos3.so"
+              notices="$bundle/data/zonos3-notices"
+              ;;
+          esac
+          test -f "$native"
+          for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc miniaudio zonos3; do
+            test -s "$notices/$notice.txt"
+          done
+          python - "$app" "$native" "$ZONOS3_SMOKE_PACK" <<'PY'
+          import hashlib, os, shutil, subprocess, sys
+          from pathlib import Path
+
+          executable, native, pack = map(Path, sys.argv[1:])
+          scratch = Path("build/zonos3/試験").resolve()
+          models = scratch / "models"
+          models.mkdir(parents=True)
+          revision = "2921b8821772b0bd10a04456863d21abf9d2f283"
+          shutil.move(pack, models / f"zonos3-mini-{revision}")
+          result = scratch / "result.txt"
+          with native.open("rb") as data:
+              print(f"{native}: {hashlib.file_digest(data, 'sha256').hexdigest()}", flush=True)
+          command = [str(executable.resolve())]
+          if sys.platform.startswith("linux"):
+              command[:0] = ["xvfb-run", "-a"]
+          try:
+              subprocess.run(command, env={
+                  **os.environ,
+                  "FPAI_ZONOS3_PROBE_ROOT": str(scratch),
+                  "FPAI_ZONOS3_PROBE_RESULT": str(result),
+              }, check=True, timeout=180)
+          finally:
+              if result.exists():
+                  print(result.read_text(encoding="utf-8"), end="")
+          PY

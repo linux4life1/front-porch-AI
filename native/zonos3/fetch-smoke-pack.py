@@ -15,6 +15,10 @@ VOICES = {
         "gguf/voices/English/Savannah_en-American_F_1.embedding.npy",
         "dd81587e66f96fb62da47ef13d5d867de464ca386a83f01b4403cdd19629ca6c",
     ),
+    "wyatt.embedding.npy": (
+        "gguf/voices/English/Wyatt_en-American_M_1.embedding.npy",
+        "b39d377b653ebaca6bbd4ecd13c382fe16d81f0cfae27217d9b626e5589a0511",
+    ),
 }
 
 

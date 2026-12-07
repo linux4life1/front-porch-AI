@@ -22,16 +22,19 @@ elseif(FPAI_BUILD_ZONOS3)
   if(CMAKE_GENERATOR_TOOLSET)
     list(APPEND zonos3_generator -T "${CMAKE_GENERATOR_TOOLSET}")
   endif()
+  set(zonos3_outputs "${zonos3_bin}/${zonos3_name}")
+  foreach(notice audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc miniaudio zonos3)
+    list(APPEND zonos3_outputs "${zonos3_bin}/zonos3-notices/${notice}.txt")
+  endforeach()
   file(GLOB zonos3_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/*")
   add_custom_command(
-    OUTPUT "${zonos3_bin}/${zonos3_name}" "${zonos3_bin}/zonos3-notices/zonos3.txt"
+    OUTPUT ${zonos3_outputs}
     COMMAND "${CMAKE_COMMAND}" -S "${CMAKE_CURRENT_LIST_DIR}" -B "${zonos3_build}"
       ${zonos3_generator} -DCMAKE_BUILD_TYPE=Release
     COMMAND "${CMAKE_COMMAND}" --build "${zonos3_build}" --config Release --target fpai_zonos3 --parallel 4
     DEPENDS ${zonos3_sources}
     VERBATIM)
-  add_custom_target(fpai_zonos3_runtime DEPENDS
-    "${zonos3_bin}/${zonos3_name}" "${zonos3_bin}/zonos3-notices/zonos3.txt")
+  add_custom_target(fpai_zonos3_runtime DEPENDS ${zonos3_outputs})
   add_dependencies(${BINARY_NAME} fpai_zonos3_runtime)
 endif()
 

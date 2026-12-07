@@ -32,7 +32,7 @@ done
 mkdir -p "$frameworks" "$resources/zonos3-notices"
 lipo -create "${libraries[@]}" -output "$runtime"
 cp "$work/${architectures[0]}/bin/zonos3-notices/"*.txt "$resources/zonos3-notices/"
-lipo -verify_arch "${architectures[@]}" "$runtime"
+lipo "$runtime" -verify_arch "${architectures[@]}"
 # Xcode seals the app after this phase. Release and nightly re-sign nested
 # dylibs with their existing Developer ID pass before notarizing the app.
 codesign --force --sign - "$runtime"
