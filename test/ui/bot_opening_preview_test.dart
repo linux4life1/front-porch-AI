@@ -80,4 +80,69 @@ void main() {
     expect(draft.altGreetingControllers, isEmpty);
     expect(preview, findsNothing);
   });
+
+  // One pump per test: two trees in one body leave the first tree's timers
+  // pending past disposal.
+  testWidgets('Review keeps the Example Dialogue label for ordinary cards', (
+    tester,
+  ) async {
+    final draft = CreateCharacterDraft();
+    addTearDown(draft.dispose);
+    draft.nameController.text = 'Juniper';
+    draft.exampleDialogueController.text =
+        '<START>\n{{user}}: Hi\nJuniper: Hello.';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChangeNotifierProvider.value(
+            value: storage,
+            child: StatefulBuilder(
+              builder: (context, refresh) => CreatorReviewStep(
+                draft: draft,
+                onChanged: () => refresh(() {}),
+                onCreate: () {},
+                onBackToEdit: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Let the controller's 300ms spell debounce fire; a pending timer fails
+    // the disposal invariant.
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Example Dialogue'), findsOneWidget);
+  });
+
+  testWidgets('Review labels the examples field Reply examples for a Bot', (
+    tester,
+  ) async {
+    final draft = CreateCharacterDraft()..cardMode = CardMode.bot;
+    addTearDown(draft.dispose);
+    draft.nameController.text = 'Juniper';
+    draft.exampleDialogueController.text =
+        '<START>\n{{user}}: Hi\nJuniper: Hello.';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChangeNotifierProvider.value(
+            value: storage,
+            child: StatefulBuilder(
+              builder: (context, refresh) => CreatorReviewStep(
+                draft: draft,
+                onChanged: () => refresh(() {}),
+                onCreate: () {},
+                onBackToEdit: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('Reply examples'), findsOneWidget);
+    expect(find.text('Example Dialogue'), findsNothing);
+  });
 }

@@ -228,4 +228,55 @@ void main() {
     skip: liveEngineSkip,
     timeout: const Timeout(Duration(minutes: 8)),
   );
+
+  // Hermetic companion to the live journey above: the model contract the
+  // journey depends on, without an engine. Fails if card_mode/bot_card regress.
+  test(
+    'Bot card fields round-trip through the card and stay inside their caps',
+    () {
+      final bot = CharacterCard(
+        name: 'Juniper',
+        description: 'A patient coach.',
+        scenario: 'Interview practice.',
+      )..setBotCard(true, 'Offer one exercise at a time.');
+
+      expect(bot.isBotCard, isTrue);
+      expect(bot.cardMode, CardMode.bot);
+      expect(bot.behaviorInstructions, 'Offer one exercise at a time.');
+
+      // The conversation snapshot carries role, scope and instructions…
+      final snapshot = BotCardSnapshot.fromCard(bot)!;
+      expect(snapshot.scope, 'Interview practice.');
+      final revived = BotCardSnapshot.fromJson(snapshot.toJson())!;
+      expect(revived.instructions, snapshot.instructions);
+      expect(revived.description, 'A patient coach.');
+
+      // …capped at the documented limit, and refuse malformed or ordinary cards.
+      final verbose = CharacterCard(name: 'Verbose')
+        ..setBotCard(true, 'x' * 2500);
+      expect(
+        BotCardSnapshot.fromCard(verbose)!.instructions,
+        hasLength(botInstructionsLimit),
+      );
+      expect(BotCardSnapshot.fromJson({'version': 2}), isNull);
+      expect(BotCardSnapshot.fromCard(CharacterCard(name: 'Plain')), isNull);
+
+      // Group storage keeps only well-formed Bot members.
+      expect(
+        readGroupBots({
+          'juniper': snapshot.toJson(),
+          'rowan': {'version': 9},
+        }).keys,
+        ['juniper'],
+      );
+
+      // The greeting flag marks Bot openings as direct prose.
+      expect(botOpeningMetadata(snapshot), {'presentation': 'bot_prose'});
+
+      // Turning the mode off clears it; an ordinary card never grows Bot fields.
+      bot.setBotCard(false, '');
+      expect(bot.isBotCard, isFalse);
+      expect(bot.behaviorInstructions, isEmpty);
+    },
+  );
 }

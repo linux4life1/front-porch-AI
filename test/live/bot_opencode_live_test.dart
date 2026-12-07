@@ -134,6 +134,53 @@ void main() {
         : liveEngineSkip,
     timeout: const Timeout(Duration(minutes: 7)),
   );
+
+  // Hermetic companion: the prompt contract the live journey exercises,
+  // built without an engine or a managed OpenCode. `now` is injected so the
+  // stamp never reads the real clock.
+  test('the coworker prompt gives a Bot its role, scope and instructions', () {
+    final bot = CharacterCard(
+      name: 'Juniper',
+      description: 'A concise documentation coach.',
+      scenario: 'Help the user revise their README headings.',
+    )..setBotCard(true, 'Offer one improved heading and sign it as {{char}}.');
+
+    final persona = buildWaifuCardPersona(bot, now: DateTime(2026, 12, 7));
+    expect(persona, contains('Role: A concise documentation coach.'));
+    expect(persona, isNot(contains('Vibe:')));
+    expect(persona, contains('Speak directly to the user in ordinary prose.'));
+    expect(persona, contains('<card_collaboration_guidance>'));
+    expect(
+      persona,
+      contains('Scope: Help the user revise their README headings.'),
+    );
+    // Macros fill with the card name, never leave {{char}} on the wire.
+    expect(
+      persona,
+      contains(
+        'Behavior instructions: Offer one improved heading and sign it as Juniper.',
+      ),
+    );
+    expect(persona, contains('Today: 2026-12-07'));
+
+    // An ordinary coworker keeps the old shape: no Bot block at all.
+    final plain = CharacterCard(
+      name: 'Rowan',
+      description: 'A patient gardener.',
+    );
+    final plainPersona = buildWaifuCardPersona(
+      plain,
+      now: DateTime(2026, 12, 7),
+    );
+    expect(plainPersona, contains('Vibe: A patient gardener.'));
+    expect(plainPersona, isNot(contains('card_collaboration_guidance')));
+    expect(plainPersona, isNot(contains('Speak directly')));
+
+    // The Plan prompt layers the same persona under the read-only preamble.
+    final plan = buildWaifuPlanAgentPrompt(bot, now: DateTime(2026, 12, 7));
+    expect(plan, contains(kWaifuPlanPreamble));
+    expect(plan, contains('Stay inside the project folder'));
+  });
 }
 
 class _PlanReply extends OpenCodeEventSink {
