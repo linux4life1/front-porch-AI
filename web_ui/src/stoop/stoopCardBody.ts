@@ -48,6 +48,26 @@ export function stoopCardClimateEnabled(card: StoopCard): boolean {
   );
 }
 
+/** The card-mode block Bot cards write into extensions (mirrors card_mode.dart). */
+const CARD_MODE_EXTENSION = 'front_porch_card_mode';
+
+export type StoopCardMode = 'assistant' | 'scenario';
+
+/**
+ * Defensive reader for the raw card payload: a malformed or unknown block
+ * reads as an ordinary character and never throws. List rows without a card
+ * envelope simply have no mode (the derived server field lands later).
+ */
+export function stoopCardMode(card: { card?: CardMap }): StoopCardMode | null {
+  const envelope = asMap(card.card);
+  const extensions = asMap(envelope?.['extensions']);
+  const mode = asMap(extensions?.[CARD_MODE_EXTENSION]);
+  if (!mode || mode['version'] !== 1) return null;
+  if (mode['kind'] === 'bot') return 'assistant';
+  if (mode['kind'] === 'scenario') return 'scenario';
+  return null;
+}
+
 export function stoopMembers(card: CardMap): CardMap[] {
   const raw = card.raw_member_data;
   const alt = card.members;
