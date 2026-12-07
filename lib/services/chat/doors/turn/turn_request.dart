@@ -24,11 +24,13 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/media/media_door.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/bot_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/chat/llm_lanes.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
+import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
@@ -62,14 +64,16 @@ class TurnRequest {
     t.scenarioCallReply = t.facilitatesScenario && _callMode;
 
     final idleCue = _pendingIdleCue;
-    if (idleCue != null && !t.facilitatesScenario) {
+    if (idleCue != null && !t.speaksAsBot && !t.facilitatesScenario) {
       t.suffix = '\n${t.speakingCharacter.name}: *';
     }
 
     t.plan.section('history').text = t.history;
     t.plan.section('latest_turn').text = t.latestTurn.isEmpty ? '' : '\n${t.latestTurn}';
     t.plan.section('memories').text = t.memoriesBlock;
-    t.plan.section('idle_cue').text = idleCue != null ? '\n$idleCue' : '';
+    t.plan.section('idle_cue').text = idleCue == null || t.facilitatesScenario
+        ? ''
+        : '\n${t.speaksAsBot ? botIdleCue : idleCue}';
     t.plan.section('suffix').text = t.suffix;
 
     final chatSystemPrompt = t.plan.systemText;
@@ -146,6 +150,16 @@ class TurnRequest {
 
     final stopList = t.stopList = t.facilitatesScenario
         ? scenarioStops(g2.resolveStopSequences(_storageService))
+        : t.speaksAsBot
+        ? g2
+              .resolveStopSequences(_storageService)
+              .where(
+                (stop) =>
+                    stop.isNotEmpty &&
+                    !GenerationSettings.kDefaultStopSequences.contains(stop),
+              )
+              .toSet()
+              .toList()
         : buildPrioritizedStops(
       configured: g2.resolveStopSequences(_storageService),
       userName: _userPersonaService.persona.name,
@@ -291,10 +305,12 @@ class TurnRequest {
               search: _mediaDoor.webSearchService,
               wiki: _mediaDoor.wikiSearchService,
               backendIdentity: _evalBackendIdentity,
+              bot: t.speaksAsBot,
             );
-            if (round.searchReceipt != null) {
-              t.searchReceipt = round.searchReceipt;
-            }
+            t.recordLookupReceipts(
+              search: round.searchReceipt,
+              wiki: round.wikiReceipt,
+            );
             if (round.toolReceipt != null) {
               t.toolReceipt = round.toolReceipt;
             }
@@ -312,12 +328,14 @@ class TurnRequest {
     }
     final forced = t.facilitatesScenario
         ? null
-        : await _mediaDoor.runForcedLookup(webQuery: t.forcedWebQuery, wikiQuery: t.forcedWikiQuery);
+        : await _mediaDoor.runForcedLookup(webQuery: t.forcedWebQuery, wikiQuery: t.forcedWikiQuery, bot: t.speaksAsBot);
     if (forced != null) {
       final injection = forced.injection;
       if (injection != null && injection.isNotEmpty) scraps.add(injection);
-      if (forced.searchReceipt != null) t.searchReceipt = forced.searchReceipt;
-      if (forced.wikiReceipt != null) t.wikiReceipt = forced.wikiReceipt;
+      t.recordLookupReceipts(
+        search: forced.searchReceipt,
+        wiki: forced.wikiReceipt,
+      );
     }
     final joined = collateCatalogInjections(scraps);
     if (joined != null && joined.isNotEmpty) {

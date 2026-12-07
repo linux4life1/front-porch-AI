@@ -193,8 +193,8 @@ class SwipeVariants {
       sender: groupCustom ? _activeGroup!.name : (old.sender),
       isUser: false,
       characterId: groupCustom ? null : old.characterId,
-      metadata: !groupCustom && old.isScenarioProse
-          ? {'presentation': scenarioPresentation}
+      metadata: !groupCustom && (old.isBotProse || old.isScenarioProse)
+          ? {'presentation': old.activeMetadata!['presentation']}
           : null,
     );
     _d.cast.stampGreetingIndex(index);

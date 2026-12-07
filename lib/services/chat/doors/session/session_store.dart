@@ -79,10 +79,15 @@ class SessionStore {
     final session = _d.session;
     if (session.activeGroup == null) {
       return ChatGenerationSettings(
+        soloBot: BotCardSnapshot.fromCard(session.activeCharacter),
         soloScenario: ScenarioCardSnapshot.fromCard(session.activeCharacter),
       );
     }
     return ChatGenerationSettings(
+      groupBots: {
+        for (final member in session.groupCharacters)
+          session.characterIdFor(member): ?BotCardSnapshot.fromCard(member),
+      },
       groupScenarios: {
         for (final member in session.groupCharacters)
           session.characterIdFor(member): ?ScenarioCardSnapshot.fromCard(
@@ -101,6 +106,15 @@ class SessionStore {
           : null;
     }
     return genSettings.groupScenarios[session.characterIdFor(speaker)];
+  }
+
+  BotCardSnapshot? botFor(CharacterCard? speaker) {
+    if (speaker == null) return null;
+    final session = _d.session;
+    if (session.activeGroup == null) {
+      return identical(session.activeCharacter, speaker) ? genSettings.soloBot : null;
+    }
+    return genSettings.groupBots[session.characterIdFor(speaker)];
   }
 
   ChatThemeOverrides themeOverrides = ChatThemeOverrides();
@@ -156,6 +170,8 @@ class SessionStore {
   }
 
   void setGenSettings(ChatGenerationSettings value) {
+    value.soloBot = genSettings.soloBot;
+    value.groupBots = Map.of(genSettings.groupBots);
     value.soloScenario = genSettings.soloScenario;
     value.groupScenarios = Map.of(genSettings.groupScenarios);
     genSettings = value;

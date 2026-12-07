@@ -128,7 +128,7 @@ class PostGen {
 
       if (!t.facilitatesScenario &&
           (t.mode == GenerationMode.continue_ || _callMode)) {
-        newPart = stripEvalThinkBlocks(newPart);
+        newPart = t.speaksAsBot ? stripThinkTags(newPart) : stripEvalThinkBlocks(newPart);
       }
 
       final prefix = t.mode == GenerationMode.continue_ ? closeOpenThink(t.continuePrefix) : '';
@@ -156,7 +156,7 @@ class PostGen {
           resolveMouthSpeech(text, retainThoughts: t.facilitatesScenario);
 
       final mouthIn = finalResponse;
-      finalResponse = finishSpeech(mouthIn);
+      finalResponse = t.speaksAsBot ? closeOpenThink(mouthIn) : finishSpeech(mouthIn);
       final mouthParts = splitMessageForEdit(closeOpenThink(mouthIn));
       if (mouthParts.body.trim().isEmpty && mouthParts.thinking.trim().isNotEmpty) {
         final kept = finalResponse.toLowerCase().contains('<think>');
@@ -168,19 +168,23 @@ class PostGen {
         );
       }
 
-      if (!t.facilitatesScenario &&
-          t.g2.resolveOutputSanitizerEnabled(_storageService)) {
-        final sanitized = sanitizeOutput(
-          finalResponse,
-          t.g2.resolveOutputSanitizerRules(_storageService),
-        );
-        if (sanitized.trim().isEmpty && finalResponse.trim().isNotEmpty) {
+      if (!t.facilitatesScenario && t.g2.resolveOutputSanitizerEnabled(_storageService)) {
+        final rules = t.g2.resolveOutputSanitizerRules(_storageService);
+        final body = t.speaksAsBot ? stripThinkTags(finalResponse) : finalResponse;
+        final sanitized = sanitizeOutput(body, rules);
+        if (sanitized.trim().isEmpty && body.trim().isNotEmpty) {
           debugPrint(
             '[Sanitizer] rules reduced the whole reply to empty — '
             'keeping the unsanitized text.',
           );
-        } else {
+        } else if (!t.speaksAsBot) {
           finalResponse = sanitized;
+        } else if (body != sanitized) {
+          final thinking = RegExp(r'<think>([\s\S]*?)</think>', caseSensitive: false)
+              .allMatches(finalResponse)
+              .map((match) => match.group(1)!.trim())
+              .join('\n\n');
+          finalResponse = joinMessageEdit(thinking: thinking, body: sanitized);
         }
       }
 
@@ -223,12 +227,13 @@ class PostGen {
 
       _lorebookScanner.decrementLoreDepthForEntries(preAiTriggered);
 
+      final spokenReply = t.speaksAsBot ? stripThinkTags(finalResponse) : finalResponse;
       if (!_e.entry.isLiteTurn(t)) {
-        await _e.passes.run(t, newPart, finalResponse);
+        await _e.passes.run(t, t.speaksAsBot ? stripThinkTags(newPart) : newPart, spokenReply);
       }
 
       if (_e.entry.isLiteTurn(t)) {
-        final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
+        final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : spokenReply;
         if (!t.facilitatesScenario) {
           await _e.group.runLiteGroupGlancePass(t, scored);
         }

@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
@@ -39,18 +40,22 @@ class CreatorDialogueStep extends StatelessWidget {
         const CreatorStepTitle('Dialogue & Greetings'),
         const SizedBox(height: 8),
         CreatorStepLead(
-          draft.isScenario
+          draft.isBot
+              ? 'Write an opening and examples of the Bot’s replies.'
+              : draft.isScenario
               ? 'Write an opening for the scene and examples of its replies.'
               : 'Configure the character\'s opening message and example dialogue.'),
         const SizedBox(height: 32),
 
         CreatorExpandableField(
-          draft.isScenario ? 'Opening message' : 'First Message',
+          (draft.isBot || draft.isScenario) ? 'Opening message' : 'First Message',
           draft.firstMessageController,
-          hint: draft.isScenario
+          hint: draft.isBot
+              ? 'Greet the user or ask what they would like to work on...'
+              : draft.isScenario
               ? 'Open the scene or ask where to begin...'
               : 'The character\'s opening message when a conversation starts...',
-          help: draft.isScenario ? scenarioOpeningHelp : null,
+          help: draft.isBot ? botOpeningHelp : draft.isScenario ? scenarioOpeningHelp : null,
           maxLines: 6,
         ),
         const SizedBox(height: 24),
@@ -111,7 +116,9 @@ class CreatorDialogueStep extends StatelessWidget {
         const SizedBox(height: 20),
 
         CreatorExpandableField(
-          draft.isScenario ? 'Reply examples' : 'Example Dialogue', draft.exampleDialogueController, hint: draft.isScenario
+          (draft.isBot || draft.isScenario) ? 'Reply examples' : 'Example Dialogue', draft.exampleDialogueController, hint: draft.isBot
+              ? 'Show how the Bot addresses the user in a typical reply.'
+              : draft.isScenario
               ? 'For example, describe what the player can observe and leave a choice open.'
               : '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*', maxLines: 6),
 

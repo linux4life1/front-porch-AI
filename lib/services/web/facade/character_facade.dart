@@ -23,6 +23,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/facade/character/character.dart';
@@ -40,6 +41,13 @@ class CharacterFacade {
 
   String? Function(String personaId)? personaPortrait;
   UserPersonaService? importPersonas;
+
+  String openingPreview(String text, String character) =>
+      MacroResolver().resolveOpening(
+        text,
+        character: character.trim(),
+        user: importPersonas?.persona.name ?? 'User',
+      );
 
   WorldRepository? worlds;
 
@@ -250,6 +258,7 @@ class CharacterFacade {
         'personality': c.personality,
         'scenario': c.scenario,
         'cardType': inMemory?.cardTypeLabel ?? 'character',
+        'behaviorInstructions': inMemory?.behaviorInstructions ?? '',
         'facilitationRules': inMemory?.facilitationRules ?? '',
         'firstMessage': c.firstMessage,
         'mesExample': c.mesExample,

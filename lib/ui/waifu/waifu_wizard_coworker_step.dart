@@ -75,7 +75,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Who codes with you? One tap. Identity only — no lorebook, no Needs.',
+            'Choose who codes with you. Bot cards bring their role, scope, and behavior instructions. The project controls access.',
             style: TextStyle(color: honey, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 14),

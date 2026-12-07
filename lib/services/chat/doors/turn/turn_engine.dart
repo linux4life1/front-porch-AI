@@ -190,9 +190,9 @@ class TurnEngine {
         speakingCharacter = _session.activeCharacter!;
       }
       t.speakingCharacter = speakingCharacter;
-
       if (guestSpeaker == null && mode != GenerationMode.impersonate) {
         t.scenarioCard = _sessions.scenarioFor(speakingCharacter);
+        if (t.scenarioCard == null) t.botCard = _sessions.botFor(speakingCharacter);
       }
       if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
 

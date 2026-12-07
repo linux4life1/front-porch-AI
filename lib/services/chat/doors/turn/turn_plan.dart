@@ -79,6 +79,11 @@ class TurnPlan {
           text: reply.text,
           revision: reply.editRevision,
         );
+      } else if (t.speaksAsBot) {
+        t.suffix =
+            '\n[Continue the exact reply below in the Bot’s voice. '
+            'Add only the continuation, without a speaker label.]\n'
+            '${padContinuePartial(partial)}';
       } else if (_activeGroup != null) {
         final speaker = t.speakingCharacter.name;
         t.suffix =
@@ -102,8 +107,12 @@ class TurnPlan {
     }
 
     final scene = t.scenarioCard;
-    final macroCtx = scene == null
-        ? _a.blocks.macroContext(t.speakingCharacter, scenario: t.scenario)
+    var macroCtx = scene == null
+        ? _a.blocks.macroContext(
+            t.speakingCharacter,
+            scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
+            bot: t.botCard,
+          )
         : null;
     final rawSetting = t.scenario;
     String resolve(String text, {required String section}) => scene == null
@@ -129,8 +138,13 @@ class TurnPlan {
     t.loreExBottom = loreMacro(t.loreExBottom);
     t.loreDepth = [for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
     final loreDepthJoined = t.loreDepth.map((d) => d.content).join('\n');
+    final hasSharedBotSetting = t.speaksAsBot && t.scenario.trim().isNotEmpty;
     t.scenario = resolve(t.scenario, section: 'scenario');
-    if ((scene != null || _activeGroup == null) && t.mesExampleBlock.isNotEmpty) {
+    if (t.speaksAsBot) {
+      if (hasSharedBotSetting) macroCtx = macroCtx!.withScenario(t.scenario.trim());
+      t.speakerCardBlock = resolve(t.speakerCardBlock, section: 'speaker');
+    }
+    if ((scene != null || _activeGroup == null || t.speaksAsBot) && t.mesExampleBlock.isNotEmpty) {
       t.mesExampleBlock = resolve(t.mesExampleBlock, section: 'mesExample');
     }
     if (t.postHistoryBlock.isNotEmpty) {

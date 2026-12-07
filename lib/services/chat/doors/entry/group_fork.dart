@@ -131,19 +131,25 @@ class GroupFork {
 
     final hostMemberId = await _door.roster.createGroupMember(group.id, _session.activeCharacter!,
     );
-    final scenarioSettings = ChatGenerationSettings();
+    final cardSettings = ChatGenerationSettings();
     if (_store.genSettings.soloScenario case final hostScenario?) {
-      scenarioSettings.groupScenarios[hostMemberId] = hostScenario;
+      cardSettings.groupScenarios[hostMemberId] = hostScenario;
     }
     final arrivalIds = <String, String>{};
+    if (_store.genSettings.soloBot case final hostBot?) {
+      cardSettings.groupBots[hostMemberId] = hostBot;
+    }
     for (final c in orderedArrivals) {
       final key = _getCharacterIdFromCard(c);
       final asLite = liteArrivalKeys.contains(key) || (c.dbId != null && liteArrivalKeys.contains(c.dbId));
       final memberId = await _door.roster.createGroupMember(group.id, c, asLite: asLite,
       );
+      if (BotCardSnapshot.fromCard(c) case final arrivalBot?) {
+        cardSettings.groupBots[memberId] = arrivalBot;
+      }
       arrivalIds[key] = memberId;
       if (ScenarioCardSnapshot.fromCard(c) case final arrivalScenario?) {
-        scenarioSettings.groupScenarios[memberId] = arrivalScenario;
+        cardSettings.groupScenarios[memberId] = arrivalScenario;
       }
     }
 
@@ -152,7 +158,7 @@ class GroupFork {
     for (int i = 0; i < _session.messages.length; i++) {
       final m = _session.messages[i];
       String? charId = m.characterId;
-      if (m.isScenarioProse && (charId == null || charId == originalCharId)) {
+      if ((m.isBotProse || m.isScenarioProse) && (charId == null || charId == originalCharId)) {
         charId = hostMemberId;
       } else if (!m.isUser && charId == null) {
         charId = originalCharId;
@@ -177,7 +183,7 @@ class GroupFork {
       SessionsCompanion.insert(
         id: newSessionId,
         groupId: drift.Value(group.id),
-        generationSettings: drift.Value(scenarioSettings.toJsonString()),
+        generationSettings: drift.Value(cardSettings.toJsonString()),
         name: drift.Value(_store.sessionName),
         description: drift.Value(_store.sessionDescription),
         authorNote: drift.Value(_store.authorNote),

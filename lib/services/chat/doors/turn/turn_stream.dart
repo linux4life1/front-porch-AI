@@ -132,10 +132,10 @@ class TurnStream {
       } else {
         initialMetadata = Map<String, dynamic>.from(_pendingRealismMetadata!)..remove('needs_time_wear');
       }
-      if (t.facilitatesScenario && !isUserTarget) {
+      if ((t.speaksAsBot || t.facilitatesScenario) && !isUserTarget) {
         initialMetadata = {
           ...?initialMetadata,
-          'presentation': scenarioPresentation,
+          'presentation': t.speaksAsBot ? botPresentation : scenarioPresentation,
         };
       }
       debugPrint(
@@ -162,6 +162,7 @@ class TurnStream {
       _d.doors.cast().memory.stamp(t.streamTarget, speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null);
     }
     final streamTarget = t.streamTarget;
+    final botSpeech = t.speaksAsBot ? ReasoningMarkerRewriter(keep: false) : null;
     _p.streamingScenarioProse = t.facilitatesScenario && !isUserTarget;
 
     final displayedBuf = StringBuffer();
@@ -249,7 +250,9 @@ class TurnStream {
         _p.prefillStartTime = null;
       }
 
-      if (sceneReply == null) _p.publishReplyText(token);
+      if (sceneReply == null) {
+        _p.publishReplyText(token, speech: botSpeech?.push(token));
+      }
       _p.generationProgress = _p.maxTokens > 0 ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0) : 0.0;
 
       final tailLower = t.accumulatedResponse.substring(tailStart).toLowerCase();
@@ -346,6 +349,7 @@ class TurnStream {
     }
 
     streamDone = true;
+    if (botSpeech != null) _p.sentenceBuffer += botSpeech.finish();
     _p.cancelStreamNotifyThrottle();
 
     if (!_p.cancelRequested) publishScene(done: true);

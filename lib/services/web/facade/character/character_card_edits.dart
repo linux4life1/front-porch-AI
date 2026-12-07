@@ -32,15 +32,20 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   card.personality = pick('personality', card.personality);
   card.scenario = pick('scenario', card.scenario);
   final type = fields['cardType'];
-  if (type == 'character' || type == 'scenario') {
-    card.setScenarioCard(
-      type == 'scenario',
-      pick('facilitationRules', card.facilitationRules),
-    );
-  } else if (type == null &&
-      card.isScenarioCard &&
-      fields['facilitationRules'] is String) {
-    card.setScenarioCard(true, fields['facilitationRules'] as String);
+  final selectedMode = switch (type) {
+    'bot' => CardMode.bot,
+    'scenario' => CardMode.scenario,
+    'character' => CardMode.character,
+    _ => null,
+  };
+  final mode = selectedMode ?? card.cardMode;
+  if (selectedMode != null || type == null) {
+    final guidance = switch (mode) {
+      CardMode.bot => pick('behaviorInstructions', card.behaviorInstructions),
+      CardMode.scenario => pick('facilitationRules', card.facilitationRules),
+      _ => '',
+    };
+    card.setCardMode(mode, guidance);
   }
   card.firstMessage = pick('firstMessage', card.firstMessage);
   card.mesExample = pick('mesExample', card.mesExample);
@@ -96,7 +101,10 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     lorebook: buildLorebookFromJson(fields['lorebook']),
     frontPorchExtensions: fpExt,
   );
-  if (fields['cardType'] == 'scenario') {
+  if (fields['cardType'] == 'bot') {
+    final rules = fields['behaviorInstructions'];
+    card.setBotCard(true, rules is String ? rules : '');
+  } else if (fields['cardType'] == 'scenario') {
     final rules = fields['facilitationRules'];
     card.setScenarioCard(true, rules is String ? rules : '');
   }

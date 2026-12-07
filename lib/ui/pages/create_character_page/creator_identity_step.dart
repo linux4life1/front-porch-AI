@@ -61,10 +61,10 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
 
-        ScenarioCardTypeField(
-          scenario: draft.isScenario,
-          onChanged: (value) {
-            draft.isScenario = value;
+        ScenarioCardTypeField.all(
+          mode: draft.cardMode,
+          onModeChanged: (value) {
+            draft.cardMode = value;
             onChanged();
           },
         ),

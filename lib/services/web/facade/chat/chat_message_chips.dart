@@ -98,7 +98,7 @@ Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md
   if (wiki is Map) {
     final q = (wiki['query'] as String?)?.trim() ?? '';
     final webQuery = (out['searchQuery'] as String?) ?? '';
-    if (q.isNotEmpty && q != webQuery) {
+    if (q.isNotEmpty && (q != webQuery || search is! Map || search['source'] != 'wiki')) {
       out['wikiQuery'] = q;
       out['wikiOk'] = wiki['ok'] == true;
     }

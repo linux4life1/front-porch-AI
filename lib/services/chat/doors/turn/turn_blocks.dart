@@ -31,6 +31,8 @@ import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.d
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/database/database.dart' show JournalMemoryData;
 
+import 'bot_prompt.dart';
+
 class TurnBlocks {
   TurnBlocks(this._a, this._d);
 
@@ -83,11 +85,13 @@ class TurnBlocks {
     if (t.mode == GenerationMode.normal && !t.facilitatesScenario) {
       _needsPass.landLivedBeatBeforeReply();
     }
+    final bot = t.botCard;
     final scene = t.scenarioCard;
     if (_activeGroup != null) {
-      t.systemPrompt = _source.resolveGroupBase(scenario: scene != null);
+      t.systemPrompt = _source.resolveGroupBase(bot: bot != null, scenario: scene != null);
     } else {
       t.systemPrompt = _source.resolveOneToOneBase(t.speakingCharacter,
+        bot: bot != null,
         scenario: scene != null,
       );
     }
@@ -98,8 +102,12 @@ class TurnBlocks {
     if (scene != null) {
       t.systemPrompt +=
           "\n\n$scenarioRole${_activeGroup != null ? scenarioGroupRole : ''}";
-    } else if (_activeGroup != null) {
+    } else if (_activeGroup != null && bot == null) {
       t.systemPrompt = withGroupSceneRules(t.systemPrompt, directing: _directing);
+    }
+
+    if (bot != null) {
+      t.systemPrompt += '\n\n${botReplyRules(directing: _directing)}';
     }
 
     if (_callMode && _storageService.sttSettings.callSystemPrompt.isNotEmpty) {
@@ -107,11 +115,13 @@ class TurnBlocks {
     }
 
     final forcedLookup = (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) || (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
-    if (scene == null &&
-        (forcedLookup || (_mediaDoor.lookupsActive && t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_))) {
-      t.toolRulesBlock += '\n$kSearchCharacterLine\n';
+    if (scene == null && (forcedLookup || (_mediaDoor.lookupsActive && t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_))) {
+      t.toolRulesBlock += bot == null
+          ? '\n$kSearchCharacterLine\n'
+          : '\nUse relevant information from any enabled web or wiki lookup. '
+                'Tell the user if the results leave the answer uncertain.\n';
     }
-    if (scene == null) {
+    if (bot == null && scene == null) {
       t.userToolCards = loadUserToolCards(_storageService.toolsDir);
     }
     if (shouldAdvertiseUserTools(
@@ -160,7 +170,9 @@ class TurnBlocks {
         },
       );
     } else {
-      t.personaBlock = "${t.speakingCharacter.name}'s Persona: ${_growthDesk.resolvedCardPersonality(t.speakingCharacter, t.userName)}";
+      t.personaBlock = bot == null
+          ? "${t.speakingCharacter.name}'s Persona: ${_growthDesk.resolvedCardPersonality(t.speakingCharacter, t.userName)}"
+          : '';
     }
     if (scene != null) {
       t.personaBlock = [
@@ -175,10 +187,10 @@ class TurnBlocks {
 
     final String rawScenario;
     if (_activeGroup != null) {
-      rawScenario = _activeGroup!.scenario.isNotEmpty ? _activeGroup!.scenario : (_groupCharacters.isNotEmpty ? scene?.setting ?? _groupCharacters.first.scenario : '');
+      final explicit = _activeGroup!.scenario;
+      rawScenario = explicit.isNotEmpty ? explicit : (scene?.setting ?? _source.sharedGroupScenario);
     } else {
-      rawScenario =
-          scene?.setting ?? _growthDesk.effectiveScenario(t.speakingCharacter);
+      rawScenario = bot == null ? (scene?.setting ?? _growthDesk.effectiveScenario(t.speakingCharacter)) : '';
     }
     t.scenario = rawScenario;
     if (_activeGroup == null && scene == null && _isLiteTurn(t)) {
@@ -188,9 +200,11 @@ class TurnBlocks {
     t.suffix = "";
 
     if (t.mode == GenerationMode.normal) {
-      t.suffix = scene == null
-          ? "\n${t.speakingCharacter.name}:"
-          : scenarioReplyCue;
+      t.suffix = scene != null
+          ? scenarioReplyCue
+          : bot != null
+          ? botReplyCue(directing: _directing)
+          : '\n${t.speakingCharacter.name}:';
     } else if (t.mode == GenerationMode.impersonate) {
       t.suffix = "\n${t.userName}:";
     } else if (t.mode == GenerationMode.continue_) {
@@ -199,13 +213,17 @@ class TurnBlocks {
 
     if (scene != null) {
       t.mesExampleBlock = scene.examples;
+    } else if (bot != null) {
+      t.mesExampleBlock = bot.examples;
     } else if (_activeGroup != null) {
       t.mesExampleBlock = '';
     } else if (t.speakingCharacter.mesExample.isNotEmpty) {
       t.mesExampleBlock = '${t.speakingCharacter.mesExample}\n';
     }
 
-    if (_activeGroup == null && t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
+    if (_activeGroup != null && bot != null) {
+      t.postHistoryBlock = _blocks.botGroupPostHistory(t.speakingCharacter);
+    } else if (_activeGroup == null && t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
       t.postHistoryBlock = '${t.speakingCharacter.postHistoryInstructions}\n';
     }
 
@@ -280,7 +298,9 @@ class TurnBlocks {
       t.authorNoteBlock += '${AwayPulse.returnSpeakHint(t.speakingCharacter.name)}\n';
     }
 
-    if (_activeGroup != null && scene != null) {
+    if (bot != null) {
+      t.speakerCardBlock = _blocks.botSpeakerCard(t.speakingCharacter, bot);
+    } else if (_activeGroup != null && scene != null) {
       t.speakerCardBlock = _members.getSystemPromptForGroupCharacter(
         t.speakingCharacter,
       );

@@ -9,20 +9,24 @@ export const scenarioRulesHelp = 'Chat uses the first 2,000 characters. The card
 export const scenarioNewChatHelp = 'New chats use changes to card type, setting, scene notes, narration style, facilitation rules and reply examples. Advanced prompts can affect existing chats.';
 export const scenarioGroupScopeHelp = 'These edits apply only to this group member.';
 
-export type CardType = 'character' | 'scenario' | 'unsupported';
+export type CardType = 'character' | 'scenario' | 'bot' | 'unsupported';
 
 export function ScenarioCardTypeField({ value, onChange }: {
   value: CardType;
-  onChange: (value: 'character' | 'scenario') => void;
+  onChange: (value: Exclude<CardType, 'unsupported'>) => void;
 }) {
   const helpId = useId();
   return <>
     <label>
       Card type
       <select aria-describedby={helpId} value={value} disabled={value === 'unsupported'}
-        onChange={(event) => onChange(event.target.value === 'scenario' ? 'scenario' : 'character')}>
+        onChange={(event) => {
+          const next = event.target.value;
+          if (next === 'character' || next === 'scenario' || next === 'bot') onChange(next);
+        }}>
         <option value="character">Character</option>
         <option value="scenario">Scenario</option>
+        <option value="bot">Bot</option>
         {value === 'unsupported' && <option value="unsupported">Unsupported card type</option>}
       </select>
     </label>
@@ -31,7 +35,9 @@ export function ScenarioCardTypeField({ value, onChange }: {
         ? 'This card’s type is preserved. This version opens it as Character.'
         : value === 'scenario'
           ? 'Runs a scene without a primary character and leaves your choices to you.'
-          : 'Plays a character in the story.'}
+          : value === 'bot'
+            ? 'Speaks directly to you in its own voice.'
+            : 'Plays a character in the story.'}
     </p>
   </>;
 }

@@ -155,7 +155,12 @@ class PromptBlocks {
     );
   }
 
-  MacroContext macroContext(CharacterCard speaking, {String? scenario}) {
+  MacroContext macroContext(
+    CharacterCard speaking, {
+    String? scenario,
+    BotCardSnapshot? bot,
+    bool preview = false,
+  }) {
     if (_a.scenarioFor(speaking) case final scene?) {
       return MacroContext(
         userName: _userPersonaService.persona.name,
@@ -173,26 +178,54 @@ class PromptBlocks {
       lastChar ??= !m.isUser ? m : null;
       if (lastUser != null && lastChar != null) break;
     }
+    // Preview writes are visible to later macros in this expansion only.
+    final locals = preview
+        ? Map.of(_loreTimedEffects.localMacroVars)
+        : _loreTimedEffects.localMacroVars;
+    final settings = _storageService.lorebookSettings;
+    final previewGlobals = <String, String>{};
+    final macroScenario = bot != null && (scenario == null || scenario.trim().isEmpty)
+        ? bot.scope
+        : scenario ?? speaking.scenario;
     return MacroContext(
       userName: _userPersonaService.persona.name,
       characterName: speaking.name,
       chatId: _session.currentSessionId,
       characterId: speaking.dbId,
-      description: speaking.description,
-      personality: _growthDesk.effectivePersonality(speaking),
-      scenario: scenario ?? speaking.scenario,
+      description: bot?.description ?? speaking.description,
+      personality: bot?.personality ?? _growthDesk.effectivePersonality(speaking),
+      scenario: macroScenario,
       userPersona: _userPersonaService.persona.persona,
       groupMemberNames: _activeGroup != null ? [for (final c in _groupCharacters) c.name] : null,
       lastMessage: _session.messages.isNotEmpty ? _session.messages.last.displayText : null,
       lastUserMessage: lastUser?.displayText,
       lastCharMessage: lastChar?.displayText,
       idleDuration: _a.lastUserMessageAt == null ? null : DateTime.now().difference(_a.lastUserMessageAt!),
-      getLocalVar: (n) => _loreTimedEffects.localMacroVars[n],
-      setLocalVar: (n, v) => _loreTimedEffects.localMacroVars[n] = v,
-      getGlobalVar: _storageService.lorebookSettings.getGlobalMacroVar,
-      setGlobalVar: _storageService.lorebookSettings.setGlobalMacroVar,
+      getLocalVar: (name) => locals[name],
+      setLocalVar: (name, value) => locals[name] = value,
+      getGlobalVar: (name) => previewGlobals[name] ?? settings.getGlobalMacroVar(name),
+      setGlobalVar: preview
+          ? (name, value) => previewGlobals[name] = value
+          : settings.setGlobalMacroVar,
     );
   }
+
+  String botSpeakerCard(CharacterCard speaker, BotCardSnapshot bot) {
+    final group = _activeGroup;
+    if (group == null) return bot.promptRole(speaker.name);
+    final memberPrompt = _members.getSystemPromptForGroupCharacter(speaker).trim();
+    final groupPersonality = group.personality.trim();
+    return [
+      if (groupPersonality.isNotEmpty) "The group's personality: $groupPersonality",
+      memberPrompt.isEmpty ? speaker.systemPrompt : memberPrompt,
+      bot.promptRole(speaker.name),
+    ].where((part) => part.trim().isNotEmpty).join('\n');
+  }
+
+  String botGroupPostHistory(CharacterCard speaker) => [
+    _activeGroup?.postHistoryInstructions ?? '',
+    speaker.postHistoryInstructions,
+  ].where((part) => part.trim().isNotEmpty).join('\n');
 
   String realismStateInjection() => _realismStateInjection.buildRealismStateInjection();
 
