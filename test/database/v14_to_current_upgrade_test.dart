@@ -18,13 +18,12 @@ import 'package:front_porch_ai/services/services.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (MethodCall call) async {
-        if (call.method == 'getApplicationDocumentsDirectory') {
-          return Directory.systemTemp.createTempSync('fpai_v14_pin_').path;
-        }
-        return null;
-      });
+  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+    if (call.method == 'getApplicationDocumentsDirectory') {
+      return Directory.systemTemp.createTempSync('fpai_v14_pin_').path;
+    }
+    return null;
+  });
 }
 
 Map<String, Object?> _sqliteMeta(String path) {
@@ -48,13 +47,7 @@ void main() {
     HttpOverrides.global = null;
     SharedPreferences.setMockInitialValues({'update_auto_check': false});
 
-    final expected =
-        jsonDecode(
-              File(
-                'test/fixtures/v14_upgrade/expected.json',
-              ).readAsStringSync(),
-            )
-            as Map<String, dynamic>;
+    final expected = jsonDecode(File('test/fixtures/v14_upgrade/expected.json').readAsStringSync()) as Map<String, dynamic>;
     final chats = (expected['chats'] as List).cast<Map<String, dynamic>>();
 
     final dir = Directory.systemTemp.createTempSync('fpai_v14_pin_db_');
@@ -70,32 +63,21 @@ void main() {
       await db.ensureSchemaIsRepaired();
       final storage = StorageService();
       final repo = CharacterRepository(db, storage);
-      final chat =
-          ChatService(
-              KoboldService(storage),
-              UserPersonaService(db),
-              storage,
-              WorldRepository(storage, db),
-            )
-            ..setDatabase(db)
-            ..setCharacterRepository(repo)
-            ..setGroupChatRepository(GroupChatRepository(storage, db));
+      final chat = ChatService(KoboldService(storage), UserPersonaService(db), storage, WorldRepository(storage, db))
+        ..setDatabase(db)
+        ..setCharacterRepository(repo)
+        ..setGroupChatRepository(GroupChatRepository(storage, db));
       await storage.initialized;
       await repo.loadCharacters();
       final out = <String, Map<String, Object?>>{};
       for (final spec in chats) {
         if (spec['isGroup'] == true) {
           await chat.setActiveGroup(
-            GroupChat(
-              id: spec['groupId'] as String,
-              name: spec['groupName'] as String,
-            ),
+            GroupChat(id: spec['groupId'] as String, name: spec['groupName'] as String),
             groupRepo: GroupChatRepository(storage, db),
           );
         } else {
-          final card = repo.characters.firstWhere(
-            (c) => c.name == spec['character'],
-          );
+          final card = repo.characters.firstWhere((c) => c.name == spec['character']);
           await chat.setActiveCharacter(card);
         }
         await chat.loadSession(spec['sessionId'] as String);
@@ -122,34 +104,25 @@ void main() {
             'FROM sessions ORDER BY id',
           )
           .get();
+      final receipt = await db
+          .customSelect(
+            "SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' "
+            "AND name = 'growth_rings_tombstone'",
+          )
+          .get();
       await db.close();
       out['_meta'] = {
         'user_version': ver.first.data.values.first,
         'has_gate': names.contains('passage_of_time_gate_migrated'),
+        'has_tombstones': (receipt.first.data['n'] as int) > 0,
         'gates': [for (final r in gates) Map<String, Object?>.from(r.data)],
       };
       return out;
     }
 
     final first = await hydrateOnce();
-    // 2026-10-11: v56 adds sessions.chaos_nsfw_enabled (the 1:1 Chaos spicy
-    // switch). 2026-10-13: v57 adds sessions.emotion_cause and
-    // emotion_held_turns (mood with bite). 2026-10-16: v58 adds
-    // objectives.origin, status and ended_at (objectives that keep up).
-    // 2026-10-17: v59 adds sessions.refractory_soft and refractory_peaks
-    // (soft gate, recovery PR 3) and v60 adds sessions.refractory_tail_
-    // minutes / refractory_tail_total (warmth tail, recovery PR 4).
-    // 2026-10-20: v61 adds worlds.parent_world_id (locations within
-    // worlds, slice 1). 2026-10-29: v62 adds groups.lore_world_ids (a
-    // group's lore-only worlds apart from its Setting). 2026-10-30: v63
-    // adds characters.lore_world_names (the same split for 1:1 cards).
-    // 2026-11-04: v64 adds sessions.pockets_enabled (the per-chat Pockets
-    // & Wardrobe switch, docs/design/pockets-wardrobe-chat-toggle.md).
-    // 2026-11-07: v65 adds sessions.composer_draft (the half-typed message
-    // left in the box survives a chat close).
-    // 2026-11-11: v66 adds the group editor's columns on groups; v67 moves each
-    // group's stored member start onto the member copies. The ladder ends at 67.
-    expect(first['_meta']!['user_version'], 67);
+    expect(first['_meta']!['user_version'], 75);
+    expect(first['_meta']!['has_tombstones'], isTrue);
     expect(first['_meta']!['has_gate'], isTrue);
     for (final spec in chats) {
       final label = spec['label'] as String;
@@ -158,23 +131,15 @@ void main() {
       expect(row['day'], spec['dayCount'], reason: '$label day');
       expect(row['tod'], spec['timeOfDay'], reason: '$label period');
       expect(row['msgs'], spec['messageCount'], reason: '$label messages');
-      expect(
-        (row['senders'] as List).join(','),
-        (spec['senders'] as List).join(','),
-        reason: '$label names',
-      );
-      expect(
-        (row['swipes'] as List).join(','),
-        (spec['swipeCounts'] as List).join(','),
-        reason: '$label swipes',
-      );
+      expect((row['senders'] as List).join(','), (spec['senders'] as List).join(','), reason: '$label names');
+      expect((row['swipes'] as List).join(','), (spec['swipeCounts'] as List).join(','), reason: '$label swipes');
       expect(row['needsOn'], spec['needsOn'], reason: '$label needs gate');
       expect(row['hunger'], spec['hunger'], reason: '$label lived-in hunger');
       expect(row['pot'], isTrue, reason: 'never-touched 1.4 PoT default');
     }
 
     final second = await hydrateOnce();
-    expect(second['_meta']!['user_version'], 67);
+    expect(second['_meta']!['user_version'], 75);
     for (final spec in chats) {
       final label = spec['label'] as String;
       expect(second[label]!['clock'], first[label]!['clock']);
@@ -182,10 +147,7 @@ void main() {
       expect(second[label]!['hunger'], first[label]!['hunger']);
     }
     final gates = second['_meta']!['gates'] as List;
-    expect(
-      gates.every((g) => (g as Map)['passage_of_time_gate_migrated'] == 1),
-      isTrue,
-    );
+    expect(gates.every((g) => (g as Map)['passage_of_time_gate_migrated'] == 1), isTrue);
 
     dir.deleteSync(recursive: true);
   });

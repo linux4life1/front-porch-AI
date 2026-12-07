@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:front_porch_ai/models/character/trait_kit.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/avatar_creation/avatar_generation_panel.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
@@ -26,12 +27,6 @@ import 'package:front_porch_ai/ui/character_creator/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/widgets/greeting_seed_form.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Review & edit step: the shared Portrait & Avatars panel in the left rail
-/// (phase #12 — it replaced the bespoke avatar generation controls) + editable
-/// card fields + lorebook cherry-pick. The wizard shell owns Save & Finish /
-/// reset / nav. The panel saves the card FIRST when the user generates or
-/// uploads (Save & Finish then updates the same card in place), so a failed
-/// engine can never cost the generated writing.
 class ReviewStep extends StatelessWidget {
   final CreatorState state;
 
@@ -47,19 +42,9 @@ class ReviewStep extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: StudioColors.badOf(context),
-            ),
+            Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
             const SizedBox(height: 16),
-            Text(
-              'Generation failed. The LLM did not produce valid output.',
-              style: TextStyle(
-                color: StudioColors.proseOf(context),
-                fontSize: 16,
-              ),
-            ),
+            Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
@@ -68,10 +53,7 @@ class ReviewStep extends StatelessWidget {
               },
               icon: const Icon(Icons.arrow_back),
               label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _accent(context),
-                foregroundColor: StudioColors.amberInkOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: _accent(context), foregroundColor: StudioColors.amberInkOf(context)),
             ),
           ],
         ),
@@ -85,25 +67,16 @@ class ReviewStep extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Left rail — the SHARED Portrait & Avatars panel + name + tags.
           SizedBox(
             width: 360,
             child: Column(
               children: [
                 AvatarGenerationPanel(
                   ensureCardSaved: () async {
-                    // Persist the card before any image lands; a later
-                    // Save & Finish updates this same card in place.
                     if (!context.mounted) return null;
                     final ok = await state.saveCharacter(
-                      repo: Provider.of<CharacterRepository>(
-                        context,
-                        listen: false,
-                      ),
-                      storage: Provider.of<StorageService>(
-                        context,
-                        listen: false,
-                      ),
+                      repo: Provider.of<CharacterRepository>(context, listen: false),
+                      storage: Provider.of<StorageService>(context, listen: false),
                     );
                     return ok ? state.generatedCard : null;
                   },
@@ -113,11 +86,7 @@ class ReviewStep extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   card.name,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -129,13 +98,7 @@ class ReviewStep extends StatelessWidget {
                     children: card.tags
                         .map(
                           (tag) => Chip(
-                            label: Text(
-                              tag,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: StudioColors.proseOf(context),
-                              ),
-                            ),
+                            label: Text(tag, style: TextStyle(fontSize: 11, color: StudioColors.proseOf(context))),
                             backgroundColor: StudioColors.raiseOf(context),
                             side: BorderSide.none,
                             visualDensity: VisualDensity.compact,
@@ -147,70 +110,48 @@ class ReviewStep extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 32),
-          // Right column — editable fields + lorebook cherry-pick.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Review',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: StudioColors.inkOf(context),
-                  ),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   'Everything the creator wrote, in one place. The profile and '
                   'greetings are above. Example dialogue and the lorebook take '
                   'the same line of direction as the rest.',
-                  style: TextStyle(
-                    color: StudioColors.mutedOf(context),
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
+                  style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 14, height: 1.5),
                 ),
                 const SizedBox(height: 16),
-                // One spec card per section, 16px apart.
+                if (TraitKitEntry.reviewLine(state.realismTraitKit) case final line?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(line, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 14)),
+                  ),
+                if (state.realismBoonsBogiesChoice == false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(TraitKitEntry.newChatsOffLine, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 14)),
+                  ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 16,
                   children: [
-                    CreatorTextCard(
-                      title: 'Description',
-                      subtitle: 'Who they are, as the card will carry it',
-                      controller: state.descController,
-                      maxLines: 6,
-                    ),
-                    CreatorTextCard(
-                      title: 'Personality',
-                      subtitle: 'How they act and speak',
-                      controller: state.personalityController,
-                      maxLines: 4,
-                    ),
-                    CreatorTextCard(
-                      title: 'Scenario',
-                      subtitle: 'Where the first chat starts',
-                      controller: state.scenarioController,
-                    ),
-                    CreatorTextCard(
-                      title: 'First Message',
-                      subtitle: 'Opens every new chat',
-                      controller: state.firstMessageController,
-                      maxLines: 6,
-                    ),
-                    for (final (idx, alt)
-                        in state.altGreetingControllers.indexed)
+                    CreatorTextCard(title: 'Description', subtitle: 'Who they are, as the card will carry it', controller: state.descController, maxLines: 6),
+                    CreatorTextCard(title: 'Personality', subtitle: 'How they act and speak', controller: state.personalityController, maxLines: 4),
+                    CreatorTextCard(title: 'Scenario', subtitle: 'Where the first chat starts', controller: state.scenarioController),
+                    CreatorTextCard(title: 'First Message', subtitle: 'Opens every new chat', controller: state.firstMessageController, maxLines: 6),
+                    for (final (idx, alt) in state.altGreetingControllers.indexed)
                       CreatorTextCard(
                         title: 'Alternate greeting ${idx + 1}',
                         controller: alt,
                         maxLines: 4,
                         below: [
                           GreetingSeedForm(
-                            seed: idx < state.greetingSeeds.length
-                                ? state.greetingSeeds[idx]
-                                : null,
+                            seed: idx < state.greetingSeeds.length ? state.greetingSeeds[idx] : null,
                             showNeeds: true,
                             showInventory: true,
                             onChanged: (next) {
@@ -224,11 +165,7 @@ class ReviewStep extends StatelessWidget {
                         ],
                       ),
                     _dialogueCard(context),
-                    CreatorTextCard(
-                      title: 'System Prompt',
-                      controller: state.systemPromptController,
-                      maxLines: 4,
-                    ),
+                    CreatorTextCard(title: 'System Prompt', controller: state.systemPromptController, maxLines: 4),
                     ReviewLorebookSection(state: state),
                   ],
                 ),
@@ -240,8 +177,6 @@ class ReviewStep extends StatelessWidget {
     );
   }
 
-  /// "How {they} answer": the pronoun from the Sex field, "they" when it
-  /// says nothing the creator can read.
   String _they() {
     final sex = state.sexController.text.trim().toLowerCase();
     if (RegExp(r'^(f|female|woman|girl|she)\b').hasMatch(sex)) return 'she';
@@ -249,9 +184,6 @@ class ReviewStep extends StatelessWidget {
     return 'they';
   }
 
-  /// "How {they} answer": learned from the interview when one ran,
-  /// straight from your settings when it was skipped. A step without a
-  /// paused run keeps the interview line.
   String _dialogueSubtitle() {
     final paused = state.profile.paused;
     final had = paused == null || paused.interviewTranscript.trim().isNotEmpty;
@@ -270,11 +202,7 @@ class ReviewStep extends StatelessWidget {
       controller: state.exampleDialogueController,
       boxKey: const ValueKey('review-dialogue-box'),
       maxLines: 6,
-      writingText: writing
-          ? (r.dialogueText.isEmpty
-                ? state.exampleDialogueController.text
-                : r.dialogueText)
-          : null,
+      writingText: writing ? (r.dialogueText.isEmpty ? state.exampleDialogueController.text : r.dialogueText) : null,
       caret: writing && r.dialogueText.isNotEmpty,
       status: writing ? 'Writing…' : null,
       statusAmber: true,

@@ -37,9 +37,17 @@ export interface ToolsState {
   needsEnabled: boolean;
   /** Porch Life allows Needs (additive: absent on an older desktop). */
   needsAllowed?: boolean;
+  /** Ruling 18's Boons & Bogies switch for this chat / focused member
+   *  (additive: absent on an older desktop, where the line does not show). */
+  boonsBogiesEnabled?: boolean;
+  /** Porch Life allows Boons & Bogies (Growth AND the feature switch). */
+  boonsBogiesAllowed?: boolean;
+  /** The rings the switch governs, boons then bogies (additive) — the same
+   *  wire shape the Growth panel's endpoint emits. */
+  boonsBogiesRings?: import('./GrowthPanel').GrowthRing[];
+  /** The bogey cap the desktop's BOGIES header prints ("2 of 3"). */
+  boonsBogiesBogeyCap?: number;
   realismOneShotEval: boolean;
-  // Tri-state One-Shot mode (2026-08-10). Optional: absent on an older
-  // facade, in which case the legacy bool still tells us on-vs-not.
   realismOneShotMode?: 'auto' | 'on' | 'off';
   memory: {
     ragEnabled: boolean;
@@ -58,7 +66,6 @@ export interface ToolsState {
     growthEnabled: boolean;
     growthInterval: number;
     growthReviewFirst: boolean;
-    // Host embedding-engine status (additive). Download only runs on desktop.
     embedding?: {
       available?: boolean;
       modelOnDisk?: boolean;
@@ -68,9 +75,6 @@ export interface ToolsState {
       setupError?: string | null;
       lastEngineError?: string | null;
     } | null;
-    // The last reply's retrieval receipt (additive, 2026-08-10 — absent on
-    // older facades; null when that reply needed no retrieval). Desktop
-    // sidebar parity: what memory found / dropped / actually injected.
     lastRagReceipt?: {
       status?: 'ok' | 'error' | 'not_operational' | 'skipped_no_cues';
       found: number;
@@ -84,8 +88,6 @@ export interface ToolsState {
       }>;
     } | null;
   };
-  // The Journal's per-chat recap ("Where we are") — key kept as `summary`
-  // to match the facade block name.
   summary: {
     text: string;
     paused: boolean;
@@ -97,8 +99,6 @@ export interface ToolsState {
     nsfwEnabled: boolean;
     pressure: number;
     hasPendingEvent: boolean;
-    // Additive keys: an older app omits them, which reads as no 18+ row,
-    // Normal frequency and no cooldown.
     adultAllowed?: boolean;
     base?: number;
     growth?: number;
@@ -110,15 +110,8 @@ export interface ToolsState {
     /** Every full cast member's on/off, for the dice on the cast chips. */
     cast?: { memberId: string; name: string; enabled: boolean }[];
   };
-  // refractoryLabel is the desktop chip's own text ("Refractory: about 45 min",
-  // or "Refractory: 3 replies" with Passage of Time off), ready-made so the
-  // phone cannot word it differently; '' when no refractory is running.
   nsfw: {
-    // The live gate: Porch Life (with 18+) allows Afterglow AND this chat's
-    // own switch is on.
     cooldownEnabled: boolean;
-    // Porch Life (with 18+) allows Afterglow, and this chat's own switch
-    // (additive: absent on an older desktop).
     afterglowAllowed?: boolean;
     afterglowSwitch?: boolean;
     /** In a group, each member's own switch; absent in a 1:1. */
@@ -128,17 +121,12 @@ export interface ToolsState {
     refractoryLabel: string;
     arousalLevel: number;
     arousalTier: string;
+    /** Heat, closeness to release (docs/design/heat-meter.md): shown under
+     *  Lust whenever Lust is. Absent on an older desktop, which hides it. */
+    heatLevel?: number;
+    heatTier?: string;
   };
-  // Ambitions (Living Time §6, additive — absent on older facades).
-  // `step` is the open quest climbing this ambition (v46); null when none.
   ambitions?: Array<{ text: string; progress: number; stage: string; step?: string | null }>;
-  // Pockets & Wardrobe (additive, null when the switch is off). set_aside:
-  // parked in the scene, still theirs — clothing entries expire at the next
-  // story morning server-side, so what arrives here is always current.
-  // v64 (pockets-wardrobe-chat-toggle.md): pocketsSwitch is the focused
-  // participant's OWN stored choice, pocketsAllowed is Porch Life's veto,
-  // pocketsName names them for the turn-off confirmation. All additive —
-  // an older bundle ignores them and keeps the panel-absent-when-off shape.
   pocketsSwitch?: boolean | null;
   pocketsAllowed?: boolean;
   pocketsName?: string | null;
@@ -153,27 +141,19 @@ export interface ToolsState {
     dayCount: number;
     weekday: string;
     passageEnabled: boolean;
-    // Additive: absent on older hosts. Fallback is realismEnabled (the old gate).
     clockRunning?: boolean;
-    // Living Time story weather (additive — absent on older facades, null
-    // when the feature is off).
     weather?: {
       condition: string;
       temp: string;
       season: string;
       label: string;
       emoji: string;
-      // Intra-day fields (additive — absent on older facades). label/emoji
-      // already lead with the current day-part; these expose the raw pieces.
       segment?: string | null;
       segmentCondition?: string | null;
       tempC?: number | null;
       tempF?: number | null;
       unit?: string | null;
       dayLabel?: string | null;
-      // Deterministic forecast (additive — absent on older facades). The
-      // desktop engine's walk is prefix-stable, so this is exactly what the
-      // next story day will be.
       tomorrow?: {
         condition: string;
         temp: string;
@@ -182,7 +162,6 @@ export interface ToolsState {
         emoji: string;
       } | null;
     } | null;
-    // Story Calendar (additive — absent on older facades).
     clock?: string;
     date?: string;
     dateLong?: string;
@@ -195,10 +174,7 @@ export interface ToolsState {
     primary: ObjectiveView | null;
     secondary: ObjectiveView[];
     isChecking: boolean;
-    // Additive: absent on older hosts — treat missing as on (legacy always-on).
     enabled?: boolean;
-    // Additive: "3 landed · 1 let go" for the character's own goals; empty
-    // or absent when nothing has ended.
     tally?: string;
   };
   focusedId?: string | null;

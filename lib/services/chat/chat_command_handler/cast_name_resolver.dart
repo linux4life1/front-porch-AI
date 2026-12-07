@@ -18,10 +18,6 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Parse an optional `--full` / `--lite` (or `-full` / `-lite`) flag out of
-/// the `/join` arguments, returning whether a full join was requested and the
-/// remaining name text. Lite is the default. The flag may appear anywhere in
-/// the arguments (e.g. `--full Mara` or `Mara --full`).
 ({bool full, String name}) parseJoinFlags(String args) {
   var full = false;
   final kept = <String>[];
@@ -41,19 +37,12 @@ import 'package:front_porch_ai/models/models.dart';
   return (full: full, name: kept.join(' ').trim());
 }
 
-/// Name resolution shared by the Scene Guest slash commands. Emits its inline
-/// errors through the injected system-message callback.
 class CastNameResolver {
   CastNameResolver(this._onSystemMessage);
 
   final void Function(String message) _onSystemMessage;
 
-  /// Exact name, then unique substring, against [porch] (host + present guests).
-  CharacterCard? resolvePorchSpeaker(
-    String wanted,
-    List<CharacterCard> porch,
-    String porchNames,
-  ) {
+  CharacterCard? resolvePorchSpeaker(String wanted, List<CharacterCard> porch, String porchNames) {
     final lower = wanted.trim().toLowerCase();
     final exact = [
       for (final c in porch)
@@ -86,31 +75,17 @@ class CastNameResolver {
     return null;
   }
 
-  /// Resolve a group member by name from `/exit` and `/speak` args — exact match,
-  /// then unique case-insensitive substring. Emits the right inline error (and
-  /// returns null) for empty / ambiguous / unknown input. [command] names the
-  /// slash command and [emptyVerb] the action, so the empty-args prompt reads
-  /// naturally (`Who should leave? Use /exit <name>` vs the `/speak` wording).
-  CharacterCard? resolveGroupMember(
-    String args,
-    List<CharacterCard> members, {
-    required String command,
-    required String emptyVerb,
-  }) {
+  CharacterCard? resolveGroupMember(String args, List<CharacterCard> members, {required String command, required String emptyVerb}) {
     final names = members.map((m) => m.name).join(', ');
     final wanted = args.trim().toLowerCase();
     if (wanted.isEmpty) {
-      _onSystemMessage(
-        '⚠ Who should $emptyVerb? Use /$command <name> — $names.',
-      );
+      _onSystemMessage('⚠ Who should $emptyVerb? Use /$command <name> — $names.');
       return null;
     }
     for (final m in members) {
       if (m.name.toLowerCase() == wanted) return m;
     }
-    final partial = members
-        .where((m) => m.name.toLowerCase().contains(wanted))
-        .toList();
+    final partial = members.where((m) => m.name.toLowerCase().contains(wanted)).toList();
     if (partial.length > 1) {
       _onSystemMessage(
         '⚠ "$args" matches multiple members '

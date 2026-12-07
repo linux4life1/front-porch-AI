@@ -87,13 +87,7 @@ describe('stoop session store', () => {
     expect(hasStoopSession()).toBe(false);
   });
 
-  // Issue #160: served over plain http:// on a LAN IP the browser is in an
-  // INSECURE context, where crypto.randomUUID is undefined. Login threw a
-  // TypeError before the request was sent and surfaced as the generic
-  // "Something went wrong". localhost is a secure context, which is exactly
-  // why it never reproduced on a dev machine.
   it('signs in from an insecure context (no crypto.randomUUID)', async () => {
-    // getRandomValues stays: it is NOT secure-context-gated, unlike randomUUID.
     vi.stubGlobal('crypto', {
       getRandomValues: (a: Uint8Array) => {
         for (let i = 0; i < a.length; i++) a[i] = (i * 7 + 3) & 0xff;
@@ -145,7 +139,6 @@ describe('401 refresh-and-retry', () => {
     expect(r.user.id).toBe('u1');
     expect(accessToken()).toBe('fresh');
     expect(localStorage.getItem('stoop_refresh_token')).toBe('ref-2');
-    // stale /me → refresh → retried /me
     expect(calls.map((c) => c.path)).toEqual([
       '/api/stoop/me',
       '/api/stoop/auth/refresh',

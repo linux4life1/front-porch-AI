@@ -19,6 +19,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 import '../../helpers/chat_db_teardown.dart';
 import '../../helpers/reprocess_needs_harness.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -127,16 +128,7 @@ void main() {
       db = AppDatabase.forTesting();
       storage = StorageService();
       final repo = CharacterRepository(db!, storage!);
-      chat =
-          ChatService(
-              KoboldService(storage!),
-              UserPersonaService(db!),
-              storage!,
-              WorldRepository(storage!, db!),
-            )
-            ..setDatabase(db!)
-            ..setCharacterRepository(repo)
-            ..testLlmServiceOverride = _QuietJudgeLlm();
+      chat = buildTestChatService(db!, storage!, repository: repo, llm: _QuietJudgeLlm());
       await storage!.initialized;
       final carmen = CharacterCard(
         name: 'Carmen',

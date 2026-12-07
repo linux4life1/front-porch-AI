@@ -64,15 +64,9 @@ class ImageBatchStore {
     final prefs = s.prefs;
     final keys = (prefs?.getKeys() ?? <String>{}).where((key) {
       final plain = key.startsWith('beta_') ? key.substring(5) : key;
-      return RegExp(
-            r'^image_gen_(backend|model|edit_model|steps|cfg_scale|sampler|scheduler|loras|lora|lora_weight|denoise)$',
-          ).hasMatch(plain) ||
-          RegExp(
-            r'^comfy_(create|edit)_(workflow_id|model_choices|uploaded_workflow)$',
-          ).hasMatch(plain) ||
-          RegExp(
-            r'^draw_things_(grpc_host|grpc_port|sampler|shift|seed_mode|tea_cache|cfg_zero_star)$',
-          ).hasMatch(plain) ||
+      return RegExp(r'^image_gen_(backend|model|edit_model|steps|cfg_scale|sampler|scheduler|loras|lora|lora_weight|denoise)$').hasMatch(plain) ||
+          RegExp(r'^comfy_(create|edit)_(workflow_id|model_choices|uploaded_workflow)$').hasMatch(plain) ||
+          RegExp(r'^draw_things_(grpc_host|grpc_port|sampler|shift|seed_mode|tea_cache|cfg_zero_star)$').hasMatch(plain) ||
           plain == 'comfy_ui_url' ||
           plain == 'local_image_gen_url';
     }).toList()..sort();
@@ -91,9 +85,7 @@ class ImageBatchStore {
               jsonEncode({
                 for (final key in keys) key: prefs!.get(key),
                 if (s.imageGenBackend == 'remote')
-                  'resolvedRemoteUrl': s.imageRemoteApiUrl.trim().isEmpty
-                      ? storage.backendSettings.remoteApiUrl
-                      : s.imageRemoteApiUrl,
+                  'resolvedRemoteUrl': s.imageRemoteApiUrl.trim().isEmpty ? storage.backendSettings.remoteApiUrl : s.imageRemoteApiUrl,
               }),
             ),
           )
@@ -101,14 +93,10 @@ class ImageBatchStore {
     };
   }
 
-  Directory get folder => Directory(
-    p.join(storage.rootPath ?? storage.binDir.parent.path, 'ImageBatches'),
-  );
+  Directory get folder => Directory(p.join(storage.rootPath ?? storage.binDir.parent.path, 'ImageBatches'));
 
   String? rootMoveBlocker() =>
-      (!loaded && !loadFailed) || running || working || pendingWrites > 0
-      ? 'Finish the current image batch operation before moving the data directory.'
-      : null;
+      (!loaded && !loadFailed) || running || working || pendingWrites > 0 ? 'Finish the current image batch operation before moving the data directory.' : null;
 
   void requireRootStable() {
     if (loadFailed) {
@@ -157,43 +145,19 @@ class ImageBatchStore {
     }
     for (final value in data['jobs'] as List) {
       final job = ImageBatchJob(Map<String, dynamic>.from(value as Map));
-      for (final key in [
-        'id',
-        'characterId',
-        'characterName',
-        'kind',
-        'label',
-        'prompt',
-        'state',
-        'negativePrompt',
-        'size',
-      ]) {
+      for (final key in ['id', 'characterId', 'characterName', 'kind', 'label', 'prompt', 'state', 'negativePrompt', 'size']) {
         if (job.data[key] is! String) {
-          throw const FormatException(
-            'The image queue has an invalid request.',
-          );
+          throw const FormatException('The image queue has an invalid request.');
         }
       }
       if (job.data['config'] is! Map ||
           job.data['seed'] is! int ||
           job.data['denoise'] is! num ||
-          ![
-            'waiting',
-            'running',
-            'review',
-            'saved',
-            'discarded',
-            'failed',
-            'interrupted',
-          ].contains(job.state)) {
+          !['waiting', 'running', 'review', 'saved', 'discarded', 'failed', 'interrupted'].contains(job.state)) {
         throw const FormatException('The image queue has invalid parameters.');
       }
       if (job.state == 'running') {
-        job.data.addAll({
-          'state': 'interrupted',
-          'error':
-              'The app closed during this request. Check the backend before preparing another pass.',
-        });
+        job.data.addAll({'state': 'interrupted', 'error': 'The app closed during this request. Check the backend before preparing another pass.'});
       }
       final config = job.data['config'] as Map<String, dynamic>;
       final origin = data['root'] ?? config['root'];
@@ -210,9 +174,7 @@ class ImageBatchStore {
 
   Future<void> persist() {
     if (loadFailed) {
-      throw StateError(
-        'The unreadable queue is preserved; retry loading before saving.',
-      );
+      throw StateError('The unreadable queue is preserved; retry loading before saving.');
     }
     final content = jsonEncode({
       'version': 1,
@@ -238,26 +200,18 @@ class ImageBatchStore {
   }
 
   Future<void> clean() async {
-    final finished = jobs
-        .where((j) => ['saved', 'discarded'].contains(j.state))
-        .toList();
-    for (final old in finished.take(
-      (finished.length - 100).clamp(0, finished.length),
-    )) {
+    final finished = jobs.where((j) => ['saved', 'discarded'].contains(j.state)).toList();
+    for (final old in finished.take((finished.length - 100).clamp(0, finished.length))) {
       jobs.remove(old);
     }
     final needed = <String>{
-      for (final job in jobs.where(
-        (j) => !['saved', 'discarded'].contains(j.state),
-      ))
+      for (final job in jobs.where((j) => !['saved', 'discarded'].contains(j.state)))
         for (final key in ['source', 'candidate'])
           if (job.data[key] is String) job.data[key] as String,
     };
     if (!await folder.exists()) return;
     await for (final entry in folder.list(followLinks: false)) {
-      if (entry is File &&
-          RegExp(r'^[a-f0-9-]+\.png$').hasMatch(p.basename(entry.path)) &&
-          !needed.contains(p.basename(entry.path))) {
+      if (entry is File && RegExp(r'^[a-f0-9-]+\.png$').hasMatch(p.basename(entry.path)) && !needed.contains(p.basename(entry.path))) {
         await entry.delete();
       }
     }
@@ -271,9 +225,7 @@ class ImageBatchStore {
       }
     }
     if (total > 512 * 1024 * 1024) {
-      throw StateError(
-        'Image batch storage reached 512 MiB. Save or discard results before continuing.',
-      );
+      throw StateError('Image batch storage reached 512 MiB. Save or discard results before continuing.');
     }
   }
 }

@@ -20,10 +20,6 @@ import 'package:front_porch_ai/services/chat/eval_traffic.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The objectives' one door to the model: native tool calls first through
-/// the same `fireStructuredEval` fork TimeService and the Realism judges
-/// use, the streamed text floor otherwise. Step generation and the goal sync
-/// both go through it.
 class ObjectiveEvalDoor {
   ObjectiveEvalDoor({
     required this.getLlmService,
@@ -37,7 +33,6 @@ class ObjectiveEvalDoor {
   final LLMService Function() getLlmService;
   final String Function(String) stripThinkBlocks;
 
-  /// Null = text only (dedicated tests that never wired the probe).
   final Object? fireToolEval;
   final ToolTransportProbe? probe;
   final String Function()? getBackendIdentity;
@@ -54,10 +49,7 @@ class ObjectiveEvalDoor {
     bool reasoningOff = false,
     LlmRequestCancel? cancel,
   }) async {
-    Future<String?> fireText(
-      String prompt, {
-      void Function(String)? onChunk,
-    }) async {
+    Future<String?> fireText(String prompt, {void Function(String)? onChunk}) async {
       final llm = getLlmService();
       if (!llm.isReady) return null;
       final params = GenerationParams(

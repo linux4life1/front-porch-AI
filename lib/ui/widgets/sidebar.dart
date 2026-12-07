@@ -33,7 +33,6 @@ import 'package:front_porch_ai/ui/widgets/version_chip.dart';
 class Sidebar extends StatelessWidget {
   const Sidebar({super.key});
 
-  /// Every nav label below; the sidebar widens until the longest fits.
   static const labels = [
     'Home',
     'Image Studio',
@@ -50,11 +49,8 @@ class Sidebar extends StatelessWidget {
     'Buy Me a Coffee ☕',
   ];
 
-  /// A tab switch throws the current page away, so unsaved edits are asked
-  /// about first.
   Future<void> _goTo(BuildContext context, AppState appState, int index) async {
-    if (index != appState.selectedIndex &&
-        !await UnsavedChanges.instance.confirmLeave(context)) {
+    if (index != appState.selectedIndex && !await UnsavedChanges.instance.confirmLeave(context)) {
       return;
     }
     appState.setIndex(index);
@@ -66,7 +62,6 @@ class Sidebar extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      // Grows with Reading Size so labels are not cut to "Create Charac…".
       width: sidebarWidthFor(context, labels),
       color: AppColors.backgroundOf(context),
       child: Column(
@@ -77,17 +72,9 @@ class Sidebar extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                'FRONT PORCH AI',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                ),
-              ),
+              child: Text('FRONT PORCH AI', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
             ),
           ),
-          // Nav list scrolls when the window is short, so the footer stays
-          // pinned and the column never overflows (the brand stays above it).
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -99,48 +86,22 @@ class Sidebar extends StatelessWidget {
                     isSelected: appState.selectedIndex == 0,
                     onTap: () => _goTo(context, appState, 0),
                   ),
-                  // The chat's own Image Studio, opened with no chat behind it.
-                  SidebarNavigationItem(
-                    icon: Icons.auto_awesome,
-                    label: 'Image Studio',
-                    isSelected: false,
-                    onTap: () => showHomeImageStudio(context),
-                  ),
-                  // The Stoop (community character hub) — a flagship destination, so it
-                  // sits right under Home.
+                  SidebarNavigationItem(icon: Icons.auto_awesome, label: 'Image Studio', isSelected: false, onTap: () => showHomeImageStudio(context)),
                   InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const RepositoryPage()),
-                    ),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RepositoryPage())),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: NavColors.stoopWashOf(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12.0,
-                        horizontal: 12.0,
-                      ),
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 12.0,
-                        vertical: 4.0,
-                      ),
+                      decoration: BoxDecoration(color: NavColors.stoopWashOf(context), borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
+                      margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.travel_explore,
-                            color: NavColors.stoopOf(context),
-                            size: 22,
-                          ),
+                          Icon(Icons.travel_explore, color: NavColors.stoopOf(context), size: 22),
                           const SizedBox(width: 12),
                           Flexible(
                             child: Text(
                               'The Stoop',
-                              style: TextStyle(
-                                color: NavColors.stoopOf(context),
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: NavColors.stoopOf(context), fontWeight: FontWeight.w600),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -149,38 +110,20 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => CharacterCreatorPage()),
-                    ),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CharacterCreatorPage())),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: NavColors.creatorWash,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12.0,
-                        horizontal: 12.0,
-                      ),
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 12.0,
-                        vertical: 4.0,
-                      ),
+                      decoration: BoxDecoration(color: NavColors.creatorWash, borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
+                      margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.psychology,
-                            color: NavColors.creatorOf(context),
-                            size: 22,
-                          ),
+                          Icon(Icons.psychology, color: NavColors.creatorOf(context), size: 22),
                           const SizedBox(width: 12),
                           Flexible(
                             child: Text(
                               'AI Character Creator',
-                              style: TextStyle(
-                                color: NavColors.creatorOf(context),
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: NavColors.creatorOf(context), fontWeight: FontWeight.w600),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -195,40 +138,20 @@ class Sidebar extends StatelessWidget {
                     onTap: () => _goTo(context, appState, 1),
                   ),
                   InkWell(
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CreateGroupChatPage(),
-                      ),
-                    ),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateGroupChatPage())),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: NavColors.groupChatWash,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12.0,
-                        horizontal: 12.0,
-                      ),
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 12.0,
-                        vertical: 4.0,
-                      ),
+                      decoration: BoxDecoration(color: NavColors.groupChatWash, borderRadius: BorderRadius.circular(8)),
+                      padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
+                      margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.group_add,
-                            color: NavColors.groupChat,
-                            size: 22,
-                          ),
+                          Icon(Icons.group_add, color: NavColors.groupChat, size: 22),
                           const SizedBox(width: 12),
                           Flexible(
                             child: Text(
                               'Create Group Chat',
-                              style: TextStyle(
-                                color: NavColors.groupChat,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: NavColors.groupChat, fontWeight: FontWeight.w600),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -260,37 +183,21 @@ class Sidebar extends StatelessWidget {
                     isSelected: appState.selectedIndex == 5,
                     onTap: () => _goTo(context, appState, 5),
                   ),
-                  // Local DB Backups & Restore — preserved from the removed Cloud Sync
-                  // page (it was never cloud-dependent). Opens as its own full page.
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 4.0,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                     child: InkWell(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const BackupsPage()),
-                      ),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BackupsPage())),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12.0,
-                          horizontal: 12.0,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.settings_backup_restore,
-                              color: AppColors.iconSecondary(context),
-                              size: 22,
-                            ),
+                            Icon(Icons.settings_backup_restore, color: AppColors.iconSecondary(context), size: 22),
                             const SizedBox(width: 12),
                             Flexible(
                               child: Text(
                                 'Backups & Restore',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                style: TextStyle(color: AppColors.textSecondary(context)),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -300,33 +207,20 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 4.0,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                     child: InkWell(
-                      onTap: () =>
-                          launchUrl(Uri.parse('https://discord.gg/e4tET6rpdv')),
+                      onTap: () => launchUrl(Uri.parse('https://discord.gg/e4tET6rpdv')),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12.0,
-                          horizontal: 12.0,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.discord,
-                              color: NavColors.discord,
-                              size: 22,
-                            ),
+                            const Icon(Icons.discord, color: NavColors.discord, size: 22),
                             const SizedBox(width: 12),
                             Flexible(
                               child: Text(
                                 'Join the Discord',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                style: TextStyle(color: AppColors.textSecondary(context)),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -336,34 +230,20 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12.0,
-                      vertical: 4.0,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                     child: InkWell(
-                      onTap: () => launchUrl(
-                        Uri.parse('https://ko-fi.com/sosukeaizen37411'),
-                      ),
+                      onTap: () => launchUrl(Uri.parse('https://ko-fi.com/sosukeaizen37411')),
                       borderRadius: BorderRadius.circular(8),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12.0,
-                          horizontal: 12.0,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
                         child: Row(
                           children: [
-                            const Icon(
-                              Icons.coffee_outlined,
-                              color: NavColors.kofi,
-                              size: 22,
-                            ),
+                            const Icon(Icons.coffee_outlined, color: NavColors.kofi, size: 22),
                             const SizedBox(width: 12),
                             Flexible(
                               child: Text(
                                 'Buy Me a Coffee ☕',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                ),
+                                style: TextStyle(color: AppColors.textSecondary(context)),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -377,13 +257,10 @@ class Sidebar extends StatelessWidget {
             ),
           ),
           Padding(
-            // VersionChip pads its own 4px tap target; the text stays at 16.
             padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
             child: Consumer<UpdateService>(
               builder: (context, updateService, _) {
-                final version = updateService.currentVersion.isNotEmpty
-                    ? updateService.displayCurrentVersion
-                    : 'v0.0.0';
+                final version = updateService.currentVersion.isNotEmpty ? updateService.displayCurrentVersion : 'v0.0.0';
                 return Row(
                   children: [
                     Flexible(child: VersionChip(version: version)),
@@ -393,11 +270,7 @@ class Sidebar extends StatelessWidget {
                         onTap: () => UpdateDialog.show(context),
                         child: Tooltip(
                           message: 'Update available!',
-                          child: Icon(
-                            Icons.arrow_circle_up,
-                            size: 18,
-                            color: StatusColors.successOf(context),
-                          ),
+                          child: Icon(Icons.arrow_circle_up, size: 18, color: StatusColors.successOf(context)),
                         ),
                       ),
                     ],

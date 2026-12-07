@@ -46,7 +46,6 @@ export function AccentPickerSettings() {
     });
   };
 
-  // The wheel fires per drag step; paint at once, write once it settles.
   const wheel = (value: string) => {
     setPick(value);
     setError('');
@@ -63,8 +62,6 @@ export function AccentPickerSettings() {
   if (!wire) return null;
 
   const shown: Pick = pick === undefined ? wire.accent : pick;
-  // The custom wheel is selected only for a pick that is not one of the
-  // quick swatches, as the desktop's "Any color" swatch is.
   const onSwatch =
     shown !== null &&
     wire.accentSwatches.some((hex) => hex.toUpperCase() === shown.toUpperCase());

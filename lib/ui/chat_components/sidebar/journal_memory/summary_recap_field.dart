@@ -22,7 +22,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../expandable_sidebar_text.dart';
 
-/// "Where we are" recap: 4-line clamp, tap to expand; Edit opens the field.
 class SummaryRecapField extends StatelessWidget {
   final TextEditingController controller;
   final String text;
@@ -53,17 +52,10 @@ class SummaryRecapField extends StatelessWidget {
               controller: controller,
               maxLines: null,
               minLines: 2,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
               decoration: InputDecoration(
-                hintText:
-                    'No recap yet. It will generate after enough messages...',
-                hintStyle: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
+                hintText: 'No recap yet. It will generate after enough messages...',
+                hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
                 border: OutlineInputBorder(

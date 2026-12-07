@@ -146,7 +146,6 @@ export function PromptSettingsCard({
 }) {
   if (systemPrompt === undefined) return null;
   const pool = savedPrompts ?? [];
-  // A delete from either slot lets go of every slot that named that prompt.
   const onPool = (next: SavedPrompt[]) => {
     const has = (n?: string | null) => !!n && next.some((p) => p.name === n);
     patch({

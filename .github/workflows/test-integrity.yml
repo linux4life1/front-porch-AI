@@ -104,10 +104,10 @@ jobs:
             // Editing one is editing the evidence, not the code.
             //
             // The Dart clauses also cover things added since this file was
-            // written, by prefix: test/baselines/god_files.json (the CI-enforced
-            // god-file ratchet — its baseline is {} and adding an entry is
-            // supposed to be a maintainer event) and test/services/embedding/
-            // goldens (the pinned nomic vectors).
+            // written, by prefix: the test/baselines/ directory (ratchet and
+            // test-quality baselines — adding or editing an entry is supposed
+            // to be a maintainer event) and test/services/embedding/goldens
+            // (the pinned nomic vectors).
             const isProtected = (p) =>
               p.startsWith('test/') ||
               p.startsWith('integration_test/') ||

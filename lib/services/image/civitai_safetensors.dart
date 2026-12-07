@@ -7,17 +7,10 @@ import 'dart:typed_data';
 
 const int _kMaxHeaderBytes = 64 * 1024 * 1024;
 
-const _kEncoderPrefixes = [
-  'text_encoders.',
-  'text_encoder.',
-  'cond_stage_model.',
-  'conditioner.',
-];
+const _kEncoderPrefixes = ['text_encoders.', 'text_encoder.', 'cond_stage_model.', 'conditioner.'];
 
 const _kVaePrefixes = ['vae.', 'first_stage_model.'];
 
-/// Tensor names in a `.safetensors` header, or null when the file is not one.
-/// Only the header is read, never the weights.
 Future<List<String>?> safetensorsTensorNames(File file) async {
   RandomAccessFile? handle;
   try {
@@ -25,9 +18,7 @@ Future<List<String>?> safetensorsTensorNames(File file) async {
     final size = await handle.length();
     if (size < 8) return null;
     final lead = await handle.read(8);
-    final length = ByteData.sublistView(
-      Uint8List.fromList(lead),
-    ).getUint64(0, Endian.little);
+    final length = ByteData.sublistView(Uint8List.fromList(lead)).getUint64(0, Endian.little);
     if (length <= 0 || length > _kMaxHeaderBytes || 8 + length > size) {
       return null;
     }
@@ -47,12 +38,9 @@ Future<List<String>?> safetensorsTensorNames(File file) async {
   }
 }
 
-/// True when the weights carry their own text encoder and VAE, which is what
-/// ComfyUI's checkpoint loader reads. A bare diffusion model has neither.
 Future<bool> safetensorsIsAllInOne(File file) async {
   final names = await safetensorsTensorNames(file);
   if (names == null) return false;
-  bool has(List<String> prefixes) =>
-      names.any((name) => prefixes.any(name.startsWith));
+  bool has(List<String> prefixes) => names.any((name) => prefixes.any(name.startsWith));
   return has(_kEncoderPrefixes) && has(_kVaePrefixes);
 }

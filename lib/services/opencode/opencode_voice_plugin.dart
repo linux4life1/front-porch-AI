@@ -16,15 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// OpenCode 1.18 path plugin: default export `{ id, server }`.
-/// Coding idle starts the no-tool `voice` agent once. Claim the session
-/// before any await so a duplicate idle cannot prompt twice. promptAsync
-/// so the idle hook cannot deadlock. An aborted coding message gets no
-/// wrap-up, so a send right after Stop never sees a late voice turn.
-///
-/// The wrap-up prompt carries data only: a recap of what the turn did and
-/// the character's last few spoken lines. How to speak lives in the voice
-/// agent's own prompt (`kWaifuVoicePreamble`), so there is one source.
 const kWaifuVoicePluginSource = r'''
 function waifuTurnRecap(list) {
   const msgs = Array.isArray(list) ? list : []

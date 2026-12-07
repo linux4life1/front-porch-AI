@@ -5,16 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/dialogs/kcpps_editor/kcpps_editor.dart';
 
-/// A tinted note on the Local model card: a context size's verdict, or a
-/// warning. A warning ([warn]) has an outline and the warning sign; anything
-/// else a round mark.
 class KoboldCardNote extends StatelessWidget {
-  const KoboldCardNote({
-    super.key,
-    required this.tint,
-    required this.child,
-    this.warn = false,
-  });
+  const KoboldCardNote({super.key, required this.tint, required this.child, this.warn = false});
 
   final Color tint;
   final Widget child;
@@ -33,9 +25,7 @@ class KoboldCardNote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: warn
-              ? Icon(Icons.warning_rounded, color: tint, size: 18)
-              : KeMark(tint, round: true, size: 12),
+          child: warn ? Icon(Icons.warning_rounded, color: tint, size: 18) : KeMark(tint, round: true, size: 12),
         ),
         const SizedBox(width: 10),
         Expanded(child: child),

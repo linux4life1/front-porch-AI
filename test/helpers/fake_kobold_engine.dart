@@ -8,34 +8,26 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-/// One request the engine took, in the order it got the generation lock.
 class FakeEngineRequest {
   FakeEngineRequest(this.kind, {this.slot});
 
-  /// `chat`, `generate` (the older call, what the MMQ timing sends), `save`,
-  /// `load`, `check` or `clear`.
   final String kind;
   final int? slot;
 
-  /// Words of the prompt, role marks included, and how many of them the
-  /// engine had to read: the prompt minus its start shared with the cache.
   List<String> prompt = const [];
   int processed = 0;
   int replyTokens = 0;
 
-  /// Whether the call answered `success: true` (admin) or was served (chat).
   bool ok = true;
   bool cutShort = false;
   bool stream = false;
   bool hadTools = false;
 
-  /// When the engine finished an admin call (after any hold on it).
   DateTime? endedAt;
 
   int get promptTokens => prompt.length;
   String get promptText => prompt.join(' ');
 
-  /// A short name for failure messages.
   @override
   String toString() => switch (kind) {
     'chat' => 'chat(read $processed of $promptTokens)',
@@ -60,55 +52,38 @@ class FakeKoboldEngine {
   String get baseUrl => 'http://127.0.0.1:${_server.port}';
   Future<void> close() => _server.close(force: true);
 
-  // What a test switches.
   final int slotCount;
 
-  /// Off: the four admin calls answer `success: false`, as without --admin.
   bool adminOn = true;
   bool failSaves = false;
   bool failLoads = false;
   bool failClears = false;
 
-  /// When set, a load answers this HTTP status and nothing else.
   int? loadStatus;
   int bytesPerToken = 1000;
   int replyWords = 6;
 
-  /// Called after the prompt is read and before the reply streams, so a test
-  /// can hold a request mid-way. The request is already in [log].
   Future<void> Function(FakeEngineRequest request)? beforeReply;
 
-  /// The same for the admin calls: held inside the lock before the call is
-  /// carried out, as a slow copy of a big cache would be.
   Future<void> Function(FakeEngineRequest request)? beforeAdmin;
 
   Duration tokenDelay = Duration.zero;
 
-  /// A chat with this HTTP status as its answer, before any reading.
   int? Function(List<String> prompt)? chatStatusFor;
 
-  // What a test reads.
   List<String> live = [];
-  late final List<FakeEngineSlot> slots = [
-    for (var i = 0; i < slotCount; i++) FakeEngineSlot(),
-  ];
+  late final List<FakeEngineSlot> slots = [for (var i = 0; i < slotCount; i++) FakeEngineSlot()];
   final List<FakeEngineRequest> log = [];
 
-  /// Every request in the order it reached the socket, before it waited for
-  /// the generation lock. [log] is the order the lock served them.
   final List<FakeEngineRequest> arrived = [];
 
-  /// Aborts the engine was asked for, and when it was asked how busy it is.
   int aborts = 0;
   final List<DateTime> perfAsks = [];
 
-  /// Requests that have reached the socket and not been answered yet.
   int inFlight = 0;
   int maxInFlight = 0;
 
-  /// Chats and admin calls, by kind.
-  Iterable<FakeEngineRequest> of(String kind) =>
-      log.where((r) => r.kind == kind);
+  Iterable<FakeEngineRequest> of(String kind) => log.where((r) => r.kind == kind);
   List<String> get kinds => [for (final r in log) r.kind];
 
   void forgetLog() {
@@ -119,7 +94,6 @@ class FakeKoboldEngine {
 
   Future<void> _lock = Future<void>.value();
 
-  /// Waits its turn behind every earlier request, like KoboldCpp's lock.
   Future<void> _locked(Future<void> Function() body) {
     final done = Completer<void>();
     final turn = _lock;
@@ -133,8 +107,7 @@ class FakeKoboldEngine {
     });
   }
 
-  static List<String> words(String text) =>
-      text.trim().isEmpty ? [] : text.trim().split(RegExp(r'\s+'));
+  static List<String> words(String text) => text.trim().isEmpty ? [] : text.trim().split(RegExp(r'\s+'));
 
   static List<String> promptOf(Object? messages) {
     final out = <String>[];
@@ -159,7 +132,7 @@ class FakeKoboldEngine {
       final decoded = jsonDecode(body);
       if (decoded is Map<String, dynamic>) json = decoded;
     } on FormatException {
-      // an empty body is fine
+      /* no-op */
     }
     final path = req.uri.path;
     inFlight++;
@@ -176,7 +149,6 @@ class FakeKoboldEngine {
         case '/api/admin/clear_state':
           await _admin(req, path.split('/').last.split('_').first, json);
         case '/api/extra/perf':
-          // Busy: an idle unload that asks stops there.
           perfAsks.add(DateTime.now());
           await _reply(req, {'uptime': 5.0, 'idle': 0, 'queue': 0});
         case '/api/extra/abort':
@@ -185,9 +157,7 @@ class FakeKoboldEngine {
         case '/api/extra/version':
           await _reply(req, {'result': 'KoboldCpp', 'version': '1.122.1'});
         case '/api/extra/tokencount':
-          await _reply(req, {
-            'value': words(json['prompt']?.toString() ?? '').length,
-          });
+          await _reply(req, {'value': words(json['prompt']?.toString() ?? '').length});
         default:
           await _reply(req, {'detail': 'not found'}, status: 404);
       }
@@ -201,18 +171,13 @@ class FakeKoboldEngine {
       req.response.statusCode = status;
       req.response.headers.contentType = ContentType.json;
       req.response.write(jsonEncode(body));
-      // A client that left can make this never return.
       await req.response.close().timeout(const Duration(seconds: 1));
     } on Object {
-      // the client left
+      /* no-op */
     }
   }
 
-  Future<void> _admin(
-    HttpRequest req,
-    String verb,
-    Map<String, dynamic> json,
-  ) async {
+  Future<void> _admin(HttpRequest req, String verb, Map<String, dynamic> json) async {
     final raw = json['slot'];
     var slot = raw is num ? raw.toInt() : 0;
     if (slot < 0 || slot >= slotCount) slot = 0;
@@ -232,11 +197,7 @@ class FakeKoboldEngine {
     return _reply(req, answer);
   }
 
-  Map<String, Object?> _adminAnswer(
-    String verb,
-    int slot,
-    FakeEngineRequest entry,
-  ) {
+  Map<String, Object?> _adminAnswer(String verb, int slot, FakeEngineRequest entry) {
     Map<String, Object?> no(Map<String, Object?> shape) {
       entry.ok = false;
       return {'success': false, ...shape};
@@ -267,11 +228,7 @@ class FakeKoboldEngine {
         final s = slots[slot];
         s.tokens = List.of(live);
         s.bytes = live.length * bytesPerToken;
-        return {
-          'success': s.bytes > 0,
-          'new_state_size': s.bytes,
-          'new_tokens': live.length,
-        };
+        return {'success': s.bytes > 0, 'new_state_size': s.bytes, 'new_tokens': live.length};
       case 'load':
         final s = slots[slot];
         if (failLoads || s.tokens.isEmpty) {
@@ -289,9 +246,6 @@ class FakeKoboldEngine {
     }
   }
 
-  /// Writes one event. False when the client has left: a closed connection
-  /// makes dart:io's flush throw or never return, so a short wait is the
-  /// only way to tell.
   Future<bool> _push(HttpResponse response, String data) async {
     try {
       response.write(data);
@@ -302,7 +256,6 @@ class FakeKoboldEngine {
     }
   }
 
-  /// The older generate call: one prompt, one answer, no stream.
   Future<void> _generate(HttpRequest req, Map<String, dynamic> json) async {
     final prompt = words(json['prompt']?.toString() ?? '');
     final entry = FakeEngineRequest('generate')..prompt = prompt;
@@ -310,9 +263,7 @@ class FakeKoboldEngine {
     await _locked(() async {
       log.add(entry);
       var common = 0;
-      while (common < live.length &&
-          common < prompt.length &&
-          live[common] == prompt[common]) {
+      while (common < live.length && common < prompt.length && live[common] == prompt[common]) {
         common++;
       }
       entry.processed = prompt.length - common;
@@ -344,9 +295,7 @@ class FakeKoboldEngine {
     await _locked(() async {
       log.add(entry);
       var common = 0;
-      while (common < live.length &&
-          common < prompt.length &&
-          live[common] == prompt[common]) {
+      while (common < live.length && common < prompt.length && live[common] == prompt[common]) {
         common++;
       }
       entry.processed = prompt.length - common;
@@ -389,10 +338,7 @@ class FakeKoboldEngine {
               'finish_reason': 'stop',
             },
           ],
-          'usage': {
-            'prompt_tokens': prompt.length,
-            'completion_tokens': reply.length,
-          },
+          'usage': {'prompt_tokens': prompt.length, 'completion_tokens': reply.length},
         });
       }
     });

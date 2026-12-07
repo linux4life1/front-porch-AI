@@ -23,8 +23,6 @@ import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 import 'package:front_porch_ai/services/story_stage_params.dart';
 
-/// Studio prose: write one beat, check it against the beat before it, and
-/// patch only the lines that broke continuity.
 class StoryStudioProse {
   StoryStudioProse(this._ctx, this._llm, this._agent, this._memory);
 
@@ -33,21 +31,11 @@ class StoryStudioProse {
   final StoryAgent _agent;
   final StoryStudioMemory _memory;
 
-  /// A beat shorter than this is a refusal or a stub, not prose.
   static const _minBeatWords = 60;
 
-  /// More banned phrases than this in one beat earns a cleanup call.
   static const _bannedTolerance = 2;
 
-  /// The lore for this beat: the scene's place and its parents first
-  /// (nearest wins, as a chat's inclusion rule), then the best matches.
-  Future<String> _loreFor(
-    StoryProject project,
-    int act,
-    int index,
-    int beat,
-    StoryWorldBrief world,
-  ) async {
+  Future<String> _loreFor(StoryProject project, int act, int index, int beat, StoryWorldBrief world) async {
     final scene = project.scenes[act]![index];
     final plan = project.beats[StoryProjectShape.sceneKey(act, index)]![beat];
     final hits = await _ctx.loreIndex.search(
@@ -59,29 +47,13 @@ class StoryStudioProse {
     return hits.map((h) => '- ${h.entry.topic}: ${h.entry.detail}').join('\n');
   }
 
-  /// Write beat [beat] of scene ([act], [index]). [directive] is an extra
-  /// instruction from the user or the Director for this one beat.
-  Future<void> writeBeat(
-    StoryProject project,
-    int act,
-    int index,
-    int beat, {
-    String directive = '',
-  }) async {
+  Future<void> writeBeat(StoryProject project, int act, int index, int beat, {String directive = ''}) async {
     _ctx.running = true;
     final key = StoryProjectShape.sceneKey(act, index);
     try {
-      // Reads stay inside the try: only `finally` clears `_ctx.running`, and a
-      // stale index (a deep link, a beat list that just changed) must not
-      // latch the flag on.
       final beats = project.beats[key];
       final scenes = project.scenes[act];
-      if (beats == null ||
-          scenes == null ||
-          index < 0 ||
-          index >= scenes.length ||
-          beat < 0 ||
-          beat >= beats.length) {
+      if (beats == null || scenes == null || index < 0 || index >= scenes.length || beat < 0 || beat >= beats.length) {
         _ctx.setStatus('Writing', 'That beat is no longer part of this scene.');
         return;
       }
@@ -93,19 +65,18 @@ class StoryStudioProse {
       final lore = await _loreFor(project, act, index, beat, world);
       final small = project.promptTier == PromptTier.smallLocal;
 
-      String writePrompt(String? previous, String? feedback) =>
-          StudioProsePrompts.write(
-            project,
-            act,
-            index,
-            beat,
-            previousProse: previousProse,
-            lore: lore,
-            settingNow: settingNow,
-            directive: directive,
-            previous: previous,
-            feedback: feedback,
-          );
+      String writePrompt(String? previous, String? feedback) => StudioProsePrompts.write(
+        project,
+        act,
+        index,
+        beat,
+        previousProse: previousProse,
+        lore: lore,
+        settingNow: settingNow,
+        directive: directive,
+        previous: previous,
+        feedback: feedback,
+      );
 
       final raw = await _agent.run(
         project,
@@ -115,8 +86,7 @@ class StoryStudioProse {
         params: StoryStageParams.prose,
         maxLength: small ? 2048 : 3072,
         attempts: 2,
-        validate: (output) =>
-            countWords(StudioParseProse.prose(output)) < _minBeatWords
+        validate: (output) => countWords(StudioParseProse.prose(output)) < _minBeatWords
             ? 'The passage is far too short. Write the full beat, about '
                   '${StoryPacing.wordsPerBeat} words, inside <prose_text>.'
             : null,
@@ -129,15 +99,7 @@ class StoryStudioProse {
       if (project.reviewEnabled) {
         _ctx.setStatus(stage, 'Checking continuity…');
         final check = await _llm.invoke(
-          StudioProsePrompts.continuityReview(
-            project,
-            act,
-            index,
-            beat,
-            previousProse: previousProse,
-            prose: text,
-            settingNow: settingNow,
-          ),
+          StudioProsePrompts.continuityReview(project, act, index, beat, previousProse: previousProse, prose: text, settingNow: settingNow),
           maxLength: 1536,
           project: project,
           role: StoryRole.review,
@@ -150,18 +112,11 @@ class StoryStudioProse {
           ..note = verdict.feedback;
         await _llm.log(project, check.entry);
         if (!verdict.pass && verdict.reasons.isNotEmpty) {
-          final patched = await _fix(
-            project,
-            stage: stage,
-            prose: text,
-            previousProse: previousProse,
-            verdict: verdict,
-          );
+          final patched = await _fix(project, stage: stage, prose: text, previousProse: previousProse, verdict: verdict);
           if (patched != null) {
             fix = patched.fix;
             text = patched.text;
           } else {
-            // The patch could not be applied cleanly; one informed rewrite.
             _ctx.setStatus(stage, 'Rewriting the beat with the fixes…');
             final again = StudioParseProse.prose(
               await _llm.callLLM(
@@ -179,11 +134,7 @@ class StoryStudioProse {
         text = await _scrubBanned(project, stage, text);
       }
 
-      project.prose['$key-$beat'] = BeatProse(
-        draft: draft,
-        final_: text,
-        fix: fix,
-      );
+      project.prose['$key-$beat'] = BeatProse(draft: draft, final_: text, fix: fix);
       await _ctx.repository.saveProject(project);
       _ctx.setStatus(stage, 'Beat ${beat + 1} complete!');
     } catch (e) {
@@ -195,12 +146,6 @@ class StoryStudioProse {
     }
   }
 
-  /// Ask for find → replace edits that fix [verdict]'s problems. Null when
-  /// no edit landed or the "patch" rewrote the passage.
-  ///
-  /// The reviewer says what is wrong; the prose model makes the edits. A
-  /// patch is a small rewrite in the story's voice, and the Review job is
-  /// often a slower, more deliberate model.
   Future<({String text, ContinuityFix fix})?> _fix(
     StoryProject project, {
     required String stage,
@@ -210,11 +155,7 @@ class StoryStudioProse {
   }) async {
     _ctx.setStatus(stage, 'Patching a continuity slip…');
     final call = await _llm.invoke(
-      StudioProsePrompts.fix(
-        prose: prose,
-        problems: verdict.feedback,
-        previousProse: previousProse,
-      ),
+      StudioProsePrompts.fix(prose: prose, problems: verdict.feedback, previousProse: previousProse),
       maxLength: 1536,
       stage: StoryStageParams.editing,
       project: project,
@@ -223,34 +164,19 @@ class StoryStudioProse {
       label: '$stage (continuity fix)',
     );
     final report = StoryEdits.apply(prose, StoryEdits.parse(call.text));
-    final ok =
-        report.changed &&
-        StoryEdits.changeRatio(prose, report.text) <= StoryEdits.maxChangeRatio;
+    final ok = report.changed && StoryEdits.changeRatio(prose, report.text) <= StoryEdits.maxChangeRatio;
     call.entry
       ..verdict = ok ? 'PASS' : 'FAIL'
-      ..note = ok
-          ? '${report.applied.length} edit(s) applied.'
-          : 'No usable edit (${report.failed.length} could not be placed).';
+      ..note = ok ? '${report.applied.length} edit(s) applied.' : 'No usable edit (${report.failed.length} could not be placed).';
     await _llm.log(project, call.entry);
     if (!ok) return null;
     return (
       text: report.text,
-      fix: ContinuityFix(
-        reason:
-            (verdict.problems.isNotEmpty ? verdict.problems : verdict.reasons)
-                .join(' '),
-        before: prose,
-        edits: report.applied,
-      ),
+      fix: ContinuityFix(reason: (verdict.problems.isNotEmpty ? verdict.problems : verdict.reasons).join(' '), before: prose, edits: report.applied),
     );
   }
 
-  /// Replace worn-out phrases when a beat leans on more than a couple.
-  Future<String> _scrubBanned(
-    StoryProject project,
-    String stage,
-    String text,
-  ) async {
+  Future<String> _scrubBanned(StoryProject project, String stage, String text) async {
     final banned = [...project.bannedPhrases, ...project.autoBannedPhrases];
     final found = StoryQuality.analyze(text, bannedPhrases: banned);
     if (found.bannedCount <= _bannedTolerance) return text;
@@ -265,9 +191,7 @@ class StoryStudioProse {
       label: '$stage (phrase cleanup)',
     );
     final report = StoryEdits.apply(text, StoryEdits.parse(call.text));
-    final ok =
-        report.changed &&
-        StoryEdits.changeRatio(text, report.text) <= StoryEdits.maxChangeRatio;
+    final ok = report.changed && StoryEdits.changeRatio(text, report.text) <= StoryEdits.maxChangeRatio;
     call.entry
       ..verdict = ok ? 'PASS' : 'FAIL'
       ..note = '${report.applied.length} edit(s) applied.';
@@ -275,8 +199,6 @@ class StoryStudioProse {
     return ok ? report.text : text;
   }
 
-  /// Write every unwritten beat of a scene, then archive what it
-  /// established.
   Future<void> writeScene(StoryProject project, int act, int index) async {
     final key = StoryProjectShape.sceneKey(act, index);
     final count = project.beats[key]?.length ?? 0;
@@ -294,19 +216,12 @@ class StoryStudioProse {
       await writeBeat(project, act, index, beat);
       wrote = true;
     }
-    if (project.beatsWritten(act, index) == count &&
-        (wrote || scene.summary.isEmpty)) {
+    if (project.beatsWritten(act, index) == count && (wrote || scene.summary.isEmpty)) {
       await _memory.archive(project, act, index);
     }
   }
 
-  /// Put a beat back the way it was before the continuity fix.
-  Future<void> undoContinuityFix(
-    StoryProject project,
-    int act,
-    int index,
-    int beat,
-  ) async {
+  Future<void> undoContinuityFix(StoryProject project, int act, int index, int beat) async {
     final prose = project.prose[StoryProjectShape.beatKey(act, index, beat)];
     final fix = prose?.fix;
     if (prose == null || fix == null) return;

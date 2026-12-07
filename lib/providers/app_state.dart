@@ -19,25 +19,15 @@
 import 'package:flutter/material.dart';
 
 class AppState extends ChangeNotifier {
-  // Transient UI state only. Theme/dark mode lives in StorageService (single source of truth,
-  // persisted, drives root MaterialApp rebuild via Consumer2). Removing the old duplication
-  // also removes the source of prior "setState during build" and init-race bugs.
   int _selectedIndex = 0;
   int get selectedIndex => _selectedIndex;
 
-  /// Bumped when the sidebar's Home entry is tapped while Home is already the
-  /// selected page. Re-tapping Home used to be a silent no-op; the home grid
-  /// listens for this and returns to the library's top level (folder = null).
   int _homeResetTick = 0;
   int get homeResetTick => _homeResetTick;
 
-  /// The sidebar belongs to the main screen only. Home's sub-apps (Porch
-  /// Stories, Waifu Coder) take the whole window; the mode toggle above
-  /// them is the way back.
   bool _sidebarHidden = false;
   bool get sidebarHidden => _sidebarHidden && _selectedIndex == 0;
 
-  /// [notify] false is for dispose, where listeners must not be rebuilt.
   void setSidebarHidden(bool hidden, {bool notify = true}) {
     if (_sidebarHidden == hidden) return;
     _sidebarHidden = hidden;

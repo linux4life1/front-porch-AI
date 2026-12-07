@@ -18,40 +18,18 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show
-        kRagReceiptError,
-        kRagReceiptNotOperational,
-        kRagReceiptOk,
-        kRagReceiptSkippedNoCues;
+import 'package:front_porch_ai/services/chat/chat.dart' show kRagReceiptError, kRagReceiptNotOperational, kRagReceiptOk, kRagReceiptSkippedNoCues;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
-/// "What memory just did" — renders the last reply's RAG receipt
-/// (`rag_receipt` message metadata, wire shape in rag_injection.dart) inside
-/// the sidebar Memory panel. This is the anti-black-box surface: every
-/// decision the retrieval made (found / deduped against the journal /
-/// trimmed for budget / injected, each line with its story-day stamp) was
-/// previously a debugPrint and nothing else. Tapping a line from THIS chat
-/// jumps the transcript to the exact message it quoted (journal-receipts
-/// jump machinery); cross-chat lines have nowhere to jump and don't offer.
 class RagReceiptView extends StatelessWidget {
-  /// The last character reply's receipt, or null when that reply needed no
-  /// retrieval (nothing had fallen out of context).
   final Map<String, dynamic>? receipt;
 
-  /// Journal-receipts tap-to-jump (absolute message position). Null hides
-  /// the jump affordance (e.g. a host that has no transcript to seek).
   final ValueChanged<int>? onJumpToMessage;
 
   final Color accent;
 
-  const RagReceiptView({
-    super.key,
-    required this.receipt,
-    required this.onJumpToMessage,
-    required this.accent,
-  });
+  const RagReceiptView({super.key, required this.receipt, required this.onJumpToMessage, required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +45,6 @@ class RagReceiptView extends StatelessWidget {
           'Last reply: nothing had scrolled out of view — no lookup '
           'needed.';
     } else if (status == kRagReceiptError) {
-      // audit P2.17 — never "no lookup needed" after a failed attempt
       summary =
           'Last reply: tried to search the archive but the memory engine '
           'hit an error — nothing was brought back.';
@@ -102,13 +79,7 @@ class RagReceiptView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            summary,
-            style: TextStyle(
-              fontSize: 10,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text(summary, style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
           for (final line in injected)
             if (line is Map) _lineRow(context, line.cast<String, dynamic>()),
         ],
@@ -117,10 +88,7 @@ class RagReceiptView extends StatelessWidget {
   }
 
   static String _countsSuffix(int trimmed, int deduped) {
-    final parts = [
-      if (trimmed > 0) '$trimmed trimmed for space',
-      if (deduped > 0) '$deduped already covered by the journal',
-    ];
+    final parts = [if (trimmed > 0) '$trimmed trimmed for space', if (deduped > 0) '$deduped already covered by the journal'];
     return parts.isEmpty ? '' : ' (${parts.join(', ')})';
   }
 
@@ -146,27 +114,17 @@ class RagReceiptView extends StatelessWidget {
               padding: const EdgeInsets.only(right: 6, top: 1),
               child: Text(
                 stamp,
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w600,
-                  color: accent,
-                ),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: accent),
               ),
             ),
           Expanded(child: ExpandableSidebarText(text: preview, maxLines: 4)),
-          // Jump lives on the icon so a tap on the preview can expand
-          // instead of seeking the transcript.
           if (canJump)
             InkWell(
               onTap: () => onJumpToMessage!(pos),
               borderRadius: BorderRadius.circular(4),
               child: Padding(
                 padding: const EdgeInsets.only(left: 4),
-                child: Icon(
-                  Icons.north_east,
-                  size: 11,
-                  color: AppColors.iconSecondary(context),
-                ),
+                child: Icon(Icons.north_east, size: 11, color: AppColors.iconSecondary(context)),
               ),
             ),
         ],

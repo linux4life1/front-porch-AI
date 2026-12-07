@@ -18,8 +18,6 @@ import 'studio_ready_words.dart';
 
 export 'studio_installed_choice.dart';
 
-/// The file this run actually loads. On ComfyUI that is the workflow slot,
-/// not a leftover `image_gen_model` from another family.
 String deskPrimaryFile({
   required String backend,
   required bool edit,
@@ -36,7 +34,6 @@ String deskPrimaryFile({
   return '';
 }
 
-/// One filled LoRA slot checked against the file that will actually load.
 class DeskLoraCheck {
   final String file;
   final ModelFamily family;
@@ -45,20 +42,14 @@ class DeskLoraCheck {
   const DeskLoraCheck(this.file, this.family, {this.metadataBacked = false});
 }
 
-/// Draw Things LoRA names, family facts, and catalog versions.
 class DrawThingsLoraListing {
   final List<String> names;
   final Map<String, DeskLoraCheck> facts;
   final Map<String, String> versions;
 
-  const DrawThingsLoraListing({
-    this.names = const [],
-    this.facts = const {},
-    this.versions = const {},
-  });
+  const DrawThingsLoraListing({this.names = const [], this.facts = const {}, this.versions = const {}});
 }
 
-/// Names for the connection count, plus the version each file was tagged with.
 DrawThingsLoraListing drawThingsLoraListing(List<LoraOption> options) {
   final names = <String>[];
   final facts = <String, DeskLoraCheck>{};
@@ -68,16 +59,11 @@ DrawThingsLoraListing drawThingsLoraListing(List<LoraOption> options) {
     if (name.isEmpty) continue;
     names.add(name);
     if (row.dtVersion.isNotEmpty) versions[name] = row.dtVersion;
-    facts[name] = DeskLoraCheck(
-      name,
-      row.family,
-      metadataBacked: row.familyFromMetadata,
-    );
+    facts[name] = DeskLoraCheck(name, row.family, metadataBacked: row.familyFromMetadata);
   }
   return DrawThingsLoraListing(names: names, facts: facts, versions: versions);
 }
 
-/// A graph row the desk may offer. A title that is both tasks is omitted.
 class DeskGraphRow {
   final String id;
   final String title;
@@ -85,20 +71,13 @@ class DeskGraphRow {
   const DeskGraphRow(this.id, this.title);
 }
 
-/// True when [title] belongs on the Create or Edit graph list.
 bool deskOffersGraphTitle(String title, {required bool edit}) {
   if (edit) return isEditTemplateTitle(title);
   return isCreateTemplateTitle(title);
 }
 
-/// Bundled graphs for this mode, plus live rows whose title matches it.
-List<String> deskGraphChoices({
-  required bool edit,
-  required List<DeskGraphRow> live,
-}) {
-  final bundled = edit
-      ? [for (final preset in kComfyEditPresets) preset.id]
-      : const ['sd', 'z_image_turbo', 'flux', 'qwen_image'];
+List<String> deskGraphChoices({required bool edit, required List<DeskGraphRow> live}) {
+  final bundled = edit ? [for (final preset in kComfyEditPresets) preset.id] : const ['sd', 'z_image_turbo', 'flux', 'qwen_image'];
   final seen = bundled.toSet();
   final out = <String>[...bundled];
   for (final row in live) {
@@ -109,8 +88,6 @@ List<String> deskGraphChoices({
   return out;
 }
 
-/// The bundled graph for this file. A GGUF name never stays on the
-/// checkpoint graph, which cannot load it.
 String workflowForModel({required bool edit, required String file}) {
   final family = ImageModelFamily.detectFromName(file);
   final gguf = isGgufFile(file);
@@ -137,7 +114,6 @@ String workflowForModel({required bool edit, required String file}) {
   }
 }
 
-/// Which choice token a picked Comfy file belongs in.
 String deskComfyToken({required String workflowId, required String file}) {
   final gguf = file.toLowerCase().endsWith('.gguf');
   if (!gguf && workflowId == 'sd') return '%MODEL_CHECKPOINT%';
@@ -148,24 +124,15 @@ String? deskLoraBlocker(String primaryFile, List<DeskLoraCheck> loras) {
   final checkpoint = ImageModelFamily.detectFromName(primaryFile);
   for (final lora in loras) {
     if (lora.file.trim().isEmpty) continue;
-    final compat = ImageModelFamily.compatibility(
-      lora.family,
-      checkpoint,
-      metadataBacked: lora.metadataBacked,
-    );
+    final compat = ImageModelFamily.compatibility(lora.family, checkpoint, metadataBacked: lora.metadataBacked);
     if (compat == LoraCompat.certain) return lora.file;
   }
   return null;
 }
 
-bool deskLoraBlocks(String primaryFile, List<DeskLoraCheck> loras) =>
-    deskLoraBlocker(primaryFile, loras) != null;
+bool deskLoraBlocks(String primaryFile, List<DeskLoraCheck> loras) => deskLoraBlocker(primaryFile, loras) != null;
 
-/// Metadata when Comfy can read it. A name-only guess never blocks.
-Future<List<DeskLoraCheck>> deskLoraChecks({
-  required ImageGenSettings settings,
-  ComfyUiService? comfy,
-}) async {
+Future<List<DeskLoraCheck>> deskLoraChecks({required ImageGenSettings settings, ComfyUiService? comfy}) async {
   final out = <DeskLoraCheck>[];
   for (final slot in settings.imageGenLoraSlots) {
     final file = slot.file.trim();
@@ -175,36 +142,18 @@ Future<List<DeskLoraCheck>> deskLoraChecks({
       continue;
     }
     final meta = await comfy.fetchLoraMetadata(file);
-    final option = ImageModelFamily.classifyLora(
-      file,
-      metadata: meta.isEmpty ? null : meta,
-    );
-    out.add(
-      DeskLoraCheck(
-        file,
-        option.family,
-        metadataBacked: option.familyFromMetadata,
-      ),
-    );
+    final option = ImageModelFamily.classifyLora(file, metadata: meta.isEmpty ? null : meta);
+    out.add(DeskLoraCheck(file, option.family, metadataBacked: option.familyFromMetadata));
   }
   return out;
 }
 
-Map<String, dynamic>? _deskGraph({
-  required bool edit,
-  required String workflowId,
-  required String uploadedWorkflowJson,
-  Map<String, dynamic>? liveTemplate,
-}) {
+Map<String, dynamic>? _deskGraph({required bool edit, required String workflowId, required String uploadedWorkflowJson, Map<String, dynamic>? liveTemplate}) {
   if (edit && workflowId != kComfyUploadedWorkflowId) {
     if (liveTemplate != null && liveTemplate.isNotEmpty) return liveTemplate;
     return comfyEditPresetById(workflowId)?.template;
   }
-  return loadComfyCreateSource(
-    workflowId: workflowId,
-    uploadedWorkflowJson: uploadedWorkflowJson,
-    liveTemplate: liveTemplate,
-  );
+  return loadComfyCreateSource(workflowId: workflowId, uploadedWorkflowJson: uploadedWorkflowJson, liveTemplate: liveTemplate);
 }
 
 Map<String, dynamic> _graphWithChoices({
@@ -228,10 +177,7 @@ Map<String, dynamic> _graphWithChoices({
   return substituteComfyWorkflow(adapted.template, values);
 }
 
-String? _firstMissingClass(
-  Map<String, dynamic> graph,
-  Map<String, dynamic> objectInfo,
-) {
+String? _firstMissingClass(Map<String, dynamic> graph, Map<String, dynamic> objectInfo) {
   for (final node in graph.values) {
     if (node is! Map) continue;
     final type = node['class_type']?.toString() ?? '';
@@ -241,10 +187,6 @@ String? _firstMissingClass(
   return null;
 }
 
-/// Readiness for the graph that will actually be submitted.
-///
-/// An uploaded graph is not retargeted. A missing `/object_info` is
-/// unreachable. An empty required slot stays off.
 StudioReadiness deskReadiness({
   required String backend,
   required String primaryFile,
@@ -259,16 +201,9 @@ StudioReadiness deskReadiness({
 }) {
   if (backend != 'comfyui') {
     if (primaryFile.trim().isEmpty) {
-      return StudioReadiness(
-        StudioReady.missingFile,
-        null,
-        studioNoModelWords(backend),
-      );
+      return StudioReadiness(StudioReady.missingFile, null, studioNoModelWords(backend));
     }
-    // A Remote API never receives LoRAs, so a leftover slot cannot block it.
-    if (backend != 'remote' &&
-        !allowLoraMismatch &&
-        deskLoraBlocks(primaryFile, loras)) {
+    if (backend != 'remote' && !allowLoraMismatch && deskLoraBlocks(primaryFile, loras)) {
       return const StudioReadiness(StudioReady.loraMismatch);
     }
     return const StudioReadiness(StudioReady.ready);
@@ -276,56 +211,20 @@ StudioReadiness deskReadiness({
   if (objectInfo == null) {
     return const StudioReadiness(StudioReady.unreachable);
   }
-  final source = _deskGraph(
-    edit: edit,
-    workflowId: workflowId,
-    uploadedWorkflowJson: uploadedWorkflowJson,
-    liveTemplate: liveTemplate,
-  );
-  final api = source == null || source.isEmpty
-      ? null
-      : ensureComfyApiGraph(source, objectInfo: objectInfo);
+  final source = _deskGraph(edit: edit, workflowId: workflowId, uploadedWorkflowJson: uploadedWorkflowJson, liveTemplate: liveTemplate);
+  final api = source == null || source.isEmpty ? null : ensureComfyApiGraph(source, objectInfo: objectInfo);
   if (api == null) {
-    return const StudioReadiness(
-      StudioReady.missingFile,
-      null,
-      kStudioGraphUnreadable,
-    );
+    return const StudioReadiness(StudioReady.missingFile, null, kStudioGraphUnreadable);
   }
   final uploaded = workflowId == kComfyUploadedWorkflowId;
   final adapted = adaptComfyApiWorkflow(api);
   final slots = uploaded ? const <ComfyModelSlot>[] : adapted.slots;
   final tokens = detectComfyTokens(adapted.template);
   final ownShift = adapted.ownShifts.values.firstOrNull?.toDouble();
-  StudioReadiness verdict(
-    StudioReady kind, {
-    String? missingClass,
-    String? message,
-  }) => StudioReadiness(
-    kind,
-    missingClass,
-    message,
-    null,
-    slots,
-    false,
-    tokens,
-    ownShift,
-  );
-  final graph = uploaded
-      ? api
-      : _graphWithChoices(
-          adapted: adapted,
-          workflowId: workflowId,
-          modelChoices: modelChoices,
-          primaryFile: primaryFile,
-          edit: edit,
-        );
-  final retarget = retargetForFile(
-    graph: graph,
-    primaryFile: primaryFile,
-    uploaded: uploaded,
-    objectInfo: objectInfo,
-  );
+  StudioReadiness verdict(StudioReady kind, {String? missingClass, String? message}) =>
+      StudioReadiness(kind, missingClass, message, null, slots, false, tokens, ownShift);
+  final graph = uploaded ? api : _graphWithChoices(adapted: adapted, workflowId: workflowId, modelChoices: modelChoices, primaryFile: primaryFile, edit: edit);
+  final retarget = retargetForFile(graph: graph, primaryFile: primaryFile, uploaded: uploaded, objectInfo: objectInfo);
   if (retarget.unreachable) return verdict(StudioReady.unreachable);
   if (!uploaded && retarget.useUnetStarter) {
     return verdict(StudioReady.needsUnetGraph);
@@ -355,43 +254,18 @@ StudioReadiness deskReadiness({
           objectInfo: objectInfo,
         );
   if (unfilled == null || unfilled.isNotEmpty) {
-    final emptyFolder = unfilled == null
-        ? null
-        : comfyEmptySlotWords(
-            slots: adapted.slots,
-            unfilled: unfilled,
-            objectInfo: objectInfo,
-          );
+    final emptyFolder = unfilled == null ? null : comfyEmptySlotWords(slots: adapted.slots, unfilled: unfilled, objectInfo: objectInfo);
     return verdict(
       StudioReady.missingFile,
-      message:
-          emptyFolder ??
-          studioUnfilledWords(
-            unfilled: unfilled,
-            slots: adapted.slots,
-            primaryFile: primaryFile,
-          ),
+      message: emptyFolder ?? studioUnfilledWords(unfilled: unfilled, slots: adapted.slots, primaryFile: primaryFile),
     );
   }
-  final unlisted = comfyUnlistedFileWords(
-    graph: retarget.graph,
-    objectInfo: objectInfo,
-    loras: [for (final lora in loras) lora.file],
-  );
+  final unlisted = comfyUnlistedFileWords(graph: retarget.graph, objectInfo: objectInfo, loras: [for (final lora in loras) lora.file]);
   if (unlisted != null) {
     return verdict(StudioReady.missingFile, message: unlisted);
   }
   if (!allowLoraMismatch && deskLoraBlocks(primaryFile, loras)) {
     return verdict(StudioReady.loraMismatch);
   }
-  return StudioReadiness(
-    StudioReady.ready,
-    null,
-    null,
-    retarget.graph,
-    slots,
-    false,
-    tokens,
-    ownShift,
-  );
+  return StudioReadiness(StudioReady.ready, null, null, retarget.graph, slots, false, tokens, ownShift);
 }

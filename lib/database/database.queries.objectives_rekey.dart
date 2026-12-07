@@ -7,14 +7,7 @@
 part of 'database.dart';
 
 extension AppDatabaseObjectiveRekey on AppDatabase {
-  /// Move group-member objective rows from a legacy name/basename key
-  /// onto the member UUID. Scoped to one [chatId], or to card-level
-  /// rows (`chat_id IS NULL`) when [chatId] is omitted.
-  Future<void> rekeyObjectiveCharacterId(
-    String fromId,
-    String toId, {
-    String? chatId,
-  }) async {
+  Future<void> rekeyObjectiveCharacterId(String fromId, String toId, {String? chatId}) async {
     if (fromId == toId || fromId.isEmpty || toId.isEmpty) return;
     if (chatId != null) {
       await customUpdate(

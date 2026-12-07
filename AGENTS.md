@@ -10,16 +10,20 @@ The parts of CLAUDE.md that bite most often:
   group are one screen: same controls, same places, same order, same
   behaviour; only the layout adapts. Every UI change ships desktop and
   `web_ui/` together, and you render both and compare them side by side
-  (and against any approved mockup) before the PR exists. Drift fails CI (`one_ui_parity_test`, the
-  `group_sidebar_parity` goldens, `settings_parity_manifest_test`).
+  (and against any approved mockup) before the PR exists. Drift enforcement
+  was removed by #788 (the parity tests and the `group_sidebar_parity`
+  goldens) and is being rebuilt with the golden overhaul; until it lands,
+  parity is enforced by review and the PR screenshots.
 - **Screenshots are required** — every UI or UX PR carries screenshots of
   each changed screen, desktop and web, in the PR description's
   `## Screenshots` section (never a comment), as GitHub uploads or files
   under `docs/screenshots/`, using seeded or synthetic data only. The PR
   rules check fails without them; no label skips it and no author is
   exempt.
-- **What CI enforces** — the ratchets (500-line files, no new `part`
-  files, raw colours, raw dialogs, sync I/O in UI), the `## Hand-check`
+- **What CI enforces** — the `theme-lint` and `io-lint` grep gates (new raw
+  colours under `lib/`, new sync I/O under `lib/ui/`); the Dart ratchets
+  (500-line files, no new `part` files, raw dialogs) were removed by #788
+  and are planned for rebuild. Also the `## Hand-check`
   rule on UI PRs, the `## Web parity` line (`none: <why>` or `deferred:
   <what>`) on a PR that changes only desktop or only web UI, the
   attribution footer (`Generated with <harness> (<model ID>)` as the

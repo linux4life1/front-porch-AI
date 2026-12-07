@@ -22,21 +22,14 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Warm-porch warning banner shown when this machine can only run local models
-/// on the CPU, slowly (no AVX2 + no NVIDIA GPU — see
-/// [HardwareService.cpuOnlyLowPerf]). Renders nothing on capable machines, so it
-/// is safe to drop into any backend/setup surface unconditionally.
 class LowPerfCpuWarning extends StatelessWidget {
   const LowPerfCpuWarning({super.key, this.margin});
 
-  /// Optional outer margin so callers control spacing in their layout.
   final EdgeInsetsGeometry? margin;
 
   @override
   Widget build(BuildContext context) {
-    final lowPerf = context.select<HardwareService, bool>(
-      (h) => h.cpuOnlyLowPerf,
-    );
+    final lowPerf = context.select<HardwareService, bool>((h) => h.cpuOnlyLowPerf);
     if (!lowPerf) return const SizedBox.shrink();
 
     final accent = AppColors.porchAmberOf(context);
@@ -59,11 +52,7 @@ class LowPerfCpuWarning extends StatelessWidget {
               children: [
                 Text(
                   'Slow performance expected on this PC',
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -72,11 +61,7 @@ class LowPerfCpuWarning extends StatelessWidget {
                   "can't be used by the compatible engine build. Replies may be "
                   'very slow. A newer CPU or an NVIDIA GPU is recommended, or '
                   'connect to a cloud model instead.',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    height: 1.35,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 11.5, height: 1.35, color: AppColors.textSecondary(context)),
                 ),
               ],
             ),

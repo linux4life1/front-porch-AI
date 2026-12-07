@@ -22,18 +22,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/world_injection.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The world editor's "Place traits" section (living-worlds.md §3 Rev.3):
-/// atmosphere + gravity dropdowns, stance-recipe style — a small structured
-/// pick, the app writes the behavior line, defaults are silent and free.
-/// Extracted so the (already oversized) world_management_page doesn't grow.
 class PlaceTraitsEditor extends StatelessWidget {
-  const PlaceTraitsEditor({
-    super.key,
-    required this.atmosphere,
-    required this.gravity,
-    required this.onAtmosphere,
-    required this.onGravity,
-  });
+  const PlaceTraitsEditor({super.key, required this.atmosphere, required this.gravity, required this.onAtmosphere, required this.onGravity});
 
   final WorldAtmosphere atmosphere;
   final WorldGravity gravity;
@@ -63,43 +53,23 @@ class PlaceTraitsEditor extends StatelessWidget {
       children: [
         Text(
           'PLACE TRAITS',
-          style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 1.1,
-            fontWeight: FontWeight.w700,
-            color: AppColors.porchAmberOf(context),
-          ),
+          style: TextStyle(fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: AppColors.porchAmberOf(context)),
         ),
         const SizedBox(height: 4),
         Text(
           'Standing facts about this place. Defaults are silent; anything '
           'else adds one line the character always knows.',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
-              child: _traitDropdown<WorldAtmosphere>(
-                context,
-                label: 'Atmosphere',
-                value: atmosphere,
-                labels: _atmosphereLabels,
-                onChanged: onAtmosphere,
-              ),
+              child: _traitDropdown<WorldAtmosphere>(context, label: 'Atmosphere', value: atmosphere, labels: _atmosphereLabels, onChanged: onAtmosphere),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _traitDropdown<WorldGravity>(
-                context,
-                label: 'Gravity',
-                value: gravity,
-                labels: _gravityLabels,
-                onChanged: onGravity,
-              ),
+              child: _traitDropdown<WorldGravity>(context, label: 'Gravity', value: gravity, labels: _gravityLabels, onChanged: onGravity),
             ),
           ],
         ),
@@ -107,11 +77,7 @@ class PlaceTraitsEditor extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             [atmoLine, gravLine].nonNulls.map((l) => '“$l”').join('\n'),
-            style: TextStyle(
-              fontSize: 11,
-              fontStyle: FontStyle.italic,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
           ),
         ],
       ],
@@ -128,13 +94,7 @@ class PlaceTraitsEditor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
         const SizedBox(height: 4),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -148,14 +108,8 @@ class PlaceTraitsEditor extends StatelessWidget {
               value: value,
               isExpanded: true,
               dropdownColor: AppColors.surfaceContainerOf(context),
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary(context),
-              ),
-              items: [
-                for (final e in labels.entries)
-                  DropdownMenuItem(value: e.key, child: Text(e.value)),
-              ],
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
+              items: [for (final e in labels.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) {
                 if (v != null) onChanged(v);
               },

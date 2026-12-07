@@ -148,13 +148,9 @@ function ModelSwitchSheet({
   const [totpCode, setTotpCode] = useState('');
   const provider = BACKEND_OPTIONS.find((o) => o.id === providerId) ?? BACKEND_OPTIONS[0];
   const switching = providerId !== savedId;
-  // KoboldCpp has no remote URL; leaving it untouched keeps that switch
-  // out of the credential step-up.
   const draftUrl =
     switching && provider.kind === 'api' ? (provider.url ?? '') : settings.remoteApiUrl;
   const urlChanges = draftUrl.trim() !== settings.remoteApiUrl.trim();
-  // The server will not preview an unsaved localhost URL (SSRF gate), so
-  // LM Studio / oMLX are saved first and listed from the stored URL after.
   const hostLocal = switching && /^https?:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(draftUrl);
   const canPick = switching
     ? provider.kind === 'api' && provider.id !== 'custom' && !hostLocal
@@ -163,7 +159,6 @@ function ModelSwitchSheet({
     canPick &&
     KEYED_PROVIDERS.has(provider.id) &&
     !urlHasStoredApiKey(draftUrl, settings.remoteApiUrlsWithKeys);
-  // The model last used on the provider being switched to, one tap away.
   const remembered = switching
     ? rememberedRemoteModel(provider.backend, draftUrl, settings.remoteApiModels)
     : '';
@@ -179,7 +174,6 @@ function ModelSwitchSheet({
     void (async () => {
       try {
         const next = await api.post<ChatModelSnapshot>('/api/settings', body);
-        // The chat's toast reads what the switch did to the Generation values.
         announceModelSwitch();
         onSaved(
           {
@@ -220,7 +214,6 @@ function ModelSwitchSheet({
 
   const switchHost = () => {
     const body: Record<string, unknown> = { backend: provider.backend };
-    // No model in the body: the host brings back this provider's last one.
     if (urlChanges) {
       body.remoteApiUrl = draftUrl;
       attachStepUp(body, password, totpEnabled, totpCode);
@@ -371,8 +364,6 @@ export function ChatModelSwitcher({ openSignal }: { openSignal?: number } = {}) 
   const [settings, setSettings] = useState<ChatModelSnapshot | null>(null);
   const [open, setOpen] = useState(false);
 
-  // The wide sidebar has no room for the chip (PR 1a): a Main Settings
-  // menu item bumps `openSignal` to open this same `Change model` sheet.
   useEffect(() => {
     if (openSignal && openSignal > 0) setOpen(true);
   }, [openSignal]);

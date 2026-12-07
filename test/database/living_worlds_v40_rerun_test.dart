@@ -35,23 +35,15 @@ void main() {
   tearDown(() async => db.close());
 
   Future<int> injectFlag(String id) async {
-    final row = await db
-        .customSelect(
-          'SELECT inject_description FROM worlds WHERE id = ?',
-          variables: [Variable(id)],
-        )
-        .getSingle();
+    final row = await db.customSelect('SELECT inject_description FROM worlds WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<int>('inject_description');
   }
 
-  /// Replays the upgrade ladder from v39 the way a re-stamped database does.
   Future<void> rerunLadderFrom39() async {
     await db.migration.onUpgrade(Migrator(db), 39, db.schemaVersion);
   }
 
   test('a re-run of the v40 step keeps the user\'s injectDescription', () async {
-    // Two worlds, both with the toggle ON — the state of any world created
-    // after the real migration, plus any the user switched back on.
     await db.customStatement(
       "INSERT INTO worlds (id, name, description, inject_description) "
       "VALUES ('w1', 'Harborview', 'A salt-bleached fishing town.', 1)",
@@ -66,17 +58,14 @@ void main() {
     expect(
       await injectFlag('w1'),
       1,
-      reason: 'the columns already existed, so this pass is a re-entry after a '
+      reason:
+          'the columns already existed, so this pass is a re-entry after a '
           'rollback — the value is the user\'s setting, not the migration\'s',
     );
     expect(await injectFlag('w2'), 1);
   });
 
   test('the REAL first pass still migrates (the gate is not a mute)', () async {
-    // Put the table back into its v39 shape: no inject_description, no
-    // format_version. This is the state of every database the migration was
-    // written for, and the pass that ADDs the columns is the one allowed to
-    // rewrite them.
     await db.customStatement('ALTER TABLE worlds DROP COLUMN inject_description');
     await db.customStatement('ALTER TABLE worlds DROP COLUMN format_version');
     await db.customStatement(
@@ -93,23 +82,15 @@ void main() {
     expect(
       await injectFlag('w-old'),
       0,
-      reason: 'worlds that predate Living Worlds carried label-style '
+      reason:
+          'worlds that predate Living Worlds carried label-style '
           'descriptions — the genuine upgrade must still switch them off',
     );
-    final group = await db
-        .customSelect("SELECT world_ids FROM groups WHERE id = 'g-old'")
-        .getSingle();
-    expect(
-      group.read<String>('world_ids'),
-      '["w-old"]',
-      reason: 'the genuine upgrade must still rewrite group world names to ids',
-    );
+    final group = await db.customSelect("SELECT world_ids FROM groups WHERE id = 'g-old'").getSingle();
+    expect(group.read<String>('world_ids'), '["w-old"]', reason: 'the genuine upgrade must still rewrite group world names to ids');
   });
 
   test('a re-run does not rewrite group world links', () async {
-    // After the real migration these are already UUIDs. A second pass drops
-    // any that no longer resolve (a world the user has since deleted), which
-    // is silent data loss the pre-migration backup can no longer undo.
     await db.customStatement(
       "INSERT INTO worlds (id, name, description) "
       "VALUES ('w-live', 'Harborview', '')",
@@ -121,13 +102,7 @@ void main() {
 
     await rerunLadderFrom39();
 
-    final row = await db
-        .customSelect("SELECT world_ids FROM groups WHERE id = 'g1'")
-        .getSingle();
-    expect(
-      row.read<String>('world_ids'),
-      '["w-live","w-gone"]',
-      reason: 'the one-shot name→UUID rewrite must not fire again',
-    );
+    final row = await db.customSelect("SELECT world_ids FROM groups WHERE id = 'g1'").getSingle();
+    expect(row.read<String>('world_ids'), '["w-live","w-gone"]', reason: 'the one-shot name→UUID rewrite must not fire again');
   });
 }

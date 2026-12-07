@@ -21,7 +21,6 @@ export interface LoreEntry {
   probability?: number;
   /** ST position 0-6 (Simple-level placement preset). */
   position?: number;
-  // ── Advanced tier (present-key-only overrides; absent = keep ext value) ──
   secondaryKeys?: string;
   selectiveLogic?: number;
   useRegex?: boolean;
@@ -436,7 +435,6 @@ export function LoreEntriesEditor({
       const parsed = parseLorebookJson(await file.text());
       if (parsed.length) onChange([...entries, ...parsed]);
     } catch {
-      // Ignore malformed files — the picker simply does nothing.
     }
   };
 
@@ -675,11 +673,7 @@ function parseLorebookJson(text: string): LoreEntry[] {
         typeof e.position === 'number' && e.position >= 0 && e.position <= 6
           ? e.position
           : undefined,
-      // Carry the raw source entry so the server-side tolerant decoder keeps
-      // every ST/Chub field (secondary keys, probability, position, …).
       ext: e,
-      // Clamp to >=1: the Dart Lorebook model coerces 0 -> 1 on PNG reload, so a
-      // stored 0 would silently change after a round-trip. Keep it stable here.
       stickyDepth: Math.max(
         1,
         typeof e.sticky_depth === 'number'

@@ -8,44 +8,19 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 import 'free_memory.dart';
 
-/// Where Linux keeps what [readLinuxGpu] reads. A test lays out its own.
 class LinuxGpuPaths {
-  const LinuxGpuPaths({
-    this.drm = '/sys/class/drm',
-    this.kfdDevice = '/dev/kfd',
-    this.amdgpuIds = '/usr/share/libdrm/amdgpu.ids',
-  });
+  const LinuxGpuPaths({this.drm = '/sys/class/drm', this.kfdDevice = '/dev/kfd', this.amdgpuIds = '/usr/share/libdrm/amdgpu.ids'});
 
-  /// The driver's card list (`cardN/device/vendor`, AMD memory files).
   final String drm;
 
-  /// The device AMD's compute driver offers; ROCm runs through it.
   final String kfdDevice;
 
-  /// libdrm's list of AMD marketing names by device and revision.
   final String amdgpuIds;
 }
 
-/// The graphics card as Linux describes it: the name, the vendor, and for
-/// AMD the memory the driver reports per card. [hasKfd] is whether the
-/// compute device is there at all (whether this account may open it is
-/// [kfdAccessible]).
-typedef LinuxGpuFacts = ({
-  String name,
-  String vendor,
-  int vramMb,
-  int cardCount,
-  int? smallestCardMb,
-  bool hasKfd,
-});
+typedef LinuxGpuFacts = ({String name, String vendor, int vramMb, int cardCount, int? smallestCardMb, bool hasKfd});
 
-/// Reads the card from the driver's own files, with no tool installed;
-/// [lspci] (its output, when it ran) only names the card better. The vendor
-/// is lspci's when it names one, else the best card the driver lists.
-Future<LinuxGpuFacts> readLinuxGpu({
-  String? lspci,
-  LinuxGpuPaths paths = const LinuxGpuPaths(),
-}) async {
+Future<LinuxGpuFacts> readLinuxGpu({String? lspci, LinuxGpuPaths paths = const LinuxGpuPaths()}) async {
   final listed = lspci == null ? null : lspciGpu(lspci);
   final cards = await _drmCardIds(paths.drm);
   var vendor = listed?.vendor ?? 'Unknown';
@@ -76,13 +51,7 @@ Future<LinuxGpuFacts> readLinuxGpu({
       try {
         final ids = File(paths.amdgpuIds);
         if (await ids.exists()) {
-          name =
-              amdgpuIdsName(
-                await ids.readAsString(),
-                device: first.first.device!,
-                revision: first.first.revision,
-              ) ??
-              name;
+          name = amdgpuIdsName(await ids.readAsString(), device: first.first.device!, revision: first.first.revision) ?? name;
         }
       } on FileSystemException catch (e) {
         debugPrint('[Hardware] amdgpu.ids unreadable: $e');
@@ -102,22 +71,13 @@ Future<LinuxGpuFacts> readLinuxGpu({
     vramMb: vramMb,
     cardCount: amdCards > 0 ? amdCards : 1,
     smallestCardMb: smallestCardMb,
-    // A character device: FileSystemEntity.type calls it notFound, while
-    // File.exists answers for anything there that is not a folder.
     hasKfd: await File(paths.kfdDevice).exists(),
   );
 }
 
-/// Whether this account may open [device] for reading and writing, as ROCm
-/// must. Usually the `render` group grants it.
 Future<bool> kfdAccessible([String device = '/dev/kfd']) async {
   try {
-    final r = await Process.run('sh', [
-      '-c',
-      'test -r "\$1" && test -w "\$1"',
-      'sh',
-      device,
-    ]);
+    final r = await Process.run('sh', ['-c', 'test -r "\$1" && test -w "\$1"', 'sh', device]);
     return r.exitCode == 0;
   } on Object catch (e) {
     debugPrint('[Hardware] could not check access to $device: $e');
@@ -125,10 +85,7 @@ Future<bool> kfdAccessible([String device = '/dev/kfd']) async {
   }
 }
 
-/// Each `cardN` the driver lists (each card also has a `renderDN` node,
-/// which is not counted), in card order, with the ids it writes.
-Future<List<({int id, String vendor, String? device, String? revision})>>
-_drmCardIds(String root) async {
+Future<List<({int id, String vendor, String? device, String? revision})>> _drmCardIds(String root) async {
   final drm = Directory(root);
   if (!await drm.exists()) return const [];
   Future<String?> read(String path) async {
@@ -139,9 +96,7 @@ _drmCardIds(String root) async {
   final cards = <({int id, String vendor, String? device, String? revision})>[];
   try {
     await for (final entry in drm.list()) {
-      final n = RegExp(
-        r'^card(\d+)$',
-      ).firstMatch(entry.uri.pathSegments.where((s) => s.isNotEmpty).last);
+      final n = RegExp(r'^card(\d+)$').firstMatch(entry.uri.pathSegments.where((s) => s.isNotEmpty).last);
       if (n == null) continue;
       final vendor = await read('${entry.path}/device/vendor');
       if (vendor == null) continue;

@@ -26,20 +26,10 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'lorebook_entry/lorebook_entry_advanced.dart';
 import 'lorebook_entry/lorebook_entry_fields.dart';
 
-/// The ONE lorebook entry editor — used by character editors, the world
-/// dialog, group settings, and the chat book. Simple tab = the everyday
-/// fields; Advanced = the full SillyTavern grid. Edits happen on a clone,
-/// so Cancel discards everything and imported ST metadata always survives
-/// a Simple-only edit.
-Future<LorebookEntry?> showLorebookEntryDialog({
-  required BuildContext context,
-  LorebookEntry? existing,
-  bool showEnabled = false,
-}) {
+Future<LorebookEntry?> showLorebookEntryDialog({required BuildContext context, LorebookEntry? existing, bool showEnabled = false}) {
   return showDialog<LorebookEntry>(
     context: context,
-    builder: (_) =>
-        _LorebookEntryDialog(existing: existing, showEnabled: showEnabled),
+    builder: (_) => _LorebookEntryDialog(existing: existing, showEnabled: showEnabled),
   );
 }
 
@@ -54,24 +44,14 @@ class _LorebookEntryDialog extends StatefulWidget {
 }
 
 class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
-  /// Clone-then-overwrite: the tabs edit this draft in place; Save pops it.
   late final LorebookEntry _draft = widget.existing?.clone() ?? LorebookEntry();
 
-  late final TextEditingController _nameCtrl = TextEditingController(
-    text: _draft.name,
-  );
-  late final TextEditingController _keyCtrl = TextEditingController(
-    text: _draft.key,
-  );
-  late final StyledTextController _contentCtrl = StyledTextController(
-    text: _draft.content,
-    preset: StyledTextPreset.macros,
-  );
+  late final TextEditingController _nameCtrl = TextEditingController(text: _draft.name);
+  late final TextEditingController _keyCtrl = TextEditingController(text: _draft.key);
+  late final StyledTextController _contentCtrl = StyledTextController(text: _draft.content, preset: StyledTextPreset.macros);
 
   int _tab = 0;
 
-  /// The entry as Save would write it, taken before any edit, so trimming
-  /// alone (imported trailing whitespace) does not count as a change.
   late final String _initialJson;
 
   @override
@@ -80,14 +60,12 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
     _initialJson = jsonEncode(_applied(_draft.clone()).toJson());
   }
 
-  /// The draft with the Simple fields applied, as Save would pop it.
   LorebookEntry _applied(LorebookEntry entry) => entry
     ..name = _nameCtrl.text.trim()
     ..keys = LorebookEntry.parseKeyList(_keyCtrl.text.trim())
     ..content = _contentCtrl.text.trim();
 
-  bool _isDirty() =>
-      jsonEncode(_applied(_draft.clone()).toJson()) != _initialJson;
+  bool _isDirty() => jsonEncode(_applied(_draft.clone()).toJson()) != _initialJson;
 
   @override
   void dispose() {
@@ -100,10 +78,7 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
   @override
   Widget build(BuildContext context) {
     final honey = AppColors.porchHoneyOf(context);
-    return UnsavedChangesGuard(
-      isDirty: _isDirty,
-      child: _dialog(context, honey),
-    );
+    return UnsavedChangesGuard(isDirty: _isDirty, child: _dialog(context, honey));
   }
 
   Widget _dialog(BuildContext context, Color honey) {
@@ -119,14 +94,8 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              widget.existing == null
-                  ? 'Add Lorebook Entry'
-                  : 'Edit Lorebook Entry',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary(context),
-              ),
+              widget.existing == null ? 'Add Lorebook Entry' : 'Edit Lorebook Entry',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
           ),
           _tabChip('Simple', 0),
@@ -137,8 +106,6 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
-          // Gutter for the pinned desktop scrollbar: its thumb must never
-          // sit over controls at the content's right edge (expander, menus).
           padding: const EdgeInsets.only(right: 16),
           child: IndexedStack(
             index: _tab,
@@ -152,19 +119,14 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.maybePop(context),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _applied(_draft)),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.porchAmberOf(context),
             foregroundColor: StatusColors.onFill,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           child: Text(widget.existing == null ? 'Add' : 'Save'),
         ),
@@ -183,19 +145,11 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
         decoration: BoxDecoration(
           color: selected ? amber.withValues(alpha: 0.15) : null,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected
-                ? amber.withValues(alpha: 0.6)
-                : AppColors.borderOf(context).withValues(alpha: 0.5),
-          ),
+          border: Border.all(color: selected ? amber.withValues(alpha: 0.6) : AppColors.borderOf(context).withValues(alpha: 0.5)),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? amber : AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: selected ? amber : AppColors.textSecondary(context)),
         ),
       ),
     );
@@ -207,26 +161,14 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
       children: [
         _fieldLabel(context, 'Name (optional)'),
         const SizedBox(height: 6),
-        AppTextField(
-          controller: _nameCtrl,
-          decoration: _fieldDecoration(context),
-        ),
+        AppTextField(controller: _nameCtrl, decoration: _fieldDecoration(context)),
         const SizedBox(height: 12),
-        _fieldLabel(
-          context,
-          _draft.constant
-              ? 'Keywords (Disabled — Always Active)'
-              : 'Keywords (comma separated)',
-        ),
+        _fieldLabel(context, _draft.constant ? 'Keywords (Disabled — Always Active)' : 'Keywords (comma separated)'),
         const SizedBox(height: 6),
         AppTextField(
           controller: _keyCtrl,
           enabled: !_draft.constant,
-          decoration: _fieldDecoration(context).copyWith(
-            fillColor: _draft.constant
-                ? AppColors.surfaceContainerOf(context).withValues(alpha: 0.5)
-                : null,
-          ),
+          decoration: _fieldDecoration(context).copyWith(fillColor: _draft.constant ? AppColors.surfaceContainerOf(context).withValues(alpha: 0.5) : null),
         ),
         const SizedBox(height: 12),
         Row(
@@ -234,30 +176,17 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
             _fieldLabel(context, 'Content'),
             const Spacer(),
             InkWell(
-              onTap: () => showExpandedEditorDialog(
-                context: context,
-                title: 'Content',
-                controller: _contentCtrl,
-                hintText: 'Enter lore content...',
-              ),
+              onTap: () => showExpandedEditorDialog(context: context, title: 'Content', controller: _contentCtrl, hintText: 'Enter lore content...'),
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.all(8),
-                child: Icon(
-                  Icons.open_in_full,
-                  size: 16,
-                  color: AppColors.iconSecondary(context),
-                ),
+                child: Icon(Icons.open_in_full, size: 16, color: AppColors.iconSecondary(context)),
               ),
             ),
           ],
         ),
         const SizedBox(height: 6),
-        AppTextField(
-          controller: _contentCtrl,
-          maxLines: 5,
-          decoration: _fieldDecoration(context),
-        ),
+        AppTextField(controller: _contentCtrl, maxLines: 5, decoration: _fieldDecoration(context)),
         const SizedBox(height: 16),
         if (widget.showEnabled) ...[
           _toggleCard(
@@ -348,25 +277,15 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-                fontSize: 13,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context), fontSize: 13),
             ),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceContainerOf(context),
-                borderRadius: BorderRadius.circular(6),
-              ),
+              decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(6)),
               child: Text(
                 valueLabel,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
             ),
           ],
@@ -374,21 +293,13 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
         const SizedBox(height: 4),
         Align(
           alignment: Alignment.centerLeft,
-          child: Text(
-            help,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-            ),
-          ),
+          child: Text(help, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
         ),
         const SizedBox(height: 6),
         SliderTheme(
           data: SliderThemeData(
             activeTrackColor: honey,
-            inactiveTrackColor: AppColors.borderOf(
-              context,
-            ).withValues(alpha: 0.4),
+            inactiveTrackColor: AppColors.borderOf(context).withValues(alpha: 0.4),
             thumbColor: honey,
             trackHeight: 3,
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
@@ -402,10 +313,7 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
   Widget _fieldLabel(BuildContext context, String text) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(
-        text,
-        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-      ),
+      child: Text(text, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
     );
   }
 
@@ -413,10 +321,7 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
     return InputDecoration(
       filled: true,
       fillColor: AppColors.surfaceContainerOf(context),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide.none,
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
   }
@@ -435,11 +340,7 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: value
-              ? activeColor.withValues(alpha: 0.3)
-              : AppColors.borderOf(context).withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: value ? activeColor.withValues(alpha: 0.3) : AppColors.borderOf(context).withValues(alpha: 0.15)),
       ),
       child: Row(
         children: [
@@ -449,40 +350,17 @@ class _LorebookEntryDialogState extends State<_LorebookEntryDialog> {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      icon,
-                      size: 14,
-                      color: value
-                          ? activeColor
-                          : AppColors.iconSecondary(context),
-                    ),
+                    Icon(icon, size: 14, color: value ? activeColor : AppColors.iconSecondary(context)),
                     const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 13,
-                      ),
-                    ),
+                    Text(label, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary(context),
-                  ),
-                ),
+                Text(subtitle, style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
               ],
             ),
           ),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-            activeTrackColor: activeColor.withValues(alpha: 0.5),
-            activeThumbColor: activeColor,
-          ),
+          Switch(value: value, onChanged: onChanged, activeTrackColor: activeColor.withValues(alpha: 0.5), activeThumbColor: activeColor),
         ],
       ),
     );

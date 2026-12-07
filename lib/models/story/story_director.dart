@@ -18,8 +18,6 @@
 
 import 'package:front_porch_ai/models/story/story_json.dart';
 
-/// Every change the Director can propose. Wire names are the enum names in
-/// SCREAMING_SNAKE_CASE (what the planner model writes).
 enum DirectorActionType {
   modifyStory('Story', false),
   addCharacter('Character', false),
@@ -43,15 +41,11 @@ enum DirectorActionType {
 
   const DirectorActionType(this.kind, this.touchesScene);
 
-  /// Chip label in the plan list.
   final String kind;
 
-  /// True when the action changes one existing scene, so "Protect written
-  /// prose" can lock it once that scene has prose.
   final bool touchesScene;
 
-  String get wire =>
-      name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
+  String get wire => name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
 
   static DirectorActionType? fromWire(String raw) {
     final wanted = raw.trim().toUpperCase().replaceAll(RegExp(r'[\s-]+'), '_');
@@ -65,27 +59,20 @@ enum DirectorActionType {
 class DirectorAction {
   DirectorActionType type;
 
-  /// Target scene (stable id), or '' when the action is not scene-scoped.
   String sceneId;
 
-  /// 1-based beat number inside the scene; 0 when not beat-scoped.
   int beat;
 
-  /// 1-based sequence number (add scene / modify sequence); 0 otherwise.
   int sequence;
 
-  /// 1-based act number (modify act); 0 otherwise.
   int act;
 
-  /// One line shown in the plan.
   String summary;
   Map<String, String> details;
   bool enabled;
 
-  /// Blocked by "Protect written prose" — shown, never applied.
   bool locked;
 
-  /// '' until applied; then 'applied' or 'failed: ' plus the reason.
   String result;
 
   DirectorAction({
@@ -124,9 +111,7 @@ class DirectorAction {
       sequence: (json['sequence'] as num?)?.toInt() ?? 0,
       act: (json['act'] as num?)?.toInt() ?? 0,
       summary: storyStr(json['summary']),
-      details: (json['details'] as Map?)?.map(
-        (k, v) => MapEntry(k.toString(), v.toString()),
-      ),
+      details: (json['details'] as Map?)?.map((k, v) => MapEntry(k.toString(), v.toString())),
       enabled: json['enabled'] != false,
       locked: json['locked'] == true,
       result: storyStr(json['result']),
@@ -134,17 +119,14 @@ class DirectorAction {
   }
 }
 
-/// A proposed set of changes, waiting for the user to tick and apply.
 class DirectorPlan {
   String directive;
   String evaluation;
 
-  /// 'local' (a scene or two) or 'arc' (ripples across the story).
   String scope;
   String consistencyNotes;
   List<DirectorAction> actions;
 
-  /// '' = not reviewed, 'consistent', or the reviewer's objection.
   String review;
   DateTime createdAt;
 
@@ -159,8 +141,7 @@ class DirectorPlan {
   }) : actions = actions ?? [],
        createdAt = createdAt ?? DateTime.now();
 
-  int get applicableCount =>
-      actions.where((a) => a.enabled && !a.locked).length;
+  int get applicableCount => actions.where((a) => a.enabled && !a.locked).length;
 
   Map<String, dynamic> toJson() => {
     'directive': directive,
@@ -177,38 +158,24 @@ class DirectorPlan {
     evaluation: storyStr(json['evaluation']),
     scope: json['scope'] == 'arc' ? 'arc' : 'local',
     consistencyNotes: storyStr(json['consistency_notes']),
-    actions: (json['actions'] as List?)
-        ?.map((a) => DirectorAction.fromJson(a as Map<String, dynamic>))
-        .whereType<DirectorAction>()
-        .toList(),
+    actions: (json['actions'] as List?)?.map((a) => DirectorAction.fromJson(a as Map<String, dynamic>)).whereType<DirectorAction>().toList(),
     review: storyStr(json['review']),
     createdAt: DateTime.tryParse(storyStr(json['created_at'])),
   );
 }
 
-/// What the "Last applied … Undo that plan" row shows. The pre-apply snapshot
-/// itself lives beside the story on disk, not in the project blob.
 class DirectorApplied {
   String directive;
   DateTime appliedAt;
   int changeCount;
 
-  DirectorApplied({
-    this.directive = '',
-    DateTime? appliedAt,
-    this.changeCount = 0,
-  }) : appliedAt = appliedAt ?? DateTime.now();
+  DirectorApplied({this.directive = '', DateTime? appliedAt, this.changeCount = 0}) : appliedAt = appliedAt ?? DateTime.now();
 
-  Map<String, dynamic> toJson() => {
-    'directive': directive,
-    'applied_at': appliedAt.toIso8601String(),
-    'change_count': changeCount,
-  };
+  Map<String, dynamic> toJson() => {'directive': directive, 'applied_at': appliedAt.toIso8601String(), 'change_count': changeCount};
 
-  factory DirectorApplied.fromJson(Map<String, dynamic> json) =>
-      DirectorApplied(
-        directive: storyStr(json['directive']),
-        appliedAt: DateTime.tryParse(storyStr(json['applied_at'])),
-        changeCount: (json['change_count'] as num?)?.toInt() ?? 0,
-      );
+  factory DirectorApplied.fromJson(Map<String, dynamic> json) => DirectorApplied(
+    directive: storyStr(json['directive']),
+    appliedAt: DateTime.tryParse(storyStr(json['applied_at'])),
+    changeCount: (json['change_count'] as num?)?.toInt() ?? 0,
+  );
 }

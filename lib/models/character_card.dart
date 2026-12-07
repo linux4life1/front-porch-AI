@@ -27,13 +27,11 @@ import 'package:front_porch_ai/models/character/front_porch_extensions.dart';
 
 export 'package:front_porch_ai/models/character/card_title.dart';
 export 'package:front_porch_ai/models/character/front_porch_extensions.dart';
+export 'package:front_porch_ai/models/character/front_porch_opening.dart';
 
 class CharacterCard {
   String name;
 
-  /// The library label beside [name]: a full name or the card's premise
-  /// (see card_title.dart). '' when the card has none. Lives in the card
-  /// JSON (`title`), so it is read back from the PNG like the V2 credits.
   String title;
   String description;
   String personality;
@@ -49,40 +47,22 @@ class CharacterCard {
   Lorebook? lorebook;
   List<String> worldNames;
 
-  /// Lore-only worlds for new chats; [worldNames] then holds at most the
-  /// Setting. Null means the card was never split: new chats seed
-  /// [worldNames] the legacy way, where climate picks the Setting.
   List<String>? loreWorldNames;
 
-  /// Every world the card links, Setting and lore alike. A group member row
-  /// has no lore-only field and feeds Inherit, so it stores this union.
   List<String> get allWorldNames => [...worldNames, ...?loreWorldNames];
 
-  /// Per-character TTS voice assignment.
-  ///
-  /// This must be a valid voice key for the *currently selected* TTS engine
-  /// (e.g. 'af_heart' for Kokoro, 'en_US-lessac-medium' for Piper, etc.).
-  /// The UI now prevents (and warns about) cross-engine assignments.
   String? ttsVoice;
 
-  /// V2 spec credits — round-trip so Stoop/Chub author names survive import.
   String creator;
   String creatorNotes;
   String characterVersion;
   String? dbId; // UUID primary key (runtime only, not serialized)
 
-  /// A group member's library origin, copied from its row's provenance
-  /// (`GroupMember.originLibraryDbId` / `originStableId`). The
-  /// member's own [dbId] and avatar are named after the member, so these are
-  /// the only link back to the library card. Runtime only, never serialized;
-  /// null on library cards.
   String? originLibraryDbId;
   String? originStableId;
-  DateTime?
-  createdAt; // library "date added" from DB (runtime only, not serialized)
+  DateTime? createdAt; // library "date added" from DB (runtime only, not serialized)
   FrontPorchExtensions? frontPorchExtensions; // V2.5 Realism Engine defaults
-  Map<String, dynamic>?
-  rawExtensions; // Preserve unknown third-party extension keys
+  Map<String, dynamic>? rawExtensions; // Preserve unknown third-party extension keys
   List<AvatarImage>? avatarImages; // Multiple avatar images for the character
   int primeAvatarIndex = 1; // 1-based index of the prime (default) avatar
 
@@ -114,24 +94,13 @@ class CharacterCard {
     int? primeAvatarIndex,
   }) : primeAvatarIndex = primeAvatarIndex ?? 1;
 
-  /// All greetings: primary first message + alternates
   List<String> get allGreetings {
     final greetings = <String>[firstMessage];
     greetings.addAll(alternateGreetings);
     return greetings.where((g) => g.trim().isNotEmpty).toList();
   }
 
-  /// Replace [alternateGreetings] with rewritten [alts].
-  ///
-  /// Seeds not authored with the rewrite compact against empty so leftover
-  /// source seeds cannot land on the new alts. A `copyWith` that only
-  /// replaces alts must pass the compacted seeds (or `[]`) — never silently
-  /// keep source [greetingSeeds]. Pass [authoredSeeds] when the rewrite
-  /// wrote seeds alongside the new alts.
-  void assignRewrittenAlternateGreetings(
-    List<String> alts, {
-    List<GreetingRealismSeed?>? authoredSeeds,
-  }) {
+  void assignRewrittenAlternateGreetings(List<String> alts, {List<GreetingRealismSeed?>? authoredSeeds}) {
     final paired = compactRewrittenGreetingAlts(alts, authoredSeeds);
     alternateGreetings = paired.greetings;
     final ext = frontPorchExtensions;
@@ -143,14 +112,10 @@ class CharacterCard {
   }
 
   Map<String, dynamic> toJson() {
-    // Build extensions map: merge raw (third-party) keys with our namespace
     Map<String, dynamic>? extensions;
-    if (frontPorchExtensions != null ||
-        (rawExtensions != null && rawExtensions!.isNotEmpty)) {
+    if (frontPorchExtensions != null || (rawExtensions != null && rawExtensions!.isNotEmpty)) {
       extensions = <String, dynamic>{};
-      // Preserve any third-party extension keys first
       if (rawExtensions != null) extensions.addAll(rawExtensions!);
-      // Add/overwrite our namespace
       if (frontPorchExtensions != null) {
         extensions['front_porch'] = frontPorchExtensions!.toJson();
       }
@@ -168,9 +133,7 @@ class CharacterCard {
       'post_history_instructions': postHistoryInstructions,
       'alternate_greetings': alternateGreetings,
       'tags': tags,
-      'character_book': lorebook == null
-          ? null
-          : encodeCharacterBook(lorebook!),
+      'character_book': lorebook == null ? null : encodeCharacterBook(lorebook!),
       'world_names': worldNames,
       'lore_world_names': ?loreWorldNames,
       if (ttsVoice != null) 'tts_voice': ttsVoice,
@@ -182,26 +145,17 @@ class CharacterCard {
   }
 
   String replacePlaceholders(String text, {String userName = 'You'}) {
-    return MacroResolver().resolve(
-      text,
-      MacroContext(userName: userName, characterName: name),
-    );
+    return MacroResolver().resolve(text, MacroContext(userName: userName, characterName: name));
   }
 
   String get formattedDescription => replacePlaceholders(description);
 
-  /// Take [candidate] (a Backyard title, a Stoop listing name) as the title
-  /// when the card has none and it says more than the name.
   void adoptTitle(String? candidate) {
     if (title.trim().isNotEmpty) return;
     title = distinctTitle(candidate, name) ?? title;
   }
 
-  /// Whether this card has any Front Porch extensions configured.
   bool get hasFrontPorchExtensions => frontPorchExtensions != null;
 
-  /// Whether this card is a Scene Guest (Lite NPC): a real library character
-  /// that can join a 1:1 scene as its own bubble but carries no Realism/Needs
-  /// state. Determined by `frontPorchExtensions.tier == 'lite'`.
   bool get isLite => frontPorchExtensions?.tier == 'lite';
 }

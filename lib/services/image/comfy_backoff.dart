@@ -5,20 +5,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// How often an open desk asks a ComfyUI that answers whether it still does.
 const kComfyUpCheckEvery = Duration(seconds: 20);
 
-/// Tries again and again while ComfyUI is down, waiting longer each time
-/// ([first], doubling, at most [most]), until [attempt] says it is up or
-/// [stop] is called. One attempt at a time.
 class ComfyBackoff {
-  ComfyBackoff({
-    required this.attempt,
-    this.first = const Duration(seconds: 2),
-    this.most = const Duration(seconds: 30),
-  });
+  ComfyBackoff({required this.attempt, this.first = const Duration(seconds: 2), this.most = const Duration(seconds: 30)});
 
-  /// True when ComfyUI is up (or there is no longer anything to look for).
   final Future<bool> Function() attempt;
   final Duration first;
   final Duration most;
@@ -28,18 +19,13 @@ class ComfyBackoff {
   int _run = 0;
   bool _trying = false;
 
-  /// [start] was called while a try was under way; it starts over once that
-  /// try ends, whatever run it belonged to.
   bool _startAfterTry = false;
 
-  /// Waiting or trying.
   bool get active => _timer != null || _trying;
 
-  /// The wait before the next try, for tests.
   @visibleForTesting
   Duration get nextWait => _wait;
 
-  /// Starts trying, unless it already is.
   void start() {
     if (_timer != null) return;
     if (_trying) {

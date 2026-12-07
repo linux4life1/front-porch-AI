@@ -24,6 +24,8 @@ export type Facts = {
   shortTermBond: number;
   trustLevel: number;
   ambitions: string[];
+  /** Starting kit. The profile step does not edit it; Next must send it back. */
+  traitKit: { kind: string; text: string; tier: string; pinned?: boolean; linkedTo?: string }[];
   planLines: string[];
   likes: string[];
   dislikes: string[];
@@ -43,6 +45,7 @@ export const EMPTY_FACTS: Facts = {
   shortTermBond: 0,
   trustLevel: 0,
   ambitions: [],
+  traitKit: [],
   planLines: [],
   likes: [],
   dislikes: [],
@@ -87,6 +90,22 @@ export function factsOf(raw: unknown): Facts {
     shortTermBond: num(j.shortTermBond),
     trustLevel: num(j.trustLevel),
     ambitions: strs(j.ambitions),
+    traitKit: Array.isArray(j.traitKit)
+      ? j.traitKit.flatMap((row) => {
+          if (!row || typeof row !== 'object') return [];
+          const e = row as Record<string, unknown>;
+          const text = str(e.text);
+          const kind = str(e.kind);
+          if (!text || (kind !== 'boon' && kind !== 'bogey')) return [];
+          return [{
+            kind,
+            text,
+            tier: str(e.tier) || 'emerging',
+            ...(typeof e.pinned === 'boolean' ? { pinned: e.pinned } : {}),
+            ...(str(e.linkedTo) ? { linkedTo: str(e.linkedTo) } : {}),
+          }];
+        })
+      : [],
     planLines: strs(j.planLines),
     likes: strs(j.likes),
     dislikes: strs(j.dislikes),
@@ -227,7 +246,6 @@ export function rowsFor(text: string, min = 1, max = 8): number {
   return Math.min(max, Math.max(min, lines));
 }
 
-// ── The review rewrites (the foot of the phone's Greetings step) ──────────
 
 export type LoreRow = { name: string; content: string; handEdited: boolean };
 export type Review = {
@@ -283,7 +301,6 @@ export function dialogueSubtitle(sex: string, hadInterview = true): string {
   return `How they answer, ${tail}`;
 }
 
-// ── The profile-changed hint on the Greetings step ────────────────────────
 
 export const rewriteAllGreetings = (characterId: string) =>
   api.post<{ status: string; count: number }>('/api/chargen/greeting/rewrite-all', { characterId });

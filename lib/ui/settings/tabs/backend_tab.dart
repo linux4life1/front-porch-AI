@@ -24,12 +24,6 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/settings/tabs/backend/backend.dart';
 
-/// Backend tab: one Chat speech stack (chips + URL/key/check/model, then
-/// host extras), then OpenCode, then subordinate Side jobs.
-/// Extracted from settings_page's _buildBackendTab. Shared launch state
-/// (selected model, presets, controllers, model list) is owned by the page
-/// and threaded through; the state-mutating callbacks stay in the page's
-/// State so launch behavior is unchanged.
 class BackendTab extends StatelessWidget {
   const BackendTab({
     super.key,
@@ -65,8 +59,6 @@ class BackendTab extends StatelessWidget {
   final ValueChanged<String> onKcppsBrowsePicked;
   final ValueChanged<bool> onKcppsModelStatusChanged;
 
-  /// A preset was saved, renamed or deleted in the preset editor. (The
-  /// name is from the "Generate preset" dialog it replaced.)
   final VoidCallback onGenerateKcppsDone;
   final VoidCallback onToggleBackend;
   final bool kcppsModelExists;
@@ -93,11 +85,7 @@ class BackendTab extends StatelessWidget {
                   )
                 : null,
           ),
-          if (llmProvider.activeBackend == BackendType.omlx)
-            OmlxSection(
-              availableModels: availableModels,
-              onModelsFetched: onModelsFetched,
-            ),
+          if (llmProvider.activeBackend == BackendType.omlx) OmlxSection(availableModels: availableModels, onModelsFetched: onModelsFetched),
           if (llmProvider.hasManagedProcess && !backendManager.isIntelMac)
             EngineRecheck(
               child: ManagedBackendSection(

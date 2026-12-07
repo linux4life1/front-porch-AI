@@ -19,6 +19,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -32,22 +33,13 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/group_member_mode.da
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Card face for the editor: the ★ starred gallery look when set, else the
-/// library portrait — same resolution as the home grid / export cover
-/// (issue #171: used to read raw `imagePath` only, so Add avatar + ★ left
-/// this page stuck on "No avatar" while chat already showed the look).
-///
-/// Cost: once per Details rebuild via the repo's cover cache (not a chat
-/// bubble hot path). Prefer this over a raw existsSync on imagePath.
-/// Falls back to raw `imagePath` when CharacterRepository is not above this
-/// widget (widget goldens / rare embeds that only provide StorageService).
 File? editCharacterAvatarFile(BuildContext context, CharacterCard character) {
   try {
     final repo = Provider.of<CharacterRepository>(context, listen: false);
     final cover = repo.coverImageFileFor(character);
     if (cover != null) return cover;
   } on ProviderNotFoundException {
-    // Fall through to imagePath.
+    /* no-op */
   }
   final img = character.imagePath;
   if (img == null || img.isEmpty) return null;
@@ -60,21 +52,15 @@ File? editCharacterAvatarFile(BuildContext context, CharacterCard character) {
   }
 }
 
-/// The character editor's Details tab: avatar, identity, voice, prompts,
-/// the identity chip lists and the Realism section.
 class EditCharacterDetailsTab extends StatelessWidget {
   final CharacterCard character;
   final EditCharacterDraft draft;
   final VoidCallback onChanged;
 
-  /// Member mode: this card is a member's own copy in a group. Adds the
-  /// notice and "In the group", greys out what the group owns.
   final GroupMemberMode? member;
   final GroupMemberValues? memberValues;
   final ValueChanged<GroupMemberValues>? onMemberValuesChanged;
 
-  /// 1:1 mode: the names of the groups this character is also in, for the
-  /// line at the top (none: no line).
   final List<String> inGroups;
 
   const EditCharacterDetailsTab({
@@ -93,7 +79,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
     onChanged();
   }
 
-  /// The member's name as the editor has it now, so a rename shows at once.
   String get _memberName {
     final typed = draft.nameController.text.trim();
     return typed.isEmpty ? character.name : typed;
@@ -111,14 +96,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (member != null)
-                groupMemberNotice(_memberName, member!.groupName)
-              else
-                characterInGroupsNote(_memberName, inGroups),
-              // ── Avatar (read-only). Portrait + expression images are managed
-              //    in the Avatar Gallery (right-click a character on the home
-              //    grid, or the chat sidebar) — no destructive change here.
-              //    Display uses coverImageFileFor (★-aware), not raw imagePath.
+              if (member != null) groupMemberNotice(_memberName, member!.groupName) else characterInGroupsNote(_memberName, inGroups),
               Builder(
                 builder: (context) {
                   final cover = editCharacterAvatarFile(context, character);
@@ -129,35 +107,16 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
                         color: AppColors.cardOf(context),
-                        border: Border.all(
-                          color: AppColors.borderOf(
-                            context,
-                          ).withValues(alpha: 0.45),
-                        ),
-                        image: cover != null
-                            ? DecorationImage(
-                                image: FileImage(cover),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
+                        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.45)),
+                        image: cover != null ? DecorationImage(image: FileImage(cover), fit: BoxFit.cover) : null,
                       ),
                       child: cover == null
                           ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.person,
-                                  size: 56,
-                                  color: InkColors.washOf(context, 0.15, 0.15),
-                                ),
+                                Icon(Icons.person, size: 56, color: InkColors.washOf(context, 0.15, 0.15)),
                                 const SizedBox(height: 4),
-                                Text(
-                                  'No avatar',
-                                  style: TextStyle(
-                                    color: AppColors.textTertiary(context),
-                                    fontSize: 11,
-                                  ),
-                                ),
+                                Text('No avatar', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                               ],
                             )
                           : null,
@@ -180,7 +139,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 ),
               ),
 
-              // ── Identity Section ──
               kit.sectionCard(
                 icon: Icons.badge_outlined,
                 title: 'Identity',
@@ -188,39 +146,28 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(controller: d.nameController, label: 'Name'),
                   const SizedBox(height: 16),
-                  // A group member's copy keeps no title (its row has no
-                  // place for one, and it has no library tile to show it on).
+                  ScenarioCardTypeField(
+                    scenario: d.isScenario,
+                    unsupported: d.unsupportedCardMode,
+                    onChanged: (value) {
+                      d.isScenario = value;
+                      onChanged();
+                    },
+                  ),
+                  const Text(scenarioNewChatHelp),
+                  if (member != null) const Text(scenarioGroupScopeHelp),
+                  const SizedBox(height: 16),
                   if (member == null) ...[
-                    kit.styledField(
-                      controller: d.titleController,
-                      label: 'Title',
-                      hint: kCardTitleHint,
-                    ),
+                    kit.styledField(controller: d.titleController, label: 'Title', hint: kCardTitleHint),
                     const SizedBox(height: 6),
-                    Text(
-                      kCardTitleHelp,
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 11,
-                      ),
-                    ),
+                    Text(kCardTitleHelp, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                     const SizedBox(height: 16),
                   ],
-                  EditorTagsField(
-                    tags: d.tags,
-                    controller: d.tagController,
-                    onChanged: onChanged,
-                  ),
+                  EditorTagsField(tags: d.tags, controller: d.tagController, onChanged: onChanged),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // ── Voice ──
-              // A character voice OVERRIDES the global Settings voice, and
-              // one can arrive without the user picking it (an imported card
-              // carries `tts_voice`). It was invisible here until 2026-08-14,
-              // which is how "I picked Adam and she still sounds female"
-              // happened with nothing to click.
               kit.sectionCard(
                 icon: Icons.record_voice_over_outlined,
                 title: 'Voice',
@@ -228,10 +175,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.fieldLabel('Text-to-speech voice'),
                   const SizedBox(height: 8),
-                  CharacterVoicePicker(
-                    value: d.ttsVoice,
-                    onChanged: (v) => _edit(() => d.ttsVoice = v),
-                  ),
+                  CharacterVoicePicker(value: d.ttsVoice, onChanged: (v) => _edit(() => d.ttsVoice = v)),
                   const SizedBox(height: 6),
                   Text(
                     d.ttsVoice.isEmpty
@@ -242,16 +186,12 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : 'This character speaks in their own voice — the '
                               'Settings voice does not apply to them. Choose '
                               '"Use the global voice" to follow Settings again.',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                   ),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // ── Personality & World ──
               kit.sectionCard(
                 icon: Icons.psychology_outlined,
                 title: 'Personality & World',
@@ -259,32 +199,45 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(
                     controller: d.descriptionController,
-                    label: 'Description',
+                    label: d.isScenario ? 'Scene notes' : 'Description',
                     maxLines: 4,
                     expandable: true,
-                    hint: 'Physical appearance, backstory, key traits...',
+                    hint: d.isScenario
+                        ? 'World and incidental cast notes...'
+                        : 'Physical appearance, backstory, key traits...',
                   ),
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.personalityController,
-                    label: 'Personality',
+                    label: d.isScenario ? 'Narration style' : 'Personality',
                     maxLines: 3,
                     expandable: true,
-                    hint: 'How they act, speak, think...',
+                    hint: d.isScenario
+                        ? 'Voice, tense, and text format...'
+                        : 'How they act, speak, think...',
                   ),
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.scenarioController,
-                    label: 'Scenario',
+                    label: d.isScenario ? 'Setting' : 'Scenario',
                     maxLines: 3,
                     expandable: true,
                     hint: 'The setting, situation, or context...',
+                    help: d.isScenario ? scenarioSettingHelp : null,
                   ),
                 ],
               ),
               const SizedBox(height: 20),
 
-              // ── Advanced Prompts ──
+              if (d.isScenario)
+                kit.styledField(
+                  controller: d.facilitationController,
+                  label: 'Facilitation rules',
+                  maxLines: 3,
+                  hint: 'How to run the scene...',
+                  help: scenarioRulesHelp,
+                ),
+
               kit.sectionCard(
                 icon: Icons.settings_suggest_outlined,
                 title: 'Advanced Prompts',
@@ -310,32 +263,28 @@ class EditCharacterDetailsTab extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // ── The card-authored identity lists (Living Time §6 +
-              //    Likes & Dislikes) ──
-              // Chips, not newline-encoded TextFields: this is who the
-              // character IS, and the approved sketch gives it one phrase per
-              // chip. See ChipListEditor for why the old shape misled authors.
-              // One shared widget (identity_chip_lists.dart) so the editor,
-              // both creators and the web form cannot drift apart.
               IdentityChipLists(
                 ambitions: d.ambitions,
                 onAmbitionsChanged: (v) => _edit(() => d.ambitions = v),
+                traitKitEditor: TraitKitEditor(
+                  values: d.traitKit,
+                  onChanged: (v) => _edit(() => d.traitKit = v),
+                  newChatEnabled: d.boonsBogiesChoice ?? true,
+                  onNewChatEnabledChanged: (on) => _edit(() => d.boonsBogiesChoice = on),
+                ),
                 planLines: d.planLines,
                 onPlanLinesChanged: (v) => _edit(() => d.planLines = v),
                 occupation: d.occupation,
                 onOccupationChanged: (v) => _edit(() => d.occupation = v),
                 occupationBrief: d.occupationBrief,
-                onOccupationBriefChanged: (v) =>
-                    _edit(() => d.occupationBrief = v),
+                onOccupationBriefChanged: (v) => _edit(() => d.occupationBrief = v),
                 hours: d.hours,
                 onHoursChanged: (v) => _edit(() => d.hours = v),
                 workDays: d.workDays,
                 onWorkDaysChanged: (v) => _edit(() => d.workDays = v),
                 birthday: d.birthday,
                 onBirthdayChanged: (v) => _edit(() => d.birthday = v),
-                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(
-                  d.realismStoryStartDate,
-                ),
+                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(d.realismStoryStartDate),
                 likes: d.likes,
                 onLikesChanged: (v) => _edit(() => d.likes = v),
                 dislikes: d.dislikes,
@@ -343,10 +292,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 intimateInto: d.intimateInto,
                 onIntimateIntoChanged: (v) => _edit(() => d.intimateInto = v),
                 intimateNotInto: d.intimateNotInto,
-                onIntimateNotIntoChanged: (v) =>
-                    _edit(() => d.intimateNotInto = v),
-                // The install's 18+ master switch — the same one that shows
-                // or hides the After Dark group in Settings.
+                onIntimateNotIntoChanged: (v) => _edit(() => d.intimateNotInto = v),
                 showIntimate: adultThemesEnabledOf(context),
                 worn: d.worn,
                 onWornChanged: (v) => _edit(() => d.worn = v),
@@ -359,8 +305,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 }),
               ),
 
-              // ── Realism Engine Summary ── (a member's own settings only, in
-              // a group member's editor)
               EditCharacterRealismSection(
                 draft: d,
                 onChanged: onChanged,
@@ -369,17 +313,9 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 lite: member != null && character.isLite,
               ),
 
-              // ── In the group (member mode only) ──
-              if (member != null &&
-                  memberValues != null &&
-                  onMemberValuesChanged != null) ...[
+              if (member != null && memberValues != null && onMemberValuesChanged != null) ...[
                 const SizedBox(height: 20),
-                GroupMemberSection(
-                  mode: member!,
-                  memberName: _memberName,
-                  values: memberValues!,
-                  onChanged: onMemberValuesChanged!,
-                ),
+                GroupMemberSection(mode: member!, memberName: _memberName, values: memberValues!, onChanged: onMemberValuesChanged!),
               ],
 
               const SizedBox(height: 80), // Space for token badge

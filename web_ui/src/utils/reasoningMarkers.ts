@@ -22,10 +22,6 @@ export const REASONING_FENCES: Fence[] = [
 
 const INNER = ['<|message|>', '<|end|>', '<|start|>assistant', '<|start|>']
 
-// A provider that hides the think channel server-side can leave the tail of
-// the closing tag at the head of the content (Nano-GPT on Kimi K2.6 thinking:
-// `hink> To impress…`). Head only, three characters or more ending in `>`,
-// so a quoted line or a bare `k>` is never eaten.
 const LEADING_CLOSE_TAIL = /^\s*(?:<\/think>|\/think>|think>|hink>|ink>|nk>)/i
 
 export function reasoningMarkersMayBePresent(text: string): boolean {
@@ -101,4 +97,16 @@ export function canonicalizeReasoning(text: string): string {
     i = closeAt + hit.fence.close.length
   }
   return out
+}
+
+/** Separate each completed or still-streaming reasoning span from the reply. */
+export function splitStreamingReasoning(text: string) {
+  const thoughts: string[] = []
+  const prose = canonicalizeReasoning(text)
+    .replace(/<think>([\s\S]*?)(?:<\/think>|$)/gi, (_match, thought: string) => {
+      thoughts.push(thought)
+      return ''
+    })
+    .replace(/<(?:t|th|thi|thin|think)$/i, '')
+  return { prose, thinking: thoughts.join('\n') }
 }

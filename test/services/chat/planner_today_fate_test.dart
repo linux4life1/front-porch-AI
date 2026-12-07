@@ -18,6 +18,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 final Directory _root = Directory.systemTemp.createTempSync(
   'fpai_planner_fate_',
@@ -66,15 +67,7 @@ void main() {
     });
     db = AppDatabase.forTesting();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage));
     await storage.initialized;
     await storage.realismSettings.setPlannerEnabled(true);
   });

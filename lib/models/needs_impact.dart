@@ -16,13 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Structured result from the (now simplified) needs impact evaluation.
-///
-/// Deltas come from the model (verified/corrected by optional Director).
-/// Straight decay ticks (in NeedsSimulation) + these scene deltas.
-/// fulfillments (optional) drive targeted restores for clear acts.
-/// reason for chips; intensity/activities kept minimal for Director narrative checks
-/// and any legacy consumers (no buffer semantics).
 class NeedsImpact {
   final Map<String, int> deltas;
   final Map<String, bool>? fulfillments;
@@ -30,25 +23,12 @@ class NeedsImpact {
   final int? intensity;
   final List<String> detectedActivities;
 
-  const NeedsImpact({
-    required this.deltas,
-    this.fulfillments,
-    this.reason,
-    this.intensity,
-    this.detectedActivities = const <String>[],
-  });
+  const NeedsImpact({required this.deltas, this.fulfillments, this.reason, this.intensity, this.detectedActivities = const <String>[]});
 
   @override
-  String toString() =>
-      'NeedsImpact(deltas: $deltas, reason: $reason, activities: $detectedActivities)';
+  String toString() => 'NeedsImpact(deltas: $deltas, reason: $reason, activities: $detectedActivities)';
 
-  NeedsImpact copyWith({
-    Map<String, int>? deltas,
-    Map<String, bool>? fulfillments,
-    String? reason,
-    int? intensity,
-    List<String>? detectedActivities,
-  }) {
+  NeedsImpact copyWith({Map<String, int>? deltas, Map<String, bool>? fulfillments, String? reason, int? intensity, List<String>? detectedActivities}) {
     return NeedsImpact(
       deltas: deltas ?? this.deltas,
       fulfillments: fulfillments ?? this.fulfillments,

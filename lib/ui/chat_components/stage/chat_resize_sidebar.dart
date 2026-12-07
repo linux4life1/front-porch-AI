@@ -21,16 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/sidebar_tokens.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Drag handle + optional right pane. Extracted from ChatPage so Waifu Coder
-/// can sit the coworker portrait on the same chrome. Width 0 is closed;
-/// dragging below [SidebarTokens.minWidth] snaps closed.
 class ChatResizeSidebar extends StatelessWidget {
-  const ChatResizeSidebar({
-    super.key,
-    required this.width,
-    required this.onWidth,
-    required this.child,
-  });
+  const ChatResizeSidebar({super.key, required this.width, required this.onWidth, required this.child});
 
   final double width;
   final ValueChanged<double> onWidth;
@@ -49,9 +41,7 @@ class ChatResizeSidebar extends StatelessWidget {
               if (next < SidebarTokens.minWidth) {
                 onWidth(0);
               } else {
-                onWidth(
-                  next.clamp(SidebarTokens.minWidth, SidebarTokens.maxWidth),
-                );
+                onWidth(next.clamp(SidebarTokens.minWidth, SidebarTokens.maxWidth));
               }
             },
             child: Container(
@@ -61,10 +51,7 @@ class ChatResizeSidebar extends StatelessWidget {
                 child: Container(
                   width: 3,
                   height: 40,
-                  decoration: BoxDecoration(
-                    color: InkColors.gripOf(context),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                  decoration: BoxDecoration(color: InkColors.gripOf(context), borderRadius: BorderRadius.circular(2)),
                 ),
               ),
             ),

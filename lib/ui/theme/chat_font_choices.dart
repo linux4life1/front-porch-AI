@@ -16,11 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The chat font choices: curated chat-suitable Google Fonts, in picker
-/// order. The empty family is "same as the UI font". One list, because the
-/// desktop dropdown, the web Settings select and the wire's validation must
-/// agree — a family the picker offers but the writer refuses would look
-/// accepted and do nothing.
 const List<(String, String)> kChatFontChoices = [
   ('Same as the UI font', ''),
   ('Roboto', 'Roboto'),
@@ -42,6 +37,4 @@ const List<(String, String)> kChatFontChoices = [
   ('Fira Code', 'Fira Code'),
 ];
 
-/// Whether [family] is a choice this build offers ('' included).
-bool isChatFontFamily(String family) =>
-    kChatFontChoices.any((choice) => choice.$2 == family);
+bool isChatFontFamily(String family) => kChatFontChoices.any((choice) => choice.$2 == family);

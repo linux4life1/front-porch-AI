@@ -18,10 +18,8 @@
 
 import 'package:flutter/material.dart';
 
-/// Group member card hues that have no shared AppColors token.
 class GroupMemberCardPalette {
   GroupMemberCardPalette._();
 
-  /// Pause mark beside the emotion while Director (observer) mode is on.
   static const Color directorPaused = Colors.amberAccent;
 }

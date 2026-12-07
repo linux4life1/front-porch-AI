@@ -24,30 +24,20 @@ import 'package:front_porch_ai/services/gen_presets/sampler_values.dart';
 
 import 'settings_base.dart';
 
-/// Saved generation presets, which one the Generation bar last loaded, and
-/// which preset each chat model is linked to (issue 686).
-///
-/// Links are keyed by [ChatModelId.key], so a local model keeps its link
-/// when its folder moves and a remote model's link is per host.
 class GenPresetSettings with SettingsBase {
   final Map<String, SamplerValues> _presets = {};
   final Map<String, String> _links = {};
   String? _slot;
   bool _keptFirstTuning = false;
 
-  /// Saved presets in the order they were first saved.
   Map<String, SamplerValues> get presets => Map.unmodifiable(_presets);
 
-  /// Model key → preset name.
   Map<String, String> get links => Map.unmodifiable(_links);
 
-  /// The preset the Generation bar last loaded or saved, or null.
   String? get slot => _slot;
 
-  /// Whether the values tuned before presets existed were already saved.
   bool get keptFirstTuning => _keptFirstTuning;
 
-  /// The preset linked to [modelKey], when it still exists.
   String? linkedPreset(String modelKey) {
     final name = _links[modelKey];
     return name != null && _presets.containsKey(name) ? name : null;
@@ -98,7 +88,6 @@ class GenPresetSettings with SettingsBase {
     notify();
   }
 
-  /// Deleting a preset also drops every link to it and the bar's slot.
   Future<void> deletePreset(String name) async {
     if (_presets.remove(name) == null) return;
     _links.removeWhere((_, v) => v == name);
@@ -108,7 +97,6 @@ class GenPresetSettings with SettingsBase {
     notify();
   }
 
-  /// Link [modelKey] to [name], or unlink it when [name] is null.
   Future<void> link(String modelKey, String? name) async {
     if (modelKey.isEmpty) return;
     if (name == null || !_presets.containsKey(name)) {
@@ -135,8 +123,7 @@ class GenPresetSettings with SettingsBase {
     await prefs?.setString(
       k('gen_presets'),
       jsonEncode([
-        for (final e in _presets.entries)
-          {'name': e.key, 'values': e.value.toJson()},
+        for (final e in _presets.entries) {'name': e.key, 'values': e.value.toJson()},
       ]),
     );
   }

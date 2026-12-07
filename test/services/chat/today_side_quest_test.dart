@@ -15,6 +15,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 final Directory _root = Directory.systemTemp.createTempSync(
   'fpai_today_quest_',
@@ -66,16 +67,7 @@ void main() {
     });
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = _YesLlm();
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: _YesLlm());
     await storage.initialized;
     await storage.realismSettings.setPlannerEnabled(true);
   });

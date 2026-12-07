@@ -19,25 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/utils/persona_colors.dart';
 
-/// Generates consistent, distinct colors for worlds based on their ID.
-///
-/// This class reuses the PersonaColors palette to maintain visual consistency
-/// across the application. Worlds use deterministic color assignment based on
-/// their name or ID hash, providing visual distinction without requiring manual
-/// color selection.
-///
-/// When a world is linked to a character, the actual character avatar is
-/// displayed instead of using these colors. These colors serve as fallbacks
-/// for standalone worlds or when character data is unavailable.
 class WorldColors {
-  /// Get a consistent color for a given world ID.
-  ///
-  /// Uses the same palette as PersonaColors to maintain visual harmony
-  /// across the application. The color is deterministically selected based
-  /// on the hash of the world ID, ensuring the same world always gets
-  /// the same color regardless of when or where it's displayed.
-  ///
-  /// [worldId] - The unique identifier for the world (typically the name).
   static Color getColorForWorld(String worldId) {
     return PersonaColors.getColorForPersona(worldId);
   }

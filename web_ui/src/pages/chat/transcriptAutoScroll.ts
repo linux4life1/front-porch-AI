@@ -9,8 +9,6 @@ export function applyTranscriptAutoScroll(
   _el: TranscriptEl | null,
   _ownedTop?: number | null,
 ): void {
-  // Option B: the user scrolls. Do not rewrite scrollTop on stream ticks —
-  // that restore fought the browser and jumped the page around.
 }
 
 /** Forward list: latest is the bottom. One-shot for open / session restore. */

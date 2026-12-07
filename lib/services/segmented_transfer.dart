@@ -23,10 +23,8 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/download_transfer.dart'
-    show stallTimeout;
+import 'package:front_porch_ai/services/download_transfer.dart' show stallTimeout;
 
-/// One byte range of a segmented download: `[start, end)`, [done] bytes in.
 class Segment {
   Segment(this.start, this.end, [this.done = 0]);
 
@@ -38,11 +36,6 @@ class Segment {
   bool get finished => next >= end;
 }
 
-/// How a file is split, persisted beside the `.part` file so a pause, a
-/// failure or an app restart resumes every segment where it stopped.
-///
-/// The plan is written before the first byte, so a `.part` without one was
-/// written by the plain single-stream path and is safe to Range-resume.
 class SegmentPlan {
   SegmentPlan(this.total, this.segments);
 
@@ -51,13 +44,9 @@ class SegmentPlan {
 
   int get done => segments.fold(0, (s, seg) => s + seg.done);
 
-  /// [count] equal ranges, the last one taking the remainder.
   factory SegmentPlan.split(int total, int count) {
     final size = total ~/ count;
-    return SegmentPlan(total, [
-      for (var i = 0; i < count; i++)
-        Segment(i * size, i == count - 1 ? total : (i + 1) * size),
-    ]);
+    return SegmentPlan(total, [for (var i = 0; i < count; i++) Segment(i * size, i == count - 1 ? total : (i + 1) * size)]);
   }
 
   Map<String, dynamic> toJson() => {
@@ -72,38 +61,22 @@ class SegmentPlan {
     if (!await file.exists()) return null;
     try {
       final map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-      return SegmentPlan(map['total'] as int, [
-        for (final s in map['segments'] as List)
-          Segment(s[0] as int, s[1] as int, s[2] as int),
-      ]);
+      return SegmentPlan(map['total'] as int, [for (final s in map['segments'] as List) Segment(s[0] as int, s[1] as int, s[2] as int)]);
     } catch (e) {
-      // A plan we cannot read cannot place the bytes already written.
       await file.delete();
       throw FormatException('Unreadable download state: $e');
     }
   }
 
-  Future<void> save(String path) =>
-      File(path).writeAsString(jsonEncode(toJson()), flush: true);
+  Future<void> save(String path) => File(path).writeAsString(jsonEncode(toJson()), flush: true);
 }
 
-/// Fetches a [SegmentPlan]'s unfinished segments in parallel, each worker
-/// writing its own range of the shared `.part` file through its own handle.
-/// A worker whose connection drops retries its remaining range a few times
-/// before the whole transfer fails (and the plan keeps what arrived).
 class SegmentedTransfer {
-  SegmentedTransfer({
-    required this.task,
-    required this.plan,
-    required this.send,
-    required this.onProgress,
-    required this.progressEvery,
-  });
+  SegmentedTransfer({required this.task, required this.plan, required this.send, required this.onProgress, required this.progressEvery});
 
   final DownloadTask task;
   final SegmentPlan plan;
 
-  /// GETs the task URL with the given Range header.
   final Future<http.StreamedResponse> Function(String range) send;
   final void Function() onProgress;
   final Duration progressEvery;
@@ -116,12 +89,8 @@ class SegmentedTransfer {
   DateTime _lastSave = DateTime.now();
   Future<void>? _saving;
 
-  bool get _halt =>
-      _failure != null || task.state != DownloadTaskState.downloading;
+  bool get _halt => _failure != null || task.state != DownloadTaskState.downloading;
 
-  /// Runs every unfinished segment; [first] is an already-open response
-  /// that starts at byte 0 and becomes segment 0's stream.
-  /// Returns true when every byte arrived, false when paused or cancelled.
   Future<bool> run({http.StreamedResponse? first}) async {
     await plan.save(task.segmentsPath);
     final workers = <Future<void>>[];
@@ -151,12 +120,9 @@ class SegmentedTransfer {
     var failures = 0;
     while (!seg.finished && !_halt) {
       try {
-        final response =
-            opening ?? await send('bytes=${seg.next}-${seg.end - 1}');
+        final response = opening ?? await send('bytes=${seg.next}-${seg.end - 1}');
         opening = null;
-        final ok =
-            response.statusCode == 206 ||
-            (response.statusCode == 200 && seg.next == 0);
+        final ok = response.statusCode == 206 || (response.statusCode == 200 && seg.next == 0);
         if (!ok) {
           await response.stream.drain<void>();
           throw HttpException('HTTP ${response.statusCode} for a segment');
@@ -173,8 +139,6 @@ class SegmentedTransfer {
     }
   }
 
-  /// Writes the response into the segment's range, stopping at its end
-  /// (segment 0 may be reading a whole-file 200 response).
   Future<void> _drain(Segment seg, http.StreamedResponse response) async {
     final file = await File(task.tempPath).open(mode: FileMode.append);
     final buffer = BytesBuilder(copy: false);
@@ -211,13 +175,9 @@ class SegmentedTransfer {
       task.updateProgress(plan.done, plan.total);
       onProgress();
     }
-    if (_saving == null &&
-        now.difference(_lastSave) >= const Duration(seconds: 1)) {
+    if (_saving == null && now.difference(_lastSave) >= const Duration(seconds: 1)) {
       _lastSave = now;
-      _saving = plan
-          .save(task.segmentsPath)
-          .catchError((Object e) => _failure ??= e)
-          .whenComplete(() => _saving = null);
+      _saving = plan.save(task.segmentsPath).catchError((Object e) => _failure ??= e).whenComplete(() => _saving = null);
     }
   }
 }

@@ -23,13 +23,9 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/audio_playback.dart';
 
-/// Plays one audio file at a time and stops it on demand. Owns the
-/// audioplayers [AudioPlayer] (built on first play, through
-/// [AudioPlayback]) and the macOS `afplay` process.
 class TtsWavPlayer {
   TtsWavPlayer({this.onUnavailable});
 
-  /// Called instead of playing when this machine cannot play audio.
   final VoidCallback? onUnavailable;
 
   Future<AudioPlayer?>? _audioPlayer;
@@ -37,13 +33,8 @@ class TtsWavPlayer {
 
   Future<AudioPlayer?> _player() => _audioPlayer ??= AudioPlayback.create();
 
-  /// Play a WAV file.
-  /// On macOS, uses the built-in `afplay` command for reliability
-  /// (audioplayers has platform channel bugs on macOS).
-  /// On other platforms, uses the audioplayers plugin.
   Future<void> play(File wavFile) async {
     if (Platform.isMacOS) {
-      // Use macOS built-in afplay for reliable playback
       try {
         _afplayProcess = await Process.start('afplay', [wavFile.path]);
         final exitCode = await _afplayProcess!.exitCode;
@@ -67,13 +58,6 @@ class TtsWavPlayer {
       }
 
       final sub = player.onPlayerComplete.listen((_) => finish());
-      // Manual stop() emits PlayerState.stopped, NOT onPlayerComplete — so
-      // without this second listener, hanging up (or pressing Stop) mid-
-      // sentence leaves this await hanging forever on Windows/Linux: the
-      // caller's loop never returns, its temp WAVs are never cleaned up, and
-      // the orphaned subscription fires into the NEXT session. macOS never
-      // sees it because that platform plays through afplay above. Same guard
-      // as the read-along player in story_reader/story_read_along.dart.
       final stopSub = player.onPlayerStateChanged.listen((state) {
         if (state == PlayerState.stopped) finish();
       });
@@ -88,7 +72,6 @@ class TtsWavPlayer {
     }
   }
 
-  /// Kills `afplay` at once, then stops the plugin player.
   Future<void> stop() async {
     _afplayProcess?.kill();
     _afplayProcess = null;

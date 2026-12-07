@@ -28,10 +28,6 @@ import 'package:front_porch_ai/ui/story_studio/studio_theme.dart';
 import 'package:front_porch_ai/ui/story_studio/studio_widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The Lore tab's header for a story set in a world
-/// (docs/design/stories-in-worlds.md §5): which world, how many of its
-/// facts the story holds, Refresh from world, Detach. [busy] disables both
-/// while a save is in flight so a double tap writes once.
 class LoreWorldCard extends StatelessWidget {
   final StoryProject project;
   final WorldRepository? worlds;
@@ -39,14 +35,7 @@ class LoreWorldCard extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onDetach;
 
-  const LoreWorldCard({
-    super.key,
-    required this.project,
-    required this.worlds,
-    required this.busy,
-    required this.onRefresh,
-    required this.onDetach,
-  });
+  const LoreWorldCard({super.key, required this.project, required this.worlds, required this.busy, required this.onRefresh, required this.onDetach});
 
   @override
   Widget build(BuildContext context) {
@@ -59,42 +48,23 @@ class LoreWorldCard extends StatelessWidget {
       key: const ValueKey('lore-world-card'),
       raised: true,
       children: [
-        // Matches the PWA card: under about 600 px the text keeps its own
-        // line and the two buttons wrap beneath it, instead of squeezing the
-        // text into a column a word wide.
         LayoutBuilder(
           builder: (context, constraints) {
             final text = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  line,
-                  style: StudioType.ui(context, weight: FontWeight.w600),
-                ),
+                Text(line, style: StudioType.ui(context, weight: FontWeight.w600)),
                 Text(
                   '$copied fact${copied == 1 ? '' : 's'} from this world · '
                   'the world is read live; its facts were copied when the '
                   'bible was built',
-                  style: StudioType.ui(
-                    context,
-                    size: 12,
-                    color: StudioColors.mutedOf(context),
-                  ),
+                  style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
                 ),
               ],
             );
             final buttons = [
-              StoryButton(
-                'Refresh from world',
-                key: const ValueKey('lore-world-refresh'),
-                icon: Icons.refresh,
-                onPressed: busy || gone ? null : onRefresh,
-              ),
-              StoryButton.danger(
-                'Detach',
-                key: const ValueKey('lore-world-detach'),
-                onPressed: busy ? null : onDetach,
-              ),
+              StoryButton('Refresh from world', key: const ValueKey('lore-world-refresh'), icon: Icons.refresh, onPressed: busy || gone ? null : onRefresh),
+              StoryButton.danger('Detach', key: const ValueKey('lore-world-detach'), onPressed: busy ? null : onDetach),
             ];
             final head = Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,18 +100,9 @@ class LoreWorldCard extends StatelessWidget {
   }
 }
 
-/// The chips that say where a lore entry came from: an uploaded file, the
-/// story's world, and the place inside it that owns the entry.
-List<Widget> loreSourceChips(
-  BuildContext context,
-  StoryProject p,
-  StoryLoreEntry entry,
-  WorldRepository? worlds,
-) {
+List<Widget> loreSourceChips(BuildContext context, StoryProject p, StoryLoreEntry entry, WorldRepository? worlds) {
   final chips = <Widget>[];
-  final worldName = p.worldName.trim().isEmpty
-      ? 'the world'
-      : p.worldName.trim();
+  final worldName = p.worldName.trim().isEmpty ? 'the world' : p.worldName.trim();
   var fromWorld = false;
   for (final r in entry.relatedTo) {
     if (r.startsWith('file:')) {

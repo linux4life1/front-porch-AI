@@ -16,32 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The draft→world copy the edit dialog runs after it has settled the
-// name (rename or assign). One place owns which fields a save writes,
-// so a new draft field cannot silently skip the save path.
-
 import 'package:front_porch_ai/models/models.dart';
 
 import 'world_ambience_section.dart';
 import 'world_edit_draft.dart';
 
-/// Copy every editable draft field onto [world]. The name is the
-/// dialog's business (rename keeps stable UUIDs); everything the
-/// sections bind lives here, in section order.
 void applyDraftFields(World world, WorldEditDraft draft) {
   world.description = draft.descController.text.trim();
   world.climateEnabled = draft.climateEnabled;
-  // Lorebook-only worlds leave climate fields untouched so a later
-  // re-enable restores them.
   if (draft.climateEnabled) {
-    // 'custom' ⇒ biomeJson carries the climate and biomeId clears; a
-    // built-in clears any stale custom JSON (Biome.resolve prefers JSON).
-    world.biomeId = draft.selectedBiomeId == 'custom'
-        ? null
-        : draft.selectedBiomeId;
-    world.biomeJson = draft.selectedBiomeId == 'custom'
-        ? draft.customBiomeJson
-        : null;
+    world.biomeId = draft.selectedBiomeId == 'custom' ? null : draft.selectedBiomeId;
+    world.biomeJson = draft.selectedBiomeId == 'custom' ? draft.customBiomeJson : null;
     world.atmosphere = draft.atmosphere;
     world.gravity = draft.gravity;
   }
@@ -50,7 +35,6 @@ void applyDraftFields(World world, WorldEditDraft draft) {
   world.parentWorldId = draft.parentWorldId;
   applyAmbience(draft, world);
 
-  // Update lorebook entries
   world.lorebook.entries.clear();
   world.lorebook.entries.addAll(draft.editingEntries);
 }

@@ -16,40 +16,22 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'world_edit_draft.dart';
 
-/// The starting place Save writes: the author's choice for a top-level
-/// world, none for a place inside one (its world chooses).
-StartingPlaceChoice? savedStartingChoice(WorldEditDraft draft) =>
-    draft.parentWorldId == null ? draft.startingChoice : null;
+StartingPlaceChoice? savedStartingChoice(WorldEditDraft draft) => draft.parentWorldId == null ? draft.startingChoice : null;
 
-/// Why Save must stop for the starting place, or null. A new top-level
-/// world must name one; an existing one with places must pick one.
-String? startingPlaceRefusal(
-  WorldEditDraft draft,
-  World? world,
-  WorldRepository repo,
-) {
+String? startingPlaceRefusal(WorldEditDraft draft, World? world, WorldRepository repo) {
   if (draft.parentWorldId != null) return null;
   return startingPlaceRejection(
     draft.startingChoice,
     isNew: world == null,
-    hasPlaces:
-        world != null &&
-        placesInside(world, repo.placeWorlds, repo.worldById).isNotEmpty,
+    hasPlaces: world != null && placesInside(world, repo.placeWorlds, repo.worldById).isNotEmpty,
   );
 }
 
 class WorldStartingPlaceSection extends StatelessWidget {
-  const WorldStartingPlaceSection({
-    super.key,
-    required this.repo,
-    required this.draft,
-    required this.world,
-    required this.setDialogState,
-  });
+  const WorldStartingPlaceSection({super.key, required this.repo, required this.draft, required this.world, required this.setDialogState});
 
   final WorldRepository repo;
   final WorldEditDraft draft;
-  // The world being edited; null while creating.
   final World? world;
   final StateSetter setDialogState;
 
@@ -60,46 +42,26 @@ class WorldStartingPlaceSection extends StatelessWidget {
       draft.revealStart = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) {
-          Scrollable.ensureVisible(
-            context,
-            duration: const Duration(milliseconds: 200),
-          );
+          Scrollable.ensureVisible(context, duration: const Duration(milliseconds: 200));
         }
       });
     }
     final self = world;
-    final places = self == null
-        ? const <World>[]
-        : libraryDisplayOrder(
-            placesInside(self, repo.placeWorlds, repo.worldById),
-          );
+    final places = self == null ? const <World>[] : libraryDisplayOrder(placesInside(self, repo.placeWorlds, repo.worldById));
     final naming = places.isEmpty || draft.startingPlaceId == '';
-    final label = TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.3,
+    final label = TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.3);
+    InputDecoration box(String? labelText, {String? hint, String? error}) => InputDecoration(
+      labelText: labelText,
+      hintText: hint,
+      errorText: error,
+      filled: true,
+      fillColor: AppColors.surfaceContainerOf(context),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     );
-    InputDecoration box(String? labelText, {String? hint, String? error}) =>
-        InputDecoration(
-          labelText: labelText,
-          hintText: hint,
-          errorText: error,
-          filled: true,
-          fillColor: AppColors.surfaceContainerOf(context),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 10,
-          ),
-        );
     String placeLabel(World p) {
-      final parent = p.parentWorldId == null
-          ? null
-          : repo.worldById(p.parentWorldId!);
-      return parent == null || parent.id == self?.id
-          ? p.name
-          : '${p.name} · inside ${parent.name}';
+      final parent = p.parentWorldId == null ? null : repo.worldById(p.parentWorldId!);
+      return parent == null || parent.id == self?.id ? p.name : '${p.name} · inside ${parent.name}';
     }
 
     return Column(
@@ -109,11 +71,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
         const SizedBox(height: 24),
         Row(
           children: [
-            Icon(
-              Icons.star_rounded,
-              size: 16,
-              color: AppColors.formAccentOf(context),
-            ),
+            Icon(Icons.star_rounded, size: 16, color: AppColors.formAccentOf(context)),
             const SizedBox(width: 6),
             Text('Where chats start', style: label),
           ],
@@ -125,11 +83,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
                     'begin there, with the world\'s lore and weather.'
               : 'Chats that get this world begin in this place, with the '
                     'world\'s lore and weather.',
-          style: TextStyle(
-            fontSize: 11.5,
-            height: 1.35,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 11.5, height: 1.35, color: AppColors.textTertiary(context)),
         ),
         const SizedBox(height: 8),
         if (places.isNotEmpty)
@@ -153,10 +107,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
                 ),
               DropdownMenuItem<String>(
                 value: '',
-                child: Text(
-                  'A new place…',
-                  style: TextStyle(color: AppColors.formAccentOf(context)),
-                ),
+                child: Text('A new place…', style: TextStyle(color: AppColors.formAccentOf(context))),
               ),
             ],
             onChanged: (v) => setDialogState(() {
@@ -169,11 +120,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
           TextField(
             key: const Key('world-starting-place-name'),
             controller: draft.startNameController,
-            decoration: box(
-              'Starting place',
-              hint: 'e.g. The Tea Rooms',
-              error: draft.startError,
-            ),
+            decoration: box('Starting place', hint: 'e.g. The Tea Rooms', error: draft.startError),
             onChanged: (_) {
               if (draft.startError != null) {
                 setDialogState(() => draft.startError = null);
@@ -186,10 +133,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
             controller: draft.startDescController,
             minLines: 2,
             maxLines: 4,
-            decoration: box(
-              'What is it like there? (optional)',
-              hint: 'Steam, gossip and a cracked bell over the door.',
-            ),
+            decoration: box('What is it like there? (optional)', hint: 'Steam, gossip and a cracked bell over the door.'),
           ),
         ],
       ],

@@ -18,7 +18,6 @@
 
 import 'dart:io';
 
-// A leaf, not kobold.dart: the barrel loops back through storage_service.dart.
 import 'package:front_porch_ai/services/kobold/kcpps_codec.dart';
 
 import 'chat_context_fields.dart';
@@ -30,17 +29,7 @@ import 'remote_model_memory.dart';
 import 'hf_settings.dart';
 import 'worker_backend_settings.dart';
 
-/// Backend, remote API, reasoning, Kobold launch flags, model/kcpps paths,
-/// GPU/context etc.
-///
-/// Lifted Stage 7. kcppsHasModel + context override from active preset logic
-/// preserved exactly.
-class BackendSettings
-    with
-        SettingsBase,
-        WorkerBackendFields,
-        KoboldLaunchFields,
-        ChatContextFields {
+class BackendSettings with SettingsBase, WorkerBackendFields, KoboldLaunchFields, ChatContextFields {
   String _backendType = 'kobold'; // 'kobold' or 'openRouter'
   bool _backendChoiceDone = false; // first-launch engine choice answered
   String _remoteApiKey = '';
@@ -50,7 +39,6 @@ class BackendSettings
 
   RemoteModelMemory _remoteApiModels = RemoteModelMemory.decode(null);
 
-  /// The model downloader's HuggingFace token; same prefs as this group.
   final HfSettings hf = HfSettings();
 
   bool _reasoningEnabled = false;
@@ -76,24 +64,14 @@ class BackendSettings
   @override
   String get backendType => _backendType;
 
-  /// Key for the *active* URL's vault slot. Image Studio, chat, and Check
-  /// Connection must all read this — never a leftover parked on another host.
   String get remoteApiKey => remoteApiKeyFor(_remoteApiUrl);
   String get remoteApiUrl => _remoteApiUrl;
   String get remoteModelName => _remoteModelName;
 
-  /// Signed-in bearer for [url] (SuperGrok on api.x.ai). Wins over the
-  /// saved key and is never written into the vault.
   String? Function(String url)? bearerOverlay;
 
-  /// Key for [url], independent of the currently selected host.
-  String remoteApiKeyFor(String url) =>
-      bearerOverlay?.call(url) ?? _remoteApiKeys.keyFor(url);
+  String remoteApiKeyFor(String url) => bearerOverlay?.call(url) ?? _remoteApiKeys.keyFor(url);
 
-  /// Normalized URLs that have a non-empty saved key (web placeholder).
-  /// A SuperGrok bearer counts as a key here, exactly as the desktop's
-  /// worker lane decides it through [remoteApiKeyFor]: a signed-in user
-  /// is never asked to paste an xAI key they already earned by signing in.
   List<String> get remoteApiUrlsWithKeys {
     final urls = _remoteApiKeys.urlsWithKeys.toSet();
     if (bearerOverlay?.call(kXaiApiV1) != null) {
@@ -102,11 +80,8 @@ class BackendSettings
     return List<String>.unmodifiable(urls);
   }
 
-  /// Last model id stored for [url], independent of the live selection.
-  String remoteApiModelFor(String url) =>
-      _remoteApiModels.modelFor(normalizeRemoteApiUrl(url));
+  String remoteApiModelFor(String url) => _remoteApiModels.modelFor(normalizeRemoteApiUrl(url));
 
-  /// Slot → last model, for the web picker to restore on a host switch.
   Map<String, String> get rememberedRemoteModels => _remoteApiModels.bySlot;
   bool get reasoningEnabled => _reasoningEnabled;
   String get reasoningEffort => _reasoningEffort;
@@ -118,42 +93,20 @@ class BackendSettings
   String? get activeKcppsPath => _activeKcppsPath;
   bool get kcppsHasModel => _kcppsHasModel;
 
-  /// Model path referenced by parsed .kcpps JSON, or null when it names
-  /// none. The rule is [kcppsModelOf], the one a launch uses, so what
-  /// Settings shows is what loads.
-  static String? _kcppsModelPathOf(
-    Map<String, dynamic>? parsed, [
-    String? dir,
-  ]) {
+  static String? _kcppsModelPathOf(Map<String, dynamic>? parsed, [String? dir]) {
     final model = parsed == null ? '' : kcppsModelOf(parsed, engineDir: dir);
     return model.isEmpty ? null : model;
   }
 
-  /// The folder KoboldCpp runs in: a preset's relative model path is
-  /// relative to it. Set by the storage service.
   String Function()? engineFolder;
 
-  /// Model path referenced by the ACTIVE .kcpps preset, or null when no
-  /// preset is active / the preset carries no model key. Lets callers (e.g.
-  /// the vision-capability resolver) interrogate the GGUF a preset owns even
-  /// though lastUsedModelPath stays empty in preset mode.
-  String? get kcppsModelPath => _kcppsModelPathOf(
-    PresetSettings.parseKcppsFile(_activeKcppsPath),
-    engineFolder?.call(),
-  );
+  String? get kcppsModelPath => _kcppsModelPathOf(PresetSettings.parseKcppsFile(_activeKcppsPath), engineFolder?.call());
 
-  /// Vision projector (mmproj) path referenced by the ACTIVE .kcpps preset,
-  /// or null. KoboldCpp loads this itself from --config, so the app never
-  /// passes it on the command line — but capability detection must honor it.
   String? get kcppsMmprojPath {
     final v = PresetSettings.parseKcppsFile(_activeKcppsPath)?['mmproj'];
-    return v is String && v.trim().isNotEmpty
-        ? kcppsPathIn(v.trim(), engineFolder?.call())
-        : null;
+    return v is String && v.trim().isNotEmpty ? kcppsPathIn(v.trim(), engineFolder?.call()) : null;
   }
 
-  /// Returns whether the model file referenced in the active .kcpps preset exists on disk.
-  /// When false the Flutter model picker should allow selection even if kcppsHasModel.
   bool get kcppsModelFileExists {
     final modelPath = kcppsModelPath;
     return modelPath != null && File(modelPath).existsSync();
@@ -175,35 +128,19 @@ class BackendSettings
       ..load();
     _backendType = prefs?.getString(k('backend_type')) ?? 'kobold';
     _remoteApiKey = prefs?.getString(k('remote_api_key')) ?? '';
-    _remoteApiUrl =
-        prefs?.getString(k('remote_api_url')) ?? 'https://openrouter.ai/api/v1';
+    _remoteApiUrl = prefs?.getString(k('remote_api_url')) ?? 'https://openrouter.ai/api/v1';
     _remoteModelName = prefs?.getString(k('remote_model_name')) ?? '';
-    _remoteApiKeys = RemoteApiKeyVault.decode(
-      prefs?.getString(k('remote_api_keys')),
-    );
-    _remoteApiModels = RemoteModelMemory.decode(
-      prefs?.getString(k('remote_api_models')),
-    );
-    // Pre-fix installs had one shared key. Never put a leftover `sk-or-`
-    // into the Nano slot (or the inverse) — that is the community stuck
-    // state. Attribute by key shape; persist when migration changes either.
+    _remoteApiKeys = RemoteApiKeyVault.decode(prefs?.getString(k('remote_api_keys')));
+    _remoteApiModels = RemoteModelMemory.decode(prefs?.getString(k('remote_api_models')));
     final beforeKey = _remoteApiKey;
     final beforeVault = _remoteApiKeys.encode();
-    _remoteApiKey = applyLegacySharedRemoteApiKey(
-      vault: _remoteApiKeys,
-      activeUrl: _remoteApiUrl,
-      sharedKey: _remoteApiKey,
-    );
+    _remoteApiKey = applyLegacySharedRemoteApiKey(vault: _remoteApiKeys, activeUrl: _remoteApiUrl, sharedKey: _remoteApiKey);
     if (_remoteApiKey != beforeKey || _remoteApiKeys.encode() != beforeVault) {
       prefs?.setString(k('remote_api_key'), _remoteApiKey);
       prefs?.setString(k('remote_api_keys'), _remoteApiKeys.encode());
     }
-    // Seed the live model into this host's slot so switching away and
-    // back restores it.
     final modelSlot = _modelSlot();
-    if (_remoteApiModels.modelFor(modelSlot).isEmpty &&
-        _remoteModelName.isNotEmpty &&
-        modelSlot.isNotEmpty) {
+    if (_remoteApiModels.modelFor(modelSlot).isEmpty && _remoteModelName.isNotEmpty && modelSlot.isNotEmpty) {
       _remoteApiModels.pick(modelSlot, _remoteModelName);
       prefs?.setString(k('remote_api_models'), _remoteApiModels.encode());
     }
@@ -211,16 +148,9 @@ class BackendSettings
     _reasoningEffort = prefs?.getString(k('reasoning_effort')) ?? 'medium';
     _koboldThinkingModel = prefs?.getBool(k('kobold_thinking_model')) ?? false;
 
-    _autostartBackend =
-        prefs?.getBool(k('autostart_backend')) ?? _autostartBackend;
-    _autostartOnChatOpen =
-        prefs?.getBool(k('autostart_on_chat_open')) ?? _autostartOnChatOpen;
+    _autostartBackend = prefs?.getBool(k('autostart_backend')) ?? _autostartBackend;
+    _autostartOnChatOpen = prefs?.getBool(k('autostart_on_chat_open')) ?? _autostartOnChatOpen;
 
-    // ── Migration: the removed 'pseudoRemote' backend is now the local Kobold
-    // backend launching a .kcpps preset. Rewrite the persisted value so nothing
-    // downstream ever sees the dead string, and carry the old
-    // autostart-pseudo-remote intent into the single autostart_backend flag,
-    // then drop the orphaned key.
     if (_backendType == 'pseudoRemote') {
       _backendType = 'kobold';
       prefs?.setString(k('backend_type'), 'kobold');
@@ -234,23 +164,18 @@ class BackendSettings
     _lastUsedModelPath = prefs?.getString(k('last_used_model_path'));
     _activeKcppsPath = prefs?.getString(k('active_kcpps_path'));
 
-    // Restore the kcppsHasModel flag and context size from the persisted preset path
     final parsed = PresetSettings.parseKcppsFile(_activeKcppsPath);
     _kcppsHasModel = _kcppsModelPathOf(parsed) != null;
 
     _backendChoiceDone = prefs?.getBool(k('backend_choice_done')) ?? false;
 
-    // Acceleration is automatic; ROCm is the only choice left. A forced
-    // CUDA, Vulkan, Metal or CPU-only pick from before is dropped.
     _useRocm = prefs?.getBool(k('use_rocm')) == true ? true : null;
     _useCublas = _useVulkan = _useMetal = null;
     for (final key in ['use_cublas', 'use_vulkan', 'use_metal', 'use_rocm']) {
       if (key != 'use_rocm' || _useRocm == null) prefs?.remove(k(key));
     }
-    _flashAttentionEnabled =
-        prefs?.getBool(k('flash_attention_enabled')) ?? _flashAttentionEnabled;
+    _flashAttentionEnabled = prefs?.getBool(k('flash_attention_enabled')) ?? _flashAttentionEnabled;
     _mlockEnabled = prefs?.getBool(k('mlock_enabled')) ?? _mlockEnabled;
-    // Cleanup orphaned prefs (original migration)
     prefs?.remove(k('context_shift_enabled'));
     _blasBatchSize = prefs?.getInt(k('blas_batch_size')) ?? _blasBatchSize;
     _gpuId = prefs?.getInt(k('gpu_id')) ?? _gpuId;
@@ -260,8 +185,6 @@ class BackendSettings
     loadKoboldLaunch();
   }
 
-  /// Write a key into [url]'s vault slot without changing the live mouth
-  /// host. Worker settings reuse the same per-host keys.
   Future<void> setRemoteApiKeyFor(String url, String value) async {
     if (value == bearerOverlay?.call(url)) return;
     _remoteApiKeys.put(url, value);
@@ -273,15 +196,12 @@ class BackendSettings
     notify();
   }
 
-  String _modelSlot() =>
-      remoteModelSlot(backend: _backendType, url: _remoteApiUrl);
+  String _modelSlot() => remoteModelSlot(backend: _backendType, url: _remoteApiUrl);
 
   Future<void> _persistRemoteApiModels() async {
     await prefs?.setString(k('remote_api_models'), _remoteApiModels.encode());
   }
 
-  /// Bring back the model last used on the now-live host (empty when it
-  /// has none, or for KoboldCpp), never the previous host's id.
   Future<void> _restoreLiveRemoteModel() async {
     _remoteModelName = _remoteApiModels.modelFor(_modelSlot());
     await prefs?.setString(k('remote_model_name'), _remoteModelName);
@@ -300,10 +220,6 @@ class BackendSettings
     notify();
   }
 
-  /// Whether the one-time first-launch "how will you run your AI?" choice has
-  /// been answered (or implicitly resolved — an already-installed engine or a
-  /// configured remote backend counts). Until true, SetupService shows the
-  /// choice instead of touching the network.
   bool get backendChoiceDone => _backendChoiceDone;
 
   Future<void> setBackendChoiceDone(bool value) async {
@@ -322,8 +238,7 @@ class BackendSettings
   }
 
   Future<void> setRemoteApiUrl(String value) async {
-    if (_remoteApiKey.isNotEmpty &&
-        remoteApiKeyBelongsToUrl(_remoteApiKey, _remoteApiUrl)) {
+    if (_remoteApiKey.isNotEmpty && remoteApiKeyBelongsToUrl(_remoteApiKey, _remoteApiUrl)) {
       _remoteApiKeys.put(_remoteApiUrl, _remoteApiKey);
     }
     final previousSlot = _modelSlot();
@@ -390,19 +305,12 @@ class BackendSettings
     notify();
   }
 
-  /// The one way chat's preset changes, on the desktop and on the phone; the
-  /// context follows it ([followPresetContext]).
   Future<void> setActiveKcppsPath(String? value) async {
     final hadPreset = _activeKcppsPath?.trim().isNotEmpty ?? false;
     _activeKcppsPath = value;
-    // Parse synchronously so _kcppsHasModel and the context are accurate in the same notifyListeners call.
     final parsed = PresetSettings.parseKcppsFile(value);
     _kcppsHasModel = _kcppsModelPathOf(parsed) != null;
-    await followPresetContext(
-      hadPreset: hadPreset,
-      hasPreset: value?.trim().isNotEmpty ?? false,
-      presetContext: _contextOf(parsed),
-    );
+    await followPresetContext(hadPreset: hadPreset, hasPreset: value?.trim().isNotEmpty ?? false, presetContext: _contextOf(parsed));
     if (value != null) {
       await prefs?.setString(k('active_kcpps_path'), value);
     } else {
@@ -454,7 +362,6 @@ class BackendSettings
   Future<void> setFlashAttentionEnabled(bool value) async {
     _flashAttentionEnabled = value;
     await prefs?.setBool(k('flash_attention_enabled'), value);
-    // Switching it back on is asking ROCm to try it again.
     if (value) await retryRocmFlashAttention();
     notify();
   }
@@ -483,7 +390,6 @@ class BackendSettings
     notify();
   }
 
-  /// The context a parsed preset sets, or null when it sets none.
   static int? _contextOf(Map<String, dynamic>? preset) {
     final context = preset?['contextsize'];
     return context is int ? context : null;

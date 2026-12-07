@@ -27,27 +27,18 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Structure (sketch N): the act / sequence / scene board. Every scene row
-/// has a ⋯ menu for the things that used to be scattered. Lives inside the
-/// studio; [onOpenWriter] jumps to Write for a scene.
 class StoryStructurePage extends StatefulWidget {
   final String projectId;
   final bool embedded;
   final void Function(int act, int scene)? onOpenWriter;
 
-  const StoryStructurePage({
-    super.key,
-    required this.projectId,
-    this.embedded = false,
-    this.onOpenWriter,
-  });
+  const StoryStructurePage({super.key, required this.projectId, this.embedded = false, this.onOpenWriter});
 
   @override
   State<StoryStructurePage> createState() => _StoryStructurePageState();
 }
 
 class _StoryStructurePageState extends State<StoryStructurePage> {
-  /// Which acts are open; the first act opens by default.
   final Set<int> _open = {0};
 
   @override
@@ -72,37 +63,23 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
                       : 'The bible is ready. Build the acts and the first '
                             'sequence\'s scenes.',
                   action: project.cast.isEmpty ? null : 'Build acts',
-                  onAction: pipeline.isRunning
-                      ? null
-                      : () => _buildActs(project, pipeline),
+                  onAction: pipeline.isRunning ? null : () => _buildActs(project, pipeline),
                 )
               else
-                StructureBoard(
-                  project: project,
-                  openActs: _open,
-                  running: pipeline.isRunning,
-                  actions: _boardActions(project, pipeline),
-                ),
+                StructureBoard(project: project, openActs: _open, running: pipeline.isRunning, actions: _boardActions(project, pipeline)),
             ],
           ),
         );
         if (widget.embedded) return body;
         return StudioTheme(
-          child: Scaffold(
-            backgroundColor: StudioColors.bgOf(context),
-            body: body,
-          ),
+          child: Scaffold(backgroundColor: StudioColors.bgOf(context), body: body),
         );
       },
     );
   }
 
-  StructureBoardActions _boardActions(
-    StoryProject p,
-    StoryPipelineService pipeline,
-  ) => StructureBoardActions(
-    onToggleAct: (a, open) =>
-        setState(() => open ? _open.remove(a) : _open.add(a)),
+  StructureBoardActions _boardActions(StoryProject p, StoryPipelineService pipeline) => StructureBoardActions(
+    onToggleAct: (a, open) => setState(() => open ? _open.remove(a) : _open.add(a)),
     onEditAct: (a) => _editAct(p, a),
     onGenerateAct: (a) => _generateFullAct(p, a, pipeline),
     onPlanSequence: (number) => _planSequence(p, number, pipeline),
@@ -118,36 +95,22 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
   Widget _buildToolbar(StoryProject project, StoryPipelineService pipeline) {
     final running = pipeline.isRunning;
     final total = project.orderedScenes.length;
-    final written = project.orderedScenes
-        .where((r) => project.beatsWritten(r.act, r.index) > 0)
-        .length;
+    final written = project.orderedScenes.where((r) => project.beatsWritten(r.act, r.index) > 0).length;
     return Row(
       children: [
         StoryButton.primary(
           'Continue writing',
           key: const ValueKey('story-continue'),
-          onPressed: running || project.acts.isEmpty
-              ? null
-              : () => _continueWriting(project, pipeline),
+          onPressed: running || project.acts.isEmpty ? null : () => _continueWriting(project, pipeline),
         ),
         const SizedBox(width: 10),
         StoryButton(
           'Autopilot…',
           key: const ValueKey('story-autopilot'),
-          onPressed: running || project.acts.isEmpty
-              ? null
-              : () => _autopilot(project, pipeline),
+          onPressed: running || project.acts.isEmpty ? null : () => _autopilot(project, pipeline),
         ),
         const Spacer(),
-        if (total > 0)
-          Text(
-            '$written of $total scenes written',
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: StudioColors.mutedOf(context),
-            ),
-          ),
+        if (total > 0) Text('$written of $total scenes written', style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
       ],
     );
   }
@@ -161,26 +124,18 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
     }
   }
 
-  Future<void> _buildActs(StoryProject p, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.runActStructurer(p));
+  Future<void> _buildActs(StoryProject p, StoryPipelineService pipeline) => _guarded(() => pipeline.runActStructurer(p));
 
-  Future<void> _continueWriting(
-    StoryProject p,
-    StoryPipelineService pipeline,
-  ) => _guarded(() async {
+  Future<void> _continueWriting(StoryProject p, StoryPipelineService pipeline) => _guarded(() async {
     final wrote = await pipeline.writeNextScene(p);
     if (!wrote && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The whole story is written.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The whole story is written.')));
     }
   });
 
   Future<void> _autopilot(StoryProject p, StoryPipelineService pipeline) async {
     final total = p.orderedScenes.length;
-    final written = p.orderedScenes
-        .where((r) => p.beatsWritten(r.act, r.index) > 0)
-        .length;
+    final written = p.orderedScenes.where((r) => p.beatsWritten(r.act, r.index) > 0).length;
     final left = total - written;
     final ok = await showStoryConfirm(
       context,
@@ -196,38 +151,15 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
     await _guarded(() => pipeline.runAutopilot(p));
   }
 
-  Future<void> _planSequence(
-    StoryProject p,
-    int number,
-    StoryPipelineService pipeline,
-  ) => _guarded(() => pipeline.planSequenceScenes(p, number));
+  Future<void> _planSequence(StoryProject p, int number, StoryPipelineService pipeline) => _guarded(() => pipeline.planSequenceScenes(p, number));
 
-  Future<void> _generateFullAct(
-    StoryProject p,
-    int act,
-    StoryPipelineService pipeline,
-  ) => _guarded(() => pipeline.generateFullAct(p, act));
+  Future<void> _generateFullAct(StoryProject p, int act, StoryPipelineService pipeline) => _guarded(() => pipeline.generateFullAct(p, act));
 
-  Future<void> _planBeats(
-    StoryProject p,
-    int act,
-    int scene,
-    StoryPipelineService pipeline,
-  ) => _guarded(() => pipeline.runBeatDirector(p, act, scene));
+  Future<void> _planBeats(StoryProject p, int act, int scene, StoryPipelineService pipeline) => _guarded(() => pipeline.runBeatDirector(p, act, scene));
 
-  Future<void> _writeScene(
-    StoryProject p,
-    int act,
-    int scene,
-    StoryPipelineService pipeline,
-  ) => _guarded(() => pipeline.autoWriteScene(p, act, scene));
+  Future<void> _writeScene(StoryProject p, int act, int scene, StoryPipelineService pipeline) => _guarded(() => pipeline.autoWriteScene(p, act, scene));
 
-  Future<void> _rewriteScene(
-    StoryProject p,
-    int act,
-    int scene,
-    StoryPipelineService pipeline,
-  ) async {
+  Future<void> _rewriteScene(StoryProject p, int act, int scene, StoryPipelineService pipeline) async {
     final sc = p.scenes[act]?[scene];
     if (sc == null) return;
     final ok = await showStoryConfirm(
@@ -292,10 +224,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
       ),
       actions: (ctx) => [
         StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx, false)),
-        StoryButton.primary(
-          'Insert',
-          onPressed: () => Navigator.pop(ctx, true),
-        ),
+        StoryButton.primary('Insert', onPressed: () => Navigator.pop(ctx, true)),
       ],
     );
     if (ok != true || !mounted || title.text.trim().isEmpty) return;
@@ -304,12 +233,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
       p,
       act,
       scene + 1,
-      StoryScene(
-        number: scene + 2,
-        title: title.text.trim(),
-        description: desc.text.trim(),
-        sequence: before?.sequence ?? 0,
-      ),
+      StoryScene(number: scene + 2, title: title.text.trim(), description: desc.text.trim(), sequence: before?.sequence ?? 0),
     );
     await Provider.of<StoryRepository>(context, listen: false).saveProject(p);
     setState(() {});
@@ -348,11 +272,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
         children: [
           StoryField(controller: title, hint: 'Title'),
           const SizedBox(height: 8),
-          StoryTextArea(
-            controller: desc,
-            hint: 'What the act does',
-            minLines: 3,
-          ),
+          StoryTextArea(controller: desc, hint: 'What the act does', minLines: 3),
         ],
       ),
       actions: (ctx) => [

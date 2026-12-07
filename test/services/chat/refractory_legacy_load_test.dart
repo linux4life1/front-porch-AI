@@ -27,6 +27,7 @@ import 'package:front_porch_ai/services/chat/chat.dart' show Refractory;
 import 'package:front_porch_ai/utils/utils.dart';
 import '../../helpers/chat_db_teardown.dart';
 import '../../helpers/refractory_judges.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -78,16 +79,7 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     llm = RefractoryJudges();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage))
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage), llm: llm);
     await storage.initialized;
   });
 

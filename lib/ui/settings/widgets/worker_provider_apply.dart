@@ -22,7 +22,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 
-/// Write worker host fields only. Never calls [LLMProvider.setActiveBackend].
 Future<void> applyWorkerProvider({
   required RemoteProviderKind? kind,
   required StorageService storage,
@@ -45,11 +44,7 @@ Future<void> applyWorkerProvider({
     await storage.setWorkerRemoteApiUrl(kOmlxApiV1);
   } else if (kind == RemoteProviderKind.custom) {
     if (storage.workerRemoteApiUrl.isNotEmpty &&
-        resolveRemoteProviderKind(
-              backendType: 'openRouter',
-              url: storage.workerRemoteApiUrl,
-            ) !=
-            RemoteProviderKind.custom) {
+        resolveRemoteProviderKind(backendType: 'openRouter', url: storage.workerRemoteApiUrl) != RemoteProviderKind.custom) {
       await storage.setWorkerRemoteApiUrl('');
     }
   } else if (kind != RemoteProviderKind.kobold) {

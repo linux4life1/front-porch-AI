@@ -25,28 +25,9 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Step 2 of "Start New Chat": *which of you* is walking into this scene.
-///
-/// A fresh chat must never silently inherit whatever persona the last one used
-/// — the same character can be met by a different you — so this asks outright.
-/// Returns the chosen persona id, or null when cancelled (the caller then
-/// starts nothing at all).
-///
-/// [subject] names who the chat is with, so the ask reads as one continuous
-/// action ("Start a new chat with Misty as…").
-///
-/// [recommendedId] badges the persona an import matched by name ("who wrote
-/// this chat"); [title] replaces the new-chat wording for a batch import.
-Future<String?> showPersonaPickerDialog(
-  BuildContext context, {
-  required String subject,
-  String? recommendedId,
-  String? title,
-}) {
+Future<String?> showPersonaPickerDialog(BuildContext context, {required String subject, String? recommendedId, String? title}) {
   final service = Provider.of<UserPersonaService>(context, listen: false);
   final personas = service.personas;
-  // New chats start as the default (the persona the Personas page shows),
-  // not whoever the last open chat happened to speak as.
   final defaultId = service.defaultPersona.id;
 
   return showWarmDialog<String>(
@@ -58,14 +39,9 @@ Future<String?> showPersonaPickerDialog(
     content: SizedBox(
       width: 420,
       child: personas.isEmpty
-          // Can't happen through normal use (the service seeds a default
-          // "User"), but a dialog that can render nothing is a dead end.
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No personas yet — the chat will use your default.',
-                style: TextStyle(color: AppColors.textTertiary(context)),
-              ),
+              child: Text('No personas yet — the chat will use your default.', style: TextStyle(color: AppColors.textTertiary(context))),
             )
           : SingleChildScrollView(
               child: Column(
@@ -111,29 +87,14 @@ class _PersonaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.porchAmberOf(context);
-    // A one-line hint of who this persona is, so identically-named personas
-    // ("User") are still tellable apart at a glance.
-    final blurb = persona.trim().isNotEmpty
-        ? persona.trim().replaceAll(RegExp(r'\s+'), ' ')
-        : (label == name ? '' : name);
+    final blurb = persona.trim().isNotEmpty ? persona.trim().replaceAll(RegExp(r'\s+'), ' ') : (label == name ? '' : name);
     return ListTile(
       leading: CircleAvatar(
         radius: 20,
         backgroundColor: AppColors.surfaceContainerOf(context),
-        backgroundImage: (avatarPath != null && avatarPath!.isNotEmpty)
-            ? FileImage(File(avatarPath!))
-            : null,
-        // A persona whose avatar file vanished still renders.
-        onBackgroundImageError: (avatarPath != null && avatarPath!.isNotEmpty)
-            ? (_, _) {}
-            : null,
-        child: (avatarPath == null || avatarPath!.isEmpty)
-            ? Icon(
-                Icons.person,
-                size: 20,
-                color: AppColors.iconSecondary(context),
-              )
-            : null,
+        backgroundImage: (avatarPath != null && avatarPath!.isNotEmpty) ? FileImage(File(avatarPath!)) : null,
+        onBackgroundImageError: (avatarPath != null && avatarPath!.isNotEmpty) ? (_, _) {} : null,
+        child: (avatarPath == null || avatarPath!.isEmpty) ? Icon(Icons.person, size: 20, color: AppColors.iconSecondary(context)) : null,
       ),
       title: Row(
         children: [
@@ -141,20 +102,11 @@ class _PersonaTile extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
             ),
           ),
-          if (isRecommended) ...[
-            const SizedBox(width: 8),
-            _badge('Recommended', AppColors.formAccentOf(context)),
-          ],
-          if (isDefault) ...[
-            const SizedBox(width: 8),
-            _badge('Default', accent),
-          ],
+          if (isRecommended) ...[const SizedBox(width: 8), _badge('Recommended', AppColors.formAccentOf(context))],
+          if (isDefault) ...[const SizedBox(width: 8), _badge('Default', accent)],
         ],
       ),
       subtitle: blurb.isEmpty
@@ -163,10 +115,7 @@ class _PersonaTile extends StatelessWidget {
               blurb,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
             ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       onTap: onTap,
@@ -175,10 +124,7 @@ class _PersonaTile extends StatelessWidget {
 
   Widget _badge(String text, Color tint) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-    decoration: BoxDecoration(
-      color: tint.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(4),
-    ),
+    decoration: BoxDecoration(color: tint.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(4)),
     child: Text(text, style: TextStyle(fontSize: 10.5, color: tint)),
   );
 }

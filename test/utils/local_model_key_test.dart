@@ -12,41 +12,27 @@ import 'package:front_porch_ai/utils/local_model_key.dart';
 import 'package:path/path.dart' as p;
 
 void main() {
-  const sizes = {
-    '/models/gemma.gguf': 100,
-    '/elsewhere/deeper/gemma.gguf': 100,
-    '/models/renamed.gguf': 100,
-    '/models/other.gguf': 250,
-  };
+  const sizes = {'/models/gemma.gguf': 100, '/elsewhere/deeper/gemma.gguf': 100, '/models/renamed.gguf': 100, '/models/other.gguf': 250};
   int? sizeOf(String path) => sizes[path];
 
-  test('the same file moved to another folder is the same model', () {
-    expect(
-      localModelKey('/models/gemma.gguf', sizeOf: sizeOf),
-      localModelKey('/elsewhere/deeper/gemma.gguf', sizeOf: sizeOf),
-    );
-  });
+  test('the key is the name and the size, so a move is the same model and a swap is not', () {
+    // The same file moved to another folder is the same model.
+    expect(localModelKey('/models/gemma.gguf', sizeOf: sizeOf), localModelKey('/elsewhere/deeper/gemma.gguf', sizeOf: sizeOf));
 
-  test('a renamed file is another name, tested again once', () {
-    expect(
-      localModelKey('/models/renamed.gguf', sizeOf: sizeOf),
-      isNot(localModelKey('/models/gemma.gguf', sizeOf: sizeOf)),
-    );
-  });
+    // A renamed file is another name.
+    expect(localModelKey('/models/renamed.gguf', sizeOf: sizeOf), isNot(localModelKey('/models/gemma.gguf', sizeOf: sizeOf)));
 
-  test('a different model at the same path is another model', () {
+    // A different model at the same path is another model: the file was
+    // replaced by another quant or another tune.
     var size = 100;
     final before = localModelKey('/models/gemma.gguf', sizeOf: (_) => size);
-    size = 250; // the file was replaced by another quant or another tune
-    final after = localModelKey('/models/gemma.gguf', sizeOf: (_) => size);
-    expect(after, isNot(before));
-  });
+    size = 250;
+    expect(localModelKey('/models/gemma.gguf', sizeOf: (_) => size), isNot(before));
 
-  test('a file that cannot be read is still named, by its name', () {
+    // A file that cannot be read is still named, by its name.
     expect(localModelKey('/gone/x.gguf', sizeOf: (_) => null), 'x.gguf#?');
-  });
 
-  test('no path names no model', () {
+    // No path names no model.
     expect(localModelKey(null), '');
     expect(localModelKey('  '), '');
   });
@@ -55,16 +41,11 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('fpai model key');
     addTearDown(() => dir.delete(recursive: true));
     final first = File(p.join(dir.path, 'one', 'model.gguf'))
-      ..createSync(recursive: true)
-      ..writeAsBytesSync(List.filled(4096, 7));
+      ..createSync(recursive: true) ..writeAsBytesSync(List.filled(4096, 7));
     final key = localModelKey(first.path);
     expect(key, 'model.gguf#4096');
 
-    final moved = first.renameSync(
-      (Directory(p.join(dir.path, 'two'))..createSync()).path +
-          p.separator +
-          'model.gguf',
-    );
+    final moved = first.renameSync((Directory(p.join(dir.path, 'two'))..createSync()).path + p.separator + 'model.gguf');
     expect(localModelKey(moved.path), key);
   });
 }

@@ -20,9 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-/// Every live [UnsavedChangesGuard]. Ways out that are not a route pop (a
-/// sidebar tab switch, closing the window) ask here before they throw a page
-/// away.
 class UnsavedChanges {
   UnsavedChanges._();
   static final instance = UnsavedChanges._();
@@ -31,18 +28,11 @@ class UnsavedChanges {
 
   bool get hasUnsaved => _guards.any((g) => g.mounted && g.widget.isDirty());
 
-  /// True when nothing is unsaved or the user chose Discard. [context] is
-  /// where the question is shown; without one it is shown over the first
-  /// dirty guard.
-  /// A second request while the question is up (the close button clicked
-  /// twice) answers false instead of stacking another dialog.
   Future<bool> confirmLeave([BuildContext? context]) async {
     final dirty = _guards.where((g) => g.mounted && g.widget.isDirty());
     if (dirty.isEmpty) return true;
     if (_asking) return false;
-    final at = context != null && context.mounted
-        ? context
-        : dirty.first.context;
+    final at = context != null && context.mounted ? context : dirty.first.context;
     _asking = true;
     try {
       return await confirmDiscardChanges(at);
@@ -54,7 +44,6 @@ class UnsavedChanges {
   bool _asking = false;
 }
 
-/// Asks before edits are thrown away. True means Discard.
 Future<bool> confirmDiscardChanges(BuildContext context) async {
   final discard = await showWarmDialogOf<bool>(
     context,
@@ -68,33 +57,15 @@ Future<bool> confirmDiscardChanges(BuildContext context) async {
       ),
       actions: [
         warmDialogCancel(ctx, label: 'Keep editing', value: false),
-        warmDialogConfirm(
-          ctx,
-          key: const ValueKey('unsaved-discard'),
-          label: 'Discard',
-          destructive: true,
-          onPressed: () => Navigator.of(ctx).pop(true),
-        ),
+        warmDialogConfirm(ctx, key: const ValueKey('unsaved-discard'), label: 'Discard', destructive: true, onPressed: () => Navigator.of(ctx).pop(true)),
       ],
     ),
   );
   return discard == true;
 }
 
-/// Wrap a page or dialog whose edits are only written by an explicit Save.
-/// While [isDirty] is true, back (button, gesture, Escape, a barrier tap or
-/// any `maybePop`) asks before leaving, and so do the sidebar and the window
-/// close button through [UnsavedChanges]. [isDirty] is read at the moment
-/// the user tries to leave, so edits that never call `setState` count too.
-///
-/// A leave button must use `Navigator.maybePop`; `Navigator.pop` skips the
-/// guard on purpose, which is how Save leaves after it has written.
 class UnsavedChangesGuard extends StatefulWidget {
-  const UnsavedChangesGuard({
-    super.key,
-    required this.isDirty,
-    required this.child,
-  });
+  const UnsavedChangesGuard({super.key, required this.isDirty, required this.child});
 
   final ValueGetter<bool> isDirty;
   final Widget child;
@@ -116,24 +87,17 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
     super.dispose();
   }
 
-  /// Every pop is held here so dirtiness is checked live, not as of the last
-  /// build.
   Future<void> _onPop(bool didPop, Object? result) async {
     if (didPop) return;
     final navigator = Navigator.of(context);
     final route = ModalRoute.of(context);
     if (widget.isDirty() && !await confirmDiscardChanges(context)) return;
     if (!mounted) return;
-    // The root page has nowhere to go back to; the sidebar handles leaving it.
     if (route != null && route.isCurrent && navigator.canPop()) {
       navigator.pop(result);
     }
   }
 
   @override
-  Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: false,
-    onPopInvokedWithResult: _onPop,
-    child: widget.child,
-  );
+  Widget build(BuildContext context) => PopScope<Object?>(canPop: false, onPopInvokedWithResult: _onPop, child: widget.child);
 }

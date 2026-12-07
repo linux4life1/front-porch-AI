@@ -21,20 +21,9 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_kit.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The tag control of the character editor: the label, the tags as
-/// removable chips and the "Add a tag..." field. The group editor uses this
-/// same widget. [tags] is edited in place; [onChanged] repaints the page.
 class EditorTagsField extends StatelessWidget {
-  const EditorTagsField({
-    super.key,
-    required this.tags,
-    required this.controller,
-    required this.onChanged,
-    this.showLabel = true,
-  });
+  const EditorTagsField({super.key, required this.tags, required this.controller, required this.onChanged, this.showLabel = true});
 
-  /// The 1:1 editor labels the control; a card of its own (the group's Tags)
-  /// already has the title.
   final bool showLabel;
   final List<String> tags;
   final TextEditingController controller;
@@ -63,28 +52,16 @@ class EditorTagsField extends StatelessWidget {
             children: tags
                 .map(
                   (tag) => Chip(
-                    label: Text(
-                      tag,
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                        fontSize: 12,
-                      ),
-                    ),
+                    label: Text(tag, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     side: BorderSide.none,
-                    deleteIcon: Icon(
-                      Icons.close,
-                      size: 14,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    deleteIcon: Icon(Icons.close, size: 14, color: AppColors.textTertiary(context)),
                     onDeleted: () {
                       tags.remove(tag);
                       onChanged();
                     },
                     visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                 )
                 .toList(),
@@ -95,20 +72,14 @@ class EditorTagsField extends StatelessWidget {
             Expanded(
               child: TextField(
                 controller: controller,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
                 decoration: kit.inputDecoration('Add a tag...'),
                 onSubmitted: _add,
               ),
             ),
             const SizedBox(width: 8),
             IconButton(
-              icon: Icon(
-                Icons.add_circle,
-                color: AppColors.formAccentOf(context),
-              ),
+              icon: Icon(Icons.add_circle, color: AppColors.formAccentOf(context)),
               tooltip: 'Add tag',
               onPressed: () => _add(controller.text),
             ),

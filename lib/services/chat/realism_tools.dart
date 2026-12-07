@@ -16,24 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Engine eval tools — the tool-calling transport for every structured eval
-/// whose downstream consumes flat-JSON text (the journal_ops/growth_ops
-/// pattern applied to the Realism Engine's judge calls, the needs-impact
-/// eval, the scene-time eval, the posture pass, the expression
-/// reclassifier, and the Scene Guest cast detector).
-///
-/// Design: tools are a RELIABLE WAY TO OBTAIN THE SAME JSON the evals have
-/// always parsed. A successful tool call is converted by
-/// [realismToolCallToJson] into the exact flat-JSON text the prompt's text
-/// mode requests, and then flows through the UNCHANGED downstream pipeline —
-/// batch collection, the Director/verifier, the regex/JSON extractors, and
-/// the delta appliers. Nothing about parsing, clamping, parity (one-shot vs
-/// multi-call, 1:1 vs group), or side effects moves; only the fragile step —
-/// fishing valid JSON out of a free-text stream — gains a typed lane.
-///
-/// Backends that can't (or won't) speak tools fall back to the streaming
-/// text path via the shared ToolTransportProbe (one probe per backend+model
-/// identity per run, shared with the Journal and Growth passes).
 library;
 
 import 'dart:convert';
@@ -44,27 +26,8 @@ import 'package:front_porch_ai/services/chat/realism_tools/realism_tools.dart';
 
 export 'package:front_porch_ai/services/chat/realism_tools/realism_tools.dart';
 
-/// Is [toolName] known to the converter?
-///
-/// Exposed for the registry guard: an unregistered tool makes
-/// [realismToolCallToJson] return null on every call, so the feature silently
-/// uses the text transport forever. Pockets shipped that way. Cheap to assert,
-/// impossible to notice otherwise.
-bool toolIsRegistered(String toolName) =>
-    realismToolFieldsByTool.containsKey(toolName);
+bool toolIsRegistered(String toolName) => realismToolFieldsByTool.containsKey(toolName);
 
-/// Convert the first matching tool call into the canonical flat-JSON text
-/// the text transport would have produced — the single normalization point
-/// that lets everything downstream stay byte-identical. Returns null when no
-/// usable call is present (caller then salvages the plain text or falls back).
-///
-/// Forgiving by design (the journal/growth tolerance rules): unknown tools
-/// are skipped, unknown argument keys dropped, ints accepted as num or
-/// numeric string, bools as bool or "true"/"false", arrays coerced to string
-/// lists, everything else coerced to string. An empty sanitized map is a
-/// failure (null), never an empty JSON object — EXCEPT the cast-detect tool,
-/// where a matched call without a name IS the "no detection" answer and
-/// yields the canonical `{"name":null}` its parser expects.
 String? realismToolCallToJson(String toolName, List<LlmToolCall> calls) {
   final fields = realismToolFieldsByTool[toolName];
   if (fields == null) return null;
@@ -90,18 +53,6 @@ String? realismToolCallToJson(String toolName, List<LlmToolCall> calls) {
           }
           break;
         case 'array':
-          // An array of OBJECTS passes through intact; only arrays of scalars
-          // get stringified.
-          //
-          // The blanket `e.toString()` below was written when every array here
-          // was a list of strings (`activities`). Pockets then declared
-          // `inventory_ops` as a list of objects, and stringifying those would
-          // produce Dart map literals — `{op: pickup, item: keys}` — which are
-          // not JSON, do not decode, and are silently dropped by the op parser.
-          // The feature was saved from that only because its tool was never
-          // registered below, so the whole call converted to null and fell back
-          // to text. Registering it without this branch would have turned a
-          // working fallback into silent data loss.
           final itemType = (spec['items'] as Map?)?['type'];
           if (v is List && itemType == 'object') {
             out[entry.key] = [
@@ -116,12 +67,6 @@ String? realismToolCallToJson(String toolName, List<LlmToolCall> calls) {
           break;
         default:
           final s = v.toString().trim();
-          // Empty today_sentence is abandon (same clamp as the JSON path).
-          // Other string fields still treat empty as omit.
-          // today_sentence: empty means abandon. The place-mint trio:
-          // empty is a meaningful "the narration said nothing" answer
-          // that must reach PlaceFactory, which refuses honestly rather
-          // than silently re-rolling on the text floor.
           if (s.isNotEmpty ||
               entry.key == 'today_sentence' ||
               entry.key == 'short_description' ||

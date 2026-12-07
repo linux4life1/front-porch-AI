@@ -23,26 +23,13 @@ import 'package:http/http.dart' as http;
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// A HuggingFace repo's model card: its README as plain markdown, plus the
-/// facts from the card's metadata. Desktop and the PWA render the same
-/// [markdown], which [clean] has already stripped of HTML.
 class HfReadme {
-  const HfReadme({
-    required this.repoId,
-    this.markdown = '',
-    this.license,
-    this.baseModels = const [],
-    this.tags = const [],
-    this.lastModified,
-    this.problem,
-  });
+  const HfReadme({required this.repoId, this.markdown = '', this.license, this.baseModels = const [], this.tags = const [], this.lastModified, this.problem});
 
   final String repoId;
   final String markdown;
   final String? license;
 
-  /// The models this repo was made from (`base_model`). A quant repo's own
-  /// card is often boilerplate; the original's is the one worth reading.
   final List<String> baseModels;
   final List<String> tags;
   final DateTime? lastModified;
@@ -58,18 +45,9 @@ class HfReadme {
     'problem': problem?.name,
   };
 
-  /// Asks for the card's metadata and its README. A repo with no README
-  /// still returns its facts with empty [markdown].
-  static Future<HfReadme> fetch(
-    String baseUrl,
-    String repoId, {
-    Map<String, String> headers = const {},
-  }) async {
+  static Future<HfReadme> fetch(String baseUrl, String repoId, {Map<String, String> headers = const {}}) async {
     try {
-      final info = await http.get(
-        Uri.parse('$baseUrl/api/models/$repoId'),
-        headers: headers,
-      );
+      final info = await http.get(Uri.parse('$baseUrl/api/models/$repoId'), headers: headers);
       final problem = switch (info.statusCode) {
         200 => null,
         401 || 403 => HfFilesProblem.gated,
@@ -81,18 +59,11 @@ class HfReadme {
       final card = meta['cardData'];
       final cardData = card is Map<String, dynamic> ? card : const {};
 
-      final readme = await http.get(
-        Uri.parse('$baseUrl/$repoId/raw/main/README.md'),
-        headers: headers,
-      );
+      final readme = await http.get(Uri.parse('$baseUrl/$repoId/raw/main/README.md'), headers: headers);
       return HfReadme(
         repoId: repoId,
         markdown: readme.statusCode == 200 ? clean(readme.body) : '',
-        // A gated repo shows its facts to anyone but its README only to
-        // accounts that accepted the licence.
-        problem: readme.statusCode == 401 || readme.statusCode == 403
-            ? HfFilesProblem.gated
-            : null,
+        problem: readme.statusCode == 401 || readme.statusCode == 403 ? HfFilesProblem.gated : null,
         license: _string(cardData['license']),
         baseModels: _strings(cardData['base_model']),
         tags: [
@@ -115,39 +86,17 @@ class HfReadme {
     _ => const [],
   };
 
-  static final RegExp _frontMatter = RegExp(
-    r'^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)',
-  );
-  static final RegExp _dropWhole = RegExp(
-    r'<(script|style|svg)\b[\s\S]*?</\1\s*>|<!--[\s\S]*?-->',
-    caseSensitive: false,
-  );
+  static final RegExp _frontMatter = RegExp(r'^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)');
+  static final RegExp _dropWhole = RegExp(r'<(script|style|svg)\b[\s\S]*?</\1\s*>|<!--[\s\S]*?-->', caseSensitive: false);
   static final RegExp _img = RegExp(r'<img\b[^>]*>', caseSensitive: false);
-  static final RegExp _attr = RegExp(
-    r'''\b(alt|src)\s*=\s*("([^"]*)"|'([^']*)')''',
-    caseSensitive: false,
-  );
-  static final RegExp _anchor = RegExp(
-    r'''<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)</a\s*>''',
-    caseSensitive: false,
-  );
-  static final RegExp _lineBreak = RegExp(
-    r'<br\s*/?>|</?(p|div|tr|li|h[1-6]|details|summary|center|table)\b[^>]*>',
-    caseSensitive: false,
-  );
+  static final RegExp _attr = RegExp(r'''\b(alt|src)\s*=\s*("([^"]*)"|'([^']*)')''', caseSensitive: false);
+  static final RegExp _anchor = RegExp(r'''<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)</a\s*>''', caseSensitive: false);
+  static final RegExp _lineBreak = RegExp(r'<br\s*/?>|</?(p|div|tr|li|h[1-6]|details|summary|center|table)\b[^>]*>', caseSensitive: false);
   static final RegExp _anyTag = RegExp(r'</?[a-zA-Z][^>]*>');
-  static final RegExp _markdownImage = RegExp(
-    r'!\[([^\]]*)\]\(([^)\s]+)[^)]*\)',
-  );
+  static final RegExp _markdownImage = RegExp(r'!\[([^\]]*)\]\(([^)\s]+)[^)]*\)');
 
-  /// README → markdown both surfaces can render safely: no YAML front
-  /// matter, no HTML (an `<img>` or markdown image becomes a link to the
-  /// picture, so nothing loads from a third-party host unasked), and no
-  /// runs of blank lines.
   static String clean(String raw) {
     var s = raw.replaceFirst(_frontMatter, '');
-    // Code is kept verbatim: prompt formats (`<start_of_turn>user`) live
-    // in code blocks and must not be taken for HTML.
     final kept = <String>[];
     s = s.replaceAllMapped(_code, (m) {
       kept.add(m.group(0)!);
@@ -177,24 +126,10 @@ class HfReadme {
       return '[${text.isEmpty ? href : text}]($href)';
     });
     s = s.replaceAll(_lineBreak, '\n').replaceAll(_anyTag, '');
-    s = s
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&amp;', '&');
-    // Indentation left behind by removed HTML would read as a code block;
-    // nested list items keep theirs.
-    s = s.replaceAllMapped(
-      RegExp(r'^[ \t]{4,}(?![-*+] |\d+[.)] )', multiLine: true),
-      (_) => '',
-    );
+    s = s.replaceAll('&nbsp;', ' ').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
+    s = s.replaceAllMapped(RegExp(r'^[ \t]{4,}(?![-*+] |\d+[.)] )', multiLine: true), (_) => '');
     s = s.replaceAll(RegExp(r'\n[ \t]*(\n[ \t]*){2,}'), '\n\n').trim();
-    return s.replaceAllMapped(
-      RegExp('\u0000(\\d+)\u0000'),
-      (m) => kept[int.parse(m.group(1)!)],
-    );
+    return s.replaceAllMapped(RegExp('\u0000(\\d+)\u0000'), (m) => kept[int.parse(m.group(1)!)]);
   }
 
   static final RegExp _code = RegExp(r'```[\s\S]*?(```|$)|`[^`\n]+`');

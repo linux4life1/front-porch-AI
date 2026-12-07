@@ -5,15 +5,8 @@ import 'package:flutter/material.dart';
 
 import 'studio_widgets.dart';
 
-/// Edit stove. Readiness comes from the same desk the Create tab uses.
 class StudioEditPane extends StatelessWidget {
-  const StudioEditPane({
-    super.key,
-    this.busy = false,
-    this.onReadyChanged,
-    this.onGenerate,
-    this.errorText = '',
-  });
+  const StudioEditPane({super.key, this.busy = false, this.onReadyChanged, this.onGenerate, this.errorText = ''});
 
   final bool busy;
   final ValueChanged<bool>? onReadyChanged;
@@ -22,13 +15,6 @@ class StudioEditPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StudioDesk(
-      editMode: true,
-      showGenerate: true,
-      generating: busy,
-      onGenerate: onGenerate,
-      errorText: errorText,
-      onReadyChanged: onReadyChanged,
-    );
+    return StudioDesk(editMode: true, showGenerate: true, generating: busy, onGenerate: onGenerate, errorText: errorText, onReadyChanged: onReadyChanged);
   }
 }

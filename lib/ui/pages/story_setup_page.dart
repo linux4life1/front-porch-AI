@@ -27,26 +27,13 @@ import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// New Story (sketches I–L): Idea → Cast → Shape → Engine, with a summary
-/// rail that fills in as you go. The project row is created on the first
-/// Next and saved after every step, so backing out keeps the draft and the
-/// shelf shows where it stopped. With [projectId] it reopens an existing
-/// story's setup (the studio's "Setup" button); with [fromChat] it starts
-/// at Idea with that chat already chosen.
 class StorySetupPage extends StatefulWidget {
   final String? projectId;
   final StoryChatSource? fromChat;
 
-  /// "Write a story here" from the Worlds library: Idea opens with this
-  /// world already picked.
   final StoryWorldPick? fromWorld;
 
-  const StorySetupPage({
-    super.key,
-    this.projectId,
-    this.fromChat,
-    this.fromWorld,
-  });
+  const StorySetupPage({super.key, this.projectId, this.fromChat, this.fromWorld});
 
   @override
   State<StorySetupPage> createState() => _StorySetupPageState();
@@ -59,14 +46,10 @@ class _StorySetupPageState extends State<StorySetupPage> {
   String? _projectId;
   bool _saving = false;
 
-  /// True while a Next/Create is in flight; a second tap is ignored so a
-  /// double click cannot skip a step or finish the story twice.
   bool _advancing = false;
 
   static const _stepLabels = ['Idea', 'Cast', 'Shape', 'Engine'];
 
-  /// Decided once at load: an existing, finished story is being edited; a
-  /// draft resumed from the shelf is still a new story.
   late final bool _editing;
 
   StoryProject? get _project {
@@ -80,18 +63,9 @@ class _StorySetupPageState extends State<StorySetupPage> {
     super.initState();
     _projectId = widget.projectId;
     final project = _project;
-    _editing =
-        project != null &&
-        project.setupStep == null &&
-        project.concept.trim().isNotEmpty;
+    _editing = project != null && project.setupStep == null && project.concept.trim().isNotEmpty;
     if (project != null) {
-      _draft.loadFrom(
-        project,
-        Provider.of<CharacterRepository>(context, listen: false),
-        worlds: worldsOrNull(context),
-      );
-      // A draft resumes where it stopped; a finished story reopens every
-      // step.
+      _draft.loadFrom(project, Provider.of<CharacterRepository>(context, listen: false), worlds: worldsOrNull(context));
       final resume = project.setupStep;
       if (resume != null) _step = resume.clamp(0, _stepLabels.length - 1);
       _reached = _editing ? _stepLabels.length - 1 : _step;
@@ -110,12 +84,10 @@ class _StorySetupPageState extends State<StorySetupPage> {
 
   bool get _narrow => MediaQuery.of(context).size.width < 760;
 
-  /// Phones get a fifth "Ready?" screen in place of the rail.
   int get _stepCount => _stepLabels.length + (_narrow ? 1 : 0);
 
   @override
-  Widget build(BuildContext context) =>
-      UnsavedChangesGuard(isDirty: _unsavedTyped, child: _page(context));
+  Widget build(BuildContext context) => UnsavedChangesGuard(isDirty: _unsavedTyped, child: _page(context));
 
   Widget _page(BuildContext context) {
     return StudioTheme(
@@ -150,25 +122,11 @@ class _StorySetupPageState extends State<StorySetupPage> {
     ),
     child: Row(
       children: [
-        StoryIconButton(
-          Icons.arrow_back,
-          tooltip: 'Back to stories',
-          onPressed: _leave,
-        ),
+        StoryIconButton(Icons.arrow_back, tooltip: 'Back to stories', onPressed: _leave),
         const SizedBox(width: 6),
-        Text(
-          _editing ? 'Setup' : 'New story',
-          style: StudioType.ui(context, size: 15, weight: FontWeight.w700),
-        ),
+        Text(_editing ? 'Setup' : 'New story', style: StudioType.ui(context, size: 15, weight: FontWeight.w700)),
         const SizedBox(width: 10),
-        Text(
-          _step < _stepLabels.length ? _stepLabels[_step] : 'Ready?',
-          style: StudioType.ui(
-            context,
-            size: 12.5,
-            color: StudioColors.mutedOf(context),
-          ),
-        ),
+        Text(_step < _stepLabels.length ? _stepLabels[_step] : 'Ready?', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
         const Spacer(),
         if (!_narrow)
           StoryStepDots(
@@ -193,18 +151,13 @@ class _StorySetupPageState extends State<StorySetupPage> {
     return SingleChildScrollView(
       key: ValueKey('story-setup-step-$_step'),
       padding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 820),
-        child: body,
-      ),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 820), child: body),
     );
   }
 
   Widget _footer(BuildContext context) {
     final last = _step == _stepCount - 1;
-    final next = last
-        ? (_editing ? 'Save changes' : 'Build the story bible')
-        : 'Next: ${_step + 1 < _stepLabels.length ? _stepLabels[_step + 1] : 'Ready?'}';
+    final next = last ? (_editing ? 'Save changes' : 'Build the story bible') : 'Next: ${_step + 1 < _stepLabels.length ? _stepLabels[_step + 1] : 'Ready?'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: BoxDecoration(
@@ -220,21 +173,10 @@ class _StorySetupPageState extends State<StorySetupPage> {
           ),
           const Spacer(),
           if (_narrow) ...[
-            Text(
-              '${_step + 1} of $_stepCount',
-              style: StudioType.ui(
-                context,
-                size: 12,
-                color: StudioColors.mutedOf(context),
-              ),
-            ),
+            Text('${_step + 1} of $_stepCount', style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
             const SizedBox(width: 12),
           ],
-          StoryButton.primary(
-            next,
-            key: const ValueKey('story-setup-next'),
-            onPressed: _saving || _advancing ? null : _next,
-          ),
+          StoryButton.primary(next, key: const ValueKey('story-setup-next'), onPressed: _saving || _advancing ? null : _next),
         ],
       ),
     );
@@ -242,12 +184,7 @@ class _StorySetupPageState extends State<StorySetupPage> {
 
   void _changed() => setState(() {});
 
-  /// No story row until the first Next: a typed title or idea is only kept
-  /// if the user goes on, so back, the sidebar and the window close ask.
-  bool _unsavedTyped() =>
-      _projectId == null &&
-      (_draft.titleController.text.trim().isNotEmpty ||
-          _draft.conceptController.text.trim().isNotEmpty);
+  bool _unsavedTyped() => _projectId == null && (_draft.titleController.text.trim().isNotEmpty || _draft.conceptController.text.trim().isNotEmpty);
 
   Future<void> _back() => _oneAtATime(() async {
     await _save(step: _step - 1);
@@ -255,7 +192,6 @@ class _StorySetupPageState extends State<StorySetupPage> {
   });
 
   Future<void> _leave() => _oneAtATime(() async {
-    // Nothing saved yet: the guard asks first if anything was typed.
     if (_projectId == null) {
       await Navigator.of(context).maybePop();
       return;
@@ -267,9 +203,7 @@ class _StorySetupPageState extends State<StorySetupPage> {
   Future<void> _next() async {
     if (_advancing) return;
     if (_step == 0 && _draft.conceptController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Say what the story is first.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Say what the story is first.')));
       return;
     }
     await _oneAtATime(() async {
@@ -286,8 +220,6 @@ class _StorySetupPageState extends State<StorySetupPage> {
     });
   }
 
-  /// Back, Cancel, Next and Create each save before they move, so a second
-  /// tap while one is saving is ignored: it would move twice or finish twice.
   Future<void> _oneAtATime(Future<void> Function() move) async {
     if (_advancing) return;
     _setAdvancing(true);
@@ -306,7 +238,6 @@ class _StorySetupPageState extends State<StorySetupPage> {
     }
   }
 
-  /// Create the row on the first Next; save the draft after every step.
   Future<void> _save({required int step}) async {
     if (_saving) return;
     _saving = true;
@@ -334,22 +265,12 @@ class _StorySetupPageState extends State<StorySetupPage> {
     final project = _project;
     if (project == null) return;
     project.setupStep = null;
-    await Provider.of<StoryRepository>(
-      context,
-      listen: false,
-    ).saveProject(project);
+    await Provider.of<StoryRepository>(context, listen: false).saveProject(project);
     if (!mounted) return;
     if (editing) {
       Navigator.of(context).pop();
       return;
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => StoryDashboardPage(
-          projectId: project.dbId!,
-          autoRunStoryArchitect: true,
-        ),
-      ),
-    );
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)));
   }
 }

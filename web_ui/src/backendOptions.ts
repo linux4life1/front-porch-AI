@@ -34,9 +34,6 @@ export const BACKEND_OPTIONS: BackendOption[] = [
   { id: 'custom', label: 'Custom', backend: 'openRouter', url: '', kind: 'api' },
 ];
 
-// Which unified backend option is active: local backends map 1:1; the
-// OpenAI-compatible "openRouter" backend is disambiguated by its saved URL
-// (Nano-GPT / OpenRouter / else Custom).
 export function backendOptionId(backend: string, remoteApiUrl: string): string {
   if (backend === 'kobold') return 'kobold';
   if (backend === 'omlx') return 'omlx';

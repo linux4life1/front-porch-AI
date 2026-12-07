@@ -18,29 +18,17 @@
 
 import 'package:front_porch_ai/services/chat/prompt_injection/search_injection.dart';
 
-/// Spoken clip of the rejected swipe (~200 tokens at 4 chars/token).
 const int kRegenCritiqueClipCharCap = kSearchSnippetCharCap;
 
-/// User's free-form reject reason.
 const int kRegenCritiqueReasonCharCap = 500;
 
-/// One-shot director slip for a Regen that carries a reject reason.
-/// Empty / whitespace reason → no section (byte-identical to today's regen).
-/// Never written into `messages`; lives on that swipe's prompt only.
 class RegenCritiqueInjection {
   RegenCritiqueInjection._();
 
-  static final RegExp _closedThink = RegExp(
-    r'<think>[\s\S]*?</think>',
-    caseSensitive: false,
-  );
-  static final RegExp _openThink = RegExp(
-    r'<think>[\s\S]*$',
-    caseSensitive: false,
-  );
+  static final RegExp _closedThink = RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false);
+  static final RegExp _openThink = RegExp(r'<think>[\s\S]*$', caseSensitive: false);
   static final RegExp _delimiters = RegExp(r'[\[\]{}"<>]');
 
-  /// Prompt section text, or empty when there is nothing to inject.
   static String fragment({required String spokenText, required String reason}) {
     final cleanedReason = sanitizeReason(reason);
     if (cleanedReason.isEmpty) return '';
@@ -53,14 +41,12 @@ class RegenCritiqueInjection {
         'Rejected take (clip): $clip]\n';
   }
 
-  /// Think-stripped, HTML/URL-cleaned, delimiter-stripped, 800-char clip.
   static String clipSpoken(String input) {
     var s = _stripThink(input);
     s = SearchInjection.clipSnippet(s);
     return _stripDelimiters(s);
   }
 
-  /// Prompt-safe reject reason, capped at [kRegenCritiqueReasonCharCap].
   static String sanitizeReason(String input) {
     var s = _stripThink(input);
     s = s.replaceAll(RegExp(r'<[^>]*>'), '');

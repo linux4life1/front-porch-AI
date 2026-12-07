@@ -20,22 +20,35 @@
 @TestOn('linux')
 library;
 
-// ONE UI, in pixels. The desktop 1:1 Character State is the baseline; a group
+// ONE UI, in pixels — the pilot suite of the rebuilt golden system
+// (2026-12-06). The desktop 1:1 Character State is the baseline; a group
 // shows the same controls in the same places for the tapped member, so the
 // group golden must look like the 1:1 one. Both are fed the same values
 // (bonds, trust, fixation, needs, story clock) and the same Porch Life
-// switches. The member with Realism off, the member with Needs off, and Group
-// Dynamics (the one group-only section) follow. The structural twin of this
-// file, which fails on a reorder with no pixels, is
-// test/hygiene/one_ui_parity_test.dart.
+// switches. The member with Realism off, the member with Needs off, and
+// Group Dynamics (the one group-only section) follow.
 //
-// Every case runs on a REAL ChatService over an in-memory database, booted the
-// way test/ui/chat_components/group_member_switches_sidebar_test.dart does.
-// The shared timer-free FakeChatService does not fit here: it reports the
-// Pockets feature off and renders no Needs bars, so a 1:1 baseline built on it
-// would differ from a real group member for reasons that are the fake's, not
-// the sidebar's, and the golden would pin the wrong baseline.
-// Baselines regenerate on the Linux CI image (Update Goldens workflow).
+// The pre-#788 version of this file is in git history; this one runs on the
+// REBUILT harness: the real production theme (AppTheme.build + the committed
+// Inter TTFs) instead of a bare ThemeData, and a `themes:` parameter — the
+// Group Dynamics body additionally captures Midnight dark, proving the
+// non-Porch-theme lock CLAUDE.md mandates. Baselines are authored on the
+// pinned ubuntu-24.04 CI image (Update Goldens workflow / ci-local.sh
+// golden mode), never on a dev machine.
+//
+// The structural twin the old header cited (test/hygiene/one_ui_parity_test)
+// was deleted by #788 and has NOT been rebuilt; until it returns, the pixel
+// goldens below plus PR review carry One UI parity.
+//
+// Every case runs on a REAL ChatService over an in-memory database. The
+// shared timer-free FakeChatService does not fit here: it reports the
+// Pockets feature off and renders no Needs bars, so a 1:1 baseline built on
+// it would differ from a real group member for reasons that are the fake's,
+// not the sidebar's, and the golden would pin the wrong baseline.
+//
+// Quality guard: every body below carries its own direct matcher(s) proving
+// the surface rendered — `expectThemedGoldens` lives in the harness file and
+// the census cannot resolve it cross-file (test/quality/ rule Z).
 
 import 'dart:io';
 
@@ -51,6 +64,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/character_state_group.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/group_dynamics_section.dart';
+import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
 import '../../helpers/chat_db_teardown.dart';
@@ -68,9 +82,18 @@ const _longTerm = 60;
 const _trust = 40;
 const _fixation = 'the lighthouse logs';
 
-/// Fixed story clock (never the wall clock): the FakeChatService anchors on
-/// 2026-06-30, evening, day 3; the group is seeded to the same.
+/// Fixed story clock (never the wall clock): the seeded chats anchor on
+/// 2026-06-30, evening, day 3, in both modes.
 const _storyDate = '2026-06-30';
+
+/// The theme matrix the pilot demonstrates: the default Porch light+dark pair
+/// plus Midnight dark on the Group Dynamics body — pixels enforcing
+/// CLAUDE.md's "check new UI under a non-Porch theme" rule.
+const _themeMatrix = <GoldenTheme>[
+  (theme: AppThemeId.porch, brightness: Brightness.light),
+  (theme: AppThemeId.porch, brightness: Brightness.dark),
+  (theme: AppThemeId.midnight, brightness: Brightness.dark),
+];
 
 /// A StorageService with Porch Life's adult themes and Afterglow on, so the
 /// Afterglow line shows in both modes, and Pockets on.
@@ -269,6 +292,10 @@ void main() {
         surface: _surface,
         settle: false,
       );
+      // Direct matchers (quality-guard rule Z): the surface really rendered —
+      // the accordion and its title are in the tree after the capture passes.
+      expect(find.byType(CharacterStateGroup), findsOneWidget);
+      expect(find.text('Character State'), findsOneWidget);
     },
   );
 
@@ -294,6 +321,8 @@ void main() {
         surface: _surface,
         settle: false,
       );
+      expect(find.byType(CharacterStateGroup), findsOneWidget);
+      expect(find.text('Character State'), findsOneWidget);
     },
   );
 
@@ -325,6 +354,8 @@ void main() {
       surface: _surface,
       settle: false,
     );
+    expect(find.byType(CharacterStateGroup), findsOneWidget);
+    expect(find.text('Character State'), findsOneWidget);
   });
 
   testWidgets('Character State — group member, Needs off for Ana only', (
@@ -355,12 +386,16 @@ void main() {
       surface: _surface,
       settle: false,
     );
+    expect(find.byType(CharacterStateGroup), findsOneWidget);
+    expect(find.text('Character State'), findsOneWidget);
   });
 
   testWidgets('Group Dynamics — Ana toward two others', (tester) async {
     final storage = await _storage(tester);
     final g = await _group3(tester, storage);
     expect(GroupDynamicsSection.visibleFor(g.chat, g.member('Ana')), isTrue);
+    // The theme-matrix demo: the default Porch pair PLUS Midnight dark, so
+    // the non-Porch theme rule is enforced in pixels too.
     await expectThemedGoldens(
       tester,
       child: _host(
@@ -376,6 +411,9 @@ void main() {
       name: 'group_dynamics',
       surface: const Size(380, 360),
       settle: false,
+      themes: _themeMatrix,
     );
+    expect(find.byType(GroupDynamicsSection), findsOneWidget);
+    expect(find.text('Group Dynamics'), findsOneWidget);
   });
 }

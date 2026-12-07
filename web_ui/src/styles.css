@@ -22,6 +22,7 @@
 @import './styles/settings.css';
 @import './styles/voice-media.css';
 @import './styles/overlays.css';
+@import './styles/milestone.css';
 @import './styles/forms.css';
 @import './styles/realism-desktop.css';
 @import './styles/crop.css';
@@ -34,3 +35,4 @@
 @import './styles/backups.css';
 @import './styles/gen-presets.css';
 @import './styles/touch.css';
+@import './styles/safe-area.css';

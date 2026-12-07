@@ -13,7 +13,6 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    // Denied (a permission prompt, a locked-down browser): try the older way below.
   }
   const area = document.createElement('textarea');
   area.value = text;

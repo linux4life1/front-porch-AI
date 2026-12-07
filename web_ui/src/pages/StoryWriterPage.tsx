@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Write (sketch O): one scene, beat by beat, inside the studio. The header walks
-// scenes with ‹ ›; each beat is a card with quality chips, the continuity fix
-// and Undo, and the beat being written streams in place. Phrases to avoid, the
-// lens picker and "Write next beat" close the screen. Web twin of the desktop
-// StoryWriterPage (story_writer_page*.dart).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -57,7 +52,6 @@ export function StoryWriterPage() {
 
   if (!p) return <StudioLoading error={error} />;
 
-  // No scene in the URL: the next unfinished scene, else the last one.
   const refs = orderedScenes(p);
   const fallback = nextUnfinished(p) ?? refs[refs.length - 1];
   const ai = act !== undefined ? Number(act) : (fallback?.act ?? 0);
@@ -96,7 +90,6 @@ export function StoryWriterPage() {
   const customLenses = (p.custom_lenses ?? []) as CustomLens[];
   const lenses = projectLenses(builtIn, customLenses);
   const lensName = lensesOn ? lensNameFor(p, builtIn, sc.lens ?? '') || (builtIn.length > 0 ? 'Balanced' : '') : '';
-  // The beat the pipeline is writing right now: the first unwritten one, once text is coming in.
   const streamingText = status?.streamingText ?? '';
 
   const copy = async (text: string, done: string) => {
@@ -117,7 +110,6 @@ export function StoryWriterPage() {
     else ask(planBeatsAgainCopy, () => { void run('beat-director', scope); });
   };
   const rewriteScene = () => ask(rewriteSceneCopy(p, ai, si), async () => {
-    // The prose goes first; the run then writes it again from the same beats.
     if (await save(clearSceneProse(p, ai, si))) void run('regenerate-scene', scope);
   });
   const exportScene = () => {

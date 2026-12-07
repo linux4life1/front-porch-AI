@@ -3,16 +3,12 @@
 //
 // Slice 1 season display names. Ids stay winter/spring/summer/autumn.
 
-/// Shown name for a season id. Custom label wins; blank/missing keeps [id]
-/// (`winter`) so stock climates do not change a character.
 String seasonDisplayName(String id, [Map<String, String> labels = const {}]) {
   final custom = labels[id]?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
   return id;
 }
 
-/// Prompt word. Custom label wins; else the stock midwinter/high-summer
-/// register so existing prose tests stay byte-identical.
 String seasonPromptName(String id, [Map<String, String> labels = const {}]) {
   final custom = labels[id]?.trim();
   if (custom != null && custom.isNotEmpty) return custom;

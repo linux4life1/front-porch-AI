@@ -25,10 +25,6 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Step 4, in all three modes (#530): the profile Phase A wrote, read
-/// before anything else is built. Edit any box, or steer a rewrite of
-/// Description and Personality; the facts card follows the profile. Next
-/// writes the rest (docs/design/creator-ui-spec.md, "Profile step").
 class ProfileStep extends StatelessWidget {
   const ProfileStep({super.key, required this.state});
 
@@ -46,8 +42,6 @@ class ProfileStep extends StatelessWidget {
     final descStarted = s.started(ProfileField.description);
     final persStarted = s.started(ProfileField.personality);
     final scenStarted = s.started(ProfileField.scenario);
-    // The engine keeps a scenario the user typed; a generated one is
-    // rewritten with the rest, third in the stream.
     final scenKept = paused.inputs.userScenario;
 
     return SingleChildScrollView(
@@ -67,12 +61,8 @@ class ProfileStep extends StatelessWidget {
                 controller: state.descController,
                 boxKey: const ValueKey('profile-box-description'),
                 onChanged: (_) => state.scheduleSave(),
-                writingText: rewriting && !kept
-                    ? (descStarted ? s.description : state.descController.text)
-                    : null,
-                caret:
-                    descStarted &&
-                    !s.finished.contains(ProfileField.description),
+                writingText: rewriting && !kept ? (descStarted ? s.description : state.descController.text) : null,
+                caret: descStarted && !s.finished.contains(ProfileField.description),
                 status: !rewriting
                     ? null
                     : kept
@@ -87,14 +77,8 @@ class ProfileStep extends StatelessWidget {
                 controller: state.personalityController,
                 boxKey: const ValueKey('profile-box-personality'),
                 onChanged: (_) => state.scheduleSave(),
-                writingText: rewriting
-                    ? (persStarted
-                          ? s.personality
-                          : state.personalityController.text)
-                    : null,
-                caret:
-                    persStarted &&
-                    !s.finished.contains(ProfileField.personality),
+                writingText: rewriting ? (persStarted ? s.personality : state.personalityController.text) : null,
+                caret: persStarted && !s.finished.contains(ProfileField.personality),
                 status: !rewriting
                     ? null
                     : persStarted
@@ -110,11 +94,8 @@ class ProfileStep extends StatelessWidget {
                 controller: state.scenarioController,
                 boxKey: const ValueKey('profile-box-scenario'),
                 onChanged: (_) => state.scheduleSave(),
-                writingText: rewriting && !scenKept
-                    ? (scenStarted ? s.scenario : state.scenarioController.text)
-                    : null,
-                caret:
-                    scenStarted && !s.finished.contains(ProfileField.scenario),
+                writingText: rewriting && !scenKept ? (scenStarted ? s.scenario : state.scenarioController.text) : null,
+                caret: scenStarted && !s.finished.contains(ProfileField.scenario),
                 status: !rewriting
                     ? null
                     : scenKept
@@ -130,7 +111,6 @@ class ProfileStep extends StatelessWidget {
                 state: state,
                 onReread: () => state.rereadFacts(llmProvider: llm()),
               ),
-              // No questions, no interview: nothing to show.
               if (paused.interviewTranscript.trim().isNotEmpty)
                 InterviewTranscriptRow(
                   transcript: paused.interviewTranscript,
@@ -161,8 +141,7 @@ class ProfileStep extends StatelessWidget {
       child: ReviewRewriteRow(
         id: 'profile-rewrite',
         steer: p.steer,
-        hint:
-            'What is wrong or missing? e.g. Does not follow the Tsundere personality type',
+        hint: 'What is wrong or missing? e.g. Does not follow the Tsundere personality type',
         action: 'Rewrite the profile',
         writing: p.rewriting,
         locked: p.rereadingFacts || p.continuing,
@@ -188,27 +167,18 @@ class ProfileStep extends StatelessWidget {
     children: [
       Text(
         'Profile',
-        style: TextStyle(
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: StudioColors.inkOf(context),
-        ),
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
       ),
       Text(
         'This is who ${hadInterview ? 'the interview' : 'your settings'} '
         'wrote. Read it before anything else is built: the greetings, lore, '
         'outfit and picture prompt are written after you press Next. Edit any '
         'box by hand, or tell the rewrite what is wrong.',
-        style: TextStyle(
-          fontSize: 14,
-          height: 1.5,
-          color: StudioColors.mutedOf(context),
-        ),
+        style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.mutedOf(context)),
       ),
     ],
   );
 
-  /// The generation produced nothing: the same retry the next steps offer.
   Widget _failed(BuildContext context) => Center(
     key: const ValueKey('profile-error'),
     child: Column(
@@ -217,25 +187,19 @@ class ProfileStep extends StatelessWidget {
       children: [
         Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
         Text(
-          state.generationStatus.isEmpty
-              ? 'Generation failed. The LLM did not produce valid output.'
-              : state.generationStatus,
+          state.generationStatus.isEmpty ? 'Generation failed. The LLM did not produce valid output.' : state.generationStatus,
           textAlign: TextAlign.center,
           style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16),
         ),
         ElevatedButton.icon(
           onPressed: () {
             state.generationPreview = '';
-            // A retry must never see a stale pause or stream.
             state.profile.reset();
             state.currentStep = 2;
           },
           icon: const Icon(Icons.arrow_back),
           label: const Text('Try Again'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: StudioColors.amberOf(context),
-            foregroundColor: StudioColors.amberInkOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
         ),
       ],
     ),

@@ -28,37 +28,20 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'create_group_chat_page.dart';
 
-/// Roster avatar shared by every wizard step. A character made without a
-/// portrait shows the person icon, not its flat coloured card picture.
-Widget groupMemberAvatar(
-  BuildContext context,
-  CharacterCard c, {
-  double radius = 20,
-}) {
+Widget groupMemberAvatar(BuildContext context, CharacterCard c, {double radius = 20}) {
   return RealPortrait(
     file: c.imagePath != null ? File(c.imagePath!) : null,
-    portrait: (_, file) =>
-        CircleAvatar(radius: radius, backgroundImage: FileImage(file)),
-    // The Home card's no-portrait look.
+    portrait: (_, file) => CircleAvatar(radius: radius, backgroundImage: FileImage(file)),
     noPortrait: (_) => CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.surfaceContainerOf(context),
-      child: Icon(
-        Icons.person,
-        size: radius * 0.9,
-        color: AppColors.iconSecondary(context),
-      ),
+      child: Icon(Icons.person, size: radius * 0.9, color: AppColors.iconSecondary(context)),
     ),
   );
 }
 
-/// Group wizard step 1: pick the members.
 class GroupMembersStep extends StatelessWidget {
-  const GroupMembersStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-  });
+  const GroupMembersStep({super.key, required this.draft, required this.actions});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -72,47 +55,26 @@ class GroupMembersStep extends StatelessWidget {
       children: [
         Text(
           'Members',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 6),
-        Text(
-          'Build your roster. At least 2 characters required.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Build your roster. At least 2 characters required.', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 16),
 
-        // Current Roster
         Row(
           children: [
             Text(
               'Current Roster (${members.length})',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
             ),
             if (members.length < 2) ...[
               const SizedBox(width: 12),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: StatusColors.dangerWashOf(context, 0.15),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                decoration: BoxDecoration(color: StatusColors.dangerWashOf(context, 0.15), borderRadius: BorderRadius.circular(4)),
                 child: Text(
                   'Minimum 2 required',
-                  style: TextStyle(
-                    color: StatusColors.dangerOf(context),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: StatusColors.dangerOf(context), fontSize: 12, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -122,13 +84,8 @@ class GroupMembersStep extends StatelessWidget {
         if (members.isEmpty)
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.cardOf(context),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Center(
-              child: Text('No members yet — add from the browser below'),
-            ),
+            decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(12)),
+            child: const Center(child: Text('No members yet — add from the browser below')),
           )
         else
           ReorderableListView.builder(
@@ -140,22 +97,14 @@ class GroupMembersStep extends StatelessWidget {
               final c = members[i];
               final id = draft.stableId(c);
               final voice = draft.characterVoices[id] ?? c.ttsVoice ?? '';
-              // Starts Away: the pick lands in the member row; every chat
-              // this group creates seeds their hold from it. Untouched keeps
-              // the card's own switch, and the row says where its value came
-              // from - a bare switch's 400 ms tooltip was no label at all.
               final picked = draft.characterStartsAway[id];
-              final startsAway =
-                  picked ?? (c.frontPorchExtensions?.startsAway ?? false);
+              final startsAway = picked ?? (c.frontPorchExtensions?.startsAway ?? false);
               final String pickState;
               if (picked == null) {
                 pickState = "their card's own";
               } else {
-                pickState = picked
-                    ? 'away in every chat here'
-                    : 'present in every chat here';
+                pickState = picked ? 'away in every chat here' : 'present in every chat here';
               }
-              // {{char}} / {{user}} resolved, as the library grid shows it.
               final desc = c.formattedDescription;
               return Card(
                 key: ValueKey(id),
@@ -166,46 +115,24 @@ class GroupMembersStep extends StatelessWidget {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${desc.isNotEmpty ? desc.substring(0, desc.length.clamp(0, 60)) : "No description"}...',
-                      ),
+                      Text('${desc.isNotEmpty ? desc.substring(0, desc.length.clamp(0, 60)) : "No description"}...'),
                       const SizedBox(height: 2),
                       Text(
                         'Starts away',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
-                      Text(
-                        pickState,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
+                      Text(pickState, style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                     ],
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Switch(
-                        value: startsAway,
-                        onChanged: (v) => draft.setStartsAway(id, v),
-                      ),
+                      Switch(value: startsAway, onChanged: (v) => draft.setStartsAway(id, v)),
                       SizedBox(
                         width: 200,
-                        child: CharacterVoicePicker(
-                          value: voice,
-                          dense: true,
-                          onChanged: (v) => draft.setVoice(id, v),
-                        ),
+                        child: CharacterVoicePicker(value: voice, dense: true, onChanged: (v) => draft.setVoice(id, v)),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () => draft.removeMember(id),
-                      ),
+                      IconButton(icon: const Icon(Icons.close), onPressed: () => draft.removeMember(id)),
                     ],
                   ),
                 ),
@@ -216,38 +143,24 @@ class GroupMembersStep extends StatelessWidget {
         const SizedBox(height: 24),
         Text(
           'Add Characters',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 8),
 
-        // Folder-aware character browser (shared picker — the same folder
-        // rules as the home grid; search reaches into every folder).
         FolderCharacterPicker(
           characters: draft.availableFrom(repo.characters),
           folderService: Provider.of<FolderService>(context),
           onTapCharacter: draft.addMember,
         ),
 
-        GroupWizardNavButtons(
-          draft: draft,
-          actions: actions,
-          currentStep: GroupWizardSteps.members,
-        ),
+        GroupWizardNavButtons(draft: draft, actions: actions, currentStep: GroupWizardSteps.members),
       ],
     );
   }
 }
 
-/// Group wizard step 2: name the group and pick its turn behaviour.
 class GroupIdentityStep extends StatelessWidget {
-  const GroupIdentityStep({
-    super.key,
-    required this.draft,
-    required this.actions,
-  });
+  const GroupIdentityStep({super.key, required this.draft, required this.actions});
 
   final GroupWizardDraft draft;
   final GroupWizardActions actions;
@@ -257,48 +170,28 @@ class GroupIdentityStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Identity & Behavior',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        ),
+        Text('Identity & Behavior', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
         const SizedBox(height: 20),
         AppTextField(
           controller: draft.nameController,
-          decoration: const InputDecoration(
-            labelText: 'Group Name',
-            hintText: 'e.g. The Ember Circle',
-          ),
+          decoration: const InputDecoration(labelText: 'Group Name', hintText: 'e.g. The Ember Circle'),
           style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18),
         ),
         const SizedBox(height: 24),
-        Text(
-          'Turn Order',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Turn Order', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 8),
         SegmentedButton<TurnOrder>(
           segments: const [
-            ButtonSegment(
-              value: TurnOrder.roundRobin,
-              label: Text('Round Robin'),
-              icon: Icon(Icons.repeat),
-            ),
-            ButtonSegment(
-              value: TurnOrder.random,
-              label: Text('Random'),
-              icon: Icon(Icons.shuffle),
-            ),
+            ButtonSegment(value: TurnOrder.roundRobin, label: Text('Round Robin'), icon: Icon(Icons.repeat)),
+            ButtonSegment(value: TurnOrder.random, label: Text('Random'), icon: Icon(Icons.shuffle)),
           ],
           selected: {draft.turnOrder},
-          onSelectionChanged: (v) =>
-              draft.update(() => draft.turnOrder = v.first),
+          onSelectionChanged: (v) => draft.update(() => draft.turnOrder = v.first),
         ),
         const SizedBox(height: 20),
         SwitchListTile(
           title: const Text('Auto-Advance'),
-          subtitle: const Text(
-            'Characters respond one after another automatically',
-          ),
+          subtitle: const Text('Characters respond one after another automatically'),
           value: draft.autoAdvance,
           onChanged: (v) => draft.update(() => draft.autoAdvance = v),
           activeTrackColor: AppColors.porchAmberOf(context),
@@ -306,28 +199,18 @@ class GroupIdentityStep extends StatelessWidget {
         SwitchListTile(
           title: Row(
             children: [
-              Icon(
-                Icons.movie_creation,
-                color: AccentColors.amberOf(context),
-                size: 18,
-              ),
+              Icon(Icons.movie_creation, color: AccentColors.amberOf(context), size: 18),
               const SizedBox(width: 6),
               const Text('Director Mode'),
             ],
           ),
-          subtitle: const Text(
-            'Characters chat autonomously — you direct the scene (no player present)',
-          ),
+          subtitle: const Text('Characters chat autonomously — you direct the scene (no player present)'),
           value: draft.directorMode,
           onChanged: (v) => draft.update(() => draft.directorMode = v),
           activeThumbColor: AccentColors.amberOf(context),
         ),
 
-        GroupWizardNavButtons(
-          draft: draft,
-          actions: actions,
-          currentStep: GroupWizardSteps.identity,
-        ),
+        GroupWizardNavButtons(draft: draft, actions: actions, currentStep: GroupWizardSteps.identity),
       ],
     );
   }

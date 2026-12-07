@@ -23,14 +23,9 @@ import 'package:front_porch_ai/services/chat/journal_physics.dart';
 import 'package:front_porch_ai/ui/dialogs/journal_card_editor.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// One memory card row shared by the Diary and Belongings tabs: emotion chip,
-/// the memory in the character's words, the feeling line (with the
-/// "once felt X — now feels Y" healed arc), and pinned/faded state. Pin is
-/// one tap; edit/receipts/retire live in the menu.
 class JournalCardTile extends StatelessWidget {
   final JournalMemoryData card;
 
-  /// "Day 5 · Tue, Mar 3" (story-calendar §4); null for pre-calendar cards.
   final String? when;
   final VoidCallback onPinToggle;
   final VoidCallback onEdit;
@@ -56,19 +51,14 @@ class JournalCardTile extends StatelessWidget {
         : when == null
         ? feelingLine
         : '$feelingLine · $when';
-    final hasReceipts =
-        card.sourceMessageIds != null && card.sourceMessageIds!.isNotEmpty;
+    final hasReceipts = card.sourceMessageIds != null && card.sourceMessageIds!.isNotEmpty;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: card.pinned
-              ? AppColors.porchHoneyOf(context).withValues(alpha: 0.5)
-              : AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: card.pinned ? AppColors.porchHoneyOf(context).withValues(alpha: 0.5) : AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,10 +67,7 @@ class JournalCardTile extends StatelessWidget {
             padding: const EdgeInsets.only(top: 1),
             child: Opacity(
               opacity: faded ? 0.45 : 1.0,
-              child: Text(
-                journalCardEmoji(card),
-                style: const TextStyle(fontSize: 16),
-              ),
+              child: Text(journalCardEmoji(card), style: const TextStyle(fontSize: 16)),
             ),
           ),
           const SizedBox(width: 8),
@@ -90,13 +77,7 @@ class JournalCardTile extends StatelessWidget {
               children: [
                 Text(
                   card.content,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: faded
-                        ? AppColors.textTertiary(context)
-                        : AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, height: 1.35, color: faded ? AppColors.textTertiary(context) : AppColors.textPrimary(context)),
                 ),
                 if (feeling != null || faded) ...[
                   const SizedBox(height: 3),
@@ -107,28 +88,14 @@ class JournalCardTile extends StatelessWidget {
                           child: Text(
                             feeling,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.textTertiary(context),
-                            ),
+                            style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                           ),
                         ),
                       if (faded) ...[
                         if (feeling != null) const SizedBox(width: 6),
-                        Icon(
-                          Icons.ac_unit,
-                          size: 10,
-                          color: AppColors.frostAccentOf(context),
-                        ),
+                        Icon(Icons.ac_unit, size: 10, color: AppColors.frostAccentOf(context)),
                         const SizedBox(width: 2),
-                        Text(
-                          'faded',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: AppColors.frostAccentOf(context),
-                          ),
-                        ),
+                        Text('faded', style: TextStyle(fontSize: 10, color: AppColors.frostAccentOf(context))),
                       ],
                     ],
                   ),
@@ -142,19 +109,14 @@ class JournalCardTile extends StatelessWidget {
             tooltip: card.pinned ? 'Unpin' : 'Pin (never fades)',
             icon: Icon(
               card.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-              color: card.pinned
-                  ? AppColors.porchHoneyOf(context)
-                  : AppColors.iconSecondary(context),
+              color: card.pinned ? AppColors.porchHoneyOf(context) : AppColors.iconSecondary(context),
             ),
             onPressed: onPinToggle,
           ),
           PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             iconSize: 15,
-            icon: Icon(
-              Icons.more_vert,
-              color: AppColors.iconSecondary(context),
-            ),
+            icon: Icon(Icons.more_vert, color: AppColors.iconSecondary(context)),
             color: AppColors.surfaceContainerOf(context),
             onSelected: (action) {
               if (action == 'edit') {
@@ -167,13 +129,7 @@ class JournalCardTile extends StatelessWidget {
             },
             itemBuilder: (ctx) => [
               _menuItem(ctx, 'edit', Icons.edit_outlined, 'Edit'),
-              if (hasReceipts)
-                _menuItem(
-                  ctx,
-                  'receipts',
-                  Icons.format_quote,
-                  'Where this came from',
-                ),
+              if (hasReceipts) _menuItem(ctx, 'receipts', Icons.format_quote, 'Where this came from'),
               _menuItem(ctx, 'retire', Icons.delete_outline, 'Retire'),
             ],
           ),
@@ -182,12 +138,7 @@ class JournalCardTile extends StatelessWidget {
     );
   }
 
-  PopupMenuItem<String> _menuItem(
-    BuildContext context,
-    String value,
-    IconData icon,
-    String label,
-  ) {
+  PopupMenuItem<String> _menuItem(BuildContext context, String value, IconData icon, String label) {
     return PopupMenuItem(
       value: value,
       height: 36,
@@ -195,13 +146,7 @@ class JournalCardTile extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: AppColors.iconSecondary(context)),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
+          Text(label, style: TextStyle(fontSize: 12, color: AppColors.textPrimary(context))),
         ],
       ),
     );

@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Relationships (sketch S): the grid stays the size of its cells; read a row as
-// "how this person sees that one"; the selected pair shows its history beside
-// it. Phones get a list of pairs instead of the grid. Web twin of the desktop
-// RelationshipsSection.
 
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -26,7 +22,6 @@ export function StoryRelationshipsPage() {
   const { project: p, status, error, stop, save } = useStory(id);
   const narrow = useNarrow();
   const [picked, setPicked] = useState<Pair | null>(null);
-  // null closes the dialog; { rel: null } is Add pair.
   const [dialogFor, setDialogFor] = useState<{ rel: Pair | null } | null>(null);
   const detail = useRef<HTMLDivElement | null>(null);
   const { ask, dialog } = useConfirm();
@@ -42,7 +37,6 @@ export function StoryRelationshipsPage() {
 
   const choose = (pair: Pair) => {
     setPicked(pair);
-    // On a phone the card is under the list; bring it into view.
     if (narrow) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   };
   const submit = (s: Shift) => {

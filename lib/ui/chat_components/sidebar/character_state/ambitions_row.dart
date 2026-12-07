@@ -21,27 +21,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show AmbitionService;
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Sidebar Ambitions rows (Living Time §6) — 🧭 text, stage word, and a thin
-/// stage bar per ambition, visible from the FIRST frame of a fresh chat so
-/// the system is never invisible (smoke-test feedback 2026-07-21: lazily
-/// created progress cards meant zero UI until the first tick). Purely
-/// presentational — values arrive from ChatService.ambitionsFor via the
-/// parent (the plain-values bridge every Character State widget uses);
-/// meters are fine in UI, the words-only rule is for prompts.
 class AmbitionsRow extends StatelessWidget {
   final List<({String text, int progress})> ambitions;
 
-  /// Ambition text → the open quest serving it, from
-  /// [AmbitionService.activeStepsFrom]. Optional and defaulted so a caller
-  /// with no objectives to hand renders exactly what it always did; an
-  /// ambition with no active step simply shows no step line.
   final Map<String, String> steps;
 
-  const AmbitionsRow({
-    super.key,
-    required this.ambitions,
-    this.steps = const {},
-  });
+  const AmbitionsRow({super.key, required this.ambitions, this.steps = const {}});
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +35,7 @@ class AmbitionsRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Ambitions',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text('Ambitions', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
         const SizedBox(height: 4),
         for (final a in ambitions)
           Padding(
@@ -64,8 +43,7 @@ class AmbitionsRow extends StatelessWidget {
             child: Tooltip(
               message: [
                 '${a.text} — ${AmbitionService.stageWord(a.progress)}.',
-                if (steps[a.text] != null)
-                  'Working on it now: ${steps[a.text]}',
+                if (steps[a.text] != null) 'Working on it now: ${steps[a.text]}',
                 'Progress moves when quests that serve it complete.',
               ].join('\n'),
               child: Column(
@@ -81,22 +59,13 @@ class AmbitionsRow extends StatelessWidget {
                           a.text,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.textPrimary(context)),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
                         AmbitionService.stageWord(a.progress),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontStyle: FontStyle.italic,
-                          color: a.progress >= 100
-                              ? amber
-                              : AppColors.textTertiary(context),
-                        ),
+                        style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: a.progress >= 100 ? amber : AppColors.textTertiary(context)),
                       ),
                     ],
                   ),
@@ -106,19 +75,10 @@ class AmbitionsRow extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: a.progress.clamp(0, 100) / 100,
                       minHeight: 3,
-                      backgroundColor: AppColors.borderOf(
-                        context,
-                      ).withValues(alpha: 0.25),
+                      backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.25),
                       valueColor: AlwaysStoppedAnimation<Color>(amber),
                     ),
                   ),
-                  // The active step (v46). Since ambitions started steering
-                  // objectives, each quest records which mountain it climbs —
-                  // this is the reader for that, so a long-horizon goal shows
-                  // the switchback being walked right now instead of only a
-                  // bar that moves once a quest finishes. Indented to clear
-                  // the 🧭 and tinted with the Objectives accent so the two
-                  // panels visibly belong to each other.
                   if (steps[a.text] != null)
                     Padding(
                       padding: const EdgeInsets.only(left: 16, top: 3),
@@ -126,10 +86,7 @@ class AmbitionsRow extends StatelessWidget {
                         '↳ ${steps[a.text]}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: AppColors.taskAccentOf(context),
-                        ),
+                        style: TextStyle(fontSize: 10, color: AppColors.taskAccentOf(context)),
                       ),
                     ),
                 ],

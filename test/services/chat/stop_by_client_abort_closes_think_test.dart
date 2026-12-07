@@ -23,6 +23,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// Streams [pieces] slowly; once [abort] is set the next read throws the
 /// error the http package raises when the client is closed mid-stream.
@@ -78,15 +79,7 @@ void main() {
     llm = _AbortingFeed();
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = llm;
+    chat = buildTestChatService(db, storage, llm: llm);
     await storage.initialized;
     await storage.backendSettings.setReasoningEnabled(true);
     await chat.setActiveCharacter(

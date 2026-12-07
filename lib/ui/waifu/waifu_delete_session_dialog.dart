@@ -22,7 +22,6 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Confirm before dropping a parked Waifu Coder session. Disk is untouched.
 class WaifuDeleteSessionDialog extends StatelessWidget {
   const WaifuDeleteSessionDialog({super.key, required this.project});
 
@@ -42,10 +41,7 @@ class WaifuDeleteSessionDialog extends StatelessWidget {
       ),
       title: Text(
         'Forget this project?',
-        style: TextStyle(
-          color: AppColors.textPrimary(context),
-          fontWeight: FontWeight.w900,
-        ),
+        style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
       ),
       content: Text(
         'This removes $folder and its chat with $name from Waifu Coder. '

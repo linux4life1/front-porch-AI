@@ -22,21 +22,12 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/chargen_json.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 
-/// Field-tool generators: single-shot LLM helpers called from wizard step
-/// widgets (guided vision expansion, name randomization, automated concept
-/// randomization). They read and write [state].
 class CreatorFieldTools {
   final CreatorState state;
 
   CreatorFieldTools(this.state);
 
-  /// (Guided) Expand all filled fields into a cohesive description. Returns the
-  /// generated text; the step shows an accept/reject dialog and, if accepted,
-  /// writes it into [guidedVisionController].
-  Future<String?> expandNarrative({
-    required LLMProvider llmProvider,
-    required StorageService storage,
-  }) async {
+  Future<String?> expandNarrative({required LLMProvider llmProvider, required StorageService storage}) async {
     if (state.isExpandingNarrative) return null;
     state.isExpandingNarrative = true;
     state.notify();
@@ -79,9 +70,7 @@ class CreatorFieldTools {
       final userVision = state.guidedVisionController.text.trim();
       if (details.length <= 1 && userVision.isEmpty) return null;
 
-      final visionBlock = userVision.isNotEmpty
-          ? '\n\nUser\'s additional notes/vision:\n"$userVision"'
-          : '';
+      final visionBlock = userVision.isNotEmpty ? '\n\nUser\'s additional notes/vision:\n"$userVision"' : '';
 
       String accumulated = '';
       await for (final token in llmService.generateStream(
@@ -122,11 +111,7 @@ class CreatorFieldTools {
     }
   }
 
-  /// Generate a single creative character name into [nameController].
-  Future<void> randomizeName({
-    required LLMProvider llmProvider,
-    required StorageService storage,
-  }) async {
+  Future<void> randomizeName({required LLMProvider llmProvider, required StorageService storage}) async {
     if (state.isRandomizing) return;
     state.isRandomizing = true;
     state.notify();
@@ -136,9 +121,7 @@ class CreatorFieldTools {
         state.engineError = 'No LLM available — configure a model first';
         return;
       }
-      final archetypeHint = state.selectedArchetype.isNotEmpty
-          ? ' The name should suit a "${state.selectedArchetype}" character.'
-          : '';
+      final archetypeHint = state.selectedArchetype.isNotEmpty ? ' The name should suit a "${state.selectedArchetype}" character.' : '';
       String accumulated = '';
       await for (final token in llmService.generateStream(
         GenerationParams(
@@ -161,9 +144,7 @@ class CreatorFieldTools {
       if (name != null) state.nameController.text = name;
     } catch (e) {
       if (e is SilentMandatoryReasoningStarveException) {
-        debugPrint(
-          'CharacterCreator: $e — failing name roll (no more retries)',
-        );
+        debugPrint('CharacterCreator: $e — failing name roll (no more retries)');
         return;
       }
       debugPrint('CharacterCreator: randomize name failed: $e');
@@ -173,12 +154,7 @@ class CreatorFieldTools {
     }
   }
 
-  /// (Automated) Generate a description into [conceptController] from all the
-  /// selected toggles, streaming progress into [conceptGenProgress].
-  Future<void> randomizeConcept({
-    required LLMProvider llmProvider,
-    required StorageService storage,
-  }) async {
+  Future<void> randomizeConcept({required LLMProvider llmProvider, required StorageService storage}) async {
     if (state.isRandomizing) return;
     state.isRandomizing = true;
     state.conceptGenProgress = 0.0;
@@ -206,24 +182,18 @@ class CreatorFieldTools {
       if (state.sexController.text.trim().isNotEmpty) {
         ctx.add('Sex: ${state.sexController.text.trim()}');
       }
-      final effectiveRace = state.customRaceController.text.trim().isNotEmpty
-          ? state.customRaceController.text.trim()
-          : state.race;
+      final effectiveRace = state.customRaceController.text.trim().isNotEmpty ? state.customRaceController.text.trim() : state.race;
       if (effectiveRace.isNotEmpty) ctx.add('Race/species: $effectiveRace');
       if (state.bodyType.isNotEmpty) ctx.add('Body type: ${state.bodyType}');
       if (state.hairLength.isNotEmpty || state.hairStyle.isNotEmpty) {
-        ctx.add(
-          'Hair: ${[if (state.hairLength.isNotEmpty) state.hairLength, if (state.hairStyle.isNotEmpty) state.hairStyle].join(", ")}',
-        );
+        ctx.add('Hair: ${[if (state.hairLength.isNotEmpty) state.hairLength, if (state.hairStyle.isNotEmpty) state.hairStyle].join(", ")}');
       }
       if (state.skinTone.isNotEmpty) ctx.add('Skin tone: ${state.skinTone}');
       if (state.notableFeatures.isNotEmpty) {
         ctx.add('Notable features: ${state.notableFeatures.join(", ")}');
       }
       if (state.selectedRelationships.isNotEmpty) {
-        ctx.add(
-          'Relationship to user: ${state.selectedRelationships.join(", ")}',
-        );
+        ctx.add('Relationship to user: ${state.selectedRelationships.join(", ")}');
       }
       if (state.backstoryOrigin.isNotEmpty) {
         ctx.add('Backstory origin: ${state.backstoryOrigin}');
@@ -235,9 +205,7 @@ class CreatorFieldTools {
         ctx.add('Era/setting: ${state.backstoryEra}');
       }
       if (state.backstoryNotesController.text.trim().isNotEmpty) {
-        ctx.add(
-          'Backstory notes: ${state.backstoryNotesController.text.trim()}',
-        );
+        ctx.add('Backstory notes: ${state.backstoryNotesController.text.trim()}');
       }
       if (state.nsfwEnabled) {
         if (state.experience.isNotEmpty) {
@@ -254,20 +222,9 @@ class CreatorFieldTools {
         }
       }
 
-      final contextStr = ctx.isNotEmpty
-          ? ' Use these character details as inspiration: ${ctx.join("; ")}.'
-          : '';
-      final descLength =
-          CreatorState.generationDetailOptions[state.generationDetail] ??
-          '2-3 paragraphs';
-      final maxTokens =
-          const {
-            'Brief': 256,
-            'Standard': 512,
-            'Detailed': 1024,
-            'Comprehensive': 2048,
-          }[state.generationDetail] ??
-          512;
+      final contextStr = ctx.isNotEmpty ? ' Use these character details as inspiration: ${ctx.join("; ")}.' : '';
+      final descLength = CreatorState.generationDetailOptions[state.generationDetail] ?? '2-3 paragraphs';
+      final maxTokens = const {'Brief': 256, 'Standard': 512, 'Detailed': 1024, 'Comprehensive': 2048}[state.generationDetail] ?? 512;
 
       String accumulated = '';
       int tokenCount = 0;
@@ -299,9 +256,7 @@ class CreatorFieldTools {
       }
     } catch (e) {
       if (e is SilentMandatoryReasoningStarveException) {
-        debugPrint(
-          'CharacterCreator: $e — failing concept roll (no more retries)',
-        );
+        debugPrint('CharacterCreator: $e — failing concept roll (no more retries)');
       } else {
         debugPrint('CharacterCreator: randomize concept failed: $e');
       }

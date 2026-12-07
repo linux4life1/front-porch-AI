@@ -21,62 +21,27 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
-/// The tools snapshot's chaos block, built in one place (PR 5b,
-/// docs/design/chaos-per-character.md). In a group it speaks for the
-/// focused member through their own member-scoped reads; in 1:1 (a null
-/// [switchId]) for the chat's scalars, unchanged. The cast list drives
-/// the dice badge on the cast chips.
-Map<String, dynamic> chaosBlock(
-  ChatService chat,
-  ChaosModeService chaos, {
-  CharacterCard? switchOwner,
-  String? switchId,
-}) {
+Map<String, dynamic> chaosBlock(ChatService chat, ChaosModeService chaos, {CharacterCard? switchOwner, String? switchId}) {
   final group = switchOwner != null && switchId != null;
   return {
-    'enabled': group
-        ? chat.chaosSwitchFor(switchId)
-        : chaos.chaosModeEnabled,
-    'nsfwEnabled': group
-        ? chat.chaosNsfwFor(switchId)
-        : chaos.chaosNsfwEnabled,
-    'pressure': group
-        ? chat.chaosPressureFor(switchId)
-        : chaos.chaosPressure,
-    'hasPendingEvent': group
-        ? chat.chaosHasPendingFor(switchId)
-        : chaos.hasPendingChaosEvent,
-    // Additive: the spicy row shows only with 18+ themes on, and the
-    // hint reads the Porch Life frequency and any cooldown.
+    'enabled': group ? chat.chaosSwitchFor(switchId) : chaos.chaosModeEnabled,
+    'nsfwEnabled': group ? chat.chaosNsfwFor(switchId) : chaos.chaosNsfwEnabled,
+    'pressure': group ? chat.chaosPressureFor(switchId) : chaos.chaosPressure,
+    'hasPendingEvent': group ? chat.chaosHasPendingFor(switchId) : chaos.hasPendingChaosEvent,
     'adultAllowed': chaos.adultAllowed,
     'base': chaos.frequency.base,
     'growth': chaos.frequency.growth,
-    'cooldownTurns': group
-        ? chat.chaosCooldownFor(switchId)
-        : chaos.cooldownTurns,
-    // Whose chaos this block carries (the id the toggle and the spin
-    // routes take), and the cast-wide on/off for the badge on the
-    // cast chips — visible without selecting each member.
+    'cooldownTurns': group ? chat.chaosCooldownFor(switchId) : chaos.cooldownTurns,
     'memberId': group ? groupMemberStoreId(switchOwner) : null,
     'cast': [
       for (final c in chat.groupCharacters)
         if (!c.isLite && chat.characterIdFor(c).isNotEmpty)
-          {
-            'memberId': groupMemberStoreId(c),
-            'name': c.name,
-            'enabled': chat.chaosSwitchFor(chat.characterIdFor(c)),
-          },
+          {'memberId': groupMemberStoreId(c), 'name': c.name, 'enabled': chat.chaosSwitchFor(chat.characterIdFor(c))},
     ],
   };
 }
 
-/// Shared spin helper: a group spin carries the cast member's store id,
-/// which the spin matches to the session id, the same conversion the
-/// member toggles make.
-bool requestManualSpin({
-  required ChatService chat,
-  String? memberId,
-}) {
+bool requestManualSpin({required ChatService chat, String? memberId}) {
   if (memberId == null || memberId.isEmpty) {
     return chat.requestManualChanceTime();
   }

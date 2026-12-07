@@ -24,19 +24,6 @@ import 'package:front_porch_ai/ui/pages/home/library_selection.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-// The move-to-folder picker and the bulk move behind it.
-
-/// The ONE warm folder-picker dialog. Callers supply the [title] and what
-/// actually moves via [onMove] — the multi-select toolbar moves the whole
-/// selection (characters + groups) while a group card's context menu moves
-/// just that group. Generalized instead of duplicated per surface.
-///
-/// [onMove] receives `null` when the user picks "Home (no folder)". That
-/// entry is the only always-reachable way *out* of a folder: the card menu's
-/// "Remove from Folder" only appears while you are browsing inside the
-/// folder, so a card found via global search had no exit before. Because
-/// every folder is listed by its full path, picking an ancestor is also how
-/// you move a card up one level when nested.
 void showHomeMoveToFolderDialog(
   BuildContext context,
   FolderService folderService, {
@@ -60,24 +47,10 @@ void showHomeMoveToFolderDialog(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: Icon(
-              Icons.home_outlined,
-              color: AppColors.porchHoneyOf(context),
-            ),
-            title: Text(
-              'Home (no folder)',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
-            subtitle: Text(
-              'Move back out to the library top level',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontSize: 12,
-              ),
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            leading: Icon(Icons.home_outlined, color: AppColors.porchHoneyOf(context)),
+            title: Text('Home (no folder)', style: TextStyle(color: AppColors.textPrimary(context))),
+            subtitle: Text('Move back out to the library top level', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             onTap: () async {
               Navigator.pop(context);
               await onMove(null);
@@ -87,35 +60,17 @@ void showHomeMoveToFolderDialog(
           if (folders.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No folders yet. Create one below.',
-                style: TextStyle(color: AppColors.textTertiary(context)),
-              ),
+              child: Text('No folders yet. Create one below.', style: TextStyle(color: AppColors.textTertiary(context))),
             ),
           ...folders.map((folder) {
             final folderPath = folderService.getFolderPath(folder.id);
             final isSubfolder = folder.parentId != null;
-            final memberCount =
-                folder.characterPaths.length + folder.groupIds.length;
+            final memberCount = folder.characterPaths.length + folder.groupIds.length;
             return ListTile(
-              leading: Icon(
-                isSubfolder ? Icons.subdirectory_arrow_right : Icons.folder,
-                color: AppColors.porchAmberOf(context),
-              ),
-              title: Text(
-                folderPath,
-                style: TextStyle(color: AppColors.textPrimary(context)),
-              ),
-              subtitle: Text(
-                '$memberCount item${memberCount == 1 ? '' : 's'}',
-                style: TextStyle(
-                  color: AppColors.textTertiary(context),
-                  fontSize: 12,
-                ),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
+              leading: Icon(isSubfolder ? Icons.subdirectory_arrow_right : Icons.folder, color: AppColors.porchAmberOf(context)),
+              title: Text(folderPath, style: TextStyle(color: AppColors.textPrimary(context))),
+              subtitle: Text('$memberCount item${memberCount == 1 ? '' : 's'}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               onTap: () async {
                 Navigator.pop(context);
                 await onMove(folder.id);
@@ -124,17 +79,9 @@ void showHomeMoveToFolderDialog(
           }),
           Divider(color: AppColors.borderOf(context).withValues(alpha: 0.5)),
           ListTile(
-            leading: Icon(
-              Icons.create_new_folder,
-              color: AppColors.porchHoneyOf(context),
-            ),
-            title: Text(
-              'New Folder',
-              style: TextStyle(color: AppColors.porchHoneyOf(context)),
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            leading: Icon(Icons.create_new_folder, color: AppColors.porchHoneyOf(context)),
+            title: Text('New Folder', style: TextStyle(color: AppColors.porchHoneyOf(context))),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             onTap: () async {
               Navigator.pop(context);
               final name = await _promptFolderName(context);
@@ -167,17 +114,11 @@ Future<String?> _promptFolderName(BuildContext context) async {
     ),
     actions: [
       warmDialogCancel(context),
-      warmDialogConfirm(
-        context,
-        label: 'Create',
-        onPressed: () => Navigator.pop(context, controller.text),
-      ),
+      warmDialogConfirm(context, label: 'Create', onPressed: () => Navigator.pop(context, controller.text)),
     ],
   );
 }
 
-/// [folderId] is `null` for "Home (no folder)" — the whole selection moves
-/// back out to the library top level instead of into a folder.
 Future<void> moveHomeSelectionToFolder(
   BuildContext context,
   String? folderId,
@@ -185,41 +126,23 @@ Future<void> moveHomeSelectionToFolder(
   FolderService folderService,
   LibrarySelection selection,
 ) async {
-  // One moveMany for the whole selection (characters and groups), then
-  // the selection ends — LibrarySelection.moveTo, shared with the drag.
-  final moved = await selection.moveTo(
-    folderId,
-    folders: folderService,
-    library: repo.characters,
-  );
+  final moved = await selection.moveTo(folderId, folders: folderService, library: repo.characters);
   if (context.mounted) snackHomeMoved(context, moved, folderId);
 }
 
 void snackHomeMoved(BuildContext context, int moved, String? folderId) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(
-        folderId == null
-            ? 'Moved $moved item${moved == 1 ? '' : 's'} out of the folder'
-            : 'Moved $moved item${moved == 1 ? '' : 's'} to folder',
-      ),
+      content: Text(folderId == null ? 'Moved $moved item${moved == 1 ? '' : 's'} out of the folder' : 'Moved $moved item${moved == 1 ? '' : 's'} to folder'),
     ),
   );
 }
 
-/// The multi-select toolbar's Move: the title counts [picks] the way the grid
-/// counts them, and the whole [selection] moves in one go.
-void showHomeMoveSelectionDialog(
-  BuildContext context, {
-  required SelectionTally picks,
-  required LibrarySelection selection,
-}) {
+void showHomeMoveSelectionDialog(BuildContext context, {required SelectionTally picks, required LibrarySelection selection}) {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final folderService = Provider.of<FolderService>(context, listen: false);
   final chars = picks.characters;
   final groups = picks.groups;
-  // "N characters" / "N groups" when the selection is homogeneous,
-  // "N items" for a mixed grab. The full number, hidden picks included.
   final what = groups == 0
       ? '$chars character${chars == 1 ? '' : 's'}'
       : chars == 0
@@ -231,12 +154,6 @@ void showHomeMoveSelectionDialog(
     context,
     folderService,
     title: title,
-    onMove: (folderId) => moveHomeSelectionToFolder(
-      context,
-      folderId,
-      repo,
-      folderService,
-      selection,
-    ),
+    onMove: (folderId) => moveHomeSelectionToFolder(context, folderId, repo, folderService, selection),
   );
 }

@@ -27,9 +27,6 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_deps.dart';
 
-/// Whose memories a turn retrieves: the RAG source character ids and the
-/// session-scoped set (see [sourceIds]). Body as the generation part held
-/// it; zero behaviour change.
 class RagSources {
   RagSources(this._d);
 
@@ -42,32 +39,7 @@ class RagSources {
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
   String _getCharacterId() => _session.ragCharacterId();
 
-  /// Resolve the RAG source character ids for retrieval.
-  ///
-  /// Normally keyed on the active character. When a [guest] is supplied
-  /// (Scene Guests Phase 4), retrieval is keyed on the guest's OWN id
-  /// instead, plus that guest's cross-character memory sources, so the
-  /// host's memories are never injected on a guest turn, and vice versa.
-  ///
-  /// Groups: memory is per member. The [speaker] reads only their own
-  /// windows in this chat (filed under their [MemberMemory.keyFor]), their
-  /// Data Bank and their memory sources; never another member's windows, so
-  /// a scene they were Away for stays unknown to them. Windows from before
-  /// per-member memory (see [legacyGroupMemoryBuckets]) are a read-only
-  /// fallback for every member. [sessionScoped] limits the speaker's key and
-  /// the fallback to this chat; explicit sources that are not members stay
-  /// unscoped. A linked source keeps its other-chat windows, but in THIS chat
-  /// a group speaker reads only [readableThisChat] (their own key and the old
-  /// pool): anyone else's windows here may be scenes the speaker missed, so
-  /// retrieval drops them, whoever they belong to.
-  Future<
-    ({
-      List<String> sourceIds,
-      Set<String> sessionScoped,
-      Set<String> readableThisChat,
-    })
-  >
-  sourceIds({CharacterCard? guest, CharacterCard? speaker}) async {
+  Future<({List<String> sourceIds, Set<String> sessionScoped, Set<String> readableThisChat})> sourceIds({CharacterCard? guest, CharacterCard? speaker}) async {
     final grouped = guest == null && _activeGroup != null;
     final memory = _d.doors.cast().memory;
     final currentId = guest != null
@@ -84,9 +56,7 @@ class RagSources {
         final dbChar = await _db.getCharacterById(libraryDbId);
         final ms = dbChar.memorySources;
         if (ms.isNotEmpty && ms != '[]') {
-          final decoded = List<String>.from(
-            (jsonDecode(ms) as List).map((e) => e.toString()),
-          );
+          final decoded = List<String>.from((jsonDecode(ms) as List).map((e) => e.toString()));
           for (final id in decoded) {
             if (!sourceIds.contains(id)) sourceIds.add(id);
           }
@@ -101,11 +71,7 @@ class RagSources {
 
     if (guest != null) {
       await addMemorySources(guest.dbId);
-      return (
-        sourceIds: sourceIds,
-        sessionScoped: sessionScoped,
-        readableThisChat: const <String>{},
-      );
+      return (sourceIds: sourceIds, sessionScoped: sessionScoped, readableThisChat: const <String>{});
     }
 
     if (grouped) {
@@ -114,28 +80,17 @@ class RagSources {
         sessionScoped.add(bucket);
       }
       if (speaker != null) await addMemorySources(_libraryDbIdOf(speaker));
-      // In this chat the speaker reads their own key and the old pool, and
-      // nothing else: whoever else filed here, current, removed or renamed.
       return (
         sourceIds: sourceIds,
         sessionScoped: sessionScoped,
-        readableThisChat: {
-          if (currentId.isNotEmpty) currentId,
-          ...legacyGroupMemoryBuckets(_activeGroup!.id),
-        },
+        readableThisChat: {if (currentId.isNotEmpty) currentId, ...legacyGroupMemoryBuckets(_activeGroup!.id)},
       );
     }
 
     await addMemorySources(_session.activeCharacter?.dbId);
-    return (
-      sourceIds: sourceIds,
-      sessionScoped: sessionScoped,
-      readableThisChat: const <String>{},
-    );
+    return (sourceIds: sourceIds, sessionScoped: sessionScoped, readableThisChat: const <String>{});
   }
 
-  /// The library row a group member was copied from (where its memory
-  /// sources live); null for a member with no resolvable origin.
   String? _libraryDbIdOf(CharacterCard member) {
     final library = _characterRepository?.characters ?? const <CharacterCard>[];
     return MemberOriginResolver.libraryRagIdentity(

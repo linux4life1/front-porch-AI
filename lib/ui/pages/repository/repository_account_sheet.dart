@@ -19,17 +19,13 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_twofa_sheet.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Stoop account menu: NSFW visibility, account deletion, sign out.
-/// Opened from the app-bar avatar; durable across the browse UI to come.
 Future<void> showStoopAccountSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: stoopCard2(context),
     showDragHandle: true,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => const _StoopAccountSheet(),
   );
 }
@@ -50,9 +46,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
     try {
       await context.read<AuthState>().setNsfwEnabled(value);
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Couldn’t update that. Try again.')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Couldn’t update that. Try again.')));
     } finally {
       if (mounted) setState(() => _nsfwBusy = false);
     }
@@ -63,24 +57,16 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: stoopCard2(ctx),
-        title: Text(
-          'Delete your account?',
-          style: TextStyle(color: stoopCream(ctx)),
-        ),
+        title: Text('Delete your account?', style: TextStyle(color: stoopCream(ctx))),
         content: Text(
           'This permanently erases your Stoop account, every character you’ve '
           'uploaded, your votes, and your messages. This cannot be undone.',
           style: TextStyle(color: stoopCream2(ctx)),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.stoopEmber,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete forever'),
           ),
@@ -94,15 +80,9 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
     try {
       await context.read<AuthState>().deleteAccount();
       navigator.pop(); // close the sheet; page swaps to the logged-out view
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Your account has been deleted.')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Your account has been deleted.')));
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Couldn’t delete the account. Check your connection.'),
-        ),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Couldn’t delete the account. Check your connection.')));
     }
   }
 
@@ -121,14 +101,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
           children: [
             Row(
               children: [
-                // Real profile picture when set; monogram otherwise. Name/bio/
-                // photo editing lives in Edit Profile on the @you tab — this
-                // sheet keeps the account/security switches.
-                StoopCreatorAvatar(
-                  assetId: user.avatarAssetId,
-                  name: user.displayName,
-                  size: 44,
-                ),
+                StoopCreatorAvatar(assetId: user.avatarAssetId, name: user.displayName, size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -139,81 +112,37 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
                         children: [
                           Text(
                             user.displayName,
-                            style: TextStyle(
-                              color: stoopCream(context),
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                            style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.bold, fontSize: 16),
                           ),
-                          StoopVerifiedBadge(
-                            verification: user.verification,
-                            size: 15,
-                          ),
+                          StoopVerifiedBadge(verification: user.verification, size: 15),
                         ],
                       ),
-                      Text(
-                        user.email,
-                        style: TextStyle(
-                          color: stoopCream2(context),
-                          fontSize: 13,
-                        ),
-                      ),
+                      Text(user.email, style: TextStyle(color: stoopCream2(context), fontSize: 13)),
                       if (user.pendingEmail != null)
-                        Text(
-                          '→ ${user.pendingEmail} (awaiting confirmation)',
-                          style: TextStyle(
-                            color: stoopAmberText(context),
-                            fontSize: 12,
-                          ),
-                        ),
+                        Text('→ ${user.pendingEmail} (awaiting confirmation)', style: TextStyle(color: stoopAmberText(context), fontSize: 12)),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 18),
-            // tileColor + shape (not a decorated wrapper): ListTile paints its
-            // fill and ink on the ancestor Material, and a DecoratedBox on top
-            // of that Material trips Flutter's ink-visibility assertion.
             SwitchListTile(
               tileColor: stoopBg1(context),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               value: user.nsfwEnabled,
               onChanged: _nsfwBusy ? null : _toggleNsfw,
-              secondary: Icon(
-                user.nsfwEnabled
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-                color: stoopMute(context),
-              ),
-              title: Text(
-                'Show NSFW content',
-                style: TextStyle(color: stoopCream(context)),
-              ),
-              subtitle: Text(
-                'Off by default. When on, adult cards appear in The Stoop.',
-                style: TextStyle(color: stoopMute(context), fontSize: 12),
-              ),
+              secondary: Icon(user.nsfwEnabled ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: stoopMute(context)),
+              title: Text('Show NSFW content', style: TextStyle(color: stoopCream(context))),
+              subtitle: Text('Off by default. When on, adult cards appear in The Stoop.', style: TextStyle(color: stoopMute(context), fontSize: 12)),
             ),
             const SizedBox(height: 10),
             SwitchListTile(
               tileColor: stoopBg1(context),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               value: context.watch<AuthState>().analyticsEnabled,
-              onChanged: (v) =>
-                  context.read<AuthState>().setAnalyticsEnabled(v),
-              secondary: Icon(
-                Icons.insights_outlined,
-                color: stoopMute(context),
-              ),
-              title: Text(
-                'Share anonymous analytics',
-                style: TextStyle(color: stoopCream(context)),
-              ),
+              onChanged: (v) => context.read<AuthState>().setAnalyticsEnabled(v),
+              secondary: Icon(Icons.insights_outlined, color: stoopMute(context)),
+              title: Text('Share anonymous analytics', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
                 'Coarse device info (platform, app version, GPU tier) to guide '
                 'development. Never your chats or characters. On by default.',
@@ -222,69 +151,38 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
             ),
             const SizedBox(height: 10),
             ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               leading: Icon(
-                user.twoFactorEnabled
-                    ? Icons.lock_rounded
-                    : Icons.lock_outline_rounded,
-                color: user.twoFactorEnabled
-                    ? stoopTealText(context)
-                    : stoopMute(context),
+                user.twoFactorEnabled ? Icons.lock_rounded : Icons.lock_outline_rounded,
+                color: user.twoFactorEnabled ? stoopTealText(context) : stoopMute(context),
               ),
-              title: Text(
-                'Two-factor authentication',
-                style: TextStyle(color: stoopCream(context)),
-              ),
+              title: Text('Two-factor authentication', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                user.twoFactorEnabled
-                    ? 'On — a code is required at sign-in.'
-                    : 'Off — add an authenticator app to protect your account.',
+                user.twoFactorEnabled ? 'On — a code is required at sign-in.' : 'Off — add an authenticator app to protect your account.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
               trailing: Text(
                 user.twoFactorEnabled ? 'On' : 'Off',
-                style: TextStyle(
-                  color: user.twoFactorEnabled
-                      ? stoopTealText(context)
-                      : stoopMute(context),
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: user.twoFactorEnabled ? stoopTealText(context) : stoopMute(context), fontWeight: FontWeight.w600),
               ),
               onTap: () => showStoopTwoFactor(context),
             ),
             const SizedBox(height: 10),
             ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              leading: Icon(
-                Icons.alternate_email_rounded,
-                color: stoopMute(context),
-              ),
-              title: Text(
-                'Change email',
-                style: TextStyle(color: stoopCream(context)),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              leading: Icon(Icons.alternate_email_rounded, color: stoopMute(context)),
+              title: Text('Change email', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                user.pendingEmail != null
-                    ? 'Waiting on ${user.pendingEmail} to confirm'
-                    : 'A confirmation link goes to the new address first.',
+                user.pendingEmail != null ? 'Waiting on ${user.pendingEmail} to confirm' : 'A confirmation link goes to the new address first.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
               onTap: () => showStoopChangeEmail(context),
             ),
             const SizedBox(height: 10),
             ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               leading: Icon(Icons.logout, color: stoopMute(context)),
-              title: Text(
-                'Log out',
-                style: TextStyle(color: stoopCream(context)),
-              ),
+              title: Text('Log out', style: TextStyle(color: stoopCream(context))),
               onTap: () async {
                 final navigator = Navigator.of(context);
                 await context.read<AuthState>().logout();
@@ -292,15 +190,10 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               },
             ),
             ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               leading: Icon(Icons.delete_forever_outlined, color: danger),
               title: Text('Delete my account', style: TextStyle(color: danger)),
-              subtitle: Text(
-                'Permanently erase your account and uploads',
-                style: TextStyle(color: stoopMute(context), fontSize: 12),
-              ),
+              subtitle: Text('Permanently erase your account and uploads', style: TextStyle(color: stoopMute(context), fontSize: 12)),
               onTap: _confirmDelete,
             ),
           ],

@@ -27,12 +27,6 @@ import 'package:front_porch_ai/services/chat/needs_impact_evaluator/needs_impact
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 import 'package:front_porch_ai/services/chat/realism_verification.dart';
 
-/// Plain leaf for needs impact.
-///
-/// Model provides net signed deltas for the scene (open prompt, like bond/emotion evals).
-/// Optional Director/Verifier corrects when authority is enabled on the card.
-/// Pace scales minus deltas in code after the model answers. Hunger and
-/// bladder follow the beat the judge was told. There is no clock tax.
 class NeedsImpactEvaluator {
   final Future<String?> Function(
     String responseText, {
@@ -59,11 +53,7 @@ class NeedsImpactEvaluator {
   })?
   verifyRealismOutput;
 
-  final Future<String?> Function(
-    String prompt, {
-    void Function(String)? onChunk,
-  })?
-  fireLLMEval;
+  final Future<String?> Function(String prompt, {void Function(String)? onChunk})? fireLLMEval;
 
   final Map<String, dynamic> Function()? getPendingRealismMetadata;
   final void Function(Map<String, dynamic>)? setPendingRealismMetadata;
@@ -107,26 +97,18 @@ class NeedsImpactEvaluator {
     required this.getNeedsModelAuthorityEnabled,
   });
 
-  /// Beat instruction prepended to the scene the judge reads.
   String beatNote = '';
 
-  Future<void> evaluateAndApply(
-    String responseText, {
-    bool isAfk = false,
-  }) async {
-    if (!getNeedsSimEnabled() ||
-        !getRealismEnabled() ||
-        responseText.trim().isEmpty) {
+  Future<void> evaluateAndApply(String responseText, {bool isAfk = false}) async {
+    if (!getNeedsSimEnabled() || !getRealismEnabled() || responseText.trim().isEmpty) {
       return;
     }
     final char = getActiveCharacter();
     if (char == null && getActiveGroup() == null) return;
 
     try {
-      // Check metadata for AFK needs context (set by _runPostGenNeedsChecks)
       final meta = getPendingRealismMetadata?.call();
       final afkNeeds = meta?['_afk_needs_vector'] as Map<String, int>?;
-      // Clean up immediately so it doesn't leak into message metadata.
       if (meta != null) {
         meta.remove('_afk_needs_vector');
         meta.remove('_afk_decay_turns');
@@ -135,67 +117,42 @@ class NeedsImpactEvaluator {
       final off = char?.frontPorchExtensions?.needsOff ?? const <String>[];
       final on = needsThatAreOn(NeedsSimulation.needKeys, off);
       if (on.isEmpty) return;
-      final noted = beatNote.isEmpty
-          ? responseText
-          : '$beatNote\n\n$responseText';
-      final text = await evaluateNeedsImpactCall(
-        noted,
-        currentNeeds: afkNeeds,
-        awayScene: isAfk,
-        onlyNeeds: on.toSet(),
-      );
+      final noted = beatNote.isEmpty ? responseText : '$beatNote\n\n$responseText';
+      final text = await evaluateNeedsImpactCall(noted, currentNeeds: afkNeeds, awayScene: isAfk, onlyNeeds: on.toSet());
       if (text == null) return;
 
       String effectiveText = text;
       final authority = getNeedsModelAuthorityEnabled();
-      final cardVerifEnabled =
-          getActiveGroup()?.realismVerificationEnabled ??
-          getActiveCharacter()
-              ?.frontPorchExtensions
-              ?.realismVerificationEnabled ??
-          false;
+      final cardVerifEnabled = getActiveGroup()?.realismVerificationEnabled ?? getActiveCharacter()?.frontPorchExtensions?.realismVerificationEnabled ?? false;
       if (verifyRealismOutput != null && authority && cardVerifEnabled) {
-        // Director authority + card verif on: review loop corrections have authority on deltas (simple model + director; stronger critique changes applied via effective).
-        // Skip verify cb entirely if card verif flag false (even under authority) to avoid unnecessary fire + metadata attempt (leaf would early-accept anyway).
         try {
           final vres = await verifyRealismOutput!(
             evalKind: 'needs_impact',
             rawOutput: text,
             sceneResponse: responseText,
-            // Pass a needs snapshot shape consistent with what RealismSnapshot.capture
-            // embeds in realism_state['needs'] (and what timeline/restore paths expect).
-            // At this point in evaluateAndApply the sim.vector is still the pre-impact one.
             preState: {
               'needs': {'vector': needsSimulation.vector},
             },
             activeChar: getActiveCharacter(),
             activeGroup: getActiveGroup(),
             recentMessages: getMessages(),
-            promptText:
-                'needs impact (straight deltas at Normal; Director authority on corrections; do not scale)',
+            promptText: 'needs impact (straight deltas at Normal; Director authority on corrections; do not scale)',
             injections: const {},
           );
           if (vres.correctedRaw != null && vres.correctedRaw!.isNotEmpty) {
             effectiveText = vres.correctedRaw!;
           }
           if (vres.status.isNotEmpty) {
-            final current =
-                (getPendingRealismMetadata?.call() ?? <String, dynamic>{});
+            final current = (getPendingRealismMetadata?.call() ?? <String, dynamic>{});
             current[RealismVerification.kMetaKey] = vres.toMetadata();
             setPendingRealismMetadata?.call(current);
-            debugPrint(
-              '[Realism:Verifier] Needs impact verified (authority) status=${vres.status} passes=${vres.passes}',
-            );
+            debugPrint('[Realism:Verifier] Needs impact verified (authority) status=${vres.status} passes=${vres.passes}');
           }
         } catch (e) {
           debugPrint('[Realism:Verifier] Needs wrap error (passthrough): $e');
-          // Passthrough on error (consistent); no metadata for failure (chips fall back to model deltas).
         }
       }
-      // else: straight model deltas (authority off, or verif card flag off, or no verify cb). No redundant else if.
 
-      // Parse deltas directly from effective (model or Director corrected).
-      // Robust JSON attempt first, then regex fallback.
       debugPrint(
         '[Realism:Needs] Raw evaluator response: '
         '${effectiveText.substring(0, effectiveText.length > 300 ? 300 : effectiveText.length)}',
@@ -205,12 +162,7 @@ class NeedsImpactEvaluator {
 
       final reason = evalJsonString(effectiveText, 'reason')?.trim();
 
-      final impact = NeedsImpact(
-        deltas: deltas,
-        reason: (reason != null && reason.toLowerCase() != 'none')
-            ? reason
-            : null,
-      );
+      final impact = NeedsImpact(deltas: deltas, reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null);
 
       needsSimulation.applySceneImpact(impact);
       debugPrint(
@@ -226,9 +178,7 @@ class NeedsImpactEvaluator {
     final deltas = <String, int>{};
     Map<String, dynamic> parsed = {};
     try {
-      final noFence = effectiveText
-          .replaceAll(RegExp(r'```(?:json)?\s*|\s*```', dotAll: true), ' ')
-          .trim();
+      final noFence = effectiveText.replaceAll(RegExp(r'```(?:json)?\s*|\s*```', dotAll: true), ' ').trim();
       final si = noFence.indexOf('{');
       final ei = noFence.lastIndexOf('}');
       if (si >= 0 && ei > si) {
@@ -244,9 +194,7 @@ class NeedsImpactEvaluator {
         final v = parsed['${k}_delta'] ?? parsed[k];
         if (v is num) d = v.toInt();
       }
-      d ??=
-          _extractInt(effectiveText, '${k}_delta') ??
-          _extractInt(effectiveText, k);
+      d ??= _extractInt(effectiveText, '${k}_delta') ?? _extractInt(effectiveText, k);
       if (d != null) {
         deltas[k] = d;
       }
@@ -254,11 +202,7 @@ class NeedsImpactEvaluator {
     return deltas;
   }
 
-  void _boundDeltas(Map<String, int> deltas) => boundSceneNeedDeltas(
-    deltas,
-    ext: getActiveCharacter()?.frontPorchExtensions,
-    vector: needsSimulation.vector,
-  );
+  void _boundDeltas(Map<String, int> deltas) => boundSceneNeedDeltas(deltas, ext: getActiveCharacter()?.frontPorchExtensions, vector: needsSimulation.vector);
 
   int? _extractInt(String text, String key) {
     final re = RegExp('"$key"\\s*:\\s*(-?\\d+)');
@@ -267,25 +211,7 @@ class NeedsImpactEvaluator {
     return null;
   }
 
-  /// Re-evaluate this scene's needs impact under a user critique and apply the
-  /// result. The caller has already restored the simulation to the message's
-  /// pre-impact baseline, so applying here lands on the right vector.
-  ///
-  /// [onlyNeeds] scopes the pass to the needs the user ticked. Scoped, the
-  /// correction is MERGED over [oldDeltas] before it is applied, so the needs
-  /// nobody asked about keep the values the turn gave them instead of
-  /// collapsing to "no change". Empty (the full-set pass) applies exactly what
-  /// the model returned, unchanged from how this always behaved.
-  Future<bool> reprocessWithUserCritique(
-    String responseText,
-    Map<String, int> oldDeltas,
-    String critique, {
-    Set<String> onlyNeeds = const <String>{},
-  }) async {
-    // Use the injected evaluateNeedsImpactCall (now supports critique/oldDeltas for unified rich prompt + personality/stance/recent/full guidance + MUST + examples).
-    // Name the scope in the prompt as well as filtering the reply: a model
-    // told to reconsider ONE need reasons about that need instead of re-rolling
-    // seven and having six of them thrown away.
+  Future<bool> reprocessWithUserCritique(String responseText, Map<String, int> oldDeltas, String critique, {Set<String> onlyNeeds = const <String>{}}) async {
     if (onlyNeeds.isNotEmpty) {
       critique =
           '$critique\n\nScope: reconsider ONLY these needs — '
@@ -294,31 +220,15 @@ class NeedsImpactEvaluator {
     }
 
     try {
-      // No debugPrint here — the engine logs the same "Running manual
-      // reprocess impact eval" line itself; printing in both places made one
-      // eval read as a double-fire in the console.
-      String? text = await evaluateNeedsImpactCall(
-        responseText,
-        userCritique: critique,
-        previousDeltas: oldDeltas,
-        onlyNeeds: onlyNeeds,
-      );
+      String? text = await evaluateNeedsImpactCall(responseText, userCritique: critique, previousDeltas: oldDeltas, onlyNeeds: onlyNeeds);
 
-      // C: bounded retry on empty/fragile (one extra attempt with emphasis)
       if (text == null || text.trim().isEmpty) {
-        debugPrint(
-          '[Realism:Needs] reprocess empty response, retrying once...',
-        );
+        debugPrint('[Realism:Needs] reprocess empty response, retrying once...');
         final retryAsk = onlyNeeds.isEmpty
             ? 'Output ONLY the flat JSON now with all seven _delta keys.'
             : 'Output ONLY the flat JSON now with '
                   '${onlyNeeds.map((k) => '${k}_delta').join(', ')}.';
-        text = await evaluateNeedsImpactCall(
-          responseText,
-          userCritique: '$critique $retryAsk',
-          previousDeltas: oldDeltas,
-          onlyNeeds: onlyNeeds,
-        );
+        text = await evaluateNeedsImpactCall(responseText, userCritique: '$critique $retryAsk', previousDeltas: oldDeltas, onlyNeeds: onlyNeeds);
       }
 
       if (text == null || text.trim().isEmpty) return false;
@@ -327,18 +237,12 @@ class NeedsImpactEvaluator {
 
       final deltas = _parseNeedDeltas(effectiveText);
 
-      // Drop anything outside the requested scope. A model that ignores the
-      // scope line and answers with all seven keys must not be able to move a
-      // need the user did not tick — the prompt asks, this enforces.
       if (onlyNeeds.isNotEmpty) {
         deltas.removeWhere((k, _) => !onlyNeeds.contains(k));
       }
 
       _boundDeltas(deltas);
 
-      // After the off-need drop: an off-only reply is an empty change, not
-      // a success. Used to run before [_boundDeltas], which reported success
-      // when the model only moved disabled needs.
       if (deltas.isEmpty) {
         debugPrint(
           '[Realism:Needs] reprocess parsed no deltas in scope '
@@ -348,33 +252,16 @@ class NeedsImpactEvaluator {
         return false;
       }
 
-      // Scoped: everything the user did NOT tick keeps the delta it already
-      // had. Unscoped stays byte-for-byte what it always was.
-      final effective = onlyNeeds.isEmpty
-          ? deltas
-          : (Map<String, int>.from(oldDeltas)..addAll(deltas));
+      final effective = onlyNeeds.isEmpty ? deltas : (Map<String, int>.from(oldDeltas)..addAll(deltas));
 
       final reason = evalJsonString(effectiveText, 'reason')?.trim();
 
-      final impact = NeedsImpact(
-        deltas: effective,
-        reason: (reason != null && reason.toLowerCase() != 'none')
-            ? reason
-            : null,
-      );
+      final impact = NeedsImpact(deltas: effective, reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null);
 
-      // Applied from the baseline the caller restored (see
-      // ChatServiceNeedsReprocess._needsPreImpactBaseline).
       needsSimulation.applySceneImpact(impact);
 
-      // Store the metadata for the update
-      final currentMeta =
-          (getPendingRealismMetadata?.call() ?? <String, dynamic>{});
-      // We manually construct a fake VerificationResult metadata to display the Director Corrected pill.
-      currentMeta[RealismVerification.kMetaKey] = {
-        'status': 'Director corrected (manual)',
-        'passes': 1,
-      };
+      final currentMeta = (getPendingRealismMetadata?.call() ?? <String, dynamic>{});
+      currentMeta[RealismVerification.kMetaKey] = {'status': 'Director corrected (manual)', 'passes': 1};
       setPendingRealismMetadata?.call(currentMeta);
 
       return true;

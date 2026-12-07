@@ -1,0 +1,104 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This file is part of Front Porch AI.
+//
+// Front Porch AI is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Front Porch AI is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
+
+@Tags(['golden'])
+@TestOn('linux')
+library;
+
+// T2 batch C, row 14 — TagDialog, the character tag editor. Two bodies pin
+// the two states the ledger's surface splits into: a card that already
+// carries tags (chip wrap + "imported from card data" copy) and a card with
+// none (no wrap, "Add tags to organize" copy). The pre-#788 version of the
+// tagged body is in git history as one body of dialogs_golden_test.dart; this
+// file runs on the REBUILT harness and keeps the orphaned `dialogs` baseline
+// group so the regenerated PNGs overwrite it in place.
+//
+// NO PROVIDERS: CharacterRepository is only read inside _updateSuggestions
+// (the field's onChanged handler), which a static golden never invokes — the
+// old test's precedent. The dialog owns a TextEditingController, so both
+// bodies run settle:false per the batch's trap list (cursor tickers block
+// pumpAndSettle).
+//
+// Quality guard: every body carries its own direct matcher(s) proving the
+// surface rendered — `expectThemedGoldens` lives in the harness file and the
+// census cannot resolve it cross-file (test/quality/ rule Z).
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/ui/dialogs/tag_dialog.dart';
+
+import '../support/creator_test_support.dart';
+import '../support/golden_app.dart';
+
+void main() {
+  // StorageService's constructor kicks off an async _init() that resolves
+  // path_provider; without the mock that future rejects with a
+  // MissingPluginException and fails the test even though no build-time read
+  // ever touched the result.
+  setupPathProviderMock();
+
+  testWidgets('TagDialog — character with existing tags', (tester) async {
+    final character = CharacterCard(
+      name: 'Dex Marlowe',
+      description: 'A retired detective with sharp eyes and old debts.',
+      tags: const ['detective', 'noir', 'mystery'],
+    );
+
+    await expectThemedGoldens(
+      tester,
+      child: TagDialog(character: character),
+      group: 'dialogs',
+      name: 'tag_dialog',
+      surface: const Size(520, 500),
+      settle: false,
+    );
+    expect(find.byType(TagDialog), findsOneWidget);
+    expect(find.text('Tag "Dex Marlowe"'), findsOneWidget);
+    expect(
+      find.text('Tags imported from card data. Add more or edit below.'),
+      findsOneWidget,
+    );
+    // The seeded tags render as deletable chips.
+    expect(find.text('detective'), findsOneWidget);
+    expect(find.text('Save Tags'), findsOneWidget);
+  });
+
+  testWidgets('TagDialog — character without tags', (tester) async {
+    final character = CharacterCard(
+      name: 'Aria Vale',
+      description: 'A lighthouse keeper on a wind-scoured cape.',
+    );
+
+    await expectThemedGoldens(
+      tester,
+      child: TagDialog(character: character),
+      group: 'dialogs',
+      name: 'tag_dialog_empty',
+      surface: const Size(520, 500),
+      settle: false,
+    );
+    expect(find.byType(TagDialog), findsOneWidget);
+    expect(find.text('Tag "Aria Vale"'), findsOneWidget);
+    expect(find.text('Add tags to organize this character.'), findsOneWidget);
+    // No chip wrap renders for an empty tag list.
+    expect(find.text('detective'), findsNothing);
+    expect(find.text('Save Tags'), findsOneWidget);
+  });
+}

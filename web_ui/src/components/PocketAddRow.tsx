@@ -26,12 +26,8 @@ export function PocketAddRow({ onAdd }: { onAdd: PocketAddFn }) {
     const n = name.trim();
     if (!n) return;
     if (opts.correction) {
-      // Record fix: honour the selected section (dress UI sends worn). Gift
-      // is ignored — you don't hand someone a coat onto their body.
       onAdd(section, n, false, true);
     } else if (opts.gift) {
-      // A gift lands in their hands regardless of the selected section —
-      // you hand someone a sweater, you don't dress them in it (desktop rule).
       onAdd('carrying', n, true, false);
     } else {
       onAdd(section, n, false, false);

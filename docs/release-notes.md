@@ -2,7 +2,7 @@
 
 Front Porch AI ships often: a stable release every few weeks, patch releases in between, and a nightly Rawhide build most days.
 
-**The current stable release is v1.7.1, "Porch of the Rings".**
+**The current stable release is v1.7.2, "For Better or Bogey".**
 
 This page is the long-form history — the headlines of every release, newest first. The [GitHub Releases page](https://github.com/linux4life1/front-porch-ai/releases) is always the complete and most up-to-date record, and it is also where the nightly builds live.
 
@@ -12,6 +12,7 @@ This page is the long-form history — the headlines of every release, newest fi
 
 ## Table of Contents
 
+- [v1.7.2 — For Better or Bogey](#v172--for-better-or-bogey)
 - [v1.7.1 — Porch of the Rings](#v171--porch-of-the-rings)
 - [v1.7.0 — A Porch to Remember](#v170--a-porch-to-remember)
 - [v1.6.1 — Cloudy with a Chance of Porch](#v161--cloudy-with-a-chance-of-porch)
@@ -38,9 +39,41 @@ This page is the long-form history — the headlines of every release, newest fi
 
 ---
 
+## v1.7.2 — For Better or Bogey
+
+**Released:** v1.7.2 — current stable
+
+For better or bogey: your characters' abilities climb as the story earns them and their flaws show up when the scene invites them — and every change asks before it lands.
+
+- ✨ **Boons & Bogies** — a character can carry boons (abilities that get better: a ninja's stealth) and bogies (flaws that show up now and then: the same ninja is clumsy). Boons climb Novice → Skilled → Master as the story actually uses them; bogies fire when the moment invites them — every reply is read against the character's flaws and the one that fits is staged and carried into the reply (loud footsteps when sneaking into a fortress, not on turn N) — never every turn, never twice in a row, and worn down when the story shows the character coping. A card can pre-seed a kit of up to six in the creator or editor, the AI character creator suggests one from the life being written, and the story adds new ones as it goes; at most three flaws per character. The card editor's block is out of beta, and the feature ships off: Porch Life → Memory → Growth Rings → Boons & Bogies, with a per-character default on the card and a sidebar switch for mid-chat. Off freezes existing traits; it never deletes. Desktop and web.
+
+- 🎉 **Milestones ask before a character changes** — a new boon, a new bogey, a trait reaching Master and a flaw being overcome each raise a card once the reply has finished streaming: a gold burst for boons, purple smoke for bogies, confetti when a flaw is overcome. Accept or Reject decides it, at most one popup every 8 of your messages; the rest wait unread in a new Moments list, answerable inline and replayable with their celebration. A Master you reject stays one step below and is never nagged, and a flaw you keep can be overcome later. Reduce motion gets the card at once with a static badge. Desktop and web.
+
+- 🛡️ **A boon holds its bogey back** — link a flaw to one of the character's boons and it fires less often as that boon grows: about every 8 replies at Novice, 10 at Skilled and 12 at Master, instead of about every 7. While the link is Master, each time the character handles the flaw it wears down twice as fast, and when it reaches zero the app itself offers the Overcome milestone, citing the coping messages. The story may link a new flaw to a boon as it adds one; the line under each flaw's card says what holds it back, and Link or Change picks another boon or none. Desktop and web.
+
+- 🎲 **Flaws that behave** — a flaw that fired rests for a reply or two instead of repeating; a heavy scene holds the roll on the very message that turns heavy; Chance Time wins the turn when both want it; and regen and swipe re-inject the identical nudge, so your regen reason is the only slider on how it lands. A flaw the story never touched no longer fades on its own — wearing one down takes a cope that cites a message — and the "Bogey rolls" switch really stops them. Switching Boons & Bogies off for one character freezes only that character's boons and bogies; their other growth keeps going.
+
+- 🪦 **Nothing leaves a character unasked** — wear, the retire menu, a model retire and the 12-ring cap no longer move a boon or bogey to Past without a question: it stays until you accept its fade card. A rewritten scene still removes the ring and leaves a Moments notice. Marking a flaw quiet keeps its Undo, and a growth pass can no longer crown a bogey Master from the fire count alone.
+
+- 🧾 **A vanished ring leaves a receipt** — when a growth ring disappears (Delete, a rewrite after regen or swipe, Reset, cast removal, a deleted chat or cleanup), a hidden receipts table keeps a copy naming what removed it; a delete the app itself did not issue is recorded as unattributed, so a ring lost to another program sharing the library is visible afterwards. The timeline looks exactly as it did, and the `#74` chips on rings jump to the message that earned them — on a phone the sidebar steps aside so you can see where it landed.
+
+- 🔥 **Heat, a release meter beside Lust** — a new Heat bar under Lust shows how close a character is to release. It only builds during intimate contact, faster the more they want it, so the scene can build instead of finishing at once; Lust now means only how much they want it. Prefer the old way? Porch Life → After Dark → Classic Lust bar brings back the single bar.
+
+- 🃏 **Scenario cards: player-led chats** — world and narrator cards gain a Scenario prompt and a prose transcript: the facilitator describes the world and its incidental characters while you choose your own actions and dialogue, in solo and group chats, desktop and web. Send, Continue and regenerate screen the draft before it appears in chat; Continue joins the narrator's unfinished sentence, and retries once with a world focus when a draft takes your turn.
+
+- 📝 **The Author's Note switch** — the sidebar's Author's Note card has an on/off switch: off keeps what you wrote, greys the box out and sends none of it to the character on any reply, Continue or impersonate; turn it back on and the same note is used again. Each chat remembers its own switch, and in a group every member's own note has one too — a member note that is off is kept, and new chats start without it.
+
+- ➕ **Traits added mid-story show up at once** — a boon or bogey you add to a character in the editor appears straight away in the sidebar's Boons & Bogies line of every chat with that character, at the tier and pin you set; chats where the feature is off for them are left alone. A chat that was already running catches up on kit entries it never took the next time it loads.
+
+- 🖼️ **Every picture lands on Image Studio's Recent** — portraits from the AI character creator (every draft, including ones you pass on), /image in chat, guest and Story Studio portraits now go on the Recent shelf too, from desktop and web alike. A row of source chips (All, Studio, Edits, Character creator, Chat, Guests, Story Studio) filters the shelf with a count on each, and the picture on show says where it came from along its bottom edge — on screen only, never in the saved file.
+
+- 🧹 **Smaller fixes** — web portraits crop from the top like the desktop, so a tall portrait shows the face instead of the middle; "My messages on the right" mirrors your own row; the sidebar keeps its rows still and hides the drag grip when the layout is locked; Windows counts real cores instead of trusting a retired tool; lite group members can be sent away and brought back; Moments say "Accepted", never the wire word, and list newest first; and a Growth pass now pops the milestone it queued.
+
+---
+
 ## v1.7.1 — Porch of the Rings
 
-**Released:** v1.7.1 — current stable
+**Released:** v1.7.1
 
 One editor to edit them all: a group and every member in it now open the character editor you know, and each character in a group keeps their own switches, memory and name.
 
@@ -54,7 +87,7 @@ One editor to edit them all: a group and every member in it now open the charact
 
 - 🔖 **Characters keep their title** — a card can have a Title beside its name, a full name or what the card is about, shown under the name in the library and found by search, while chats still use the name. Backyard AI imports keep the name as the name and the title as the title (the title used to replace the name), a character from The Stoop keeps the post's name as its title, and a card's creator credits now survive an edit after a restart.
 
-- 🪞 **The web app matches the desktop** — the web character editor, home toolbar, menus and navigation show the same sections, buttons and wording in the same order as the desktop. Personas on the web open their form in place, a slow save says so and keeps your text, the Speak as… list scrolls on a phone, and a long name in a phone editor no longer breaks mid-word.
+- 🪞 **The web app catches up** — the web character editor, home toolbar, menus and navigation show the same sections, buttons and wording in the same order as the desktop. Personas on the web open their form in place, a slow save says so and keeps your text, the Speak as… list scrolls on a phone, and a long name in a phone editor no longer breaks mid-word.
 
 ---
 

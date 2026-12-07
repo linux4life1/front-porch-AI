@@ -24,20 +24,9 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
-/// The single authenticated WebSocket endpoint (`/api/ws`).
-///
-/// The session cookie is already validated by the auth middleware (the path is
-/// under `api/`). We additionally enforce an Origin allowlist on the upgrade:
-/// because the cookie is sent automatically, a missing check would allow a
-/// malicious page to open a cross-site socket (WS-CSRF/hijack).
 class StreamRoutes {
   StreamRoutes(this._deps, Router router) {
-    // shelf_web_socket 3.x ConnectionCallback is (channel, subprotocol).
-    _wsHandler = webSocketHandler(
-      (WebSocketChannel channel, String? _) =>
-          _deps.streamHub!.register(channel),
-      pingInterval: const Duration(seconds: 30),
-    );
+    _wsHandler = webSocketHandler((WebSocketChannel channel, String? _) => _deps.streamHub!.register(channel), pingInterval: const Duration(seconds: 30));
     router.get('/api/ws', _handle);
   }
 

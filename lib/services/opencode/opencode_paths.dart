@@ -20,9 +20,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-/// App-support closet for the managed OpenCode copy. Sibling of
-/// `koboldcpp_bin` under the existing storage root — not a second Documents
-/// tree, not Homebrew, not `~/.config/opencode`.
 class OpenCodeCloset {
   OpenCodeCloset(this.rootPath);
 
@@ -51,23 +48,13 @@ class OpenCodeCloset {
   String get unpackDir => p.join(binDir, 'unpack');
 
   Future<void> ensureLayout() async {
-    for (final dir in [
-      binDir,
-      configDir,
-      dataDir,
-      cacheDir,
-      logDir,
-      stateDir,
-    ]) {
+    for (final dir in [binDir, configDir, dataDir, cacheDir, logDir, stateDir]) {
       await Directory(dir).create(recursive: true);
     }
   }
 }
 
-Map<String, String> openCodeIsolatedEnvironment(
-  OpenCodeCloset closet, {
-  String? pwd,
-}) {
+Map<String, String> openCodeIsolatedEnvironment(OpenCodeCloset closet, {String? pwd}) {
   return {
     if (pwd != null && pwd.isNotEmpty) 'PWD': pwd,
     'OPENCODE_CONFIG': closet.configFilePath,
@@ -84,13 +71,4 @@ Map<String, String> openCodeIsolatedEnvironment(
   };
 }
 
-List<String> openCodeServeArgs(int port) => [
-  'serve',
-  '--hostname',
-  '127.0.0.1',
-  '--port',
-  '$port',
-  '--print-logs',
-  '--log-level',
-  'DEBUG',
-];
+List<String> openCodeServeArgs(int port) => ['serve', '--hostname', '127.0.0.1', '--port', '$port', '--print-logs', '--log-level', 'DEBUG'];

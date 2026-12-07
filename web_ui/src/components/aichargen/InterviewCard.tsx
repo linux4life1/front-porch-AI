@@ -67,7 +67,6 @@ export function InterviewCard({ form, set }: { form: ChargenForm; set: (p: Parti
   const [standard, setStandard] = useState<StandardSet | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  // Sex is typed: the wording follows it once the typing pauses.
   const [sex, setSex] = useState(form.sex);
   useEffect(() => {
     if (form.sex === sex) return;
@@ -76,8 +75,6 @@ export function InterviewCard({ form, set }: { form: ChargenForm; set: (p: Parti
   }, [form.sex, sex]);
 
   const { narrativePerspective: perspective, narrativeTense: tense } = form;
-  // The voice the loaded set was rendered for: until it matches, the rows
-  // still show the previous wording and stay locked.
   const [loadedFor, setLoadedFor] = useState('');
   const wantFor = `${perspective}|${tense}|${sex}`;
   useEffect(() => {
@@ -110,15 +107,12 @@ export function InterviewCard({ form, set }: { form: ChargenForm; set: (p: Parti
   const commit = (next: InterviewRow[], wake = false) => {
     if (next === rowsRef.current) return;
     rowsRef.current = next;
-    // Editing or adding a question means the user wants the answer: a
-    // skipped interview turns itself back on. Moves and removes do not.
     set({
       interviewQuestions: standard && isStandardList(next, standard.rows) ? null : next,
       ...(wake ? { interviewSkipped: false } : {}),
     });
   };
 
-  // After Add or a keyboard move, the row's box or handle keeps the focus.
   const focusNext = useRef<{ id: string; part: 'text' | 'handle' } | null>(null);
   const rowEls = useRef(new Map<string, HTMLDivElement>());
   useEffect(() => {
@@ -128,11 +122,6 @@ export function InterviewCard({ form, set }: { form: ChargenForm; set: (p: Parti
     rowEls.current.get(f.id)?.querySelector<HTMLElement>(f.part === 'text' ? 'textarea' : '.cg-iv-handle')?.focus();
   });
 
-  // Drag: the list holds the pointer (a row moves in the page as it is
-  // dragged, and a moved element can lose its capture); a row trades places
-  // as the pointer crosses a neighbour's middle. Held near the top or
-  // bottom of the scrolling area, the page scrolls on, so a row can travel
-  // the whole list on a phone.
   const listEl = useRef<HTMLDivElement>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const drag = useRef<{ id: string | null; y: number; frame: number; box: Element | null }>({

@@ -23,20 +23,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/embedding_service.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The running / failed / finished view of RAG setup, driven by
-/// [embeddings]' setup status. [onRetry] restarts setup after the error has
-/// been cleared.
 class RagSetupProgressView extends StatelessWidget {
   final EmbeddingService embeddings;
   final bool isDone;
   final VoidCallback onRetry;
 
-  const RagSetupProgressView({
-    super.key,
-    required this.embeddings,
-    required this.isDone,
-    required this.onRetry,
-  });
+  const RagSetupProgressView({super.key, required this.embeddings, required this.isDone, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
@@ -48,30 +40,14 @@ class RagSetupProgressView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
         Row(
           children: [
             if (isDone)
-              Icon(
-                Icons.check_circle,
-                color: StatusColors.successOf(context),
-                size: 28,
-              )
+              Icon(Icons.check_circle, color: StatusColors.successOf(context), size: 28)
             else if (hasError)
-              Icon(
-                Icons.error_outline,
-                color: StatusColors.dangerOf(context),
-                size: 28,
-              )
+              Icon(Icons.error_outline, color: StatusColors.dangerOf(context), size: 28)
             else
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: ChatColors.memoryOf(context),
-                ),
-              ),
+              SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: ChatColors.memoryOf(context))),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -95,31 +71,18 @@ class RagSetupProgressView extends StatelessWidget {
         ),
         SizedBox(height: 16),
 
-        // Status message
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: hasError
-                  ? StatusColors.dangerOf(context).withValues(alpha: 0.3)
-                  : AppColors.borderOf(context).withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: hasError ? StatusColors.dangerOf(context).withValues(alpha: 0.3) : AppColors.borderOf(context).withValues(alpha: 0.12)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                embeddings.setupStatus,
-                style: TextStyle(
-                  color: hasError
-                      ? StatusColors.dangerOf(context)
-                      : AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
-              ),
+              Text(embeddings.setupStatus, style: TextStyle(color: hasError ? StatusColors.dangerOf(context) : AppColors.textSecondary(context), fontSize: 13)),
               if (showProgress) ...[
                 SizedBox(height: 10),
                 ClipRRect(
@@ -127,34 +90,20 @@ class RagSetupProgressView extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: progress,
                     minHeight: 6,
-                    backgroundColor: AppColors.borderOf(
-                      context,
-                    ).withValues(alpha: 0.12),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      ChatColors.memoryOf(context),
-                    ),
+                    backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.12),
+                    valueColor: AlwaysStoppedAnimation<Color>(ChatColors.memoryOf(context)),
                   ),
                 ),
                 SizedBox(height: 4),
-                Text(
-                  '${(progress * 100).toStringAsFixed(0)}%',
-                  style: TextStyle(
-                    color: AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
-                ),
+                Text('${(progress * 100).toStringAsFixed(0)}%', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
               ],
               if (!showProgress && !hasError && !isDone) ...[
                 SizedBox(height: 10),
                 ClipRRect(
                   child: LinearProgressIndicator(
                     minHeight: 4,
-                    backgroundColor: AppColors.borderOf(
-                      context,
-                    ).withValues(alpha: 0.12),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      ChatColors.memoryOf(context),
-                    ),
+                    backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.12),
+                    valueColor: AlwaysStoppedAnimation<Color>(ChatColors.memoryOf(context)),
                   ),
                 ),
               ],
@@ -165,43 +114,29 @@ class RagSetupProgressView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             embeddings.setupError!,
-            style: TextStyle(
-              color: StatusColors.dangerOf(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: StatusColors.dangerOf(context), fontSize: 11),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 10),
-          // Troubleshooting hints based on error type
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: StatusColors.warningOf(context).withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: StatusColors.warningOf(context).withValues(alpha: 0.2),
-              ),
+              border: Border.all(color: StatusColors.warningOf(context).withValues(alpha: 0.2)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.lightbulb_outline,
-                      size: 14,
-                      color: StatusColors.warningOf(context),
-                    ),
+                    Icon(Icons.lightbulb_outline, size: 14, color: StatusColors.warningOf(context)),
                     SizedBox(width: 6),
                     Text(
                       'Troubleshooting',
-                      style: TextStyle(
-                        color: StatusColors.warningOf(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: StatusColors.warningOf(context), fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -210,85 +145,26 @@ class RagSetupProgressView extends StatelessWidget {
                     embeddings.setupError!.contains('download') ||
                     embeddings.setupError!.contains('HTTP') ||
                     embeddings.setupError!.contains('network')) ...[
-                  Text(
-                    '• Check your internet connection',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '• Verify you can access huggingface.co',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '• Try again — the server may be temporarily busy',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
+                  Text('• Check your internet connection', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Verify you can access huggingface.co', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Try again — the server may be temporarily busy', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   SizedBox(height: 4),
-                  Text(
-                    '• If this persists, try clearing the model folder:',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
+                  Text('• If this persists, try clearing the model folder:', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   Text(
                     Platform.isWindows
                         ? '  %LOCALAPPDATA%/front-porch-ai/embeddings/'
                         : Platform.isMacOS
                         ? '  ~/Library/Caches/front-porch-ai/embeddings/'
                         : '  ~/.cache/front-porch-ai/embeddings/',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 10,
-                      fontFamily: 'monospace',
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10, fontFamily: 'monospace'),
                   ),
-                ] else if (embeddings.setupError!.contains('onnxruntime') ||
-                    embeddings.setupError!.contains('.dll')) ...[
-                  Text(
-                    '• A conflicting ONNX Runtime library may be installed',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '• Check for onnxruntime.dll in C:\\Windows\\System32\\',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '• Remove or rename the conflicting file and retry',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
+                ] else if (embeddings.setupError!.contains('onnxruntime') || embeddings.setupError!.contains('.dll')) ...[
+                  Text('• A conflicting ONNX Runtime library may be installed', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Check for onnxruntime.dll in C:\\Windows\\System32\\', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Remove or rename the conflicting file and retry', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ] else ...[
-                  Text(
-                    '• Try clicking Retry — transient errors often resolve',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    '• If this persists, restart the application',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
-                  ),
+                  Text('• Try clicking Retry — transient errors often resolve', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• If this persists, restart the application', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ],
               ],
             ),
@@ -296,7 +172,6 @@ class RagSetupProgressView extends StatelessWidget {
         ],
         const SizedBox(height: 20),
 
-        // Buttons
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -306,19 +181,14 @@ class RagSetupProgressView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: StatusColors.successFillOf(context),
                   foregroundColor: StatusColors.onFill,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 child: Text('Done'),
               )
             else if (hasError) ...[
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.textTertiary(context)),
-                ),
+                child: Text('Cancel', style: TextStyle(color: AppColors.textTertiary(context))),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
@@ -331,23 +201,16 @@ class RagSetupProgressView extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: ChatColors.memoryOf(context),
                   foregroundColor: StatusColors.onFill,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
             ] else
               TextButton(
                 onPressed: () {
-                  // Cancel the setup — release the (possibly half-warmed)
-                  // session; a partial download resumes on the next try.
                   embeddings.cancelSetup();
                   Navigator.of(context).pop(false);
                 },
-                child: Text(
-                  'Cancel',
-                  style: TextStyle(color: AppColors.textTertiary(context)),
-                ),
+                child: Text('Cancel', style: TextStyle(color: AppColors.textTertiary(context))),
               ),
           ],
         ),

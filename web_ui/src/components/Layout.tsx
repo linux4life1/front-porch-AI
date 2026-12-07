@@ -7,8 +7,6 @@ import { api } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { useLayout } from '../hooks/useBreakpoint';
 
-// The desktop sidebar's items, labels and order (lib/ui/widgets/sidebar.dart),
-// then Account (the web sign-in, the one platform-only item) and Log out.
 const NAV: { to?: string; href?: string; label: string; icon: string; end?: boolean }[] = [
   { to: '/', label: 'Home', icon: '🏠', end: true },
   { to: '/images', label: 'Image Studio', icon: '🖼️' },
@@ -33,9 +31,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Single source of truth for form factor: write it to the document root so CSS
-  // can scope desktop-first base rules vs `[data-layout="phone"]` overrides that
-  // physically cannot leak across form factors. (See styles.css header rule.)
   useEffect(() => {
     document.documentElement.dataset.layout = bp;
   }, [bp]);
@@ -77,11 +72,6 @@ export function Layout({ children }: { children: ReactNode }) {
     </div>
   );
 
-  // ── Chat route: the desktop chat window, at every width ──
-  // The chat is the Flutter desktop's window: no side rail, no phone banner,
-  // full width, and the header's back arrow owns leaving it (one-chat-ux.md
-  // PR 1). Phone and tablet live in the same shell; only the sidebar's
-  // presentation changes below 1024 (PR 1b).
   if (location.pathname.startsWith('/chat')) {
     return (
       <div className="app-shell cols">
@@ -90,7 +80,6 @@ export function Layout({ children }: { children: ReactNode }) {
     );
   }
 
-  // ── Desktop / tablet: persistent Dart-style side rail ──
   if (wide) {
     return (
       <div className="app-shell cols">
@@ -104,7 +93,6 @@ export function Layout({ children }: { children: ReactNode }) {
     );
   }
 
-  // ── Phone: top bar + slide-in nav drawer (no crammed bottom tab bar) ──
   return (
     <div className="app-shell">
       <header className="app-header">

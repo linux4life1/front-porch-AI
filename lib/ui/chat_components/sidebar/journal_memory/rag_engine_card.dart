@@ -23,10 +23,6 @@ import 'package:front_porch_ai/services/embedding_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/sidebar_tokens.dart';
 
-/// Live embedding-engine status for the Memory (RAG) sidebar — ready,
-/// downloading with a real progress bar, missing model with a Download
-/// button, or failed with Retry + the actual error. The old panel only
-/// painted a 8px dot that said "Model not downloaded" with no way out.
 class RagEngineCard extends StatelessWidget {
   final Color accent;
 
@@ -39,9 +35,7 @@ class RagEngineCard extends StatelessWidget {
     final downloading = emb.isSettingUp;
     final progress = emb.setupProgress;
     final hasProgress = downloading && progress >= 0 && progress <= 1;
-    final failed =
-        emb.setupError != null ||
-        (!emb.isAvailable && emb.modelOnDisk && emb.lastEngineError != null);
+    final failed = emb.setupError != null || (!emb.isAvailable && emb.modelOnDisk && emb.lastEngineError != null);
     final needsDownload = !emb.isAvailable && !emb.modelOnDisk && !downloading;
 
     return Container(
@@ -50,11 +44,7 @@ class RagEngineCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.sunkenSurfaceOf(context),
         borderRadius: BorderRadius.circular(SidebarTokens.wellRadius),
-        border: Border.all(
-          color: failed
-              ? AppColors.bondLowOf(context).withValues(alpha: 0.45)
-              : AppColors.borderOf(context),
-        ),
+        border: Border.all(color: failed ? AppColors.bondLowOf(context).withValues(alpha: 0.45) : AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,48 +52,25 @@ class RagEngineCard extends StatelessWidget {
           Row(
             children: [
               if (downloading && !hasProgress)
-                SizedBox(
-                  width: 12,
-                  height: 12,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: accent,
-                  ),
-                )
+                SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: accent))
               else
                 Container(
                   width: 8,
                   height: 8,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                 ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                 ),
               ),
             ],
           ),
           if (detail != null) ...[
             const SizedBox(height: 4),
-            Text(
-              detail,
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.35,
-                color: failed
-                    ? AppColors.bondLowOf(context)
-                    : AppColors.textTertiary(context),
-              ),
-            ),
+            Text(detail, style: TextStyle(fontSize: 10, height: 1.35, color: failed ? AppColors.bondLowOf(context) : AppColors.textTertiary(context))),
           ],
           if (downloading) ...[
             const SizedBox(height: 8),
@@ -118,13 +85,7 @@ class RagEngineCard extends StatelessWidget {
             ),
             if (hasProgress) ...[
               const SizedBox(height: 4),
-              Text(
-                '${(progress * 100).round()}%',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textTertiary(context),
-                ),
-              ),
+              Text('${(progress * 100).round()}%', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
             ],
           ],
           if (needsDownload || failed) ...[
@@ -138,29 +99,14 @@ class RagEngineCard extends StatelessWidget {
                         emb.clearSetupError();
                         emb.runSetup();
                       },
-                icon: Icon(
-                  failed ? Icons.refresh : Icons.download,
-                  size: 14,
-                  color: AppColors.onAccentOf(context),
-                ),
-                label: Text(
-                  failed ? 'Retry setup' : 'Download model (~550 MB)',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: AppColors.onAccentOf(context),
-                  ),
-                ),
+                icon: Icon(failed ? Icons.refresh : Icons.download, size: 14, color: AppColors.onAccentOf(context)),
+                label: Text(failed ? 'Retry setup' : 'Download model (~550 MB)', style: TextStyle(fontSize: 11, color: AppColors.onAccentOf(context))),
                 style: TextButton.styleFrom(
                   backgroundColor: AppColors.formAccentOf(context),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
               ),
             ),
@@ -180,33 +126,20 @@ class RagEngineCard extends StatelessWidget {
     }
     if (emb.isSettingUp) {
       final status = emb.setupStatus.trim();
-      return (
-        amber,
-        'Setting up memory…',
-        status.isEmpty ? 'Please wait.' : status,
-      );
+      return (amber, 'Setting up memory…', status.isEmpty ? 'Please wait.' : status);
     }
     if (emb.setupError != null) {
       return (red, 'Setup failed', _friendlyError(emb.setupError!));
     }
     if (emb.modelOnDisk) {
       if (emb.lastEngineError != null) {
-        return (
-          red,
-          'Model found, but it won’t start',
-          _friendlyError(emb.lastEngineError!),
-        );
+        return (red, 'Model found, but it won’t start', _friendlyError(emb.lastEngineError!));
       }
       return (amber, 'Starting memory engine…', 'Loading the local model.');
     }
-    return (
-      amber,
-      'Memory model not installed',
-      'One free download (~550 MB). Nothing leaves your machine after that.',
-    );
+    return (amber, 'Memory model not installed', 'One free download (~550 MB). Nothing leaves your machine after that.');
   }
 
-  /// Strip StateError/Exception noise so the sidebar shows a human line.
   String _friendlyError(String raw) {
     var s = raw.trim();
     for (final prefix in const ['Bad state: ', 'Exception: ', 'StateError: ']) {

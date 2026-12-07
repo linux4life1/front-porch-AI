@@ -22,7 +22,6 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:front_porch_ai/services/web/facade/chat_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
-/// ⌘F find-in-chat on the phone: the same engine scan the desktop bar runs.
 class WebChatSearchRoutes {
   WebChatSearchRoutes(this._facade, Router router) {
     router.get('/api/chat/search', _search);
@@ -30,16 +29,8 @@ class WebChatSearchRoutes {
 
   final ChatFacade _facade;
 
-  /// `?q=…&regex=1&case=1`. Awaits the server-side history backfill, so a
-  /// long-chat search may take a beat — the FindBar spins meanwhile.
   Future<shelf.Response> _search(shelf.Request request) async {
     final params = request.url.queryParameters;
-    return JsonResponse.ok(
-      await _facade.searchTranscript(
-        params['q'] ?? '',
-        regex: params['regex'] == '1',
-        caseSensitive: params['case'] == '1',
-      ),
-    );
+    return JsonResponse.ok(await _facade.searchTranscript(params['q'] ?? '', regex: params['regex'] == '1', caseSensitive: params['case'] == '1'));
   }
 }

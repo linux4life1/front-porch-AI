@@ -101,8 +101,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
   const character = source === 'character';
   const [step, setStep] = useState(0);
   const [status, setStatus] = useState<Status | null>(null);
-  // World from Character: the library and its 1:1 chats, the pick, how
-  // far the writer may go, and the root's provenance from the done event.
   const [characters, setCharacters] = useState<CharacterRow[] | null>(null);
   const [chatRows, setChatRows] = useState<ChatSourceRow[]>([]);
   const [characterId, setCharacterId] = useState('');
@@ -132,9 +130,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
   const [biome, setBiome] = useState<Record<string, unknown> | null>(null);
   const [lorebooksOn, setLorebooksOn] = useState(true);
   const [proposed, setProposed] = useState<ProposedWorldCard[]>([]);
-  // Slice 8: scout places (empty on an untagged wiki = flat, as ever),
-  // the per-place "own weather" switches, and the written tree from
-  // the done event (root book + children) that turns Save into a ladder.
   const [places, setPlaces] = useState<ProposedWorldPlace[]>([]);
   const [placeClimate, setPlaceClimate] = useState<Set<string>>(new Set());
   const [treeRoot, setTreeRoot] = useState<{
@@ -142,8 +137,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
     entries: LoreEntry[];
     biome?: Record<string, unknown>;
   } | null>(null);
-  // Where chats in the minted world start (desktop parity): a written
-  // place by name, '' for a new place named here, null for none yet.
   const [startPick, setStartPick] = useState<StartingPlaceDraft>({
     startingPlaceId: null,
     startingPlaceName: '',
@@ -164,7 +157,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
   const [catalogCopy, setCatalogCopy] = useState('');
   const [reviewNote, setReviewNote] = useState('');
   const [busy, setBusy] = useState(false);
-  // What the host is doing now, the lines before it, and when the run began.
   const [liveStatus, setLiveStatus] = useState('');
   const [liveLog, setLiveLog] = useState<WorldProgressLine[]>([]);
   const [liveSince, setLiveSince] = useState<number | null>(null);
@@ -172,8 +164,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
   const [stepMs, setStepMs] = useState(0);
   const liveSinceRef = useRef<number | null>(null);
   const stepSinceRef = useRef<number | null>(null);
-  // The Review step: the reviewers' notes by entry, pinned cards, the
-  // direction note and its scope, and the last action's one-line result.
   const [notes, setNotes] = useState<Record<string, WorldEntryNote>>({});
   const [pinned, setPinned] = useState<Set<string>>(new Set());
   const [direction, setDirection] = useState('');
@@ -233,11 +223,8 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
 
   const toolsGate = parseWorldToolsGate(status?.toolsGate, status?.toolsAdvertised);
   const toolsOk = toolsGate === 'ready';
-  // An unchecked model is asked by Next (the relay's scout), never by the
-  // page: on oMLX or LM Studio a check is a model load.
   const nextOk = worldToolsAllowNext(toolsGate);
 
-  // A check is running on the host (Next or Check now); follow it until it lands.
   useEffect(() => {
     if (step !== 0 || toolsGate !== 'checking' || status == null) return;
     const id = window.setTimeout(() => void loadStatus(), TOOLS_POLL_MS);
@@ -279,8 +266,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
           setBiome(null);
         }
         setEntries(Array.isArray(e.entries) ? (e.entries as LoreEntry[]) : []);
-        // Slice 8: the tree payload (root book + children). Absent or
-        // empty → flat save, exactly as today.
         setTreeRoot(
           e.root && typeof e.root === 'object'
             ? (e.root as {
@@ -399,9 +384,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
         ),
       );
       setTreePlaces([]);
-      // Every proposed card starts signed: the Review step at the end is
-      // where the user fixes what the write got wrong, so the shelf is a
-      // trim, not a chore (the maintainer's ruling, 2026-10-24).
       setSigned(new Set(cards.map((_, i) => i)));
       setTitleCount(typeof r.titles === 'number' ? r.titles : 0);
       setPartsNote(scoutPartsNote(r.parts, r.partsCut));
@@ -439,8 +421,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
         premise,
         moment,
         climateEnabled,
-        // Slice 8 (additive): an older server ignores both and writes
-        // one flat world; a newer one groups the write by place.
         places,
         placeClimate: [...placeClimate],
         ...worldSourceBody({ source, characterId, sessionId, mode, copyCardLore }),
@@ -527,8 +507,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
   const addCard = (place: string, cardName: string, page: string) =>
     void reviewPost('add', `Writing ${cardName}…`, { name: cardName, place, page });
 
-  // The pick only counts while it still names a written place (a dropped
-  // place un-picks it), or '' for a new one.
   const shownStartPick = (): string | null => {
     const id = startPick.startingPlaceId;
     if (id === '' || id == null) return id;
@@ -557,9 +535,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
     const known = new Set<string>();
     try {
       if (treePlaces.length && !treeRoot) {
-        // A tree write whose root book went missing must not silently
-        // flat-save (review #608): the ladder would half-exist with a
-        // fat root and the author would never know.
         setError('The written places lost their root book. Stop and Write again.');
         return;
       }
@@ -581,10 +556,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
         navigate('/worlds');
         return;
       }
-      // Slice 8 ladder: root first, then each place at its parent's id.
-      // The save response echoes the whole shelf, so a created row is
-      // found by what was NOT there before — exact even when the unique
-      // name law appended " (2)" (desktop's saveWorld does the same).
       const shelf = await api.get<{ worlds?: { id: string }[] }>('/api/worlds');
       for (const w of shelf.worlds ?? []) known.add(w.id);
       const create = async (payload: Record<string, unknown>): Promise<string> => {
@@ -632,8 +603,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
         });
         ids.set(p.name.toLowerCase(), createdId);
       }
-      // Where chats start: a written place by its new id, or a new place
-      // made inside the root, then starred on the root.
       ladderStep = 'where chats start';
       const picked = shownStartPick();
       const startId = picked
@@ -652,8 +621,6 @@ export function WorldFromWikiPage({ source = 'wiki' }: { source?: WorldWizardSou
       navigate('/worlds');
     } catch (e) {
       const why = e instanceof ApiError ? e.message : String(e);
-      // A ladder can fail halfway (a law refuses one place). Say what
-      // landed and what did not — half a tree must not look like none.
       setError(
         ladderStep && known.size > 0 && treePlaces.length
           ? `Saved part of the ladder; failed on ${ladderStep}: ${why}. `

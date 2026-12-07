@@ -43,8 +43,6 @@ it('posts every step, with lore keys split and blanks dropped', () => {
     realism: {
       enabled: true,
       needsEnabled: false,
-      // Changed: b, left alone, posts nothing; the relay starts b from
-      // their card. Posting the neutral seed for b overwrote that card.
       members: { a: { affection: 70, trust: 60 } },
       relationships: { a: { b: 120 } },
     },
@@ -104,9 +102,6 @@ it('posts Chaos, the story start and every member seed field as the desktop seed
       },
     },
   });
-  // Changed: only what the wizard set travels; the relay lays it over each
-  // card, so neither b (left alone) nor a's untouched fields post the
-  // neutral seed over the card.
   const posted = (body.realism as { members: Record<string, object> }).members;
   expect(posted).not.toHaveProperty('b');
   expect(posted.a).not.toHaveProperty('affection');
@@ -139,8 +134,6 @@ it('matches the desktop neutral seed and High Bond preset', () => {
     needsBaselineHunger: 80,
     enjoysLowHygiene: false,
   });
-  // Changed: a preset now holds only its bonds and mood, laid over each
-  // card, and sets Long-Term Bond with Short-Term Bond as the desktop does.
   expect(membersAtPreset(['a'], HIGH_BOND_MEMBER).a).toEqual({
     affection: 75,
     longTermScore: 75,
@@ -180,9 +173,6 @@ it("posts how the group's new chats start Afterglow", () => {
   expect(body(false).afterglow).toBe(false);
 });
 
-/// A member starts from their card, read the way the relay's
-// groupMemberSeedFromExtensions reads it (the same card as the relay's
-// test in test/services/web/group_settings_test.dart).
 const WARY_CARD = {
   shortTermBond: -60,
   longTermBond: 140,

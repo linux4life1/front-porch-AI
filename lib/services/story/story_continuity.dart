@@ -18,25 +18,11 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// The continuity ledger and the relationship ledger: what is true, and how
-/// people feel about each other, as of a given scene.
-///
-/// Both are anchored to scene ids, so "true from scene 3.3" keeps meaning the
-/// same scene when the Director inserts or removes scenes around it. A fact
-/// whose scene no longer exists is treated as always known.
 abstract final class StoryContinuity {
-  static const categories = [
-    'Body',
-    'Object',
-    'Promise',
-    'Place',
-    'Opinion',
-    'Knowledge',
-  ];
+  static const categories = ['Body', 'Object', 'Promise', 'Place', 'Opinion', 'Knowledge'];
 
   static String _norm(String s) => s.trim().toLowerCase();
 
-  /// Models write categories loosely; fold them onto the fixed set.
   static String category(String raw) {
     final c = _norm(raw);
     if (c.contains('appear') || c.contains('body') || c.contains('injur')) {
@@ -45,9 +31,7 @@ abstract final class StoryContinuity {
     if (c.contains('object') || c.contains('item') || c.contains('invent')) {
       return 'Object';
     }
-    if (c.contains('promise') ||
-        c.contains('agree') ||
-        c.contains('deadline')) {
+    if (c.contains('promise') || c.contains('agree') || c.contains('deadline')) {
       return 'Promise';
     }
     if (c.contains('place') || c.contains('locat') || c.contains('setting')) {
@@ -59,9 +43,6 @@ abstract final class StoryContinuity {
     return 'Knowledge';
   }
 
-  /// Add [fact]. An active fact about the same subject is retired as of the
-  /// new fact's scene (kept, so the ledger shows what used to be true)
-  /// unless it already says the same thing.
   static void record(StoryProject project, ContinuityFact fact) {
     if (fact.key.trim().isEmpty || fact.value.trim().isEmpty) return;
     fact.category = category(fact.category);
@@ -80,13 +61,7 @@ abstract final class StoryContinuity {
     project.continuity.add(fact);
   }
 
-  /// Facts a writer may rely on while writing scene ([act], [scene]):
-  /// established in an earlier scene (or scene-less) and not yet retired.
-  static List<ContinuityFact> knownAt(
-    StoryProject project,
-    int act,
-    int scene,
-  ) {
+  static List<ContinuityFact> knownAt(StoryProject project, int act, int scene) {
     final order = <String, int>{};
     var n = 0;
     var here = -1;
@@ -105,24 +80,12 @@ abstract final class StoryContinuity {
     }).toList();
   }
 
-  /// The ledger as a prompt block. Facts about [cast] (the people in the
-  /// scene) come first; the rest follow until [limit].
-  static String forPrompt(
-    StoryProject project,
-    int act,
-    int scene, {
-    Iterable<String> cast = const [],
-    int limit = 40,
-  }) {
+  static String forPrompt(StoryProject project, int act, int scene, {Iterable<String> cast = const [], int limit = 40}) {
     final present = cast.map(_norm).toSet();
     final facts = knownAt(project, act, scene);
     if (facts.isEmpty) return 'No hard facts recorded yet.';
-    bool about(ContinuityFact f) =>
-        present.any((c) => _norm(f.entity).contains(c.split(' ').first));
-    final ordered = [
-      ...facts.where(about),
-      ...facts.where((f) => !about(f)),
-    ].take(limit);
+    bool about(ContinuityFact f) => present.any((c) => _norm(f.entity).contains(c.split(' ').first));
+    final ordered = [...facts.where(about), ...facts.where((f) => !about(f))].take(limit);
     return ordered
         .map((f) {
           final who = f.entity.isEmpty ? '' : ' (${f.entity})';
@@ -131,9 +94,6 @@ abstract final class StoryContinuity {
         .join('\n');
   }
 
-  /// Forget everything scene [sceneId] established: its facts go, facts it
-  /// retired come back, and relationship moves it caused are undone. Called
-  /// when a scene is deleted or its prose is thrown away for a rewrite.
   static void forgetScene(StoryProject project, String sceneId) {
     if (sceneId.isEmpty) return;
     project.continuity.removeWhere((f) => f.sceneId == sceneId);
@@ -148,10 +108,6 @@ abstract final class StoryContinuity {
     }
   }
 
-  // ── Relationships ──────────────────────────────────────────────────────
-
-  /// Record that [from] now feels [feeling] about [to]. Creates the row when
-  /// it is new; appends a history step when the feeling actually changed.
   static void shift(
     StoryProject project, {
     required String from,
@@ -173,14 +129,7 @@ abstract final class StoryContinuity {
     }
     final previous = rel.feeling;
     if (_norm(previous) != _norm(feeling)) {
-      rel.history.add(
-        RelationshipShift(
-          sceneId: sceneId,
-          from: previous.isEmpty ? '—' : previous,
-          to: feeling.trim(),
-          reason: reason.trim(),
-        ),
-      );
+      rel.history.add(RelationshipShift(sceneId: sceneId, from: previous.isEmpty ? '—' : previous, to: feeling.trim(), reason: reason.trim()));
       rel.feeling = feeling.trim();
     }
     if (note.trim().isNotEmpty) rel.note = note.trim();
@@ -188,15 +137,9 @@ abstract final class StoryContinuity {
     if (trust != null) rel.trust = trust.clamp(0, 10);
   }
 
-  /// 'warm' / 'mid' / 'hot' — how the matrix colours a cell.
-  static String tone(int trust) =>
-      trust >= 7 ? 'warm' : (trust <= 3 ? 'hot' : 'mid');
+  static String tone(int trust) => trust >= 7 ? 'warm' : (trust <= 3 ? 'hot' : 'mid');
 
-  /// How the people in [cast] feel about each other, for a prompt.
-  static String relationshipsForPrompt(
-    StoryProject project,
-    Iterable<String> cast,
-  ) {
+  static String relationshipsForPrompt(StoryProject project, Iterable<String> cast) {
     final present = {
       for (final c in cast)
         if (project.castByName(c) != null) project.castByName(c)!.name,
@@ -211,8 +154,6 @@ abstract final class StoryContinuity {
               '${r.note.isEmpty ? '' : ' (${r.note})'}, trust ${r.trust}/10'
               '${r.subtext.isEmpty ? '' : '. Unspoken: ${r.subtext}'}',
     ];
-    return lines.isEmpty
-        ? 'No history between these characters yet.'
-        : lines.join('\n');
+    return lines.isEmpty ? 'No history between these characters yet.' : lines.join('\n');
   }
 }

@@ -18,13 +18,6 @@
 
 import 'dart:io';
 
-/// Memoizes [File.existsSync] per path so a widget that rebuilds on every
-/// Kobold log line does not stat a multi-GB GGUF (or projector) each time.
-///
-/// Same contract as the Advanced Launch `_launchModelExists` cache: one disk
-/// trip when the path changes, reuse after that. A missing file that later
-/// appears at the same path stays cached-absent until [of] is called with a
-/// different path (or a new memo is created).
 class PathExistsMemo {
   String? _path;
   bool _exists = false;

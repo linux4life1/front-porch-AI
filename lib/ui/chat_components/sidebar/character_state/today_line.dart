@@ -10,19 +10,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The only on-screen plan. [text] is the session sentence. Null/blank or
-/// [enabled] false = no widget.
 class TodayLine extends StatelessWidget {
   final String? text;
   final bool enabled;
   final VoidCallback? onDelete;
 
-  const TodayLine({
-    super.key,
-    this.text,
-    this.enabled = true,
-    this.onDelete,
-  });
+  const TodayLine({super.key, this.text, this.enabled = true, this.onDelete});
 
   @override
   Widget build(BuildContext context) {
@@ -32,12 +25,7 @@ class TodayLine extends StatelessWidget {
       line,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 12,
-        height: 1.3,
-        fontStyle: FontStyle.italic,
-        color: AppColors.textSecondary(context),
-      ),
+      style: TextStyle(fontSize: 12, height: 1.3, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
     );
     return Padding(
       padding: const EdgeInsets.only(top: 6),

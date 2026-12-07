@@ -23,9 +23,6 @@ import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Memory & Heart group card: Journal (+ Dreams, Promises), Pockets (+ Hand
-/// things between characters), Growth Rings, Objectives (+ Ambitions, Planner),
-/// and Standing Mood. Aligned across desktop and web.
 class PorchLifeMemoryGroup extends StatelessWidget {
   const PorchLifeMemoryGroup({
     super.key,
@@ -52,6 +49,8 @@ class PorchLifeMemoryGroup extends StatelessWidget {
     final journalOn = memory.journalEnabled;
     final objectivesOn = realism.objectivesEnabled;
     final pocketsOn = realism.pocketsEnabled;
+    final growthOn = memory.characterEvolutionEnabled;
+    final boonsBogiesOn = growthOn && memory.boonsBogiesEnabled;
 
     return FeatureGroupCard(
       title: 'Memory & Heart',
@@ -81,15 +80,13 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.nightlight_outlined,
               label: 'Dreams',
-              subtitle:
-                  'Generates a hazy dream scene from memories, mood, and weather overnight.',
+              subtitle: 'Generates a hazy dream scene from memories, mood, and weather overnight.',
               need: FeatureNeed.needs,
               dependsOn: 'Passage of Time',
               satisfied: journalOn && timeOn,
               showDependencyBadge: true,
               expandDetailsSignal: expandDetailsSignal,
-              onDependencyTap: () =>
-                  onJumpTo(journalOn ? 'passage_of_time' : 'journal'),
+              onDependencyTap: () => onJumpTo(journalOn ? 'passage_of_time' : 'journal'),
               blurb:
                   'When a story night passes, the character dreams — a short, '
                   'hazy scene woven from their memories, mood and the weather.',
@@ -99,8 +96,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.handshake_outlined,
               label: 'Promises',
-              subtitle:
-                  'Tracks commitments made in chat so kept or broken promises matter later.',
+              subtitle: 'Tracks commitments made in chat so kept or broken promises matter later.',
               need: FeatureNeed.needs,
               dependsOn: 'the Journal',
               satisfied: journalOn,
@@ -123,8 +119,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             key: rowKeyFor('pockets'),
             icon: Icons.checkroom_outlined,
             label: 'Pockets & Wardrobe',
-            subtitle:
-                'Remembers carried items and worn clothes, including wear and changes.',
+            subtitle: 'Remembers carried items and worn clothes, including wear and changes.',
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'pockets',
             expandDetailsSignal: expandDetailsSignal,
@@ -143,8 +138,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.swap_horiz,
               label: 'Hand things between characters',
-              subtitle:
-                  'Moves handed-over items between pockets in group chats.',
+              subtitle: 'Moves handed-over items between pockets in group chats.',
               need: FeatureNeed.needs,
               dependsOn: 'Pockets & Wardrobe',
               satisfied: pocketsOn,
@@ -167,19 +161,95 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             ),
           ],
         ),
-        FeatureRow(
-          icon: Icons.spa_outlined,
-          label: 'Growth Rings',
-          subtitle:
-              'Adds lived experience as slow layers without rewriting who they are.',
-          need: FeatureNeed.alone,
-          expandDetailsSignal: expandDetailsSignal,
-          blurb:
-              'Slow character evolution — rings, not rewrites. What they '
-              'live through is added as a new layer instead of overwriting '
-              'who they were.',
-          value: memory.characterEvolutionEnabled,
-          onChanged: memory.setCharacterEvolutionEnabled,
+        FeatureTreeNode(
+          active: growthOn,
+          parent: FeatureRow(
+            key: rowKeyFor('growth'),
+            icon: Icons.spa_outlined,
+            label: 'Growth Rings',
+            subtitle: 'Adds lived experience as slow layers without rewriting who they are.',
+            need: FeatureNeed.alone,
+            highlighted: highlightedId == 'growth',
+            expandDetailsSignal: expandDetailsSignal,
+            blurb:
+                'Slow character evolution — rings, not rewrites. What they '
+                'live through is added as a new layer instead of overwriting '
+                'who they were.',
+            value: growthOn,
+            onChanged: memory.setCharacterEvolutionEnabled,
+          ),
+          children: [
+            FeatureTreeNode(
+              active: boonsBogiesOn,
+              parent: FeatureRow(
+                key: rowKeyFor('boons-bogies'),
+                icon: Icons.auto_awesome,
+                label: 'Boons & Bogies',
+                subtitle:
+                    'Abilities that grow and flaws that surface. New ones '
+                    'always ask you first.',
+                need: FeatureNeed.needs,
+                dependsOn: 'Growth Rings',
+                satisfied: growthOn,
+                highlighted: highlightedId == 'boons-bogies',
+                onDependencyTap: () => onJumpTo('growth'),
+                expandDetailsSignal: expandDetailsSignal,
+                blurb:
+                    'A boon is an ability that gets better as the story uses '
+                    'it; a bogey is a flaw that shows up now and then on a '
+                    'roll. A growing boon can wear a bogey down until the '
+                    'character overcomes it. New boons, new bogies, a trait '
+                    'reaching Master and an overcome always ask you first. '
+                    'Off keeps every existing boon and bogey in the chat — '
+                    'nothing is deleted, and no kits are copied into new '
+                    'chats.',
+                value: memory.boonsBogiesEnabled,
+                onChanged: memory.setBoonsBogiesEnabled,
+              ),
+              children: [
+                FeatureRow(
+                  key: rowKeyFor('bogey-rolls'),
+                  icon: Icons.casino_outlined,
+                  label: 'Bogey rolls',
+                  subtitle: 'Let flaws show up now and then. Off keeps progression only.',
+                  need: FeatureNeed.needs,
+                  dependsOn: 'Boons & Bogies',
+                  satisfied: boonsBogiesOn,
+                  highlighted: highlightedId == 'bogey-rolls',
+                  onDependencyTap: () => onJumpTo('boons-bogies'),
+                  expandDetailsSignal: expandDetailsSignal,
+                  blurb:
+                      'The story decides when a flaw shows up — a scene that '
+                      'invites it. A pressure gauge only sets the pace, so a '
+                      'flaw still rests between scenes. Off leaves boons '
+                      'growing and bogies on record without letting one fire '
+                      'in the story.',
+                  value: memory.bogeyRollsEnabled,
+                  onChanged: memory.setBogeyRollsEnabled,
+                ),
+                FeatureRow(
+                  key: rowKeyFor('milestone-popups'),
+                  icon: Icons.celebration_outlined,
+                  label: 'Milestone popups',
+                  subtitle: 'Center-screen moments. Off sends proposals to the Growth panel.',
+                  need: FeatureNeed.needs,
+                  dependsOn: 'Boons & Bogies',
+                  satisfied: boonsBogiesOn,
+                  highlighted: highlightedId == 'milestone-popups',
+                  onDependencyTap: () => onJumpTo('boons-bogies'),
+                  expandDetailsSignal: expandDetailsSignal,
+                  blurb:
+                      'The center-screen moment when something is accepted: '
+                      'confetti for a boon, purple smoke for a bogey. Off '
+                      'sends every proposal to the Growth panel\'s review '
+                      'list and Moments list instead — nothing is lost, it '
+                      'just waits for you.',
+                  value: memory.milestonePopupsEnabled,
+                  onChanged: memory.setMilestonePopupsEnabled,
+                ),
+              ],
+            ),
+          ],
         ),
         FeatureTreeNode(
           active: objectivesOn,
@@ -187,8 +257,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             key: rowKeyFor('objectives'),
             icon: Icons.track_changes,
             label: 'Objectives',
-            subtitle:
-                'Short-lived quests checked every few messages and after time skips.',
+            subtitle: 'Short-lived quests checked every few messages and after time skips.',
             need: FeatureNeed.alone,
             highlighted: highlightedId == 'objectives',
             expandDetailsSignal: expandDetailsSignal,
@@ -206,8 +275,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
             FeatureRow(
               icon: Icons.flag_outlined,
               label: 'Ambitions',
-              subtitle:
-                  'Long-term card goals nudged forward whenever an objective finishes.',
+              subtitle: 'Long-term card goals nudged forward whenever an objective finishes.',
               need: FeatureNeed.needs,
               dependsOn: 'Objectives',
               satisfied: objectivesOn,
@@ -242,8 +310,7 @@ class PorchLifeMemoryGroup extends StatelessWidget {
         FeatureRow(
           icon: Icons.cloud_queue,
           label: 'Standing Mood',
-          subtitle:
-              'Gives characters a baseline mood from their own tracked day, free.',
+          subtitle: 'Gives characters a baseline mood from their own tracked day, free.',
           need: FeatureNeed.alone,
           expandDetailsSignal: expandDetailsSignal,
           blurb:

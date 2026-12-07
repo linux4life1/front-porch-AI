@@ -24,9 +24,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'persona_default_badge.dart';
 import 'persona_list_cards.dart';
 
-/// The persona list landing view: the hero header for the active persona
-/// plus the "All Personas" grid section, or [PersonaEmptyState] when the
-/// library is empty. [glow] drives the header's breathing accent.
 class PersonaMainView extends StatelessWidget {
   const PersonaMainView({
     super.key,
@@ -60,18 +57,10 @@ class PersonaMainView extends StatelessWidget {
 
         return CustomScrollView(
           slivers: [
-            // Hero header
             SliverToBoxAdapter(
-              child: _PersonaHeroHeader(
-                glow: glow,
-                defaultPersona: defaultPersona,
-                accentColor: accentColor,
-                service: service,
-                onEdit: onEdit,
-              ),
+              child: _PersonaHeroHeader(glow: glow, defaultPersona: defaultPersona, accentColor: accentColor, service: service, onEdit: onEdit),
             ),
 
-            // Section label
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(28, 24, 28, 12),
@@ -80,27 +69,18 @@ class PersonaMainView extends StatelessWidget {
                     Container(
                       width: 3,
                       height: 18,
-                      decoration: BoxDecoration(
-                        color: AppColors.porchAmberOf(context),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.porchAmberOf(context), borderRadius: BorderRadius.circular(2)),
                     ),
                     const SizedBox(width: 10),
                     Text(
                       'All Personas (${service.personas.length})',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary(context),
-                        letterSpacing: 0.3,
-                      ),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context), letterSpacing: 0.3),
                     ),
                   ],
                 ),
               ),
             ),
 
-            // Persona grid
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
               sliver: SliverGrid(
@@ -133,13 +113,7 @@ class PersonaMainView extends StatelessWidget {
 }
 
 class _PersonaHeroHeader extends StatelessWidget {
-  const _PersonaHeroHeader({
-    required this.glow,
-    required this.defaultPersona,
-    required this.accentColor,
-    required this.service,
-    required this.onEdit,
-  });
+  const _PersonaHeroHeader({required this.glow, required this.defaultPersona, required this.accentColor, required this.service, required this.onEdit});
 
   final Animation<double> glow;
   final UserPersona defaultPersona;
@@ -166,42 +140,19 @@ class _PersonaHeroHeader extends StatelessWidget {
                 AppColors.backgroundOf(context).withValues(alpha: 0.95),
               ],
             ),
-            border: Border.all(
-              color: accentColor.withValues(alpha: 0.15 + glow.value * 0.1),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: accentColor.withValues(alpha: 0.06),
-                blurRadius: 30,
-                spreadRadius: -8,
-              ),
-            ],
+            border: Border.all(color: accentColor.withValues(alpha: 0.15 + glow.value * 0.1)),
+            boxShadow: [BoxShadow(color: accentColor.withValues(alpha: 0.06), blurRadius: 30, spreadRadius: -8)],
           ),
           child: Row(
             children: [
-              // Avatar with glow
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: accentColor.withValues(
-                        alpha: 0.25 + glow.value * 0.15,
-                      ),
-                      blurRadius: 24,
-                      spreadRadius: -2,
-                    ),
-                  ],
+                  boxShadow: [BoxShadow(color: accentColor.withValues(alpha: 0.25 + glow.value * 0.15), blurRadius: 24, spreadRadius: -2)],
                 ),
-                child: PersonaColors.buildPersonaAvatar(
-                  avatarPath: defaultPersona.avatarPath,
-                  personaId: defaultPersona.id,
-                  radius: 44,
-                  iconSize: 36,
-                ),
+                child: PersonaColors.buildPersonaAvatar(avatarPath: defaultPersona.avatarPath, personaId: defaultPersona.id, radius: 44, iconSize: 36),
               ),
               const SizedBox(width: 24),
-              // Info
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,12 +162,7 @@ class _PersonaHeroHeader extends StatelessWidget {
                         Flexible(
                           child: Text(
                             defaultPersona.displayLabel,
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary(context),
-                              letterSpacing: -0.3,
-                            ),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context), letterSpacing: -0.3),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -228,11 +174,7 @@ class _PersonaHeroHeader extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         defaultPersona.name,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: accentColor.withValues(alpha: 0.8),
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: TextStyle(fontSize: 14, color: accentColor.withValues(alpha: 0.8), fontWeight: FontWeight.w500),
                       ),
                     ],
                     if (defaultPersona.persona.isNotEmpty) ...[
@@ -241,35 +183,22 @@ class _PersonaHeroHeader extends StatelessWidget {
                         defaultPersona.persona,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary(context),
-                          height: 1.4,
-                        ),
+                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context), height: 1.4),
                       ),
                     ],
                     const SizedBox(height: 14),
-                    // Stats chips
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
-                        _PersonaStatChip(
-                          icon: Icons.people_outline,
-                          label:
-                              '${service.personas.length} persona${service.personas.length != 1 ? 's' : ''}',
-                        ),
+                        _PersonaStatChip(icon: Icons.people_outline, label: '${service.personas.length} persona${service.personas.length != 1 ? 's' : ''}'),
                       ],
                     ),
                   ],
                 ),
               ),
-              // Edit button
               IconButton(
-                icon: Icon(
-                  Icons.edit_outlined,
-                  color: accentColor.withValues(alpha: 0.7),
-                ),
+                icon: Icon(Icons.edit_outlined, color: accentColor.withValues(alpha: 0.7)),
                 tooltip: 'Edit active persona',
                 onPressed: () => onEdit(defaultPersona),
               ),
@@ -301,13 +230,7 @@ class _PersonaStatChip extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: AppColors.textTertiary(context)),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textTertiary(context),
-            ),
-          ),
+          Text(label, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         ],
       ),
     );

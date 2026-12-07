@@ -6,15 +6,6 @@ import 'dart:io';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
-/// Memo for card cover resolution: chat message bubbles resolve the cover
-/// on EVERY rebuild (dozens of bubbles × every streaming token batch),
-/// and the uncached path does a synchronous existsSync per call — near
-/// free on macOS/APFS, but 10-100x slower on Windows where Defender
-/// intercepts file stats. Field-reported as "the app got sluggish" in
-/// the 20260716 nightly. The key embeds the star id, portrait path and
-/// cover epoch, so changing any of them self-invalidates; the repository
-/// also [clear]s on mutations to cover files changing on disk under an
-/// unchanged key.
 class CharacterCoverCache {
   CharacterCoverCache(this._storage);
 
@@ -23,8 +14,6 @@ class CharacterCoverCache {
 
   void clear() => _cache.clear();
 
-  /// The ★ starred avatar when set and present on disk, else the library
-  /// portrait. Null when neither resolves.
   File? fileFor(CharacterCard card, {required int epoch}) {
     final favId = card.frontPorchExtensions?.favoriteAvatarId;
     final key = '${card.name}|$favId|${card.imagePath}|$epoch';

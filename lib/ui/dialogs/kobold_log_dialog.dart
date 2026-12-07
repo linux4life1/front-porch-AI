@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// Dialog that displays live KoboldCPP process logs in real-time.
-/// Matches the visual style of [ContextViewerDialog].
 class KoboldLogDialog extends StatefulWidget {
   const KoboldLogDialog({super.key});
 
@@ -40,9 +38,7 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
         final logs = kobold.logs;
         final isRunning = kobold.isRunning;
 
-        final statusColor = isRunning
-            ? StatusColors.successOf(context)
-            : AppColors.textTertiary(context);
+        final statusColor = isRunning ? StatusColors.successOf(context) : AppColors.textTertiary(context);
         final statusLabel = switch (kobold.phase) {
           KoboldPhase.stopped => 'Stopped',
           KoboldPhase.starting => 'Starting…',
@@ -53,56 +49,32 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
 
         return Dialog(
           backgroundColor: AppColors.backgroundOf(context),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: 720,
-              maxHeight: 620,
-              minWidth: 480,
-            ),
+            constraints: const BoxConstraints(maxWidth: 720, maxHeight: 620, minWidth: 480),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AppColors.borderOf(context)),
-                    ),
+                    border: Border(bottom: BorderSide(color: AppColors.borderOf(context))),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.terminal,
-                        color: StatusColors.successOf(context),
-                        size: 22,
-                      ),
+                      Icon(Icons.terminal, color: StatusColors.successOf(context), size: 22),
                       const SizedBox(width: 10),
                       Text(
                         'KoboldCpp Log',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                       ),
                       const SizedBox(width: 12),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: statusColor.withValues(alpha: 0.4),
-                          ),
+                          border: Border.all(color: statusColor.withValues(alpha: 0.4)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -110,19 +82,12 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                shape: BoxShape.circle,
-                              ),
+                              decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
                             ),
                             const SizedBox(width: 5),
                             Text(
                               statusLabel,
-                              style: TextStyle(
-                                color: statusColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -131,32 +96,19 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                       Tooltip(
                         message: 'Copy all logs',
                         child: IconButton(
-                          icon: Icon(
-                            Icons.copy_all,
-                            color: AppColors.iconSecondary(context),
-                            size: 18,
-                          ),
+                          icon: Icon(Icons.copy_all, color: AppColors.iconSecondary(context), size: 18),
                           onPressed: logs.isEmpty
                               ? null
                               : () {
-                                  Clipboard.setData(
-                                    ClipboardData(text: logs.join('\n')),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Logs copied to clipboard'),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
+                                  Clipboard.setData(ClipboardData(text: logs.join('\n')));
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(const SnackBar(content: Text('Logs copied to clipboard'), duration: Duration(seconds: 2)));
                                 },
                         ),
                       ),
                       IconButton(
-                        icon: Icon(
-                          Icons.close,
-                          color: AppColors.iconSecondary(context),
-                          size: 20,
-                        ),
+                        icon: Icon(Icons.close, color: AppColors.iconSecondary(context), size: 20),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -165,27 +117,12 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
 
                 if (logs.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                     child: Row(
                       children: [
-                        Text(
-                          '${logs.length} line${logs.length == 1 ? '' : 's'}',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 11,
-                          ),
-                        ),
+                        Text('${logs.length} line${logs.length == 1 ? '' : 's'}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                         const SizedBox(width: 8),
-                        Text(
-                          '· Text is selectable and copyable',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 11,
-                          ),
-                        ),
+                        Text('· Text is selectable and copyable', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                       ],
                     ),
                   ),
@@ -197,27 +134,14 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.terminal,
-                                color: AppColors.iconSecondary(context),
-                                size: 36,
-                              ),
+                              Icon(Icons.terminal, color: AppColors.iconSecondary(context), size: 36),
                               const SizedBox(height: 12),
-                              Text(
-                                'No log output yet.',
-                                style: TextStyle(
-                                  color: AppColors.textSecondary(context),
-                                  fontSize: 14,
-                                ),
-                              ),
+                              Text('No log output yet.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
                               const SizedBox(height: 4),
                               Text(
                                 'Start the backend from Settings → Backend, or from the Model Settings dialog.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: AppColors.textTertiary(context),
-                                  fontSize: 12,
-                                ),
+                                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                               ),
                             ],
                           ),

@@ -22,10 +22,6 @@ import 'package:front_porch_ai/services/prompt_slots.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Settings → General → Default Prompts & Instructions.
-///
-/// Option A layout: 3 stacked card wells hosting the 1:1 Fallback System
-/// Prompt, Group Chat System Prompt, and Global Prompt Additions.
 class PromptsSection extends StatelessWidget {
   const PromptsSection({super.key, required this.systemPromptController});
 
@@ -40,25 +36,12 @@ class PromptsSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text.rich(
           TextSpan(
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary(context),
-              height: 1.45,
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
             children: const [
-              TextSpan(
-                text:
-                    'Base instructions for chats without their own prompt. Both fields support ',
-              ),
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: _MacroChip('{{char}}'),
-              ),
+              TextSpan(text: 'Base instructions for chats without their own prompt. Both fields support '),
+              WidgetSpan(alignment: PlaceholderAlignment.middle, child: _MacroChip('{{char}}')),
               TextSpan(text: ' and '),
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: _MacroChip('{{user}}'),
-              ),
+              WidgetSpan(alignment: PlaceholderAlignment.middle, child: _MacroChip('{{user}}')),
               TextSpan(text: ' macros.'),
             ],
           ),
@@ -99,12 +82,7 @@ class _MacroChip extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 11,
-          fontFamily: 'monospace',
-          fontWeight: FontWeight.w600,
-          color: AppColors.porchAmberOf(context),
-        ),
+        style: TextStyle(fontSize: 11, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
       ),
     );
   }

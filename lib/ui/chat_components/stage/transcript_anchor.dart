@@ -6,10 +6,6 @@ import 'package:flutter/widgets.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Keeps the row the reader is looking at still when older rows mount
-/// above it. A lazy list's max extent is an estimate, so holding by the
-/// change in max lands the reader rows away from where they were; this
-/// measures the row itself once it is laid out again.
 class TranscriptAnchors {
   final Map<ChatMessage, BuildContext> _rows = Map.identity();
   ChatMessage? _message;
@@ -18,30 +14,21 @@ class TranscriptAnchors {
 
   bool get pending => _message != null;
 
-  /// The anchor row has a box in the current layout.
   bool get rowLaidOut {
     final row = _message == null ? null : _rows[_message];
     return row != null && _scrollTopOf(row) != null;
   }
 
-  /// Remember the row at the viewport top and how far into it the
-  /// reader is. Call before the prepend lays out.
   void capture(ScrollController c) {
     _message = null;
     _tries = 0;
     if (!c.hasClients) return;
-    // Last row starting at or above the viewport top; at the very top
-    // (list padding) the first row below it.
     double? best;
     for (final row in _rows.entries) {
       final top = _scrollTopOf(row.value);
       if (top == null) continue;
       final above = top <= c.offset;
-      final better =
-          best == null ||
-          (above
-              ? (best > c.offset || top > best)
-              : (best > c.offset && top < best));
+      final better = best == null || (above ? (best > c.offset || top > best) : (best > c.offset && top < best));
       if (better) {
         best = top;
         _message = row.key;
@@ -52,8 +39,6 @@ class TranscriptAnchors {
 
   void cancel() => _message = null;
 
-  /// Put the anchor row back where it was. False once settled, given up,
-  /// or the row is gone; true when another frame should try again.
   bool restore(ScrollController c, void Function(double to) jump) {
     final message = _message;
     if (message == null || !c.hasClients) return false;
@@ -84,14 +69,8 @@ class TranscriptAnchors {
   }
 }
 
-/// Registers one transcript row with [TranscriptAnchors].
 class TranscriptAnchorRow extends StatefulWidget {
-  const TranscriptAnchorRow({
-    super.key,
-    required this.anchors,
-    required this.message,
-    required this.child,
-  });
+  const TranscriptAnchorRow({super.key, required this.anchors, required this.message, required this.child});
 
   final TranscriptAnchors anchors;
   final ChatMessage message;

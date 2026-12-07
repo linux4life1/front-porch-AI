@@ -16,25 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Sentence-boundary splitting for the live TTS sentence stream — extracted
-// verbatim from the ChatService generation loop (god-file ratchet).
-
 final RegExp _sentenceEndRe = RegExp(r'[.!?]\s|[.!?]$|\n');
 final RegExp _clauseEndRe = RegExp(r',\s|;\s|\s[—–-]\s');
 
-/// Emit every complete sentence (and, for long tails, clause chunk) in
-/// [buffer] through [emit], returning the unfinished remainder.
-///
-/// Split strategy:
-/// 1. Always split at sentence boundaries: . ! ? followed by space, or \n
-/// 2. For long buffers (>80 chars / ~15 words), also split at clause
-///    boundaries: ", " "; " " — " " - " to keep TTS chunks short (~1-3s)
 String drainCompleteSentences(String buffer, void Function(String) emit) {
   bool emitted = true;
   while (emitted) {
     emitted = false;
 
-    // First try sentence boundaries
     if (_sentenceEndRe.hasMatch(buffer)) {
       final match = _sentenceEndRe.firstMatch(buffer)!;
       final sentence = buffer.substring(0, match.end).trim();
@@ -46,10 +35,8 @@ String drainCompleteSentences(String buffer, void Function(String) emit) {
       continue;
     }
 
-    // For long buffers, split at clause boundaries to keep TTS fast
     if (buffer.length > 80) {
       if (_clauseEndRe.hasMatch(buffer)) {
-        // Find the LAST clause boundary to maximize chunk size
         Match? lastMatch;
         for (final m in _clauseEndRe.allMatches(buffer)) {
           if (m.start > 30) lastMatch = m; // at least 30 chars per chunk

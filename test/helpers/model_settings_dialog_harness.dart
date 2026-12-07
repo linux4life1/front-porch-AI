@@ -13,12 +13,7 @@ import 'package:front_porch_ai/ui/dialogs/dialogs.dart';
 
 import 'settings_page_harness.dart';
 
-/// Opens the dialog over [buildRig]'s two models.
-Future<SettingsPageRig> openModelSettings(
-  WidgetTester tester, {
-  required bool lastUsedIsB,
-  Future<void> Function(SettingsPageRig rig)? before,
-}) async {
+Future<SettingsPageRig> openModelSettings(WidgetTester tester, {required bool lastUsedIsB, Future<void> Function(SettingsPageRig rig)? before}) async {
   await tester.binding.setSurfaceSize(const Size(1400, 2600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final rig = await buildRig(tester, lastUsedIsB: lastUsedIsB, before: before);
@@ -29,10 +24,7 @@ Future<SettingsPageRig> openModelSettings(
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showDialog<void>(
-                context: context,
-                builder: (_) => const ModelSettingsDialog(),
-              ),
+              onPressed: () => showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog()),
               child: const Text('open'),
             ),
           ),
@@ -47,8 +39,6 @@ Future<SettingsPageRig> openModelSettings(
   return rig;
 }
 
-/// Presses the dialog's start button. The model check reads the real file and
-/// the dialog then waits a second for the port, so the tap runs in real time.
 Future<void> pressDialogStart(WidgetTester tester, String label) async {
   final start = find.text(label);
   await tester.ensureVisible(start);

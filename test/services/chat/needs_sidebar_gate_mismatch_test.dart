@@ -34,6 +34,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
     show kNeedsUnaffectedMeta, needsSimAfterHydrate, visibleNeeds;
 import 'package:front_porch_ai/services/services.dart';
+import '../../helpers/chat_service_harness.dart';
 
 class _ScriptedLlm extends LLMService {
   @override
@@ -202,16 +203,7 @@ void main() {
     db = AppDatabase.forTesting(sameIsolate: true);
     storage = StorageService();
     repo = CharacterRepository(db!, storage!);
-    chat =
-        ChatService(
-            KoboldService(storage!),
-            UserPersonaService(db!),
-            storage!,
-            WorldRepository(storage!, db!),
-          )
-          ..setDatabase(db!)
-          ..setCharacterRepository(repo!)
-          ..testLlmServiceOverride = _ScriptedLlm();
+    chat = buildTestChatService(db!, storage!, repository: repo!, llm: _ScriptedLlm());
     await storage!.initialized;
   }
 

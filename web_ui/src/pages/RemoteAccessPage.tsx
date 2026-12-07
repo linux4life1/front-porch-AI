@@ -11,12 +11,10 @@ interface TunnelState {
   running: boolean;
   url: string | null;
   installUrl: string;
-  // tailscale
   needsLogin?: boolean;
   magicDnsName?: string | null;
   enableHttpsUrl?: string;
   httpsState?: string | null;
-  // ngrok
   authTokenUrl?: string;
   hasAuthToken?: boolean;
 }

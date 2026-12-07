@@ -15,17 +15,10 @@ import 'package:front_porch_ai/providers/auth_state.dart';
 import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// Open the change-email dialog (from the account sheet).
 Future<void> showStoopChangeEmail(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => const _ChangeEmailDialog(),
-  );
+  return showDialog<void>(context: context, builder: (_) => const _ChangeEmailDialog());
 }
 
-/// Change the sign-in email. The server re-authenticates (current password,
-/// plus the 2FA code when enabled — revealed only when it asks) and mails a
-/// confirmation link to the NEW address; nothing changes until it's clicked.
 class _ChangeEmailDialog extends StatefulWidget {
   const _ChangeEmailDialog();
 
@@ -82,21 +75,17 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
         _busy = false;
         if (e.code == 'two_factor_required') {
           _needTotp = true;
-          _error = _totp.text.isEmpty
-              ? 'Enter the 6-digit code from your authenticator app.'
-              : 'That code didn’t match — try again.';
+          _error = _totp.text.isEmpty ? 'Enter the 6-digit code from your authenticator app.' : 'That code didn’t match — try again.';
         } else {
           _error = switch (e.code) {
             'email_taken' => 'That address already has a Stoop account.',
             'disposable_email' =>
               'Please use a permanent email address — throwaway addresses '
                   "aren't accepted.",
-            'undeliverable_email' =>
-              "That domain can't receive email. Check the address.",
+            'undeliverable_email' => "That domain can't receive email. Check the address.",
             'same_email' => 'That’s already your sign-in email.',
             'wrong_password' => 'That password didn’t match.',
-            'resend_too_soon' =>
-              'A confirmation just went out — give it a couple of minutes.',
+            'resend_too_soon' => 'A confirmation just went out — give it a couple of minutes.',
             _ => 'Couldn’t start the change. Try again.',
           };
         }
@@ -148,10 +137,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
             ),
             if (pending != null) ...[
               const SizedBox(height: 10),
-              Text(
-                'Currently waiting on $pending to confirm.',
-                style: TextStyle(color: stoopAmberText(context), fontSize: 13),
-              ),
+              Text('Currently waiting on $pending to confirm.', style: TextStyle(color: stoopAmberText(context), fontSize: 13)),
             ],
             const SizedBox(height: 14),
             TextField(
@@ -179,16 +165,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
                 decoration: stoopInput(context, 'Authenticator code'),
               ),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _error!,
-                style: TextStyle(
-                  color: stoopEmberText(context),
-                  fontSize: 12.5,
-                ),
-              ),
-            ],
+            if (_error != null) ...[const SizedBox(height: 10), Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 12.5))],
           ],
         ),
       ),
@@ -196,19 +173,10 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
         if (pending != null)
           TextButton(
             onPressed: _busy ? null : _cancelPending,
-            child: Text(
-              'Cancel pending change',
-              style: TextStyle(color: stoopEmberText(context)),
-            ),
+            child: Text('Cancel pending change', style: TextStyle(color: stoopEmberText(context))),
           ),
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Close'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: const Text('Send confirmation'),
-        ),
+        TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Close')),
+        FilledButton(onPressed: _busy ? null : _submit, child: const Text('Send confirmation')),
       ],
     );
   }

@@ -139,6 +139,12 @@ aur_key.pub
 !test/golden/widget/_goldens/
 !test/golden/widget/_goldens/**
 
+# Allow the web screenshot goldens (the *.png rule above would block them).
+# The Playwright visual suite's CI-authored baselines live there (PR #797);
+# without this negation `git add` silently skips every new snapshot.
+!web_ui/e2e/visual/_goldens/
+!web_ui/e2e/visual/_goldens/**
+
 # Allow the web-app PWA icons (the *.png rule above would block them). The
 # installable web UI needs real PNG icons — iOS ignores SVG/manifest-only icons
 # for "Add to Home Screen". Both the source (web_ui/public) and the shipped

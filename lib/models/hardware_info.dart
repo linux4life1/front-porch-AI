@@ -16,18 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Free memory in MB: graphics memory, and system memory. Null where the
-/// machine cannot say.
 typedef FreeMemoryMb = ({int? graphics, int? system});
 
-/// The machine's GPU/RAM profile as detected by HardwareService, and the
-/// shape persisted to SharedPreferences between launches.
-///
-/// A pure data model — it lived inside hardware_service.dart, which put a
-/// serializable value type in a 1,000-line service and left the service one
-/// edit away from the god-file bar. Consumers keep importing it from
-/// `services/hardware_service.dart` (which re-exports it) or the models
-/// barrel; nothing about the JSON shape changed.
 class HardwareInfo {
   final String gpuName;
   final int vramMb;
@@ -36,14 +26,10 @@ class HardwareInfo {
   final bool hasCuda;
   final bool hasRocm;
 
-  /// This account may open the compute device ROCm runs through (Linux:
-  /// `/dev/kfd`, usually through the `render` group). Only read when
-  /// [hasRocm].
   final bool rocmAccess;
   final bool hasMetal;
   final bool isSharedMemory; // Intel ARC iGPU, AMD APU, etc.
-  final String
-  linuxDistro; // 'arch', 'ubuntu', 'debian', 'fedora', 'rhel', 'opensuse', 'unknown'
+  final String linuxDistro; // 'arch', 'ubuntu', 'debian', 'fedora', 'rhel', 'opensuse', 'unknown'
 
   HardwareInfo({
     required this.gpuName,
@@ -61,12 +47,8 @@ class HardwareInfo {
   }) : smallestCardMb = smallestCardMb ?? vramMb,
        rocmAccess = rocmAccess ?? hasRocm;
 
-  /// Graphics cards of the detected vendor: KoboldCpp spreads a model over
-  /// all of them when a preset names no card.
   final int cardCount;
 
-  /// The smallest of those cards' memory: a split is estimated with each
-  /// card past the first counted as this, so mixed cards never look bigger.
   final int smallestCardMb;
 
   @override
@@ -88,9 +70,6 @@ class HardwareInfo {
     'smallestCardMb': smallestCardMb,
   };
 
-  /// Rebuilds from [toJson]. Every field is read defensively — a cache written
-  /// by an older build (or a partially-written entry) degrades to defaults
-  /// rather than throwing on startup.
   static HardwareInfo? fromJson(Map<String, dynamic> json) {
     final gpuName = json['gpuName'];
     if (gpuName is! String) return null;

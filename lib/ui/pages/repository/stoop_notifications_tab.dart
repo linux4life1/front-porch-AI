@@ -14,11 +14,7 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Notifications tab of the Stoop inbox: automated decision notices
-/// (card approved / needs changes), newest first — kept separate from the
-/// human moderator conversation, mirroring the web hub.
 class StoopNotificationsTab extends StatelessWidget {
-  /// SYSTEM-kind messages only, oldest first (as the API returns them).
   final List<StoopMessage> notices;
   const StoopNotificationsTab({super.key, required this.notices});
 
@@ -49,13 +45,9 @@ class _NoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The server writes fixed templates for decisions; classify for the icon
-    // and accent only — unknown phrasing just renders neutral.
     final body = notice.body;
-    final approved =
-        body.contains('approved and') || body.contains('is approved');
-    final rejected =
-        body.contains('wasn’t approved') || body.contains("wasn't approved");
+    final approved = body.contains('approved and') || body.contains('is approved');
+    final rejected = body.contains('wasn’t approved') || body.contains("wasn't approved");
     final accent = approved
         ? stoopTealText(context)
         : rejected
@@ -66,9 +58,6 @@ class _NoticeCard extends StatelessWidget {
         : rejected
         ? AppColors.stoopEmber
         : stoopDusk(context);
-    // Flutter will not paint a rounded BoxDecoration whose BorderSide
-    // colors differ (left accent vs hairline). The card laid out and
-    // then failed in paint(), which is the empty-bar screenshot.
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -85,10 +74,7 @@ class _NoticeCard extends StatelessWidget {
               Container(width: 3, color: edge),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -106,13 +92,7 @@ class _NoticeCard extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              body,
-                              style: TextStyle(
-                                color: stoopCream2(context),
-                                height: 1.35,
-                              ),
-                            ),
+                            Text(body, style: TextStyle(color: stoopCream2(context), height: 1.35)),
                             const SizedBox(height: 4),
                             Row(
                               children: [
@@ -121,21 +101,12 @@ class _NoticeCard extends StatelessWidget {
                                     child: Text(
                                       're: ${notice.character!.name}',
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: accent,
-                                      ),
+                                      style: TextStyle(fontSize: 12, color: accent),
                                     ),
                                   ),
                                   const SizedBox(width: 10),
                                 ],
-                                Text(
-                                  _timeAgo(notice.createdAt),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: stoopFaint(context),
-                                  ),
-                                ),
+                                Text(_timeAgo(notice.createdAt), style: TextStyle(fontSize: 12, color: stoopFaint(context))),
                               ],
                             ),
                           ],

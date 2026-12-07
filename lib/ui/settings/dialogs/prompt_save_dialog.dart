@@ -22,38 +22,23 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Asks for a name and saves [content] as a NEW saved prompt. A name already
-/// in the user's pool is refused, so Save as new never overwrites; updating a
-/// prompt is the slot's own Save. Calls [onSaved] with the name.
-void showSavePromptDialog(
-  BuildContext context,
-  StorageService storageService, {
-  required String content,
-  void Function(String name)? onSaved,
-}) {
+void showSavePromptDialog(BuildContext context, StorageService storageService, {required String content, void Function(String name)? onSaved}) {
   final controller = TextEditingController();
   final error = ValueNotifier<String?>(null);
   var done = false;
   void submit(BuildContext ctx) {
     final name = controller.text.trim();
     if (done || name.isEmpty) return;
-    // Only names the user can see count: the hidden, untouched seed may be
-    // replaced.
-    final taken = userSavedPrompts(
-      storageService.presetSettings.savedPrompts,
-    ).any((p) => p['name'] == name);
+    final taken = userSavedPrompts(storageService.presetSettings.savedPrompts).any((p) => p['name'] == name);
     if (taken) {
-      error.value =
-          'You already have a prompt called "$name". Pick another name.';
+      error.value = 'You already have a prompt called "$name". Pick another name.';
       return;
     }
     done = true;
     storageService.presetSettings.savePrompt(name, content);
     onSaved?.call(name);
     Navigator.pop(ctx);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Prompt "$name" saved!')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prompt "$name" saved!')));
   }
 
   showWarmDialog<void>(
@@ -80,18 +65,12 @@ void showSavePromptDialog(
       Builder(
         builder: (ctx) => TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(ctx)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(ctx))),
         ),
       ),
       Builder(
         builder: (ctx) => ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(ctx),
-            foregroundColor: AppColors.onAccentOf(ctx),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(ctx), foregroundColor: AppColors.onAccentOf(ctx)),
           onPressed: () => submit(ctx),
           child: const Text('Save'),
         ),

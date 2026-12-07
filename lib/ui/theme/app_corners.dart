@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'appearance_options.dart';
 
-/// The corner-roundness choice, installed on [ThemeData] so hand-drawn
-/// cards, bubbles and dialogs scale their radii with the Material ones.
 @immutable
 class AppCorners extends ThemeExtension<AppCorners> {
   const AppCorners(this.corners);
@@ -30,26 +28,20 @@ class AppCorners extends ThemeExtension<AppCorners> {
 
   static const AppCorners standard = AppCorners(UiCorners.standard);
 
-  static AppCorners of(BuildContext context) =>
-      Theme.of(context).extension<AppCorners>() ?? standard;
+  static AppCorners of(BuildContext context) => Theme.of(context).extension<AppCorners>() ?? standard;
 
-  /// [base] (today's radius at Default) scaled by the user's choice.
   double scaled(double base) => base * corners.scale;
 
-  /// A uniform [BorderRadius] of [base], scaled.
   BorderRadius circular(double base) => BorderRadius.circular(scaled(base));
 
   @override
-  AppCorners copyWith({UiCorners? corners}) =>
-      AppCorners(corners ?? this.corners);
+  AppCorners copyWith({UiCorners? corners}) => AppCorners(corners ?? this.corners);
 
   @override
-  AppCorners lerp(AppCorners? other, double t) =>
-      t < 0.5 ? this : (other ?? this);
+  AppCorners lerp(AppCorners? other, double t) => t < 0.5 ? this : (other ?? this);
 
   @override
-  bool operator ==(Object other) =>
-      other is AppCorners && other.corners == corners;
+  bool operator ==(Object other) => other is AppCorners && other.corners == corners;
 
   @override
   int get hashCode => corners.hashCode;

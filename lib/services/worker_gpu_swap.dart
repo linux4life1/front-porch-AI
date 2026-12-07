@@ -23,43 +23,22 @@ import 'package:front_porch_ai/services/worker_backend.dart';
 export 'http_gpu_swap_host.dart';
 export 'worker_gpu_hosts.dart';
 
-/// True inside `flutter test` widget bindings. `FLUTTER_TEST` via
-/// [bool.fromEnvironment] is compile-time and is not always set, so V1
-/// dual-local pins stay fail-closed by reading the live binding instead.
 bool runningUnderFlutterTestBinding() {
   final name = WidgetsBinding.instance.runtimeType.toString();
-  return name.contains('TestWidgetsFlutterBinding') ||
-      name.contains('AutomatedTestWidgetsFlutterBinding');
+  return name.contains('TestWidgetsFlutterBinding') || name.contains('AutomatedTestWidgetsFlutterBinding');
 }
 
-/// Local engine that has a real unload / restore lever.
-enum LocalSwapKind {
-  /// `POST /v1/models/{id}/unload` (+ admin twin) and matching load.
-  omlx,
+enum LocalSwapKind { omlx, lmStudio, koboldProcess }
 
-  /// `POST /api/v1/models/unload` + `POST /api/v1/models/load`.
-  lmStudio,
-
-  /// Admin `reload_config` (unload / GGUF / `.kcpps`); process stop last.
-  koboldProcess,
-}
-
-/// One local host's unload / restore lever. Real APIs only — no invented paths.
 abstract class GpuSwapHost {
   String get label;
 
-  /// Free this host's VRAM (HTTP unload; process stop is last resort).
   Future<void> unload();
 
-  /// Put the model back (HTTP load / admin reload; process start last).
   Future<void> restore();
 }
 
-/// How a configured lane maps onto a swap driver, or null if we cannot.
-LocalSwapKind? localSwapKindFor({
-  required String backendType,
-  required String apiUrl,
-}) {
+LocalSwapKind? localSwapKindFor({required String backendType, required String apiUrl}) {
   switch (backendType.trim()) {
     case 'omlx':
       return LocalSwapKind.omlx;
@@ -75,11 +54,6 @@ LocalSwapKind? localSwapKindFor({
   }
 }
 
-/// Same process or same loaded model — two clients, one resident engine.
-///
-/// Two Kobold slots share the managed process. Occupancy is a no-op only
-/// when both lanes name the same GGUF **and** the same .kcpps. Different
-/// model or config must unload/reload.
 bool workerLanesShareResident({
   required String mouthType,
   required String mouthUrl,
@@ -97,16 +71,12 @@ bool workerLanesShareResident({
     return false;
   }
   if (mouthType.trim() == 'kobold') {
-    return normalizeLocalModelPath(mouthModel) ==
-            normalizeLocalModelPath(workerModel) &&
-        normalizeLocalModelPath(mouthKcpps) ==
-            normalizeLocalModelPath(workerKcpps);
+    return normalizeLocalModelPath(mouthModel) == normalizeLocalModelPath(workerModel) &&
+        normalizeLocalModelPath(mouthKcpps) == normalizeLocalModelPath(workerKcpps);
   }
   return mouthModel.trim() == workerModel.trim();
 }
 
-/// Dual-local is allowed when both hosts have a driver, or they share one
-/// resident model (no GPU fight).
 bool workerGpuSwapSupported({
   required String mouthType,
   required String mouthUrl,
@@ -118,14 +88,8 @@ bool workerGpuSwapSupported({
   String workerKcpps = '',
 }) {
   if (workerBackendIsOff(workerType)) return false;
-  final mouthLocal = backendLaneIsLocal(
-    mouthType,
-    resolvedLaneApiUrl(mouthType, mouthUrl),
-  );
-  final workerLocal = backendLaneIsLocal(
-    workerType,
-    resolvedLaneApiUrl(workerType, workerUrl),
-  );
+  final mouthLocal = backendLaneIsLocal(mouthType, resolvedLaneApiUrl(mouthType, mouthUrl));
+  final workerLocal = backendLaneIsLocal(workerType, resolvedLaneApiUrl(workerType, workerUrl));
   if (!mouthLocal || !workerLocal) return false;
   if (workerLanesShareResident(
     mouthType: mouthType,
@@ -139,48 +103,21 @@ bool workerGpuSwapSupported({
   )) {
     return true;
   }
-  return localSwapKindFor(backendType: mouthType, apiUrl: mouthUrl) != null &&
-      localSwapKindFor(backendType: workerType, apiUrl: workerUrl) != null;
+  return localSwapKindFor(backendType: mouthType, apiUrl: mouthUrl) != null && localSwapKindFor(backendType: workerType, apiUrl: workerUrl) != null;
 }
 
-/// Refcounted GPU occupancy. Acquire unloads mouth and prepares worker
-/// (no-op when the worker is already resident). Release only drops depth —
-/// the worker stays hot. Speech / idle / shutdown call [ensureMouth].
-/// Nested holds share one residency. Do not keep the worker loaded through
-/// a mouth turn.
 class GpuSwapOccupancy {
-  GpuSwapOccupancy({
-    required this.mouth,
-    required this.worker,
-    this.sameResident = false,
-    this.sharedEngine = false,
-    this.residentGeneration,
-  });
+  GpuSwapOccupancy({required this.mouth, required this.worker, this.sameResident = false, this.sharedEngine = false, this.residentGeneration});
 
   final GpuSwapHost mouth;
   final GpuSwapHost worker;
   final bool sameResident;
 
-  /// Both roles are configs of ONE engine process (the app's KoboldCpp).
-  /// Loading one replaces the other, so nothing is unloaded first: an
-  /// unload followed at once by a load is two requests, and the engine
-  /// drops the second when it arrives while it is acting on the first.
-  /// Each host also knows from the engine's own record whether its config
-  /// is the one loaded, so it is asked every time instead of trusting
-  /// [mouthDown] or [sameResident], which go stale when anything else
-  /// reloads the engine.
   final bool sharedEngine;
 
-  /// A counter the engine raises whenever what it has loaded changes. When
-  /// given, the worker model is only trusted to still be resident if the
-  /// counter has not moved since this occupancy loaded it. Without it, a
-  /// reload from outside (the engine restarting, Settings loading a model,
-  /// another swap putting the chat model back) left [mouthDown] true and
-  /// the worker's calls went to whatever was actually in memory.
   final int Function()? residentGeneration;
   int? _workerLoadedAt;
 
-  /// Ordered steps for behavioral tests (unload-mouth → … → restore-mouth).
   final List<String> steps = [];
 
   int _depth = 0;
@@ -191,15 +128,12 @@ class GpuSwapOccupancy {
 
   bool get isHeld => _depth > 0;
 
-  /// Worker is resident (mouth unloaded). Speech must [ensureMouth].
   bool get mouthDown => _mouthDown;
 
   bool get isBusy => _busy;
 
-  /// Mouth speech is in flight — worker [hold]/[open] must wait.
   bool get speechHeld => _speech;
 
-  /// Pin after [ensureMouth] for speech. [hold] cannot unload until [endSpeech].
   void beginSpeech() => _speech = true;
 
   void endSpeech() => _speech = false;
@@ -215,9 +149,6 @@ class GpuSwapOccupancy {
     debugPrint('[GpuSwap] $step');
   }
 
-  /// The two roles were the same model on separate engines when this was
-  /// built, so there is nothing to swap. Never true on a shared engine,
-  /// where that is asked afresh each time.
   bool get _noSwap => sameResident && !sharedEngine;
 
   Future<T> hold<T>(Future<T> Function() work) async {
@@ -234,7 +165,6 @@ class GpuSwapOccupancy {
 
   Future<void> close() => _noSwap ? Future<void>.value() : _release();
 
-  /// Speech / idle: unload worker and put the mouth model back.
   Future<void> ensureMouth() {
     if (_noSwap) return Future<void>.value();
     final done = _tail.then((_) => _ensureMouthLocked());
@@ -271,9 +201,7 @@ class GpuSwapOccupancy {
           _record('restore-mouth:${mouth.label}');
           await mouth.restore();
         } catch (restoreErr) {
-          debugPrint(
-            '[GpuSwap] mouth restore after failed acquire: $restoreErr',
-          );
+          debugPrint('[GpuSwap] mouth restore after failed acquire: $restoreErr');
         }
         _mouthDown = false;
         rethrow;

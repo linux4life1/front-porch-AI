@@ -16,7 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// A one-tap director's note: [label] on the chip, [note] as it is sent.
 class DirectorBeat {
   const DirectorBeat(this.label, this.note);
 
@@ -26,28 +25,14 @@ class DirectorBeat {
   Map<String, String> toJson() => {'label': label, 'note': note};
 }
 
-/// The quick beats the desktop panel shows. The web reads the same list from
-/// the chat snapshot, so the two never drift.
 const List<DirectorBeat> kDirectorQuickBeats = [
   DirectorBeat(
     'Raise the stakes',
     'Raise the stakes: something happens that makes this moment matter more '
         'to everyone here.',
   ),
-  DirectorBeat(
-    'Time skip',
-    'Time skip: jump ahead a few hours and pick the scene up from there.',
-  ),
-  DirectorBeat(
-    'Change location',
-    'Change location: the scene moves somewhere new.',
-  ),
-  DirectorBeat(
-    'Someone arrives',
-    'Someone new arrives and changes the mood of the scene.',
-  ),
-  DirectorBeat(
-    'Wrap the scene',
-    'Wrap the scene: bring this moment to a natural close.',
-  ),
+  DirectorBeat('Time skip', 'Time skip: jump ahead a few hours and pick the scene up from there.'),
+  DirectorBeat('Change location', 'Change location: the scene moves somewhere new.'),
+  DirectorBeat('Someone arrives', 'Someone new arrives and changes the mood of the scene.'),
+  DirectorBeat('Wrap the scene', 'Wrap the scene: bring this moment to a natural close.'),
 ];

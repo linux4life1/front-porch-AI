@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/library_view.dart' show SearchScope;
 
-/// The home grid's search field. Its leading button picks where a search
-/// looks, at every level (#346): inside a folder This Folder Only, Folder &
-/// Subfolders or All Characters; at the top level Everywhere or Top level
-/// only (cards in no folder).
 class HomeGridSearchBar extends StatelessWidget {
   const HomeGridSearchBar({
     super.key,
@@ -43,36 +39,16 @@ class HomeGridSearchBar extends StatelessWidget {
   final void Function(SearchScope scope) onSearchScopeChanged;
   final void Function(String query) onSearchQueryChanged;
 
-  /// At the top level, Folder & Subfolders is the whole library.
-  bool get _everywhere =>
-      searchScope == SearchScope.allCharacters ||
-      (activeFolderId == null && searchScope == SearchScope.folderRecursive);
+  bool get _everywhere => searchScope == SearchScope.allCharacters || (activeFolderId == null && searchScope == SearchScope.folderRecursive);
 
-  PopupMenuItem<SearchScope> _scopeItem(
-    BuildContext context,
-    SearchScope value,
-    IconData icon,
-    String label, {
-    required bool selected,
-    required Color accent,
-  }) {
+  PopupMenuItem<SearchScope> _scopeItem(BuildContext context, SearchScope value, IconData icon, String label, {required bool selected, required Color accent}) {
     return PopupMenuItem(
       value: value,
       child: Row(
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: selected ? accent : AppColors.iconSecondary(context),
-          ),
+          Icon(icon, size: 18, color: selected ? accent : AppColors.iconSecondary(context)),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              color: selected ? accent : AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
-          ),
+          Text(label, style: TextStyle(color: selected ? accent : AppColors.textSecondary(context), fontSize: 13)),
         ],
       ),
     );
@@ -83,33 +59,12 @@ class HomeGridSearchBar extends StatelessWidget {
     final amber = AppColors.porchAmberOf(context);
     if (activeFolderId == null) {
       return [
-        _scopeItem(
-          context,
-          SearchScope.allCharacters,
-          Icons.search,
-          'Everywhere',
-          selected: _everywhere,
-          accent: honey,
-        ),
-        _scopeItem(
-          context,
-          SearchScope.currentFolder,
-          Icons.folder,
-          'Top level only',
-          selected: !_everywhere,
-          accent: amber,
-        ),
+        _scopeItem(context, SearchScope.allCharacters, Icons.search, 'Everywhere', selected: _everywhere, accent: honey),
+        _scopeItem(context, SearchScope.currentFolder, Icons.folder, 'Top level only', selected: !_everywhere, accent: amber),
       ];
     }
     return [
-      _scopeItem(
-        context,
-        SearchScope.currentFolder,
-        Icons.folder,
-        'This Folder Only',
-        selected: searchScope == SearchScope.currentFolder,
-        accent: amber,
-      ),
+      _scopeItem(context, SearchScope.currentFolder, Icons.folder, 'This Folder Only', selected: searchScope == SearchScope.currentFolder, accent: amber),
       _scopeItem(
         context,
         SearchScope.folderRecursive,
@@ -118,14 +73,7 @@ class HomeGridSearchBar extends StatelessWidget {
         selected: searchScope == SearchScope.folderRecursive,
         accent: amber,
       ),
-      _scopeItem(
-        context,
-        SearchScope.allCharacters,
-        Icons.search,
-        'All Characters',
-        selected: searchScope == SearchScope.allCharacters,
-        accent: honey,
-      ),
+      _scopeItem(context, SearchScope.allCharacters, Icons.search, 'All Characters', selected: searchScope == SearchScope.allCharacters, accent: honey),
     ];
   }
 
@@ -137,16 +85,12 @@ class HomeGridSearchBar extends StatelessWidget {
         controller: searchController,
         style: TextStyle(color: AppColors.textPrimary(context)),
         decoration: InputDecoration(
-          hintText: activeFolderId != null && !_everywhere
-              ? 'Search this folder...'
-              : 'Search by name or tag...',
+          hintText: activeFolderId != null && !_everywhere ? 'Search this folder...' : 'Search by name or tag...',
           hintStyle: TextStyle(color: AppColors.textTertiary(context)),
           prefixIcon: PopupMenuButton<SearchScope>(
             icon: Icon(
               _everywhere ? Icons.search : Icons.folder_open,
-              color: _everywhere
-                  ? AppColors.porchHoneyOf(context)
-                  : AppColors.porchAmberOf(context),
+              color: _everywhere ? AppColors.porchHoneyOf(context) : AppColors.porchAmberOf(context),
               size: 20,
             ),
             tooltip: 'Search scope',
@@ -156,10 +100,7 @@ class HomeGridSearchBar extends StatelessWidget {
           ),
           suffixIcon: searchQuery.isNotEmpty
               ? IconButton(
-                  icon: Icon(
-                    Icons.clear,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  icon: Icon(Icons.clear, color: AppColors.iconSecondary(context)),
                   onPressed: () {
                     searchController.clear();
                     onSearchQueryChanged('');
@@ -168,10 +109,7 @@ class HomeGridSearchBar extends StatelessWidget {
               : null,
           filled: true,
           fillColor: AppColors.surfaceContainerOf(context),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide.none,
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
         ),
         onChanged: onSearchQueryChanged,

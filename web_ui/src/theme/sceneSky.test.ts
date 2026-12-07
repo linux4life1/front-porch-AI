@@ -18,7 +18,6 @@ const vectors = JSON.parse(
   readFileSync(join(__dirname, '..', '..', '..', 'test', 'fixtures', 'ambient', 'scene_sky_vectors.json'), 'utf8'),
 );
 
-// The desktop's stops: kSceneDaypartWash at the clock's representative minutes.
 const STOPS: SkyStop[] = [
   { at: 360, colour: [0xf2, 0xa0, 0x7b], alpha: 0.14 },
   { at: 540, colour: [0xff, 0xe9, 0xc4], alpha: 0.08 },
@@ -57,7 +56,6 @@ describe('sky wire', () => {
     expect(parseSceneSky({ ...wire, sky: { ...sky, minute: 10.5 } }, 'dark')).toBeNull();
     expect(parseSceneSky({ ...wire, sky: { ...sky, dark: { ...paints, moon: 'url(x)' } } }, 'dark')).toBeNull();
     expect(parseSceneSky({ ...wire, sky: { ...sky, dark: { ...paints, stops: [] } } }, 'dark')).toBeNull();
-    // The colours live on the sky; a mode map's own `sky` is not read.
     expect(parseSceneSky({ ...wire, sky: { ...sky, dark: undefined }, dark: { sky: paints } }, 'dark')).toBeNull();
     expect(parseSceneSky({ ...wire, level: 'off' }, 'dark')).toBeNull();
   });

@@ -47,10 +47,7 @@ void main() {
         'description': 'The afterlife realm of departed souls...',
         'lorebook': {
           'entries': [
-            {
-              'key': 'Gotei 13',
-              'content': 'Thirteen court guard divisions of the Seireitei.',
-            },
+            {'key': 'Gotei 13', 'content': 'Thirteen court guard divisions of the Seireitei.'},
           ],
         },
         'climate_enabled': false,
@@ -94,22 +91,11 @@ void main() {
     });
 
     test('Soul Society alone silences weather', () {
-      expect(
-        attachedWorldsAllowClimate([
-          place(name: 'Soul Society', climate: false),
-        ]),
-        isFalse,
-      );
+      expect(attachedWorldsAllowClimate([place(name: 'Soul Society', climate: false)]), isFalse);
     });
 
     test('mixed attachments still run weather from the climate world', () {
-      expect(
-        attachedWorldsAllowClimate([
-          place(name: 'Soul Society', climate: false),
-          place(name: 'Karakura', climate: true),
-        ]),
-        isTrue,
-      );
+      expect(attachedWorldsAllowClimate([place(name: 'Soul Society', climate: false), place(name: 'Karakura', climate: true)]), isTrue);
     });
   });
 }

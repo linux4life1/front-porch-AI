@@ -23,16 +23,8 @@ import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/group_chat_repository.dart';
 import 'package:front_porch_ai/services/group_roster_editor.dart';
 
-/// Edit group's cast changes for desktop and phone: on the group's rows
-/// ([GroupRosterEditor]), or, while the group is open in [chat], through the
-/// chat's own roster so the running chat follows.
 class GroupCastOps {
-  GroupCastOps({
-    required this.editor,
-    required this.groups,
-    required this.characters,
-    this.chat,
-  });
+  GroupCastOps({required this.editor, required this.groups, required this.characters, this.chat});
 
   final GroupRosterEditor editor;
   final GroupChatRepository groups;
@@ -41,19 +33,12 @@ class GroupCastOps {
 
   bool isOpen(String groupId) => chat?.activeGroup?.id == groupId;
 
-  /// Adds [card] as a full member. False when the chat refused it.
   Future<bool> add(String groupId, CharacterCard card) async {
     if (isOpen(groupId)) return chat!.addCharacterToGroup(card, groups);
-    await editor.add(
-      characters: characters!,
-      groupId: groupId,
-      character: card,
-    );
+    await editor.add(characters: characters!, groupId: groupId, character: card);
     return true;
   }
 
-  /// Removes member [mid], keeping a copy to bring back. False when the group
-  /// would drop below two members or there is no such member.
   Future<bool> remove(String groupId, String mid) async {
     if (await editor.count(groupId) <= GroupRosterEditor.minMembers) {
       return false;
@@ -66,12 +51,9 @@ class GroupCastOps {
     return chat!.removeCharacterFromGroup(card, groups);
   }
 
-  /// Puts a kept member back (the chat re-adds their copy while it is open).
   Future<void> bringBack(String groupId, GroupMemberRow row) async {
     if (!isOpen(groupId)) return editor.bringBack(groupId, row);
-    final card = GroupMember.fromRow(
-      row,
-    ).toCharacterCard(resolvedImagePath: '');
+    final card = GroupMember.fromRow(row).toCharacterCard(resolvedImagePath: '');
     await chat!.addCharacterToGroup(card, groups);
     await editor.discardKept(groupId, row);
   }

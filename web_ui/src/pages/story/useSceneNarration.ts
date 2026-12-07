@@ -23,8 +23,6 @@ export function useSceneNarration(
   const [reading, setReading] = useState(false);
   const [current, setCurrent] = useState(0);
   const [buffering, setBuffering] = useState(false);
-  // Why the host refused ("TTS is off — enable it to read aloud"); the
-  // reader shows it instead of pretending to read. Cleared on the next start.
   const [error, setError] = useState<string | null>(null);
   const readingRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -80,13 +78,10 @@ export function useSceneNarration(
       setBuffering(false);
       if (!readingRef.current) break;
       if (refused) {
-        // The host said no (TTS off, voice missing). Stop here rather than
-        // skipping every scene in silence.
         setError(refused);
         break;
       }
 
-      // Prefetch the next scene while this one plays.
       void fetchScene(idx + 1).catch(() => {});
 
       if (url) {
@@ -100,7 +95,6 @@ export function useSceneNarration(
       }
       if (!readingRef.current) break;
 
-      // Free the played scene (keep the prefetched next one).
       const played = cache.current.get(idx);
       if (played) { URL.revokeObjectURL(played); cache.current.delete(idx); }
       idx++;
@@ -110,7 +104,6 @@ export function useSceneNarration(
     setReading(false);
   }, [scenes, fetchScene, onJump]);
 
-  // Clean up on unmount.
   useEffect(() => () => {
     readingRef.current = false;
     audioRef.current?.pause();

@@ -22,21 +22,9 @@ import 'package:front_porch_ai/services/chat/milestone_feed.dart';
 
 part 'milestone_providers.g.dart';
 
-/// "Our Story" timeline state (Living Time §7) — an @riverpod AsyncNotifier
-/// (project standard): the async build IS the fetch, consumers render
-/// through AsyncValue, and the class is unit-testable in a bare
-/// ProviderContainer with a fake feed. Family args are plain named build
-/// params; `revision` (message count) is bumped by the host widget so the
-/// feed refetches when the chat moves. When v1.5 milestone writes land,
-/// mutation methods go on this notifier — the reason it's a class, not a
-/// FutureProvider.
 @riverpod
 class MilestoneTimeline extends _$MilestoneTimeline {
   @override
-  Future<List<MilestoneEntry>> build({
-    required MilestoneFeed feed,
-    required String sessionId,
-    required String characterId,
-    required int revision,
-  }) => feed.entriesFor(sessionId: sessionId, characterId: characterId);
+  Future<List<MilestoneEntry>> build({required MilestoneFeed feed, required String sessionId, required String characterId, required int revision}) =>
+      feed.entriesFor(sessionId: sessionId, characterId: characterId);
 }

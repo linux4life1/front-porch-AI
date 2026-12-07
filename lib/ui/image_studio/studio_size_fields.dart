@@ -7,14 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Width and height. Leaving a field snaps it to a multiple of 64.
 class StudioSizeFields extends StatefulWidget {
-  const StudioSizeFields({
-    super.key,
-    this.width = 1024,
-    this.height = 1024,
-    this.onChanged,
-  });
+  const StudioSizeFields({super.key, this.width = 1024, this.height = 1024, this.onChanged});
 
   final int width;
   final int height;
@@ -25,12 +19,8 @@ class StudioSizeFields extends StatefulWidget {
 }
 
 class _StudioSizeFieldsState extends State<StudioSizeFields> {
-  late final TextEditingController _width = TextEditingController(
-    text: '${widget.width}',
-  );
-  late final TextEditingController _height = TextEditingController(
-    text: '${widget.height}',
-  );
+  late final TextEditingController _width = TextEditingController(text: '${widget.width}');
+  late final TextEditingController _height = TextEditingController(text: '${widget.height}');
 
   @override
   void dispose() {
@@ -40,10 +30,7 @@ class _StudioSizeFieldsState extends State<StudioSizeFields> {
   }
 
   void _commit() {
-    final snapped = snapStudioSize(
-      int.tryParse(_width.text.trim()) ?? widget.width,
-      int.tryParse(_height.text.trim()) ?? widget.height,
-    );
+    final snapped = snapStudioSize(int.tryParse(_width.text.trim()) ?? widget.width, int.tryParse(_height.text.trim()) ?? widget.height);
     _width.text = '${snapped.width}';
     _height.text = '${snapped.height}';
     widget.onChanged?.call(snapped.width, snapped.height);
@@ -53,23 +40,14 @@ class _StudioSizeFieldsState extends State<StudioSizeFields> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: _field(context, 'Width', _width, const Key('studio-width')),
-        ),
+        Expanded(child: _field(context, 'Width', _width, const Key('studio-width'))),
         const SizedBox(width: 8),
-        Expanded(
-          child: _field(context, 'Height', _height, const Key('studio-height')),
-        ),
+        Expanded(child: _field(context, 'Height', _height, const Key('studio-height'))),
       ],
     );
   }
 
-  Widget _field(
-    BuildContext context,
-    String label,
-    TextEditingController controller,
-    Key fieldKey,
-  ) {
+  Widget _field(BuildContext context, String label, TextEditingController controller, Key fieldKey) {
     return TextField(
       key: fieldKey,
       controller: controller,

@@ -19,10 +19,6 @@
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 
-/// A greeting's opening bars under the chat's stored Needs switch. The rest
-/// of the greeting seed is the cast door's GreetingPicker.
-/// test/hygiene/needs_gate_ratchet_test.dart allows this file to read the
-/// stored switch: it seeds Needs state from a greeting.
 class NeedsSeeds {
   NeedsSeeds(this._g);
 
@@ -30,10 +26,8 @@ class NeedsSeeds {
 
   NeedsSimulation get _needsSimulation => _g.needs;
 
-  /// The chat's STORED Needs switch: this file seeds state with it.
   bool get _needsSimEnabled => _g.controls.needsSimEnabled;
 
-  /// The live vector a greeting commit seeds (1:1, or a member greet).
   void greetingNeeds(Map<String, int> baselines) {
     if (_needsSimEnabled) {
       _needsSimulation.initializeFreshWithDefaults(baselines);
@@ -43,7 +37,6 @@ class NeedsSeeds {
     _needsSimulation.resetBuffers();
   }
 
-  /// One member's slot under a group's custom greeting.
   void slotNeeds(GroupMemberRealism slot, Map<String, int> baselines) {
     if (_needsSimEnabled) {
       slot.needs = baselines;

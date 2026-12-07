@@ -24,8 +24,6 @@ export interface WorldSummary {
   hasCover?: boolean;
   linkedCharacterName?: string | null;
   linkedCharacterId?: string | null;
-  // Locations slice 4 (web twin of 3): the tree. The relay added these
-  // additive fields; old payloads without them render today's card.
   parentWorldId?: string | null;
   isModelMade?: boolean;
   /** World from Character (additive): the character the world was built

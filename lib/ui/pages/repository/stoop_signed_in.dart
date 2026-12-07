@@ -18,24 +18,13 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_home_view.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The fully signed-in Stoop: a Browse tab (the community grid) and a personal
-/// tab labeled with the user's own @name (their uploads + the Share wizard).
-/// The account menu lives in the page app bar.
 class StoopSignedIn extends StatelessWidget {
   const StoopSignedIn({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // The personal tab wears the signed-in display name (like the hub's bar
-    // showing who you are) — and live-updates if it's renamed in Account.
-    final displayName = context.select<AuthState, String>(
-      (a) => a.user?.displayName ?? '',
-    );
-    final verification = context.select<AuthState, String?>(
-      (a) => a.user?.verification,
-    );
-    // Hub tab bar (.hub-tab): quiet labels, the active one amber with an
-    // amber underline.
+    final displayName = context.select<AuthState, String>((a) => a.user?.displayName ?? '');
+    final verification = context.select<AuthState, String?>((a) => a.user?.verification);
     return DefaultTabController(
       length: 2,
       child: Column(
@@ -54,23 +43,13 @@ class StoopSignedIn extends StatelessWidget {
               tabs: [
                 const Tab(text: 'Browse'),
                 Tab(
-                  // Long names ellipsize instead of stretching the bar.
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 180),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Flexible(
-                          child: Text(
-                            displayName.isEmpty ? 'Mine' : '@$displayName',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        StoopVerifiedBadge(
-                          verification: verification,
-                          size: 13,
-                        ),
+                        Flexible(child: Text(displayName.isEmpty ? 'Mine' : '@$displayName', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        StoopVerifiedBadge(verification: verification, size: 13),
                       ],
                     ),
                   ),
@@ -78,9 +57,7 @@ class StoopSignedIn extends StatelessWidget {
               ],
             ),
           ),
-          const Expanded(
-            child: TabBarView(children: [StoopBrowseView(), StoopHomeView()]),
-          ),
+          const Expanded(child: TabBarView(children: [StoopBrowseView(), StoopHomeView()])),
         ],
       ),
     );

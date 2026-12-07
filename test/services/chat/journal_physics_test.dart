@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Tests for The Journal phase 2 — emotional physics
-// (docs/design/journal-memory.md §4.4):
+//:
 // - journal_physics.dart — flashbulb decay, hot/cold threshold, emotion
 //   families, mood congruence, salient-event detection (pure functions)
 // - journal_store.dart physics — per-pass cooling, re-warm on retrieval,

@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Stance for condition skins (phase 2 fully authors these; built-ins carry
-/// ordinary/harsh so dressCue can stay one code path).
 enum WeatherStance { pleasant, ordinary, harsh, dangerous, deadly }
 
 WeatherStance weatherStanceFromName(String? name) {
@@ -41,12 +39,7 @@ class ConditionSkin {
   final WeatherStance stance;
   final String? flavour;
 
-  const ConditionSkin({
-    required this.label,
-    this.emoji,
-    this.stance = WeatherStance.ordinary,
-    this.flavour,
-  });
+  const ConditionSkin({required this.label, this.emoji, this.stance = WeatherStance.ordinary, this.flavour});
 
   Map<String, dynamic> toJson() => {
     'label': label,

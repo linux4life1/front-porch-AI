@@ -23,10 +23,8 @@ import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
-/// The Context Viewer's budget for the open chat: the last send's rows and
-/// sections (kept per session, saved with it), the live estimate the
-/// Refresh button runs without a model call, and the prompt record a reply
-/// keeps on its swipe.
+import 'scenario_prompt.dart';
+
 class ContextBudget {
   ContextBudget(this._a, this._d);
 
@@ -34,7 +32,6 @@ class ContextBudget {
   final PromptDeps _d;
   final ContextBudgetStore _contextBudget = ContextBudgetStore();
 
-  /// The live store; the request build records each send into it.
   ContextBudgetStore get store => _contextBudget;
 
   Map<String, int> get budget => _contextBudget.budget;
@@ -52,9 +49,8 @@ class ContextBudget {
   List<CharacterCard> get _groupCharacters => _session.groupCharacters;
   bool get _observerMode => _d.doors.entry().director.observerMode;
   bool get _directing => _d.doors.entry().director.directing;
-  String get _authorNote => _d.doors.sessions().authorNote;
-  ChatGenerationSettings get _sessionGenSettings =>
-      _d.doors.sessions().genSettings;
+  String get _authorNote => _d.doors.sessions().authorNoteEnabled ? _d.doors.sessions().authorNote : '';
+  ChatGenerationSettings get _sessionGenSettings => _d.doors.sessions().genSettings;
 
   void clear() => _contextBudget.clear();
 
@@ -68,8 +64,6 @@ class ContextBudget {
     await _db.setContextBudgetJson(sessionId, json);
   }
 
-  /// Records the send that produced [target] on its shown swipe. A Continue
-  /// extends a reply whose prompt is already recorded, so it keeps that one.
   void stampReplyContext(ChatMessage target, {required bool continuing}) {
     if (target.isUser) return;
     if (continuing && target.activeMetadata?[kReplyContextKey] != null) {
@@ -82,7 +76,6 @@ class ContextBudget {
     trimReplyContextTexts(_session.messages);
   }
 
-  /// The prompt record of the reply at [index], or null when none was kept.
   ContextViewerSnapshot? replyContextSnapshot(int index) {
     if (index < 0 || index >= _session.messages.length) return null;
     final m = _session.messages[index];
@@ -90,7 +83,6 @@ class ContextBudget {
     return replyContextOf(m);
   }
 
-  /// Live estimate from the open chat (no model call). Context Viewer refresh.
   Future<void> estimateNow() async {
     if (_session.activeCharacter == null && _activeGroup == null) return;
 
@@ -102,14 +94,14 @@ class ContextBudget {
 
     var personaBlock = '';
     var speakerCard = '';
+    final speaker = _activeGroup == null
+        ? _session.activeCharacter
+        : _d.doors.turn().upcomingGroupSpeaker;
+    final scene = _directing || _observerMode ? null : _a.scenarioFor(speaker);
     if (_activeGroup != null) {
       final g = _activeGroup!;
-      systemPrompt = _source.groupBasePrompt;
-      scenario = g.scenario.isNotEmpty
-          ? g.scenario
-          : (_groupCharacters.isNotEmpty
-                ? _groupCharacters.first.scenario
-                : '');
+      systemPrompt = _source.resolveGroupBase(scenario: scene != null);
+      scenario = g.scenario.isNotEmpty ? g.scenario : (_groupCharacters.isNotEmpty ? _groupCharacters.first.scenario : '');
       personaBlock = buildGroupRosterLine(
         memberNames: [for (final c in _groupCharacters) c.name],
         userName: _userPersonaService.persona.name,
@@ -119,44 +111,60 @@ class ContextBudget {
             if (c.isLite) c.name,
         },
       );
-      final speaker =
-          _session.groupManager?.nextSpeaker ??
-          (_groupCharacters.isNotEmpty ? _groupCharacters.first : null);
-      if (speaker != null) {
-        speakerCard = _a.blocks.groupSpeakerCard(
-          speaker,
-          userName: _userPersonaService.persona.name,
-        );
+      if (speaker != null && scene == null) {
+        speakerCard = _a.blocks.groupSpeakerCard(speaker, userName: _userPersonaService.persona.name);
       }
     } else if (_session.activeCharacter != null) {
       final c = _session.activeCharacter!;
-      systemPrompt = _source.resolveOneToOneBase(c);
+      systemPrompt = _source.resolveOneToOneBase(c, scenario: scene != null);
       scenario = c.scenario;
       examples = c.mesExample;
       postHistory = c.postHistoryInstructions;
-      final block = [
-        if (c.description.trim().isNotEmpty) c.description.trim(),
-        if (c.personality.trim().isNotEmpty) c.personality.trim(),
-      ].join('\n');
-      if (block.isNotEmpty) identity.writeln('${c.name}: $block');
+      final block = [if (c.description.trim().isNotEmpty) c.description.trim(), if (c.personality.trim().isNotEmpty) c.personality.trim()].join('\n');
+      if (scene == null && block.isNotEmpty) {
+        identity.writeln('${c.name}: $block');
+      }
     }
 
     if (_source.amendmentsAllowed) {
-      systemPrompt = _storageService.generationSettings
-          .withSystemPromptAddition(systemPrompt);
-      postHistory = _storageService.generationSettings.withPostHistoryAddition(
-        postHistory,
-      );
+      systemPrompt = _storageService.generationSettings.withSystemPromptAddition(systemPrompt);
+      postHistory = _storageService.generationSettings.withPostHistoryAddition(postHistory);
     }
-    if (_activeGroup != null) {
+    var authorNote = _authorNote;
+    if (scene != null && speaker != null) {
+      if (_activeGroup == null || _activeGroup!.scenario.isEmpty) {
+        scenario = scene.setting;
+      }
+      final rawSetting = scenario;
+      String resolve(String text) => resolveScenarioText(
+        text,
+        scene,
+        cardName: speaker.name,
+        playerName: _userPersonaService.persona.name,
+        setting: rawSetting,
+      );
+      if (_activeGroup != null) {
+        speakerCard = resolve(
+          _d.doors.entry().members.getSystemPromptForGroupCharacter(speaker),
+        );
+      }
+      systemPrompt =
+          resolve(systemPrompt) +
+          '\n$scenarioRole' +
+          (_activeGroup == null ? '' : scenarioGroupRole);
+      scenario = resolve(scenario);
+      examples = resolve(scene.examples);
+      personaBlock += '\n${resolve(scene.guidance)}';
+      postHistory = resolve(postHistory);
+      final memberNote = _activeGroup == null
+          ? ''
+          : _a.blocks.groupAuthorNoteBlock(speaker);
+      authorNote = resolve(_a.blocks.authorNoteBlock() + memberNote);
+    } else if (_activeGroup != null) {
       systemPrompt = withGroupSceneRules(systemPrompt, directing: _directing);
     }
 
-    // The send's own line format (think blocks stripped) and trim rules,
-    // so the estimate shows what a send would carry, not the whole chat.
-    final historyLines = _session.messages
-        .map(_a.history.formatHistoryLine)
-        .toList();
+    final historyLines = _session.messages.map(_a.history.formatHistoryLine).toList();
 
     final snap = buildContextBudgetEstimate(
       ContextBudgetEstimateInput(
@@ -169,22 +177,18 @@ class ContextBudget {
         scenario: scenario,
         examples: examples,
         postHistory: postHistory,
-        authorNote: _authorNote,
+        authorNote: authorNote,
+        scenarioReplyCue: scene == null ? '' : scenarioReplyCue,
         historyLines: historyLines,
         contextLimit: _a.contextSize,
-        reserveTokens:
-            _sessionGenSettings.resolveMaxLength(_storageService) + 50,
+        reserveTokens: _sessionGenSettings.resolveMaxLength(_storageService) + 50,
         trimChunk: kHistoryTrimChunk,
         overflowStart: overflowHistoryStart(_session.messages),
       ),
     );
 
     if (snap.isEmpty) {
-      // Keep sticky last-send in the store; only clear the on-screen view if
-      // we had nothing else — load sticky back for display if present.
-      final stickyJson = _contextBudget.persistJson(
-        contextLimit: _a.contextSize,
-      );
+      final stickyJson = _contextBudget.persistJson(contextLimit: _a.contextSize);
       if (stickyJson != null) {
         _contextBudget.loadFromJson(stickyJson);
       } else {
@@ -194,8 +198,6 @@ class ContextBudget {
       return;
     }
 
-    // The same tokenizer the send uses, so Refresh and the last send agree
-    // (the fit above stays chars/4; only the rows are re-weighed).
     final estimated = await _a.history.countTokens(snap.sections.values.join());
     _contextBudget.apply(
       ContextViewerSnapshot(

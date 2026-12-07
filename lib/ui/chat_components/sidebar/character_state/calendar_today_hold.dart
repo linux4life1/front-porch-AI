@@ -8,18 +8,12 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Today's sentence on the calendar Joe already opens from the date.
 class CalendarTodayHold extends StatelessWidget {
   final String? text;
   final bool enabled;
   final VoidCallback? onAbandon;
 
-  const CalendarTodayHold({
-    super.key,
-    this.text,
-    this.enabled = true,
-    this.onAbandon,
-  });
+  const CalendarTodayHold({super.key, this.text, this.enabled = true, this.onAbandon});
 
   @override
   Widget build(BuildContext context) {
@@ -32,12 +26,7 @@ class CalendarTodayHold extends StatelessWidget {
         children: [
           Text(
             'TODAY',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.textTertiary(context)),
           ),
           const SizedBox(height: 6),
           Row(
@@ -48,12 +37,7 @@ class CalendarTodayHold extends StatelessWidget {
                   line,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 1.35,
-                    fontStyle: FontStyle.italic,
-                    color: AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 15, height: 1.35, fontStyle: FontStyle.italic, color: AppColors.textPrimary(context)),
                 ),
               ),
               if (onAbandon != null)

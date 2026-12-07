@@ -21,14 +21,9 @@ export function SceneEffectsCanvas({ scene, generating, onFlash }: {
   /** Each storm flash as it fires, for the scene sound's thunder. */
   onFlash?: (f: Flash) => void;
 }) {
-  // The weather's colours for the mode this page paints, like the tint's.
   const mode = usePaintedThemeMode();
   const parsed = parseSceneEffects(scene, mode);
   const wire = hasEffects(parsed) ? parsed : null;
-  // A new chat state is a new object every poll. The weather is scattered
-  // afresh only when what it is scattered from (the seed and the spec)
-  // changes; new colours (a mode switch) and the pause switch go to the
-  // running player, so the rain does not jump.
   const scatterKey = wire ? JSON.stringify([wire.seed, specOf(wire.effects)]) : '';
   const paintsKey = wire ? JSON.stringify(wire.effects.paints) : '';
   const pauseWhileGenerating = wire ? wire.pauseWhileGenerating : true;
@@ -39,7 +34,6 @@ export function SceneEffectsCanvas({ scene, generating, onFlash }: {
   const paints = useMemo(() => (paintsKey ? (JSON.parse(paintsKey) as EffectPaints) : null), [paintsKey]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playerRef = useRef<SceneEffectsPlayer | null>(null);
-  // What a new player starts from; the effects below keep a running one current.
   const latest = useRef({ paints, pauseWhileGenerating, generating, onFlash });
   useEffect(() => {
     latest.current = { paints, pauseWhileGenerating, generating, onFlash };

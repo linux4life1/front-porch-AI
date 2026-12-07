@@ -230,7 +230,6 @@
   display: flex; flex-direction: column; height: 100%; min-height: 0;
   background: var(--surface); border-left: 1px solid var(--border);
   box-shadow: -8px 0 28px rgba(0, 0, 0, 0.35);
-  padding-top: env(safe-area-inset-top);
 }
 .chat-sidebar-drawer.slide { width: 380px; max-width: 92%; }
 .chat-sidebar-drawer.full {
@@ -248,7 +247,7 @@
 .chat-sidebar-drawer-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 12px 16px 16px;
 }
 /* The drawer's portrait is the window's tile, cut to a landscape banner so
    the cards below stay in reach (the sketch's phone/tablet board); the wide
@@ -317,8 +316,10 @@ a.model-switch-settings {
 
 /* ── Expression portrait (insight panel) ──────────────────────── */
 .portrait-wrap { position: relative; align-self: center; }
+/* Crops from the top like the desktop sidebar (character_portrait.dart),
+   so the 16:9 drawer frame keeps the face instead of the chest. */
 .portrait {
-  width: 100%; max-width: 240px; aspect-ratio: 1; object-fit: cover;
+  width: 100%; max-width: 240px; aspect-ratio: 1; object-fit: cover; object-position: top center;
   border-radius: var(--radius); background: var(--surface-2);
   border: 1px solid var(--border); display: block;
 }
@@ -359,7 +360,7 @@ a.model-switch-settings {
   width: 56px;
 }
 .cast-chip.lite { width: 76px; }
-.cast-chip-main { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; min-height: 0; color: inherit; }
+.cast-chip-main { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; padding: 0; min-height: 0; width: 100%; color: inherit; }
 .cast-face {
   width: 36px; height: 36px; border-radius: 50%; padding: 2px; border: 2px solid transparent;
   display: grid; place-items: center; box-sizing: border-box; position: relative;
@@ -400,6 +401,7 @@ a.model-switch-settings {
 .cast-chip.queued .cast-face { border-color: var(--porch-amber); }
 /* Right-click / hold menu (desktop chip menu's twin). */
 .cast-menu {
+  /* safe-area: ChipMenu places it with placeInSafeArea (utils/safeArea.ts) */
   position: fixed; z-index: 60; min-width: 170px; display: flex; flex-direction: column;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
   padding: 4px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -649,7 +651,7 @@ mark.find-hit.active {
 [data-layout="phone"] .drawer-backdrop.skip-confirm-overlay { align-items: flex-end; }
 [data-layout="phone"] .skip-confirm-sheet {
   width: 100%; border-radius: var(--radius-card, 16px) var(--radius-card, 16px) 0 0;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding-bottom: 16px;
 }
 [data-layout="phone"] .skip-confirm-sheet .modal-actions button { flex: 1; }
 
@@ -661,16 +663,20 @@ mark.find-hit.active {
 }
 
 /* ── Reorderable chat sidebar ─────────────────────────────────── */
-/* The grip handle is the first element of each section's header row: a small
-   six-dot button that starts a pointer drag and never acts on the section's
-   own control (Error Book P44). touch-action:none keeps a touch drag from
-   scrolling the panel instead. */
+/* The grip handle is the first element of each section's header row: the
+   desktop's grab bars on a button that starts a pointer drag and never acts
+   on the section's own control (Error Book P44). touch-action:none keeps a
+   touch drag from scrolling the panel instead. */
 .sidebar-grip {
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; padding: 0; border: none; background: none;
   color: var(--faint); cursor: grab; touch-action: none;
 }
 .sidebar-grip:active { cursor: grabbing; }
+/* Locked: the grip keeps its exact box but is unseen and untouchable, so no
+   row moves when the lock flips (the bars are there or not). visibility, not
+   display, is what keeps the box. */
+.sidebar-grip.sidebar-grip-off { visibility: hidden; pointer-events: none; cursor: default; }
 /* The Reset-to-default pill at the top of the sidebar. */
 .sidebar-reset-pill {
   align-self: flex-start; padding: 3px 8px; border-radius: 10px;
@@ -697,8 +703,6 @@ mark.find-hit.active {
   border-color: var(--accent, var(--text-strong));
   color: var(--accent, var(--text-strong));
 }
-/* A locked grip is inert: the item keeps its place, the drag start is gone. */
-.sidebar-grip.locked { cursor: default; opacity: 0.7; }
 /* Each reorderable section is its own item, so the flex gap falls between
    items rather than inside one. A held item dims while it travels. */
 .insight-section, .tools-section { position: relative; }

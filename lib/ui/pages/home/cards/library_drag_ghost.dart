@@ -20,44 +20,24 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// What follows the pointer when a held, picked card drags the whole
-/// selection (library phase 3): the pressed card's small frame with two
-/// frames stacked behind it and a terracotta count badge.
 class LibraryDragGhost extends StatelessWidget {
-  const LibraryDragGhost({
-    super.key,
-    required this.count,
-    required this.name,
-    required this.cover,
-  });
+  const LibraryDragGhost({super.key, required this.count, required this.name, required this.cover});
 
   final int count;
   final String name;
 
-  /// The pressed card's picture (or its placeholder icon).
   final Widget cover;
 
   static const double _frameW = 124;
   static const double _frameH = 168;
   static const double _over = 24; // room above and right for the badge
 
-  /// The pointer sits near the front frame's lower right corner.
-  static Offset anchor(
-    Draggable<Object> draggable,
-    BuildContext context,
-    Offset position,
-  ) => const Offset(94, _over + 134);
+  static Offset anchor(Draggable<Object> draggable, BuildContext context, Offset position) => const Offset(94, _over + 134);
 
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.porchTerracottaOf(context);
-    Widget frame({
-      required Color fill,
-      required Color border,
-      required double width,
-      List<BoxShadow>? shadow,
-      Widget? child,
-    }) => Container(
+    Widget frame({required Color fill, required Color border, required double width, List<BoxShadow>? shadow, Widget? child}) => Container(
       width: _frameW,
       height: _frameH,
       clipBehavior: Clip.antiAlias,
@@ -82,20 +62,12 @@ class LibraryDragGhost extends StatelessWidget {
             Positioned(
               left: 14,
               top: _over - 12,
-              child: frame(
-                fill: back,
-                border: accent.withValues(alpha: 0.7),
-                width: 2,
-              ),
+              child: frame(fill: back, border: accent.withValues(alpha: 0.7), width: 2),
             ),
             Positioned(
               left: 7,
               top: _over - 6,
-              child: frame(
-                fill: back,
-                border: accent.withValues(alpha: 0.8),
-                width: 2,
-              ),
+              child: frame(fill: back, border: accent.withValues(alpha: 0.8), width: 2),
             ),
             Positioned(
               left: 0,
@@ -104,32 +76,19 @@ class LibraryDragGhost extends StatelessWidget {
                 fill: AppColors.cardOf(context),
                 border: accent,
                 width: 2.5,
-                shadow: [
-                  BoxShadow(
-                    color: InkColors.dimOf(context, 0.5, 0.25),
-                    blurRadius: 28,
-                    offset: const Offset(0, 12),
-                  ),
-                ],
+                shadow: [BoxShadow(color: InkColors.dimOf(context, 0.5, 0.25), blurRadius: 28, offset: const Offset(0, 12))],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(flex: 3, child: cover),
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 6,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                         child: Text(
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
                         ),
                       ),
                     ),
@@ -147,21 +106,13 @@ class LibraryDragGhost extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: accent,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: InkColors.dimOf(context, 0.4, 0.2),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  boxShadow: [BoxShadow(color: InkColors.dimOf(context, 0.4, 0.2), blurRadius: 6, offset: const Offset(0, 2))],
                 ),
                 child: Text(
                   '$count',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    // Dark on the dark theme's light terracotta (the
-                    // sketch), white on the light theme's deep one.
                     color: AppColors.resolve(
                       context,
                       // theme-keep: ink on the terracotta badge.

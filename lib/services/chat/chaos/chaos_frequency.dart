@@ -16,27 +16,17 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// How often Chance Time pops on its own. Each user turn adds [growth] to the
-/// pressure gauge; the roll fires below `base + pressure`. After an event
-/// lands, [cooldown] user turns pass with no growth and no roll.
 enum ChaosFrequency {
   rare(base: 2, growth: 2, cooldown: 4, label: 'Rare'),
   normal(base: 5, growth: 5, cooldown: 2, label: 'Normal'),
   wild(base: 10, growth: 10, cooldown: 0, label: 'Wild');
 
-  const ChaosFrequency({
-    required this.base,
-    required this.growth,
-    required this.cooldown,
-    required this.label,
-  });
+  const ChaosFrequency({required this.base, required this.growth, required this.cooldown, required this.label});
 
   final int base;
   final int growth;
   final int cooldown;
   final String label;
 
-  /// Parses a stored name; anything unknown is [normal].
-  static ChaosFrequency fromName(String? name) => ChaosFrequency.values
-      .firstWhere((f) => f.name == name, orElse: () => ChaosFrequency.normal);
+  static ChaosFrequency fromName(String? name) => ChaosFrequency.values.firstWhere((f) => f.name == name, orElse: () => ChaosFrequency.normal);
 }

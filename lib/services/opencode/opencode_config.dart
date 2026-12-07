@@ -24,29 +24,17 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/opencode/opencode_paths.dart';
 import 'package:front_porch_ai/services/opencode/opencode_voice_plugin.dart';
 
-/// OpenCode 1.18.30 custom OpenAI-compatible adapter. Without this npm
-/// field a `porch` provider is ignored (models.dev has no such catalog).
 const kOpenCodeCompatibleNpm = '@ai-sdk/openai-compatible';
 
-/// Isolated provider id. Model slot is always `current`; the live API id
-/// is `models.current.id` so OpenRouter-style slashes stay one token.
 const kOpenCodePorchProvider = 'porch';
 const kOpenCodePorchModelSlot = 'current';
 
-/// Isolated OpenCode config. Model is Porch's current OpenAI-compatible
-/// backend (oMLX, OpenRouter, or Nano-GPT). Default agent is `waifu`.
-/// Beside opencode.json, not config/plugins/ — that folder is auto-loaded
-/// and listing the same file in `plugin` would run wrap-up twice.
-String openCodeVoicePluginPath(OpenCodeCloset closet) =>
-    p.join(closet.configDir, 'waifu-voice.js');
+String openCodeVoicePluginPath(OpenCodeCloset closet) => p.join(closet.configDir, 'waifu-voice.js');
 
-String openCodeVoicePluginSpec(OpenCodeCloset closet) =>
-    Uri.file(openCodeVoicePluginPath(closet)).toString();
+String openCodeVoicePluginSpec(OpenCodeCloset closet) => Uri.file(openCodeVoicePluginPath(closet)).toString();
 
-String openCodeVoicePluginStalePath(OpenCodeCloset closet) =>
-    p.join(closet.configDir, 'plugins', 'waifu-voice.js');
+String openCodeVoicePluginStalePath(OpenCodeCloset closet) => p.join(closet.configDir, 'plugins', 'waifu-voice.js');
 
-/// Writes the voice plugin. True when serve must restart to load it.
 Future<bool> writeOpenCodeVoicePluginFile(OpenCodeCloset closet) async {
   final file = File(openCodeVoicePluginPath(closet));
   await file.parent.create(recursive: true);
@@ -100,8 +88,6 @@ Map<String, dynamic> buildOpenCodeConfigMap({
     'share': 'disabled',
     'plugin': [if (pluginPath != null && pluginPath.isNotEmpty) pluginPath],
     'default_agent': defaultAgent,
-    // Catalog key IS the API model id so oMLX loads it the same way
-    // regular chat does (POST /v1/chat/completions model=<id>).
     'model': porchModel,
     'enabled_providers': [kOpenCodePorchProvider],
     'provider': {
@@ -115,13 +101,7 @@ Map<String, dynamic> buildOpenCodeConfigMap({
       },
     },
     'agent': {
-      'waifu': {
-        'description': 'Sit-down coworker',
-        'mode': 'primary',
-        'model': porchModel,
-        'prompt': agentPrompt,
-        'permission': permission,
-      },
+      'waifu': {'description': 'Sit-down coworker', 'mode': 'primary', 'model': porchModel, 'prompt': agentPrompt, 'permission': permission},
       'plan': {
         'description': 'Read-only planning',
         'mode': 'primary',
@@ -130,13 +110,7 @@ Map<String, dynamic> buildOpenCodeConfigMap({
         'permission': planPermission ?? permission,
       },
       if (voicePrompt != null && voicePrompt.isNotEmpty)
-        'voice': {
-          'description': 'In-character wrap-up after tools',
-          'mode': 'primary',
-          'model': porchModel,
-          'prompt': voicePrompt,
-          'permission': voice,
-        },
+        'voice': {'description': 'In-character wrap-up after tools', 'mode': 'primary', 'model': porchModel, 'prompt': voicePrompt, 'permission': voice},
     },
     'permission': permission,
     if (mcp != null && mcp.isNotEmpty) 'mcp': mcp,
@@ -144,23 +118,12 @@ Map<String, dynamic> buildOpenCodeConfigMap({
   };
 }
 
-Future<void> writeOpenCodeConfigFile(
-  OpenCodeCloset closet,
-  Map<String, dynamic> config,
-) async {
+Future<void> writeOpenCodeConfigFile(OpenCodeCloset closet, Map<String, dynamic> config) async {
   await closet.ensureLayout();
-  await File(
-    closet.configFilePath,
-  ).writeAsString(const JsonEncoder.withIndent('  ').convert(config));
+  await File(closet.configFilePath).writeAsString(const JsonEncoder.withIndent('  ').convert(config));
 }
 
-/// Waifu Coder writes this with `yolo: false` for every mode. Yolo answers
-/// each ask in Dart instead, so a mode switch lands on the next tool call
-/// without restarting the serve.
-Map<String, dynamic> openCodePermissionMap({
-  required bool folderJail,
-  required bool yolo,
-}) {
+Map<String, dynamic> openCodePermissionMap({required bool folderJail, required bool yolo}) {
   final askOrAllow = yolo ? 'allow' : 'ask';
   return {
     'read': askOrAllow,
@@ -170,29 +133,13 @@ Map<String, dynamic> openCodePermissionMap({
     'list': askOrAllow,
     'todowrite': askOrAllow,
     'skill': askOrAllow,
-    'bash': {
-      '*': askOrAllow,
-      for (final pattern in kOpenCodeBashDeny) pattern: 'deny',
-    },
+    'bash': {'*': askOrAllow, for (final pattern in kOpenCodeBashDeny) pattern: 'deny'},
     'external_directory': folderJail ? 'deny' : askOrAllow,
   };
 }
 
-/// Wipe and history-rewrite commands OpenCode refuses in every mode. A
-/// pattern list is a speed bump, not a sandbox; the honesty copy says so.
-const kOpenCodeBashDeny = [
-  'rm -rf *',
-  'rm -fr *',
-  'rm -r -f *',
-  'sudo *',
-  'git push --force*',
-  'git push -f*',
-  'git reset --hard*',
-  'git clean -f*',
-];
+const kOpenCodeBashDeny = ['rm -rf *', 'rm -fr *', 'rm -r -f *', 'sudo *', 'git push --force*', 'git push -f*', 'git reset --hard*', 'git clean -f*'];
 
-/// Plan agent: reads and searches ask as in Build; edits, commands and
-/// subagents are refused, so Plan cannot touch the disk in any mode.
 Map<String, dynamic> openCodePlanPermissionMap({required bool folderJail}) {
   return {
     'read': 'ask',

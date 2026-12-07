@@ -38,35 +38,18 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// Everything the Realism graph reads from outside itself.
 class RealismDeps {
-  RealismDeps({
-    required this.session,
-    required this.services,
-    required this.doors,
-    required this.life,
-    required this.notify,
-  });
+  RealismDeps({required this.session, required this.services, required this.doors, required this.life, required this.notify});
 
-  /// The open chat: messages, session id, active character, group, and
-  /// the stable ids a card's rows are keyed by
-  /// ([ChatSessionState.characterIdFor], [ChatSessionState.ragCharacterId]).
   final ChatSessionState session;
   final RealismServices services;
   final RealismDoors doors;
 
-  /// Whether the service was disposed: a late memory pass stops notifying.
   final ChatLifetime life;
 
-  /// The service's own notify, synchronous: the leaves notified in place
-  /// before they were built here, and the overlay and the web push read
-  /// each transition.
   final void Function() notify;
 }
 
-/// The services the graph's leaves use. Each late one is read through a
-/// thunk: they are wired after the service is built, and the database is
-/// re-pointed after a swap.
 class RealismServices {
   const RealismServices({
     required this.db,
@@ -89,24 +72,18 @@ class RealismServices {
   final WorldRepository worlds;
   final MacroResolver macros;
 
-  /// The local engine (tool-crash guard, the answering model's file).
   final KoboldService kobold;
   final CharacterRepository? Function() characters;
   final MemoryService? Function() memory;
   final LLMProvider? Function() llmProvider;
 
-  /// How many side quests a character holds before the oldest goes.
   final int maxSecondaryObjectives;
 
-  /// The delay between staggered multi-call evals.
   final Duration evalStagger;
 
-  /// The mouth and worker lanes the judges and passes run on.
   final LlmLanes lanes;
 }
 
-/// The other doors, each read through a thunk: they are built on first use
-/// by their owner, and several of them take the graph in turn.
 class RealismDoors {
   const RealismDoors({
     required this.cast,
@@ -125,23 +102,13 @@ class RealismDoors {
   final EditsDoor Function() edits;
   final ObjectivesDoor Function() objectives;
 
-  /// The open chat's row: save, the history window, the today line.
   final SessionStore Function() sessions;
 
-  /// The chat's switches and the gates read from them (Realism, Needs,
-  /// Objectives, Afterglow, the clock, One-Shot, the eval's Chance Time
-  /// lock).
   final ControlsDoor Function() controls;
 
-  /// The prompt assembler: the chat's macro context lore keys resolve with.
   final PromptAssembler Function() prompts;
 
-  /// The turn engine: the narrow generating flag, the turn-busy predicate,
-  /// the memory-pass epoch a regen bumps and the greeting eval's stale
-  /// guard.
   final TurnEngine Function() turn;
 
-  /// The send spine: the group speaker's pre-turn baseline on the latest
-  /// user line ([SendHandoff.stampGroupUserTurnBaseline]).
   final SendSpine Function() send;
 }

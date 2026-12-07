@@ -48,14 +48,11 @@ export function FolderCharacterPicker({
   const [folderId, setFolderId] = useState<string | null>(null);
   const searching = search.trim().length > 0;
 
-  // folder id -> eligible character count anywhere below it (drives the tile
-  // badge and hides folders with nothing to pick).
   const eligibleCounts = useMemo(() => {
     const parentOf = new Map(folders.map((f) => [f.id, f.parentId ?? null]));
     const counts = new Map<string, number>();
     for (const c of chars) {
       let cur: string | null = c.folderId || null;
-      // Walk up the ancestor chain so nested characters count for every level.
       while (cur) {
         counts.set(cur, (counts.get(cur) ?? 0) + 1);
         cur = parentOf.get(cur) ?? null;

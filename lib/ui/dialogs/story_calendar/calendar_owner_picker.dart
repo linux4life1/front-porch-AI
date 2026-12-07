@@ -20,45 +20,25 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// "Memories:" dropdown choosing whose journal marks the calendar.
 class CalendarOwnerPicker extends StatelessWidget {
   final List<ChatParticipant> owners;
   final String? ownerId;
   final ValueChanged<String> onChanged;
 
-  const CalendarOwnerPicker({
-    super.key,
-    required this.owners,
-    required this.ownerId,
-    required this.onChanged,
-  });
+  const CalendarOwnerPicker({super.key, required this.owners, required this.ownerId, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          'Memories: ',
-          style: TextStyle(
-            fontSize: 11,
-            color: AppColors.textTertiary(context),
-          ),
-        ),
+        Text('Memories: ', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         DropdownButtonHideUnderline(
           child: DropdownButton<String>(
-            value: owners.any((p) => p.id == ownerId)
-                ? ownerId
-                : owners.first.id,
+            value: owners.any((p) => p.id == ownerId) ? ownerId : owners.first.id,
             isDense: true,
-            style: TextStyle(
-              fontSize: 11,
-              color: AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
             dropdownColor: AppColors.surfaceContainerOf(context),
-            items: [
-              for (final p in owners)
-                DropdownMenuItem<String>(value: p.id, child: Text(p.name)),
-            ],
+            items: [for (final p in owners) DropdownMenuItem<String>(value: p.id, child: Text(p.name))],
             onChanged: (id) {
               if (id == null) return;
               onChanged(id);

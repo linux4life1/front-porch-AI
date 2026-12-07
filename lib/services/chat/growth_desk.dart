@@ -15,7 +15,11 @@ import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/growth_ops.dart';
 import 'package:front_porch_ai/services/chat/growth_physics.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
+import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_review.dart';
+import 'package:front_porch_ai/services/chat/growth_kit_seed.dart';
+import 'package:front_porch_ai/services/chat/growth_kit_settler.dart';
 import 'package:front_porch_ai/services/chat/growth_service.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
 import 'package:front_porch_ai/services/chat/journal_maintenance.dart';
@@ -24,14 +28,6 @@ import 'package:front_porch_ai/services/chat/salience_kick_gate.dart';
 import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
-/// Growth Rings — trigger, cache plumbing, and the UI/facade surface
-/// (docs/design/growth-rings.md). The pass itself lives in growth_service
-/// .dart, persistence + the sync injection cache in growth_store.dart,
-/// review parking in growth_review.dart. Mutations here route through the
-/// store and then re-sync the cache + notify, so the desktop timeline, the
-/// web facade, and the injection layer always agree. Rings are per-chat,
-/// per-character: every read is keyed by the session and the owner's
-/// stable id. Also the one salience-kick door Journal and Growth share.
 class GrowthDesk {
   GrowthDesk({
     required this.messages,
@@ -47,6 +43,7 @@ class GrowthDesk {
     required this.sceneGuestCards,
     required this.characterIdFor,
     required this.memorySettings,
+    required this.bbEnabledFor,
     required this.hasLlm,
     required this.isGrowthPassRunning,
     required this.awaitHistoryHydrated,
@@ -54,7 +51,6 @@ class GrowthDesk {
     required this.notify,
   });
 
-  /// The chat's in-memory message list (the same list object, not a copy).
   final List<ChatMessage> messages;
   final MacroResolver macroResolver;
   final GrowthStore Function() store;
@@ -69,12 +65,12 @@ class GrowthDesk {
   final String Function(CharacterCard) characterIdFor;
   final MemorySettings Function() memorySettings;
 
-  /// Whether an LLM provider is wired (`_llmProvider != null`).
+  final bool Function(String ownerId) bbEnabledFor;
+
   final bool Function() hasLlm;
   final bool Function() isGrowthPassRunning;
   final Future<void> Function() awaitHistoryHydrated;
 
-  /// Plain write of the turn's pending realism metadata.
   final void Function(Map<String, dynamic>?) setPending;
   final void Function() notify;
 
@@ -92,61 +88,47 @@ class GrowthDesk {
   String _getCharacterIdFromCard(CharacterCard c) => characterIdFor(c);
   Future<void> _awaitHistoryHydrated() => awaitHistoryHydrated();
 
-  /// Review parking door for the sidebar banner + review dialog (default
-  /// OFF — with review disabled this never holds a batch).
   GrowthReview get growthReview => _growthReview;
 
-  /// Every ring (active + retired/past) for one owner in the current chat —
-  /// strongest active first, then past by recency. Sync, from the session
-  /// cache (empty during a context switch until the cache re-scopes).
-  /// [ownerId] is the participant's stable id (ChatParticipant.id — the same
-  /// key the rings are stored under, like the Journal).
-  List<GrowthRingData> growthRingsForOwner(String ownerId) =>
-      _growthStore.allRingsFor(_currentSessionId, ownerId);
+  List<GrowthRingData> growthRingsForOwner(String ownerId) => _growthStore.allRingsFor(_currentSessionId, ownerId);
 
-  /// Active-ring count for badges (group member cards, sidebar).
-  int growthRingCountFor(CharacterCard card) => _growthStore
-      .activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card))
-      .length;
+  int growthRingCountFor(CharacterCard card) => _growthStore.activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card)).length;
 
-  /// Whether an owner still has an undistilled legacy evolved blob (pre-rings
-  /// growth waiting for its first pass) — the timeline shows a small hint.
-  bool hasLegacyGrowthBlobFor(String ownerId) =>
-      _growthStore.legacyBlobFor(_currentSessionId, ownerId) != null;
+  bool hasLegacyGrowthBlobFor(String ownerId) => _growthStore.legacyBlobFor(_currentSessionId, ownerId) != null;
 
-  /// Manually plant a ring (user-authored growth). Planted rings are pinned —
-  /// the user said it, so it never fades — and start developing.
-  Future<void> plantGrowthRingFor(
-    String ownerId,
-    String text, {
-    String category = 'trait',
-  }) async {
+  Future<void> plantGrowthRingFor(String ownerId, String text, {String category = 'trait'}) async {
     final sessionId = _currentSessionId;
     if (sessionId == null || text.trim().isEmpty) return;
+    final normalized = normalizeGrowthCategory(category);
+    final isBogey = normalized == BoonsBogies.kCategoryBogey;
     await _growthStore.addRing(
       sessionId: sessionId,
       characterId: ownerId,
       content: text.trim(),
-      category: normalizeGrowthCategory(category),
-      strength: GrowthPhysics.kDistillSeedStrength,
+      category: normalized,
+      strength: isBogey ? BoonsBogies.bogeyStrength(0) : GrowthPhysics.kDistillSeedStrength,
       pinned: true,
+      metadata: isBogey ? BoonsBogies.bogeyMetadata() : null,
     );
     await refreshCache();
     notify();
   }
 
-  /// Edit a ring's wording/category in place (timeline ⋯ menu).
-  Future<void> editGrowthRing(
-    GrowthRingData ring, {
-    required String text,
-    String? category,
-  }) async {
+  Future<void> editGrowthRing(GrowthRingData ring, {required String text, String? category}) async {
     if (text.trim().isEmpty) return;
-    await _growthStore.reviseRing(
-      ring,
-      content: text.trim(),
-      category: category == null ? null : normalizeGrowthCategory(category),
-    );
+    await _growthStore.reviseRing(ring, content: text.trim(), category: category == null ? null : normalizeGrowthCategory(category));
+    await refreshCache();
+    notify();
+  }
+
+  Future<void> setBogeyLink(String ownerId, String ringId, String? boonRingId) async {
+    final rings = growthRingsForOwner(ownerId);
+    final bogey = rings.where((r) => r.id == ringId).firstOrNull;
+    if (bogey == null || !BoonsBogies.isBogey(bogey)) return;
+    if (boonRingId != null && !rings.any((r) => r.id == boonRingId && !r.retired && BoonsBogies.isBoon(r))) {
+      return;
+    }
+    await _growthStore.bogeys.setLink(bogey, boonRingId);
     await refreshCache();
     notify();
   }
@@ -157,60 +139,76 @@ class GrowthDesk {
     notify();
   }
 
-  /// Demote a ring to Past growth (user "retire" — reversible).
   Future<void> retireGrowthRing(String ringId) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
+    if (await _proposeBoonFaded(ringId)) return;
     await _growthStore.retireRing(ringId);
     await refreshCache();
     notify();
   }
 
-  /// Bring a Past ring back into the active set.
   Future<void> unretireGrowthRing(GrowthRingData ring) async {
     await _growthStore.unretireRing(ring);
     await refreshCache();
     notify();
   }
 
-  /// Hard-delete one ring (timeline ⋯ menu on Past entries).
-  Future<void> deleteGrowthRing(String ringId) async {
-    await _growthStore.deleteRing(ringId);
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
+    await _growthStore.deleteRing(ringId, caller: caller);
     await refreshCache();
     notify();
   }
 
-  /// Reset one owner's growth in this chat: every ring (including the legacy
-  /// archive) and any undistilled legacy blob are removed. The original card
-  /// was never touched, so this fully restores the pre-growth character.
-  Future<void> resetGrowthFor(String ownerId) async {
+  Future<bool> _proposeBogeyOvercome(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    if (sessionId == null || db == null) return false;
+    final milestones = _growthReview.getMilestones();
+    if (milestones == null) return false;
+    final rows = await (db.select(db.growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBogey(ring)) continue;
+      await milestones.proposeOvercome(ring);
+      notify();
+      return true;
+    }
+    return false;
+  }
+
+  Future<bool> _proposeBoonFaded(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    final milestones = _growthReview.getMilestones();
+    if (sessionId == null || db == null || milestones == null) return false;
+    final rows = await (db.select(db.growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBoon(ring)) continue;
+      await GrowthBbExpiry.offer(milestones, ring, reason: GrowthBbExpiry.request);
+      notify();
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> resetGrowthFor(String ownerId, {String caller = 'growth-reset'}) async {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
-    await _growthStore.deleteAllFor(sessionId, ownerId);
-    await _growthStore.discardLegacyBlob(
-      sessionId,
-      ownerId,
-      isGroup: _activeGroup != null,
-    );
+    await _growthStore.deleteAllFor(sessionId, ownerId, caller: caller);
+    await _growthStore.discardLegacyBlob(sessionId, ownerId, isGroup: _activeGroup != null);
     await refreshCache();
     notify();
     debugPrint('[Growth] Reset for owner $ownerId');
   }
 
-  /// Manual "Check now" (panel button). Force-runs even on an empty window.
   Future<void> forceGrowthPass() async {
     await _awaitHistoryHydrated();
     await _growthService.runGrowthPass(force: true);
   }
 
-  /// One door for Journal + Growth immediacy. [onlyIf] is the pending
-  /// realism stamp: bond/trust/repair/chance must be salient or this is a
-  /// no-op. Omit [onlyIf] when the caller already knows (quest, promise).
-  /// The gate lives here so a hot scene cannot stack a second double-pass.
   void requestSalienceKick({Map<String, dynamic>? onlyIf}) {
     if (onlyIf != null && !JournalPhysics.metadataIsSalient(onlyIf)) return;
-    if (!_growthService.salienceKickGate.allow(
-      sessionId: _currentSessionId,
-      messageCount: _messages.length,
-    )) {
+    if (!_growthService.salienceKickGate.allow(sessionId: _currentSessionId, messageCount: _messages.length)) {
       debugPrint(
         '[Journal] salient kick suppressed — within '
         '$kSalienceKickMinGapMessages messages of the last one',
@@ -221,20 +219,11 @@ class GrowthDesk {
     _growthService.eventKickPending = true;
   }
 
-  /// Pending-metadata writes that can become salient (relationship eval,
-  /// trust repair, Chance Time) must go through here — a bare assignment
-  /// is how Growth sat at kickPending=false after a bond_delta 13 stamp.
   void writePendingRealismMetadata(Map<String, dynamic>? value) {
     setPending(value);
     requestSalienceKick(onlyIf: value ?? const {});
   }
 
-  /// Check whether a growth pass is due and trigger it non-blockingly.
-  /// Cadence (design §4.2): user messages since the growth cursor vs the
-  /// growthInterval slider, PLUS a gated kick (onSalienceKick / quest
-  /// complete). Bond/trust swings on the window are NOT re-read here —
-  /// that used to bypass the kick cooldown and starve new rings.
-  /// Not gated on Director Mode — characters keep growing while you direct.
   void maybeRunGrowthPass() {
     if (!memorySettings().characterEvolutionEnabled) return;
     if (_isGrowthPassRunning) return;
@@ -242,17 +231,13 @@ class GrowthDesk {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
 
-    // Cursor is an index into the FULL transcript — same wait as Journal
-    // so a 24-row open window cannot clamp 11200 down to 24.
     unawaited(() async {
       await _awaitHistoryHydrated();
       if (!memorySettings().characterEvolutionEnabled) return;
       if (_isGrowthPassRunning) return;
       final sid = _currentSessionId;
       if (sid == null) return;
-      final windowStart = _growthStore
-          .cursorCachedFor(sid)
-          .clamp(0, _messages.length);
+      final windowStart = _growthStore.cursorCachedFor(sid).clamp(0, _messages.length);
       var userMessagesSincePass = 0;
       for (var i = windowStart; i < _messages.length; i++) {
         if (_messages[i].isUser) userMessagesSincePass++;
@@ -267,45 +252,57 @@ class GrowthDesk {
     }());
   }
 
-  /// Re-scope the store's sync injection cache to the current session +
-  /// roster (members or active char + scene guests). Called on session
-  /// load/switch, by the pass, and after every mutation above.
   Future<void> refreshCache() async {
     final sessionId = _currentSessionId;
+    final epoch = _kits.bumpEpoch();
     if (sessionId == null) {
       _growthStore.invalidate();
       return;
     }
     final isGroup = _activeGroup != null;
     final ids = <String>[];
+    final cast = <CharacterCard>[];
     String? activeId;
     if (isGroup) {
       for (final c in _groupCharacters) {
+        cast.add(c);
         ids.add(_getCharacterIdFromCard(c));
       }
     } else {
       if (_activeCharacter != null) {
+        cast.add(_activeCharacter!);
         activeId = _getCharacterIdFromCard(_activeCharacter!);
         ids.add(activeId);
       }
       for (final g in sceneGuestCards()) {
+        cast.add(g);
         ids.add(_getCharacterIdFromCard(g));
       }
     }
-    await _growthStore.refresh(
-      sessionId,
-      charIds: ids,
-      activeCharId: activeId,
-      isGroup: isGroup,
-    );
+    await _growthStore.refresh(sessionId, charIds: ids, activeCharId: activeId, isGroup: isGroup);
+    await _kits.settle(sessionId, cast, epoch);
   }
 
-  // Effective getters (all injection paths route through these); moved
-  // verbatim from the god file, zero behaviour change.
-  String effectivePersonality(CharacterCard card) =>
-      _growthService.effectivePersonality(card);
+  late final GrowthKitSettler _kits = GrowthKitSettler(
+    store: store,
+    currentSessionId: currentSessionId,
+    castCards: () => _activeGroup != null ? _groupCharacters : [?_activeCharacter, ...sceneGuestCards()],
+    characterIdFor: characterIdFor,
+    memorySettings: memorySettings,
+    bbEnabledFor: bbEnabledFor,
+    refreshCache: refreshCache,
+    notify: notify,
+  );
 
-  /// Card text only. Growth rides its own post-transcript section.
+  KitOffer? get growthKitOffer => _kits.offer;
+
+  bool get growthKitReplayAvailable => _kits.replayAvailable;
+  Future<void> acceptGrowthKit() => _kits.accept();
+  Future<void> declineGrowthKit() => _kits.decline();
+  Future<void> offerGrowthKitAgain() => _kits.offerAgain();
+
+  String effectivePersonality(CharacterCard card) => _growthService.effectivePersonality(card);
+
   String resolvedCardPersonality(CharacterCard card, String userName) {
     return _macroResolver.resolve(
       _growthService.cardPersonality(card),
@@ -314,7 +311,6 @@ class GrowthDesk {
     );
   }
 
-  /// Growth block for the prompt tail. Empty when growth is off or quiet.
   String resolvedGrowthBlock(CharacterCard card, String userName) {
     if (!_growthService.getGrowthEnabled()) return '';
     final raw = _growthService.growthBlockFor(card);
@@ -326,7 +322,5 @@ class GrowthDesk {
     );
   }
 
-  // Scenario evolution is retired (growth-rings design §3.2): the Journal
-  // recap owns "where we are", so every mode uses the card's own scenario.
   String effectiveScenario(CharacterCard card) => card.scenario;
 }

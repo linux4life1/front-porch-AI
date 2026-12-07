@@ -25,9 +25,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'kobold_preset_section.dart';
 
-/// The local (KoboldCpp) backend's settings panel: model dropdown, vision
-/// projector field, preset picker with the launch fields it overrides, and
-/// the Start-Restart button.
 class LocalBackendSettings extends StatelessWidget {
   const LocalBackendSettings({
     super.key,
@@ -60,35 +57,20 @@ class LocalBackendSettings extends StatelessWidget {
   final Future<void> Function(String? path) onChoosePreset;
   final Future<void> Function(String path) onBrowsePicked;
 
-  /// Something the panel changed needs the dialog to rebuild.
   final VoidCallback onRefresh;
   final VoidCallback onRestart;
 
   @override
   Widget build(BuildContext context) {
-    final isPresetActive =
-        storage.backendSettings.activeKcppsPath != null &&
-        storage.backendSettings.activeKcppsPath!.isNotEmpty;
+    final isPresetActive = storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const LowPerfCpuWarning(margin: EdgeInsets.only(bottom: 12)),
-        ModelSelector(
-          models: models,
-          selectedModelPath: selectedModelPath,
-          showManagedByKcpps: showManagedByKcpps,
-          onChanged: onModelChanged,
-        ),
+        ModelSelector(models: models, selectedModelPath: selectedModelPath, showManagedByKcpps: showManagedByKcpps, onChanged: onModelChanged),
 
-        // Vision projector (mmproj) — only meaningful for a concrete local GGUF;
-        // the field self-hides when no model file is selected (a preset owns it)
-        // and greys out for text-only / vision-built-in models.
-        VisionProjectorField(
-          modelPath: selectedModelPath,
-          storage: storage,
-          onChanged: onRefresh,
-        ),
+        VisionProjectorField(modelPath: selectedModelPath, storage: storage, onChanged: onRefresh),
 
         const SizedBox(height: 16),
 
@@ -108,13 +90,7 @@ class LocalBackendSettings extends StatelessWidget {
           child: ElevatedButton.icon(
             onPressed: onRestart,
             icon: const Icon(Icons.refresh),
-            label: Text(
-              isPresetActive
-                  ? (koboldRunning
-                        ? 'Restart with Preset'
-                        : 'Start with Preset')
-                  : (koboldRunning ? 'Restart Backend' : 'Start Backend'),
-            ),
+            label: Text(isPresetActive ? (koboldRunning ? 'Restart with Preset' : 'Start with Preset') : (koboldRunning ? 'Restart Backend' : 'Start Backend')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.formAccentOf(context),
               foregroundColor: AppColors.onAccentOf(context),

@@ -21,6 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -52,18 +53,10 @@ _buildChat({Duration chatChunkDelay = Duration.zero}) async {
   );
   final db = AppDatabase.forTesting();
   final storage = StorageService();
-  final chat =
-      ChatService(
-          KoboldService(storage),
-          UserPersonaService(db),
-          storage,
-          WorldRepository(storage, db),
-        )
-        ..setDatabase(db)
-        ..testLlmServiceOverride = OpenRouterService(
+  final chat = buildTestChatService(db, storage, llm: OpenRouterService(
           apiUrl: '${backend.baseUrl}/v1',
           modelName: 'smoke-model',
-        );
+        ));
   await storage.initialized;
   await chat.setActiveCharacter(
     CharacterCard(

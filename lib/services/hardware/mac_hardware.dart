@@ -21,31 +21,19 @@ import 'dart:io';
 
 import 'package:front_porch_ai/models/hardware_info.dart';
 
-/// macOS GPU + RAM detection via `system_profiler`, including the unified
-/// memory heuristic Apple Silicon needs.
-Future<HardwareInfo> detectMacHardware({
-  required bool hasCuda,
-  required bool hasRocm,
-}) async {
+Future<HardwareInfo> detectMacHardware({required bool hasCuda, required bool hasRocm}) async {
   String gpuName = 'Unknown GPU';
   int vramMb = 0;
   int ramMb = 0;
   String vendor = 'Apple';
 
   try {
-    final result = await Process.run('system_profiler', [
-      'SPDisplaysDataType',
-      'SPHardwareDataType',
-      '-json',
-    ]);
+    final result = await Process.run('system_profiler', ['SPDisplaysDataType', 'SPHardwareDataType', '-json']);
     if (result.exitCode == 0) {
       final json = jsonDecode(result.stdout.toString());
 
-      // RAM
       final hardwareData = json['SPHardwareDataType'];
-      if (hardwareData != null &&
-          hardwareData is List &&
-          hardwareData.isNotEmpty) {
+      if (hardwareData != null && hardwareData is List && hardwareData.isNotEmpty) {
         final memory = hardwareData[0]['physical_memory']; // e.g., "16 GB"
         if (memory != null && memory is String) {
           final parts = memory.split(' ');
@@ -60,7 +48,6 @@ Future<HardwareInfo> detectMacHardware({
         }
       }
 
-      // GPU
       final videoData = json['SPDisplaysDataType'];
       if (videoData != null && videoData is List && videoData.isNotEmpty) {
         final gpu = videoData[0];
@@ -68,13 +55,8 @@ Future<HardwareInfo> detectMacHardware({
         vendor = gpu['sppci_vendor'] ?? 'Apple';
 
         if (gpuName.contains('Apple M')) {
-          // Unified memory - VRAM is effectively RAM (minus OS overhead)
-          // But for Kobold purpose, we usually treat a chunk of RAM as VRAM.
-          // Let's set VRAM = RAM * 0.75 as a heuristic for unified memory
           vramMb = (ramMb * 0.75).round();
         } else {
-          // Discrete GPU (older Macs)
-          // Parsing "vram_total" usually string like "4 GB"
           final vramStr = gpu['spdisplays_vram'];
           if (vramStr != null) {
             final parts = vramStr.split(' ');

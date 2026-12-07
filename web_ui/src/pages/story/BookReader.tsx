@@ -26,7 +26,6 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
   const [tocOpen, setTocOpen] = useState(false);
   const restoredRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // The page-turn sound follows the ambient switch, like the desktop's.
   const soundRef = useRef(chrome.ambient.on);
   useEffect(() => { soundRef.current = chrome.ambient.on; }, [chrome.ambient.on]);
 
@@ -51,7 +50,6 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
   const signature = `${id}:${project.updated_at}:${proseScenes.length}`;
   const { totalPages, stride, anchors } = useBookPages(flowRef, viewportRef, signature);
 
-  // Keep latest anchors for the narration jump callback (stable identity).
   const anchorsRef = useRef(anchors);
   anchorsRef.current = anchors;
 
@@ -79,7 +77,6 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
 
   const narration = useSceneNarration(id, proseScenes, jumpToScene);
 
-  // Read aloud starts at the scene on the page in view, like the desktop starts at the current page.
   const sceneInView = () => {
     let at = 0;
     proseScenes.forEach((s, i) => {
@@ -89,7 +86,6 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
     return at;
   };
 
-  // Restore saved reading position once the layout is known.
   useEffect(() => {
     if (restoredRef.current || totalPages <= 1) return;
     restoredRef.current = true;
@@ -97,14 +93,10 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
     if (saved > 0) setPage(Math.min(saved, totalPages - 1));
   }, [totalPages, project.last_read_page_index]);
 
-  // Clamp if the page count shrank (resize / content change).
   useEffect(() => {
     setPage((p) => Math.min(p, Math.max(0, totalPages - 1)));
   }, [totalPages]);
 
-  // Persist reading progress (debounced, no reload). Only the page goes up —
-  // posting the whole project here overwrote anything the desktop wrote to the
-  // story after this reader loaded it.
   useEffect(() => {
     if (!restoredRef.current) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -116,7 +108,6 @@ export function BookReader({ id, project, chrome }: { id: string; project: Story
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [page, id]);
 
-  // Keyboard flips.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') goTo(page + 1);

@@ -423,6 +423,53 @@ test('the sidebar walks its sections in the desktop order at every width', async
   }
 });
 
+// Serial: the note and its switch belong to the Porch Tester chat the other
+// journeys share, so the finally puts them back (on, and blank).
+test("the Author's Note switch greys the note, keeps its text, and holds across a reload", { tag: SERIAL }, async ({ page, request }) => {
+  // The standalone request context: a page.request POST from WebKit hung here
+  // while the same POST over plain HTTP answered at once.
+  const reset = () =>
+    request.post('/api/chat/author-note', { data: { authorNote: '', strength: 4, enabled: true } });
+  const noteCard = async () => {
+    await openSidebar(page);
+    const panel = sidebarPanel(page);
+    // The drawer fills once the tools snapshot lands, as in the order journey.
+    await expect(panel.locator('.state-card')).toBeVisible();
+    const card = panel.locator('.insight-section[data-id="author_note"] details');
+    // Open it directly: the drag grip sits over the chevron.
+    await card.evaluate((d) => {
+      (d as HTMLDetailsElement).open = true;
+    });
+    return card;
+  };
+  // A run that timed out never reached its finally: start from on and blank,
+  // before the page opens, so the blank never lands on top of the typing.
+  await reset();
+  await openPorchChat(page);
+  try {
+    let card = await noteCard();
+    await card.locator('.note-input').fill('Keep the evening slow.');
+    await card.getByRole('button', { name: 'Save note' }).click();
+    await expect(card.getByTestId('author-note-switch')).toBeChecked();
+    // Tap the switch's label, as a finger does: on a phone its enlarged tap
+    // area (touch.css) covers the checkbox.
+    await card.locator('summary .card-switch').click();
+    await expect(card.getByTestId('author-note-switch')).not.toBeChecked();
+    await expect(card.getByTestId('author-note-body')).toHaveClass(/note-off/);
+    await expect(card.getByTestId('author-note-sub')).toHaveText('off');
+    await expect(card).toHaveAttribute('open', '');
+
+    await page.reload();
+    await waitIdle(page);
+    card = await noteCard();
+    await expect(card.getByTestId('author-note-switch')).not.toBeChecked();
+    await expect(card.locator('.note-input')).toHaveValue('Keep the evening slow.');
+    await expect(card.getByTestId('author-note-body')).toHaveClass(/note-off/);
+  } finally {
+    await reset();
+  }
+});
+
 // Serial, and Memory put back as it was: the links only show while Memory is
 // on, and that switch is the app-wide setting the other journeys share.
 test('the Memory section: pick memory sources and keep a Data Bank, as on the desktop', { tag: SERIAL }, async ({ page }) => {
@@ -464,10 +511,20 @@ test('the Memory section: pick memory sources and keep a Data Bank, as on the de
     const links = memory.locator('.memory-link');
     await expect(links).toHaveText(['Settings', 'Sources', 'Data Bank']);
 
-    // Sources: pick another character; it is saved at once and survives a reload.
+    // Sources: wait for the save before testing that the choice survives reload.
+    // The badge updates optimistically, so it can change before the POST completes.
     await links.nth(1).click();
     const first = memory.getByRole('checkbox', { name: /^Include memories from / }).first();
-    await first.check();
+    const [saved] = await Promise.all([
+      page.waitForResponse((response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/api/chat/tools/memory/sources',
+      ),
+      first.check(),
+    ]);
+    expect(saved.ok()).toBe(true);
+    const { id: sourceId } = saved.request().postDataJSON() as { id: string };
+    expect((await saved.json()).selected).toEqual([sourceId]);
     await expect(links.nth(1)).toHaveText('Sources (1)');
     await page.reload();
     await waitIdle(page);
@@ -2976,10 +3033,10 @@ test.describe.serial('editing a group member', { tag: SERIAL }, () => {
     await openRoute(page, `/groups/${group!.id}/edit`);
     await page.getByRole('button', { name: new RegExp(`Edit ${member.name}.s card`) }).click();
     await expect(page.getByText(`You're editing ${member.name} in Journey Group only.`)).toBeVisible();
-    await page.getByLabel('Description').fill('Changed only inside the group.');
+    await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Changed only inside the group.');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     // The editor closes once the save landed; only then read persisted state.
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#/groups/${group!.id}/edit$`));
 
     const inGroup = (await (
       await page.request.get(`/api/groups/${group!.id}/members/${member.id}/detail`)
@@ -3045,5 +3102,43 @@ test("the creator's Realism step saves Porch Life onto the saved character", asy
   } finally {
     const gone = await page.request.post(`/api/characters/${id}/delete`);
     expect(gone.ok(), `deleting the journey character: ${gone.status()}`).toBe(true);
+  }
+});
+
+// Boons & Bogies phase 5 (§7): a new boon asks first. The stand-in backend's
+// Growth pass proposes a boon whenever Boons & Bogies is offered; the card
+// pops after the reply, and its Accept goes through the growth route's
+// whitelist to the host — the click the phase-2 Undo never had.
+test('a milestone asks first: Accept on the card keeps the new boon', { tag: SERIAL }, async ({ page }) => {
+  const before = (await (await page.request.get('/api/settings')).json()) as {
+    realism?: Record<string, unknown>;
+  };
+  const keys = ['characterEvolutionEnabled', 'boonsBogiesEnabled', 'milestonePopupsEnabled'];
+  const restore = Object.fromEntries(keys.map((k) => [k, before.realism?.[k] ?? false]));
+  const on = await page.request.post('/api/settings', {
+    data: { realism: Object.fromEntries(keys.map((k) => [k, true])) },
+  });
+  expect(on.ok(), `turning Boons & Bogies on: ${on.status()}`).toBe(true);
+  try {
+    await openPorchChat(page);
+    await openConversations(page);
+    await page.getByRole('button', { name: '+ New chat' }).click();
+    await waitIdle(page);
+    await send(page, 'I pour us both a glass of lemonade.');
+    const check = await page.request.post('/api/chat/tools/growth', { data: { action: 'check' } });
+    expect(check.ok(), `running the Growth pass: ${check.status()}`).toBe(true);
+
+    const card = page.getByRole('dialog', { name: 'Milestone: New boon' });
+    await expect(card).toBeVisible({ timeout: 60_000 });
+    await expect(card).toContainText('Pours a perfect glass of lemonade every time.');
+    await card.getByRole('button', { name: 'Accept' }).click();
+    await expect(card).toBeHidden();
+
+    const moments = (await (await page.request.get('/api/chat/tools/growth/moments')).json()) as {
+      moments: { title: string; status: string }[];
+    };
+    expect(moments.moments.find((m) => m.title === 'New boon')?.status).toBe('accepted');
+  } finally {
+    await page.request.post('/api/settings', { data: { realism: restore } });
   }
 });

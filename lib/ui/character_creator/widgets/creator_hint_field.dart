@@ -7,16 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// Hint-only styled text field used across the automated creator step
-/// (relationship, custom kinks, backstory notes, description). Restored from
-/// the pre-refactor `_styledTextField`; auto-saves and notifies on change so
-/// the wizard's Generate button reacts to typing.
-///
-/// Stateful only to own the save debounce: on Windows and Linux every
-/// preference write rewrites the whole preferences file on the UI thread,
-/// so a save per keystroke stalled typing (#371; invisible on macOS).
-/// `notify()` stays immediate — it is just a listener callback, and the
-/// Generate button's enabled state rides on it.
 class CreatorHintField extends StatefulWidget {
   final CreatorState state;
   final TextEditingController controller;
@@ -48,8 +38,6 @@ class _CreatorHintFieldState extends State<CreatorHintField> {
 
   @override
   void dispose() {
-    // Flush a pending save so the last keystrokes before leaving the field
-    // (or the wizard) are never the ones that get dropped.
     if (_saveTimer?.isActive ?? false) {
       _saveTimer!.cancel();
       widget.state.saveState();
@@ -67,12 +55,7 @@ class _CreatorHintFieldState extends State<CreatorHintField> {
       enabled: enabled,
       maxLines: widget.maxLines,
       minLines: widget.minLines,
-      style: TextStyle(
-        color: enabled
-            ? StudioColors.inkOf(context)
-            : StudioColors.mutedOf(context),
-        fontSize: 14,
-      ),
+      style: TextStyle(color: enabled ? StudioColors.inkOf(context) : StudioColors.mutedOf(context), fontSize: 14),
       onChanged: (_) {
         _saveTimer?.cancel();
         _saveTimer = Timer(_saveDebounce, state.saveState);
@@ -80,10 +63,7 @@ class _CreatorHintFieldState extends State<CreatorHintField> {
       },
       decoration: InputDecoration(
         hintText: widget.hint,
-        hintStyle: TextStyle(
-          color: StudioColors.faintOf(context),
-          fontSize: 13,
-        ),
+        hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 13),
         filled: true,
         fillColor: StudioColors.bgOf(context),
         border: OutlineInputBorder(
@@ -98,10 +78,7 @@ class _CreatorHintFieldState extends State<CreatorHintField> {
           borderRadius: BorderRadius.circular(10),
           borderSide: BorderSide(color: StudioColors.amberOf(context)),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );
   }

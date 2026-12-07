@@ -5,11 +5,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// Only these are saved. Pickle formats (`.ckpt`, `.pt`, `.pth`, `.bin`) can
-/// run code when a loader opens them, so they are refused.
 const Set<String> kCivitaiSafeExtensions = {'.safetensors', '.gguf'};
 
-/// One file of a model version, as CivitAI lists it.
 class CivitaiVersionFile {
   const CivitaiVersionFile({
     required this.name,
@@ -24,22 +21,17 @@ class CivitaiVersionFile {
 
   final String name;
 
-  /// CivitAI's file type: `Model`, `Pruned Model`, `VAE`, `Config`...
   final String type;
   final bool primary;
 
-  /// `SafeTensor`, `PickleTensor`, `GGUF`, `Other`.
   final String format;
   final int? sizeBytes;
 
-  /// Lowercase hex, when CivitAI lists one.
   final String? sha256;
   final Uri? downloadUri;
 
-  /// CivitAI's own scanners marked this file dangerous.
   final bool flaggedDangerous;
 
-  /// A weight this app is willing to save.
   bool get isSafeWeight {
     if (flaggedDangerous) return false;
     if (format.toLowerCase().contains('pickle')) return false;
@@ -48,10 +40,6 @@ class CivitaiVersionFile {
   }
 }
 
-/// CivitAI's `nsfwLevel` is a bit set of the ratings found in a version's
-/// images. One X-rated image sets the X bit on an otherwise ordinary model,
-/// so X is allowed; only the two strongest ratings, and anything CivitAI adds
-/// above them, count as adult.
 const int kCivitaiRatingPg = 1;
 const int kCivitaiRatingPg13 = 2;
 const int kCivitaiRatingR = 4;
@@ -59,51 +47,27 @@ const int kCivitaiRatingX = 8;
 const int kCivitaiRatingXxx = 16;
 const int kCivitaiRatingBlocked = 32;
 
-/// Every bit above X: XXX, Blocked, and any rating added later.
-const int kCivitaiAdultRatingMask =
-    ~(kCivitaiRatingPg |
-        kCivitaiRatingPg13 |
-        kCivitaiRatingR |
-        kCivitaiRatingX);
+const int kCivitaiAdultRatingMask = ~(kCivitaiRatingPg | kCivitaiRatingPg13 | kCivitaiRatingR | kCivitaiRatingX);
 
-/// A picture rated X or above is not shown with adult results off, though
-/// the model it belongs to may be listed (see [kCivitaiAdultRatingMask]).
-const int kCivitaiImageAdultMask =
-    ~(kCivitaiRatingPg | kCivitaiRatingPg13 | kCivitaiRatingR);
+const int kCivitaiImageAdultMask = ~(kCivitaiRatingPg | kCivitaiRatingPg13 | kCivitaiRatingR);
 
-/// One model version from `/api/v1/model-versions/{id}`.
 class CivitaiVersion {
-  const CivitaiVersion({
-    required this.id,
-    required this.modelType,
-    required this.files,
-    this.adult = false,
-    this.nsfwLevel = 0,
-    this.baseModel = '',
-  });
+  const CivitaiVersion({required this.id, required this.modelType, required this.files, this.adult = false, this.nsfwLevel = 0, this.baseModel = ''});
 
   final int id;
 
-  /// `Checkpoint`, `LORA`, `TextualInversion`... The phone never supplies it.
   final String modelType;
   final bool adult;
   final int nsfwLevel;
 
-  /// CivitAI's base model for the version (`Flux.2 Klein 4B`, `SDXL 1.0`...).
-  /// Empty when it lists none.
   final String baseModel;
   final List<CivitaiVersionFile> files;
 
-  /// Rated adult by the model's flag, or by an XXX, Blocked or higher bit in
-  /// the version's level.
   bool get isAdultRated => adult || (nsfwLevel & kCivitaiAdultRatingMask) != 0;
 }
 
 Uri civitaiVersionUri(int versionId, {required bool adult}) {
-  return Uri.https(
-    adult ? 'civitai.red' : 'civitai.com',
-    '/api/v1/model-versions/$versionId',
-  );
+  return Uri.https(adult ? 'civitai.red' : 'civitai.com', '/api/v1/model-versions/$versionId');
 }
 
 CivitaiVersion? parseCivitaiVersion(String body) {
@@ -129,9 +93,7 @@ CivitaiVersion? parseCivitaiVersion(String body) {
     id: id.toInt(),
     modelType: model['type']?.toString() ?? '',
     adult: model['nsfw'] == true,
-    nsfwLevel: decoded['nsfwLevel'] is num
-        ? (decoded['nsfwLevel'] as num).toInt()
-        : 0,
+    nsfwLevel: decoded['nsfwLevel'] is num ? (decoded['nsfwLevel'] as num).toInt() : 0,
     baseModel: decoded['baseModel']?.toString().trim() ?? '',
     files: out,
   );
@@ -151,14 +113,10 @@ CivitaiVersionFile _parseFile(Map item, String name) {
     sizeBytes: kb is num ? (kb * 1024).round() : null,
     sha256: sha == null || sha.isEmpty ? null : sha.toLowerCase(),
     downloadUri: url == null ? null : Uri.tryParse(url),
-    flaggedDangerous:
-        item['pickleScanResult'] == 'Danger' ||
-        item['virusScanResult'] == 'Danger',
+    flaggedDangerous: item['pickleScanResult'] == 'Danger' || item['virusScanResult'] == 'Danger',
   );
 }
 
-/// The file CivitAI lists under exactly [name], or null. A name the phone
-/// made up is not a file of this version.
 CivitaiVersionFile? civitaiVersionFile(CivitaiVersion version, String name) {
   for (final file in version.files) {
     if (file.name == name) return file;
@@ -166,9 +124,6 @@ CivitaiVersionFile? civitaiVersionFile(CivitaiVersion version, String name) {
   return null;
 }
 
-/// The file to save when the caller names none: a safe weight, the primary
-/// one first, then a full model over a pruned one or an extra, then the
-/// larger. Null when the version has no safe file.
 CivitaiVersionFile? civitaiPickVersionFile(CivitaiVersion version) {
   CivitaiVersionFile? best;
   var bestScore = -1;
@@ -188,27 +143,13 @@ CivitaiVersionFile? civitaiPickVersionFile(CivitaiVersion version) {
   return best;
 }
 
-/// Where to fetch [file]: its own download URL when that stays on the
-/// expected CivitAI host and names this version, else the version's default
-/// download when [file] is the primary one, else null.
-Uri? civitaiFileDownloadUri(
-  CivitaiVersionFile file, {
-  required int versionId,
-  required bool adult,
-}) {
+Uri? civitaiFileDownloadUri(CivitaiVersionFile file, {required int versionId, required bool adult}) {
   final host = adult ? 'civitai.red' : 'civitai.com';
   final own = file.downloadUri;
-  if (own != null &&
-      own.scheme == 'https' &&
-      own.host == host &&
-      !own.hasPort &&
-      own.userInfo.isEmpty &&
-      own.path == '/api/download/models/$versionId') {
+  if (own != null && own.scheme == 'https' && own.host == host && !own.hasPort && own.userInfo.isEmpty && own.path == '/api/download/models/$versionId') {
     return own;
   }
-  return file.primary
-      ? Uri.https(host, '/api/download/models/$versionId')
-      : null;
+  return file.primary ? Uri.https(host, '/api/download/models/$versionId') : null;
 }
 
 enum CivitaiLookupKind { ok, needsCredential, locked, notFound, failed }
@@ -220,15 +161,8 @@ class CivitaiVersionLookup {
   final CivitaiVersion? version;
 }
 
-typedef CivitaiVersionFetch =
-    Future<CivitaiVersionLookup> Function({
-      required int versionId,
-      required bool adult,
-      String? authorization,
-    });
+typedef CivitaiVersionFetch = Future<CivitaiVersionLookup> Function({required int versionId, required bool adult, String? authorization});
 
-/// Asks CivitAI what [versionId] contains. The bearer goes to the host this
-/// URL is built for and nowhere else.
 Future<CivitaiVersionLookup> fetchCivitaiVersion({
   required int versionId,
   required bool adult,
@@ -238,13 +172,7 @@ Future<CivitaiVersionLookup> fetchCivitaiVersion({
   final http.Response response;
   try {
     response = await http
-        .get(
-          civitaiVersionUri(versionId, adult: adult),
-          headers: {
-            if (authorization != null && authorization.isNotEmpty)
-              'Authorization': authorization,
-          },
-        )
+        .get(civitaiVersionUri(versionId, adult: adult), headers: {if (authorization != null && authorization.isNotEmpty) 'Authorization': authorization})
         .timeout(timeout);
   } catch (_) {
     return const CivitaiVersionLookup(CivitaiLookupKind.failed);

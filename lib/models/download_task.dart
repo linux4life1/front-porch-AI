@@ -21,130 +21,85 @@ import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The current state of a download task in the queue.
 enum DownloadTaskState {
-  /// Task is queued and waiting for a download slot.
   pending,
 
-  /// Task is actively downloading.
   downloading,
 
-  /// Task has been paused by the user.
   paused,
 
-  /// Task completed successfully.
   completed,
 
-  /// Task failed with an error.
   failed,
 
-  /// Task is verifying file integrity (SHA256 checksum).
   verifying,
 
-  /// Task was cancelled by the user.
   cancelled;
 
-  /// Whether this state is considered "active" (showing in active downloads).
   bool get isActive => this == downloading || this == verifying;
 
-  /// Whether this state is terminal (cannot be resumed).
-  bool get isTerminal =>
-      this == completed || this == failed || this == cancelled;
+  bool get isTerminal => this == completed || this == failed || this == cancelled;
 
-  /// Whether the task can be resumed from this state.
   bool get canResume => this == paused || this == failed;
 }
 
-/// Represents a single download task in the download queue.
-/// Tracks progress, state, speed, and supports pause/resume via HTTP Range requests.
 class DownloadTask {
-  /// Unique identifier for this task.
   final String id;
 
-  /// The URL to download from.
   final String url;
 
-  /// The filename to save as (basename only).
   final String filename;
 
-  /// The parent repository ID (for HuggingFace models).
   final String? repoId;
 
-  /// The target directory to save the file.
   final String targetDir;
 
-  /// Full path where the file will be saved.
   String get targetPath => '$targetDir/$filename';
 
-  /// Full path to the temporary partial download file.
   String get tempPath => '$targetDir/.$filename.part';
 
-  /// Segment progress of a parallel download, beside the partial file.
   String get segmentsPath => '$targetDir/.$filename.part.json';
 
-  /// Current state of the download.
   DownloadTaskState state;
 
-  /// Progress from 0.0 to 1.0.
   double progress;
 
-  /// Bytes downloaded so far.
   int bytesDownloaded;
 
-  /// Total file size in bytes (0 until headers are received).
   int totalBytes;
 
-  /// Current download speed in bytes per second.
   double speedBytesPerSec;
 
-  /// Estimated time remaining in seconds (0 if unknown).
   int etaSeconds;
 
-  /// Timestamp when the task was paused (for resume tracking).
   DateTime? pausedAt;
 
-  /// Error message if the task failed.
   String? errorMessage;
 
-  /// Number of retry attempts made.
   int retryCount;
 
-  /// Maximum retry attempts before marking as failed.
   final int maxRetries;
 
-  /// SHA256 hash expected for this file (if known).
   final String? expectedSha256;
 
-  /// The HTTP Range offset where we left off (for resume).
   int _resumeOffset;
 
-  /// Previous bytes for speed calculation.
   int _previousBytes;
 
-  /// Previous timestamp for speed calculation.
   DateTime? _previousTime;
 
-  DownloadTask({
-    String? id,
-    required this.url,
-    required this.filename,
-    required this.targetDir,
-    this.repoId,
-    this.expectedSha256,
-    this.maxRetries = 3,
-  }) : id = id ?? const Uuid().v4(),
-       state = DownloadTaskState.pending,
-       progress = 0.0,
-       bytesDownloaded = 0,
-       totalBytes = 0,
-       speedBytesPerSec = 0,
-       etaSeconds = 0,
-       retryCount = 0,
-       _resumeOffset = 0,
-       _previousBytes = 0;
+  DownloadTask({String? id, required this.url, required this.filename, required this.targetDir, this.repoId, this.expectedSha256, this.maxRetries = 3})
+    : id = id ?? const Uuid().v4(),
+      state = DownloadTaskState.pending,
+      progress = 0.0,
+      bytesDownloaded = 0,
+      totalBytes = 0,
+      speedBytesPerSec = 0,
+      etaSeconds = 0,
+      retryCount = 0,
+      _resumeOffset = 0,
+      _previousBytes = 0;
 
-  /// Creates a DownloadTask from an existing partial download.
-  /// Used when restoring paused downloads on app restart.
   factory DownloadTask.fromPartial({
     required String id,
     required String url,
@@ -174,13 +129,10 @@ class DownloadTask {
     return task;
   }
 
-  /// Human-readable progress string (e.g., "45.2%").
   String get progressDisplay => '${(progress * 100).toStringAsFixed(1)}%';
 
-  /// Human-readable total size.
   String get totalDisplay => formatBytes(totalBytes);
 
-  /// Human-readable speed (e.g., "12.5 MB/s").
   String get speedDisplay {
     if (speedBytesPerSec < 1024) {
       return '${speedBytesPerSec.toStringAsFixed(0)} B/s';
@@ -190,7 +142,6 @@ class DownloadTask {
     return '${(speedBytesPerSec / (1024 * 1024)).toStringAsFixed(1)} MB/s';
   }
 
-  /// Human-readable ETA (e.g., "3m 22s").
   String get etaDisplay {
     if (etaSeconds <= 0) return '--:--';
     final minutes = etaSeconds ~/ 60;
@@ -203,7 +154,6 @@ class DownloadTask {
     return '${minutes}m ${seconds.toString().padLeft(2, '0')}s';
   }
 
-  /// Full status string for display.
   String get statusString {
     switch (state) {
       case DownloadTaskState.pending:
@@ -223,24 +173,20 @@ class DownloadTask {
     }
   }
 
-  /// Updates progress and calculates speed/ETA.
   void updateProgress(int newBytesDownloaded, int newTotalBytes) {
     bytesDownloaded = newBytesDownloaded;
     totalBytes = newTotalBytes;
     progress = newTotalBytes > 0 ? newBytesDownloaded / newTotalBytes : 0.0;
 
-    // Calculate speed using moving average
     final now = DateTime.now();
     if (_previousTime != null && _previousBytes > 0) {
       final elapsed = now.difference(_previousTime!).inMilliseconds / 1000;
       if (elapsed > 0) {
         final currentSpeed = (newBytesDownloaded - _previousBytes) / elapsed;
-        // Smooth the speed with exponential moving average
         speedBytesPerSec = (speedBytesPerSec * 0.7) + (currentSpeed * 0.3);
       }
     }
 
-    // Calculate ETA
     if (speedBytesPerSec > 0 && newTotalBytes > newBytesDownloaded) {
       final remaining = newTotalBytes - newBytesDownloaded;
       etaSeconds = (remaining / speedBytesPerSec).round();
@@ -248,12 +194,10 @@ class DownloadTask {
       etaSeconds = 0;
     }
 
-    // Update tracking variables
     _previousBytes = newBytesDownloaded;
     _previousTime = now;
   }
 
-  /// Starts the download timer.
   void start() {
     _previousBytes = bytesDownloaded;
     _previousTime = DateTime.now();
@@ -261,7 +205,6 @@ class DownloadTask {
     pausedAt = null;
   }
 
-  /// Pauses the download.
   void pause() {
     state = DownloadTaskState.paused;
     pausedAt = DateTime.now();
@@ -269,9 +212,7 @@ class DownloadTask {
     etaSeconds = 0;
   }
 
-  /// Resumes the download from where it left off.
   void resume() {
-    // Check if partial file exists and get its size
     try {
       final tempFile = File(tempPath);
       if (tempFile.existsSync()) {
@@ -283,7 +224,6 @@ class DownloadTask {
         }
       }
     } catch (_) {
-      // If we can't read the partial file, start from scratch
       _resumeOffset = 0;
       bytesDownloaded = 0;
       progress = 0.0;
@@ -294,25 +234,22 @@ class DownloadTask {
     errorMessage = null;
   }
 
-  /// Marks the task as completed.
   void complete() {
     state = DownloadTaskState.completed;
     progress = 1.0;
     speedBytesPerSec = 0;
     etaSeconds = 0;
 
-    // Clean up partial file if it exists
     try {
       final tempFile = File(tempPath);
       if (tempFile.existsSync()) {
         tempFile.renameSync(targetPath);
       }
     } catch (_) {
-      // File might already be in place
+      /* no-op */
     }
   }
 
-  /// Marks the task as failed with an error message.
   void fail(String error) {
     state = DownloadTaskState.failed;
     errorMessage = error;
@@ -320,24 +257,21 @@ class DownloadTask {
     etaSeconds = 0;
   }
 
-  /// Cancels the download and cleans up partial files.
   void cancel() {
     state = DownloadTaskState.cancelled;
     speedBytesPerSec = 0;
     etaSeconds = 0;
 
-    // Clean up partial file
     try {
       final tempFile = File(tempPath);
       if (tempFile.existsSync()) {
         tempFile.deleteSync();
       }
     } catch (_) {
-      // Ignore cleanup errors
+      /* no-op */
     }
   }
 
-  /// Retries the download after a failure.
   void retry() {
     retryCount++;
     errorMessage = null;
@@ -347,12 +281,9 @@ class DownloadTask {
       return;
     }
 
-    // Try to resume from partial file
     resume();
   }
 
-  /// Returns the HTTP Range header value for resuming downloads.
-  /// Returns null if starting from scratch.
   String? get rangeHeader {
     if (_resumeOffset > 0) {
       return 'bytes=$_resumeOffset-';
@@ -360,9 +291,6 @@ class DownloadTask {
     return null;
   }
 
-  /// Throws away the partial file and the resume offset, so the next
-  /// request asks for the whole file. Used when the server refuses the
-  /// Range (HTTP 416) or a finished file fails its checksum.
   void restartFromZero() {
     _resumeOffset = 0;
     bytesDownloaded = 0;
@@ -377,7 +305,6 @@ class DownloadTask {
     }
   }
 
-  /// Serializes this task to a map for persistence.
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -397,7 +324,6 @@ class DownloadTask {
     };
   }
 
-  /// Deserializes a DownloadTask from a map.
   factory DownloadTask.fromJson(Map<String, dynamic> json) {
     return DownloadTask.fromPartial(
       id: json['id'] as String,

@@ -54,9 +54,6 @@ export function cardLookStyle(
   } else if (kind === 'user') {
     if (look.userBubble) s['--chat-user-bubble'] = look.userBubble;
     if (look.userText) s['--chat-user-text'] = look.userText;
-    // Quotes and *actions* inside the user's bubble must read on it
-    // (desktop userBubbleDialogueColorFor / userBubbleActionColorFor), so a
-    // card that changes any of their inputs re-derives both.
     if (look.userBubble || look.userText || look.dialogue || look.action) {
       const { colors: g, defaults: d } = globals();
       const bubble = look.userBubble ?? g.userBubble;

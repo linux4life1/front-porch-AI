@@ -18,14 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Append [incoming] onto [original], replacing an existing entry when
-/// the incoming name is non-empty and already present. Enhance Review
-/// must never assign the proposal as the whole book — the duplicate
-/// already carries the original entries.
-List<LorebookEntry> mergeLorebookEntries(
-  List<LorebookEntry> original,
-  List<LorebookEntry> incoming,
-) {
+List<LorebookEntry> mergeLorebookEntries(List<LorebookEntry> original, List<LorebookEntry> incoming) {
   final out = List<LorebookEntry>.from(original);
   for (final entry in incoming) {
     final name = entry.name.trim();

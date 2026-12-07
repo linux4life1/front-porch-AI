@@ -24,9 +24,6 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 import 'gen_preset_access.dart';
 
-/// Shows each model-switch notice once, as a snack bar with Undo. Mounted
-/// once in the desktop shell, so a switch from Settings, the chat's Model
-/// Settings or the web app all land here. Renders nothing itself.
 class GenPresetNoticeToast extends StatefulWidget {
   const GenPresetNoticeToast({super.key});
 
@@ -41,9 +38,7 @@ class _GenPresetNoticeToastState extends State<GenPresetNoticeToast> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final follower = genPresetsOf(
-      Provider.of<StorageService>(context, listen: false),
-    )?.follower;
+    final follower = genPresetsOf(Provider.of<StorageService>(context, listen: false))?.follower;
     if (identical(follower, _follower)) return;
     _follower?.notice.removeListener(_onNotice);
     _follower = follower;
@@ -61,7 +56,6 @@ class _GenPresetNoticeToastState extends State<GenPresetNoticeToast> {
     final notice = follower?.notice.value;
     if (follower == null || notice == null || notice.id == _lastShown) return;
     _lastShown = notice.id;
-    // Notices arrive from settings writes that may be mid-frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || follower.notice.value?.id != notice.id) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
@@ -72,12 +66,8 @@ class _GenPresetNoticeToastState extends State<GenPresetNoticeToast> {
           key: ValueKey('gen-preset-notice-${notice.id}'),
           content: Text(notice.message),
           duration: const Duration(seconds: 8),
-          // Without persist:false, action snack bars never auto-dismiss.
           persist: false,
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => _undo(follower, notice.id),
-          ),
+          action: SnackBarAction(label: 'Undo', onPressed: () => _undo(follower, notice.id)),
         ),
       );
     });
@@ -90,9 +80,7 @@ class _GenPresetNoticeToastState extends State<GenPresetNoticeToast> {
     } catch (error) {
       debugPrint('[GenPresets] undo failed: $error');
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text('Could not undo the switch: $error')),
-      );
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Could not undo the switch: $error')));
     }
   }
 

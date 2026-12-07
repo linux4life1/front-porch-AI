@@ -10,15 +10,12 @@ import 'package:front_porch_ai/ui/settings/dialogs/model_search_dialog.dart';
 import 'studio_desk_catalog.dart';
 import 'studio_desk_host.dart';
 
-/// The Remote API side of the desk: what the panel shows, and the writes
-/// its host tiles, key box, model list and size pills ask for.
 class StudioDeskRemote {
   StudioDeskRemote(this._host, {required this.catalog, required this.recheck});
 
   final StudioDeskHost _host;
   final StudioDeskCatalog catalog;
 
-  /// Lists the new host's models and judges Ready again.
   final void Function(ImageGenSettings settings) recheck;
 
   bool get _locked => _host.configurationLocked;
@@ -59,7 +56,6 @@ class StudioDeskRemote {
     recheck(settings);
   }
 
-  /// Saves [key] in the vault slot of the host on the panel.
   Future<void> saveKey(StorageService storage, String key) async {
     if (_locked || key.trim().isEmpty) return;
     final url = panel(storage).url;
@@ -88,19 +84,12 @@ class StudioDeskRemote {
     } else {
       await settings.setImageGenModel(id);
     }
-    await settings.setRemoteImageModelFor(
-      settings.imageRemoteApiUrl,
-      id,
-      edit: edit,
-    );
+    await settings.setRemoteImageModelFor(settings.imageRemoteApiUrl, id, edit: edit);
   }
 
   Future<void> pickSize(ImageGenSettings settings, String value) async {
     if (_locked) return;
-    await settings.setRemoteSizeFor(
-      studioPrimaryFor(settings, edit: _host.editing),
-      value,
-    );
+    await settings.setRemoteSizeFor(studioPrimaryFor(settings, edit: _host.editing), value);
   }
 
   Future<void> pickAspect(ImageGenSettings settings, String value) async {

@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// What the app says when a REAL KoboldCpp stops on its own. The engine is
-// killed from outside in the middle of a reply (the way a driver crash
-// ends it), and the app must say it stopped while answering; a stop the
-// app asks for must not be taken for a failure. Skipped unless
-// KOBOLD_LIVE_BIN and KOBOLD_LIVE_MODEL are set; see
-// kobold_engine_live_test.dart.
-
 @Tags(['kobold_live'])
 library;
 
@@ -37,12 +30,9 @@ void main() {
     root = Directory(temp.resolveSymbolicLinksSync());
     TestWidgetsFlutterBinding.ensureInitialized();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return call.method == 'getApplicationDocumentsDirectory'
-              ? root.path
-              : null;
-        });
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      return call.method == 'getApplicationDocumentsDirectory' ? root.path : null;
+    });
     SharedPreferences.setMockInitialValues({});
     storage = StorageService();
     await storage.initialized;
@@ -52,14 +42,7 @@ void main() {
     port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
 
-    expect(
-      (await kobold.launch(
-        exe,
-        pickedModel: liveEngineModel,
-        port: port,
-      )).started,
-      isTrue,
-    );
+    expect((await kobold.launch(exe, pickedModel: liveEngineModel, port: port)).started, isTrue);
     await waitForLiveModel(port);
     for (var i = 0; i < 120 && !kobold.modelReady; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -86,16 +69,8 @@ void main() {
     'answering',
     () async {
       final before = kobold.logs.length;
-      unawaited(
-        livePost(port, '/api/v1/generate', {
-          'prompt': 'Write a long story about a lighthouse keeper.',
-          'max_length': 800,
-        }),
-      );
-      await until(
-        () => kobold.logs.skip(before).any((l) => l.contains('Generating (')),
-        'the engine starts writing',
-      );
+      unawaited(livePost(port, '/api/v1/generate', {'prompt': 'Write a long story about a lighthouse keeper.', 'max_length': 800}));
+      await until(() => kobold.logs.skip(before).any((l) => l.contains('Generating (')), 'the engine starts writing');
 
       for (final pid in await livePidsStartedFrom(exe)) {
         Process.killPid(pid, ProcessSignal.sigkill);

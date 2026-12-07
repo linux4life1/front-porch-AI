@@ -18,20 +18,8 @@
 
 import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 
-// The chat's default prompts and tuning constants, as library top-level
-// names. They were class statics on ChatService, then top-level names in
-// one of its part files; the shell exports this library, so every caller
-// that imports chat_service.dart still sees them.
-
-/// Cap on active side quests (non-primary). Birthday outings for the
-/// character and for {{user}} both need a slot without kicking a quest
-/// the user already typed.
 const int kMaxSecondaryObjectives = 4;
 
-/// Built-in base prompt for group chats in both modes: style only. The
-/// turn and scene rules are FPAI's own (`kGroupSceneRules`,
-/// `kDirectorSceneRules`), appended whichever base wins, so a custom Group
-/// System Prompt replaces only this part.
 const String defaultGroupSystemPrompt =
     '- Write in collaborative roleplay style: *asterisks* for actions and '
     'narration, plain text for dialogue.\n'
@@ -39,8 +27,6 @@ const String defaultGroupSystemPrompt =
     '- Keep each turn concise and leave room for the next speaker.\n'
     '- Stay in the story. Never mention being an AI.';
 
-/// Default system prompt for local KoboldCPP backends (smaller models).
-/// Kept concise so it doesn't eat too much of the limited context window.
 const String defaultKoboldSystemPrompt =
     'Write {{char}}\'s next reply in this roleplay with {{user}}. '
     'Stay in character as {{char}} at all times. '
@@ -49,8 +35,6 @@ const String defaultKoboldSystemPrompt =
     'Never write actions or dialogue for {{user}}. '
     'Never break character or mention being an AI.';
 
-/// Default system prompt for remote API backends (large cloud models).
-/// Highly detailed to leverage the model's full capabilities.
 const String defaultApiSystemPrompt =
     'You are an expert collaborative fiction writer and immersive roleplay partner. '
     'You write as {{char}} in an ongoing interactive story with {{user}}.\n\n'
@@ -90,18 +74,11 @@ const String defaultApiSystemPrompt =
     '- Use *asterisks* for actions and narration: *They leaned against the doorframe, arms crossed.*\n'
     '- Internal thoughts can be written in italics or described through narration.';
 
-/// The Needs bands, read through [NeedsSimulation] (UI and cards still name
-/// them here).
 int get needCriticalThreshold => NeedsSimulation.needCriticalThreshold;
 int get needUrgentThreshold => NeedsSimulation.needUrgentThreshold;
 
-/// Run a cast-detection scan every this-many primary (user) turns. Small and
-/// constant so the eval is infrequent and turns stay cheap.
 const int kCastScanInterval = 4;
 
-/// Streaming-notify coalescing window (~30 fps); see the streaming rebuild
-/// throttle beside `_lastStreamNotify` in the ChatService field bag.
 const Duration kStreamNotifyInterval = Duration(milliseconds: 33);
 
-/// Inter-call delay used when staggering the multi-call realism evaluations.
 const Duration kEvalDispatchStagger = Duration(milliseconds: 50);

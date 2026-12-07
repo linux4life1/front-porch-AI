@@ -52,87 +52,75 @@ void main() {
           .data;
 
   test('addRing on an upgraded table stamps real timestamps', () async {
+    await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
     final store = GrowthStore(getDb: () => db);
-    await store.addRing(
-      sessionId: 's1',
-      characterId: 'tess',
-      content: 'tightens bonds when exhausted',
-      category: 'habit',
-    );
+    await store.addRing(sessionId: 's1', characterId: 'tess', content: 'tightens bonds when exhausted', category: 'habit');
     final row = await ringRow("character_id = 'tess'");
     expect(row['created_at'] as int, greaterThan(0));
     expect(row['last_reinforced_at'] as int, greaterThan(0));
     expect(row['updated_at'] as int, greaterThan(0));
   });
 
-  test(
-    'v54 backfills created_at from the first receipt; re-run is a no-op',
-    () async {
-      const t = 1790700000; // seconds, as Drift stores DateTime
-      await db.customStatement(
-        "INSERT INTO messages (id, session_id, position, sender, is_user, "
-        "updated_at) VALUES ('m3', 's1', 3, 'Tess', 0, ?)",
-        [t],
-      );
-      await db.customStatement(
-        "INSERT INTO growth_rings (id, session_id, character_id, content, "
-        "source_message_ids) VALUES ('r1', 's1', 'tess', 'x', '[3,5]')",
-      );
-      await db.customStatement(
-        "INSERT INTO growth_rings (id, session_id, character_id, content, "
-        "created_at, last_reinforced_at, updated_at) "
-        "VALUES ('r2', 's1', 'tess', 'y', 42, 42, 42)",
-      );
+  test('v54 backfills created_at from the first receipt; re-run is a no-op', () async {
+    const t = 1790700000; // seconds, as Drift stores DateTime
+    await db.customStatement(
+      "INSERT INTO messages (id, session_id, position, sender, is_user, "
+      "updated_at) VALUES ('m3', 's1', 3, 'Tess', 0, ?)",
+      [t],
+    );
+    await db.customStatement(
+      "INSERT INTO growth_rings (id, session_id, character_id, content, "
+      "source_message_ids) VALUES ('r1', 's1', 'tess', 'x', '[3,5]')",
+    );
+    await db.customStatement(
+      "INSERT INTO growth_rings (id, session_id, character_id, content, "
+      "created_at, last_reinforced_at, updated_at) "
+      "VALUES ('r2', 's1', 'tess', 'y', 42, 42, 42)",
+    );
 
-      await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
+    await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
 
-      final r1 = await ringRow("id = 'r1'");
-      expect(r1['created_at'], t);
-      expect(r1['last_reinforced_at'], t);
-      expect(r1['updated_at'], t);
-      final r2 = await ringRow("id = 'r2'");
-      expect(r2['created_at'], 42, reason: 'only 0 rows are touched');
+    final r1 = await ringRow("id = 'r1'");
+    expect(r1['created_at'], t);
+    expect(r1['last_reinforced_at'], t);
+    expect(r1['updated_at'], t);
+    final r2 = await ringRow("id = 'r2'");
+    expect(r2['created_at'], 42, reason: 'only 0 rows are touched');
 
-      await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
-      expect((await ringRow("id = 'r1'"))['created_at'], t);
-    },
-  );
+    await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
+    expect((await ringRow("id = 'r1'"))['created_at'], t);
+  });
 
   test('schemaVersion covers the backfill', () {
     expect(db.schemaVersion, greaterThanOrEqualTo(54));
   });
 
-  test(
-    'a later-edited receipt cannot date the ring after its last reinforce',
-    () async {
-      // messages.updated_at is the last edit. A bulk touch can move it
-      // past the ring's last_reinforced_at. created_at must not follow.
-      const reinforced = 1790600000;
-      const editedLater = 1790800000;
-      await db.customStatement(
-        "INSERT INTO messages (id, session_id, position, sender, is_user, "
-        "updated_at) VALUES ('m3', 's1', 3, 'Tess', 0, ?)",
-        [editedLater],
-      );
-      await db.customStatement(
-        "INSERT INTO growth_rings (id, session_id, character_id, content, "
-        "source_message_ids, last_reinforced_at) "
-        "VALUES ('rLate', 's1', 'tess', 'habit', '[3]', ?)",
-        [reinforced],
-      );
+  test('a later-edited receipt cannot date the ring after its last reinforce', () async {
+    const reinforced = 1790600000;
+    const editedLater = 1790800000;
+    await db.customStatement(
+      "INSERT INTO messages (id, session_id, position, sender, is_user, "
+      "updated_at) VALUES ('m3', 's1', 3, 'Tess', 0, ?)",
+      [editedLater],
+    );
+    await db.customStatement(
+      "INSERT INTO growth_rings (id, session_id, character_id, content, "
+      "source_message_ids, last_reinforced_at) "
+      "VALUES ('rLate', 's1', 'tess', 'habit', '[3]', ?)",
+      [reinforced],
+    );
 
-      await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
+    await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
 
-      final row = await ringRow("id = 'rLate'");
-      expect(row['last_reinforced_at'], reinforced);
-      final created = row['created_at'] as int;
-      expect(created, greaterThan(0));
-      expect(created, lessThanOrEqualTo(reinforced));
+    final row = await ringRow("id = 'rLate'");
+    expect(row['last_reinforced_at'], reinforced);
+    final created = row['created_at'] as int;
+    expect(created, greaterThan(0));
+    expect(created, lessThanOrEqualTo(reinforced));
 
-      await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
-      expect((await ringRow("id = 'rLate'"))['created_at'], created);
-    },
-  );
+    await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
+    expect((await ringRow("id = 'rLate'"))['created_at'], created);
+  });
 
   test('a restamped receipt dates the ring at its own earlier time', () async {
     const t = 1790500000;
@@ -169,5 +157,65 @@ void main() {
     await db.migration.onUpgrade(Migrator(db), 53, db.schemaVersion);
     final row = await ringRow("id = 'rBad'");
     expect(row['created_at'] as int, greaterThan(0));
+  });
+
+  test('v68 adds the bogey columns and the moments queue', () async {
+    await db.customStatement('DROP TABLE IF EXISTS growth_moments');
+    await db.migration.onUpgrade(Migrator(db), 67, 68);
+
+    final cols = await db.customSelect('PRAGMA table_info(growth_rings)').get();
+    final names = [for (final c in cols) c.data['name'] as String];
+    expect(names, containsAll(const ['advance_count', 'bogey_pressure', 'bogey_cooldown', 'bogey_pending', 'bogey_delivered', 'master_declined']));
+    final tables = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master "
+          "WHERE type = 'table' AND name = 'growth_moments'",
+        )
+        .get();
+    expect(tables, isNotEmpty);
+
+    await db.migration.onUpgrade(Migrator(db), 67, 68);
+    expect((await db.customSelect('PRAGMA table_info(growth_rings)').get()).length, names.length);
+  });
+
+  test('v72 gives growth_state its kit_seen column; an old row reads null', () async {
+    await db.customStatement('DROP TABLE IF EXISTS growth_state');
+    await db.customStatement(
+      'CREATE TABLE growth_state (session_id TEXT NOT NULL PRIMARY KEY, '
+      'cursor INTEGER NOT NULL DEFAULT 0, '
+      'kit_seed_state INTEGER NOT NULL DEFAULT 0)',
+    );
+    await db.customStatement("INSERT INTO growth_state (session_id, kit_seed_state) VALUES ('s1', 1)");
+    await db.migration.onUpgrade(Migrator(db), 71, db.schemaVersion);
+
+    final cols = await db.customSelect('PRAGMA table_info(growth_state)').get();
+    final names = [for (final c in cols) c.data['name'] as String];
+    expect(names, contains('kit_seen'));
+    final row = (await db.customSelect("SELECT * FROM growth_state WHERE session_id = 's1'").getSingle()).data;
+    expect(row['kit_seen'], isNull);
+    expect(row['kit_seed_state'], 1);
+
+    await db.migration.onUpgrade(Migrator(db), 71, db.schemaVersion);
+    expect((await db.customSelect('PRAGMA table_info(growth_state)').get()).length, names.length);
+  });
+
+  test('v71 gives a v68 moments queue its milestone columns', () async {
+    await db.customStatement('DROP TABLE IF EXISTS growth_moments');
+    await db.migration.onUpgrade(Migrator(db), 67, 68);
+    await db.customStatement(
+      "INSERT INTO growth_moments (id, session_id, character_id, kind) "
+      "VALUES ('m1', 's1', 'tess', 'new_boon')",
+    );
+    await db.migration.onUpgrade(Migrator(db), 70, db.schemaVersion);
+
+    final cols = await db.customSelect('PRAGMA table_info(growth_moments)').get();
+    final names = [for (final c in cols) c.data['name'] as String];
+    expect(names, containsAll(const ['status', 'payload', 'shown_at']));
+    final row = (await db.customSelect("SELECT * FROM growth_moments WHERE id = 'm1'").getSingle()).data;
+    expect(row['status'], 'pending');
+    expect(row['shown_at'], isNull);
+
+    await db.migration.onUpgrade(Migrator(db), 70, db.schemaVersion);
+    expect((await db.customSelect('PRAGMA table_info(growth_moments)').get()).length, names.length);
   });
 }

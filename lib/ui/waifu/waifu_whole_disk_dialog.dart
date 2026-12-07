@@ -23,25 +23,17 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_honesty_text.dart';
 
 Future<bool> showWaifuWholeDiskHonesty(BuildContext context) async {
-  return await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const WaifuWholeDiskHonestyDialog(),
-      ) ??
-      false;
+  return await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => const WaifuWholeDiskHonestyDialog()) ?? false;
 }
 
-/// Whole disk is a real upgrade. This folder only does not need this.
 class WaifuWholeDiskHonestyDialog extends StatefulWidget {
   const WaifuWholeDiskHonestyDialog({super.key});
 
   @override
-  State<WaifuWholeDiskHonestyDialog> createState() =>
-      _WaifuWholeDiskHonestyDialogState();
+  State<WaifuWholeDiskHonestyDialog> createState() => _WaifuWholeDiskHonestyDialogState();
 }
 
-class _WaifuWholeDiskHonestyDialogState
-    extends State<WaifuWholeDiskHonestyDialog> {
+class _WaifuWholeDiskHonestyDialogState extends State<WaifuWholeDiskHonestyDialog> {
   var _accepted = false;
 
   @override
@@ -51,10 +43,7 @@ class _WaifuWholeDiskHonestyDialogState
     return AlertDialog(
       key: const Key('waifu-whole-disk-honesty'),
       backgroundColor: AppColors.cardOf(context),
-      title: Text(
-        waifuPathModeTitle(scope),
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      title: Text(waifuPathModeTitle(scope), style: TextStyle(color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 440,
         child: SingleChildScrollView(
@@ -80,10 +69,7 @@ class _WaifuWholeDiskHonestyDialogState
         TextButton(
           key: const Key('waifu-whole-disk-honesty-cancel'),
           onPressed: () => Navigator.pop(context, false),
-          child: Text(
-            'Keep this folder only',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Keep this folder only', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton(
           key: const Key('waifu-whole-disk-honesty-confirm'),

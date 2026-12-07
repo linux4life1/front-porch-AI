@@ -3,11 +3,7 @@
 
 import 'package:front_porch_ai/services/services.dart';
 
-/// Applies Generation → Display Output settings from a web Settings POST body.
-Future<void> applyDisplayOutputWrite(
-  StorageService storage,
-  Map<String, dynamic> body,
-) async {
+Future<void> applyDisplayOutputWrite(StorageService storage, Map<String, dynamic> body) async {
   final ui = storage.uiSettings;
   final enabled = body['displayBufferEnabled'];
   if (enabled is bool) await ui.setDisplayBufferEnabled(enabled);

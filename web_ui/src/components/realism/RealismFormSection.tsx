@@ -11,6 +11,7 @@
 import { useRef } from 'react';
 import { Slider, ToggleRow, SelectRow } from './controls';
 import { ChipList } from './ChipList';
+import { TraitKitEditor } from './TraitKitEditor';
 import { RecoveryBlock } from './RecoveryBlock';
 import { GreyedOut } from '../GreyedOut';
 import { RelationshipFields } from './RelationshipFields';
@@ -56,19 +57,9 @@ export function RealismFormSection({
 }: {
   v: RealismValues;
   set: Patch;
-  /// The install's 18+ master switch, mirroring desktop: the intimate pair is
-  /// absent (not disabled) unless the user opted into 18+ themes.
   showIntimate?: boolean;
-  /// Porch Life Afterglow, live (useAdultFlags). Shows the card's Afterglow
-  /// switch, and the Recovery block while that switch is on.
   afterglowOn?: boolean;
-  /// The create wizard only: suggests a recovery preset from the authored
-  /// intimacy notes, confirmed by the author, never applied silently.
   showChargenSuggestion?: boolean;
-  /// A group member's editor: what the group owns is greyed out with a tooltip: Time & Day
-  /// (showing the group's [scene]), Chaos Mode and Realism Verification.
-  /// Why the member's Realism, Needs and Afterglow are hidden (a lite member,
-  /// or Realism not allowed in Porch Life); their settings are kept.
   hiddenNote?: string;
   scene?: {
     timeOfDay: string;
@@ -295,6 +286,22 @@ export function IdentitySections({
           onChange={(a) => set({ ambitions: a })}
           placeholder="e.g. open a bakery"
           helper="What this character is working toward across the whole story. They colour how the character steers a scene, and they inch forward when objectives complete. Not a to-do list — quests live in the chat sidebar."
+        />
+      </RlCard>
+
+      {/* ── Boons & Bogies kit — starting traits the chat seeds from
+          (docs/design/boons-and-bogies.md §4). ── */}
+      <RlCard>
+        <TraitKitEditor
+          values={v.traitKit}
+          onChange={(t) => set({ traitKit: t })}
+          helper="What this character starts with: boons they can climb, bogies that surface under pressure. A new chat seeds these as growth rings; a chat already growing is asked first."
+        />
+        <ToggleRow
+          label="Boons & Bogies in new chats"
+          hint="The starting choice for new chats with this character, unless Porch Life has Boons & Bogies off. Each chat can then change its own switch, and the choice stays in that chat."
+          value={v.boonsBogiesChoice ?? true}
+          onChange={(b) => set({ boonsBogiesChoice: b })}
         />
       </RlCard>
 

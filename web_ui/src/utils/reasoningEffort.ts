@@ -44,7 +44,6 @@ export function reasoningEffortBlurb(id: string): string {
 function supportedFor(model: string): Set<string> | null {
   if (!model) return null
   const id = model.toLowerCase()
-  // `:thinking` is Nano's "use the thinking variant" tag, not a ladder.
   if (id.includes('deepseek') && id.includes(':thinking')) return HIGH_MAX
   if (id.includes('glm-5.2') || id.includes('glm5.2')) return HIGH_MAX
   if (id.includes('kimi-k2.6') || id.includes('kimi-k2-6')) return LOW_HIGH_MAX

@@ -16,8 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// What kind of Chance Time event this is. Drives the wheel's reveal (label,
-/// emoji) and how the wheel spreads its eight slots across kinds.
 enum ChaosCategory {
   fortune('🎉', 'Fortune!'),
   misfortune('💀', 'Misfortune'),
@@ -36,33 +34,16 @@ enum ChaosCategory {
   final String label;
 }
 
-/// One Chance Time event. [text] carries `{{char}}` (the responding
-/// character), and may carry `{{user}}` or `{{other}}` (a second cast member,
-/// group chats only). [adult] events only reach the wheel when the chat's
-/// spicy switch is on AND the app-wide 18+ themes switch is on.
 class ChaosEvent {
-  const ChaosEvent(
-    this.category,
-    this.text, {
-    this.adult = false,
-    this.desireAsserting = false,
-  });
+  const ChaosEvent(this.category, this.text, {this.adult = false, this.desireAsserting = false});
 
   final ChaosCategory category;
   final String text;
   final bool adult;
 
-  /// The event ASSERTS the character's own desire or arousal ("visibly
-  /// aroused", "in the mood"). A body mid a hard refractory lock cannot
-  /// honestly speak that (recovery overhaul PR 6: prose-arousal under
-  /// `Lust: 0` makes players stop trusting the bar), so the wheel drops
-  /// these while the lock runs. Soft-gate bodies keep desire up — legal
-  /// for them; every other event stays legal for everyone.
   final bool desireAsserting;
 
-  /// Whether the event names a second cast member and so needs a group.
   bool get needsPartner => text.contains('{{other}}');
 
-  /// Whether the event names the user, which an observer-mode group lacks.
   bool get involvesUser => text.contains('{{user}}');
 }

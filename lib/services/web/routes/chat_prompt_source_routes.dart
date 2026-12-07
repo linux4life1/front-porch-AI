@@ -24,8 +24,6 @@ import 'package:front_porch_ai/services/web/util/util.dart';
 
 const _kPresets = {'card+amend', 'card', 'user'};
 
-/// The per-chat system prompt source on the phone: the new-chat picker's
-/// answer and Chat Settings' System prompt row, as on the desktop.
 class WebChatPromptSourceRoutes {
   WebChatPromptSourceRoutes(this._facade, Router router) {
     router.post('/api/chat/prompt-picker', _answer);
@@ -34,25 +32,17 @@ class WebChatPromptSourceRoutes {
 
   final ChatFacade _facade;
 
-  /// `{preset, remember?, askEveryChat?}`; `{preset: null}` dismisses and
-  /// keeps the chat on the inherited default.
   Future<shelf.Response> _answer(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final preset = body['preset']?.toString();
     if (preset != null && !_kPresets.contains(preset)) {
       return JsonResponse.badRequest('Unknown preset: $preset');
     }
-    final ok = await _facade.answerPromptPicker(
-      preset: preset,
-      remember: body['remember'] == true,
-      askEveryChat: body['askEveryChat'] == true,
-    );
+    final ok = await _facade.answerPromptPicker(preset: preset, remember: body['remember'] == true, askEveryChat: body['askEveryChat'] == true);
     if (!ok) return JsonResponse.error(409, 'No one-on-one chat is open');
     return JsonResponse.ok({'status': 'ok'});
   }
 
-  /// `{source: 'card' | 'user' | null, amendments: bool | null}`; null
-  /// follows the defaults.
   Future<shelf.Response> _set(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
     final source = body['source']?.toString();
@@ -63,10 +53,7 @@ class WebChatPromptSourceRoutes {
     if (amendments != null && amendments is! bool) {
       return JsonResponse.badRequest('amendments must be true, false or null');
     }
-    final ok = await _facade.setPromptSource(
-      source: source,
-      amendments: amendments as bool?,
-    );
+    final ok = await _facade.setPromptSource(source: source, amendments: amendments as bool?);
     if (!ok) return JsonResponse.error(409, 'No one-on-one chat is open');
     return JsonResponse.ok({'status': 'ok'});
   }

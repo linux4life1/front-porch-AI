@@ -12,11 +12,13 @@ import { SelectRow, Slider, ToggleRow } from '../../components/realism/controls'
 import {
   INTENSITY_OPTIONS,
   REALISM_DEFAULTS,
+  kitGroupLine,
   longTermTier,
   shortTermTier,
   titleCase,
   trustTier,
   type RealismValues,
+  type TraitKitEntry,
 } from '../../components/realism/realismTypes';
 import type { MemberRealism } from './groupDraft';
 
@@ -42,6 +44,7 @@ export function MemberRealismCard({
   needsEnabled,
   setNeedsEnabled,
   clockOn,
+  kit = [],
 }: {
   id: string;
   name: string;
@@ -52,11 +55,12 @@ export function MemberRealismCard({
   needsEnabled: boolean;
   setNeedsEnabled: (on: boolean) => void;
   clockOn: boolean;
+  /** The member's card kit. The wizard shows it and does not edit it. */
+  kit?: TraitKitEntry[];
 }) {
+  const kitLine = kitGroupLine(kit);
   const patch = (p: Partial<MemberRealism>) => setSeed({ ...seed, ...p });
   const longTerm = seed.longTermScore ?? seed.affection;
-  // NeedsFormSection speaks the character form's values; the needs keys
-  // are the same names in both.
   const needsValues: RealismValues = { ...REALISM_DEFAULTS, needsSimEnabled: needsEnabled };
   for (const k of NEEDS_KEYS) (needsValues as unknown as Record<string, unknown>)[k] = seed[k];
   const setNeeds = (p: Partial<RealismValues>) => {
@@ -78,6 +82,7 @@ export function MemberRealismCard({
         </span>
       </summary>
       <div className="tool-body">
+        {kitLine && <p className="muted small">{kitLine}</p>}
         {/* The engine's three keys, as on the desktop card: Short-Term Bond is
             the seed's affection, Long-Term Bond its longTermScore (unset, it
             follows Short-Term Bond) and Trust Level its trust. */}

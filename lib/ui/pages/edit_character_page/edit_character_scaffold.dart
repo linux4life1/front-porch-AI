@@ -20,8 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/greyed_out.dart';
 
-/// The editor's four tabs, in order and with their icons. The group editor
-/// (Edit group) shows the same four.
 const kEditCharacterTabs = [
   Tab(icon: Icon(Icons.person_outline, size: 18), text: 'Details'),
   Tab(icon: Icon(Icons.chat_bubble_outline, size: 18), text: 'Dialogue'),
@@ -29,8 +27,6 @@ const kEditCharacterTabs = [
   Tab(icon: Icon(Icons.public, size: 18), text: 'Worlds'),
 ];
 
-/// A [Tab] greyed out with a tooltip. It reports the tab's own height, so
-/// the bar is as tall as the 1:1 editor's.
 class _GreyedTab extends StatelessWidget implements PreferredSizeWidget {
   const _GreyedTab(this.tooltip, this.tab);
 
@@ -44,30 +40,21 @@ class _GreyedTab extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => GreyedOut(tooltip: tooltip, child: tab);
 }
 
-/// The Worlds tab's index in [kEditCharacterTabs].
 const kEditCharacterWorldsTab = 3;
 
-/// The character editor's chrome: AppBar with the save action, the four-tab
-/// TabBar, the tab bodies and the floating token badge.
 class EditCharacterScaffold extends StatelessWidget {
-  /// Names the page: "Edit" and a name (a character, or the group).
   final String characterName;
   final String saveLabel;
   final bool popWithCardOnSave;
   final VoidCallback? onSave;
   final TabController tabController;
 
-  /// A strip above the tab bodies (the group editor's fork notice).
   final Widget? banner;
 
-  /// The floating token badge; the group editor has none.
   final ValueNotifier<int>? tokenNotifier;
 
-  /// Details, Dialogue, Lorebook, Worlds — in TabBar order.
   final List<Widget> tabs;
 
-  /// A group member's editor greys the Worlds tab out with this tooltip: it
-  /// stays in the bar but cannot be selected.
   final String? worldsLockedTooltip;
 
   const EditCharacterScaffold({
@@ -96,20 +83,12 @@ class EditCharacterScaffold extends StatelessWidget {
         ),
         title: Row(
           children: [
-            Icon(
-              Icons.edit_note,
-              color: AppColors.formAccentOf(context),
-              size: 22,
-            ),
+            Icon(Icons.edit_note, color: AppColors.formAccentOf(context), size: 22),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'Edit $characterName',
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 18, fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -120,25 +99,13 @@ class EditCharacterScaffold extends StatelessWidget {
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
               onPressed: onSave,
-              // The arrow is the update flow's "Next"; a member editor that
-              // only hands the card back is still a plain Save.
-              icon: Icon(
-                popWithCardOnSave && saveLabel != 'Save'
-                    ? Icons.arrow_forward_rounded
-                    : Icons.save_outlined,
-                size: 18,
-              ),
+              icon: Icon(popWithCardOnSave && saveLabel != 'Save' ? Icons.arrow_forward_rounded : Icons.save_outlined, size: 18),
               label: Text(saveLabel),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.formAccentOf(context),
                 foregroundColor: AppColors.onAccentOf(context),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               ),
             ),
           ),
@@ -149,8 +116,6 @@ class EditCharacterScaffold extends StatelessWidget {
           unselectedLabelColor: AppColors.textTertiary(context),
           indicatorColor: AppColors.formAccentOf(context),
           indicatorWeight: 3,
-          // A greyed-out tab takes no selection: the bar's own tap handler
-          // sits outside the tab, so the tab alone cannot absorb it.
           onTap: worldsLockedTooltip == null
               ? null
               : (i) {
@@ -179,22 +144,12 @@ class EditCharacterScaffold extends StatelessWidget {
   Widget _body() {
     return Stack(
       children: [
-        TabBarView(
-          controller: tabController,
-          // A greyed-out tab cannot be swiped to either.
-          physics: worldsLockedTooltip == null
-              ? null
-              : const NeverScrollableScrollPhysics(),
-          children: tabs,
-        ),
+        TabBarView(controller: tabController, physics: worldsLockedTooltip == null ? null : const NeverScrollableScrollPhysics(), children: tabs),
         if (tokenNotifier != null)
           Positioned(
             right: 24,
             bottom: 24,
-            child: ValueListenableBuilder<int>(
-              valueListenable: tokenNotifier!,
-              builder: (context, tokens, child) => _tokenBadge(context, tokens),
-            ),
+            child: ValueListenableBuilder<int>(valueListenable: tokenNotifier!, builder: (context, tokens, child) => _tokenBadge(context, tokens)),
           ),
       ],
     );
@@ -212,13 +167,7 @@ class EditCharacterScaffold extends StatelessWidget {
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.4)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -227,11 +176,7 @@ class EditCharacterScaffold extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '~$estimatedTokens tokens',
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),

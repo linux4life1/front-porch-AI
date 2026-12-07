@@ -23,15 +23,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/section_header.dart';
 
-/// Settings section that turns image generation on or off.
-///
-/// Surfaces the same `imageGenEnabled` flag (and the existing
-/// [StorageService.setImageGenEnabled] setter) that Image Studio uses, so the
-/// feature can be enabled from the main Settings → Voice & Media tab. This matters because the ✨ Image Studio
-/// button in the chat toolbar stays hidden until this flag is on, and the
-/// only other place to flip it lived behind the character creator's avatar
-/// panel — easy to miss. Detailed backend / model / LoRA configuration still
-/// lives inside the Image Studio; this is the discoverable on/off switch only.
 class ImageGenEnableSection extends StatelessWidget {
   const ImageGenEnableSection({super.key});
 
@@ -47,22 +38,15 @@ class ImageGenEnableSection extends StatelessWidget {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.cardOf(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
+              decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Icon(
-                        enabled
-                            ? Icons.auto_awesome
-                            : Icons.auto_awesome_outlined,
-                        color: enabled
-                            ? AppColors.porchAmberOf(context)
-                            : AppColors.textTertiary(context),
+                        enabled ? Icons.auto_awesome : Icons.auto_awesome_outlined,
+                        color: enabled ? AppColors.porchAmberOf(context) : AppColors.textTertiary(context),
                         size: 20,
                       ),
                       const SizedBox(width: 12),
@@ -70,26 +54,17 @@ class ImageGenEnableSection extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Image Generation',
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
+                            const Text('Image Generation', style: TextStyle(fontWeight: FontWeight.bold)),
                             Text(
-                              enabled
-                                  ? 'Enabled — Image Studio button shown in chat'
-                                  : 'Disabled',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary(context),
-                              ),
+                              enabled ? 'Enabled — Image Studio button shown in chat' : 'Disabled',
+                              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
                             ),
                           ],
                         ),
                       ),
                       Switch(
                         value: enabled,
-                        onChanged: (val) =>
-                            storage.imageGenSettings.setImageGenEnabled(val),
+                        onChanged: (val) => storage.imageGenSettings.setImageGenEnabled(val),
                         activeTrackColor: AppColors.porchAmberOf(context),
                       ),
                     ],
@@ -100,10 +75,7 @@ class ImageGenEnableSection extends StatelessWidget {
                       'Adds the ✨ Image Studio button to the chat toolbar. '
                       'Configure the backend, model, and LoRAs inside the '
                       'Image Studio.',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                     ),
                   ],
                 ],

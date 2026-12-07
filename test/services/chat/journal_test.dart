@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Tests for The Journal (docs/design/journal-memory.md):
+// Tests for The Journal:
 // - journal_ops.dart — XML transport parsing (forgiving, garbage-safe)
 // - journal_store.dart — per-(session, character) card persistence, cap
 //   enforcement, feelings-that-heal revision, session cascade

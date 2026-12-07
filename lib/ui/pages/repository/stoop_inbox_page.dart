@@ -20,12 +20,8 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 import 'package:front_porch_ai/ui/pages/repository/stoop_notifications_tab.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Open the user's inbox — their single thread with the moderation team. Shares
-/// [socket] (owned by the bell) so messages and typing are live.
 Future<void> showStoopInbox(BuildContext context, StoopMessageSocket socket) {
-  return Navigator.of(
-    context,
-  ).push(MaterialPageRoute(builder: (_) => StoopInboxPage(socket: socket)));
+  return Navigator.of(context).push(MaterialPageRoute(builder: (_) => StoopInboxPage(socket: socket)));
 }
 
 class StoopInboxPage extends StatefulWidget {
@@ -36,8 +32,7 @@ class StoopInboxPage extends StatefulWidget {
   State<StoopInboxPage> createState() => _StoopInboxPageState();
 }
 
-class _StoopInboxPageState extends State<StoopInboxPage>
-    with SingleTickerProviderStateMixin {
+class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProviderStateMixin {
   final _api = BackporchApi();
   final _reply = TextEditingController();
   final _scroll = ScrollController();
@@ -48,12 +43,8 @@ class _StoopInboxPageState extends State<StoopInboxPage>
   bool _modTyping = false;
   String? _error;
 
-  // The one thread, split like the web hub: automated decision notices under
-  // Notifications, the human conversation under Moderator chat.
-  List<StoopMessage> get _notices =>
-      _messages.where((m) => m.isSystem).toList();
-  List<StoopMessage> get _chat =>
-      _messages.where((m) => !m.isSystem).toList();
+  List<StoopMessage> get _notices => _messages.where((m) => m.isSystem).toList();
+  List<StoopMessage> get _chat => _messages.where((m) => !m.isSystem).toList();
 
   StreamSubscription<StoopMessage>? _msgSub;
   StreamSubscription<bool>? _typingSub;
@@ -108,9 +99,6 @@ class _StoopInboxPageState extends State<StoopInboxPage>
     }
   }
 
-  // A message pushed over the socket (a mod reply, a decision notice, or the
-  // echo of our own send). SYSTEM notices land on the Notifications tab, so
-  // only chat messages scroll the thread.
   void _onIncoming(StoopMessage m) {
     if (!mounted) return;
     if (_messages.any((x) => x.id == m.id)) return; // already shown
@@ -127,22 +115,13 @@ class _StoopInboxPageState extends State<StoopInboxPage>
     setState(() => _modTyping = isTyping);
     _typingHide?.cancel();
     if (isTyping) {
-      _typingHide = Timer(
-        const Duration(seconds: 6),
-        () => mounted ? setState(() => _modTyping = false) : null,
-      );
+      _typingHide = Timer(const Duration(seconds: 6), () => mounted ? setState(() => _modTyping = false) : null);
     }
   }
 
-  // Enter sends; Shift+Enter drops to a new line. Intercepted above the field so
-  // the newline is suppressed on a plain Enter.
   KeyEventResult _handleComposerKey(FocusNode node, KeyEvent event) {
-    final isEnter =
-        event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter;
-    if (event is KeyDownEvent &&
-        isEnter &&
-        !HardwareKeyboard.instance.isShiftPressed) {
+    final isEnter = event.logicalKey == LogicalKeyboardKey.enter || event.logicalKey == LogicalKeyboardKey.numpadEnter;
+    if (event is KeyDownEvent && isEnter && !HardwareKeyboard.instance.isShiftPressed) {
       _send();
       return KeyEventResult.handled;
     }
@@ -190,9 +169,7 @@ class _StoopInboxPageState extends State<StoopInboxPage>
     } catch (_) {
       if (mounted) {
         setState(() => _sending = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn’t send. Try again.')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t send. Try again.')));
       }
     }
   }
@@ -251,22 +228,13 @@ class _StoopInboxPageState extends State<StoopInboxPage>
             'reads this thread — you can write to them right here.',
       );
     }
-    return ListView.builder(
-      controller: _scroll,
-      padding: const EdgeInsets.all(16),
-      itemCount: chat.length,
-      itemBuilder: (_, i) => _bubble(chat[i]),
-    );
+    return ListView.builder(controller: _scroll, padding: const EdgeInsets.all(16), itemCount: chat.length, itemBuilder: (_, i) => _bubble(chat[i]));
   }
 
-  // Hub .hub-msg: your messages sit right on an amber-soft ground with an
-  // amber hairline; moderator replies sit left on the card ground.
   Widget _bubble(StoopMessage m) {
     final mine = !m.fromMod;
     final bg = mine ? stoopAmberSoft(context) : stoopCard2(context);
-    final hairline = mine
-        ? AppColors.stoopAmber.withValues(alpha: 0.3)
-        : stoopBorder(context);
+    final hairline = mine ? AppColors.stoopAmber.withValues(alpha: 0.3) : stoopBorder(context);
     final fg = mine ? stoopCream(context) : stoopCream2(context);
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
@@ -287,24 +255,13 @@ class _StoopInboxPageState extends State<StoopInboxPage>
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   'MODERATOR',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: stoopFaint(context),
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: stoopFaint(context)),
                 ),
               ),
             if (m.character != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
-                child: Text(
-                  're: ${m.character!.name}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: stoopTealText(context),
-                  ),
-                ),
+                child: Text('re: ${m.character!.name}', style: TextStyle(fontSize: 11, color: stoopTealText(context))),
               ),
             Text(m.body, style: TextStyle(color: fg, height: 1.35)),
           ],
@@ -313,7 +270,6 @@ class _StoopInboxPageState extends State<StoopInboxPage>
     );
   }
 
-  // The "Moderator is typing…" bubble with pulsing dots, just above the composer.
   Widget _typingIndicator() {
     return Align(
       alignment: Alignment.centerLeft,
@@ -356,19 +312,9 @@ class _StoopInboxPageState extends State<StoopInboxPage>
           const SizedBox(width: 8),
           IconButton.filled(
             onPressed: _sending ? null : _send,
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.stoopAmber,
-              foregroundColor: AppColors.stoopAmberInk,
-            ),
+            style: IconButton.styleFrom(backgroundColor: AppColors.stoopAmber, foregroundColor: AppColors.stoopAmberInk),
             icon: _sending
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.stoopAmberInk,
-                    ),
-                  )
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk))
                 : const Icon(Icons.send_rounded),
           ),
         ],
@@ -377,7 +323,6 @@ class _StoopInboxPageState extends State<StoopInboxPage>
   }
 }
 
-/// Three pulsing dots, for the "is typing…" bubble.
 class _TypingDots extends StatefulWidget {
   final Color color;
   const _TypingDots({required this.color});
@@ -386,12 +331,8 @@ class _TypingDots extends StatefulWidget {
   State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<_TypingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat();
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
 
   @override
   void dispose() {
@@ -415,10 +356,7 @@ class _TypingDotsState extends State<_TypingDots>
               child: Container(
                 width: 7,
                 height: 7,
-                decoration: BoxDecoration(
-                  color: widget.color,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
               ),
             ),
           );

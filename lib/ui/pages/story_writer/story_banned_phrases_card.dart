@@ -22,17 +22,11 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/story_studio/story_studio.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// The "Phrases to avoid" card (always shown, so a first phrase can be
-/// added).
 class StoryBannedPhrasesCard extends StatelessWidget {
   final StoryProject project;
   final VoidCallback onEdit;
 
-  const StoryBannedPhrasesCard({
-    super.key,
-    required this.project,
-    required this.onEdit,
-  });
+  const StoryBannedPhrasesCard({super.key, required this.project, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -52,20 +46,13 @@ class StoryBannedPhrasesCard extends StatelessWidget {
           Text(
             'None yet. The engine adds phrases it notices itself repeating; '
             'add your own with Edit list.',
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
           )
         else ...[
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              for (final p in all.take(10)) StoryChip('“$p”'),
-              if (all.length > 10) StoryChip('+ ${all.length - 10} more'),
-            ],
+            children: [for (final p in all.take(10)) StoryChip('“$p”'), if (all.length > 10) StoryChip('+ ${all.length - 10} more')],
           ),
           Text(
             [
@@ -76,11 +63,7 @@ class StoryBannedPhrasesCard extends StatelessWidget {
                 '${auto.isNotEmpty ? 'the rest are' : 'These are'} yours and '
                     'stay for the whole story',
             ].join('; '),
-            style: StudioType.ui(
-              context,
-              size: 12,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
           ),
         ],
       ],

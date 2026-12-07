@@ -25,34 +25,22 @@ import 'package:front_porch_ai/services/lore_extraction_service.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state_engine.profile.dart';
 
-/// Shared generation core + callbacks: the single [run] funnel the three
-/// mode assemblers (creator_state_engine.modes.dart) all go through, plus
-/// LLM-service resolution, persona context, world-lore extraction, and the
-/// streaming progress/status/error callbacks. Works on [state].
 class CreatorGenerationCore {
   final CreatorState state;
 
   CreatorGenerationCore(this.state);
 
-  // ── Shared core + helpers ────────────────────────────────────────────
-
-  /// Runs Phase A (#530): resolves the LLM, gathers persona and world lore,
-  /// builds the run's inputs with [inputs], writes the profile and its
-  /// facts, and stops on the Profile step. Nothing downstream (dialogue,
-  /// lorebook, greetings) is written until Next ([continueGeneration]).
   Future<void> run({
     required LLMProvider llmProvider,
     required StorageService storage,
     required UserPersonaService personaService,
-    required GenRunInputs Function(String? worldLore, String personaContext)
-    inputs,
+    required GenRunInputs Function(String? worldLore, String personaContext) inputs,
   }) async {
     state.setStep(3);
     state.isGenerating = true;
     state.generationStatus = 'Crafting character with AI...';
     state.generationPreview = '';
     state.progress = 0.0;
-    // A new profile: whatever the last run left is gone.
     state.profile.reset();
     state.review.reset();
     state.notify();
@@ -72,14 +60,8 @@ class CreatorGenerationCore {
     final genService = state.newGenService(llmService);
     state.activeGenService = genService;
 
-    final paused = await genService.generateProfile(
-      inputs: inputs(worldLore, persona),
-      onProgress: onProgress,
-      onStatus: onStatus,
-      onError: onError,
-    );
+    final paused = await genService.generateProfile(inputs: inputs(worldLore, persona), onProgress: onProgress, onStatus: onStatus, onError: onError);
 
-    // _abortGeneration already restored state when the user cancels.
     if (genService.isAborted) return;
     state.isGenerating = false;
     state.activeGenService = null;
@@ -101,10 +83,6 @@ class CreatorGenerationCore {
     state.notify();
   }
 
-  /// Phase B (Next on the Profile step): the boxes' text and the facts card
-  /// as they are now go into the paused card, then the rest is written on
-  /// a fresh service and the wizard lands on Greetings. A Stop or a failure
-  /// returns to the Profile step with the pause kept.
   Future<void> continueGeneration(LLMProvider llmProvider) async {
     final p = state.profile;
     final paused = p.paused;
@@ -132,12 +110,7 @@ class CreatorGenerationCore {
 
     final gen = state.newGenService(llmService);
     state.activeGenService = gen;
-    final card = await gen.completeCharacter(
-      paused: run,
-      onProgress: onProgress,
-      onStatus: onStatus,
-      onError: onError,
-    );
+    final card = await gen.completeCharacter(paused: run, onProgress: onProgress, onStatus: onStatus, onError: onError);
     if (gen.isAborted) return; // abortGeneration put the wizard back
     p.continuing = false;
     state.isGenerating = false;
@@ -165,15 +138,12 @@ class CreatorGenerationCore {
   void _failed() {
     state.generatedCard = null;
     if (!state.generationStatus.startsWith('Error')) {
-      state.generationStatus =
-          'Generation failed. Check your backend connection.';
+      state.generationStatus = 'Generation failed. Check your backend connection.';
     }
     state.setStep(4); // → Profile step (shows the error/Try-Again state)
     state.notify();
   }
 
-  /// Phase A wrote no greetings, dialogue or lorebook; boxes a previous run
-  /// left must not show as if they belonged to this profile.
   void _clearDownstream() {
     state.greetings.reset();
     final oldFirst = state.firstMessageController;
@@ -189,39 +159,25 @@ class CreatorGenerationCore {
     state.lorebookEntryEnabled = {};
   }
 
-  /// Phase B's card into the wizard's boxes.
   void _loadCompletedCard(CharacterCard card, GreetingRecipe recipe) {
     state.generatedCard = card;
-    // A new card: its greetings were written this way, and its outfit
-    // already follows its first message.
     state.greetings.reset(next: recipe, outfitFrom: card.firstMessage);
-    state.lorebookEntryEnabled = {
-      for (var i = 0; i < (card.lorebook?.entries.length ?? 0); i++) i: true,
-    };
+    state.lorebookEntryEnabled = {for (var i = 0; i < (card.lorebook?.entries.length ?? 0); i++) i: true};
     state.descController.text = card.description;
     state.personalityController.text = card.personality;
     state.scenarioController.text = card.scenario;
     final oldFirst = state.firstMessageController;
     state.firstMessageController = state.newGreetingBox(card.firstMessage);
-    // A step still fading out may hold the old box this frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => oldFirst.dispose());
     state.exampleDialogueController.text = card.mesExample;
     state.systemPromptController.text = card.systemPrompt;
     for (final c in state.altGreetingControllers) {
       c.dispose();
     }
-    state.altGreetingControllers = [
-      for (final g in card.alternateGreetings) state.newGreetingBox(g),
-    ];
-    state.greetingSeeds = alignGreetingSeeds(
-      card.frontPorchExtensions?.greetingSeeds ?? const [],
-      state.altGreetingControllers.length,
-    );
+    state.altGreetingControllers = [for (final g in card.alternateGreetings) state.newGreetingBox(g)];
+    state.greetingSeeds = alignGreetingSeeds(card.frontPorchExtensions?.greetingSeeds ?? const [], state.altGreetingControllers.length);
   }
 
-  /// Copy what the model wrote onto the wizard's Porch Life and Realism
-  /// values so the facts card, the Realism step and Save see it: the
-  /// identity facts after Phase A, the mood, time and outfit after Phase B.
   void applyGeneratedRealism(CharacterCard card) {
     final ext = card.frontPorchExtensions;
     if (ext == null) return;
@@ -235,8 +191,6 @@ class CreatorGenerationCore {
     state.realismCarrying = pockets.carryingDisplay;
   }
 
-  /// The identity facts alone (the facts card): a profile rewrite or a
-  /// re-read must not reset the mood, time or outfit Phase B wrote.
   void applyIdentityRealism(CharacterCard card) {
     final ext = card.frontPorchExtensions;
     if (ext == null) return;
@@ -244,6 +198,8 @@ class CreatorGenerationCore {
     state.realismTrustLevel = ext.trustLevel;
     state.realismCurrentTask = ext.currentTask;
     state.realismAmbitions = List<String>.from(ext.ambitions);
+    state.realismTraitKit = List<TraitKitEntry>.from(ext.traitKit);
+    state.realismBoonsBogiesChoice = ext.boonsBogiesChoice;
     state.realismPlanLines = List<String>.from(ext.planLines);
     state.realismOccupation = ext.occupation;
     state.realismOccupationBrief = ext.occupationBrief;
@@ -259,9 +215,7 @@ class CreatorGenerationCore {
 
   String _personaContext(UserPersonaService personaService) {
     if (state.selectedPersonaId.isEmpty) return '';
-    final persona = personaService.personas
-        .where((pp) => pp.id == state.selectedPersonaId)
-        .firstOrNull;
+    final persona = personaService.personas.where((pp) => pp.id == state.selectedPersonaId).firstOrNull;
     if (persona == null) return '';
     final parts = <String>[];
     if (persona.name.isNotEmpty) parts.add('Name: ${persona.name}');
@@ -269,15 +223,8 @@ class CreatorGenerationCore {
     return parts.join('\n');
   }
 
-  Future<String?> _extractWorldLore(
-    LLMProvider provider,
-    StorageService storage,
-  ) async {
-    final urls = state.loreUrlsController.text
-        .split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+  Future<String?> _extractWorldLore(LLMProvider provider, StorageService storage) async {
+    final urls = state.loreUrlsController.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     if (urls.isEmpty && state.loreFiles.isEmpty) return null;
 
     state.generationStatus = 'Gathering world lore...';
@@ -295,32 +242,17 @@ class CreatorGenerationCore {
 
     final estimatedTokens = worldLore.length ~/ 4;
     int freeContextLimit;
-    if (provider.activeBackend == BackendType.kobold &&
-        provider.koboldService.isReady) {
-      freeContextLimit =
-          storage.backendSettings.promptContext(
-            storage.backendSettings.contextSize,
-          ) -
-          3000; // leave 3K for generation
+    if (provider.activeBackend == BackendType.kobold && provider.koboldService.isReady) {
+      freeContextLimit = storage.backendSettings.promptContext(storage.backendSettings.contextSize) - 3000; // leave 3K for generation
       if (freeContextLimit <= 0) {
-        // A context window at or under that 3K reservation (the app's own
-        // low-VRAM recommendation is 2048) made the limit negative, and the
-        // clamp below then truncated EVERY character of lore away — the model
-        // got the bare "[TRUNCATED…]" marker and nothing else, silently. Give
-        // the lore half a small window instead of none of it.
-        freeContextLimit =
-            storage.backendSettings.promptContext(
-              storage.backendSettings.contextSize,
-            ) ~/
-            2;
+        freeContextLimit = storage.backendSettings.promptContext(storage.backendSettings.contextSize) ~/ 2;
       }
     } else {
       freeContextLimit = 120000;
     }
     if (estimatedTokens > freeContextLimit) {
       final charLimit = (freeContextLimit * 4).clamp(0, worldLore.length);
-      worldLore =
-          '${worldLore.substring(0, charLimit)}\n[TRUNCATED DUE TO CONTEXT LIMITS]';
+      worldLore = '${worldLore.substring(0, charLimit)}\n[TRUNCATED DUE TO CONTEXT LIMITS]';
     }
     return worldLore;
   }

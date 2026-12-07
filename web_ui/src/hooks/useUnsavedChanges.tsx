@@ -51,10 +51,6 @@ export interface UnsavedChanges {
 export function useUnsavedChanges(dirty: boolean): UnsavedChanges {
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
-  // Set by a Save that is about to leave. It holds until the page has moved
-  // on or the user edits again: clearing it as soon as the save made the page
-  // clean let a back() that leaves the document hit the unload prompt before
-  // the listener was removed.
   const bypassRef = useRef(false);
   const locationKey = useContext(UNSAFE_LocationContext)?.location?.key;
   useEffect(() => {
@@ -71,14 +67,12 @@ export function useUnsavedChanges(dirty: boolean): UnsavedChanges {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
       if (bypassRef.current) return;
       e.preventDefault();
-      // Older engines still need returnValue set to show the prompt.
       e.returnValue = '';
     };
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [dirty]);
 
-  // Same-page history entries (a sheet's back-dismiss marker) are not a leave.
   const shouldBlock = useCallback<BlockerFunction>(
     ({ currentLocation, nextLocation }) =>
       dirtyRef.current &&
@@ -88,7 +82,6 @@ export function useUnsavedChanges(dirty: boolean): UnsavedChanges {
     [],
   );
 
-  // Only a data router can block (unit tests mount pages in a MemoryRouter).
   const dataRouter = useContext(UNSAFE_DataRouterContext);
   const prompt = dataRouter ? <RouteBlocker shouldBlock={shouldBlock} /> : null;
 

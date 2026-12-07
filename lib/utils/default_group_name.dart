@@ -1,12 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-/// The name a new group gets until the user types one: every member, so a
-/// group of two is not saved under the first member's name alone.
-///
-/// "Juniper & Marlow", "Juniper, Marlow & Ivy", then "Juniper & 3 others"
-/// past three. The web creator (`web_ui/src/groupName.ts`) uses the same
-/// rule.
 String defaultGroupName(List<String> memberNames) {
   final names = [
     for (final n in memberNames)

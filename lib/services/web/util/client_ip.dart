@@ -20,27 +20,11 @@ import 'dart:io' show HttpConnectionInfo, InternetAddress;
 
 import 'package:shelf/shelf.dart' as shelf;
 
-/// Whether the immediate TCP peer is loopback (127.0.0.1 / ::1).
-///
-/// Tailscale-serve and ngrok terminate TLS on the host and proxy to us on
-/// loopback. A LAN/tailnet client is never loopback, even if it sends
-/// `X-Forwarded-*` headers.
 bool requestPeerIsLoopback(shelf.Request request) {
   final conn = request.context['shelf.io.connection_info'];
   return conn is HttpConnectionInfo && conn.remoteAddress.isLoopback;
 }
 
-/// Client IP for rate limits and presence.
-///
-/// `X-Forwarded-For` is honored only when the immediate peer is loopback —
-/// the same trust rule as [WebServerDeps.isSecure]. A LAN client cannot
-/// rotate that header to mint a fresh rate-limit key.
-///
-/// When the peer *is* a loopback proxy (ngrok / Tailscale-serve), the
-/// proxy *appends* the real client. Only a parsed non-loopback hop counts;
-/// empty / unparsed / loopback-only tokens are not a key (`null` → the
-/// shared unknown bucket). `X-Real-IP` is ignored: a client can set it
-/// and we cannot prove the proxy did.
 String? requestClientIp(shelf.Request request) {
   if (requestPeerIsLoopback(request)) {
     final forwarded = request.headers['x-forwarded-for'];
@@ -53,8 +37,6 @@ String? requestClientIp(shelf.Request request) {
   return null;
 }
 
-/// The hop the trusted proxy added: rightmost parsed non-loopback token.
-/// Unparsed tokens are skipped — they are not a valid IP key.
 String? _rightmostParsedNonLoopbackHop(String forwarded) {
   final hops = forwarded.split(',');
   for (var i = hops.length - 1; i >= 0; i--) {

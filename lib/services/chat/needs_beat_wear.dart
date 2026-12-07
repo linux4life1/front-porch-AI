@@ -20,22 +20,10 @@ import 'package:front_porch_ai/services/chat/needs_simulation.dart';
 import 'package:front_porch_ai/services/chat/needs_wear.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
 
-/// One beat's wear: what the speaker lost, and every body before and
-/// after, with the fractions each carried in.
 class BeatWear {
-  const BeatWear({
-    required this.speakerTaken,
-    required this.before,
-    required this.after,
-    required this.carryBefore,
-  });
+  const BeatWear({required this.speakerTaken, required this.before, required this.after, required this.carryBefore});
 
-  static const none = BeatWear(
-    speakerTaken: {},
-    before: {},
-    after: {},
-    carryBefore: {},
-  );
+  static const none = BeatWear(speakerTaken: {}, before: {}, after: {}, carryBefore: {});
 
   final Map<String, int> speakerTaken;
   final Map<String, Map<String, int>> before;
@@ -48,9 +36,6 @@ class NeedsBeatWear {
 
   final RealismScope _scope;
 
-  /// Whether Needs run for member [id] (their Realism and Needs switches
-  /// and the Porch Life one). A body whose Needs are off is not worn: the
-  /// rest of the cast still is. Unwired, every body is.
   final bool Function(String id)? activeFor;
 
   bool _runsFor(String id) => activeFor?.call(id) ?? true;
@@ -58,51 +43,27 @@ class NeedsBeatWear {
   NeedsSimulation get _needsSimulation => _scope.needs();
   String _idFor(CharacterCard c) => _scope.characterIdFor(c);
 
-  /// Where a body that lived the skip lands, for [ext]'s character.
-  Map<String, int> _lived(
-    Map<String, int> current,
-    FrontPorchExtensions? ext,
-  ) => livedSkipBars(
+  Map<String, int> _lived(Map<String, int> current, FrontPorchExtensions? ext) => livedSkipBars(
     current: current,
     everyday: NeedsSimulation.baselinesFromExtensions(ext),
     on: needsThatAreOn(NeedsSimulation.needKeys, ext?.needsOff ?? const []),
     enjoysLowHygiene: ext?.enjoysLowHygiene ?? false,
   );
 
-  /// A night slept through ([rested]) wakes [current] rested for [ext].
-  Map<String, int> _rested(
-    Map<String, int> current,
-    FrontPorchExtensions? ext,
-  ) => restedBars(
+  Map<String, int> _rested(Map<String, int> current, FrontPorchExtensions? ext) => restedBars(
     current: current,
     everyday: NeedsSimulation.baselinesFromExtensions(ext),
     on: needsThatAreOn(NeedsSimulation.needKeys, ext?.needsOff ?? const []),
   );
 
-  /// The speaker's scalars after a rested night: what waking took (negative
-  /// for a gain) added to what the night's wear took.
-  Map<String, int> _restSpeaker(
-    Map<String, int> taken,
-    FrontPorchExtensions? ext,
-  ) {
-    final woke = _needsSimulation.applyLivedSkip(
-      _rested(_needsSimulation.vector, ext),
-      keepCarry: true,
-    );
+  Map<String, int> _restSpeaker(Map<String, int> taken, FrontPorchExtensions? ext) {
+    final woke = _needsSimulation.applyLivedSkip(_rested(_needsSimulation.vector, ext), keepCarry: true);
     return {
-      for (final need in {...taken.keys, ...woke.keys})
-        need: (taken[need] ?? 0) + (woke[need] ?? 0),
+      for (final need in {...taken.keys, ...woke.keys}) need: (taken[need] ?? 0) + (woke[need] ?? 0),
     };
   }
 
-  /// The 1:1 host lives on the scalar vector. [rested]: the cast slept
-  /// through the beat, so the host wakes rested after the night's wear.
-  BeatWear host(
-    int minutes, {
-    required bool offScreen,
-    required bool lived,
-    bool rested = false,
-  }) {
+  BeatWear host(int minutes, {required bool offScreen, required bool lived, bool rested = false}) {
     final card = _scope.session.activeCharacter;
     final ext = card?.frontPorchExtensions;
     final hostId = card != null ? _idFor(card) : '';
@@ -119,11 +80,7 @@ class NeedsBeatWear {
         on: needsThatAreOn(NeedsSimulation.needKeys, ext?.needsOff ?? const []),
         carry: carryBefore,
       );
-      final worn = _needsSimulation.applyTimeWear(
-        points: wear.points,
-        carry: wear.carry,
-        offScreen: offScreen,
-      );
+      final worn = _needsSimulation.applyTimeWear(points: wear.points, carry: wear.carry, offScreen: offScreen);
       taken = rested ? _restSpeaker(worn, ext) : worn;
     }
     return BeatWear(
@@ -134,80 +91,38 @@ class NeedsBeatWear {
     );
   }
 
-  /// The clock-off beat: the speaker's body alone, a fixed step per reply,
-  /// the carry left as it was for when the clock comes back. Version 1
-  /// ticked the speaker, not the room, so the room is left alone here too.
   BeatWear tickSpeaker() {
     final group = _scope.session.activeGroup;
     final card = group == null
         ? _scope.session.activeCharacter
-        : _scope.session.groupCharacters
-              .where((c) => _idFor(c) == _scope.groups.currentSpeakerId())
-              .firstOrNull;
+        : _scope.session.groupCharacters.where((c) => _idFor(c) == _scope.groups.currentSpeakerId()).firstOrNull;
     if (card == null) return BeatWear.none;
     final id = _idFor(card);
     if (group != null && !_runsFor(id)) return BeatWear.none;
-    final on = needsThatAreOn(
-      needsTickPerReply.keys.toList(),
-      card.frontPorchExtensions?.needsOff ?? const [],
-    );
+    final on = needsThatAreOn(needsTickPerReply.keys.toList(), card.frontPorchExtensions?.needsOff ?? const []);
     final points = {for (final need in on) need: needsTickPerReply[need]!};
     if (group == null) {
       final before = Map<String, int>.from(_needsSimulation.vector);
       if (before.isEmpty) return BeatWear.none;
       final carry = Map<String, double>.from(_needsSimulation.wearCarry);
-      final taken = _needsSimulation.applyTimeWear(
-        points: points,
-        carry: carry,
-        offScreen: false,
-      );
-      return BeatWear(
-        speakerTaken: taken,
-        before: {id: before},
-        after: {id: Map<String, int>.from(_needsSimulation.vector)},
-        carryBefore: {id: carry},
-      );
+      final taken = _needsSimulation.applyTimeWear(points: points, carry: carry, offScreen: false);
+      return BeatWear(speakerTaken: taken, before: {id: before}, after: {id: Map<String, int>.from(_needsSimulation.vector)}, carryBefore: {id: carry});
     }
     final stored = _scope.groups.needsOf(id);
     if (stored.isEmpty) return BeatWear.none;
-    final carry = Map<String, double>.from(
-      _scope.groups.memberForWrite(id).needsWearCarry,
-    );
+    final carry = Map<String, double>.from(_scope.groups.memberForWrite(id).needsWearCarry);
     final worn = Map<String, int>.from(stored);
     for (final e in points.entries) {
       final current = worn[e.key];
       if (current == null) continue;
-      worn[e.key] = wornBar(
-        need: e.key,
-        current: current,
-        drop: e.value,
-        offScreen: false,
-      );
+      worn[e.key] = wornBar(need: e.key, current: current, drop: e.value, offScreen: false);
     }
     _scope.groups.setNeeds(id, worn);
-    final taken = _needsSimulation.applyTimeWear(
-      points: points,
-      carry: carry,
-      offScreen: false,
-    );
-    return BeatWear(
-      speakerTaken: taken,
-      before: {id: Map<String, int>.from(stored)},
-      after: {id: worn},
-      carryBefore: {id: carry},
-    );
+    final taken = _needsSimulation.applyTimeWear(points: points, carry: carry, offScreen: false);
+    return BeatWear(speakerTaken: taken, before: {id: Map<String, int>.from(stored)}, after: {id: worn}, carryBefore: {id: carry});
   }
 
-  /// Every member with a stored body wears, at their own pace, on stage or
-  /// away: time passes for the whole cast. The speaker's scalars (loaded
-  /// for this turn) wear too, so the eval reads worn bars and the post-gen
-  /// save writes them back.
-  BeatWear group(
-    int minutes, {
-    required bool offScreen,
-    required bool lived,
-    bool rested = false,
-  }) {
+  BeatWear group(int minutes, {required bool offScreen, required bool lived, bool rested = false}) {
     final speakerId = _scope.groups.currentSpeakerId();
     final before = <String, Map<String, int>>{};
     final after = <String, Map<String, int>>{};
@@ -242,31 +157,17 @@ class NeedsBeatWear {
       for (final e in wear.points.entries) {
         final current = worn[e.key];
         if (current == null) continue;
-        worn[e.key] = wornBar(
-          need: e.key,
-          current: current,
-          drop: e.value,
-          offScreen: offScreen,
-        );
+        worn[e.key] = wornBar(need: e.key, current: current, drop: e.value, offScreen: offScreen);
       }
       if (rested) worn = _rested(worn, ext);
       _scope.groups.setNeeds(id, worn);
       member.needsWearCarry = wear.carry;
       after[id] = worn;
       if (id == speakerId) {
-        final taken = _needsSimulation.applyTimeWear(
-          points: wear.points,
-          carry: wear.carry,
-          offScreen: offScreen,
-        );
+        final taken = _needsSimulation.applyTimeWear(points: wear.points, carry: wear.carry, offScreen: offScreen);
         speakerTaken = rested ? _restSpeaker(taken, ext) : taken;
       }
     }
-    return BeatWear(
-      speakerTaken: speakerTaken,
-      before: before,
-      after: after,
-      carryBefore: carryBefore,
-    );
+    return BeatWear(speakerTaken: speakerTaken, before: before, after: after, carryBefore: carryBefore);
   }
 }

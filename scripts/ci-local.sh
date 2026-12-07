@@ -2,28 +2,30 @@
 # Run the CI-parity Linux test jobs locally BEFORE pushing, inside the
 # linux/amd64 `fpai-golden` Docker image (runs via Rosetta on Apple Silicon).
 #
-# Why this exists: the widget golden tests are Linux-gated — a green macOS
-# `flutter test` does NOT execute them, which is exactly how a red-CI commit
-# once reached Rawhide. This script mirrors the GitHub `golden` and `test`
-# jobs byte-for-byte (same Flutter version as ci.yml, same flags) so pushes
-# can be gated on the same evidence CI uses.
+# Why this exists: the full test suite has to pass on Linux with the SAME
+# command CI uses — a green macOS `flutter test` is not the evidence CI
+# builds its verdict on. This script mirrors the GitHub `test` and
+# `Widget Golden Tests` jobs byte-for-byte (same Flutter version as ci.yml,
+# same flags, same path scope) so pushes can be gated on the same evidence
+# CI uses. The golden modes were purged as dead in #788 and returned with
+# the golden rebuild (2026-12-06).
 #
 # The image is built from scripts/ci-golden.Dockerfile — when ci.yml bumps
 # its flutter-version, rebuild with the matching FLUTTER_VERSION build-arg
 # and update the IMG default below, or the gate false-fails on pub get.
 #
 # Usage:
-#   scripts/ci-local.sh                 # golden suite only (the Linux-only gap)
-#   scripts/ci-local.sh test            # full unit/integration suite on Linux
-#   scripts/ci-local.sh all             # both
-#   scripts/ci-local.sh update-goldens  # regenerate pixel goldens after an
-#                                       # intentional UI change and sync the
-#                                       # refreshed PNGs back into the repo
+#   scripts/ci-local.sh                 # full unit/integration suite on Linux
+#   scripts/ci-local.sh test            # same (the default mode)
+#   scripts/ci-local.sh golden          # the pixel golden suite (CI parity)
+#   scripts/ci-local.sh update-goldens  # regenerate pixel goldens on the
+#                                       # pinned image, rsync them back
+#   scripts/ci-local.sh all             # test + golden
 #
-# Every mode, update-goldens included, first refuses a stale base: CI tests a
-# PR merged with Rawhide's head, so a green run on a branch that is not on the
-# current Rawhide proves nothing about the tree CI builds (a PR that merged
-# after the rebase can break the merge while this tree still passes). The
+# Every mode first refuses a stale base: CI tests a PR merged with Rawhide's
+# head, so a green run on a branch that is not on the current Rawhide proves
+# nothing about the tree CI builds (a PR that merged after the rebase can
+# break the merge while this tree still passes). The
 # script fetches origin Rawhide and exits 3 unless origin/Rawhide's head is
 # the merge base of HEAD. It also exits 3 when GitHub does not answer within
 # 20 seconds. FPAI_ALLOW_STALE_BASE=1 skips the check, for offline use.
@@ -35,7 +37,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODE="${1:-golden}"
+MODE="${1:-test}"
 IMG="${FPAI_CI_IMAGE:-fpai-golden:3.47.7}"
 VOL=fpai-ci-workspace
 # The pub cache MUST persist across steps: every `docker run --rm` is a fresh
@@ -112,10 +114,6 @@ echo "── flutter pub get…"
 run_in "flutter pub get"
 
 case "$MODE" in
-  golden)
-    echo "── widget golden suite (CI parity)…"
-    run_in "flutter test --concurrency=4 --tags golden"
-    ;;
   test)
     echo "── full test suite on Linux (CI parity)…"
     # Must stay byte-identical to the `test` job's command in ci.yml — that is
@@ -126,9 +124,15 @@ case "$MODE" in
     # concurrency=1 → 4 change.
     run_in "flutter test --concurrency=4 --exclude-tags golden"
     ;;
+  golden)
+    echo "── widget golden suite on Linux (CI parity)…"
+    # Must stay byte-identical to the `Widget Golden Tests` job's command in
+    # ci.yml — same flags, same path scope (the old pre-#788 mode lacked the
+    # scope and loaded every test file in the repo). The image is the pinned
+    # ubuntu-24.04 fpai-golden:3.47.7, so the render matches CI's baselines.
+    run_in "flutter test --concurrency=4 --reporter expanded --tags golden test/golden"
+    ;;
   all)
-    echo "── widget golden suite (CI parity)…"
-    run_in "flutter test --concurrency=4 --tags golden"
     echo "── full test suite on Linux (CI parity)…"
     # Must stay byte-identical to the `test` job's command in ci.yml — that is
     # this script's entire reason to exist. It said bare `flutter test` for a
@@ -137,10 +141,14 @@ case "$MODE" in
     # concurrency instead of CI's explicit flag. Fixed 2026-08-07 alongside the
     # concurrency=1 → 4 change.
     run_in "flutter test --concurrency=4 --exclude-tags golden"
+    echo "── widget golden suite on Linux (CI parity)…"
+    run_in "flutter test --concurrency=4 --reporter expanded --tags golden test/golden"
     ;;
   update-goldens)
     echo "── regenerating pixel goldens…"
-    run_in "flutter test --concurrency=4 --tags golden --update-goldens"
+    # Byte-identical to the Update Goldens workflow's command (minus the
+    # artifact upload, which cannot happen inside the image).
+    run_in "flutter test --concurrency=4 --tags golden --update-goldens test/golden"
     echo "── syncing refreshed goldens back into the repo…"
     docker run --rm --platform "$PLATFORM" \
       -v "$PWD":/src -v "$VOL":/build "$IMG" \
@@ -148,7 +156,7 @@ case "$MODE" in
     echo "✓ goldens updated — review the PNG diffs before committing."
     ;;
   *)
-    echo "Unknown mode: $MODE (use golden | test | all | update-goldens)" >&2
+    echo "Unknown mode: $MODE (use test | golden | all | update-goldens)" >&2
     exit 1
     ;;
 esac

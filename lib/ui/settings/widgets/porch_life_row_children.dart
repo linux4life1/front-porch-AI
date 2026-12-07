@@ -22,16 +22,8 @@ import 'package:front_porch_ai/services/chat/chat.dart' show ChaosFrequency;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-// Sub-controls that ride inside a FeatureRow's `child` or `trailing` slot on
-// the Porch Life tab.
-
-/// Two-segment control for sidebar weather units (°C default / °F).
 class TemperatureUnitControl extends StatelessWidget {
-  const TemperatureUnitControl({
-    super.key,
-    required this.fahrenheit,
-    required this.onChanged,
-  });
+  const TemperatureUnitControl({super.key, required this.fahrenheit, required this.onChanged});
 
   final bool fahrenheit;
   final ValueChanged<bool>? onChanged;
@@ -55,18 +47,13 @@ class TemperatureUnitControl extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: selected ? accent : surface.withValues(alpha: 0),
-              borderRadius: BorderRadius.circular(7),
-            ),
+            decoration: BoxDecoration(color: selected ? accent : surface.withValues(alpha: 0), borderRadius: BorderRadius.circular(7)),
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: selected
-                    ? AppColors.onAccentOf(context)
-                    : AppColors.textSecondary(context),
+                color: selected ? AppColors.onAccentOf(context) : AppColors.textSecondary(context),
               ),
             ),
           ),
@@ -81,16 +68,11 @@ class TemperatureUnitControl extends StatelessWidget {
         border: Border.all(color: border),
         borderRadius: BorderRadius.circular(10),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [segment('°C', false), segment('°F', true)],
-      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [segment('°C', false), segment('°F', true)]),
     );
   }
 }
 
-/// The "How often" dropdown under Chaos Mode. Shown even with the global
-/// switch off, because a single chat can still turn Chaos on in its sidebar.
 class ChaosFrequencyPicker extends StatelessWidget {
   const ChaosFrequencyPicker({super.key, required this.storage});
 
@@ -109,20 +91,13 @@ class ChaosFrequencyPicker extends StatelessWidget {
       children: [
         Text(
           'How often',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600),
         ),
         DropdownButton<ChaosFrequency>(
           isExpanded: true,
           value: storage.realismSettings.chaosFrequency,
           dropdownColor: AppColors.cardOf(context),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColors.textPrimary(context),
-            fontSize: 12,
-          ),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textPrimary(context), fontSize: 12),
           items: [
             for (final f in ChaosFrequency.values)
               DropdownMenuItem(
@@ -141,9 +116,6 @@ class ChaosFrequencyPicker extends StatelessWidget {
   }
 }
 
-/// The "away for at least" dropdown that rides the absence-acknowledgement
-/// row. Values are clamped to a known item so a hand-edited preference cannot
-/// assert the dropdown (carried over verbatim from the old General tab).
 class AwayThreshold extends StatelessWidget {
   const AwayThreshold({super.key, required this.storage});
 
@@ -154,18 +126,10 @@ class AwayThreshold extends StatelessWidget {
     const known = [12, 24, 72, 168];
     return Row(
       children: [
-        Text(
-          'Away for at least',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-          ),
-        ),
+        Text('Away for at least', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
         const Spacer(),
         DropdownButton<int>(
-          value: known.contains(storage.realismSettings.absenceThresholdHours)
-              ? storage.realismSettings.absenceThresholdHours
-              : 24,
+          value: known.contains(storage.realismSettings.absenceThresholdHours) ? storage.realismSettings.absenceThresholdHours : 24,
           dropdownColor: AppColors.cardOf(context),
           style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
           items: const [
@@ -183,8 +147,6 @@ class AwayThreshold extends StatelessWidget {
   }
 }
 
-/// Tavily API key under the Porch Life web-search row. Always
-/// visible so a key can be pasted before the toggle is useful.
 class WebSearchKeyField extends StatefulWidget {
   final StorageService storage;
   const WebSearchKeyField({super.key, required this.storage});
@@ -212,9 +174,7 @@ class _WebSearchKeyFieldState extends State<WebSearchKeyField> {
       _controller.clear();
       setState(() {
         _saveFailed = false;
-        _message = clear
-            ? 'Key removed — searches use Wikipedia.'
-            : 'Tavily key saved securely.';
+        _message = clear ? 'Key removed — searches use Wikipedia.' : 'Tavily key saved securely.';
       });
     } catch (_) {
       if (!mounted) return;
@@ -258,18 +218,13 @@ class _WebSearchKeyFieldState extends State<WebSearchKeyField> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Saving…' : 'Save key'),
             ),
             if (hasKey)
               TextButton(
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.porchAmberOf(context),
-                ),
+                style: TextButton.styleFrom(foregroundColor: AppColors.porchAmberOf(context)),
                 onPressed: _saving ? null : () => _save(clear: true),
                 child: const Text('Remove key'),
               ),
@@ -277,15 +232,7 @@ class _WebSearchKeyFieldState extends State<WebSearchKeyField> {
         ),
         if (_message != null) ...[
           const SizedBox(height: 6),
-          Text(
-            _message!,
-            style: TextStyle(
-              color: _saveFailed
-                  ? AppColors.negativeAccentOf(context)
-                  : AppColors.textSecondary(context),
-              fontSize: 11,
-            ),
-          ),
+          Text(_message!, style: TextStyle(color: _saveFailed ? AppColors.negativeAccentOf(context) : AppColors.textSecondary(context), fontSize: 11)),
         ],
       ],
     );

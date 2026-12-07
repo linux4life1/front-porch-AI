@@ -22,8 +22,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/database/database.dart' show Objective;
 import 'package:front_porch_ai/models/models.dart' show ChatMessage;
-import 'package:front_porch_ai/services/chat/llm_eval_engine.dart'
-    show recentExchange;
+import 'package:front_porch_ai/services/chat/llm_eval_engine.dart' show recentExchange;
 import 'package:front_porch_ai/services/chat/objective_check_skip.dart';
 import 'package:front_porch_ai/services/chat/objective_eval_fire.dart';
 import 'package:front_porch_ai/services/chat/objective_fixation.dart';
@@ -36,11 +35,6 @@ import 'package:front_porch_ai/services/services.dart' show LLMService;
 
 enum ObjectiveSyncOutcome { notRun, noSignal, skipped, applied }
 
-/// The goal sync (docs/design/objectives-that-keep-up.md part 1): one
-/// batched call asks where every open goal stands; the answer ticks steps in
-/// any order, rewrites the next step to fit the story, sets a goal aside or
-/// wakes it, and retires it as achieved or let go. It replaces the old
-/// YES/NO check at the same cadence, at the same price.
 class ObjectiveSync {
   ObjectiveSync({
     required this.door,
@@ -68,8 +62,7 @@ class ObjectiveSync {
   final List<ChatMessage> Function() getMessages;
   final List<Objective> Function() getActiveObjectives;
   final List<Map<String, dynamic>> Function(Objective) tasksForObjective;
-  final Future<void> Function(Objective, List<Map<String, dynamic>>)
-  writeSyncedTasks;
+  final Future<void> Function(Objective, List<Map<String, dynamic>>) writeSyncedTasks;
   final Future<void> Function(Objective, ObjectiveEnd) retireObjective;
   final Future<void> Function(Objective, bool dormant) setObjectiveDormant;
   final bool Function() getIsChecking;
@@ -80,13 +73,10 @@ class ObjectiveSync {
   final void Function(Objective) retryGen;
   final bool Function(Objective)? isHeldToday;
 
-  /// A step or a whole goal was won: the Journal and Growth salience kick.
   final VoidCallback? onObjectiveCompleted;
 
-  /// A whole goal achieved (ambition tick, the today line's win).
   final void Function(Objective)? onQuestAchieved;
 
-  /// A goal let go (the today line maps it to abandoned). Never a win.
   final void Function(Objective)? onObjectiveStale;
 
   final ObjectiveCheckSkip _skip = ObjectiveCheckSkip();
@@ -103,30 +93,24 @@ class ObjectiveSync {
     debugPrint('[Objective] ${end.name}: ${obj.objective}');
   }
 
-  ObjectiveSyncItem _item(Objective obj, List<Map<String, dynamic>> tasks) =>
-      ObjectiveSyncItem(
-        goal: obj.objective,
-        dormant: objectiveIsDormant(obj),
-        stepsFixed: objectiveStepsAreAuthored(obj) && tasks.isNotEmpty,
-        steps: [
-          for (final t in tasks)
-            (
-              (t['description'] as String?) ?? '',
-              objectiveTaskIsStale(t)
-                  ? 'skipped'
-                  : objectiveTaskIsCompleted(t)
-                  ? 'done'
-                  : (stepIsStuck(t) ? 'stuck' : 'open'),
-            ),
-        ],
-      );
+  ObjectiveSyncItem _item(Objective obj, List<Map<String, dynamic>> tasks) => ObjectiveSyncItem(
+    goal: obj.objective,
+    dormant: objectiveIsDormant(obj),
+    stepsFixed: objectiveStepsAreAuthored(obj) && tasks.isNotEmpty,
+    steps: [
+      for (final t in tasks)
+        (
+          (t['description'] as String?) ?? '',
+          objectiveTaskIsStale(t)
+              ? 'skipped'
+              : objectiveTaskIsCompleted(t)
+              ? 'done'
+              : (stepIsStuck(t) ? 'stuck' : 'open'),
+        ),
+    ],
+  );
 
-  /// [countStuck] is false for a manual "Check now": only a turn's check
-  /// counts toward a stuck step.
-  Future<ObjectiveSyncOutcome> run({
-    String elapsedSpan = '',
-    bool countStuck = true,
-  }) async {
+  Future<ObjectiveSyncOutcome> run({String elapsedSpan = '', bool countStuck = true}) async {
     if (getIsChecking() || getActiveObjectives().isEmpty) {
       return ObjectiveSyncOutcome.notRun;
     }
@@ -141,8 +125,6 @@ class ObjectiveSync {
       for (final obj in [...getActiveObjectives()]) {
         if (cancel.isCancelled) return ObjectiveSyncOutcome.skipped;
         final tasks = tasksForObjective(obj);
-        // Every step already ticked or skipped (by hand, or before this
-        // build): retire it without spending a token on it.
         if (tasks.isNotEmpty && currentOpenTaskDescription(tasks) == null) {
           final win = questExhaustion(tasks) != QuestExhaustion.stale;
           await _retire(obj, win ? ObjectiveEnd.achieved : ObjectiveEnd.letGo);
@@ -175,24 +157,11 @@ class ObjectiveSync {
         temperature: 0.1,
         reasoningOff: true,
         callToText: objectiveSyncCallToJson,
-        buildPrompt: ({required bool toolsMode}) => buildObjectiveSyncPrompt(
-          contextText: contextText,
-          items: items,
-          toolsMode: toolsMode,
-          elapsedSpan: elapsedSpan,
-        ),
+        buildPrompt: ({required bool toolsMode}) =>
+            buildObjectiveSyncPrompt(contextText: contextText, items: items, toolsMode: toolsMode, elapsedSpan: elapsedSpan),
       );
-      // Skip answers at once; the abandoned request ends in its abort error.
-      unawaited(
-        answer.then<void>(
-          (_) {},
-          onError: (Object e) => debugPrint('[Objective] Sync ended: $e'),
-        ),
-      );
-      final text = await Future.any<String?>([
-        answer,
-        cancel.whenCancelled.then((_) => null),
-      ]);
+      unawaited(answer.then<void>((_) {}, onError: (Object e) => debugPrint('[Objective] Sync ended: $e')));
+      final text = await Future.any<String?>([answer, cancel.whenCancelled.then((_) => null)]);
       if (text == null || cancel.isCancelled) {
         debugPrint('[Objective] Sync skipped — goals left as they were');
         return ObjectiveSyncOutcome.skipped;
@@ -202,7 +171,6 @@ class ObjectiveSync {
         debugPrint('[Objective] Sync gave no usable answer — keeping goals');
         return ObjectiveSyncOutcome.noSignal;
       }
-      // The last moment a skip stops everything; after it, all apply.
       if (!_skip.startApplying(cancel)) return ObjectiveSyncOutcome.skipped;
 
       for (var i = 0; i < pending.length; i++) {
@@ -227,8 +195,7 @@ class ObjectiveSync {
         final newTasks = apply.newTasks;
         if (newTasks != null) {
           await writeSyncedTasks(obj, newTasks);
-          if (completedQuestTaskCount(newTasks) >
-              completedQuestTaskCount(tasks)) {
+          if (completedQuestTaskCount(newTasks) > completedQuestTaskCount(tasks)) {
             anyWin = true;
           }
         }

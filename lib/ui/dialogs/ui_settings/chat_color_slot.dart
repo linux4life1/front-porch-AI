@@ -20,10 +20,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// One Chat Colors row of the UI Settings dialog, in display order. Each
-/// slot knows where its color lives in the three stores it can be read from
-/// or written to: the session theme overrides, the per-character extension,
-/// and the global [StorageService] preference.
 enum ChatColorSlot {
   userBubble('User Bubble'),
   userText('User Text'),
@@ -36,15 +32,14 @@ enum ChatColorSlot {
 
   final String label;
 
-  Color? themeColor(ChatThemeOverrides o, ChatThemePreset preset) =>
-      switch (this) {
-        userBubble => o.resolvedUserBubbleColor(preset),
-        userText => o.resolvedUserTextColor(preset),
-        aiBubble => o.resolvedAiBubbleColor(preset),
-        aiText => o.resolvedAiTextColor(preset),
-        dialogue => o.resolvedDialogueColor(preset),
-        action => o.resolvedActionColor(preset),
-      };
+  Color? themeColor(ChatThemeOverrides o, ChatThemePreset preset) => switch (this) {
+    userBubble => o.resolvedUserBubbleColor(preset),
+    userText => o.resolvedUserTextColor(preset),
+    aiBubble => o.resolvedAiBubbleColor(preset),
+    aiText => o.resolvedAiTextColor(preset),
+    dialogue => o.resolvedDialogueColor(preset),
+    action => o.resolvedActionColor(preset),
+  };
 
   Color globalColor(StorageService storage) => switch (this) {
     userBubble => storage.uiSettings.globalUserBubbleColor,
@@ -81,15 +76,14 @@ enum ChatColorSlot {
     }
   }
 
-  FrontPorchExtensions writeCharacter(FrontPorchExtensions e, Color c) =>
-      switch (this) {
-        userBubble => e.copyWith(userBubbleColor: c),
-        userText => e.copyWith(userTextColor: c),
-        aiBubble => e.copyWith(aiBubbleColor: c),
-        aiText => e.copyWith(aiTextColor: c),
-        dialogue => e.copyWith(dialogueColor: c),
-        action => e.copyWith(actionColor: c),
-      };
+  FrontPorchExtensions writeCharacter(FrontPorchExtensions e, Color c) => switch (this) {
+    userBubble => e.copyWith(userBubbleColor: c),
+    userText => e.copyWith(userTextColor: c),
+    aiBubble => e.copyWith(aiBubbleColor: c),
+    aiText => e.copyWith(aiTextColor: c),
+    dialogue => e.copyWith(dialogueColor: c),
+    action => e.copyWith(actionColor: c),
+  };
 
   Future<void> writeGlobal(StorageService storage, Color c) => switch (this) {
     userBubble => storage.uiSettings.setGlobalUserBubbleColor(c),
@@ -101,16 +95,9 @@ enum ChatColorSlot {
   };
 }
 
-/// `RRGGBB` (alpha dropped, upper case) — the form theme overrides store.
-String chatColorToHex(Color c) =>
-    c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
+String chatColorToHex(Color c) => c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
 
-/// Copies [character] with [extensions] swapped in (same `dbId`), so the
-/// repository update replaces the card rather than mutating the live one.
-CharacterCard cloneCharacterWithExtensions(
-  CharacterCard character,
-  FrontPorchExtensions extensions,
-) {
+CharacterCard cloneCharacterWithExtensions(CharacterCard character, FrontPorchExtensions extensions) {
   final updated = CharacterCard(
     name: character.name,
     description: character.description,
@@ -124,46 +111,30 @@ CharacterCard cloneCharacterWithExtensions(
     tags: List.from(character.tags),
     imagePath: character.imagePath,
     folderId: character.folderId,
-    lorebook: character.lorebook != null
-        ? Lorebook(entries: List.from(character.lorebook!.entries))
-        : null,
+    lorebook: character.lorebook != null ? Lorebook(entries: List.from(character.lorebook!.entries)) : null,
     worldNames: List.from(character.worldNames),
-    loreWorldNames: character.loreWorldNames == null
-        ? null
-        : List.from(character.loreWorldNames!),
+    loreWorldNames: character.loreWorldNames == null ? null : List.from(character.loreWorldNames!),
     ttsVoice: character.ttsVoice,
     frontPorchExtensions: extensions,
-    rawExtensions: character.rawExtensions != null
-        ? Map<String, dynamic>.from(character.rawExtensions!)
-        : null,
-    avatarImages: character.avatarImages != null
-        ? List.from(character.avatarImages!)
-        : null,
+    rawExtensions: character.rawExtensions != null ? Map<String, dynamic>.from(character.rawExtensions!) : null,
+    avatarImages: character.avatarImages != null ? List.from(character.avatarImages!) : null,
   )..dbId = character.dbId;
-  // The roster keeps showing the same default face after the swap.
   updated.primeAvatarIndex = character.primeAvatarIndex;
-  // A group member's only link back to the library card it was copied from.
   updated
     ..originLibraryDbId = character.originLibraryDbId
     ..originStableId = character.originStableId;
   return updated;
 }
 
-/// Applies [mutate] to [character]'s extensions, saves the clone through
-/// [persist], and returns it for the caller to show.
 Future<CharacterCard> saveCharacterExtension(
   Future<void> Function(CharacterCard) persist,
   CharacterCard character,
   FrontPorchExtensions Function(FrontPorchExtensions) mutate,
 ) async {
-  final currentExtensions =
-      character.frontPorchExtensions ?? FrontPorchExtensions();
+  final currentExtensions = character.frontPorchExtensions ?? FrontPorchExtensions();
   final updatedExtensions = mutate(currentExtensions);
   updatedExtensions.ensureStableId();
-  final updatedCharacter = cloneCharacterWithExtensions(
-    character,
-    updatedExtensions,
-  );
+  final updatedCharacter = cloneCharacterWithExtensions(character, updatedExtensions);
   await persist(updatedCharacter);
   return updatedCharacter;
 }

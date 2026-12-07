@@ -23,8 +23,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import '../sidebar_tokens.dart';
 
-/// Author note section (group + 1:1 support) — lives inside the Story Tools
-/// accordion.
 class AuthorNoteSection extends StatefulWidget {
   final ChatService chatService;
   const AuthorNoteSection({super.key, required this.chatService});
@@ -59,22 +57,46 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
   @override
   Widget build(BuildContext context) {
     final isGroup = widget.chatService.activeGroup != null;
+    final on = widget.chatService.authorNoteEnabled;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Tooltip(
-          message: isGroup
-              ? 'Author\'s Note — injected for every character in the group.\n'
-                    'For per-character author\'s notes, go to Edit group → Advanced Prompts.'
-              : 'Author\'s Note — injected into the character\'s context.',
-          child: SidebarSubHeader(
-            icon: Icons.sticky_note_2_outlined,
-            label: "Author's Note",
-            accent: AppColors.porchHoneyOf(context),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Tooltip(
+                message: isGroup
+                    ? 'Author\'s Note — injected for every character in the group.\n'
+                          'For per-character author\'s notes, go to Edit group → Advanced Prompts.'
+                    : 'Author\'s Note — injected into the character\'s context.',
+                child: SidebarSubHeader(icon: Icons.sticky_note_2_outlined, label: "Author's Note", accent: AppColors.porchHoneyOf(context)),
+              ),
+            ),
+            SizedBox(
+              height: 24,
+              child: Tooltip(
+                message: on ? 'Turn the note off without losing what you wrote.' : 'The note is kept but not sent. Turn it on to send it again.',
+                child: Switch(
+                  key: const Key('author-note-switch'),
+                  value: on,
+                  activeTrackColor: AppColors.porchAmberOf(context),
+                  onChanged: widget.chatService.setAuthorNoteEnabled,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
+        Opacity(key: const Key('author-note-body'), opacity: on ? 1 : 0.45, child: _body(context, on)),
+      ],
+    );
+  }
+
+  Widget _body(BuildContext context, bool on) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         AppTextField(
           controller: _controller,
           maxLines: 4,
@@ -82,10 +104,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
           style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
           decoration: InputDecoration(
             hintText: 'Instructions injected into context...',
-            hintStyle: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 12,
-            ),
+            hintStyle: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
             border: OutlineInputBorder(
@@ -103,10 +122,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
             contentPadding: const EdgeInsets.all(10),
           ),
           onChanged: (val) {
-            widget.chatService.setAuthorNote(
-              val,
-              strength: widget.chatService.authorNoteStrength,
-            );
+            widget.chatService.setAuthorNote(val, strength: widget.chatService.authorNoteStrength);
           },
         ),
         const SizedBox(height: 8),
@@ -125,6 +141,10 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
               sliderColor = AppColors.negativeAccentOf(context);
               tierLabel = 'Strong';
             }
+            if (!on) {
+              sliderColor = AppColors.textTertiary(context);
+              tierLabel = 'Off';
+            }
             return Column(
               children: [
                 Row(
@@ -135,28 +155,16 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                           'Subtle: a gentle suggestion the AI may follow.\n'
                           'Moderate: standard injection into context.\n'
                           'Strong: an urgent directive the AI should apply immediately.',
-                      child: Text(
-                        'Strength: ',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 11,
-                        ),
-                      ),
+                      child: Text('Strength: ', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
                     ),
                     Expanded(
                       child: SliderTheme(
                         data: SliderThemeData(
                           trackHeight: 3,
-                          thumbShape: const RoundSliderThumbShape(
-                            enabledThumbRadius: 6,
-                          ),
-                          overlayShape: const RoundSliderOverlayShape(
-                            overlayRadius: 12,
-                          ),
+                          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+                          overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
                           activeTrackColor: sliderColor,
-                          inactiveTrackColor: AppColors.borderOf(
-                            context,
-                          ).withValues(alpha: 0.3),
+                          inactiveTrackColor: AppColors.borderOf(context).withValues(alpha: 0.3),
                           thumbColor: sliderColor,
                         ),
                         child: Slider(
@@ -165,22 +173,17 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                           max: 10,
                           divisions: 9,
                           label: '$strength — $tierLabel',
-                          onChanged: (val) {
-                            widget.chatService.setAuthorNote(
-                              widget.chatService.authorNote,
-                              strength: val.round(),
-                            );
-                          },
+                          onChanged: on
+                              ? (val) {
+                                  widget.chatService.setAuthorNote(widget.chatService.authorNote, strength: val.round());
+                                }
+                              : null,
                         ),
                       ),
                     ),
                     Text(
                       '$strength',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -189,24 +192,15 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 1,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                         decoration: BoxDecoration(
                           color: sliderColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: sliderColor.withValues(alpha: 0.3),
-                          ),
+                          border: Border.all(color: sliderColor.withValues(alpha: 0.3)),
                         ),
                         child: Text(
                           tierLabel,
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 10, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],

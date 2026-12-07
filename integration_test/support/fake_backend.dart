@@ -68,6 +68,9 @@ class FakeBackendServer {
   /// Goal-check (objective completion) requests received.
   int objectiveCheckRequests = 0;
 
+  /// Bogey-beat judge prompts served. Zero proves the gate skipped the call.
+  int bogeyBeatRequests = 0;
+
   /// Each goal-check prompt, in call order.
   final List<String> objectiveCheckPrompts = [];
 
@@ -126,6 +129,10 @@ class FakeBackendServer {
   /// empty reply the one-shot logs as "Failed — no JSON". Set it back to
   /// null to let the next turn score normally.
   String? feelingsJudgeAnswer;
+
+  /// The emotional judge's `emotion_intensity` (mild / moderate / strong).
+  /// Moderate by default, as before; a strong scene holds the bogey roll.
+  String emotionIntensity = 'moderate';
   int feelingsJudgeAnswersServed = 0;
 
   /// Every prompt that asked for `relationship_delta`, in order, so a suite
@@ -135,6 +142,10 @@ class FakeBackendServer {
   /// Body of the most recent NON-eval chat completion — lets the test prove
   /// the user's message actually reached the outbound prompt.
   String lastChatBody = '';
+
+  /// Every CHAT-classified body, in order — [lastChatBody] alone can be
+  /// overwritten by a side call (the scene-guest name check) after a reply.
+  final List<String> chatBodies = [];
 
   /// When set, a conversation turn whose prompt contains this marker is
   /// answered with HTTP 500 instead of a stream, then this clears itself.
@@ -285,6 +296,19 @@ class FakeBackendServer {
         lastContent = last['content'] as String;
       }
     }
+    // The bogey beat judge (plot-driven staging). It rides the tools door
+    // first, which this fake answers 404 to, so the text floor is what
+    // reaches here. A user line carrying NOFLAW is the quiet-scene case.
+    if (lastContent.contains('You are tracking the flaws of')) {
+      bogeyBeatRequests++;
+      final quiet = lastContent.contains('NOFLAW');
+      await _streamSse(req, [
+        quiet
+            ? '{"hook":"none","why":"none","beat":"none"}'
+            : '{"hook":"1","why":"the loose porch rail","beat":"faltered"}',
+      ]);
+      return;
+    }
     // Journal maintenance pass — its prompt teaches the <memory> tag. Checked
     // before the JSON evals because the pass prompt can mention other terms.
     if (lastContent.contains('<memory')) {
@@ -306,6 +330,13 @@ class FakeBackendServer {
         '<ring action="add" category="stance" src="1">'
             'Has started saving the porch swing for their favorite guest.'
             '</ring>',
+        // With Boons & Bogies offered (the prompt names bogeys only then),
+        // the pass also proposes a boon — a phase-5 milestone moment the
+        // browser journey answers. Off, the reply is exactly as before.
+        if (lastContent.contains('bogey'))
+          '<ring action="add" category="skill" src="1">'
+              'Pours a perfect glass of lemonade every time.'
+              '</ring>',
       ]);
       return;
     }
@@ -613,7 +644,7 @@ class FakeBackendServer {
     }
     if (lastContent.contains('emotion_intensity')) {
       eval['emotion'] = 'happy';
-      eval['emotion_intensity'] = 'moderate';
+      eval['emotion_intensity'] = emotionIntensity;
     }
     if (lastContent.contains('fixation_topic')) {
       eval['fixation_topic'] = 'none';
@@ -723,7 +754,27 @@ class FakeBackendServer {
 
     chatRequests++;
     lastChatBody = body;
-    await _streamSse(req, replyPieces, delay: chatChunkDelay);
+    chatBodies.add(body);
+    final isScenarioContinue =
+        lastContent.startsWith('Extend the preceding narrator reply') ||
+        lastContent.startsWith(
+          'Write one new sentence about an existing object',
+        );
+    final assistantSeed = isScenarioContinue && messages is List
+        ? messages.whereType<Map>().lastWhere(
+            (message) => message['role'] == 'assistant',
+            orElse: () => const <String, Object>{},
+          )['content']
+        : null;
+    final pieces = switch (assistantSeed) {
+      'Station lights blink above the platform. “Last train,” calls the keeper.' ||
+      'The chalkboard reads “All platforms closed.”' => [
+        'You run down the platform.',
+      ],
+      'The porch light hums along.' => ['The faded timetable rattles.'],
+      _ => replyPieces,
+    };
+    await _streamSse(req, pieces, delay: chatChunkDelay);
   }
 
   Future<void> _streamSse(

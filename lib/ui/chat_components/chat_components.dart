@@ -16,16 +16,12 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for chat-specific extracted widgets (opportunistic per policy; high-freq surface for chat_page).
-// Niche ones can be direct imported too.
-
 export 'bubbles/bubble_host.dart';
 export 'bubbles/message_bubble.dart';
 export 'bubbles/selectable_bubble_body.dart';
 export 'bubbles/styled_chat_message.dart';
 export 'bubbles/external_image_widget.dart';
 
-// Warm-porch sidebar (grouped accordions; panels are direct-import per policy)
 export 'sidebar/porch_accordion.dart';
 export 'sidebar/sidebar_body.dart';
 export 'sidebar/sidebar_tokens.dart';

@@ -27,18 +27,11 @@ import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 
-/// Side jobs sit below the complete Chat speech stack. Same-as-chat
-/// (empty worker type) shows no second URL/key/model.
 class WorkerBackendSection extends StatefulWidget {
-  const WorkerBackendSection({
-    super.key,
-    this.kcppsPresets = const [],
-    this.compact = false,
-  });
+  const WorkerBackendSection({super.key, this.kcppsPresets = const [], this.compact = false});
 
   final List<File> kcppsPresets;
 
-  /// In-chat Model Settings: tighter top spacing, same storage and chrome.
   final bool compact;
 
   @override
@@ -72,8 +65,6 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
   Widget build(BuildContext context) {
     final storage = context.watch<StorageService>();
     final llm = context.watch<LLMProvider>();
-    // Dialog goldens / interaction pumps omit BackendManager. Same floor
-    // as ModelManager below — Intel Mac is the only read.
     var intelMac = false;
     try {
       intelMac = Provider.of<BackendManager>(context).isIntelMac;
@@ -83,7 +74,6 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
     final theme = Theme.of(context);
     final muted = AppColors.textTertiary(context);
     final off = workerBackendIsOff(storage.workerBackendType);
-    // This package's Provider has no maybeOf. Section tests omit ModelManager.
     List<FileSystemEntity> koboldModels = const [];
     if (!off && storage.workerBackendType == 'kobold') {
       try {
@@ -93,44 +83,19 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
       }
     }
     final different = !off || _pickingDifferent;
-    final kind = off
-        ? RemoteProviderKind.custom
-        : resolveRemoteProviderKind(
-            backendType: storage.workerBackendType,
-            url: storage.workerRemoteApiUrl,
-          );
+    final kind = off ? RemoteProviderKind.custom : resolveRemoteProviderKind(backendType: storage.workerBackendType, url: storage.workerRemoteApiUrl);
     final sameHost = workerHostMatchesChat(
       mouthType: storage.backendSettings.backendType,
       mouthUrl: storage.backendSettings.remoteApiUrl,
       workerType: storage.workerBackendType,
       workerUrl: storage.workerRemoteApiUrl,
     );
-    final workerUrl = resolvedLaneApiUrl(
-      storage.workerBackendType,
-      storage.workerRemoteApiUrl,
-    );
+    final workerUrl = resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl);
     final vaultHasKey = storage.remoteApiKeyFor(workerUrl).isNotEmpty;
-    final showUrl =
-        different && !off && !sameHost && remoteProviderShowsUrlField(kind);
-    final showKey =
-        different &&
-        !off &&
-        workerShowsApiKeyField(
-          sameHost: sameHost,
-          workerKind: kind,
-          vaultHasKey: vaultHasKey,
-        );
-    final showSavedKeyHint =
-        different &&
-        !off &&
-        !sameHost &&
-        remoteProviderNeedsApiKey(kind) &&
-        vaultHasKey;
-    final showModel =
-        different &&
-        !off &&
-        (storage.workerBackendType == 'openRouter' ||
-            storage.workerBackendType == 'omlx');
+    final showUrl = different && !off && !sameHost && remoteProviderShowsUrlField(kind);
+    final showKey = different && !off && workerShowsApiKeyField(sameHost: sameHost, workerKind: kind, vaultHasKey: vaultHasKey);
+    final showSavedKeyHint = different && !off && !sameHost && remoteProviderNeedsApiKey(kind) && vaultHasKey;
+    final showModel = different && !off && (storage.workerBackendType == 'openRouter' || storage.workerBackendType == 'omlx');
 
     return Column(
       key: const Key('side-jobs-section'),
@@ -152,17 +117,10 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: 10),
-        if (different)
-          WorkerLaneStatusBanners(
-            refusedDualLocal: llm.workerRefusedDualLocal,
-            unreadyMessage: llm.workerUnreadyMessage,
-          ),
+        if (different) WorkerLaneStatusBanners(refusedDualLocal: llm.workerRefusedDualLocal, unreadyMessage: llm.workerUnreadyMessage),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -194,11 +152,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                   showOmlx: Platform.isMacOS,
                   koboldEnabled: !intelMac,
                   onSelected: (next) async {
-                    await applyWorkerProvider(
-                      kind: next,
-                      storage: storage,
-                      urlController: _url,
-                    );
+                    await applyWorkerProvider(kind: next, storage: storage, urlController: _url);
                     if (!context.mounted) return;
                     setState(() => _models = const []);
                   },
@@ -206,10 +160,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                 if (off)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      'Pick a host for Realism evals. Chat speech stays above.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
+                    child: Text('Pick a host for Realism evals. Chat speech stays above.', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   )
                 else if (sameHost) ...[
                   const SizedBox(height: 10),
@@ -224,26 +175,15 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                   TextField(
                     key: const Key('side-jobs-worker-url'),
                     controller: _url,
-                    decoration: const InputDecoration(
-                      labelText: 'API URL',
-                      hintText: 'https://your-server.example/v1',
-                    ),
+                    decoration: const InputDecoration(labelText: 'API URL', hintText: 'https://your-server.example/v1'),
                     onSubmitted: (v) => storage.setWorkerRemoteApiUrl(v.trim()),
-                    onTapOutside: (_) =>
-                        storage.setWorkerRemoteApiUrl(_url.text.trim()),
+                    onTapOutside: (_) => storage.setWorkerRemoteApiUrl(_url.text.trim()),
                   ),
                 ],
                 if (showModel) ...[
                   const SizedBox(height: 12),
-                  // Re-keyed per host: the typed field keeps its first value,
-                  // so a same-layout switch would show the last host's model.
                   KeyedSubtree(
-                    key: ValueKey(
-                      remoteModelSlot(
-                        backend: storage.workerBackendType,
-                        url: storage.workerRemoteApiUrl,
-                      ),
-                    ),
+                    key: ValueKey(remoteModelSlot(backend: storage.workerBackendType, url: storage.workerRemoteApiUrl)),
                     child: RemoteModelPickerField(
                       key: const Key('side-jobs-model-picker'),
                       availableModels: _models,
@@ -254,12 +194,9 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                         setState(() => _fetching = true);
                         try {
                           if (_url.text.trim().isNotEmpty) {
-                            await storage.setWorkerRemoteApiUrl(
-                              _url.text.trim(),
-                            );
+                            await storage.setWorkerRemoteApiUrl(_url.text.trim());
                           }
-                          final list = await llm.workerRemoteService
-                              .fetchAvailableModels();
+                          final list = await llm.workerRemoteService.fetchAvailableModels();
                           if (!mounted) return;
                           setState(() => _models = list);
                         } finally {
@@ -279,10 +216,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                     key: const Key('side-jobs-worker-key'),
                     controller: _key,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'API key',
-                      hintText: 'Key for this host',
-                    ),
+                    decoration: const InputDecoration(labelText: 'API key', hintText: 'Key for this host'),
                     onSubmitted: (v) {
                       if (v.trim().isEmpty) return;
                       storage.setRemoteApiKeyFor(workerUrl, v.trim());
@@ -311,12 +245,8 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                     selectedPath: storage.workerKoboldKcppsPath,
                     mouthPath: storage.backendSettings.activeKcppsPath,
                     modelsMatch:
-                        normalizeLocalModelPath(
-                          storage.resolvedWorkerKoboldModelPath(),
-                        ) ==
-                        normalizeLocalModelPath(
-                          storage.backendSettings.lastUsedModelPath ?? '',
-                        ),
+                        normalizeLocalModelPath(storage.resolvedWorkerKoboldModelPath()) ==
+                        normalizeLocalModelPath(storage.backendSettings.lastUsedModelPath ?? ''),
                     presets: widget.kcppsPresets,
                     onChanged: storage.setWorkerKoboldKcppsPath,
                   ),
@@ -331,11 +261,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
 }
 
 class _SideJobsModeToggle extends StatelessWidget {
-  const _SideJobsModeToggle({
-    required this.different,
-    required this.onSame,
-    required this.onDifferent,
-  });
+  const _SideJobsModeToggle({required this.different, required this.onSame, required this.onDifferent});
 
   final bool different;
   final VoidCallback onSame;
@@ -346,21 +272,11 @@ class _SideJobsModeToggle extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _ModePill(
-            key: const Key('side-jobs-same-as-chat'),
-            label: 'Same as chat',
-            selected: !different,
-            onTap: onSame,
-          ),
+          child: _ModePill(key: const Key('side-jobs-same-as-chat'), label: 'Same as chat', selected: !different, onTap: onSame),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _ModePill(
-            key: const Key('side-jobs-different-host'),
-            label: 'Different host…',
-            selected: different,
-            onTap: onDifferent,
-          ),
+          child: _ModePill(key: const Key('side-jobs-different-host'), label: 'Different host…', selected: different, onTap: onDifferent),
         ),
       ],
     );
@@ -368,12 +284,7 @@ class _SideJobsModeToggle extends StatelessWidget {
 }
 
 class _ModePill extends StatelessWidget {
-  const _ModePill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+  const _ModePill({super.key, required this.label, required this.selected, required this.onTap});
 
   final String label;
   final bool selected;
@@ -393,19 +304,11 @@ class _ModePill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected ? accent : AppColors.borderOf(context),
-            ),
+            border: Border.all(color: selected ? accent : AppColors.borderOf(context)),
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: selected
-                  ? AppColors.onAccentOf(context)
-                  : AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: selected ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
           ),
         ),
       ),
@@ -413,31 +316,19 @@ class _ModePill extends StatelessWidget {
   }
 }
 
-/// Dual-local refuse wins over an unready host. Empty = no banner.
 class WorkerLaneStatusBanners extends StatelessWidget {
-  const WorkerLaneStatusBanners({
-    super.key,
-    required this.refusedDualLocal,
-    this.unreadyMessage,
-  });
+  const WorkerLaneStatusBanners({super.key, required this.refusedDualLocal, this.unreadyMessage});
 
   final bool refusedDualLocal;
   final String? unreadyMessage;
 
   @override
   Widget build(BuildContext context) {
-    final text = refusedDualLocal
-        ? kWorkerDualLocalMessage
-        : (unreadyMessage ?? '');
+    final text = refusedDualLocal ? kWorkerDualLocalMessage : (unreadyMessage ?? '');
     if (text.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
-        WorkerLaneWarnBanner(
-          text,
-          key: refusedDualLocal
-              ? const Key('worker-dual-local-banner')
-              : const Key('worker-unready-banner'),
-        ),
+        WorkerLaneWarnBanner(text, key: refusedDualLocal ? const Key('worker-dual-local-banner') : const Key('worker-unready-banner')),
         const SizedBox(height: 10),
       ],
     );

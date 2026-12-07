@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The new-group wizard's per-member Voice, the phone's twin of the voice
-// picker on each desktop Members row. A member with no pick keeps the card's
-// own voice; '' is "Use the global voice"; anything else is the voice id.
 
 import { useEffect, useState } from 'react';
 
@@ -36,7 +33,6 @@ export function MemberVoicePicks({
 
   if (status === null || members.length === 0) return null;
   const list = status.voices ?? [];
-  // As on the character page: no voices until text-to-speech is set up.
   if (list.length === 0) {
     return (
       <p className="muted small">

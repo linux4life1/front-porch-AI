@@ -10,31 +10,14 @@ import 'package:front_porch_ai/services/backporch/stoop_comment.dart';
 import 'package:front_porch_ai/services/backporch/stoop_comment_gate.dart';
 import 'package:front_porch_ai/services/backporch/stoop_comments_opt_in.dart';
 
-/// List / create / delete / report comments on a character card.
 abstract class StoopCommentsClient {
   Future<List<StoopComment>> list(String cardId);
 
-  Future<StoopComment> create({
-    required String cardId,
-    required String body,
-    required BackporchUser author,
-  });
+  Future<StoopComment> create({required String cardId, required String body, required BackporchUser author});
 
-  Future<StoopComment> delete({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    String? cardOwnerId,
-    bool canModerate = false,
-  });
+  Future<StoopComment> delete({required String cardId, required String commentId, required BackporchUser actor, String? cardOwnerId, bool canModerate = false});
 
-  Future<void> report({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    required String category,
-    required String reason,
-  });
+  Future<void> report({required String cardId, required String commentId, required BackporchUser actor, required String category, required String reason});
 
   Future<StoopComment> createReply({
     required String cardId,
@@ -52,17 +35,9 @@ abstract class StoopCommentsClient {
     bool canModerate = false,
   });
 
-  Future<void> reportReply({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    required String category,
-    required String reason,
-  });
+  Future<void> reportReply({required String cardId, required String commentId, required BackporchUser actor, required String category, required String reason});
 }
 
-/// In-memory fake. Fail-closed on unverified write/report and on reporting
-/// your own comment (403), even if the UI hid the control.
 class MemoryStoopCommentsClient implements StoopCommentsClient {
   MemoryStoopCommentsClient({
     List<StoopComment>? seed,
@@ -87,23 +62,17 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
   final List<StoopComment> _items = [];
   int _seq = 0;
 
-  /// If set, the next [create] throws this (409 / 429 / 403 tests).
   Object? nextCreateError;
 
-  /// If set, the next [createReply] throws this (409 / 429 / 403 tests).
   Object? nextReplyError;
 
-  /// Last top-level create args as they would go on the wire. Never includes
-  /// asOwner / role / isCreator / parentId — those are not part of create.
   Map<String, dynamic>? lastCreatePayload;
 
-  /// Last [createReply] args. Separate call; never a create() with parentId.
   Map<String, dynamic>? lastCreateReplyPayload;
 
   List<StoopComment> get items => List.unmodifiable(_items);
 
-  int _indexOf(String cardId, String commentId) =>
-      _items.indexWhere((c) => c.id == commentId && c.cardId == cardId);
+  int _indexOf(String cardId, String commentId) => _items.indexWhere((c) => c.id == commentId && c.cardId == cardId);
 
   void _requireVerified(BackporchUser user) {
     if (!stoopCanComment(user)) {
@@ -111,10 +80,6 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     }
   }
 
-  /// Live discussion for [cardId]. Kill-switch / omitted opt-in is fail-closed
-  /// when a store or per-card map is wired. Bare UI-test fakes (neither
-  /// passed) stay on — those tests mount [StoopCardComments] only after the
-  /// host already opted in.
   bool discussionLive(String cardId) {
     final fromCard = _cardCommentsEnabled[cardId] ?? false;
     if (_optIn != null) {
@@ -144,23 +109,13 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
 
   @override
   Future<List<StoopComment>> list(String cardId) async {
-    final out = _items.where((c) => c.cardId == cardId).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final out = _items.where((c) => c.cardId == cardId).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return out;
   }
 
   @override
-  Future<StoopComment> create({
-    required String cardId,
-    required String body,
-    required BackporchUser author,
-  }) async {
-    lastCreatePayload = {
-      'cardId': cardId,
-      'body': body,
-      'authorId': author.id,
-      'displayName': author.displayName,
-    };
+  Future<StoopComment> create({required String cardId, required String body, required BackporchUser author}) async {
+    lastCreatePayload = {'cardId': cardId, 'body': body, 'authorId': author.id, 'displayName': author.displayName};
     _requireVerified(author);
     _requireCommentsEnabled(cardId);
     final trimmed = body.trim();
@@ -170,12 +125,7 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     }
     final now = _now();
     final dup = _items.any(
-      (c) =>
-          !c.deleted &&
-          c.cardId == cardId &&
-          c.authorId == author.id &&
-          c.body == trimmed &&
-          now.difference(c.createdAt).abs() <= duplicateWindow,
+      (c) => !c.deleted && c.cardId == cardId && c.authorId == author.id && c.body == trimmed && now.difference(c.createdAt).abs() <= duplicateWindow,
     );
     if (dup) {
       throw const BackporchApiException(409, 'duplicate_comment');
@@ -208,12 +158,7 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
       throw const BackporchApiException(404, 'not_found');
     }
     final existing = _items[i];
-    if (!stoopCanDeleteComment(
-      comment: existing,
-      user: actor,
-      cardOwnerId: cardOwnerId,
-      canModerate: canModerate,
-    )) {
+    if (!stoopCanDeleteComment(comment: existing, user: actor, cardOwnerId: cardOwnerId, canModerate: canModerate)) {
       throw const BackporchApiException(403, 'forbidden');
     }
     final tombstone = existing.copyWith(deleted: true, body: '');
@@ -241,7 +186,6 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     if (reason.trim().isEmpty) {
       throw const BackporchApiException(400, 'reason_required');
     }
-    // Accepted — mock does not persist reports.
   }
 
   @override
@@ -252,13 +196,7 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     required BackporchUser author,
     String? cardOwnerId,
   }) async {
-    lastCreateReplyPayload = {
-      'cardId': cardId,
-      'commentId': commentId,
-      'body': body,
-      'authorId': author.id,
-      'displayName': author.displayName,
-    };
+    lastCreateReplyPayload = {'cardId': cardId, 'commentId': commentId, 'body': body, 'authorId': author.id, 'displayName': author.displayName};
     _requireVerified(author);
     _requireCommentsEnabled(cardId);
     if (cardOwnerId == null || author.id != cardOwnerId) {
@@ -269,8 +207,6 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
       throw const BackporchApiException(404, 'not_found');
     }
     final existing = _items[i];
-    // Hidden UI is not the gate — a deleted (or hidden) parent must 403
-    // here so a live reply cannot be glued onto a tombstone.
     if (existing.deleted) {
       throw const BackporchApiException(403, 'comment_deleted');
     }
@@ -326,17 +262,10 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     if (reply == null) {
       throw const BackporchApiException(404, 'not_found');
     }
-    if (!stoopCanDeleteReply(
-      reply: reply,
-      user: actor,
-      cardOwnerId: cardOwnerId,
-      canModerate: canModerate,
-    )) {
+    if (!stoopCanDeleteReply(reply: reply, user: actor, cardOwnerId: cardOwnerId, canModerate: canModerate)) {
       throw const BackporchApiException(403, 'forbidden');
     }
-    final tombstone = existing.copyWith(
-      reply: reply.copyWith(deleted: true, body: ''),
-    );
+    final tombstone = existing.copyWith(reply: reply.copyWith(deleted: true, body: ''));
     _items[i] = tombstone;
     return tombstone;
   }

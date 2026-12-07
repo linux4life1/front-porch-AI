@@ -16,13 +16,7 @@ import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_skip/skip_verdict.dart';
 
 class SkipReader {
-  const SkipReader({
-    required this.fireLLMEval,
-    required this.stripThinkBlocks,
-    this.fireToolEval,
-    this.probe,
-    this.getBackendIdentity,
-  });
+  const SkipReader({required this.fireLLMEval, required this.stripThinkBlocks, this.fireToolEval, this.probe, this.getBackendIdentity});
 
   final Future<String?> Function(String prompt) fireLLMEval;
   final String Function(String text) stripThinkBlocks;
@@ -30,15 +24,8 @@ class SkipReader {
   final ToolTransportProbe? probe;
   final String Function()? getBackendIdentity;
 
-  /// What [line] skips, [SkipVerdict.none] when nothing, or null when the
-  /// model gave no usable answer. [recent] is the scene just before it.
-  Future<SkipVerdict?> read({
-    required String line,
-    required DateTime clock,
-    String recent = '',
-  }) async {
-    String prompt({required bool toolsMode}) =>
-        buildSkipReaderPrompt(line, clock, recent, toolsMode: toolsMode);
+  Future<SkipVerdict?> read({required String line, required DateTime clock, String recent = ''}) async {
+    String prompt({required bool toolsMode}) => buildSkipReaderPrompt(line, clock, recent, toolsMode: toolsMode);
     final String? raw;
     try {
       raw = fireToolEval != null && probe != null
@@ -48,8 +35,7 @@ class SkipReader {
               debugLabel: kSkipReaderTool,
               tools: kSkipReaderTools,
               buildPrompt: prompt,
-              callToText: (resp) =>
-                  realismToolCallToJson(kSkipReaderTool, resp.calls),
+              callToText: (resp) => realismToolCallToJson(kSkipReaderTool, resp.calls),
               fireToolEval: fireToolEval!,
               toolChoice: kSkipReaderTool,
               fireTextEval: (p, {onChunk}) => fireLLMEval(p),
@@ -66,17 +52,8 @@ class SkipReader {
   }
 }
 
-/// The reader's question. Public so the live phrase test sends the same
-/// words the app does.
-String buildSkipReaderPrompt(
-  String line,
-  DateTime clock,
-  String recent, {
-  required bool toolsMode,
-}) {
-  final scene = recent.trim().isEmpty
-      ? ''
-      : 'The scene just before it:\n${recent.trim()}\n\n';
+String buildSkipReaderPrompt(String line, DateTime clock, String recent, {required bool toolsMode}) {
+  final scene = recent.trim().isEmpty ? '' : 'The scene just before it:\n${recent.trim()}\n\n';
   final answer = toolsMode
       ? 'Report by calling the $kSkipReaderTool tool. Use ONLY the tool.'
       : 'Respond with ONLY valid JSON, no markdown, for example:\n'

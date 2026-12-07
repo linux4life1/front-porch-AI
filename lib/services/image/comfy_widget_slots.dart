@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Which `widgets_values` entry belongs to which input, per node class.
-
-/// Socket types: an input of one of these is a link, not a widget.
 const kComfyLinkTypes = {
   'MODEL',
   'CLIP',
@@ -36,26 +33,15 @@ const kComfyLinkTypes = {
   'SIGMAS',
 };
 
-/// Fallback widget order when /object_info is missing (bundled starters, CI).
 const kComfyFallbackWidgets = <String, List<String>>{
   'UNETLoader': ['unet_name', 'weight_dtype'],
   'UnetLoaderGGUF': ['unet_name'],
-  'UnetLoaderGGUFAdvanced': [
-    'unet_name',
-    'dequant_dtype',
-    'patch_dtype',
-    'patch_on_device',
-  ],
+  'UnetLoaderGGUFAdvanced': ['unet_name', 'dequant_dtype', 'patch_dtype', 'patch_on_device'],
   'CLIPLoader': ['clip_name', 'type', 'device'],
   'CLIPLoaderGGUF': ['clip_name', 'type'],
   'DualCLIPLoaderGGUF': ['clip_name1', 'clip_name2', 'type'],
   'TripleCLIPLoaderGGUF': ['clip_name1', 'clip_name2', 'clip_name3'],
-  'QuadrupleCLIPLoaderGGUF': [
-    'clip_name1',
-    'clip_name2',
-    'clip_name3',
-    'clip_name4',
-  ],
+  'QuadrupleCLIPLoaderGGUF': ['clip_name1', 'clip_name2', 'clip_name3', 'clip_name4'],
   'DualCLIPLoader': ['clip_name1', 'clip_name2', 'type', 'device'],
   'VAELoader': ['vae_name'],
   'CheckpointLoaderSimple': ['ckpt_name'],
@@ -92,24 +78,13 @@ const kComfyFallbackWidgets = <String, List<String>>{
   'PrimitiveStringMultiline': ['value'],
   'QwenImage21Cache': ['device', 'dtype'],
   'ResolutionSelector': ['aspect_ratio', 'megapixels', 'multiple'],
-  'SaveImageAdvanced': [
-    'filename_prefix',
-    'format',
-    'format.bit_depth',
-    'format.input_color_space',
-  ],
+  'SaveImageAdvanced': ['filename_prefix', 'format', 'format.bit_depth', 'format.input_color_space'],
 };
 
-List<String> comfyWidgetInputNames(
-  Map<String, dynamic>? objectInfo,
-  String type,
-) {
+List<String> comfyWidgetInputNames(Map<String, dynamic>? objectInfo, String type) {
   return [for (final slot in comfyWidgetSlots(objectInfo, type)) slot.name];
 }
 
-/// One widget in `widgets_values` order. A dynamic combo (`TextGenerate`'s
-/// sampling mode) lists what each of its options adds right after it, so a
-/// stored value picks which widgets follow.
 class ComfyWidgetSlot {
   const ComfyWidgetSlot(this.name, [this.options = const {}]);
 
@@ -117,24 +92,15 @@ class ComfyWidgetSlot {
   final Map<String, List<ComfyWidgetSlot>> options;
 }
 
-List<ComfyWidgetSlot> comfyWidgetSlots(
-  Map<String, dynamic>? objectInfo,
-  String type,
-) {
+List<ComfyWidgetSlot> comfyWidgetSlots(Map<String, dynamic>? objectInfo, String type) {
   final fromInfo = _widgetSlotsFromObjectInfo(objectInfo, type);
   if (fromInfo.isNotEmpty) return fromInfo;
-  return [
-    for (final name in kComfyFallbackWidgets[type] ?? const <String>[])
-      ComfyWidgetSlot(name),
-  ];
+  return [for (final name in kComfyFallbackWidgets[type] ?? const <String>[]) ComfyWidgetSlot(name)];
 }
 
 const _kDynamicCombo = 'COMFY_DYNAMICCOMBO_V3';
 
-List<ComfyWidgetSlot> _widgetSlotsFromObjectInfo(
-  Map<String, dynamic>? info,
-  String type,
-) {
+List<ComfyWidgetSlot> _widgetSlotsFromObjectInfo(Map<String, dynamic>? info, String type) {
   if (info == null) return const [];
   final node = info[type];
   if (node is! Map) return const [];
@@ -156,10 +122,7 @@ List<ComfyWidgetSlot> _widgetSlotsOf(Object? input, String prefix) {
   return slots;
 }
 
-Map<String, List<ComfyWidgetSlot>> _dynamicOptions(
-  Object? spec,
-  String prefix,
-) {
+Map<String, List<ComfyWidgetSlot>> _dynamicOptions(Object? spec, String prefix) {
   if (spec is! List || spec.length < 2 || spec.first != _kDynamicCombo) {
     return const {};
   }
@@ -168,8 +131,7 @@ Map<String, List<ComfyWidgetSlot>> _dynamicOptions(
   if (options is! List) return const {};
   return {
     for (final option in options)
-      if (option is Map && option['key'] != null)
-        option['key'].toString(): _widgetSlotsOf(option['inputs'], prefix),
+      if (option is Map && option['key'] != null) option['key'].toString(): _widgetSlotsOf(option['inputs'], prefix),
   };
 }
 
@@ -181,12 +143,7 @@ bool _isWidgetSpec(Object? spec) {
   return false;
 }
 
-/// Read saved widget values in the same order for nodes and promoted ports.
-Map<String, Object?> comfyWidgetValues(
-  Map<String, dynamic>? objectInfo,
-  String type,
-  Iterable<Object?> widgets,
-) {
+Map<String, Object?> comfyWidgetValues(Map<String, dynamic>? objectInfo, String type, Iterable<Object?> widgets) {
   const controls = {'randomize', 'fixed', 'increment', 'decrement'};
   final values = <String, Object?>{};
   final pending = [...comfyWidgetSlots(objectInfo, type)];

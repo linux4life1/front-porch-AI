@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The beta "import your stable database" offer used to ask whether the beta
-// .db FILE was absent — a question that can never be true by the time any UI
-// runs, because startup opens (and therefore creates) that file before the
-// first frame. The offer was dead for the whole beta channel. The honest
-// question is whether the beta library is still EMPTY, which also refuses to
-// overwrite a beta library the user has already put work into.
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,8 +14,6 @@ void main() {
   tearDown(() async => db.close());
 
   test('a freshly created database reports no user content', () async {
-    // This is the state the beta build is in when the import offer must fire:
-    // the file exists (it was just created), the library is empty.
     expect(await db.hasNoUserContent(), isTrue);
   });
 
@@ -42,9 +33,7 @@ void main() {
   });
 
   test('the default persona a fresh install seeds is not content', () async {
-    await db.insertPersona(
-      PersonasCompanion.insert(id: 'p-1', name: const Value('User')),
-    );
+    await db.insertPersona(PersonasCompanion.insert(id: 'p-1', name: const Value('User')));
     expect(await db.hasNoUserContent(), isTrue);
   });
 }

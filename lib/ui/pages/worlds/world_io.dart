@@ -30,12 +30,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Pick a `.fpworld` (or bare lorebook `.json`) and import it as a new
-/// place, preserving climate + place traits + lore.
-Future<void> importFpWorldFlow(
-  BuildContext context,
-  WorldRepository repo,
-) async {
+Future<void> importFpWorldFlow(BuildContext context, WorldRepository repo) async {
   final result = await GuardedPicker.pickFiles(
     context,
     category: PickerPrefs.catImport,
@@ -48,26 +43,16 @@ Future<void> importFpWorldFlow(
   try {
     final world = await repo.importWorld(File(path));
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Imported "${world.name}"')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported "${world.name}"')));
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Import failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e')));
     }
   }
 }
 
-/// Save [world] as a portable `.fpworld` place package (lore + climate +
-/// traits).
-Future<void> exportFpWorldFlow(
-  BuildContext context,
-  WorldRepository repo,
-  World world,
-) async {
+Future<void> exportFpWorldFlow(BuildContext context, WorldRepository repo, World world) async {
   String? outputFile = await GuardedPicker.saveFromBuilder(
     context,
     category: PickerPrefs.catExport,
@@ -94,9 +79,7 @@ Future<void> exportFpWorldFlow(
     }
   } catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     }
   }
 }

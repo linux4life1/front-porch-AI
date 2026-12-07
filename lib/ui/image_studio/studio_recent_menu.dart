@@ -28,7 +28,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// The words for a keep choice, shared by the picker and its button.
 String studioRecentChoiceLabel(int limit) => switch (limit) {
   kStudioRecentKeepAll => 'Keep all',
   kStudioRecentOff => 'Off',
@@ -43,15 +42,8 @@ String _choiceDetail(int limit) => switch (limit) {
 
 enum _More { open, folder, appFolder, clear }
 
-/// The Recent shelf's header controls: how many to keep, and a menu with the
-/// folder and clearing.
 class StudioRecentMenu extends StatelessWidget {
-  const StudioRecentMenu({
-    super.key,
-    required this.store,
-    required this.limit,
-    required this.entries,
-  });
+  const StudioRecentMenu({super.key, required this.store, required this.limit, required this.entries});
 
   final StudioRecentStore? store;
   final int limit;
@@ -70,11 +62,7 @@ class StudioRecentMenu extends StatelessWidget {
         final path = store?.folderPath;
         if (path != null) await _openFolder(path);
       case _More.folder:
-        final picked = await GuardedPicker.getDirectoryPath(
-          context,
-          category: PickerPrefs.catDirectory,
-          dialogTitle: 'Choose a folder for Recent pictures',
-        );
+        final picked = await GuardedPicker.getDirectoryPath(context, category: PickerPrefs.catDirectory, dialogTitle: 'Choose a folder for Recent pictures');
         if (picked == null) return;
         await storage.imageGenSettings.setStudioRecentFolder(picked);
         store?.folderChanged();
@@ -99,20 +87,13 @@ class StudioRecentMenu extends StatelessWidget {
         '${rolling == 1 ? 'picture' : 'pictures'}. Starred ones stay.',
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Clear'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clear')),
       ],
     );
     return answer == true;
   }
 
-  /// Show the folder in the platform file manager.
   static Future<void> _openFolder(String path) async {
     try {
       await Directory(path).create(recursive: true);
@@ -130,13 +111,8 @@ class StudioRecentMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final custom = context.select<StorageService, bool>(
-      (s) => s.imageGenSettings.studioRecentFolder.isNotEmpty,
-    );
-    final style = TextStyle(
-      color: AppColors.formAccentOf(context),
-      fontSize: 12,
-    );
+    final custom = context.select<StorageService, bool>((s) => s.imageGenSettings.studioRecentFolder.isNotEmpty);
+    final style = TextStyle(color: AppColors.formAccentOf(context), fontSize: 12);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -145,10 +121,7 @@ class StudioRecentMenu extends StatelessWidget {
           tooltip: 'How many Recent pictures to keep',
           initialValue: limit,
           onSelected: (v) => _setLimit(context, v),
-          itemBuilder: (_) => [
-            for (final choice in kStudioRecentChoices)
-              PopupMenuItem(value: choice, child: Text(_choiceDetail(choice))),
-          ],
+          itemBuilder: (_) => [for (final choice in kStudioRecentChoices) PopupMenuItem(value: choice, child: Text(_choiceDetail(choice)))],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text('${studioRecentChoiceLabel(limit)} ▾', style: style),
@@ -156,28 +129,13 @@ class StudioRecentMenu extends StatelessWidget {
         ),
         PopupMenuButton<_More>(
           tooltip: 'More',
-          icon: Icon(
-            Icons.more_horiz,
-            size: 18,
-            color: AppColors.iconSecondary(context),
-          ),
+          icon: Icon(Icons.more_horiz, size: 18, color: AppColors.iconSecondary(context)),
           onSelected: (a) => _more(context, a),
           itemBuilder: (_) => [
             const PopupMenuItem(value: _More.open, child: Text('Open folder')),
-            const PopupMenuItem(
-              value: _More.folder,
-              child: Text('Choose folder…'),
-            ),
-            if (custom)
-              const PopupMenuItem(
-                value: _More.appFolder,
-                child: Text('Use the app’s folder'),
-              ),
-            PopupMenuItem(
-              value: _More.clear,
-              enabled: entries.any((e) => !e.kept),
-              child: const Text('Clear unstarred…'),
-            ),
+            const PopupMenuItem(value: _More.folder, child: Text('Choose folder…')),
+            if (custom) const PopupMenuItem(value: _More.appFolder, child: Text('Use the app’s folder')),
+            PopupMenuItem(value: _More.clear, enabled: entries.any((e) => !e.kept), child: const Text('Clear unstarred…')),
           ],
         ),
       ],

@@ -32,8 +32,6 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 class ChatSettingsDialog extends StatefulWidget {
   const ChatSettingsDialog({super.key, this.settings, this.onSave});
 
-  /// Waifu Coder (no [ChatService]): edit this bag. Chat leaves both null
-  /// and reads/writes [ChatService.sessionGenSettings].
   final ChatGenerationSettings? settings;
   final ValueChanged<ChatGenerationSettings>? onSave;
 
@@ -63,18 +61,13 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
         gen = injected;
       } else {
         try {
-          gen = Provider.of<ChatService>(
-            context,
-            listen: false,
-          ).sessionGenSettings;
+          gen = Provider.of<ChatService>(context, listen: false).sessionGenSettings;
         } on ProviderNotFoundException {
           gen = ChatGenerationSettings();
         }
       }
       _gen = gen;
-      _bannedPhrasesController = TextEditingController(
-        text: _gen.resolveBannedPhrases(storage).join('\n'),
-      );
+      _bannedPhrasesController = TextEditingController(text: _gen.resolveBannedPhrases(storage).join('\n'));
       _initialised = true;
     }
   }
@@ -85,8 +78,6 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
     super.dispose();
   }
 
-  /// Write the mutated [_gen] back to ChatService (which persists to DB),
-  /// or to [ChatSettingsDialog.onSave] when Waifu Coder owns the bag.
   void _save() {
     final onSave = widget.onSave;
     if (onSave != null) {
@@ -103,9 +94,6 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
     final isRemote = !llmProvider.isLocal;
     final hasOverrides = _gen.hasOverrides;
 
-    // surfaceOf — peer dialogs (UI/Model/TTS) already use brightness-aware
-    // surfaces; the always-dark AppColors.surface made light-mode titles
-    // (textPrimary → black) unreadable black-on-dark (audit P3).
     return Dialog(
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -121,10 +109,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
               onReset: () {
                 setState(() {
                   _gen = ChatGenerationSettings();
-                  _bannedPhrasesController.text = storage
-                      .realismSettings
-                      .bannedPhrases
-                      .join('\n');
+                  _bannedPhrasesController.text = storage.realismSettings.bannedPhrases.join('\n');
                 });
                 _save();
               },
@@ -136,9 +121,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Chats only: Waifu Coder's bag is not the chat model's.
-                    if (widget.settings == null &&
-                        genPresetsOf(storage) != null) ...[
+                    if (widget.settings == null && genPresetsOf(storage) != null) ...[
                       ChatGenPresetRow(
                         gen: _gen,
                         storage: storage,
@@ -151,22 +134,15 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                       Divider(color: AppColors.borderOf(context)),
                       const SizedBox(height: 8),
                     ],
-                    // ── System prompt source (prompt-picker SOW) ──────────
                     Text(
                       'System prompt',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.formAccentOf(context),
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Which base this chat sends. Global additions append '
                       'unless turned off; blank state follows the defaults.',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context)),
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -180,12 +156,8 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                             selected: _promptPreset == preset,
                             onSelected: (_) {
                               setState(() {
-                                _gen.systemPromptSource =
-                                    preset == PromptPreset.userPrompt
-                                    ? 'user'
-                                    : 'card';
-                                _gen.promptAmendmentsEnabled =
-                                    preset != PromptPreset.cardOnly;
+                                _gen.systemPromptSource = preset == PromptPreset.userPrompt ? 'user' : 'card';
+                                _gen.promptAmendmentsEnabled = preset != PromptPreset.cardOnly;
                               });
                               _save();
                             },
@@ -195,13 +167,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Append global prompt additions',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.textPrimary(context),
-                            ),
-                          ),
+                          child: Text('Append global prompt additions', style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
                         ),
                         Switch(
                           value: _gen.promptAmendmentsEnabled ?? true,
@@ -217,16 +183,10 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                     Divider(color: AppColors.borderOf(context)),
                     const SizedBox(height: 8),
 
-                    // Thinking toggle — all backends. KoboldCpp honors
-                    // thinking too (native chat_template_kwargs +
-                    // reasoning_effort in openai_chat_stream.dart).
                     ...[
                       Text(
                         'Thinking',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.formAccentOf(context),
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
                       ),
                       const SizedBox(height: 8),
                       ThinkingSettingsBlock(
@@ -264,10 +224,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                     const SizedBox(height: 24),
                     Text(
                       'Stop Sequences',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.formAccentOf(context),
-                      ),
+                      style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
                     ),
                     const SizedBox(height: 8),
                     StopSequenceList(
@@ -279,27 +236,18 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                       backgroundColor: AppColors.surfaceContainerOf(context),
                     ),
 
-                    // ── Banned Phrases (Anti-Slop) — local KoboldCpp only ──
                     if (!isRemote) ...[
                       const SizedBox(height: 24),
                       Row(
                         children: [
                           Text(
                             'Banned Phrases',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.formAccentOf(context),
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
                           ),
                           const SizedBox(width: 6),
                           Tooltip(
-                            message:
-                                'If any of these phrases appear during generation, the model backtracks and regenerates without them.',
-                            child: Icon(
-                              Icons.info_outline,
-                              size: 16,
-                              color: AppColors.textTertiary(context),
-                            ),
+                            message: 'If any of these phrases appear during generation, the model backtracks and regenerates without them.',
+                            child: Icon(Icons.info_outline, size: 16, color: AppColors.textTertiary(context)),
                           ),
                         ],
                       ),
@@ -314,39 +262,26 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                       ),
                     ],
 
-                    // ── Output Sanitizer ─────────────────────────────────
                     const SizedBox(height: 24),
                     Row(
                       children: [
                         Text(
                           'Output Sanitizer',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.formAccentOf(context),
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context)),
                         ),
                         const SizedBox(width: 6),
                         Tooltip(
                           message:
                               'Replace specific character sequences in model output '
                               'before saving to chat history.',
-                          child: Icon(
-                            Icons.info_outline,
-                            size: 16,
-                            color: AppColors.textTertiary(context),
-                          ),
+                          child: Icon(Icons.info_outline, size: 16, color: AppColors.textTertiary(context)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Text(
-                          'Enable Output Sanitizer',
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                          ),
-                        ),
+                        Text('Enable Output Sanitizer', style: TextStyle(color: AppColors.textPrimary(context))),
                         const Spacer(),
                         Switch(
                           value: _gen.resolveOutputSanitizerEnabled(storage),
@@ -366,11 +301,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                           setState(() => _gen.outputSanitizerRules = newRules);
                           _save();
                         },
-                        backgroundColor: AppColors.resolve(
-                          context,
-                          AppColors.aiBubble,
-                          AppColors.aiBubbleLight,
-                        ),
+                        backgroundColor: AppColors.resolve(context, AppColors.aiBubble, AppColors.aiBubbleLight),
                       ),
                     ],
                   ],

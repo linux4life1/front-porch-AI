@@ -3,7 +3,7 @@
 //
 // Tests for the generation-failure error message mapper, extracted verbatim
 // from ChatService._generateResponse's catch block during the god-file split
-// (docs/design/god-file-elimination.md). Pins the four known-failure
+//. Pins the four known-failure
 // mappings plus passthrough so a future edit can't silently drop one.
 
 import 'package:flutter_test/flutter_test.dart';

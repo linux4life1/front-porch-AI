@@ -155,6 +155,32 @@ dependencies" never ran a test.
   leaves the active persona alone"**: `UNIQUE constraint failed:
   personas.id` once under `--concurrency=4`; a test-isolation slip in that
   file.
+- **`Update Goldens` dispatch, web screenshot job: `chat-transcript-
+  desktop-chromium.png` comes back structurally different from its committed
+  baseline** — a render race in the transcript area the existing masks do not
+  cover. Observed in dispatch runs 47694477442 and 47701023291 (two
+  consecutive dispatches); the comparison jobs stay green on the same commit,
+  so this only bites when someone trusts the regenerated PNG. Rule: never
+  commit web PNGs from a single dispatch without comparing them against a
+  control run; the widget-goldens artifact (`updated-goldens`) is unaffected
+  and is the one batch PRs commit.
+
+## Workflow concurrency (draft → ready race)
+
+- **A `ready_for_review` run cancelled ~2 s in by a `synchronize` run whose
+  payload snapshotted `draft: true`, and the survivor skips every heavy job.**
+  Pushing a commit to a draft PR and immediately marking it ready can lose
+  the `ci.yml` concurrency race (`cancel-in-progress: true`): the ready run
+  starts, then the synchronize run — queued with the older payload that still
+  says the PR is a draft — lands and cancels it. The surviving synchronize
+  run reads `pr.draft == true` and skips golden, E2E and the test shards, so
+  the PR looks ready-for-review with no heavy checks running and nothing
+  red. Observed on PR #807: ready run 47706229574 cancelled by synchronize
+  run 47706229881. Fix: `gh pr ready --undo` then `gh pr ready` re-fires
+  `ready_for_review` on the same head; its `changes` job reuses the passed
+  shards and runs the heavy jobs. A ready PR whose run shows the heavy jobs
+  skipped is this race until proven otherwise — re-fire the ready event, do
+  not re-run individual jobs.
 
 ## Not flakes, though they look like one
 

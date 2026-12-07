@@ -27,6 +27,7 @@ import {
 import { defaultGroupName } from '../groupName';
 import type { TreeWorld } from './worlds/locations';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { kitGroupLine } from '../components/realism/realismTypes';
 import { EMPTY_DRAFT, GROUP_STEPS, createBody, draftTouched, type GroupDraft } from './createGroup/groupDraft';
 import { MemberVoicePicks } from './createGroup/MemberVoicePicks';
 import { MemberStartsAwayPicks } from './createGroup/MemberStartsAwayPicks';
@@ -50,7 +51,6 @@ export function CreateGroupChatPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const cards = useMemberCardSeeds(selected);
   const [step, setStep] = useState(0);
-  // null until the user types: the name then follows the roster.
   const [typedName, setTypedName] = useState<string | null>(null);
   const [turnOrder, setTurnOrder] = useState<'roundRobin' | 'random'>('roundRobin');
   const [busy, setBusy] = useState(false);
@@ -87,8 +87,6 @@ export function CreateGroupChatPage() {
 
   const selectedChars = chars.filter((c) => selected.includes(c.id));
   const members = selected.map((id) => ({ id, name: chars.find((c) => c.id === id)?.name ?? '' }));
-  // Named after every member, in the order they were picked, until the user
-  // types a name of their own.
   const name = typedName ?? defaultGroupName(members.map((m) => m.name));
   const canAdvance = step !== 0 || selected.length >= 2;
   const canCreate = selected.length >= 2 && name.trim().length > 0;
@@ -147,7 +145,6 @@ export function CreateGroupChatPage() {
               <span className="cg-field-label">Group name</span>
               <input
                 value={name}
-                // Clearing the box hands the name back to the roster.
                 onChange={(e) => setTypedName(e.target.value.trim() === '' ? null : e.target.value)}
                 placeholder="Name this group"
               />
@@ -227,6 +224,7 @@ export function CreateGroupChatPage() {
             set={set}
             members={members}
             cards={cards.seeds}
+            kits={cards.kits}
             failedCards={cards.failed}
             onRetryCard={cards.retry}
           />}
@@ -241,6 +239,10 @@ export function CreateGroupChatPage() {
               whereLine={whereLine}
               draft={draft}
               goTo={setStep}
+              kitNotes={members.flatMap((m) => {
+                const line = kitGroupLine(cards.kits[m.id] ?? []);
+                return line ? [`${m.name}: ${line}`] : [];
+              })}
             />
             <div className="cg-config">
               <button className="primary cg-generate" disabled={!canCreate || busy} onClick={() => void create(true)}>

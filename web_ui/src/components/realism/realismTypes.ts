@@ -244,6 +244,11 @@ export interface RealismValues {
   currentTask: string;
   /** Long-term goals, one per chip (approved sketch §4). */
   ambitions: string[];
+  /** Boons & Bogies card kit (docs/design/boons-and-bogies.md §4). The
+   *  desktop parse (`TraitKitEntry.parse`) is the law; this mirrors it. */
+  traitKit: TraitKitEntry[];
+  /** Ruling 18's card default for NEW chats. null = follow Porch Life. */
+  boonsBogiesChoice: boolean | null;
   /** Short plan-line sentences. Identity like ambitions. */
   planLines: string[];
   /** What they do. Blank is omitted from the card, same as desktop. */
@@ -266,9 +271,6 @@ export interface RealismValues {
    * model or an old card's next save turns every day off.
    */
   workDays: number[] | null;
-  // Likes & Dislikes, and the 18+ pair. Flat over this bridge (the Dart side's
-  // frontPorchFromFields expects camelCase keys); the CARD nests the intimate
-  // pair under intimate_preferences, which is the Dart model's business.
   likes: string[];
   dislikes: string[];
   intimateInto: string[];
@@ -314,7 +316,6 @@ export interface RealismValues {
    * creation seeder reads it once. Missing reads false — present.
    */
   startsAway: boolean;
-  // Needs Simulation
   needsSimEnabled: boolean;
   enjoysLowHygiene: boolean;
   /** sloth | normal | fast. Scales drops only. */
@@ -372,6 +373,8 @@ export const REALISM_DEFAULTS: RealismValues = {
   chaosModeEnabled: false,
   currentTask: '',
   ambitions: [],
+  traitKit: [],
+  boonsBogiesChoice: null,
   planLines: [],
   occupation: '',
   occupationBrief: '',
@@ -389,8 +392,6 @@ export const REALISM_DEFAULTS: RealismValues = {
   realismVerificationMaxReprocesses: 1,
   realismVerificationStrictness: 3,
   realismNeedsDirectorAuthority: false,
-  // AND-gated with the Porch Life global (default on). A new card that
-  // writes false silently vetoes Needs even after the engine is turned on.
   pocketsEnabled: true,
   afterglowEnabled: true,
   startsAway: false,
@@ -408,15 +409,6 @@ export const REALISM_DEFAULTS: RealismValues = {
   greetingSeeds: [],
 };
 
-// ── Pockets & Wardrobe chip text ───────────────────────────────────────────
-// Mirrors PocketItem.display / PocketItem.parseDisplay / Pockets.cardJsonFrom
-// in lib/services/chat/pockets.dart, which is the source of truth — same
-// precedent as the tier-name helpers below, and for the same reason: the
-// browser cannot call Dart, and the desktop and web editors must put the
-// identical map on the card.
-//
-// The chip text is the item as it READS — "sundress (rain-soaked)" — because
-// that is already the string the sidebar, the receipts and the prompt all show.
 
 const MAX_ITEM_CHARS = 60;
 const MAX_PER_LIST = 8;
@@ -503,18 +495,106 @@ export function titleCase(value: string): string {
     .join(' ');
 }
 
+
+export const MAX_KIT_ENTRIES = 6;
+export const MAX_KIT_TEXT_CHARS = 160;
+
+export interface TraitKitEntry {
+  kind: 'boon' | 'bogey';
+  text: string;
+  tier: 'emerging' | 'developing' | 'established';
+  pinned: boolean;
+  linkedTo?: string;
+}
+
+/** Mirror of the desktop `TraitKitEntry.parse`: unknown kind dropped, blank
+ *  text dropped, bad tier falls back to emerging, count truncated to 6. */
+export function traitKitFromDetail(raw: unknown): TraitKitEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const kit: TraitKitEntry[] = [];
+  for (const v of raw) {
+    if (kit.length >= MAX_KIT_ENTRIES) break;
+    if (typeof v !== 'object' || v == null) continue;
+    const e = v as Record<string, unknown>;
+    const kind = String(e.kind ?? '').trim().toLowerCase();
+    if (kind !== 'boon' && kind !== 'bogey') continue;
+    const rawText = typeof e.text === 'string' ? e.text.trim() : '';
+    if (!rawText) continue;
+    const tier = String(e.tier ?? '').trim().toLowerCase();
+    kit.push({
+      kind,
+      text: rawText.slice(0, MAX_KIT_TEXT_CHARS),
+      tier: tier === 'developing' || tier === 'established' ? 'developing' : 'emerging',
+      pinned:
+        typeof e.pinned === 'boolean'
+          ? e.pinned
+          : kind === 'bogey' && (tier === 'developing' || tier === 'established'),
+      ...(typeof e.linkedTo === 'string' && e.linkedTo.trim()
+        ? { linkedTo: e.linkedTo.trim() }
+        : {}),
+    });
+  }
+  return kit;
+}
+
 /** Coerce the /detail `realism` block (or null) into a full RealismValues,
  *  filling any missing key with its desktop default. */
 export function realismFromDetail(raw: Partial<RealismValues> | null | undefined): RealismValues {
   const merged: RealismValues = { ...REALISM_DEFAULTS, ...(raw ?? {}) };
   const present = raw != null && Object.prototype.hasOwnProperty.call(raw, 'workDays');
   merged.workDays = parseWorkDaysField(raw?.workDays, present);
+  merged.traitKit = traitKitFromDetail(raw?.traitKit);
+  const rawBb = (raw as { boonsBogiesEnabled?: unknown } | null | undefined)
+    ?.boonsBogiesEnabled;
+  merged.boonsBogiesChoice = rawBb === true ? true : rawBb === false ? false : null;
   merged.sex = normalizeSex(raw?.sex ?? '');
   merged.recovery = recoveryFromDetail(raw?.recovery);
   return merged;
 }
 
-// ── Relationship tier names (mirror realism_form_section.dart) ──────────────
+/** Ruling 2 vocabulary under the seed cap (ruling 8, amended 2026-11-21):
+ *  a kit starts at Novice or Skilled and nothing else — Master is never
+ *  seeded, it is earned at a milestone. `established` is the pre-cap wire
+ *  spelling that the reader clamps to `developing`; it reads as Skilled.
+ *  Post-`traitKitFromDetail` the tier is always a canonical key. */
+export const SEED_TIER_NAMES: Record<string, string> = {
+  emerging: 'Novice',
+  developing: 'Skilled',
+  established: 'Skilled',
+};
+
+/** Same sentence as `TraitKitEntry.reviewLine`. Null when the kit is empty. */
+export function kitReviewLine(kit: TraitKitEntry[]): string | null {
+  if (kit.length === 0) return null;
+  const parts = kit.map((e) => {
+    const kind = e.kind === 'bogey' ? 'Bogey' : 'Boon';
+    const tier = SEED_TIER_NAMES[e.tier] ?? 'Novice';
+    return `${kind} ${e.text} (${tier})`;
+  });
+  return `Boons & Bogies: ${parts.join('; ')}`;
+}
+
+/** Same sentence as `TraitKitEntry.groupWizardLine`. */
+export function kitGroupLine(kit: TraitKitEntry[]): string | null {
+  if (kit.length === 0) return null;
+  const bogies = kit.filter((e) => e.kind === 'bogey').length;
+  const boons = kit.length - bogies;
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return `Boons & Bogies: ${count(boons, 'boon', 'boons')}, ${count(bogies, 'bogey', 'bogies')} — edit in the character editor`;
+}
+
+/** Same sentence as `TraitKitEntry.newChatsOffLine`. */
+export const NEW_CHATS_OFF_LINE = 'New chats start with Boons & Bogies off.';
+
+/** The form keeps `boonsBogiesChoice` (the parity marker). The server
+ *  reads `boonsBogiesEnabled`. */
+export function withBoonsBogiesWire<T extends { boonsBogiesChoice?: boolean | null }>(
+  v: T,
+): Omit<T, 'boonsBogiesChoice'> & { boonsBogiesEnabled: boolean | null } {
+  const { boonsBogiesChoice = null, ...rest } = v;
+  return { ...rest, boonsBogiesEnabled: boonsBogiesChoice };
+}
+
 export function shortTermTier(score: number): string {
   if (score >= 80) return 'Devoted';
   if (score >= 50) return 'Affectionate';

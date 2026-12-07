@@ -21,10 +21,6 @@ import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
 
-/// An app theme's default chat colors at one brightness.
-///
-/// They apply only where the user has not picked their own color in Chat
-/// Appearance; per-character colors and per-chat themes still win.
 @immutable
 class ChatDefaultColors {
   const ChatDefaultColors({
@@ -41,13 +37,10 @@ class ChatDefaultColors {
   final Color aiBubble;
   final Color aiText;
 
-  /// Quoted speech.
   final Color dialogue;
 
-  /// `*Action*` text.
   final Color action;
 
-  /// Porch, dark: the chat defaults from before themes existed.
   static const ChatDefaultColors porchDark = ChatDefaultColors(
     userBubble: Color(0xFF3B82F6),
     userText: Colors.white,
@@ -57,7 +50,6 @@ class ChatDefaultColors {
     action: Color(0xFF90CAF9),
   );
 
-  /// Porch, light.
   static const ChatDefaultColors porchLight = ChatDefaultColors(
     userBubble: AppColors.userBubbleLight,
     userText: AppColors.userTextLight,
@@ -67,22 +59,10 @@ class ChatDefaultColors {
     action: AppColors.actionLight,
   );
 
-  List<Color> get _roles => [
-    userBubble,
-    userText,
-    aiBubble,
-    aiText,
-    dialogue,
-    action,
-  ];
+  List<Color> get _roles => [userBubble, userText, aiBubble, aiText, dialogue, action];
 
-  static ChatDefaultColors lerp(
-    ChatDefaultColors a,
-    ChatDefaultColors b,
-    double t,
-  ) {
-    Color c(Color Function(ChatDefaultColors p) role) =>
-        Color.lerp(role(a), role(b), t)!;
+  static ChatDefaultColors lerp(ChatDefaultColors a, ChatDefaultColors b, double t) {
+    Color c(Color Function(ChatDefaultColors p) role) => Color.lerp(role(a), role(b), t)!;
     return ChatDefaultColors(
       userBubble: c((p) => p.userBubble),
       userText: c((p) => p.userText),
@@ -94,8 +74,7 @@ class ChatDefaultColors {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is ChatDefaultColors && listEquals(_roles, other._roles);
+  bool operator ==(Object other) => other is ChatDefaultColors && listEquals(_roles, other._roles);
 
   @override
   int get hashCode => Object.hashAll(_roles);

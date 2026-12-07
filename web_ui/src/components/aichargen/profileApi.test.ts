@@ -30,7 +30,6 @@ describe('boxStates', () => {
   it('writes the description first while personality waits', () => {
     const p = progressOf({ field: 'description', description: 'Tall' });
     expect(boxStates(p, 'guided')).toEqual({ description: 'writing', personality: 'waiting', scenario: 'waitingShort' });
-    // Before the first key arrives the description is still the one being written.
     expect(boxStates(progressOf({}), 'guided').description).toBe('writing');
   });
 
@@ -50,7 +49,6 @@ describe('boxStates', () => {
     const s0 = boxStates(progressOf({ field: 'description' }), 'automated');
     expect(s0.description).toBe('built');
     expect(s0.personality).toBe('waitingShort');
-    // A saved card whose mode is unknown is not treated as Automated.
     expect(boxStates(progressOf({ field: 'description' }), 'saved').description).toBe('writing');
   });
 });
@@ -94,6 +92,21 @@ describe('reads', () => {
     expect(f.likes).toEqual(['tea']);
     expect(f.workDays).toBeNull();
     expect(f.warmth).toBe('strangers');
+    expect(f.traitKit).toEqual([]);
+  });
+
+  it('keeps a kit the relay sent so Next does not drop it', () => {
+    const f = factsOf({
+      traitKit: [
+        { kind: 'boon', text: 'reads a room', tier: 'developing', pinned: false },
+        { kind: 'bogey', text: 'a short fuse', tier: 'emerging' },
+        { kind: 'nope', text: 'dropped' },
+      ],
+    });
+    expect(f.traitKit).toEqual([
+      { kind: 'boon', text: 'reads a room', tier: 'developing', pinned: false },
+      { kind: 'bogey', text: 'a short fuse', tier: 'emerging' },
+    ]);
   });
 
   it('reads a chargen_profile event as the view', () => {

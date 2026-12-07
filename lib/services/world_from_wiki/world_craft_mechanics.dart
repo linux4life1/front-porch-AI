@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
 
-/// Cast-list roles for a world-from-wiki shelf. Wiki-agnostic: the scout
-/// emits these for *this* index. Not chargen categories.
 enum WorldCraftRole { era, hub, leaf, crown }
 
 WorldCraftRole? parseWorldCraftRole(String? raw) {
@@ -24,20 +22,8 @@ WorldCraftRole? parseWorldCraftRole(String? raw) {
   }
 }
 
-/// What a card is about. A world shelf is mostly places, factions, events
-/// and concepts; people are a minority. The scout sets one per card and
-/// the shelf review counts them.
-const List<String> kWorldCardKinds = [
-  'place',
-  'faction',
-  'event',
-  'concept',
-  'race',
-  'item',
-  'person',
-];
+const List<String> kWorldCardKinds = ['place', 'faction', 'event', 'concept', 'race', 'item', 'person'];
 
-/// One scout-proposed card. Default unsigned; the user signs a shelf.
 class WorldProposedCard {
   const WorldProposedCard({
     required this.name,
@@ -56,17 +42,10 @@ class WorldProposedCard {
   final List<String> sourceTitles;
   final String group;
 
-  /// Creative mode only: the scout proposed this card from the premise and
-  /// none of its source titles is in the index. Additive — an older scout
-  /// or client never sets it.
   final bool invented;
 
-  /// One of [kWorldCardKinds], or '' from an older scout or client.
   final String kind;
 
-  /// Slice 8 (design §9.2): the scout-named place this card belongs to,
-  /// empty for the root book. Additive — a card from an older scout (or
-  /// an older client's write payload) simply has no place.
   final String place;
 
   Map<String, dynamic> toJson() => {
@@ -85,18 +64,11 @@ class WorldProposedCard {
     if (name.isEmpty) return null;
     final role = parseWorldCraftRole(json['role']?.toString());
     if (role == null) return null;
-    final sources = _stringList(
-      json['sourceTitles'] ?? json['source_titles'],
-      max: 3,
-    );
+    final sources = _stringList(json['sourceTitles'] ?? json['source_titles'], max: 3);
     if (sources.isEmpty) return null;
     final keys = _stringList(json['keys']);
     final group = json['group']?.toString().trim() ?? '';
-    final place =
-        (json['place'] ?? json['worldPlace'] ?? json['world_place'])
-            ?.toString()
-            .trim() ??
-        '';
+    final place = (json['place'] ?? json['worldPlace'] ?? json['world_place'])?.toString().trim() ?? '';
     final kindRaw = json['kind']?.toString().trim().toLowerCase() ?? '';
     return WorldProposedCard(
       name: name,
@@ -111,15 +83,8 @@ class WorldProposedCard {
   }
 }
 
-/// Written prose plus the signed role/group from the scout card.
 class WorldCraftDraft {
-  const WorldCraftDraft({
-    required this.name,
-    required this.keys,
-    required this.content,
-    required this.role,
-    this.group = '',
-  });
+  const WorldCraftDraft({required this.name, required this.keys, required this.content, required this.role, this.group = ''});
 
   final String name;
   final List<String> keys;
@@ -128,22 +93,11 @@ class WorldCraftDraft {
   final String group;
 
   WorldCraftDraft copyWith({WorldCraftRole? role, String? group}) {
-    return WorldCraftDraft(
-      name: name,
-      keys: keys,
-      content: content,
-      role: role ?? this.role,
-      group: group ?? this.group,
-    );
+    return WorldCraftDraft(name: name, keys: keys, content: content, role: role ?? this.role, group: group ?? this.group);
   }
 }
 
-/// Insertion `order` for a role at [index] among [count] siblings.
-int worldCraftOrderFor(
-  WorldCraftRole role, {
-  required int index,
-  required int count,
-}) {
+int worldCraftOrderFor(WorldCraftRole role, {required int index, required int count}) {
   if (role == WorldCraftRole.era) return 1;
   final (lo, hi) = switch (role) {
     WorldCraftRole.hub => (145, 210),
@@ -156,10 +110,6 @@ int worldCraftOrderFor(
   return lo + (((hi - lo) * clamped) / (count - 1)).round();
 }
 
-/// Map signed drafts to lorebook entries. Does **not** call chargen
-/// [assignLoreMechanics]. At most one era. Group string is whatever the
-/// scout emitted for this book. Highest order in a group wins
-/// (`groupOverride`). Never hub+crown in one group. Depth 4. No regex.
 List<LorebookEntry> applyWorldCraftMechanics(List<WorldCraftDraft> drafts) {
   final usable = [
     for (final d in drafts)
@@ -185,10 +135,7 @@ List<LorebookEntry> applyWorldCraftMechanics(List<WorldCraftDraft> drafts) {
   };
   final split = [
     for (final d in normalized)
-      if (d.role == WorldCraftRole.hub && crownGroups.contains(d.group))
-        d.copyWith(group: '')
-      else
-        d,
+      if (d.role == WorldCraftRole.hub && crownGroups.contains(d.group)) d.copyWith(group: '') else d,
   ];
 
   final counts = <WorldCraftRole, int>{};
@@ -201,11 +148,7 @@ List<LorebookEntry> applyWorldCraftMechanics(List<WorldCraftDraft> drafts) {
   for (final d in split) {
     final i = seen[d.role] ?? 0;
     seen[d.role] = i + 1;
-    final order = worldCraftOrderFor(
-      d.role,
-      index: i,
-      count: counts[d.role] ?? 1,
-    );
+    final order = worldCraftOrderFor(d.role, index: i, count: counts[d.role] ?? 1);
     final group = d.group;
     final constant = d.role == WorldCraftRole.era;
     final ignoreBudget = d.role == WorldCraftRole.era;

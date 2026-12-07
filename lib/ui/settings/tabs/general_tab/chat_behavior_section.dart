@@ -16,5 +16,4 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-export 'package:front_porch_ai/ui/settings/tabs/general_tab.dart'
-    show ChatBehaviorSection;
+export 'package:front_porch_ai/ui/settings/tabs/general_tab.dart' show ChatBehaviorSection;

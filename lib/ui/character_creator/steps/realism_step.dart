@@ -12,9 +12,6 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/needs_form_section.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-/// Step 5: seed the Realism Engine's initial state for the generated character.
-/// Restored from the god file's `_buildRealismStep` — the full form is now wired
-/// to CreatorState instead of the dummy hardcoded values the refactor shipped.
 class RealismStep extends StatelessWidget {
   final CreatorState state;
 
@@ -22,27 +19,15 @@ class RealismStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Generation-error fallback: if the LLM produced nothing, offer a retry
-    // back to the config step (the wizard advanced here regardless).
     if (state.generatedCard == null) {
       return Center(
         key: const ValueKey('realism-error'),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: StudioColors.badOf(context),
-            ),
+            Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
             const SizedBox(height: 16),
-            Text(
-              'Generation failed. The LLM did not produce valid output.',
-              style: TextStyle(
-                color: StudioColors.proseOf(context),
-                fontSize: 16,
-              ),
-            ),
+            Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
@@ -51,10 +36,7 @@ class RealismStep extends StatelessWidget {
               },
               icon: const Icon(Icons.arrow_back),
               label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: StudioColors.amberOf(context),
-                foregroundColor: StudioColors.amberInkOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
             ),
           ],
         ),
@@ -73,11 +55,7 @@ class RealismStep extends StatelessWidget {
             children: [
               Text(
                 'Porch Life',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  color: StudioColors.inkOf(context),
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
               const SizedBox(height: 6),
               Text(
@@ -85,11 +63,7 @@ class RealismStep extends StatelessWidget {
                 'the Realism Engine. This switch starts where Porch Life has '
                 'the engine; with it on, bond, trust, mood and Needs seed the '
                 'first chat.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: StudioColors.mutedOf(context),
-                  height: 1.5,
-                ),
+                style: TextStyle(fontSize: 14, color: StudioColors.mutedOf(context), height: 1.5),
               ),
               const SizedBox(height: 16),
               RealismFormSection(
@@ -170,6 +144,18 @@ class RealismStep extends StatelessWidget {
                   state.realismAmbitions = v;
                   state.notify();
                 },
+                traitKitEditor: TraitKitEditor(
+                  values: state.realismTraitKit,
+                  onChanged: (v) {
+                    state.realismTraitKit = v;
+                    state.notify();
+                  },
+                  newChatEnabled: state.realismBoonsBogiesChoice ?? true,
+                  onNewChatEnabledChanged: (on) {
+                    state.realismBoonsBogiesChoice = on;
+                    state.notify();
+                  },
+                ),
                 planLines: state.realismPlanLines,
                 onPlanLinesChanged: (v) {
                   state.realismPlanLines = v;
@@ -200,9 +186,7 @@ class RealismStep extends StatelessWidget {
                   state.realismBirthday = v;
                   state.notify();
                 },
-                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(
-                  state.realismStoryStartDate,
-                ),
+                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(state.realismStoryStartDate),
                 likes: state.realismLikes,
                 onLikesChanged: (v) {
                   state.realismLikes = v;
@@ -234,22 +218,11 @@ class RealismStep extends StatelessWidget {
                   state.realismCarrying = v;
                   state.notify();
                 },
-                // A first message that changed since the outfit was read
-                // (rewritten or edited by hand) leaves the outfit alone and
-                // says so here, right above it (#370).
-                wardrobeNotice:
-                    state.greetings.firstMessageChangedFrom(
-                      state.firstMessageController.text,
-                    )
+                wardrobeNotice: state.greetings.firstMessageChangedFrom(state.firstMessageController.text)
                     ? OutfitHint(
                         reading: state.greetings.rereadingOutfit,
                         error: state.greetings.outfitError,
-                        onReread: () => state.rereadOutfit(
-                          llmProvider: Provider.of<LLMProvider>(
-                            context,
-                            listen: false,
-                          ),
-                        ),
+                        onReread: () => state.rereadOutfit(llmProvider: Provider.of<LLMProvider>(context, listen: false)),
                         onKeep: state.keepOutfit,
                       )
                     : null,
@@ -259,21 +232,18 @@ class RealismStep extends StatelessWidget {
                   state.saveState();
                   state.notify();
                 },
-                realismVerificationMaxReprocesses:
-                    state.realismVerificationMaxReprocesses,
+                realismVerificationMaxReprocesses: state.realismVerificationMaxReprocesses,
                 onRealismVerificationMaxReprocessesChanged: (v) {
                   state.realismVerificationMaxReprocesses = v;
                   state.saveState();
                   state.notify();
                 },
-                realismVerificationStrictness:
-                    state.realismVerificationStrictness,
+                realismVerificationStrictness: state.realismVerificationStrictness,
                 onRealismVerificationStrictnessChanged: (v) {
                   state.realismVerificationStrictness = v;
                   state.saveState();
                   state.notify();
                 },
-                // Same needs editor the character editor uses.
                 needsFormSection: NeedsFormSection(
                   enabled: state.realismNeedsSim,
                   onEnabledChanged: (v) {

@@ -23,7 +23,6 @@ import 'package:front_porch_ai/ui/dialogs/journal_card_editor.dart';
 import 'package:front_porch_ai/ui/dialogs/journal_card_tile.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Centered explanatory note for an empty Journal tab.
 class JournalEmptyNote extends StatelessWidget {
   final String message;
 
@@ -37,21 +36,13 @@ class JournalEmptyNote extends StatelessWidget {
         child: Text(
           message,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 12,
-            height: 1.5,
-            color: AppColors.textTertiary(context),
-          ),
+          style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textTertiary(context)),
         ),
       ),
     );
   }
 }
 
-/// The memory cards of [categories], in that order, as one scrolling list.
-/// The Diary passes every display category but `item`; Belongings passes
-/// `const ['item']`. Section headers are omitted when a single category is
-/// already named by the tab.
 class JournalCardList extends StatelessWidget {
   final List<JournalMemoryData> cards;
   final List<String> categories;
@@ -87,12 +78,7 @@ class JournalCardList extends StatelessWidget {
             padding: const EdgeInsets.only(top: 10, bottom: 6),
             child: Text(
               journalCategoryLabel(category, userName).toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-                color: AppColors.journalAccentOf(context),
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: AppColors.journalAccentOf(context)),
             ),
           ),
         );

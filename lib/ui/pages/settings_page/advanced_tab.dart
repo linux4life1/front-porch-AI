@@ -26,9 +26,6 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/pages/settings_page.launch.dart';
 import 'web_server_section.dart';
 
-/// Settings → Advanced: storage path, web server, launch options and
-/// database cleanup. The page owns the state that must outlive a tab switch
-/// (the port draft, the launch-options expansion) and hands it in.
 class SettingsAdvancedTab extends StatelessWidget {
   const SettingsAdvancedTab({
     super.key,
@@ -48,7 +45,6 @@ class SettingsAdvancedTab extends StatelessWidget {
   final bool Function(String? path) launchModelExists;
   final VoidCallback onRocmChanged;
 
-  /// Opens the orphaned-data cleanup dialog from the given context.
   final void Function(BuildContext context) onScanAndClean;
 
   @override
@@ -65,10 +61,7 @@ class SettingsAdvancedTab extends StatelessWidget {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.cardOf(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
             child: Row(
               children: [
                 Icon(Icons.folder, color: AppColors.porchAmberOf(context)),
@@ -78,12 +71,7 @@ class SettingsAdvancedTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Data Directory', style: theme.textTheme.bodySmall),
-                      Text(
-                        storageService.rootPath ?? 'Not set',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      Text(storageService.rootPath ?? 'Not set', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -116,7 +104,6 @@ class SettingsAdvancedTab extends StatelessWidget {
   }
 }
 
-/// The Database Maintenance card: the orphaned-data scan button.
 class DatabaseMaintenanceSection extends StatelessWidget {
   const DatabaseMaintenanceSection({super.key, required this.onScanAndClean});
 
@@ -132,28 +119,16 @@ class DatabaseMaintenanceSection extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.cardOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.cleaning_services,
-                    color: AppColors.porchAmberOf(context),
-                    size: 18,
-                  ),
+                  Icon(Icons.cleaning_services, color: AppColors.porchAmberOf(context), size: 18),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      'Orphaned Data',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
+                    child: Text('Orphaned Data', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
                   ),
                   ElevatedButton.icon(
                     icon: const Icon(Icons.search, size: 16),
@@ -162,14 +137,9 @@ class DatabaseMaintenanceSection extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.porchAmberOf(context),
                       foregroundColor: AppColors.onAccentOf(context),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                       textStyle: const TextStyle(fontSize: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                     ),
                   ),
                 ],
@@ -180,10 +150,7 @@ class DatabaseMaintenanceSection extends StatelessWidget {
                 'entries, message embeddings, sessions, and messages left behind '
                 'after character deletion. Also repairs dangling cross-references '
                 'in memory sources and group member lists.',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
               ),
             ],
           ),

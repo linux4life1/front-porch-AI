@@ -28,6 +28,7 @@ import {
   stopReviewRewrite,
   type Review,
 } from './profileApi';
+import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
 export type ReviewStepHandle = { flush: () => Promise<void> };
@@ -101,9 +102,6 @@ export const ReviewStep = forwardRef<
       setDetail(d);
       setReview(r);
       if (resetKeep) {
-        // The rewrite replaced the entries; the old checkboxes were about the
-        // old content. Every new entry starts kept, and the host already
-        // persisted the rewrite, so there is nothing to post.
         const all = Array<boolean>(d.lorebook.length).fill(true);
         keptRef.current = all;
         setKept(all);
@@ -167,8 +165,6 @@ export const ReviewStep = forwardRef<
   }, [id]);
 
   const enqueueSave = useCallback(() => {
-    // Every save goes through one chain: a debounced save and Save & Finish
-    // can never race, so the server keeps the last value the person saw.
     const run = saveChain.current.then(() => saveNow());
     saveChain.current = run.catch(() => {});
     return run;
@@ -250,7 +246,6 @@ export const ReviewStep = forwardRef<
         setWriting(null);
         return;
       }
-      // Nothing to stop means the end was missed: read what happened.
       await refresh(field === 'lorebook');
       writingRef.current = null;
       setWriting(null);
@@ -272,8 +267,6 @@ export const ReviewStep = forwardRef<
         setWriting((w) => (w && w.field === field ? { field, text: e.text ?? '' } : w));
         return;
       }
-      // Only the card being written ends here; a late event for the other one
-      // must not clear it while the relay still writes.
       const active = writingRef.current;
       if (active && active.field !== field) return;
       if (active) {
@@ -332,6 +325,7 @@ export const ReviewStep = forwardRef<
   }
 
   const busy = writing !== null;
+  const kitLine = kitReviewLine(detail.traitKit);
   const handEdited = review.lorebook.map((r) => r.handEdited);
   const loreEditing =
     editingLore !== null && detail.lorebook[editingLore] ? editingLore : null;
@@ -364,6 +358,10 @@ export const ReviewStep = forwardRef<
           dialogue and the lorebook take the same line of direction as the rest.
         </p>
         {saveError && <p className="error">{saveError}</p>}
+        {kitLine && <p className="muted small">{kitLine}</p>}
+        {detail.boonsBogiesChoice === false && (
+          <p className="muted small">{NEW_CHATS_OFF_LINE}</p>
+        )}
         <div className="cg-r-cards">
           {TEXT_CARDS.map((card) => (
             <ReviewTextCard

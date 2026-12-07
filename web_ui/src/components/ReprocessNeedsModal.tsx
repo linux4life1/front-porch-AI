@@ -24,7 +24,6 @@ function needTitle(need: string): string {
 
 const NOTHING = "There's nothing to reprocess for this message.";
 
-// The Feelings choice. Desktop twin: reprocess_needs_dialog.dart constants.
 export const CHOICE_PROMPT = 'What should be redone?';
 export const CHOICE_NEEDS = 'Needs';
 export const CHOICE_FEELINGS = 'Feelings (bond, trust, mood)';

@@ -22,72 +22,36 @@ import 'app_corners.dart';
 import 'app_palette.dart';
 import 'appearance_options.dart';
 
-/// Builds the app-wide [ThemeData] for one app theme at one brightness, with
-/// the user's UI font and corner choice.
-///
-/// Results are cached: [ColorScheme.fromSeed] is not free, and the root
-/// rebuilds on every [StorageService] notify. [AppThemePalettes] has value
-/// equality, so a palette rebuilt at runtime (a custom accent) reuses its
-/// entry instead of adding one per rebuild.
 class AppTheme {
   AppTheme._();
 
-  static final Map<(AppThemePalettes, Brightness, UiFont, UiCorners), ThemeData>
-  _cache = {};
+  static final Map<(AppThemePalettes, Brightness, UiFont, UiCorners), ThemeData> _cache = {};
 
   static ThemeData build({
     AppThemePalettes palettes = AppThemePalettes.porch,
     required Brightness brightness,
     UiFont font = UiFont.inter,
     UiCorners corners = UiCorners.standard,
-  }) => _cache.putIfAbsent((
-    palettes,
-    brightness,
-    font,
-    corners,
-  ), () => _build(palettes, brightness, font, corners));
+  }) => _cache.putIfAbsent((palettes, brightness, font, corners), () => _build(palettes, brightness, font, corners));
 
-  /// What `Theme.of` returns above [MaterialApp]: the fallback theme
-  /// localized for English-like scripts.
   static final TextTheme _baseTextTheme = () {
     final fallback = ThemeData.fallback();
-    return ThemeData.localize(
-      fallback,
-      fallback.typography.geometryThemeFor(ScriptCategory.englishLike),
-    ).textTheme;
+    return ThemeData.localize(fallback, fallback.typography.geometryThemeFor(ScriptCategory.englishLike)).textTheme;
   }();
 
-  static ThemeData _build(
-    AppThemePalettes palettes,
-    Brightness brightness,
-    UiFont font,
-    UiCorners corners,
-  ) {
+  static ThemeData _build(AppThemePalettes palettes, Brightness brightness, UiFont font, UiCorners corners) {
     final isDark = brightness == Brightness.dark;
     final palette = isDark ? palettes.dark : palettes.light;
     final shapes = _CornerShapes.of(corners);
     return ThemeData(
       brightness: brightness,
-      // Seed Material 3 from the theme's accent so every default control
-      // (switches, sliders, buttons, progress bars, the cursor, tab
-      // indicators) matches the chrome; surfaces are pinned to the palette
-      // grounds so only the accent roles change.
-      colorScheme:
-          ColorScheme.fromSeed(
-            seedColor: palettes.dark.amber,
-            brightness: brightness,
-          ).copyWith(
-            primary: palette.amber,
-            onPrimary: palette.onAccent,
-            surface: palette.surface,
-          ),
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palettes.dark.amber,
+        brightness: brightness,
+      ).copyWith(primary: palette.amber, onPrimary: palette.onAccent, surface: palette.surface),
       scaffoldBackgroundColor: palette.background,
       cardColor: palette.card,
-      textTheme: _baseTextTheme.apply(
-        fontFamily: font.fontFamily,
-        bodyColor: palette.textPrimary,
-        displayColor: palette.textPrimary,
-      ),
+      textTheme: _baseTextTheme.apply(fontFamily: font.fontFamily, bodyColor: palette.textPrimary, displayColor: palette.textPrimary),
       cardTheme: shapes?.card,
       dialogTheme: shapes?.dialog,
       chipTheme: shapes?.chip,
@@ -102,8 +66,6 @@ class AppTheme {
   }
 }
 
-/// Material component shapes for a non-default corner choice. Default keeps
-/// every Material shape as it was, so Porch at Default paints unchanged.
 class _CornerShapes {
   _CornerShapes(UiCorners c)
     : card = CardThemeData(shape: _rounded(12 * c.scale)),
@@ -115,8 +77,7 @@ class _CornerShapes {
       outlined = OutlinedButtonThemeData(style: _button(c)),
       text = TextButtonThemeData(style: _button(c));
 
-  static _CornerShapes? of(UiCorners c) =>
-      c == UiCorners.standard ? null : _CornerShapes(c);
+  static _CornerShapes? of(UiCorners c) => c == UiCorners.standard ? null : _CornerShapes(c);
 
   final CardThemeData card;
   final DialogThemeData dialog;
@@ -127,14 +88,7 @@ class _CornerShapes {
   final OutlinedButtonThemeData outlined;
   final TextButtonThemeData text;
 
-  static RoundedRectangleBorder _rounded(double r) =>
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
+  static RoundedRectangleBorder _rounded(double r) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
 
-  // Material 3 buttons are stadiums; Sharp squares them off, Round keeps
-  // the stadium.
-  static ButtonStyle _button(UiCorners c) => ButtonStyle(
-    shape: WidgetStatePropertyAll(
-      c == UiCorners.sharp ? _rounded(4) : const StadiumBorder(),
-    ),
-  );
+  static ButtonStyle _button(UiCorners c) => ButtonStyle(shape: WidgetStatePropertyAll(c == UiCorners.sharp ? _rounded(4) : const StadiumBorder()));
 }

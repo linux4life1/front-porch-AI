@@ -22,13 +22,6 @@ import 'package:flutter/foundation.dart';
 
 import 'image_gen_types.dart';
 
-/// Parse a Nano image-model payload.
-///
-/// Accepts `{"data":[{"id","name","isPaid"}]}` or a bare list of those
-/// objects. Blank ids are dropped. An unreadable body yields an empty list
-/// so the caller can use its offline fallback. The detailed fields
-/// (`supported_parameters.resolutions`, `pricing.per_image`,
-/// `capabilities.image_to_image`) are read when present.
 List<ImageModelInfo> parseNanoImageModels(String raw) {
   final out = <ImageModelInfo>[];
   for (final row in _rows(raw)) {
@@ -65,7 +58,6 @@ List<ImageModelInfo> parseNanoImageModels(String raw) {
   return out;
 }
 
-/// Ids in Nano's subscription (Pro-included) image-model list.
 Set<String> parseNanoProIds(String raw) => {
   for (final row in _rows(raw))
     if ((row['id']?.toString() ?? '').isNotEmpty) row['id'].toString(),
@@ -87,13 +79,6 @@ List<Map<dynamic, dynamic>> _rows(String raw) {
   ];
 }
 
-/// One fetch, then the bundled list when that fetch fails or parses empty.
-///
-/// [fetchBody] returns the response body, or null on a non-success status.
-/// A throw is a failed fetch. The fallback is returned as a new list and
-/// this function does not open a socket of its own. When [fetchProBody]
-/// returns Nano's subscription list, a model is Pro-included exactly when
-/// it is on that list; a failed Pro fetch keeps the catalog's own flags.
 Future<List<ImageModelInfo>> loadNanoImageCatalog({
   required Future<String?> Function() fetchBody,
   required List<ImageModelInfo> fallback,
@@ -102,9 +87,7 @@ Future<List<ImageModelInfo>> loadNanoImageCatalog({
   List<ImageModelInfo> models;
   try {
     final raw = await fetchBody();
-    final parsed = raw == null || raw.trim().isEmpty
-        ? const <ImageModelInfo>[]
-        : parseNanoImageModels(raw);
+    final parsed = raw == null || raw.trim().isEmpty ? const <ImageModelInfo>[] : parseNanoImageModels(raw);
     if (parsed.isEmpty) return bundledImageModels(fallback);
     models = parsed;
   } catch (_) {

@@ -20,17 +20,12 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The month grid: the current story date glows [amber], in-story days with
-/// memories (and today, when it holds a plan) carry a dot, and tapping a
-/// marked day toggles its selection.
 class CalendarMonthGrid extends StatelessWidget {
-  /// First of the shown month (UTC).
   final DateTime visibleMonth;
   final Color amber;
   final DateTime startDate;
   final DateTime currentDate;
 
-  /// Story days holding memories for the selected diary owner.
   final Set<int> memoryDays;
   final String? todaySentence;
   final int? selectedDay;
@@ -51,30 +46,18 @@ class CalendarMonthGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final firstWeekday = visibleMonth.weekday; // 1=Mon
-    final daysInMonth = DateTime.utc(
-      visibleMonth.year,
-      visibleMonth.month + 1,
-      0,
-    ).day;
+    final daysInMonth = DateTime.utc(visibleMonth.year, visibleMonth.month + 1, 0).day;
 
     final cells = <Widget>[
       for (final label in const ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
         Center(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.textTertiary(context)),
           ),
         ),
       for (var i = 1; i < firstWeekday; i++) const SizedBox.shrink(),
-      for (var d = 1; d <= daysInMonth; d++)
-        _dayCell(
-          context,
-          DateTime.utc(visibleMonth.year, visibleMonth.month, d),
-        ),
+      for (var d = 1; d <= daysInMonth; d++) _dayCell(context, DateTime.utc(visibleMonth.year, visibleMonth.month, d)),
     ];
 
     return GridView.count(
@@ -107,9 +90,7 @@ class CalendarMonthGrid extends StatelessWidget {
               ? amber.withValues(alpha: 0.18)
               : null,
           borderRadius: BorderRadius.circular(8),
-          border: selected && !isCurrent
-              ? Border.all(color: amber.withValues(alpha: 0.6))
-              : null,
+          border: selected && !isCurrent ? Border.all(color: amber.withValues(alpha: 0.6)) : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -132,12 +113,7 @@ class CalendarMonthGrid extends StatelessWidget {
                   ? Container(
                       width: 4,
                       height: 4,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isCurrent
-                            ? AppColors.onAccentOf(context)
-                            : amber,
-                      ),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: isCurrent ? AppColors.onAccentOf(context) : amber),
                     )
                   : null,
             ),

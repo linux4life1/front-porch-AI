@@ -41,6 +41,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/utils.dart';
+import '../../helpers/chat_service_harness.dart';
 
 /// ONE root for the whole file: the fork writes group members through
 /// `AppDatabase.instance()` (the process singleton) while reading them back
@@ -76,15 +77,7 @@ void main() {
     // prove nothing.
     db = await AppDatabase.instance();
     storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage));
     await storage.initialized;
   });
 

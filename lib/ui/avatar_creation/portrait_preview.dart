@@ -23,33 +23,24 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/creator_palette.dart';
 
-/// The generated portrait once it is saved as the card image: a thumbnail
-/// that opens the full-size zoomable viewer ([onZoom]) when clicked.
 class PortraitPreview extends StatelessWidget {
   const PortraitPreview({super.key, required this.bytes, required this.onZoom});
 
   final Uint8List bytes;
 
-  /// Opens the full-size viewer on [bytes].
   final void Function(BuildContext context, Uint8List bytes) onZoom;
 
-  /// Below this width the caption goes under the thumbnail.
   static const double _sideBySideMin = 240;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        // Never wider than the column it sits in, so a narrow window
-        // shrinks the thumbnail instead of overflowing.
         final width = box.maxWidth < 96 ? box.maxWidth : 96.0;
         final thumb = _thumb(width);
         final caption = _caption(context);
         if (box.maxWidth < _sideBySideMin) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [thumb, const SizedBox(height: 6), caption],
-          );
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [thumb, const SizedBox(height: 6), caption]);
         }
         return Row(
           children: [
@@ -73,12 +64,7 @@ class PortraitPreview extends StatelessWidget {
           onTap: () => onZoom(context, bytes),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: Image.memory(
-              bytes,
-              width: width,
-              height: width * 1.25,
-              fit: BoxFit.cover,
-            ),
+            child: Image.memory(bytes, width: width, height: width * 1.25, fit: BoxFit.cover),
           ),
         ),
       ),
@@ -86,30 +72,18 @@ class PortraitPreview extends StatelessWidget {
   );
 
   Widget _caption(BuildContext context) {
-    final muted =
-        context.creatorPalette?.muted ?? AppColors.textTertiary(context);
+    final muted = context.creatorPalette?.muted ?? AppColors.textTertiary(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Saved & set as the card image.',
-          style: TextStyle(
-            color:
-                context.creatorPalette?.prose ??
-                AppColors.textSecondary(context),
-            fontSize: 11.5,
-          ),
-        ),
+        Text('Saved & set as the card image.', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 11.5)),
         const SizedBox(height: 4),
         Row(
           children: [
             Icon(Icons.zoom_in, size: 14, color: muted),
             const SizedBox(width: 4),
             Flexible(
-              child: Text(
-                'Click to zoom in',
-                style: TextStyle(color: muted, fontSize: 11),
-              ),
+              child: Text('Click to zoom in', style: TextStyle(color: muted, fontSize: 11)),
             ),
           ],
         ),

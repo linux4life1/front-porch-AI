@@ -21,14 +21,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
-import 'package:front_porch_ai/ui/chat_components/sidebar/story_tools/story_tools.dart'
-    show AmbitionServedChip, ObjectiveSetAsideTag;
+import 'package:front_porch_ai/ui/chat_components/sidebar/story_tools/story_tools.dart' show AmbitionServedChip, ObjectiveSetAsideTag;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'objective_text_prompt.dart';
 
-/// One objective (primary or secondary) in the group objectives dialog: its
-/// text, served ambition, task checklist and per-objective actions.
 class GroupObjectiveCard extends StatelessWidget {
   final Objective objective;
   final bool isPrimary;
@@ -71,11 +68,7 @@ class GroupObjectiveCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isPrimary
-              ? AccentColors.goldEdgeOf(context)
-              : AppColors.borderOf(context).withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: isPrimary ? AccentColors.goldEdgeOf(context) : AppColors.borderOf(context).withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,38 +76,21 @@ class GroupObjectiveCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  obj.objective,
-                  style: TextStyle(
-                    fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal,
-                  ),
-                ),
+                child: Text(obj.objective, style: TextStyle(fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal)),
               ),
               IconButton(
-                icon: Icon(
-                  Icons.delete_outline,
-                  size: 18,
-                  color: StatusColors.dangerOf(context),
-                ),
+                icon: Icon(Icons.delete_outline, size: 18, color: StatusColors.dangerOf(context)),
                 onPressed: onDelete,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               ),
             ],
           ),
-          // Same chip the 1:1 sidebar shows (v46) — a group member's quest
-          // names the ambition it climbs exactly as a 1:1 partner's does.
           AmbitionServedChip(servedAmbition: obj.servedAmbition),
           ObjectiveSetAsideTag(dormant: objectiveIsDormant(obj)),
           if (tasks.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(
-              '$completedCount / $countable tasks complete',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
-            ),
+            Text('$completedCount / $countable tasks complete', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             const SizedBox(height: 4),
             ...tasks.asMap().entries.map((entry) {
               final i = entry.key;
@@ -125,9 +101,7 @@ class GroupObjectiveCard extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  stale
-                      ? '${t['description'] ?? ''}  · stale-skipped'
-                      : t['description'] ?? '',
+                  stale ? '${t['description'] ?? ''}  · stale-skipped' : t['description'] ?? '',
                   style: TextStyle(
                     decoration: done ? TextDecoration.lineThrough : null,
                     fontStyle: stale ? FontStyle.italic : FontStyle.normal,
@@ -140,12 +114,7 @@ class GroupObjectiveCard extends StatelessWidget {
                 secondary: IconButton(
                   icon: const Icon(Icons.edit, size: 14),
                   onPressed: () async {
-                    final newText = await promptForObjectiveText(
-                      context,
-                      title: 'Edit task',
-                      confirmLabel: 'Save',
-                      initial: t['description']?.toString(),
-                    );
+                    final newText = await promptForObjectiveText(context, title: 'Edit task', confirmLabel: 'Save', initial: t['description']?.toString());
                     if (newText != null) {
                       await onEditTask(i, newText);
                     }
@@ -160,19 +129,13 @@ class GroupObjectiveCard extends StatelessWidget {
               TextButton.icon(
                 onPressed: generatingTasks ? null : onRegenerateTasks,
                 icon: const Icon(Icons.auto_awesome, size: 14),
-                label: const Text(
-                  'Regenerate tasks',
-                  style: TextStyle(fontSize: 11),
-                ),
+                label: const Text('Regenerate tasks', style: TextStyle(fontSize: 11)),
               ),
               const Spacer(),
               if (!isPrimary)
                 TextButton(
                   onPressed: onPromote,
-                  child: const Text(
-                    'Make primary',
-                    style: TextStyle(fontSize: 11),
-                  ),
+                  child: const Text('Make primary', style: TextStyle(fontSize: 11)),
                 ),
             ],
           ),

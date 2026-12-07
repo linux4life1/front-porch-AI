@@ -14,17 +14,14 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_report.dart';
 
 export 'stoop_card_comments/stoop_card_discussion_section.dart';
 
-/// Discussion list + composer for one character card.
 class StoopCardComments extends StatefulWidget {
   final String cardId;
   final String? cardOwnerId;
   final BackporchUser? user;
   final StoopCommentsClient client;
 
-  /// Hub / moderator override for tests (in addition to [BackporchUser.isModerator]).
   final bool canModerate;
 
-  /// Clock seam so goldens and relative-time tests stay still.
   final DateTime Function() now;
 
   const StoopCardComments({
@@ -97,19 +94,11 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
   }
 
   void _nudgeVerify() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Confirm your email to comment. Check your inbox, or resend from Account.',
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Confirm your email to comment. Check your inbox, or resend from Account.')));
   }
 
   void _nudgeSignIn() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sign in from Account to comment.')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in from Account to comment.')));
   }
 
   Future<void> _post() async {
@@ -118,9 +107,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     if (!stoopCanComment(_user)) {
       setState(() {
         _apiSaysUnverified = _user != null;
-        _inlineError = _user == null
-            ? 'Sign in to comment.'
-            : 'Confirm email to comment.';
+        _inlineError = _user == null ? 'Sign in to comment.' : 'Confirm email to comment.';
       });
       return;
     }
@@ -129,11 +116,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
       _inlineError = null;
     });
     try {
-      final created = await widget.client.create(
-        cardId: widget.cardId,
-        body: text,
-        author: _user!,
-      );
+      final created = await widget.client.create(cardId: widget.cardId, body: text, author: _user!);
       if (!mounted) return;
       setState(() {
         _comments = _newestFirst([created, ..._comments]);
@@ -152,20 +135,14 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
         return;
       }
       final msg = stoopCommentFailureMessage(e);
-      final rateLimited =
-          e.statusCode == 429 ||
-          e.code == 'too_many_comments' ||
-          e.code == 'too_many_reports';
+      final rateLimited = e.statusCode == 429 || e.code == 'too_many_comments' || e.code == 'too_many_reports';
       setState(() {
         _posting = false;
         if (!rateLimited) _inlineError = msg;
       });
       if (rateLimited) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
-      // 409 / 429: draft stays in [_draft].
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -181,9 +158,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     if (!stoopCanComment(_user)) {
       setState(() {
         _apiSaysUnverified = _user != null;
-        _replyInlineError = _user == null
-            ? 'Sign in to comment.'
-            : 'Confirm email to comment.';
+        _replyInlineError = _user == null ? 'Sign in to comment.' : 'Confirm email to comment.';
       });
       return;
     }
@@ -192,13 +167,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
       _replyInlineError = null;
     });
     try {
-      final updated = await widget.client.createReply(
-        cardId: widget.cardId,
-        commentId: parent.id,
-        body: text,
-        author: _user!,
-        cardOwnerId: widget.cardOwnerId,
-      );
+      final updated = await widget.client.createReply(cardId: widget.cardId, commentId: parent.id, body: text, author: _user!, cardOwnerId: widget.cardOwnerId);
       if (!mounted) return;
       setState(() {
         _replace(updated);
@@ -219,20 +188,14 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
         return;
       }
       final msg = stoopCommentFailureMessage(e);
-      final rateLimited =
-          e.statusCode == 429 ||
-          e.code == 'too_many_comments' ||
-          e.code == 'too_many_reports';
+      final rateLimited = e.statusCode == 429 || e.code == 'too_many_comments' || e.code == 'too_many_reports';
       setState(() {
         _replyPosting = false;
         if (!rateLimited) _replyInlineError = msg;
       });
       if (rateLimited) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       }
-      // 409 / 429: reply draft stays in [_replyDraft].
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -245,10 +208,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
   Future<void> _delete(StoopComment comment) async {
     final user = _user;
     if (user == null) return;
-    final confirmed = await confirmStoopCommentDelete(
-      context,
-      title: 'Delete comment?',
-    );
+    final confirmed = await confirmStoopCommentDelete(context, title: 'Delete comment?');
     if (!confirmed) return;
     try {
       final tombstone = await widget.client.delete(
@@ -262,19 +222,14 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
       setState(() => _replace(tombstone));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
     }
   }
 
   Future<void> _deleteReply(StoopComment comment) async {
     final user = _user;
     if (user == null) return;
-    final confirmed = await confirmStoopCommentDelete(
-      context,
-      title: 'Delete reply?',
-    );
+    final confirmed = await confirmStoopCommentDelete(context, title: 'Delete reply?');
     if (!confirmed) return;
     try {
       final tombstone = await widget.client.deleteReply(
@@ -288,9 +243,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
       setState(() => _replace(tombstone));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
     }
   }
 
@@ -303,24 +256,12 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     );
     if (result == null) return;
     try {
-      await widget.client.report(
-        cardId: widget.cardId,
-        commentId: comment.id,
-        actor: user!,
-        category: result.category,
-        reason: result.reason,
-      );
+      await widget.client.report(cardId: widget.cardId, commentId: comment.id, actor: user!, category: result.category, reason: result.reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reported. Thanks — a moderator will review it.'),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
     }
   }
 
@@ -335,24 +276,12 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     );
     if (result == null) return;
     try {
-      await widget.client.reportReply(
-        cardId: widget.cardId,
-        commentId: comment.id,
-        actor: user!,
-        category: result.category,
-        reason: result.reason,
-      );
+      await widget.client.reportReply(cardId: widget.cardId, commentId: comment.id, actor: user!, category: result.category, reason: result.reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Reported. Thanks — a moderator will review it.'),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
     }
   }
 
@@ -374,21 +303,12 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
             onPost: _post,
             onDraftChanged: () => setState(() {}),
           ),
-          if (_inlineError != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _inlineError!,
-              style: TextStyle(color: stoopEmberText(context), fontSize: 13),
-            ),
-          ],
+          if (_inlineError != null) ...[const SizedBox(height: 8), Text(_inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
           const SizedBox(height: 16),
           if (_loading)
             const StoopLamp()
           else if (_comments.isEmpty)
-            Text(
-              'No comments yet.',
-              style: TextStyle(color: stoopMute(context), fontSize: 14),
-            )
+            Text('No comments yet.', style: TextStyle(color: stoopMute(context), fontSize: 14))
           else ...[
             for (final c in _comments) ...[
               StoopCommentThread(

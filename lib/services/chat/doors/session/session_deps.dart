@@ -33,29 +33,16 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-/// Everything the session store reads from outside itself.
 class SessionDeps {
-  SessionDeps({
-    required this.session,
-    required this.services,
-    required this.hooks,
-    required this.notify,
-  });
+  SessionDeps({required this.session, required this.services, required this.hooks, required this.notify});
 
-  /// The open chat: messages, session id, active character, group.
   final ChatSessionState session;
   final SessionServices services;
   final SessionShellHooks hooks;
 
-  /// The service's own notify, synchronous: a load, a fork or a new chat
-  /// notifies at the moments the parts this replaces did (the chat page's
-  /// loading cover and the history drawer watch each transition).
   final void Function() notify;
 }
 
-/// The services and doors the session store uses. Each late one is read
-/// through a thunk: the chat service builds them on first use, and the
-/// database is re-pointed after a swap.
 class SessionServices {
   const SessionServices({
     required this.db,
@@ -100,17 +87,10 @@ class SessionServices {
   final CharacterRepository? Function() characters;
   final GroupChatRepository? Function() groupRepository;
 
-  /// The Realism graph: the restores, the host's Pockets record, the
-  /// places and the Growth pass flag a session boundary resets.
   final RealismGraph Function() graph;
 
-  /// The chat's own switches a session stores, restores, seeds and carries
-  /// (Realism, Needs, Objectives, Afterglow, low hygiene), and the Realism
-  /// start a load may owe.
   final ControlsDoor Function() controls;
 
-  /// The open chat as the Realism Engine sees it: the scalar services, the
-  /// group map, the emotion registers and the chat's stored Needs switch.
   final RealismScope Function() realism;
   final CastDoor Function() cast;
   final ObjectivesDoor Function() objectives;
@@ -131,26 +111,15 @@ class SessionServices {
   final RealismDance Function() dance;
   final MoodRegisters Function() mood;
 
-  /// Suggested scene moves; stale offers die with the session.
   final SceneMoveState sceneMoves;
 
-  /// The running auto-chat's turn budget; a paused run belongs to its chat.
   final AutoChatBudget autoChat;
 
-  /// The prompt assembler: the Context Viewer budget a session loads,
-  /// saves and clears, and the prompt picker a new 1:1 arms.
   final PromptAssembler Function() prompts;
 
-  /// The turn engine: a load cuts a streaming reply and waits for the turn,
-  /// its post-gen settle included, before it swaps the chat.
   final TurnEngine Function() turn;
 }
 
-// Debt: every hook below is state or behaviour another part of the chat
-// service still owns. A hook goes when its owner becomes a door; the work
-// package that retires it is named on each group.
-
-/// What the session store still reaches in the chat service library.
 class SessionShellHooks {
   const SessionShellHooks({
     required this.characterIdFor,
@@ -163,29 +132,17 @@ class SessionShellHooks {
     required this.endSessionLoad,
   });
 
-  // ── Identity (WP8) ────────────────────────────────────────────────────
-
-  /// The stable id a card's rows and group entries are keyed by.
   final String Function(CharacterCard card) characterIdFor;
 
-  /// The chat's own id: `group_<id>` in a group, the host's id in 1:1.
   final String Function() ragCharacterId;
-
-  // ── Group roster (WP8) ────────────────────────────────────────────────
 
   final void Function() resetDirectorModeToDefault;
 
-  /// Moves group stores keyed by an old member id to the current one; true
-  /// when a session-scoped map moved.
   final Future<bool> Function() rekeyGroupStores;
 
-  // ── Chat entry (WP8) ──────────────────────────────────────────────────
-
   final Future<void> Function(CharacterCard? card) setActiveCharacter;
-  final Future<void> Function(GroupChat group, {GroupChatRepository? groupRepo})
-  setActiveGroup;
+  final Future<void> Function(GroupChat group, {GroupChatRepository? groupRepo}) setActiveGroup;
 
-  /// Holds the chat page's loading cover across an entry.
   final void Function() beginSessionLoad;
   final void Function() endSessionLoad;
 }

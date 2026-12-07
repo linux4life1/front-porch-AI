@@ -23,15 +23,11 @@ import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/capability/capability.dart';
+import 'package:front_porch_ai/services/image/image.dart' show StudioRecentEntry;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'studio_widgets.dart';
 
-/// Presentational shell for the Image Studio: the dialog frame, header, subject
-/// picker, style/reference/prompt canvas, generate/result/Recent shelf, and the
-/// collapsible settings panel. All state + handlers live in the `ImageStudio`
-/// coordinator; this widget is pure layout driven by the passed values and
-/// callbacks (extracted to keep the coordinator under the 500-line cap).
 class StudioView extends StatelessWidget {
   const StudioView({
     super.key,
@@ -55,6 +51,7 @@ class StudioView extends StatelessWidget {
     required this.onSelectSubject,
     required this.onPickReference,
     required this.onClearReference,
+    this.onUseLastAsReference,
     required this.onPromptChanged,
     required this.onCraftLlm,
     this.onExpressionPack,
@@ -67,6 +64,7 @@ class StudioView extends StatelessWidget {
     this.onSaveToGallery,
     this.onKeep,
     this.kept = false,
+    this.shown,
     this.modeTabs,
     this.editBody,
     this.showEdit = false,
@@ -83,7 +81,6 @@ class StudioView extends StatelessWidget {
   final ValueChanged<int>? onPickGroupMember;
   final VoidCallback? onPickGroupShot;
 
-  /// Home launch: the Character subject picks from the library.
   final VoidCallback? onChooseCharacter;
   final String prompt;
   final Uint8List? referenceBytes;
@@ -91,25 +88,22 @@ class StudioView extends StatelessWidget {
   final String error;
   final bool generating;
 
-  /// "Write it for me" is running.
   final bool crafting;
   final bool saving;
   final bool isBusy;
 
-  /// The Recent shelf under the result (pictures kept across sessions).
   final Widget recentShelf;
 
   final VoidCallback onClose;
   final ValueChanged<ImageGenMode> onSelectSubject;
   final VoidCallback onPickReference;
   final VoidCallback onClearReference;
+
+  final VoidCallback? onUseLastAsReference;
   final ValueChanged<String> onPromptChanged;
 
-  /// The LLM prompt writer behind "Write it for me".
   final VoidCallback onCraftLlm;
 
-  /// Non-null only when the active subject can take an Expression pack (a
-  /// character portrait with a library home — never group shot or persona).
   final VoidCallback? onExpressionPack;
   final VoidCallback onGenerate;
   final VoidCallback onSave;
@@ -119,24 +113,19 @@ class StudioView extends StatelessWidget {
   final VoidCallback? onSendToChat;
   final VoidCallback? onSaveToGallery;
 
-  /// Star the shown result on the Recent shelf; null hides the button.
   final VoidCallback? onKeep;
   final bool kept;
 
-  /// The Create | Edit tab bar, rendered under the header (null = no tabs).
+  final StudioRecentEntry? shown;
+
   final Widget? modeTabs;
 
-  /// The Edit tab's body, kept alive alongside Create via an IndexedStack.
   final Widget? editBody;
 
-  /// True when the Edit tab is active.
   final bool showEdit;
   final int? workspaceIndex;
   final Widget? expressionBody;
 
-  /// The Batch tab: many characters at once, through the shared queue. Built
-  /// only while that tab is open, so a studio pumped without the character
-  /// library never builds it.
   final Widget? batchBody;
   final bool draftBusy;
 
@@ -147,10 +136,7 @@ class StudioView extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 1040,
-          maxHeight: MediaQuery.of(context).size.height * 0.94,
-        ),
+        constraints: BoxConstraints(maxWidth: 1040, maxHeight: MediaQuery.of(context).size.height * 0.94),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -163,32 +149,15 @@ class StudioView extends StatelessWidget {
                   final wide = constraints.maxWidth >= 700;
                   final create = wide
                       ? Padding(padding: const EdgeInsets.all(20), child: desk)
-                      : SingleChildScrollView(
-                          padding: const EdgeInsets.all(20),
-                          child: desk,
-                        );
+                      : SingleChildScrollView(padding: const EdgeInsets.all(20), child: desk);
                   return IndexedStack(
                     sizing: StackFit.expand,
                     index: workspaceIndex ?? (showEdit ? 1 : 0),
                     children: [
-                      ExcludeFocus(
-                        excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 0,
-                        child: create,
-                      ),
-                      ExcludeFocus(
-                        excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 1,
-                        child: editBody ?? const SizedBox.shrink(),
-                      ),
-                      if (expressionBody != null)
-                        ExcludeFocus(
-                          excluding: workspaceIndex != 2,
-                          child: expressionBody!,
-                        ),
-                      if (batchBody != null)
-                        ExcludeFocus(
-                          excluding: workspaceIndex != 3,
-                          child: batchBody!,
-                        ),
+                      ExcludeFocus(excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 0, child: create),
+                      ExcludeFocus(excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 1, child: editBody ?? const SizedBox.shrink()),
+                      if (expressionBody != null) ExcludeFocus(excluding: workspaceIndex != 2, child: expressionBody!),
+                      if (batchBody != null) ExcludeFocus(excluding: workspaceIndex != 3, child: batchBody!),
                     ],
                   );
                 },
@@ -214,10 +183,7 @@ class StudioView extends StatelessWidget {
             onPickGroupShot: draftBusy ? null : onPickGroupShot,
             onChooseCharacter: onChooseCharacter,
           ),
-          if (groupShotActive) ...[
-            const SizedBox(height: 8),
-            _groupShotCaveat(context),
-          ],
+          if (groupShotActive) ...[const SizedBox(height: 8), _groupShotCaveat(context)],
         ],
       ),
       prompt: prompt,
@@ -226,11 +192,8 @@ class StudioView extends StatelessWidget {
       crafting: crafting,
       well: kStudioCreateWell,
       packNote:
-          context.watch<StorageService>().imageGenSettings.imageGenBackend ==
-                  'comfyui' ||
-              ImageReferenceResolver.packEditMode(
-                context.watch<StorageService>().imageGenSettings,
-              )
+          context.watch<StorageService>().imageGenSettings.imageGenBackend == 'comfyui' ||
+              ImageReferenceResolver.packEditMode(context.watch<StorageService>().imageGenSettings)
           ? 'Pack uses the Edit model and workflow.'
           : kStudioCreatePack,
       showPack: onExpressionPack != null,
@@ -240,15 +203,10 @@ class StudioView extends StatelessWidget {
         isBusy: draftBusy,
         onPick: onPickReference,
         onClear: onClearReference,
+        onUseLast: onUseLastAsReference,
       ),
       output: _result(context),
-      stove: StudioDesk(
-        editMode: false,
-        showGenerate: true,
-        onGenerate: isBusy ? null : onGenerate,
-        errorText: error,
-        generating: generating,
-      ),
+      stove: StudioDesk(editMode: false, showGenerate: true, onGenerate: isBusy ? null : onGenerate, errorText: error, generating: generating),
     );
   }
 
@@ -274,6 +232,7 @@ class StudioView extends StatelessWidget {
                   onSaveToGallery: onSaveToGallery,
                   onKeep: onKeep,
                   kept: kept,
+                  source: shown,
                 )
               : const SizedBox.shrink(),
         ),
@@ -283,7 +242,6 @@ class StudioView extends StatelessWidget {
     );
   }
 
-  /// Honest warning shown while the whole-cast "Group shot" subject is active.
   Widget _groupShotCaveat(BuildContext context) {
     final warn = LegendColors.caveatOf(context);
     return Container(
@@ -302,10 +260,7 @@ class StudioView extends StatelessWidget {
               'Group shot: rendering multiple specific characters in one image is '
               'unreliable — faces and features often blend or mix up. Results vary '
               'a lot by model; expect a few re-rolls.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 11.5,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11.5),
             ),
           ),
         ],
@@ -326,11 +281,7 @@ class StudioView extends StatelessWidget {
           Expanded(
             child: Text(
               'Image Studio',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
           ),
           IconButton(

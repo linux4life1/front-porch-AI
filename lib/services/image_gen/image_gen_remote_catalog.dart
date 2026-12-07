@@ -27,25 +27,15 @@ import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.da
 
 import 'nano_image_models.dart';
 
-/// Remote model catalog for `ImageGenService.fetchImageModels`. The Nano
-/// snapshot in [kCommonImageModels] is the offline fallback when GET
-/// `{apiUrl}/image-models` fails.
-Future<List<ImageModelInfo>> fetchNanoImageModels(
-  String apiUrl,
-  String apiKey,
-) {
+Future<List<ImageModelInfo>> fetchNanoImageModels(String apiUrl, String apiKey) {
   final proUrl = nanoProImageModelsUrl(apiUrl);
   return loadNanoImageCatalog(
     fetchBody: () => _readCatalogBody('$apiUrl/image-models', apiKey),
     fallback: kCommonImageModels,
-    fetchProBody: proUrl == null
-        ? null
-        : () => _readCatalogBody(proUrl, apiKey),
+    fetchProBody: proUrl == null ? null : () => _readCatalogBody(proUrl, apiKey),
   );
 }
 
-/// Nano's Pro-included list lives beside the API root
-/// (`/api/subscription/v1/image-models`). Other hosts have none.
 String? nanoProImageModelsUrl(String apiUrl) {
   final uri = Uri.tryParse(normalizeRemoteApiUrl(apiUrl));
   if (uri == null || uri.host != 'nano-gpt.com') return null;
@@ -57,9 +47,7 @@ String? nanoProImageModelsUrl(String apiUrl) {
 Future<String?> _readCatalogBody(String url, String apiKey) async {
   final client = http.Client();
   try {
-    final response = await client
-        .get(Uri.parse(url), headers: {'Authorization': 'Bearer $apiKey'})
-        .timeout(const Duration(seconds: 15));
+    final response = await client.get(Uri.parse(url), headers: {'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) return null;
     return response.body;
   } finally {
@@ -67,20 +55,10 @@ Future<String?> _readCatalogBody(String url, String apiKey) async {
   }
 }
 
-/// xAI's image models. The live list is read when xAI answers it; the
-/// bundled id keeps Grok Imagine usable when it does not.
-Future<List<ImageModelInfo>> fetchXaiImageModels(
-  String apiUrl,
-  String apiKey,
-) async {
+Future<List<ImageModelInfo>> fetchXaiImageModels(String apiUrl, String apiKey) async {
   try {
-    final raw = await _readCatalogBody(
-      '$apiUrl/image-generation-models',
-      apiKey,
-    );
-    final listed = raw == null
-        ? const <ImageModelInfo>[]
-        : parseXaiImageModels(raw);
+    final raw = await _readCatalogBody('$apiUrl/image-generation-models', apiKey);
+    final listed = raw == null ? const <ImageModelInfo>[] : parseXaiImageModels(raw);
     if (listed.isNotEmpty) return listed;
   } catch (e) {
     debugPrint('ImageGen: xAI image model list unreadable: $e');
@@ -88,26 +66,13 @@ Future<List<ImageModelInfo>> fetchXaiImageModels(
   return bundledImageModels(kXaiImageModels);
 }
 
-/// Fetch image models specifically from OpenRouter's API.
-///
-/// OpenRouter supports querying for image-capable models via:
-/// GET /models?output_modalities=image
-///
-/// Returns the models as provided by OpenRouter with their pricing,
-/// or an empty list if the API call fails.
-Future<List<ImageModelInfo>> fetchOpenRouterImageModels(
-  String apiUrl,
-  String apiKey,
-) async {
+Future<List<ImageModelInfo>> fetchOpenRouterImageModels(String apiUrl, String apiKey) async {
   final apiModels = <ImageModelInfo>[];
   final client = http.Client();
 
   try {
-    // Query for models that can output images
     final uri = Uri.parse('$apiUrl/models?output_modalities=image');
-    final response = await client
-        .get(uri, headers: {'Authorization': 'Bearer $apiKey'})
-        .timeout(const Duration(seconds: 15));
+    final response = await client.get(uri, headers: {'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body);
@@ -118,48 +83,28 @@ Future<List<ImageModelInfo>> fetchOpenRouterImageModels(
         if (id.isEmpty) continue;
         final name = m['name']?.toString() ?? id;
         final arch = m['architecture'];
-        final inputs = arch is Map && arch['input_modalities'] is List
-            ? arch['input_modalities'] as List
-            : const [];
+        final inputs = arch is Map && arch['input_modalities'] is List ? arch['input_modalities'] as List : const [];
 
-        // Extract pricing info if available (display as-is from OpenRouter)
         final pricing = m['pricing'] as Map<String, dynamic>?;
         String? pricingInfo;
 
-        // NOTE: OpenRouter returns $0/$0 for free-tier-only models or unclear pricing
-        // We do NOT mark these as "free" since they may have restrictions or credits only
-        // Instead, we show the pricing as-is and let user check OpenRouter's site for details
-        bool isPaid =
-            true; // Conservative: assume paid unless clearly free ($0 everywhere)
+        bool isPaid = true; // Conservative: assume paid unless clearly free ($0 everywhere)
 
         if (pricing != null) {
           final prompt = pricing['prompt'];
           final completion = pricing['completion'];
 
-          // Format pricing for display (show as-is from API)
           if (prompt != null || completion != null) {
             pricingInfo = '\$$prompt / \$$completion';
           }
         }
 
-        apiModels.add(
-          ImageModelInfo(
-            id: id,
-            name: name,
-            isPaid: isPaid,
-            pricingInfo: pricingInfo,
-            canEdit: inputs.contains('image'),
-          ),
-        );
+        apiModels.add(ImageModelInfo(id: id, name: name, isPaid: isPaid, pricingInfo: pricingInfo, canEdit: inputs.contains('image')));
       }
 
-      debugPrint(
-        'ImageGen: Fetched ${apiModels.length} image models from OpenRouter',
-      );
+      debugPrint('ImageGen: Fetched ${apiModels.length} image models from OpenRouter');
     } else {
-      debugPrint(
-        'ImageGen: OpenRouter /models?output_modalities=image returned ${response.statusCode}',
-      );
+      debugPrint('ImageGen: OpenRouter /models?output_modalities=image returned ${response.statusCode}');
     }
   } catch (e) {
     debugPrint('ImageGen: Failed to fetch OpenRouter image models: $e');
@@ -167,7 +112,6 @@ Future<List<ImageModelInfo>> fetchOpenRouterImageModels(
     client.close();
   }
 
-  // Sort by name for consistent display
   apiModels.sort((a, b) => a.displayName.compareTo(b.displayName));
   return apiModels;
 }

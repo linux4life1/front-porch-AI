@@ -20,8 +20,6 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/services/image/image.dart';
 
-/// A request to the phone desk that is refused, with a stable [code] and
-/// words for the person. Nothing has been changed when this is thrown.
 class DeskRefused implements Exception {
   const DeskRefused(this.code, this.message, [this.status = 400]);
 
@@ -33,32 +31,20 @@ class DeskRefused implements Exception {
   String toString() => 'DeskRefused($code)';
 }
 
-/// The most a graph file, or a picture to edit, may weigh.
 const int kMaxDeskGraphBytes = 8 * 1024 * 1024;
 const int kMaxDeskPictureBytes = 12 * 1024 * 1024;
 
-/// Whether a config write would store a ComfyUI graph the caller supplied.
-/// A graph is what Comfy runs on this computer, so it is credential-grade.
 bool imageConfigUploadsGraph(Map<String, dynamic> body) {
-  for (final key in [
-    'comfyCreateUploadedWorkflow',
-    'comfyEditUploadedWorkflow',
-  ]) {
+  for (final key in ['comfyCreateUploadedWorkflow', 'comfyEditUploadedWorkflow']) {
     final value = body[key];
     if (value is String && value.trim().isNotEmpty) return true;
   }
   return false;
 }
 
-/// [raw] as a ComfyUI graph the desk may store: within the size limit and a
-/// JSON object. Throws [DeskRefused] otherwise.
 String checkedDeskGraph(String raw) {
   if (utf8.encode(raw).length > kMaxDeskGraphBytes) {
-    throw const DeskRefused(
-      'too_large',
-      'That graph is too large to use.',
-      413,
-    );
+    throw const DeskRefused('too_large', 'That graph is too large to use.', 413);
   }
   final kept = pngWorkflowText({'prompt': raw});
   if (kept == null || workflowNodeCount(kept) == 0) {

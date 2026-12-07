@@ -116,9 +116,6 @@ const _needs = <String>[
   '{{other}} has eaten the snack {{char}} was saving, and {{char}} is starving',
 ];
 
-/// Newer SFW kinds: social mix-ups, weather and surroundings, plot hooks, and
-/// the body's needs (hunger, thirst, the bathroom, sleep). Also the first
-/// events aimed at the user or at a pair of group members.
 final List<ChaosEvent> kChaosExpandedEvents = [
   for (final t in _social) ChaosEvent(ChaosCategory.social, t),
   for (final t in _weather) ChaosEvent(ChaosCategory.weather, t),

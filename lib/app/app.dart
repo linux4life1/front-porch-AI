@@ -16,10 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel for the app shell: the pre-runApp startup phases, the provider
-// graph, post-first-frame recovery and chores, and the quit path. main.dart
-// sequences them; files inside this directory import each other directly.
-
 export 'app_shutdown.dart';
 export 'launch_window.dart';
 export 'main_window.dart';

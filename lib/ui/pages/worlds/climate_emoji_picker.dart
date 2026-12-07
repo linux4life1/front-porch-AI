@@ -20,9 +20,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Curated grid for renamed weather — hazard/exotic first, because that is
-/// what renames are for (acid mist, blood rain, ashfall), then the ordinary
-/// sky. Free typing below the grid covers anything not listed.
 const List<String> kClimateEmojiChoices = [
   '🌪️',
   '🟠',
@@ -62,12 +59,7 @@ const List<String> kClimateEmojiChoices = [
   '⬛',
 ];
 
-/// Opens the weather-emoji picker. Resolves to the chosen emoji, `''` when
-/// cleared, or null when cancelled.
-Future<String?> showClimateEmojiPicker(
-  BuildContext context, {
-  required String current,
-}) {
+Future<String?> showClimateEmojiPicker(BuildContext context, {required String current}) {
   return showDialog<String>(
     context: context,
     builder: (_) => _EmojiPickerDialog(current: current),
@@ -83,9 +75,7 @@ class _EmojiPickerDialog extends StatefulWidget {
 }
 
 class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
-  late final TextEditingController _typed = TextEditingController(
-    text: widget.current,
-  );
+  late final TextEditingController _typed = TextEditingController(text: widget.current);
 
   @override
   void dispose() {
@@ -109,18 +99,9 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Weather emoji',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-            ),
+            const Text('Weather emoji', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
-            Text(
-              'Tap one, or type any emoji below.',
-              style: TextStyle(
-                fontSize: 11,
-                color: AppColors.textTertiary(context),
-              ),
-            ),
+            Text('Tap one, or type any emoji below.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             const SizedBox(height: 12),
             Wrap(
               spacing: 4,
@@ -136,11 +117,7 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: e == widget.current
-                              ? amber
-                              : Colors.transparent,
-                        ),
+                        border: Border.all(color: e == widget.current ? amber : Colors.transparent),
                       ),
                       child: Text(e, style: const TextStyle(fontSize: 19)),
                     ),
@@ -157,14 +134,8 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
                 isDense: true,
                 counterText: '',
                 hintText: 'or type any emoji…',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textTertiary(context),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
+                hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: AppColors.borderOf(context)),
@@ -180,18 +151,12 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, ''),
-                  child: Text(
-                    'Clear',
-                    style: TextStyle(color: AppColors.textSecondary(context)),
-                  ),
+                  child: Text('Clear', style: TextStyle(color: AppColors.textSecondary(context))),
                 ),
                 const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    'Cancel',
-                    style: TextStyle(color: AppColors.textSecondary(context)),
-                  ),
+                  child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
                 ),
                 const SizedBox(width: 6),
                 FilledButton(
@@ -199,10 +164,7 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
                     backgroundColor: AppColors.formAccentOf(context),
                     foregroundColor: AppColors.onAccentOf(context),
                     shape: const StadiumBorder(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                   ),
                   onPressed: () => Navigator.pop(context, _typed.text.trim()),
                   child: const Text('Use'),

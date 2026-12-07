@@ -13,51 +13,19 @@ Future<CleanupResult> _cleanOrphansImpl(AppDatabase db) async {
   final fixedRefCounts = <String, int>{};
   final liveIds = await DatabaseCleanup._liveCharacterIdentities(db);
 
-  removedCounts['avatar_images'] = await _deleteOrphanRows(
-    db,
-    'avatar_images',
-    'character_id',
-    liveIds,
-  );
-  removedCounts['data_bank_entries'] = await _deleteOrphanRows(
-    db,
-    'data_bank_entries',
-    'character_id',
-    liveIds,
-  );
-  removedCounts['objectives'] = await _deleteOrphanRows(
-    db,
-    'objectives',
-    'character_id',
-    liveIds,
-  );
-  removedCounts['message_embeddings'] = await _deleteOrphanMessageEmbeddings(
-    db,
-    liveIds,
-  );
+  removedCounts['avatar_images'] = await _deleteOrphanRows(db, 'avatar_images', 'character_id', liveIds);
+  removedCounts['data_bank_entries'] = await _deleteOrphanRows(db, 'data_bank_entries', 'character_id', liveIds);
+  removedCounts['objectives'] = await _deleteOrphanRows(db, 'objectives', 'character_id', liveIds);
+  removedCounts['message_embeddings'] = await _deleteOrphanMessageEmbeddings(db, liveIds);
   removedCounts['sessions'] = await _deleteOrphanSessionsCascade(db);
-  removedCounts['group_orphan_sessions'] =
-      await _deleteOrphanGroupSessionsCascade(db);
+  removedCounts['group_orphan_sessions'] = await _deleteOrphanGroupSessionsCascade(db);
   removedCounts['messages'] = await _deleteOrphanMessages(db);
-  // After the session cascades above so cards from just-removed sessions
-  // are swept in the same run. Journal cards are strictly session-scoped,
-  // so orphan = session gone (character_id is a stableGroupId, not a
-  // characters.id — do not check it against the characters table).
   removedCounts['journal_memories'] = await _deleteOrphanJournalMemories(db);
-  // audit P2.20 — growth + Living Worlds + dead-chat objectives
-  removedCounts['growth_rings'] = await _deleteOrphanBySession(
-    db,
-    'growth_rings',
-  );
-  removedCounts['growth_state'] = await _deleteOrphanBySession(
-    db,
-    'growth_state',
-  );
+  removedCounts['growth_rings'] = await db.withGrowthDeleteCaller('orphan-cleanup', () => _deleteOrphanBySession(db, 'growth_rings'));
+  removedCounts['growth_state'] = await _deleteOrphanBySession(db, 'growth_state');
   removedCounts['chat_worlds'] = await _deleteOrphanChatWorlds(db);
   removedCounts['chat_biome_spans'] = await _deleteOrphanChatBiomeSpans(db);
-  removedCounts['dead_chat_objectives'] = await _deleteOrphanObjectivesByChat(
-    db,
-  );
+  removedCounts['dead_chat_objectives'] = await _deleteOrphanObjectivesByChat(db);
 
   fixedRefCounts['memory_sources'] = await _fixBrokenMemorySources(db);
   fixedRefCounts['group_character_ids'] = await _fixBrokenGroupCharIds(db);
@@ -65,18 +33,10 @@ Future<CleanupResult> _cleanOrphansImpl(AppDatabase db) async {
 
   await db.bumpSyncVersion();
 
-  return CleanupResult(
-    removedCounts: removedCounts,
-    fixedRefCounts: fixedRefCounts,
-  );
+  return CleanupResult(removedCounts: removedCounts, fixedRefCounts: fixedRefCounts);
 }
 
-Future<int> _deleteOrphanRows(
-  AppDatabase db,
-  String table,
-  String column,
-  Set<String> liveIds,
-) async {
+Future<int> _deleteOrphanRows(AppDatabase db, String table, String column, Set<String> liveIds) async {
   return db.customUpdate(
     'DELETE FROM $table '
     'WHERE $column IS NOT NULL${DatabaseCleanup._notInClause(column, liveIds)}',
@@ -85,10 +45,7 @@ Future<int> _deleteOrphanRows(
   );
 }
 
-Future<int> _deleteOrphanMessageEmbeddings(
-  AppDatabase db,
-  Set<String> liveIds,
-) async {
+Future<int> _deleteOrphanMessageEmbeddings(AppDatabase db, Set<String> liveIds) async {
   return db.customUpdate(
     'DELETE FROM message_embeddings '
     'WHERE (character_id IS NOT NULL'
@@ -100,13 +57,8 @@ Future<int> _deleteOrphanMessageEmbeddings(
   );
 }
 
-/// The ids [query] (a `SELECT id`) finds: the chats about to be removed, to
-/// be told as deleted once they are ([AppDatabase.noteSessionsDeleted]).
-Future<List<String>> _sessionIds(AppDatabase db, String query) async => [
-  for (final row in await db.customSelect(query).get()) row.read<String>('id'),
-];
+Future<List<String>> _sessionIds(AppDatabase db, String query) async => [for (final row in await db.customSelect(query).get()) row.read<String>('id')];
 
-/// Deletes orphan sessions and cascades to their messages + embeddings.
 Future<int> _deleteOrphanSessionsCascade(AppDatabase db) async {
   final ids = await _sessionIds(db, '''
       SELECT id FROM sessions WHERE character_id IS NOT NULL AND (
@@ -136,7 +88,6 @@ Future<int> _deleteOrphanSessionsCascade(AppDatabase db) async {
   return count;
 }
 
-/// Deletes group-orphaned sessions and cascades to their messages + embeddings.
 Future<int> _deleteOrphanGroupSessionsCascade(AppDatabase db) async {
   final ids = await _sessionIds(db, '''
       SELECT s.id FROM sessions s
@@ -238,9 +189,7 @@ Future<int> _fixBrokenMemorySources(AppDatabase db) async {
         fixed++;
       }
     } catch (e) {
-      debugPrint(
-        '[DB Cleanup] Failed to parse memory_sources for character $charId: $e',
-      );
+      debugPrint('[DB Cleanup] Failed to parse memory_sources for character $charId: $e');
     }
   }
   return fixed;
@@ -256,11 +205,7 @@ Future<int> _fixBrokenGroupWorldIds(AppDatabase db) async {
   return _fixGroupWorldRefs(db, valid);
 }
 
-/// Drop unresolvable refs; rewrite surviving names → UUID.
-Future<int> _fixGroupWorldRefs(
-  AppDatabase db,
-  ({Set<String> ids, Map<String, String> nameToId}) valid,
-) async {
+Future<int> _fixGroupWorldRefs(AppDatabase db, ({Set<String> ids, Map<String, String> nameToId}) valid) async {
   final rows = await db.customSelect('''
       SELECT id, world_ids FROM groups
       WHERE deleted_at IS NULL AND world_ids IS NOT NULL AND world_ids != '[]'
@@ -281,28 +226,17 @@ Future<int> _fixGroupWorldRefs(
       }
       final encoded = jsonEncode(cleaned);
       if (encoded != raw) {
-        await db.customUpdate(
-          'UPDATE groups SET world_ids = ? WHERE id = ?',
-          variables: [Variable(encoded), Variable(groupId)],
-          updates: {db.groups},
-        );
+        await db.customUpdate('UPDATE groups SET world_ids = ? WHERE id = ?', variables: [Variable(encoded), Variable(groupId)], updates: {db.groups});
         fixed++;
       }
     } catch (e) {
-      debugPrint(
-        '[DB Cleanup] Failed to parse world_ids in group $groupId: $e',
-      );
+      debugPrint('[DB Cleanup] Failed to parse world_ids in group $groupId: $e');
     }
   }
   return fixed;
 }
 
-Future<int> _fixJsonRefs(
-  AppDatabase db,
-  String table,
-  String column,
-  Set<String> validIds,
-) async {
+Future<int> _fixJsonRefs(AppDatabase db, String table, String column, Set<String> validIds) async {
   final rows = await db.customSelect('''
       SELECT id, $column FROM $table
       WHERE deleted_at IS NULL AND $column IS NOT NULL AND $column != '[]'
@@ -324,9 +258,7 @@ Future<int> _fixJsonRefs(
         fixed++;
       }
     } catch (e) {
-      debugPrint(
-        '[DB Cleanup] Failed to parse $column in $table row $groupId: $e',
-      );
+      debugPrint('[DB Cleanup] Failed to parse $column in $table row $groupId: $e');
     }
   }
   return fixed;

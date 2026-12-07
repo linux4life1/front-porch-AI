@@ -35,13 +35,10 @@ class ModelManagerPage extends StatefulWidget {
   State<ModelManagerPage> createState() => _ModelManagerPageState();
 }
 
-class _ModelManagerPageState extends State<ModelManagerPage>
-    with SingleTickerProviderStateMixin {
+class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  // Search state
   final ModelSearchController _search = ModelSearchController();
 
-  // Local models filter
   String _localFilter = '';
 
   @override
@@ -69,34 +66,19 @@ class _ModelManagerPageState extends State<ModelManagerPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.cardOf(context),
-        title: Text(
-          'Delete Model?',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
-        content: Text(
-          'Are you sure you want to delete ${path.split(Platform.pathSeparator).last}?',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        title: Text('Delete Model?', style: TextStyle(color: AppColors.textPrimary(context))),
+        content: Text('Are you sure you want to delete ${path.split(Platform.pathSeparator).last}?', style: TextStyle(color: AppColors.textSecondary(context))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: TextStyle(color: AppColors.textSecondary(context)),
-            ),
+            child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
           ),
           TextButton(
             onPressed: () {
-              Provider.of<ModelManager>(
-                context,
-                listen: false,
-              ).deleteModel(path);
+              Provider.of<ModelManager>(context, listen: false).deleteModel(path);
               Navigator.pop(context);
             },
-            child: Text(
-              'Delete',
-              style: TextStyle(color: StatusColors.dangerOf(context)),
-            ),
+            child: Text('Delete', style: TextStyle(color: StatusColors.dangerOf(context))),
           ),
         ],
       ),
@@ -115,45 +97,26 @@ class _ModelManagerPageState extends State<ModelManagerPage>
     if (result != null && result.files.single.path != null) {
       if (!mounted) return;
       try {
-        await Provider.of<ModelManager>(
-          context,
-          listen: false,
-        ).importLocalModel(result.files.single.path!);
+        await Provider.of<ModelManager>(context, listen: false).importLocalModel(result.files.single.path!);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Model imported successfully!'),
-              backgroundColor: StatusColors.doneFill,
-            ),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Model imported successfully!'), backgroundColor: StatusColors.doneFill));
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Import failed: $e'),
-              backgroundColor: StatusColors.alertFill,
-            ),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e'), backgroundColor: StatusColors.alertFill));
         }
       }
     }
   }
 
   Future<void> _changeModelsFolder() async {
-    final picked = await GuardedPicker.getDirectoryPath(
-      context,
-      category: PickerPrefs.catDirectory,
-      dialogTitle: 'Select Models Folder',
-    );
+    final picked = await GuardedPicker.getDirectoryPath(context, category: PickerPrefs.catDirectory, dialogTitle: 'Select Models Folder');
     if (picked != null && mounted) {
       final storage = Provider.of<StorageService>(context, listen: false);
       await storage.setCustomModelsPath(picked);
       if (mounted) {
         Provider.of<ModelManager>(context, listen: false).refreshModels();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Models folder set to: $picked')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Models folder set to: $picked')));
       }
     }
   }
@@ -163,16 +126,12 @@ class _ModelManagerPageState extends State<ModelManagerPage>
     await storage.setCustomModelsPath(null);
     if (mounted) {
       Provider.of<ModelManager>(context, listen: false).refreshModels();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Models folder reset to default.')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Models folder reset to default.')));
     }
   }
 
   Future<void> _openModelsFolder() async {
-    final url = Uri.directory(
-      Provider.of<ModelManager>(context, listen: false).modelsPath,
-    );
+    final url = Uri.directory(Provider.of<ModelManager>(context, listen: false).modelsPath);
     await launchUrl(url);
   }
 
@@ -185,10 +144,7 @@ class _ModelManagerPageState extends State<ModelManagerPage>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(
-          'Model Manager',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        title: Text('Model Manager', style: TextStyle(color: AppColors.textPrimary(context))),
         backgroundColor: Colors.transparent,
         elevation: 0,
         actions: [
@@ -211,8 +167,6 @@ class _ModelManagerPageState extends State<ModelManagerPage>
       ),
       body: Column(
         children: [
-          // Clips the tabs' ink (focus boxes) to the tab body; on the
-          // Scaffold it showed through the transparent tab bar.
           Expanded(
             child: Material(
               type: MaterialType.transparency,
@@ -220,17 +174,11 @@ class _ModelManagerPageState extends State<ModelManagerPage>
                 controller: _tabController,
                 children: [
                   _buildMyModelsTab(modelManager, availableVram),
-                  ModelManagerSearchTab(
-                    controller: _search,
-                    modelManager: modelManager,
-                    availableVram: hardware.hardwareInfo?.vramMb ?? 0,
-                  ),
+                  ModelManagerSearchTab(controller: _search, modelManager: modelManager, availableVram: hardware.hardwareInfo?.vramMb ?? 0),
                 ],
               ),
             ),
           ),
-          // Download queue panel at bottom. It alone listens to progress
-          // ticks; ModelManager only notifies on queue state changes.
           ListenableBuilder(
             listenable: modelManager.downloadManager,
             builder: (context, _) => DownloadQueuePanel(
@@ -252,56 +200,34 @@ class _ModelManagerPageState extends State<ModelManagerPage>
   }
 
   Widget _buildMyModelsTab(ModelManager modelManager, int availableVram) {
-    final localModels = modelManager.localModels
-        .where(
-          (m) =>
-              _localFilter.isEmpty ||
-              m.filename.toLowerCase().contains(_localFilter.toLowerCase()),
-        )
-        .toList();
+    final localModels = modelManager.localModels.where((m) => _localFilter.isEmpty || m.filename.toLowerCase().contains(_localFilter.toLowerCase())).toList();
 
     return Column(
       children: [
-        // Folder controls bar
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerOf(context),
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.borderOf(context).withValues(alpha: 0.3),
-              ),
-            ),
+            border: Border(bottom: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.3))),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.folder_rounded,
-                    color: AppColors.iconSecondary(context),
-                    size: 16,
-                  ),
+                  Icon(Icons.folder_rounded, color: AppColors.iconSecondary(context), size: 16),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       modelManager.modelsPath,
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                        fontSize: 12,
-                      ),
+                      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   IconButton(
-                    icon: Icon(
-                      Icons.add_to_drive_rounded,
-                      size: 18,
-                      color: AccentColors.amberOf(context),
-                    ),
+                    icon: Icon(Icons.add_to_drive_rounded, size: 18, color: AccentColors.amberOf(context)),
                     tooltip: 'Import from Computer',
                     onPressed: _importLocalModel,
                     constraints: const BoxConstraints(),
@@ -309,25 +235,16 @@ class _ModelManagerPageState extends State<ModelManagerPage>
                   ),
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: Icon(
-                      Icons.drive_file_move_rounded,
-                      size: 18,
-                      color: StatusColors.warningOf(context),
-                    ),
+                    icon: Icon(Icons.drive_file_move_rounded, size: 18, color: StatusColors.warningOf(context)),
                     tooltip: 'Change Models Folder',
                     onPressed: _changeModelsFolder,
                     constraints: const BoxConstraints(),
                     padding: EdgeInsets.zero,
                   ),
-                  if (Provider.of<StorageService>(context).customModelsPath !=
-                      null) ...[
+                  if (Provider.of<StorageService>(context).customModelsPath != null) ...[
                     const SizedBox(width: 4),
                     IconButton(
-                      icon: Icon(
-                        Icons.restore_rounded,
-                        size: 18,
-                        color: StatusColors.dangerOf(context),
-                      ),
+                      icon: Icon(Icons.restore_rounded, size: 18, color: StatusColors.dangerOf(context)),
                       tooltip: 'Reset to Default Folder',
                       onPressed: _resetModelsFolder,
                       constraints: const BoxConstraints(),
@@ -336,11 +253,7 @@ class _ModelManagerPageState extends State<ModelManagerPage>
                   ],
                   const SizedBox(width: 4),
                   IconButton(
-                    icon: Icon(
-                      Icons.folder_open_rounded,
-                      size: 18,
-                      color: AppColors.iconSecondary(context),
-                    ),
+                    icon: Icon(Icons.folder_open_rounded, size: 18, color: AppColors.iconSecondary(context)),
                     tooltip: 'Open in File Manager',
                     onPressed: _openModelsFolder,
                     constraints: const BoxConstraints(),
@@ -350,36 +263,21 @@ class _ModelManagerPageState extends State<ModelManagerPage>
               ),
               const SizedBox(height: 8),
 
-              // Filter field
               Container(
                 decoration: BoxDecoration(
                   color: AppColors.surfaceContainerOf(context),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.4),
-                  ),
+                  border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.4)),
                 ),
                 child: TextField(
                   decoration: InputDecoration(
                     hintText: 'Filter models...',
-                    hintStyle: TextStyle(
-                      color: AppColors.textTertiary(context),
-                    ),
-                    prefixIcon: Icon(
-                      Icons.search,
-                      color: AppColors.iconSecondary(context),
-                      size: 18,
-                    ),
+                    hintStyle: TextStyle(color: AppColors.textTertiary(context)),
+                    prefixIcon: Icon(Icons.search, color: AppColors.iconSecondary(context), size: 18),
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
                   onChanged: (value) => setState(() => _localFilter = value),
                 ),
               ),
@@ -387,43 +285,24 @@ class _ModelManagerPageState extends State<ModelManagerPage>
           ),
         ),
 
-        // Status message
         if (modelManager.statusMessage.isNotEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            color: AppColors.resolve(
-              context,
-              AppColors.porchAmberOf(context).withValues(alpha: 0.1),
-              AppColors.porchAmberOf(context).withValues(alpha: 0.08),
-            ),
-            child: Text(
-              modelManager.statusMessage,
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 11,
-              ),
-            ),
+            color: AppColors.resolve(context, AppColors.porchAmberOf(context).withValues(alpha: 0.1), AppColors.porchAmberOf(context).withValues(alpha: 0.08)),
+            child: Text(modelManager.statusMessage, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
           ),
 
-        // Models list
         Expanded(
           child: localModels.isEmpty
-              ? const ModelManagerEmptyState(
-                  title: 'No models found',
-                  subtitle: 'Import a model or download from HuggingFace',
-                )
+              ? const ModelManagerEmptyState(title: 'No models found', subtitle: 'Import a model or download from HuggingFace')
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: localModels.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final model = localModels[index];
-                    return LocalModelCard(
-                      model: model,
-                      availableVramMb: availableVram,
-                      onDelete: () => _confirmDelete(context, model.path),
-                    );
+                    return LocalModelCard(model: model, availableVramMb: availableVram, onDelete: () => _confirmDelete(context, model.path));
                   },
                 ),
         ),

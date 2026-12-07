@@ -20,55 +20,21 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Vision-relevant facts distilled from a single GGUF file's metadata header.
-///
-/// This is deliberately kept separate from [GGUFParser] in `gguf_parser.dart`:
-/// that one reads the architecture the memory estimate is worked out from, and
-/// must not be put at risk by this one. Vision detection is a distinct
-/// concern with its own (small, self-contained) header walk.
 class GgufVisionInfo {
-  /// `general.architecture` as reported by the file (lower-cased), or ''.
   final String architecture;
 
-  /// True when the file itself carries a vision projector — either `clip.*`
-  /// metadata keys or vision/clip tensors (e.g. `v.blk.*`, `mm.*`,
-  /// `vision_tower.*`, `multi_modal_projector.*`). Such a model can do vision
-  /// with no separate mmproj file.
   final bool hasEmbeddedProjector;
 
-  /// True when the model is multimodal in principle: it has an embedded
-  /// projector, OR carries `<arch>.vision.*` / `clip.*` metadata, OR its
-  /// architecture is one that is always vision-capable (e.g. `mllama`,
-  /// `qwen2vl`). A multimodal model with no embedded projector needs a matching
-  /// mmproj file passed to KoboldCpp to actually see images.
   final bool isMultimodal;
 
-  const GgufVisionInfo({
-    required this.architecture,
-    required this.hasEmbeddedProjector,
-    required this.isMultimodal,
-  });
+  const GgufVisionInfo({required this.architecture, required this.hasEmbeddedProjector, required this.isMultimodal});
 
-  /// True only when the model is multimodal but the projector is NOT baked in,
-  /// i.e. the user must supply a matching mmproj file to unlock vision.
   bool get needsExternalProjector => isMultimodal && !hasEmbeddedProjector;
 
-  /// True when the model has no vision capability at all (pure text model).
   bool get isTextOnly => !isMultimodal;
 }
 
-/// Reads the metadata header of a GGUF file to determine whether it is a
-/// vision-capable model. Pure with respect to the app (only touches the file
-/// system) so it is straightforward to unit test with synthetic GGUF bytes.
 class GgufVisionParser {
-  /// Architectures that are ALWAYS multimodal in llama.cpp / KoboldCpp. These
-  /// are safe positives even when the main model file carries no explicit
-  /// vision metadata (the vision config typically lives in the mmproj file).
-  ///
-  /// Deliberately conservative: architectures with common text-only variants
-  /// (e.g. `gemma3`, `mistral3`) are NOT listed here — they are only treated as
-  /// multimodal when actual vision metadata/tensors are present, to avoid
-  /// falsely telling users a pure-text model "needs an mmproj".
   static const Set<String> alwaysMultimodalArches = {
     'clip',
     'mllama',
@@ -87,27 +53,14 @@ class GgufVisionParser {
     'cohere2vision',
   };
 
-  /// Substrings that identify a vision/projector tensor by name.
-  static const List<String> _visionTensorMarkers = [
-    'v.blk',
-    'mm.',
-    'vision_tower',
-    'multi_modal_projector',
-    'mmproj',
-    'vision_model',
-    'vision.',
-  ];
+  static const List<String> _visionTensorMarkers = ['v.blk', 'mm.', 'vision_tower', 'multi_modal_projector', 'mmproj', 'vision_model', 'vision.'];
 
-  /// Parse [filePath] and return its [GgufVisionInfo], or null when the file is
-  /// missing / unreadable / not a supported GGUF.
   static Future<GgufVisionInfo?> getVisionInfo(String filePath) async {
     final file = File(filePath);
     if (!await file.exists()) return null;
 
     final raf = await file.open(mode: FileMode.read);
     try {
-      // The metadata header (and, for most models, the tensor-info table) lives
-      // well within the first few MB; we never need the tensor data itself.
       final bytes = await raf.read(4 * 1024 * 1024);
       return _detect(bytes);
     } catch (_) {
@@ -117,8 +70,6 @@ class GgufVisionParser {
     }
   }
 
-  /// Core detection over an in-memory GGUF header buffer. Extracted so tests can
-  /// exercise the logic directly on synthetic bytes without a file.
   static GgufVisionInfo? _detect(Uint8List bytes) {
     final data = ByteData.sublistView(bytes);
     int offset = 0;
@@ -147,7 +98,6 @@ class GgufVisionParser {
     bool hasVisionKey = false;
     bool overflowed = false;
 
-    // ── Walk the key/value metadata ────────────────────────────────────────
     for (var i = 0; i < kvCount; i++) {
       if (offset + 8 > bytes.length) {
         overflowed = true;
@@ -159,9 +109,7 @@ class GgufVisionParser {
         overflowed = true;
         break;
       }
-      final key = utf8
-          .decode(bytes.sublist(offset, offset + keyLen), allowMalformed: true)
-          .toLowerCase();
+      final key = utf8.decode(bytes.sublist(offset, offset + keyLen), allowMalformed: true).toLowerCase();
       offset += keyLen;
 
       if (offset + 4 > bytes.length) {
@@ -190,10 +138,6 @@ class GgufVisionParser {
       }
     }
 
-    // ── Walk the tensor-info table for projector tensors ───────────────────
-    // Only attempted when the KV walk stayed within the buffer; otherwise the
-    // offset is unreliable. Missing this table simply falls back to
-    // metadata/architecture signals.
     bool hasVisionTensor = false;
     if (!overflowed) {
       for (var i = 0; i < tensorCount; i++) {
@@ -201,20 +145,13 @@ class GgufVisionParser {
         final nameLen = data.getUint64(offset, Endian.little).toInt();
         offset += 8;
         if (nameLen < 0 || offset + nameLen > bytes.length) break;
-        final name = utf8
-            .decode(
-              bytes.sublist(offset, offset + nameLen),
-              allowMalformed: true,
-            )
-            .toLowerCase();
+        final name = utf8.decode(bytes.sublist(offset, offset + nameLen), allowMalformed: true).toLowerCase();
         offset += nameLen;
 
-        if (!hasVisionTensor &&
-            _visionTensorMarkers.any((m) => name.contains(m))) {
+        if (!hasVisionTensor && _visionTensorMarkers.any((m) => name.contains(m))) {
           hasVisionTensor = true;
         }
 
-        // Skip dims (uint32 n + n×uint64), type (uint32), offset (uint64).
         if (offset + 4 > bytes.length) break;
         final nDims = data.getUint32(offset, Endian.little);
         offset += 4;
@@ -226,33 +163,12 @@ class GgufVisionParser {
     }
 
     final hasEmbeddedProjector = hasClipKey || hasVisionTensor;
-    final isMultimodal =
-        hasEmbeddedProjector ||
-        hasVisionKey ||
-        alwaysMultimodalArches.contains(arch);
+    final isMultimodal = hasEmbeddedProjector || hasVisionKey || alwaysMultimodalArches.contains(arch);
 
-    return GgufVisionInfo(
-      architecture: arch,
-      hasEmbeddedProjector: hasEmbeddedProjector,
-      isMultimodal: isMultimodal,
-    );
+    return GgufVisionInfo(architecture: arch, hasEmbeddedProjector: hasEmbeddedProjector, isMultimodal: isMultimodal);
   }
 
-  /// Advance [offset] past a single GGUF metadata value of the given [valType],
-  /// returning the new offset and, for string values, the decoded string.
-  /// Throws (via ByteData range errors) when a value runs past the buffer; the
-  /// caller treats that as a clean stop.
-  ///
-  /// The file is not trusted: a list's count or a string's length that reads
-  /// back as negative, or whose bytes pass the end of the buffer, would stop
-  /// the walk moving on or send it backwards, and the loop over the
-  /// entries would never end. Each of those is a stop too.
-  static (int, String?) _skipValue(
-    ByteData data,
-    Uint8List bytes,
-    int offset,
-    int valType,
-  ) {
+  static (int, String?) _skipValue(ByteData data, Uint8List bytes, int offset, int valType) {
     switch (valType) {
       case 0: // uint8
       case 1: // int8
@@ -272,10 +188,7 @@ class GgufVisionParser {
       case 8: // string
         final len = data.getUint64(offset, Endian.little).toInt();
         offset += 8;
-        final s = utf8.decode(
-          bytes.sublist(offset, offset + len),
-          allowMalformed: true,
-        );
+        final s = utf8.decode(bytes.sublist(offset, offset + len), allowMalformed: true);
         return (offset + len, s);
       case 9: // array
         final arrType = data.getUint32(offset, Endian.little);
@@ -301,17 +214,13 @@ class GgufVisionParser {
           } else if (arrType >= 10 && arrType <= 12) {
             size = 8;
           }
-          // Compared by division: the product of a huge count and its width
-          // wraps around, and can read back as a small step backwards.
-          if (arrLen < 0 ||
-              (size > 0 && arrLen > (bytes.length - offset) ~/ size)) {
+          if (arrLen < 0 || (size > 0 && arrLen > (bytes.length - offset) ~/ size)) {
             throw const FormatException('GGUF list length out of range');
           }
           offset += arrLen * size;
         }
         return (offset, null);
       default:
-        // Unknown type — we can't know its width, so stop the walk.
         throw const FormatException('Unknown GGUF value type');
     }
   }

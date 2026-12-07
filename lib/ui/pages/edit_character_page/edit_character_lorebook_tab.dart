@@ -21,8 +21,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_lore_card.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// The character editor's Lorebook tab. The page owns the entry list and the
-/// import / export / add / edit / remove actions; this tab only lays them out.
 class EditCharacterLorebookTab extends StatelessWidget {
   final List<LorebookEntry> entries;
   final VoidCallback onImportFile;
@@ -32,12 +30,8 @@ class EditCharacterLorebookTab extends StatelessWidget {
   final void Function(int index) onEditEntry;
   final void Function(int index) onRemoveEntry;
 
-  /// Called after an entry's enable switch flips it in place.
   final VoidCallback onChanged;
 
-  /// The group editor's pieces around the list: a note above it (an
-  /// unreadable book) and the "Inherit character & world lorebooks" switch
-  /// below it. Absent in the character editor.
   final Widget? header;
   final Widget? footer;
 
@@ -61,42 +55,22 @@ class EditCharacterLorebookTab extends StatelessWidget {
       children: [
         Text(
           'Lorebook',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 4),
-        Text(
-          'World lore entries inject context when keywords are detected.',
-          style: TextStyle(
-            fontSize: 13,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text('World lore entries inject context when keywords are detected.', style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
       ],
     );
   }
 
-  Widget _headerButton(
-    BuildContext context, {
-    required VoidCallback onPressed,
-    required IconData icon,
-    required String label,
-    bool accent = false,
-  }) {
+  Widget _headerButton(BuildContext context, {required VoidCallback onPressed, required IconData icon, required String label, bool accent = false}) {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 18),
       label: Text(label),
       style: ElevatedButton.styleFrom(
-        backgroundColor: accent
-            ? AppColors.formAccentOf(context)
-            : AppColors.surfaceContainerOf(context),
-        foregroundColor: accent
-            ? AppColors.onAccentOf(context)
-            : AppColors.textPrimary(context),
+        backgroundColor: accent ? AppColors.formAccentOf(context) : AppColors.surfaceContainerOf(context),
+        foregroundColor: accent ? AppColors.onAccentOf(context) : AppColors.textPrimary(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
@@ -112,9 +86,6 @@ class EditCharacterLorebookTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header. The editor column is 720px wide and three actions
-              // already fill the row beside the title, so Export sits with
-              // them on the next line instead of crushing the heading.
               _heading(context),
               const SizedBox(height: 12),
               ?header,
@@ -125,31 +96,10 @@ class EditCharacterLorebookTab extends StatelessWidget {
                   runSpacing: 8,
                   alignment: WrapAlignment.end,
                   children: [
-                    _headerButton(
-                      context,
-                      onPressed: onImportFile,
-                      icon: Icons.cloud_upload,
-                      label: 'Import file',
-                    ),
-                    _headerButton(
-                      context,
-                      onPressed: onExportFile,
-                      icon: Icons.cloud_download,
-                      label: 'Export file',
-                    ),
-                    _headerButton(
-                      context,
-                      onPressed: onImportFromCharacter,
-                      icon: Icons.person_search,
-                      label: 'From character',
-                    ),
-                    _headerButton(
-                      context,
-                      onPressed: onAddEntry,
-                      icon: Icons.add,
-                      label: 'Add Entry',
-                      accent: true,
-                    ),
+                    _headerButton(context, onPressed: onImportFile, icon: Icons.cloud_upload, label: 'Import file'),
+                    _headerButton(context, onPressed: onExportFile, icon: Icons.cloud_download, label: 'Export file'),
+                    _headerButton(context, onPressed: onImportFromCharacter, icon: Icons.person_search, label: 'From character'),
+                    _headerButton(context, onPressed: onAddEntry, icon: Icons.add, label: 'Add Entry', accent: true),
                   ],
                 ),
               ),
@@ -161,36 +111,16 @@ class EditCharacterLorebookTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AppColors.cardOf(context),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.borderOf(
-                        context,
-                      ).withValues(alpha: 0.45),
-                    ),
+                    border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.45)),
                   ),
                   child: Center(
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.menu_book_outlined,
-                          size: 48,
-                          color: InkColors.washOf(context, 0.12, 0.12),
-                        ),
+                        Icon(Icons.menu_book_outlined, size: 48, color: InkColors.washOf(context, 0.12, 0.12)),
                         const SizedBox(height: 12),
-                        Text(
-                          'No lorebook entries yet',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 15,
-                          ),
-                        ),
+                        Text('No lorebook entries yet', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 15)),
                         const SizedBox(height: 4),
-                        Text(
-                          'Add entries to inject context-aware world lore.',
-                          style: TextStyle(
-                            color: AppColors.textTertiary(context),
-                            fontSize: 12,
-                          ),
-                        ),
+                        Text('Add entries to inject context-aware world lore.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
                       ],
                     ),
                   ),
@@ -198,12 +128,7 @@ class EditCharacterLorebookTab extends StatelessWidget {
               else
                 ...entries.asMap().entries.map((entry) {
                   final idx = entry.key;
-                  return EditCharacterLoreCard(
-                    entry: entry.value,
-                    onEdit: () => onEditEntry(idx),
-                    onRemove: () => onRemoveEntry(idx),
-                    onChanged: onChanged,
-                  );
+                  return EditCharacterLoreCard(entry: entry.value, onEdit: () => onEditEntry(idx), onRemove: () => onRemoveEntry(idx), onChanged: onChanged);
                 }),
 
               ?footer,

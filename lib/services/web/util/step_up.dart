@@ -22,12 +22,7 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/util/client_ip.dart';
 import 'package:front_porch_ai/services/web/util/json_response.dart';
 
-bool _credentialWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentUrl,
-  required String urlKey,
-  required String keyKey,
-}) {
+bool _credentialWriteNeedsStepUp(Map<String, dynamic> body, {required String currentUrl, required String urlKey, required String keyKey}) {
   if (body.containsKey(urlKey) && body[urlKey].toString() != currentUrl) {
     return true;
   }
@@ -35,59 +30,24 @@ bool _credentialWriteNeedsStepUp(
   return apiKey != null && apiKey.isNotEmpty;
 }
 
-/// True when [body] would persist a new remote API URL or overwrite the key.
-///
-/// An unchanged URL (the Settings page always re-sends the current value) and
-/// a blank `apiKey` (leave-unchanged) do not need a password step-up.
-bool remoteCredentialWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentRemoteApiUrl,
-}) {
-  return _credentialWriteNeedsStepUp(
-    body,
-    currentUrl: currentRemoteApiUrl,
-    urlKey: 'remoteApiUrl',
-    keyKey: 'apiKey',
-  );
+bool remoteCredentialWriteNeedsStepUp(Map<String, dynamic> body, {required String currentRemoteApiUrl}) {
+  return _credentialWriteNeedsStepUp(body, currentUrl: currentRemoteApiUrl, urlKey: 'remoteApiUrl', keyKey: 'apiKey');
 }
 
-/// Same gate as [remoteCredentialWriteNeedsStepUp] for the worker lane
-/// (`workerRemoteApiUrl` / `workerApiKey`). Unchanged URL + blank key stay
-/// session-only.
-bool workerCredentialWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentWorkerRemoteApiUrl,
-}) {
-  return _credentialWriteNeedsStepUp(
-    body,
-    currentUrl: currentWorkerRemoteApiUrl,
-    urlKey: 'workerRemoteApiUrl',
-    keyKey: 'workerApiKey',
-  );
+bool workerCredentialWriteNeedsStepUp(Map<String, dynamic> body, {required String currentWorkerRemoteApiUrl}) {
+  return _credentialWriteNeedsStepUp(body, currentUrl: currentWorkerRemoteApiUrl, urlKey: 'workerRemoteApiUrl', keyKey: 'workerApiKey');
 }
 
-/// Stolen session must not retarget the evals GGUF / .kcpps.
-bool workerPathWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentWorkerModelPath,
-  required String currentWorkerKcppsPath,
-}) {
-  if (body.containsKey('workerKoboldModelPath') &&
-      (body['workerKoboldModelPath']?.toString() ?? '') !=
-          currentWorkerModelPath) {
+bool workerPathWriteNeedsStepUp(Map<String, dynamic> body, {required String currentWorkerModelPath, required String currentWorkerKcppsPath}) {
+  if (body.containsKey('workerKoboldModelPath') && (body['workerKoboldModelPath']?.toString() ?? '') != currentWorkerModelPath) {
     return true;
   }
-  if (body.containsKey('workerKoboldKcppsPath') &&
-      (body['workerKoboldKcppsPath']?.toString() ?? '') !=
-          currentWorkerKcppsPath) {
+  if (body.containsKey('workerKoboldKcppsPath') && (body['workerKoboldKcppsPath']?.toString() ?? '') != currentWorkerKcppsPath) {
     return true;
   }
   return false;
 }
 
-/// Tavily / search key is credential-grade, same as a remote API key.
-/// Setting the HuggingFace token (it reaches gated repos as the user).
-/// Clearing it needs no password: that only takes access away.
 bool hfTokenWriteNeedsStepUp(Map<String, dynamic> body) {
   final token = body['hfToken']?.toString();
   return token != null && token.trim().isNotEmpty;
@@ -100,10 +60,6 @@ bool searchApiKeyWriteNeedsStepUp(Map<String, dynamic> body) {
   return key != null && key.isNotEmpty;
 }
 
-/// True when POST /api/image/config would persist a new remote URL/key **or**
-/// a new local image-gen host or Draw Things port (A1111 / Comfy / Draw
-/// Things). A stolen
-/// session cookie must not redirect generation at any of those.
 bool imageConfigWriteNeedsStepUp(
   Map<String, dynamic> body, {
   required String currentRemoteApiUrl,
@@ -112,47 +68,27 @@ bool imageConfigWriteNeedsStepUp(
   required String currentDrawThingsHost,
   int? currentDrawThingsPort,
 }) {
-  if (remoteCredentialWriteNeedsStepUp(
-    body,
-    currentRemoteApiUrl: currentRemoteApiUrl,
-  )) {
+  if (remoteCredentialWriteNeedsStepUp(body, currentRemoteApiUrl: currentRemoteApiUrl)) {
     return true;
   }
-  if (body['localUrl'] is String &&
-      body['localUrl'].toString() != currentLocalUrl) {
+  if (body['localUrl'] is String && body['localUrl'].toString() != currentLocalUrl) {
     return true;
   }
-  if (body['comfyUrl'] is String &&
-      body['comfyUrl'].toString() != currentComfyUrl) {
+  if (body['comfyUrl'] is String && body['comfyUrl'].toString() != currentComfyUrl) {
     return true;
   }
-  if (body['drawThingsHost'] is String &&
-      body['drawThingsHost'].toString() != currentDrawThingsHost) {
+  if (body['drawThingsHost'] is String && body['drawThingsHost'].toString() != currentDrawThingsHost) {
     return true;
   }
-  // The port picks what a new host or the saved one is dialled on.
-  if (body['drawThingsPort'] is int &&
-      body['drawThingsPort'] != currentDrawThingsPort) {
+  if (body['drawThingsPort'] is int && body['drawThingsPort'] != currentDrawThingsPort) {
     return true;
   }
   return false;
 }
 
-/// True when a preview call (`apiUrl` / `apiKey`) would use a host or key
-/// other than the already-saved remote credentials.
-///
-/// Empty / omitted fields fall back to the stored pair and stay session-only.
-/// A caller-supplied host with the stored key is the leftover the persist
-/// gate does not cover — that must step up too.
-bool remoteCredentialPreviewNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentRemoteApiUrl,
-  required String currentRemoteApiKey,
-}) {
+bool remoteCredentialPreviewNeedsStepUp(Map<String, dynamic> body, {required String currentRemoteApiUrl, required String currentRemoteApiKey}) {
   final previewUrl = body['apiUrl']?.toString();
-  if (previewUrl != null &&
-      previewUrl.trim().isNotEmpty &&
-      previewUrl.trim() != currentRemoteApiUrl.trim()) {
+  if (previewUrl != null && previewUrl.trim().isNotEmpty && previewUrl.trim() != currentRemoteApiUrl.trim()) {
     return true;
   }
   final previewKey = body['apiKey']?.toString();
@@ -162,12 +98,7 @@ bool remoteCredentialPreviewNeedsStepUp(
   return false;
 }
 
-/// Null when re-auth passed; otherwise the HTTP error to return unchanged.
-Future<shelf.Response?> denyUnlessSteppedUp({
-  required AuthService auth,
-  required Map<String, dynamic> body,
-  required shelf.Request request,
-}) async {
+Future<shelf.Response?> denyUnlessSteppedUp({required AuthService auth, required Map<String, dynamic> body, required shelf.Request request}) async {
   final status = await auth.verifyStepUp(
     currentPassword: body['currentPassword']?.toString() ?? '',
     totpCode: body['totpCode']?.toString(),
@@ -177,18 +108,12 @@ Future<shelf.Response?> denyUnlessSteppedUp({
   return stepUpError(status);
 }
 
-/// Map a failed [CredentialChangeStatus] to the HTTP body the PWA already
-/// handles for tunnel enable / credential change.
 shelf.Response stepUpError(CredentialChangeStatus status) {
   switch (status) {
     case CredentialChangeStatus.invalidCurrentPassword:
       return JsonResponse.unauthorized('Current password is incorrect');
     case CredentialChangeStatus.totpRequired:
-      return JsonResponse.error(
-        401,
-        'Two-factor code required',
-        extra: const {'totpRequired': true},
-      );
+      return JsonResponse.error(401, 'Two-factor code required', extra: const {'totpRequired': true});
     case CredentialChangeStatus.lockedOut:
       return JsonResponse.tooManyRequests('Too many attempts, try again later');
     case CredentialChangeStatus.notSetUp:

@@ -34,7 +34,7 @@ const _kFirstReply = ['She waves from the steps. ', 'The evening air is warm.'];
 // Continue streams a second chunk set; fake reuses replyPieces for every chat
 // completion, so Continue will re-stream the same text. We still prove the
 // bubble is not replaced by the continuation alone - pre-continue body stays.
-const _kContinuePieces = [' And then she sits down on the rail.'];
+const _kContinuePieces = ['And then she sits down on the rail.'];
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -152,6 +152,16 @@ void main() {
         isTrue,
         reason:
             'Continue must APPEND the new tokens - got: ${after.text}',
+      );
+      expect(
+        after.text,
+        contains('warm. And then she sits down'),
+        reason: 'the merged bubble must insert the missing word-break space',
+      );
+      expect(
+        after.text,
+        isNot(contains('steps.And')),
+        reason: 'the merged bubble must not mash the word boundary',
       );
       expect(
         after.text.length,

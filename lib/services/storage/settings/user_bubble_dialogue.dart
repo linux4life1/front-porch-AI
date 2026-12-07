@@ -23,82 +23,32 @@ import 'package:front_porch_ai/utils/readable_dialogue_tint.dart';
 
 import 'ui_settings.dart';
 
-/// The dialogue and action tints for text drawn inside the user's own
-/// bubble (quoted speech, `*actions*`, the sender name). One place decides
-/// them so every reader agrees.
 extension UserBubbleDialogue on UiSettings {
-  Color userBubbleDialogueColorFor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color userBubbleDialogueColorFor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     return userBubbleDialogueColor(
-      dialogue: getDialogueColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
-      bubble: getUserBubbleColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
-      userText: getUserTextColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
-      userChoseDialogue: _dialogueColorChosen(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
+      dialogue: getDialogueColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
+      bubble: getUserBubbleColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
+      userText: getUserTextColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
+      userChoseDialogue: _dialogueColorChosen(character, themePreset: themePreset, themeOverrides: themeOverrides),
     );
   }
 
-  /// `*Action*` text in the user's bubble: a shipped default that would not
-  /// read on that bubble is tinted the same way as quoted speech.
-  Color userBubbleActionColorFor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color userBubbleActionColorFor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     final bool chosen;
     if (themePreset != null) {
       chosen = themeOverrides?.actionColor != null;
     } else {
-      chosen =
-          character?.frontPorchExtensions?.actionColor != null ||
-          globalActionColorChosen;
+      chosen = character?.frontPorchExtensions?.actionColor != null || globalActionColorChosen;
     }
     return userBubbleDialogueColor(
-      dialogue: getActionColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
-      bubble: getUserBubbleColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
-      userText: getUserTextColor(
-        character,
-        themePreset: themePreset,
-        themeOverrides: themeOverrides,
-      ),
+      dialogue: getActionColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
+      bubble: getUserBubbleColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
+      userText: getUserTextColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
       userChoseDialogue: chosen,
     );
   }
 
-  /// Whether the colour [UiSettings.getDialogueColor] resolves to was picked
-  /// by the user (theme override, per-character or global Chat Appearance)
-  /// rather than a shipped default. Same resolution order as that getter.
-  bool _dialogueColorChosen(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  bool _dialogueColorChosen(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themePreset != null) return themeOverrides?.dialogueColor != null;
     if (character?.frontPorchExtensions?.dialogueColor != null) return true;
     return globalDialogueColorChosen;

@@ -25,28 +25,19 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'tts_context.dart';
 import 'tts_text.dart';
 
-/// Headless generation behind [TtsService.generateAudioFile]: the web
-/// server and the audiobook/narration services take the file, nothing plays.
 class TtsHeadlessGenerator {
   TtsHeadlessGenerator(this._c);
 
   final TtsContext _c;
 
-  /// Generate audio for the given text and return the WAV file without playing.
-  /// Used by the web server to stream audio to the browser.
   Future<File?> generateAudioFile(String text, {String? voiceKey}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) return null;
 
-    var voice = (voiceKey != null && voiceKey.isNotEmpty)
-        ? voiceKey
-        : _c.storage.ttsSettings.ttsVoiceModel;
+    var voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _c.storage.ttsSettings.ttsVoiceModel;
     if (voice.isEmpty) return null;
 
-    // Defensive mismatch protection (same as in speak())
     if (_c.isPiperEngine && !await _c.voiceManager.isVoiceInstalled(voice)) {
-      print(
-        'TTS WARNING (generateAudioFile): Character voice "$voice" not found for Piper. Falling back.',
-      );
+      print('TTS WARNING (generateAudioFile): Character voice "$voice" not found for Piper. Falling back.');
       voice = _c.storage.ttsSettings.ttsVoiceModel;
       if (voice.isEmpty) return null;
     }
@@ -58,9 +49,7 @@ class TtsHeadlessGenerator {
 
     try {
       if (_c.storage.ttsSettings.ttsEngine == 'kokoro') {
-        final ready = await _c.activeEngine.ensureModelReady(
-          onProgress: (_) {},
-        );
+        final ready = await _c.activeEngine.ensureModelReady(onProgress: (_) {});
         if (!ready) return null;
 
         if (_c.activeEngine is KokoroEngine) {
@@ -72,7 +61,6 @@ class TtsHeadlessGenerator {
       final wavFiles = <File>[];
 
       if (_c.storage.ttsSettings.ttsEngine == 'elevenlabs') {
-        // ElevenLabs: send full text as one request for natural intonation
         final engine = _c.activeEngine;
         final speed = _c.storage.ttsSettings.ttsSpeechRate;
         final wav = await engine.generateAudio(sanitized, voice, speed);
@@ -89,15 +77,8 @@ class TtsHeadlessGenerator {
         final speed = _c.storage.ttsSettings.ttsSpeechRate;
         final maxConcurrency = _c.storage.ttsSettings.ttsConcurrency;
 
-        for (
-          int batchStart = 0;
-          batchStart < sentences.length;
-          batchStart += maxConcurrency
-        ) {
-          final batchEnd = (batchStart + maxConcurrency).clamp(
-            0,
-            sentences.length,
-          );
+        for (int batchStart = 0; batchStart < sentences.length; batchStart += maxConcurrency) {
+          final batchEnd = (batchStart + maxConcurrency).clamp(0, sentences.length);
           final futures = <Future<File?>>[];
           for (int i = batchStart; i < batchEnd; i++) {
             futures.add(engine.generateAudio(sentences[i], voice, speed));
@@ -117,12 +98,6 @@ class TtsHeadlessGenerator {
 
       if (wavFiles.isEmpty) return null;
 
-      // A lone part IS the result — nothing to concatenate (and ElevenLabs
-      // returns a single MP3, which must not be run through WAV stitching
-      // anyway). Returning early is what keeps _cleanupFiles from deleting it:
-      // concatenateWavFiles hands back wavFiles.first by identity for a
-      // one-element list, so cleaning up here would delete the very file we
-      // return. Same guard the buffered speak() path already carries.
       if (wavFiles.length == 1) return wavFiles.first;
 
       final combinedWav = await WavUtils.concatenateWavFiles(wavFiles);

@@ -32,7 +32,6 @@ export function useShelfState(
         const mine = (r.stories ?? []).find((s) => s.id === id)?.shelf;
         if (live && mine) setShelf(mine);
       })
-      // The header keeps the last words it had; the next change asks again.
       .catch(() => undefined);
     return () => { live = false; };
   }, [id, project, running, step]);

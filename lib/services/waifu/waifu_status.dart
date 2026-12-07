@@ -25,10 +25,6 @@ final _testCommand = RegExp(
   r'cargo test|go test|jest|vitest|mvn test|gradle test|ctest)\b',
 );
 
-/// What the coworker is doing right now, said with their name, for the line
-/// above the composer. Null when no turn is running.
-///
-/// The running tool wins, then the todo marked in progress, then thinking.
 String? waifuStatusLine(WaifuSession session) {
   if (!session.running) return null;
   final name = WaifuStage.of(session).name;
@@ -46,8 +42,6 @@ String? waifuStatusLine(WaifuSession session) {
   return '$name is thinking…';
 }
 
-/// "is running tests", "is reading lib/main.dart". OpenCode sends the tool
-/// name and, once known, a title that is the path or the command.
 String waifuToolDoing(String tool, String detail) {
   final what = detail.trim();
   final known = what.isNotEmpty && what != 'pending' && what != 'running';

@@ -20,16 +20,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The "Main Settings" outlined popup Chat and Waifu Coder both sit under
-/// the portrait. Callers pass their own items so Waifu Coder can keep
-/// model / temp / UI and omit Edit Character / realism.
 class ChatMainSettingsButton extends StatelessWidget {
-  const ChatMainSettingsButton({
-    super.key,
-    required this.onSelected,
-    required this.items,
-    this.label = 'Main Settings',
-  });
+  const ChatMainSettingsButton({super.key, required this.onSelected, required this.items, this.label = 'Main Settings'});
 
   final ValueChanged<String> onSelected;
   final List<PopupMenuEntry<String>> items;
@@ -40,11 +32,7 @@ class ChatMainSettingsButton extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: AppColors.borderOf(context).withValues(alpha: 0.35),
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.35))),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -53,15 +41,11 @@ class ChatMainSettingsButton extends StatelessWidget {
           elevation: 8,
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textSecondary(context),
-            side: BorderSide(
-              color: AppColors.borderOf(context).withValues(alpha: 0.4),
-            ),
+            side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.4)),
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
-            side: BorderSide(
-              color: AppColors.borderOf(context).withValues(alpha: 0.3),
-            ),
+            side: BorderSide(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           offset: const Offset(0, 8),
           onSelected: onSelected,

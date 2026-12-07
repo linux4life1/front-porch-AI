@@ -20,9 +20,6 @@ import 'dart:convert';
 
 import 'package:path/path.dart' as p;
 
-/// What a full backup file holds and which app wrote it. It is the first
-/// entry of every `.fpbackup` archive, so a restore can refuse a file it
-/// cannot read before touching anything.
 class BackupManifest {
   const BackupManifest({
     required this.format,
@@ -34,15 +31,12 @@ class BackupManifest {
     required this.fileCount,
   });
 
-  /// Archive layout version. Bump only for a change an older reader would
-  /// get wrong; new optional entries never need it.
   static const int currentFormat = 1;
 
   static const String entryName = 'manifest.json';
   static const String databaseEntry = 'database.db';
   static const String settingsEntry = 'settings.json';
 
-  /// User files sit under this folder, at their path below the storage root.
   static const String filesPrefix = 'files/';
 
   static const String fileExtension = '.fpbackup';
@@ -66,7 +60,6 @@ class BackupManifest {
     'files': fileCount,
   });
 
-  /// Throws [FormatException] for anything that is not a Front Porch backup.
   static BackupManifest decode(String text) {
     final doc = jsonDecode(text);
     if (doc is! Map || doc['kind'] != 'front-porch-backup') {
@@ -90,8 +83,6 @@ class BackupManifest {
     );
   }
 
-  /// Why this app cannot restore the backup, or null when it can. A backup
-  /// from an older app is fine: its database upgrades on open.
   String? refusal({required int currentSchema}) {
     if (format > currentFormat) {
       return 'This backup was made by a newer Front Porch AI '
@@ -105,9 +96,6 @@ class BackupManifest {
   }
 }
 
-/// Paths below the storage root that a full backup leaves out, because the
-/// app downloads them again (models, engines, voices' runtimes), rebuilds
-/// them (caches), or because they are the backups themselves.
 const List<String> kBackupSkippedDirs = [
   'models',
   'koboldcpp_bin',
@@ -124,18 +112,13 @@ const List<String> kBackupSkippedDirs = [
   'KoboldManager/restore',
 ];
 
-/// Whether [relative] (a `/`-separated path below the storage root) belongs
-/// in a full backup. The live database is skipped here because the backup
-/// carries a consistent snapshot of it as [BackupManifest.databaseEntry].
 bool includeInFullBackup(String relative) {
   final rel = relative.replaceAll('\\', '/');
   for (final dir in kBackupSkippedDirs) {
     if (rel == dir || rel.startsWith('$dir/')) return false;
   }
   final name = p.posix.basename(rel);
-  if (rel.startsWith('KoboldManager/') &&
-      !rel.substring('KoboldManager/'.length).contains('/') &&
-      RegExp(r'\.db(-wal|-shm|-journal)?$').hasMatch(name)) {
+  if (rel.startsWith('KoboldManager/') && !rel.substring('KoboldManager/'.length).contains('/') && RegExp(r'\.db(-wal|-shm|-journal)?$').hasMatch(name)) {
     return false;
   }
   if (name.endsWith(BackupManifest.fileExtension)) return false;

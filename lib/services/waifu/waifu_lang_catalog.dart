@@ -43,44 +43,12 @@ class WaifuLangDoor {
   final String? sha256;
 }
 
-/// Metadata only. Sitting down never fetches these artifacts.
 const kWaifuLangCatalog = <WaifuLangDoor>[
-  WaifuLangDoor(
-    id: 'dart',
-    name: 'Dart',
-    extensions: ['.dart'],
-    markers: ['pubspec.yaml'],
-    pathCommand: 'dart',
-    args: ['language-server'],
-  ),
-  WaifuLangDoor(
-    id: 'gdscript',
-    name: 'GDScript',
-    extensions: ['.gd'],
-    markers: ['project.godot'],
-    pathCommand: 'godot',
-  ),
-  WaifuLangDoor(
-    id: 'python',
-    name: 'Python',
-    extensions: ['.py'],
-    markers: ['pyproject.toml', 'requirements.txt'],
-    pathCommand: 'pylsp',
-  ),
-  WaifuLangDoor(
-    id: 'rust',
-    name: 'Rust',
-    extensions: ['.rs'],
-    markers: ['Cargo.toml'],
-    pathCommand: 'rust-analyzer',
-  ),
-  WaifuLangDoor(
-    id: 'go',
-    name: 'Go',
-    extensions: ['.go'],
-    markers: ['go.mod'],
-    pathCommand: 'gopls',
-  ),
+  WaifuLangDoor(id: 'dart', name: 'Dart', extensions: ['.dart'], markers: ['pubspec.yaml'], pathCommand: 'dart', args: ['language-server']),
+  WaifuLangDoor(id: 'gdscript', name: 'GDScript', extensions: ['.gd'], markers: ['project.godot'], pathCommand: 'godot'),
+  WaifuLangDoor(id: 'python', name: 'Python', extensions: ['.py'], markers: ['pyproject.toml', 'requirements.txt'], pathCommand: 'pylsp'),
+  WaifuLangDoor(id: 'rust', name: 'Rust', extensions: ['.rs'], markers: ['Cargo.toml'], pathCommand: 'rust-analyzer'),
+  WaifuLangDoor(id: 'go', name: 'Go', extensions: ['.go'], markers: ['go.mod'], pathCommand: 'gopls'),
   WaifuLangDoor(
     id: 'typescript',
     name: 'TypeScript',
@@ -89,131 +57,29 @@ const kWaifuLangCatalog = <WaifuLangDoor>[
     pathCommand: 'typescript-language-server',
     args: ['--stdio'],
   ),
-  WaifuLangDoor(
-    id: 'c',
-    name: 'C/C++',
-    extensions: ['.c', '.h', '.cc', '.cpp'],
-    pathCommand: 'clangd',
-  ),
-  WaifuLangDoor(
-    id: 'java',
-    name: 'Java',
-    extensions: ['.java'],
-    markers: ['pom.xml', 'build.gradle'],
-    pathCommand: 'jdtls',
-  ),
-  WaifuLangDoor(
-    id: 'kotlin',
-    name: 'Kotlin',
-    extensions: ['.kt'],
-    pathCommand: 'kotlin-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'swift',
-    name: 'Swift',
-    extensions: ['.swift'],
-    markers: ['Package.swift'],
-    pathCommand: 'sourcekit-lsp',
-  ),
-  WaifuLangDoor(
-    id: 'ruby',
-    name: 'Ruby',
-    extensions: ['.rb'],
-    markers: ['Gemfile'],
-    pathCommand: 'solargraph',
-  ),
-  WaifuLangDoor(
-    id: 'php',
-    name: 'PHP',
-    extensions: ['.php'],
-    pathCommand: 'intelephense',
-  ),
-  WaifuLangDoor(
-    id: 'lua',
-    name: 'Lua',
-    extensions: ['.lua'],
-    pathCommand: 'lua-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'bash',
-    name: 'Bash',
-    extensions: ['.sh'],
-    pathCommand: 'bash-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'zig',
-    name: 'Zig',
-    extensions: ['.zig'],
-    pathCommand: 'zls',
-  ),
-  WaifuLangDoor(
-    id: 'nim',
-    name: 'Nim',
-    extensions: ['.nim'],
-    pathCommand: 'nimlsp',
-  ),
-  WaifuLangDoor(
-    id: 'haskell',
-    name: 'Haskell',
-    extensions: ['.hs'],
-    pathCommand: 'haskell-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'elixir',
-    name: 'Elixir',
-    extensions: ['.ex', '.exs'],
-    markers: ['mix.exs'],
-    pathCommand: 'elixir-ls',
-  ),
-  WaifuLangDoor(
-    id: 'html',
-    name: 'HTML/CSS',
-    extensions: ['.html', '.css'],
-    pathCommand: 'vscode-html-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'json',
-    name: 'JSON',
-    extensions: ['.json'],
-    pathCommand: 'vscode-json-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'yaml',
-    name: 'YAML',
-    extensions: ['.yaml', '.yml'],
-    pathCommand: 'yaml-language-server',
-  ),
-  WaifuLangDoor(
-    id: 'markdown',
-    name: 'Markdown',
-    extensions: ['.md'],
-    pathCommand: 'marksman',
-  ),
-  WaifuLangDoor(
-    id: 'sql',
-    name: 'SQL',
-    extensions: ['.sql'],
-    pathCommand: 'sqls',
-  ),
-  WaifuLangDoor(
-    id: 'terraform',
-    name: 'Terraform',
-    extensions: ['.tf'],
-    pathCommand: 'terraform-ls',
-  ),
-  WaifuLangDoor(
-    id: 'nix',
-    name: 'Nix',
-    extensions: ['.nix'],
-    pathCommand: 'nil',
-  ),
+  WaifuLangDoor(id: 'c', name: 'C/C++', extensions: ['.c', '.h', '.cc', '.cpp'], pathCommand: 'clangd'),
+  WaifuLangDoor(id: 'java', name: 'Java', extensions: ['.java'], markers: ['pom.xml', 'build.gradle'], pathCommand: 'jdtls'),
+  WaifuLangDoor(id: 'kotlin', name: 'Kotlin', extensions: ['.kt'], pathCommand: 'kotlin-language-server'),
+  WaifuLangDoor(id: 'swift', name: 'Swift', extensions: ['.swift'], markers: ['Package.swift'], pathCommand: 'sourcekit-lsp'),
+  WaifuLangDoor(id: 'ruby', name: 'Ruby', extensions: ['.rb'], markers: ['Gemfile'], pathCommand: 'solargraph'),
+  WaifuLangDoor(id: 'php', name: 'PHP', extensions: ['.php'], pathCommand: 'intelephense'),
+  WaifuLangDoor(id: 'lua', name: 'Lua', extensions: ['.lua'], pathCommand: 'lua-language-server'),
+  WaifuLangDoor(id: 'bash', name: 'Bash', extensions: ['.sh'], pathCommand: 'bash-language-server'),
+  WaifuLangDoor(id: 'zig', name: 'Zig', extensions: ['.zig'], pathCommand: 'zls'),
+  WaifuLangDoor(id: 'nim', name: 'Nim', extensions: ['.nim'], pathCommand: 'nimlsp'),
+  WaifuLangDoor(id: 'haskell', name: 'Haskell', extensions: ['.hs'], pathCommand: 'haskell-language-server'),
+  WaifuLangDoor(id: 'elixir', name: 'Elixir', extensions: ['.ex', '.exs'], markers: ['mix.exs'], pathCommand: 'elixir-ls'),
+  WaifuLangDoor(id: 'html', name: 'HTML/CSS', extensions: ['.html', '.css'], pathCommand: 'vscode-html-language-server'),
+  WaifuLangDoor(id: 'json', name: 'JSON', extensions: ['.json'], pathCommand: 'vscode-json-language-server'),
+  WaifuLangDoor(id: 'yaml', name: 'YAML', extensions: ['.yaml', '.yml'], pathCommand: 'yaml-language-server'),
+  WaifuLangDoor(id: 'markdown', name: 'Markdown', extensions: ['.md'], pathCommand: 'marksman'),
+  WaifuLangDoor(id: 'sql', name: 'SQL', extensions: ['.sql'], pathCommand: 'sqls'),
+  WaifuLangDoor(id: 'terraform', name: 'Terraform', extensions: ['.tf'], pathCommand: 'terraform-ls'),
+  WaifuLangDoor(id: 'nix', name: 'Nix', extensions: ['.nix'], pathCommand: 'nil'),
   WaifuLangDoor(id: 'holy_c', name: 'Holy C', extensions: ['.HC', '.hc']),
 ];
 
-Future<Set<String>> waifuDetectLangs(
-  String folder, {
-  List<WaifuLangDoor>? catalog,
-}) async {
+Future<Set<String>> waifuDetectLangs(String folder, {List<WaifuLangDoor>? catalog}) async {
   final doors = catalog ?? kWaifuLangCatalog;
   final dir = Directory(folder);
   if (!await dir.exists()) return {};
@@ -238,7 +104,6 @@ Future<Set<String>> waifuDetectLangs(
   return hits;
 }
 
-/// Suggestions only. Never enables a door — including in Yolo.
 Future<void> waifuPrepareLangs(WaifuSession session) async {
   final found = await waifuDetectLangs(session.folderRoot);
   session.suggestedLangs

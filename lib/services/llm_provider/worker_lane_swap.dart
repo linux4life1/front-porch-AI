@@ -19,32 +19,23 @@
 import 'package:front_porch_ai/services/remote_reachability.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
-/// The chat ↔ helper GPU swap: which occupancy the worker lane runs under,
-/// who holds it, and when it is rebuilt after the pair changed.
 class WorkerLaneSwap {
   WorkerLaneSwap({required this.pairSupported, required this.build});
 
-  /// Whether the saved chat + helper pair can swap on one GPU at all.
   final bool Function() pairSupported;
 
-  /// A fresh occupancy for the saved pair, or null when a host is missing.
   final GpuSwapOccupancy? Function() build;
 
-  /// The production occupancy. Mid-hold rebuild must not write here.
   GpuSwapOccupancy? swap;
 
-  /// Injected by tests (V1 pins).
   GpuSwapOccupancy? override;
 
   GpuSwapOccupancy? _held;
   int? _heldPins;
   bool _dirty = false;
 
-  /// The occupancy in force: held first, then injected, then production.
   GpuSwapOccupancy? get current => _held ?? override ?? swap;
 
-  /// Dual-local unload/swap is available for this pair. Widget tests
-  /// stay fail-closed unless they inject an [override].
   bool get available {
     if (override != null) return true;
     if (runningUnderFlutterTestBinding() || kSkipRemoteAutoPing) {
@@ -88,8 +79,6 @@ class WorkerLaneSwap {
 
   bool get isBusy => occupancyForLane()?.isBusy ?? false;
 
-  /// Auto-ping may open the worker only after an explicit handoff
-  /// (worker resident). Mouth-up / mid-swap must not start prepare-worker.
   bool get readyForAutoPing {
     final occ = occupancyForLane();
     if (occ == null || occ.sameResident) return true;
@@ -102,10 +91,6 @@ class WorkerLaneSwap {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     final occupancy = current;
-    // Pin BEFORE restore. `_markModelReady` notifies during the await; a
-    // listener that `openWorkerLane`s must not unload-mouth in the gap
-    // before beginSpeech (live: restore-mouth → PRE-GEN → unload, no
-    // speech stream).
     if (pinSpeech) occupancy?.beginSpeech();
     try {
       if (occupancy != null) await occupancy.ensureMouth();
@@ -116,8 +101,6 @@ class WorkerLaneSwap {
     if (!pinSpeech) _dropHeldIfMouthUp();
   }
 
-  /// Release the speech pin so post-eval [GpuSwapOccupancy.hold] may unload
-  /// the mouth.
   void endMouthSpeech() => current?.endSpeech();
 
   GpuSwapOccupancy? occupancyForLane() {
@@ -133,9 +116,7 @@ class WorkerLaneSwap {
   GpuSwapOccupancy? rebuild() {
     final live = swap;
     final held = _held;
-    if (held != null ||
-        (_heldPins ?? 0) > 0 ||
-        (live != null && (live.isHeld || live.mouthDown || live.isBusy))) {
+    if (held != null || (_heldPins ?? 0) > 0 || (live != null && (live.isHeld || live.mouthDown || live.isBusy))) {
       _dirty = true;
       return held ?? live;
     }
@@ -159,9 +140,6 @@ class WorkerLaneSwap {
       return;
     }
     _heldPins = null;
-    // Worker-hot residency: keep the acquired token and park it as the
-    // production occupancy so a dirty rebuild cannot mint a fresh mouth-up
-    // occupancy.
     if (occupancy.mouthDown || occupancy.isBusy) {
       swap = occupancy;
       return;

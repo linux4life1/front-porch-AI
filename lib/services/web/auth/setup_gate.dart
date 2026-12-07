@@ -19,24 +19,10 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// Pure helpers for first-run web account claim (audit P0.5).
-///
-/// While setup is open, `POST /api/auth/setup` is a public API. A direct
-/// browser on the host (loopback peer, no proxy headers) may claim the
-/// account. LAN binds, Tailscale serve, and ngrok proxy from loopback but
-/// set `X-Forwarded-*` — those clients need a one-time token shown only on
-/// the desktop Settings card.
 class SetupGate {
   SetupGate._();
 
-  /// True when the TCP peer is loopback and no reverse-proxy headers are
-  /// present. Proxies that terminate TLS on the host still connect as
-  /// loopback, so forwarded headers are the remote-client signal.
-  static bool isDirectLoopbackClient({
-    required bool peerIsLoopback,
-    String? xForwardedFor,
-    String? xForwardedProto,
-  }) {
+  static bool isDirectLoopbackClient({required bool peerIsLoopback, String? xForwardedFor, String? xForwardedProto}) {
     if (!peerIsLoopback) return false;
     if (xForwardedFor != null && xForwardedFor.trim().isNotEmpty) {
       return false;
@@ -47,14 +33,11 @@ class SetupGate {
     return true;
   }
 
-  /// Cryptographically random URL-safe token (~24 chars). Desktop-only
-  /// display; never returned from HTTP APIs.
   static String generateToken() {
     final bytes = List<int>.generate(18, (_) => Random.secure().nextInt(256));
     return base64Url.encode(bytes).replaceAll('=', '');
   }
 
-  /// Constant-time equality for setup tokens (length mismatch fails closed).
   static bool tokensMatch(String? provided, String? expected) {
     if (provided == null || expected == null) return false;
     final a = provided.trim();

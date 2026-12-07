@@ -16,21 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// Barrel file for the most frequently used services.
-//
-// This is a *curated* surface, not an exhaustive export of every service.
-// Internal-only or rarely-used modules (grpc generated code, kokoro worker
-// pools, setup internals, etc.) are intentionally left as direct imports.
-//
-// Preferred usage for new or refactored code:
-//
-// ```dart
-// import 'package:front_porch_ai/services/services.dart';
-// ```
-//
-// Direct imports of individual service files remain fully supported and are
-// the correct choice when only one or two niche services are needed.
-
 export 'character_stats.dart';
 export 'desktop_spell_check_service.dart';
 export 'engine_health.dart';
@@ -48,9 +33,6 @@ export 'model_fetch.dart';
 export 'model_manager.dart';
 export 'projector_pairing.dart';
 export 'storage_service.dart';
-// The one settings TYPE consumers need by name (the sidebar's tri-state
-// control, the web facade/routes, the one-shot resolver). The settings
-// objects themselves are reached through StorageService instances.
 export 'storage/settings/realism_settings.dart' show OneShotMode;
 export 'character_repository.dart';
 export 'imported_needs_cleanup.dart';
@@ -72,11 +54,8 @@ export 'world_repository.dart';
 export 'world_store/bare_place_setting_repair.dart' show LinkableWorlds;
 export 'starter_worlds.dart';
 export 'story_repository.dart';
-// The one rebind used by every flow that swaps the database file, plus the
-// liveDatabase() reader that keeps callers off the stale startup snapshot.
 export 'database_rebind.dart';
 
-// LLM & chat
 export 'llm_provider.dart';
 export 'worker_backend.dart';
 export 'worker_gpu_swap.dart';
@@ -100,14 +79,11 @@ export 'reasoning_effort.dart';
 export 'reasoning_effort_probe.dart';
 export 'reasoning_effort_store.dart';
 
-// Chat domain leaves (curated high-freq per extraction policy; needs impact evaluator
-// for the consolidated eval/impact layer; direct import also supported).
 export 'chat/needs_impact_evaluator.dart';
 export 'chat/context_viewer_snapshot.dart';
 export 'chat/reply_context.dart';
 export 'chat/token_alternatives.dart';
 
-// TTS / STT / media
 export 'audio_playback.dart';
 export 'tts_service.dart';
 export 'tts_voice_info.dart';
@@ -115,7 +91,6 @@ export 'stt_service.dart';
 export 'sherpa_runtime.dart';
 export 'image_gen_service.dart';
 
-// Sync & data
 export 'v2_card_service.dart';
 export 'byaf_service.dart';
 export 'byaf_import_ops.dart';
@@ -123,7 +98,6 @@ export 'persona_conversion.dart';
 export 'user_persona_service.dart';
 export 'folder_service.dart';
 
-// Other frequently used
 export 'expression_classifier.dart';
 export 'hardware_service.dart';
 export 'voice_manager.dart';
@@ -132,6 +106,6 @@ export 'story_lane_labels.dart';
 export 'story_pipeline_factory.dart';
 export 'story_pipeline_service.dart';
 
-// Backup & generation tools (now used by web server + UI)
 export 'backup_service.dart';
 export 'character_gen_service.dart';
+export 'cpu_topology.dart';

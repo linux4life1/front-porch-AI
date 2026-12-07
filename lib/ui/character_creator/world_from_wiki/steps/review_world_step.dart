@@ -12,24 +12,18 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
-/// How many of a place's cards show before "Show the other N".
 const int kWorldReviewCardsShown = 6;
 
-/// The last step before Mint: the written world read as a whole, the
-/// author's direction sent back around the reviewers, and each entry
-/// fixed, rewritten, dropped or kept by hand. Nothing is saved here.
 class WorldFromWikiReviewWorldStep extends StatefulWidget {
   const WorldFromWikiReviewWorldStep({super.key, required this.state});
 
   final WorldFromWikiState state;
 
   @override
-  State<WorldFromWikiReviewWorldStep> createState() =>
-      _WorldFromWikiReviewWorldStepState();
+  State<WorldFromWikiReviewWorldStep> createState() => _WorldFromWikiReviewWorldStepState();
 }
 
-class _WorldFromWikiReviewWorldStepState
-    extends State<WorldFromWikiReviewWorldStep> {
+class _WorldFromWikiReviewWorldStepState extends State<WorldFromWikiReviewWorldStep> {
   final Set<String> _expanded = {};
   String? _addOpenFor;
   final _addName = TextEditingController();
@@ -61,21 +55,14 @@ class _WorldFromWikiReviewWorldStepState
                 children: [
                   Text(
                     'Review the world before you mint it',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: ink,
-                    ),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: ink),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Read what was written, fix what you like by hand, or '
                     'tell the wizard what to change and send it back around '
                     'the reviewers. Nothing is saved until Mint World.',
-                    style: TextStyle(
-                      color: StudioColors.proseOf(context),
-                      height: 1.45,
-                    ),
+                    style: TextStyle(color: StudioColors.proseOf(context), height: 1.45),
                   ),
                   const SizedBox(height: 20),
                   _nameAndDescription(context, wide),
@@ -83,10 +70,7 @@ class _WorldFromWikiReviewWorldStepState
                   WorldStartingPlaceCard(state: state),
                   const SizedBox(height: 20),
                   WorldDirectionBox(state: state),
-                  if (state.reviewing) ...[
-                    const SizedBox(height: 16),
-                    _progress(context),
-                  ],
+                  if (state.reviewing) ...[const SizedBox(height: 16), _progress(context)],
                   if (state.error != null) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -98,9 +82,7 @@ class _WorldFromWikiReviewWorldStepState
                   const SizedBox(height: 24),
                   _place(
                     context,
-                    name: state.nameController.text.trim().isEmpty
-                        ? 'The world'
-                        : state.nameController.text.trim(),
+                    name: state.nameController.text.trim().isEmpty ? 'The world' : state.nameController.text.trim(),
                     placeKey: '',
                     kind: 'world',
                     description: tree.root.description,
@@ -114,9 +96,7 @@ class _WorldFromWikiReviewWorldStepState
                       context,
                       name: p.name,
                       placeKey: p.name,
-                      kind: p.parentName.isEmpty
-                          ? 'place'
-                          : 'place · inside ${p.parentName}',
+                      kind: p.parentName.isEmpty ? 'place' : 'place · inside ${p.parentName}',
                       description: p.description,
                       climate: p.hasClimate,
                       entries: p.entries,
@@ -220,9 +200,7 @@ class _WorldFromWikiReviewWorldStepState
         Container(
           padding: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: StudioColors.lineOf(context)),
-            ),
+            border: Border(bottom: BorderSide(color: StudioColors.lineOf(context))),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -238,21 +216,11 @@ class _WorldFromWikiReviewWorldStepState
                       children: [
                         Text(
                           name,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: ink,
-                          ),
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: ink),
                         ),
                         _chip(context, kind),
-                        _chip(
-                          context,
-                          '${entries.length} card${entries.length == 1 ? '' : 's'}',
-                        ),
-                        _chip(
-                          context,
-                          climate ? 'own weather' : 'weather from above',
-                        ),
+                        _chip(context, '${entries.length} card${entries.length == 1 ? '' : 's'}'),
+                        _chip(context, climate ? 'own weather' : 'weather from above'),
                       ],
                     ),
                     if (description.trim().isNotEmpty) ...[
@@ -261,10 +229,7 @@ class _WorldFromWikiReviewWorldStepState
                         description,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: StudioColors.proseOf(context),
-                        ),
+                        style: TextStyle(fontSize: 13, color: StudioColors.proseOf(context)),
                       ),
                     ],
                   ],
@@ -273,23 +238,14 @@ class _WorldFromWikiReviewWorldStepState
               const SizedBox(width: 12),
               TextButton(
                 key: Key('world-review-add-$placeKey'),
-                onPressed: state.busy
-                    ? null
-                    : () => setState(
-                        () => _addOpenFor = _addOpenFor == placeKey
-                            ? null
-                            : placeKey,
-                      ),
+                onPressed: state.busy ? null : () => setState(() => _addOpenFor = _addOpenFor == placeKey ? null : placeKey),
                 style: TextButton.styleFrom(foregroundColor: amber),
                 child: const Text('+ Add a card here'),
               ),
             ],
           ),
         ),
-        if (_addOpenFor == placeKey) ...[
-          const SizedBox(height: 10),
-          _addRow(context, placeKey),
-        ],
+        if (_addOpenFor == placeKey) ...[const SizedBox(height: 10), _addRow(context, placeKey)],
         const SizedBox(height: 12),
         if (entries.isEmpty)
           Text('No cards here yet.', style: TextStyle(color: muted))
@@ -301,11 +257,7 @@ class _WorldFromWikiReviewWorldStepState
               for (final e in shown)
                 SizedBox(
                   width: wide ? 520 : double.infinity,
-                  child: WorldEntryCard(
-                    key: ValueKey('card-$placeKey-${e.name}'),
-                    state: state,
-                    entry: e,
-                  ),
+                  child: WorldEntryCard(key: ValueKey('card-$placeKey-${e.name}'), state: state, entry: e),
                 ),
             ],
           ),
@@ -319,11 +271,7 @@ class _WorldFromWikiReviewWorldStepState
                   if (!_expanded.remove(placeKey)) _expanded.add(placeKey);
                 }),
                 style: TextButton.styleFrom(foregroundColor: muted),
-                child: Text(
-                  open
-                      ? 'Show fewer'
-                      : 'Show the other $hidden card${hidden == 1 ? '' : 's'} in $name',
-                ),
+                child: Text(open ? 'Show fewer' : 'Show the other $hidden card${hidden == 1 ? '' : 's'} in $name'),
               ),
             ),
           ),
@@ -356,10 +304,7 @@ class _WorldFromWikiReviewWorldStepState
           Text(
             'Add a card here: a name, and which wiki page to read '
             '(the name itself when blank)',
-            style: TextStyle(
-              fontSize: 12,
-              color: StudioColors.mutedOf(context),
-            ),
+            style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -392,19 +337,12 @@ class _WorldFromWikiReviewWorldStepState
                     : () {
                         final name = _addName.text.trim();
                         if (name.isEmpty) return;
-                        state.addCard(
-                          place: placeKey,
-                          name: name,
-                          page: _addPage.text,
-                        );
+                        state.addCard(place: placeKey, name: name, page: _addPage.text);
                         _addName.clear();
                         _addPage.clear();
                         setState(() => _addOpenFor = null);
                       },
-                style: FilledButton.styleFrom(
-                  backgroundColor: amber,
-                  foregroundColor: StudioColors.bgOf(context),
-                ),
+                style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: StudioColors.bgOf(context)),
                 child: const Text('Write it'),
               ),
             ],
@@ -421,9 +359,6 @@ class _WorldFromWikiReviewWorldStepState
       borderRadius: BorderRadius.circular(999),
       border: Border.all(color: StudioColors.lineOf(context)),
     ),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 11, color: StudioColors.proseOf(context)),
-    ),
+    child: Text(text, style: TextStyle(fontSize: 11, color: StudioColors.proseOf(context))),
   );
 }

@@ -114,12 +114,6 @@ describe('scene effects player', () => {
     player.dispose();
   });
 
-  // Changed with the render recipe (sceneEffectsRender.ts): the rain was
-  // one stroke of every drop and a cloud one fill. Now the rain is streak
-  // sprites, or, where the page cannot build them (jsdom here), lines in
-  // a far sheet and three depth bands (four strokes, every drop drawn
-  // twice); a cloud is a body and a lifted top (two fills); a flash adds
-  // the bolt's glow and core (two more strokes).
   it('paints every shape from the wire colours, the rain in its depth bands', () => {
     const { canvas, calls } = fakeCanvas();
     const ctx = canvas.getContext('2d')!;
@@ -133,7 +127,6 @@ describe('scene effects player', () => {
     expect(calls).toContain(`fillStyle=${paints.cloud}`);
     expect(calls).toContain(`fillStyle=${paints.flash}`);
     expect(calls.filter((c) => c === 'fill')).toHaveLength(sim.clouds.length * 2);
-    // The flash paints at its shaped strength, not the sim's raw decay.
     expect(calls).toContain('globalAlpha=0.85');
   });
 
@@ -158,15 +151,11 @@ describe('scene effects player', () => {
     const player = new SceneEffectsPlayer(canvas, wire(false));
     const painted = () => calls.filter((c) => c === 'clearRect').length;
     const tick = (now: number) => (next as FrameRequestCallback | null)!(now);
-    // Two 60 Hz periods sum to a hair under a 30 fps step, as a real
-    // display's timestamps often do.
     let t = 1000;
     let before = painted();
     for (let i = 0; i < 60; i++, t += 16.666) tick(t);
     expect(painted() - before).toBeGreaterThanOrEqual(28);
     expect(painted() - before).toBeLessThanOrEqual(30);
-    // After a stall of any length, 50 ms or five seconds, the frame back
-    // paints once and the next one does not paint again.
     for (const gap of [50, 5000]) {
       t += gap;
       const perFrame: number[] = [];
@@ -183,9 +172,6 @@ describe('scene effects player', () => {
     player.dispose();
   });
 
-  // Changed with the fog: it built one radial gradient per blob, and the
-  // blobs are gone. The mist canvases follow the same rule: built once per
-  // scatter and colour, never per frame.
   it('builds the fog mist once per scatter and colour, not per frame', () => {
     const { canvas, calls } = fakeCanvas();
     const ctx = canvas.getContext('2d')!;
@@ -212,7 +198,6 @@ describe('scene effects player', () => {
     expect(player.running).toBe(true);
     player.setPauseWhileGenerating(true);
     expect(player.running).toBe(false);
-    // Stopped, so the new colours repaint the still frame at once.
     const light = { ...paints, rain: 'rgba(75, 91, 110, 0.451)' };
     player.setPaints(light);
     expect(calls).toContain(`strokeStyle=${light.rain}`);
@@ -222,9 +207,6 @@ describe('scene effects player', () => {
   it('paints in the desktop\'s stack order: clouds, fog, rain, flash', () => {
     const { canvas, calls } = fakeCanvas();
     const ctx = canvas.getContext('2d')!;
-    // Changed with the fog: it was found by its blobs' translates and is
-    // now the mist's image draws. Only the mist gets working canvases, so
-    // the rain still draws its lines and its strokes mark it.
     mockMistCanvases(MIST_LAYERS);
     const storm = { ...wire(true).effects, fog: true };
     const sim = new SceneEffectsSim(storm, 42, 800, 600);
@@ -266,10 +248,6 @@ function mockMistCanvases(limit = Infinity): () => number {
 }
 
 describe('scene effects fog mist', () => {
-  // Soft blobs over a flat haze read as a plain grey background. Fog is two
-  // mist layers, each a tile and its left neighbour, that stream right with
-  // the sim's clock and breathe on their own phases. The desktop's
-  // SceneFogLayer twin is pinned in ambient_stage_effects_test.
   it('streams two breathing layers of mist across the stage', () => {
     mockMistCanvases();
     const draws: { x: number; w: number; alpha: number }[] = [];

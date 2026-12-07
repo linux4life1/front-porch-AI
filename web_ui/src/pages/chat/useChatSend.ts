@@ -18,24 +18,12 @@ export interface PendingConfirm {
 }
 
 export function useChatSend(refresh: () => Promise<void>) {
-  // A send that never reached the desktop: the exact text the user typed (the
-  // composer already threw its copy away) plus a plain-English reason.
   const [sendError, setSendError] = useState<
     { text: string; message: string; retrying: boolean } | null
   >(null);
-  // Fullscreen message editor — index + original text while the modal is open.
   const [editTarget, setEditTarget] = useState<{ index: number; text: string } | null>(null);
-  // Director-redo (reprocess Needs) — only the target message index lives here;
-  // the modal owns its own critique/busy/error state.
   const [reprocessIndex, setReprocessIndex] = useState<number | null>(null);
 
-  // Cast actions and the composer share one send path (both route through
-  // ChatService server-side, so behavior matches the desktop). The composer has
-  // already emptied its box by the time we're called, so a failed POST must
-  // hand the typed text back to the user (sendError) instead of dropping it —
-  // on a phone over Tailscale a blipped uplink used to eat the message with no
-  // trace at all. Never rethrows, so the `void sendMessage(...)` call sites
-  // (CastBar commands, the /join picker) can't strand a rejected promise.
   const sendMessage = useCallback(async (text: string, imageBase64?: string) => {
     const t = text.trim();
     if (!t && !imageBase64) return;
@@ -45,12 +33,9 @@ export function useChatSend(refresh: () => Promise<void>) {
       return;
     }
     setSendError(null);
-    // The line is in ChatService now — a failed refresh loses nothing (the WS
-    // `chat_updated` burst re-renders anyway), so it must NOT offer a resend.
     await refresh().catch((e) => console.warn('[chat] refresh after send failed', e));
   }, [refresh]);
 
-  // Resend the message the last failure handed back (one tap, no retyping).
   const retrySend = async () => {
     const failed = sendError;
     if (!failed || failed.retrying) return;
@@ -58,17 +43,12 @@ export function useChatSend(refresh: () => Promise<void>) {
     await sendMessage(failed.text);
   };
 
-  // A transcript action the desktop refused or never received. Shown as a
-  // dismissible banner; before this, the rejected tap simply did nothing.
   const [actionError, setActionError] = useState<string | null>(null);
   const failed = useCallback((what: string, e: unknown) => {
     console.warn(`[chat] ${what} failed`, e);
     setActionError(describeActionFailure(what, e));
   }, []);
 
-  // The transcript handlers are useCallback-stable so token/processing WS
-  // frames (which re-render this page many times a second during a turn)
-  // never invalidate the memoized transcript rows — see TranscriptRows.
   const regenerate = useCallback(async (
     critique?: string,
     lookup?: { source: 'web' | 'wiki'; query: string },
@@ -80,8 +60,6 @@ export function useChatSend(refresh: () => Promise<void>) {
     if (trimmed) body.critique = trimmed;
     if (query && lookup?.source === 'web') body.webQuery = query;
     if (query && lookup?.source === 'wiki') body.wikiQuery = query;
-    // Only ever set for the buried-host regen; the plain regen body stays
-    // byte-for-byte what older hosts expect.
     if (target === 'mainCharacter') body.target = target;
     try {
       await api.post(
@@ -101,9 +79,6 @@ export function useChatSend(refresh: () => Promise<void>) {
       failed('continue that reply', e);
     }
   }, [refresh, failed]);
-  // Delete and Fork ask first, in the page's warm confirm (the desktop's
-  // warm dialog), not the browser's stock window.confirm. Nothing posts until
-  // the user agrees; the page renders `pendingConfirm`.
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const fork = useCallback((index: number) => setPendingConfirm({ kind: 'fork', index }), []);
   const del = useCallback((index: number) => setPendingConfirm({ kind: 'delete', index }), []);
@@ -137,13 +112,9 @@ export function useChatSend(refresh: () => Promise<void>) {
       failed('swipe that reply', e);
     }
   }, [refresh, failed]);
-  // `text` arrives think-stripped; rejoin the reasoning so the editor shows
-  // it and Save does not erase it from the stored message.
   const beginEdit = useCallback((m: Message) => {
     setEditTarget({ index: m.index, text: joinMessageEdit(m.thinkingContent ?? '', m.text) });
   }, []);
-  // The editor stays open until the desktop has the new text: on failure this
-  // throws a plain-English Error the modal shows above the user's draft.
   const saveEdit = async (text: string) => {
     if (!editTarget) return;
     try {
@@ -155,9 +126,13 @@ export function useChatSend(refresh: () => Promise<void>) {
     setEditTarget(null);
     await refresh();
   };
-  const saveAuthorNote = async (note: string, strength: number) => {
+  const saveAuthorNote = async (note: string, strength: number, enabled?: boolean) => {
     try {
-      await api.post('/api/chat/author-note', { authorNote: note, strength });
+      await api.post('/api/chat/author-note', {
+        authorNote: note,
+        strength,
+        ...(enabled === undefined ? {} : { enabled }),
+      });
       await refresh();
     } catch (e) {
       failed("save the author's note", e);
@@ -172,12 +147,8 @@ export function useChatSend(refresh: () => Promise<void>) {
     }
   };
 
-  // Director redo: reprocess a message's Needs deltas with a written critique
-  // (throws on failure so the modal can surface the error), or revert.
   const submitReprocess = async (critique: string, onlyNeeds: string[]) => {
     if (reprocessIndex === null) return;
-    // 'needs' omitted when nothing was selected — the server treats a missing
-    // key as "all needs", which is also what older builds send.
     await api.post('/api/chat/reprocess-needs', {
       index: reprocessIndex,
       critique,
@@ -186,8 +157,6 @@ export function useChatSend(refresh: () => Promise<void>) {
     await refresh();
     setReprocessIndex(null);
   };
-  // The other Manual Reprocess choice: score the reply's feelings again.
-  // Throws on failure (409 carries the plain-words reason) for the modal.
   const submitReprocessFeelings = async () => {
     if (reprocessIndex === null) return;
     await api.post('/api/chat/reprocess-feelings', { index: reprocessIndex });

@@ -111,8 +111,6 @@ describe('the scene sound table', () => {
     expect(parseSceneSound({ condition: 'rain', daypart: 'night' })).toBeNull();
     expect(parseSceneSound({ condition: 'rain', daypart: 'night', sound: { on: true, volume: 4 } }))
       .toEqual({ on: true, volume: 1, condition: 'rain', daypart: 'night', base: null, overlay: null, baseUrl: null });
-    // The layered wire carries the resolved loops additively; an older PWA
-    // ignores them and the new one reads them.
     expect(parseSceneSound({ condition: 'rain', daypart: 'night', sound: { on: true, volume: 0.5, base: 'forest', overlay: 'rain' } }))
       .toEqual({ on: true, volume: 0.5, condition: 'rain', daypart: 'night', base: 'forest', overlay: 'rain', baseUrl: null });
     expect(parseSceneSound({ condition: 'rain', daypart: 'night', sound: { on: true, volume: 0.5, baseUrl: '/api/user/audio/room.mp3' } }))
@@ -134,7 +132,6 @@ describe('the scene sound player', () => {
 
     p.update({ loop: 'storm_rain', volume: 0.6, storm: false });
     await vi.advanceTimersByTimeAsync(200);
-    // Both sound at once mid-fade: the old one going down, the new one up.
     expect(made).toHaveLength(2);
     expect(made[0].volume).toBeGreaterThan(0);
     expect(made[0].volume).toBeLessThan(0.6);
@@ -164,14 +161,11 @@ describe('the scene sound player', () => {
     expect(made[0].volume).toBeCloseTo(0.6);
     expect(made[1].volume).toBeCloseTo(0.6);
 
-    // A voice ducks both channels together.
     p.setSpeaking(true);
     await vi.advanceTimersByTimeAsync(1000);
     expect(made[0].volume).toBeCloseTo(0.6 * SCENE_DUCK);
     expect(made[1].volume).toBeCloseTo(0.6 * SCENE_DUCK);
 
-    // The weather clears: the overlay fades out, the place loop stays
-    // (still ducked — the voice has not stopped in this case).
     p.update({ loop: 'forest', overlay: null, volume: 0.6, storm: false });
     await vi.advanceTimersByTimeAsync(1000);
     expect(made[1].playing).toBe(false);
@@ -184,7 +178,6 @@ describe('the scene sound player', () => {
     const p = new SceneSoundPlayer({ makeAudio });
     p.update({ loop: 'storm_rain', volume: 0.5, storm: true });
     await flush();
-    // The three thunders are made (fetched) as the storm starts, before any flash.
     const thunder = () => made.filter((a) => a.src.includes('thunder'));
     expect(thunder().map((a) => a.src)).toEqual([1, 2, 3].map((i) => `/audio/scene/thunder_${i}.mp3`));
     expect(thunder().every((a) => !a.loop && a.plays === 0)).toBe(true);
@@ -199,13 +192,11 @@ describe('the scene sound player', () => {
     expect(rolled[0].currentTime).toBe(0);
     expect(rolled[0].playing).toBe(true);
 
-    // A second flash reuses the element it made; nothing new is fetched.
     p.flash({ at: 8, rumbleDelay: 1.2 });
     await vi.advanceTimersByTimeAsync(1300);
     expect(rolled[0].plays).toBe(2);
     expect(thunder()).toHaveLength(3);
 
-    // Rain is not a storm; a rumble on its way is dropped when the scene changes.
     p.flash({ at: 9, rumbleDelay: 1.0 });
     p.update({ loop: 'rain', volume: 0.5, storm: false });
     expect(thunder().every((a) => !a.playing)).toBe(true);
@@ -241,7 +232,6 @@ describe('the scene sound player', () => {
     });
     const heard: number[] = [];
     effects.onFlash = (f) => heard.push(f.rumbleDelay);
-    // The sim inside fires on its seeded schedule; step it the way frames do.
     const sim = (effects as unknown as { sim: SceneEffectsSim }).sim;
     for (let i = 0; i < 200 && heard.length === 0; i++) sim.advance(0.1);
     expect(heard).toHaveLength(1);

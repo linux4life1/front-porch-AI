@@ -37,18 +37,12 @@ class OpenCodeSessionInfo {
 }
 
 class OpenCodeMessageInfo {
-  const OpenCodeMessageInfo({
-    required this.id,
-    required this.role,
-    this.agent = '',
-  });
+  const OpenCodeMessageInfo({required this.id, required this.role, this.agent = ''});
   final String id;
   final String role;
   final String agent;
 }
 
-/// The `/event` stream ended before the coding pass went idle — the serve
-/// exited or dropped the connection.
 class OpenCodeStreamClosed implements Exception {
   const OpenCodeStreamClosed();
 
@@ -56,21 +50,13 @@ class OpenCodeStreamClosed implements Exception {
   String toString() => 'OpenCode stopped before the turn finished.';
 }
 
-/// Thin HTTP client for `opencode serve`. Not a second agent.
 class OpenCodeClient {
-  OpenCodeClient({
-    required this.baseUri,
-    this.directory,
-    this.clientFactory,
-    this.voiceSettle = const Duration(seconds: 90),
-  });
+  OpenCodeClient({required this.baseUri, this.directory, this.clientFactory, this.voiceSettle = const Duration(seconds: 90)});
 
   final Uri baseUri;
   final String? directory;
   final http.Client Function()? clientFactory;
 
-  /// After coding idle: how long to wait for the voice wrap-up to start,
-  /// and then for each next voice event. Quiet that long ends the turn.
   final Duration voiceSettle;
 
   http.Client _newClient() => clientFactory?.call() ?? http.Client();
@@ -86,26 +72,16 @@ class OpenCodeClient {
       if (json is! Map) {
         return const OpenCodeHealth(healthy: false, version: '');
       }
-      return OpenCodeHealth(
-        healthy: json['healthy'] == true,
-        version: json['version']?.toString() ?? '',
-      );
+      return OpenCodeHealth(healthy: json['healthy'] == true, version: json['version']?.toString() ?? '');
     } finally {
       client.close();
     }
   }
 
-  Future<OpenCodeSessionInfo> createSession({
-    String? title,
-    String? agent,
-  }) async {
+  Future<OpenCodeSessionInfo> createSession({String? title, String? agent}) async {
     final client = _newClient();
     try {
-      final resp = await client.post(
-        _uri('/session'),
-        headers: {'content-type': 'application/json'},
-        body: jsonEncode({'title': ?title, 'agent': ?agent}),
-      );
+      final resp = await client.post(_uri('/session'), headers: {'content-type': 'application/json'}, body: jsonEncode({'title': ?title, 'agent': ?agent}));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw StateError('OpenCode session create failed: ${resp.statusCode}');
       }
@@ -113,16 +89,12 @@ class OpenCodeClient {
       if (json is! Map) {
         throw StateError('OpenCode session create returned no id');
       }
-      return OpenCodeSessionInfo(
-        id: json['id']?.toString() ?? '',
-        title: json['title']?.toString() ?? title ?? '',
-      );
+      return OpenCodeSessionInfo(id: json['id']?.toString() ?? '', title: json['title']?.toString() ?? title ?? '');
     } finally {
       client.close();
     }
   }
 
-  /// The stored session, or null when this serve does not know [id].
   Future<OpenCodeSessionInfo?> getSession(String id) async {
     final client = _newClient();
     try {
@@ -130,10 +102,7 @@ class OpenCodeClient {
       if (resp.statusCode < 200 || resp.statusCode >= 300) return null;
       final json = jsonDecode(resp.body);
       if (json is! Map || json['id']?.toString() != id) return null;
-      return OpenCodeSessionInfo(
-        id: id,
-        title: json['title']?.toString() ?? '',
-      );
+      return OpenCodeSessionInfo(id: id, title: json['title']?.toString() ?? '');
     } finally {
       client.close();
     }
@@ -156,15 +125,10 @@ class OpenCodeClient {
           'parts': parts,
           'agent': ?agent,
           'system': ?system,
-          if (providerID != null &&
-              providerID.isNotEmpty &&
-              modelID != null &&
-              modelID.isNotEmpty)
-            'model': {'providerID': providerID, 'modelID': modelID},
+          if (providerID != null && providerID.isNotEmpty && modelID != null && modelID.isNotEmpty) 'model': {'providerID': providerID, 'modelID': modelID},
         }),
       );
-      if (resp.statusCode != 204 &&
-          (resp.statusCode < 200 || resp.statusCode >= 300)) {
+      if (resp.statusCode != 204 && (resp.statusCode < 200 || resp.statusCode >= 300)) {
         throw StateError('OpenCode prompt failed: ${resp.statusCode}');
       }
     } finally {
@@ -172,11 +136,7 @@ class OpenCodeClient {
     }
   }
 
-  /// Revert an assistant message and the file changes it made.
-  Future<void> revert({
-    required String sessionId,
-    required String messageId,
-  }) async {
+  Future<void> revert({required String sessionId, required String messageId}) async {
     final client = _newClient();
     try {
       final resp = await client.post(
@@ -192,7 +152,6 @@ class OpenCodeClient {
     }
   }
 
-  /// Restore every message the last revert hid.
   Future<void> unrevert(String sessionId) async {
     final client = _newClient();
     try {
@@ -221,13 +180,7 @@ class OpenCodeClient {
         final map = info is Map ? info : row;
         final id = map['id']?.toString() ?? '';
         if (id.isEmpty) continue;
-        out.add(
-          OpenCodeMessageInfo(
-            id: id,
-            role: map['role']?.toString() ?? '',
-            agent: map['agent']?.toString() ?? '',
-          ),
-        );
+        out.add(OpenCodeMessageInfo(id: id, role: map['role']?.toString() ?? '', agent: map['agent']?.toString() ?? ''));
       }
       return out;
     } finally {
@@ -235,7 +188,6 @@ class OpenCodeClient {
     }
   }
 
-  /// Session token totals OpenCode last wrote (prompt + output).
   Future<OpenCodeSessionTokens?> fetchSessionTokens(String sessionId) async {
     final client = _newClient();
     try {
@@ -247,10 +199,7 @@ class OpenCodeClient {
       final info = map['info'];
       final body = info is Map ? Map<String, dynamic>.from(info) : map;
       body['sessionID'] = body['sessionID'] ?? body['id'] ?? sessionId;
-      final event = openCodeEventFromJson({
-        'type': 'session.updated',
-        'properties': body,
-      });
+      final event = openCodeEventFromJson({'type': 'session.updated', 'properties': body});
       return event is OpenCodeSessionTokens ? event : null;
     } catch (e) {
       debugPrint('[OpenCode] token totals unavailable for $sessionId: $e');
@@ -260,15 +209,10 @@ class OpenCodeClient {
     }
   }
 
-  /// Hot-update isolated config. Does not create a session.
   Future<void> patchConfig(Map<String, dynamic> config) async {
     final client = _newClient();
     try {
-      final resp = await client.patch(
-        _uri('/config'),
-        headers: {'content-type': 'application/json'},
-        body: jsonEncode(config),
-      );
+      final resp = await client.patch(_uri('/config'), headers: {'content-type': 'application/json'}, body: jsonEncode(config));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw StateError('OpenCode config patch failed: ${resp.statusCode}');
       }
@@ -286,11 +230,7 @@ class OpenCodeClient {
     }
   }
 
-  Future<void> respondPermission({
-    required String sessionId,
-    required String permissionId,
-    required String response,
-  }) async {
+  Future<void> respondPermission({required String sessionId, required String permissionId, required String response}) async {
     final client = _newClient();
     try {
       await client.post(
@@ -303,7 +243,6 @@ class OpenCodeClient {
     }
   }
 
-  /// Subscribe to `/event`, send the prompt, pump into [sink] until idle.
   Future<void> promptAndPump({
     required String sessionId,
     required List<Map<String, dynamic>> parts,
@@ -315,8 +254,6 @@ class OpenCodeClient {
   }) async {
     final client = _newClient();
     final idle = Completer<void>();
-    // The stream can fail the turn while promptAsync is still in flight,
-    // before anything awaits it; the await below still sees the error.
     idle.future.ignore();
     StreamSubscription<String>? sub;
     Timer? settle;
@@ -324,8 +261,7 @@ class OpenCodeClient {
     var sawVoiceText = false;
     var aborted = false;
     try {
-      final req = http.Request('GET', _uri('/event'))
-        ..headers['accept'] = 'text/event-stream';
+      final req = http.Request('GET', _uri('/event'))..headers['accept'] = 'text/event-stream';
       final streamed = await client.send(req);
       final parser = OpenCodeSseParser();
       void armSettle() {
@@ -335,7 +271,6 @@ class OpenCodeClient {
         });
       }
 
-      // The decoder keeps a multi-byte character split across chunks.
       final text = streamed.stream.transform(utf8.decoder);
       sub = text.listen(
         (chunk) {
@@ -354,9 +289,6 @@ class OpenCodeClient {
             if (event is OpenCodeErrorEvent && event.aborted) {
               aborted = true;
             }
-            // Plugin owns wrap-up. Dart must not promptAsync voice or
-            // oMLX prefill (>1.5s) causes a second wrap-up. Extra
-            // session.idle before voice text is a duplicate coding idle.
             if (event is OpenCodeTextDelta && codingIdle && !idle.isCompleted) {
               sawVoiceText = true;
               armSettle();
@@ -380,7 +312,6 @@ class OpenCodeClient {
         },
         onDone: () {
           if (idle.isCompleted) return;
-          // Work already on disk; only the wrap-up was lost.
           if (codingIdle) {
             idle.complete();
           } else {
@@ -388,14 +319,7 @@ class OpenCodeClient {
           }
         },
       );
-      await promptAsync(
-        sessionId: sessionId,
-        parts: parts,
-        agent: agent,
-        system: system,
-        providerID: providerID,
-        modelID: modelID,
-      );
+      await promptAsync(sessionId: sessionId, parts: parts, agent: agent, system: system, providerID: providerID, modelID: modelID);
       await idle.future;
       final usage = await fetchSessionTokens(sessionId);
       if (usage != null) dispatchOpenCodeEvent(usage, sink);
@@ -407,11 +331,6 @@ class OpenCodeClient {
   }
 
   Uri _uri(String path) {
-    return baseUri.replace(
-      path: path,
-      queryParameters: {
-        if (directory != null && directory!.isNotEmpty) 'directory': directory,
-      },
-    );
+    return baseUri.replace(path: path, queryParameters: {if (directory != null && directory!.isNotEmpty) 'directory': directory});
   }
 }

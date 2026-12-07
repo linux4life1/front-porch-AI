@@ -20,41 +20,28 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
-/// Session-blob keys for the director's standing directions. Additive: old
-/// app versions ignore them.
 const String kDirectorGoalSessionKey = 'directorGoal';
 const String kDirectorWhispersSessionKey = 'directorWhispers';
 
-/// Longest goal or whisper kept, so one paste can't flood every prompt.
 const int kDirectorDirectionMaxChars = 400;
 
-/// The director's standing directions for one chat: a pinned scene goal the
-/// whole cast steers toward, and private whispers only one member sees.
-///
-/// They are injected only while the user directs. Stepping back in hides
-/// them; it does not erase them, so stepping out again finds them there.
 class DirectorScene {
   String _goal = '';
   final Map<String, String> _whispers = {};
 
   String get goal => _goal;
 
-  /// Whispers by member id (the speaker id generation uses).
   Map<String, String> get whispers => Map.unmodifiable(_whispers);
 
   bool get isEmpty => _goal.isEmpty && _whispers.isEmpty;
 
   static String _clip(String text) {
     final t = text.trim().replaceAll(RegExp(r'\s+'), ' ');
-    return t.length <= kDirectorDirectionMaxChars
-        ? t
-        : '${t.substring(0, kDirectorDirectionMaxChars)}…';
+    return t.length <= kDirectorDirectionMaxChars ? t : '${t.substring(0, kDirectorDirectionMaxChars)}…';
   }
 
-  /// Sets the goal; empty text clears it.
   void setGoal(String text) => _goal = _clip(text);
 
-  /// Sets [memberId]'s whisper; empty text clears it.
   void setWhisper(String memberId, String text) {
     final t = _clip(text);
     if (t.isEmpty) {
@@ -64,8 +51,6 @@ class DirectorScene {
     }
   }
 
-  /// The hidden author-note lines for [speakerId]'s turn: the goal for
-  /// everyone, the whisper for this speaker only.
   String promptBlock({required String speakerId, required String speakerName}) {
     final b = StringBuffer();
     if (_goal.isNotEmpty) {
@@ -86,14 +71,11 @@ class DirectorScene {
     return b.toString();
   }
 
-  /// The fragment the session blob saves; empty when there is nothing.
   Map<String, dynamic> toJsonFragment() => {
     if (_goal.isNotEmpty) kDirectorGoalSessionKey: _goal,
     if (_whispers.isNotEmpty) kDirectorWhispersSessionKey: whispers,
   };
 
-  /// Replaces everything with what [json] (a session blob) saved. Null or a
-  /// blob without the keys means a chat with no directions.
   void hydrate(String? json) {
     _goal = '';
     _whispers.clear();
@@ -115,7 +97,4 @@ class DirectorScene {
   }
 }
 
-/// [text] ending in sentence punctuation, so a goal the user typed with a
-/// full stop does not render as "truck..".
-String _withStop(String text) =>
-    RegExp(r'[.!?…]$').hasMatch(text) ? text : '$text.';
+String _withStop(String text) => RegExp(r'[.!?…]$').hasMatch(text) ? text : '$text.';

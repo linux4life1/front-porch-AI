@@ -20,21 +20,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// A needs bar in trouble (Mood on the character): the row tints in the
-/// need's hue and the bar throbs with a glow, twice as fast when the need
-/// is critical, with a badge at the bar's end. Under reduce motion the
-/// tint and the badge stay and nothing throbs. [inverted] marks hygiene on
-/// a character who enjoys it low: the badge reads ↕ so the direction is
-/// clear.
 class NeedsPulse extends StatefulWidget {
-  const NeedsPulse({
-    super.key,
-    required this.hue,
-    required this.critical,
-    required this.inverted,
-    required this.animate,
-    required this.child,
-  });
+  const NeedsPulse({super.key, required this.hue, required this.critical, required this.inverted, required this.animate, required this.child});
 
   final Color hue;
   final bool critical;
@@ -46,12 +33,8 @@ class NeedsPulse extends StatefulWidget {
   State<NeedsPulse> createState() => _NeedsPulseState();
 }
 
-class _NeedsPulseState extends State<NeedsPulse>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _beat = AnimationController(
-    vsync: this,
-    duration: _period,
-  );
+class _NeedsPulseState extends State<NeedsPulse> with SingleTickerProviderStateMixin {
+  late final AnimationController _beat = AnimationController(vsync: this, duration: _period);
 
   Duration get _period => Duration(milliseconds: widget.critical ? 500 : 1200);
 
@@ -80,10 +63,7 @@ class _NeedsPulseState extends State<NeedsPulse>
     return AnimatedBuilder(
       animation: _beat,
       builder: (context, child) {
-        // Still: held at the peak, so the trouble reads without motion.
-        final p = widget.animate
-            ? 0.5 + 0.5 * math.sin(_beat.value * math.pi * 2)
-            : 1.0;
+        final p = widget.animate ? 0.5 + 0.5 * math.sin(_beat.value * math.pi * 2) : 1.0;
         final tint = widget.critical ? 0.12 + 0.2 * p : 0.08 + 0.16 * p;
         return Container(
           key: ValueKey(widget.critical ? 'need-critical' : 'need-low'),
@@ -110,17 +90,13 @@ class _NeedsPulseState extends State<NeedsPulse>
                   width: 14,
                   height: 14,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: widget.hue,
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: BoxDecoration(color: widget.hue, shape: BoxShape.circle),
                   child: Text(
                     widget.inverted ? '↕' : '!',
                     style: const TextStyle(
                       fontSize: 9,
                       fontWeight: FontWeight.w900,
-                      color: Colors
-                          .black87, // theme-keep: ink on the need's own hue
+                      color: Colors.black87, // theme-keep: ink on the need's own hue
                       height: 1,
                     ),
                   ),

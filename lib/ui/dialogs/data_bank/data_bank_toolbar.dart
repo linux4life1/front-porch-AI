@@ -19,8 +19,6 @@
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Data Bank action bar: Add Entry, Import File, and — while [unembedded]
-/// entries remain — the Embed button with its progress count.
 class DataBankToolbar extends StatelessWidget {
   final bool importing;
   final bool embedding;
@@ -73,18 +71,9 @@ class DataBankToolbar extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: embedding ? null : onEmbed,
             icon: embedding
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.textPrimary(context),
-                    ),
-                  )
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)))
                 : const Icon(Icons.memory, size: 16),
-            label: Text(
-              embedding ? '$embeddedCount/$unembedded' : 'Embed ($unembedded)',
-            ),
+            label: Text(embedding ? '$embeddedCount/$unembedded' : 'Embed ($unembedded)'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.surfaceContainerOf(context),
               foregroundColor: AppColors.textPrimary(context),

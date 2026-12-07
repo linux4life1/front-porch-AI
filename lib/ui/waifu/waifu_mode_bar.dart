@@ -41,7 +41,6 @@ class WaifuModeBar extends StatelessWidget {
   final ValueChanged<WaifuPathMode>? onPathMode;
   final bool enabled;
 
-  /// This folder / Whole disk can switch mid-turn. Plan/Build/Yolo stays [enabled].
   final bool pathEnabled;
   final bool preserveThinking;
   final ValueChanged<bool>? onPreserveThinking;
@@ -55,48 +54,24 @@ class WaifuModeBar extends StatelessWidget {
         children: [
           WaifuModeChips(mode: mode, onChanged: onChanged, enabled: enabled),
           const SizedBox(height: 6),
-          WaifuScopeChips(
-            pathMode: pathMode,
-            onChanged: onPathMode,
-            enabled: pathEnabled,
-          ),
+          WaifuScopeChips(pathMode: pathMode, onChanged: onPathMode, enabled: pathEnabled),
           const SizedBox(height: 6),
-          Text(
-            waifuPathModeSessionLine(pathMode),
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 12,
-            ),
-          ),
+          Text(waifuPathModeSessionLine(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           if (mode == WaifuMode.yolo) ...[
             const SizedBox(height: 6),
-            Text(
-              waifuYoloWarning(pathMode),
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
-            ),
+            Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           ],
           CheckboxListTile(
             key: const Key('waifu-preserve-thinking'),
             value: preserveThinking,
-            onChanged: !enabled || onPreserveThinking == null
-                ? null
-                : (v) => onPreserveThinking!(v ?? false),
+            onChanged: !enabled || onPreserveThinking == null ? null : (v) => onPreserveThinking!(v ?? false),
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Preserve thinking',
-              style: TextStyle(color: AppColors.textPrimary(context)),
-            ),
+            title: Text('Preserve thinking', style: TextStyle(color: AppColors.textPrimary(context))),
             subtitle: Text(
               'Send prior thought tokens back on the next turn. Off drops '
               'them. Long drafts are clipped so they cannot eat the next turn.',
-              style: TextStyle(
-                color: AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
             ),
             controlAffinity: ListTileControlAffinity.leading,
           ),

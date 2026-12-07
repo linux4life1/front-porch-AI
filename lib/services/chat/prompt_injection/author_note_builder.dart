@@ -20,24 +20,14 @@ import 'package:front_porch_ai/services/chat/objective_fixation.dart';
 import 'package:front_porch_ai/services/chat/objective_origin.dart';
 import 'package:front_porch_ai/services/chat/objective_stale_detector.dart';
 
-/// The goals block of the prompt (docs/design/objectives-that-keep-up.md
-/// part 5), in two voices: a goal the user or the card set reads as where
-/// the story is heading; a goal the character chose reads as what they want,
-/// never as an order. A goal set aside is left out. A fixed section, so it is
-/// never budget-trimmed; macro-resolved by the caller (`{{char}}` is the
-/// speaker in a group).
 class AuthorNoteBuilder {
   final List<dynamic> Function() getActiveObjectives;
   final dynamic Function() getPrimaryObjective;
   final List<Map<String, dynamic>> Function(dynamic obj) tasksForObjective;
   final List<dynamic> Function() getSecondaryObjectives;
 
-  /// One line, in words, when the character's last goals all went the same
-  /// way (objectives-that-keep-up.md part 6); null otherwise.
   final String? Function()? getStreakLine;
 
-  /// True for a goal the character has been pushing while the user steers
-  /// elsewhere (the fixation brake, issue #551): it is left out this turn.
   final bool Function(dynamic obj)? isResting;
 
   AuthorNoteBuilder({
@@ -49,48 +39,32 @@ class AuthorNoteBuilder {
     this.isResting,
   });
 
-  // Objective rows in the app, plain maps in tests.
-  static String _goal(dynamic o) =>
-      ((o is Map ? o['objective'] as String? : o.objective as String?) ?? '')
-          .trim();
+  static String _goal(dynamic o) => ((o is Map ? o['objective'] as String? : o.objective as String?) ?? '').trim();
 
-  static String? _status(dynamic o) =>
-      o is Map ? o['status'] as String? : o.status as String?;
+  static String? _status(dynamic o) => o is Map ? o['status'] as String? : o.status as String?;
 
   static bool _ownWant(dynamic o) {
     if (o is! Map) return objectiveIsOwnWant(o);
     final origin = (o['origin'] as String?)?.trim() ?? '';
     if (origin.isNotEmpty) {
-      return origin == kObjectiveOriginCharacter ||
-          origin == kObjectiveOriginPlanner;
+      return origin == kObjectiveOriginCharacter || origin == kObjectiveOriginPlanner;
     }
     return ((o['servedAmbition'] as String?)?.trim().isNotEmpty) ?? false;
   }
 
-  /// A goal or step as a clause: the builder adds the full stop, so one the
-  /// text already ends with would read ".." (seen live 2026-10-16).
-  static String? _clause(String? s) =>
-      s?.trim().replaceAll(RegExp(r'[.!?;:,\s]+$'), '');
+  static String? _clause(String? s) => s?.trim().replaceAll(RegExp(r'[.!?;:,\s]+$'), '');
 
   String _line(dynamic o, {required bool primary}) {
     final goal = _clause(_goal(o)) ?? '';
     if (goal.isEmpty || _status(o) == kObjectiveStatusDormant) return '';
     if (isResting?.call(o) ?? false) return '';
     final tasks = tasksForObjective(o);
-    // A step that check after check has not moved is no longer named: the
-    // goal stays as a want, without an order the story keeps refusing.
     final open = tasks.where(objectiveTaskIsOpen).firstOrNull;
-    final next = open == null || stepIsStuck(open)
-        ? null
-        : _clause(currentOpenTaskDescription(tasks));
+    final next = open == null || stepIsStuck(open) ? null : _clause(currentOpenTaskDescription(tasks));
     final done = tasks.where(objectiveTaskIsCompleted).toList();
-    final last = _clause(
-      done.isEmpty ? null : done.last['description'] as String?,
-    );
+    final last = _clause(done.isEmpty ? null : done.last['description'] as String?);
     if (_ownWant(o)) {
-      final head = primary
-          ? 'Most of all, {{char}} wants: $goal.'
-          : '{{char}} also wants: $goal.';
+      final head = primary ? 'Most of all, {{char}} wants: $goal.' : '{{char}} also wants: $goal.';
       final sb = StringBuffer('[$head');
       if (last != null && last.trim().isNotEmpty) {
         sb.write(' Already done: ${last.trim()}.');

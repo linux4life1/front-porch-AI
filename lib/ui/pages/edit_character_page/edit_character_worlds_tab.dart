@@ -24,9 +24,6 @@ import 'package:front_porch_ai/services/world_store/world_store.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker.dart';
 import 'package:front_porch_ai/ui/widgets/group_setting_picker/group_worlds_section.dart';
 
-/// The character editor's Worlds tab: where this character's new 1:1 chats
-/// meet, with the same picker groups use. One world sets the weather and
-/// the starting place; "Also read lore from" adds lore-only worlds.
 class EditCharacterWorldsTab extends StatelessWidget {
   const EditCharacterWorldsTab({
     super.key,
@@ -38,21 +35,15 @@ class EditCharacterWorldsTab extends StatelessWidget {
     this.suggestedBy = const {},
   });
 
-  /// The group editor says whose worlds these are ("the group"); the
-  /// character editor names the character.
   final String? owner;
 
-  /// Worlds the members already link, offered as suggestions (groups).
   final Map<String, List<String>> suggestedBy;
 
   final GroupWorldChoice value;
   final ValueChanged<GroupWorldChoice> onChanged;
 
-  /// Names the character in the copy ("Applies to Mira's new chats").
   final String characterName;
 
-  /// How many worlds an unsplit card links; above one, the banner explains
-  /// that worlds now have two roles. Zero hides it.
   final int legacyWorldCount;
 
   @override
@@ -73,11 +64,7 @@ class EditCharacterWorldsTab extends StatelessWidget {
                   weatherOf: groupWeatherLabels(repo),
                   legacyWorldCount: legacyWorldCount,
                   suggestedBy: suggestedBy,
-                  owner:
-                      owner ??
-                      (characterName.trim().isEmpty
-                          ? 'this character'
-                          : characterName.trim()),
+                  owner: owner ?? (characterName.trim().isEmpty ? 'this character' : characterName.trim()),
                 ),
               ],
             ),

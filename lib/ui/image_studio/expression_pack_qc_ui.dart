@@ -22,25 +22,15 @@ import 'package:front_porch_ai/services/expression_pack_qc.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Slightly-tinted rounded backdrop so overlay controls stay legible on any
-/// generated image. Shared by the grid's keep/re-roll chips and the QC badge.
 Widget packOverlayChip(BuildContext context, {required Widget child}) {
   return Container(
-    decoration: BoxDecoration(
-      color: AppColors.surfaceOf(context).withValues(alpha: 0.75),
-      borderRadius: BorderRadius.circular(6),
-    ),
+    decoration: BoxDecoration(color: AppColors.surfaceOf(context).withValues(alpha: 0.75), borderRadius: BorderRadius.circular(6)),
     child: child,
   );
 }
 
-/// The amber "advisory warning" pair used across the Image Studio (same pair
-/// as the group-shot caveat in studio_view.dart).
 Color _qcWarnColor(BuildContext context) => LegendColors.caveatOf(context);
 
-/// Per-cell Vision QC verdict badge: green check when the image cleanly
-/// passed, amber warning (with the reasons in a tooltip) otherwise. Purely
-/// advisory — it never changes the keep state by itself.
 class PackQcBadge extends StatelessWidget {
   const PackQcBadge({super.key, required this.verdict, required this.emotion});
 
@@ -54,8 +44,7 @@ class PackQcBadge extends StatelessWidget {
         ? 'Looks good — same person, expression reads as «$emotion»'
         : [
             if (!verdict.samePerson) 'May be a different person',
-            if (!verdict.expressionMatches)
-              'Expression doesn\'t read as «$emotion»',
+            if (!verdict.expressionMatches) 'Expression doesn\'t read as «$emotion»',
             if (verdict.note.isNotEmpty) verdict.note,
           ].join('\n');
     return packOverlayChip(
@@ -64,38 +53,19 @@ class PackQcBadge extends StatelessWidget {
         message: message,
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Icon(
-            clean ? Icons.check_circle : Icons.warning_amber_rounded,
-            size: 16,
-            color: clean
-                ? AppColors.bondHighOf(context)
-                : _qcWarnColor(context),
-          ),
+          child: Icon(clean ? Icons.check_circle : Icons.warning_amber_rounded, size: 16, color: clean ? AppColors.bondHighOf(context) : _qcWarnColor(context)),
         ),
       ),
     );
   }
 }
 
-/// The Vision-check cluster for the grid footer: the "Vision check" trigger
-/// (spinner while the capability resolve or the QC pass runs, with a stop
-/// affordance), plus the post-run "Uncheck flagged (N)" action and the
-/// "couldn't be checked" caption. Visibility (done images exist, session not
-/// running, not importing) is decided by the grid's footer — this widget
-/// always renders its content.
 class PackQcFooterControls extends StatelessWidget {
-  const PackQcFooterControls({
-    super.key,
-    required this.session,
-    required this.qc,
-    required this.resolvingVision,
-    required this.onVisionCheck,
-  });
+  const PackQcFooterControls({super.key, required this.session, required this.qc, required this.resolvingVision, required this.onVisionCheck});
 
   final ExpressionPackSession session;
   final ExpressionPackQc? qc;
 
-  /// True while the dialog resolves whether the active text LLM has vision.
   final bool resolvingVision;
   final VoidCallback onVisionCheck;
 
@@ -109,13 +79,7 @@ class PackQcFooterControls extends StatelessWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: Text(
-            '${qc.unparsedCount} couldn\'t be checked',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 11,
-            ),
-          ),
+          child: Text('${qc.unparsedCount} couldn\'t be checked', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
         ),
       );
     }
@@ -124,28 +88,13 @@ class PackQcFooterControls extends StatelessWidget {
       OutlinedButton.icon(
         onPressed: (running || resolvingVision) ? null : onVisionCheck,
         icon: (running || resolvingVision)
-            ? const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Icon(
-                Icons.visibility_outlined,
-                size: 16,
-                color: AppColors.iconSecondary(context),
-              ),
+            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+            : Icon(Icons.visibility_outlined, size: 16, color: AppColors.iconSecondary(context)),
         label: Text(
-          running
-              ? 'Checking ${qc.checkedCount} / ${qc.totalToCheck}…'
-              : 'Vision check',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-          ),
+          running ? 'Checking ${qc.checkedCount} / ${qc.totalToCheck}…' : 'Vision check',
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
         ),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: AppColors.borderOf(context)),
-        ),
+        style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.borderOf(context))),
       ),
     );
 
@@ -161,8 +110,6 @@ class PackQcFooterControls extends StatelessWidget {
         ),
       );
     } else {
-      // Count flagged (QC failed) slots that are still kept, so the button
-      // disappears once it has done its job.
       final flaggedKept = _flaggedKeptIndices();
       if (flaggedKept.isNotEmpty) {
         children.add(
@@ -172,10 +119,7 @@ class PackQcFooterControls extends StatelessWidget {
                 session.setKeep(i, false);
               }
             },
-            child: Text(
-              'Uncheck flagged (${flaggedKept.length})',
-              style: TextStyle(color: _qcWarnColor(context), fontSize: 12),
-            ),
+            child: Text('Uncheck flagged (${flaggedKept.length})', style: TextStyle(color: _qcWarnColor(context), fontSize: 12)),
           ),
         );
       }
@@ -184,9 +128,6 @@ class PackQcFooterControls extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 
-  /// Indices of slots the QC pass flagged (did not pass) that the user still
-  /// has marked for import. The one explicit "Uncheck flagged" action targets
-  /// exactly these — pass-with-note ambers stay untouched.
   List<int> _flaggedKeptIndices() {
     final slots = session.slots;
     return [

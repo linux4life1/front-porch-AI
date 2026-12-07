@@ -21,15 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// The Remote host tiles: Nano-GPT, OpenRouter and xAI, each with a line
-/// saying whether a key or a sign-in is ready. Every tile can be picked;
-/// a host with no key shows the key field on the panel instead.
 class RemoteImageHostChips extends StatelessWidget {
-  const RemoteImageHostChips({
-    super.key,
-    required this.tiles,
-    required this.onSelect,
-  });
+  const RemoteImageHostChips({super.key, required this.tiles, required this.onSelect});
 
   final List<RemoteHostTile> tiles;
   final ValueChanged<String> onSelect;
@@ -64,9 +57,7 @@ class _HostTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = AppColors.porchAmberOf(context);
     final selected = tile.selected;
-    final fg = selected
-        ? AppColors.onAccentOf(context)
-        : AppColors.textPrimary(context);
+    final fg = selected ? AppColors.onAccentOf(context) : AppColors.textPrimary(context);
     final sub = selected
         ? AppColors.onAccentOf(context)
         : tile.usable
@@ -88,9 +79,7 @@ class _HostTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: selected ? accent : AppColors.borderOf(context),
-              ),
+              border: Border.all(color: selected ? accent : AppColors.borderOf(context)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,11 +87,7 @@ class _HostTile extends StatelessWidget {
               children: [
                 Text(
                   tile.host.label,
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: fg, fontSize: 15, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(tile.sub, style: TextStyle(color: sub, fontSize: 12)),

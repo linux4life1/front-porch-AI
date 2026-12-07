@@ -4,10 +4,6 @@
 import 'package:front_porch_ai/services/character_gen/greeting_recipe.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 
-/// Everything one AI Create run is asked for, as one value: the form's
-/// answers and switches, without the callbacks. A paused run keeps it so
-/// the second phase, and every rewrite after it, writes the way the first
-/// phase was asked to. Defaults are `generateCharacter`'s.
 class GenRunInputs {
   const GenRunInputs({
     required this.name,
@@ -70,23 +66,14 @@ class GenRunInputs {
   final String narrativePerspective;
   final String narrativeTense;
 
-  /// The Automated mode's description, written verbatim over the model's
-  /// once the profile is rewritten. Null keeps the model's.
   final String? descriptionOverride;
 
-  /// Run the identity facts pass in the profile phase. False for a Scene
-  /// Guest (a passing NPC): no facts call, and the greeting-time Porch Life
-  /// pass asks for the lists itself, as before the facts pass existed.
   final bool includeIdentityFacts;
 
-  /// The interview the user shaped, in order. Null asks the standard set;
-  /// an empty list runs no interview (see `renderInterviewQuestions`).
   final List<InterviewQuestion>? interviewQuestions;
 
-  /// The user typed a scenario: it is kept word for word, never rewritten.
   bool get userScenario => scenario.trim().isNotEmpty;
 
-  /// How these inputs write greetings, from [transcript].
   GreetingRecipe recipe(String transcript) => GreetingRecipe(
     greetingLength: greetingLength,
     tones: greetingTones,
@@ -135,26 +122,19 @@ class GenRunInputs {
     },
   };
 
-  /// [toJson] read back; a missing or odd value takes the default.
   factory GenRunInputs.fromJson(Map<String, dynamic> j) {
     const d = GenRunInputs(name: '', concept: '');
     String s(String k, String or) => j[k] is String ? j[k] as String : or;
     bool b(String k, bool or) => j[k] is bool ? j[k] as bool : or;
-    List<String> l(String k, List<String> or) =>
-        j[k] is List ? [for (final v in j[k] as List) '$v'] : or;
+    List<String> l(String k, List<String> or) => j[k] is List ? [for (final v in j[k] as List) '$v'] : or;
     return GenRunInputs(
       name: s('name', ''),
       concept: s('concept', ''),
       personalityKeywords: s('personalityKeywords', d.personalityKeywords),
       artStyle: s('artStyle', d.artStyle),
-      imageGenPromptParadigm: s(
-        'imageGenPromptParadigm',
-        d.imageGenPromptParadigm,
-      ),
+      imageGenPromptParadigm: s('imageGenPromptParadigm', d.imageGenPromptParadigm),
       greetingLength: s('greetingLength', d.greetingLength),
-      altGreetingCount: j['altGreetingCount'] is num
-          ? (j['altGreetingCount'] as num).toInt()
-          : d.altGreetingCount,
+      altGreetingCount: j['altGreetingCount'] is num ? (j['altGreetingCount'] as num).toInt() : d.altGreetingCount,
       greetingTones: l('greetingTones', d.greetingTones),
       generateLorebook: b('generateLorebook', d.generateLorebook),
       loreCategories: l('loreCategories', d.loreCategories),
@@ -175,13 +155,9 @@ class GenRunInputs {
       includeDynamicMacros: b('includeDynamicMacros', d.includeDynamicMacros),
       narrativePerspective: s('narrativePerspective', d.narrativePerspective),
       narrativeTense: s('narrativeTense', d.narrativeTense),
-      descriptionOverride: j['descriptionOverride'] is String
-          ? j['descriptionOverride'] as String
-          : null,
+      descriptionOverride: j['descriptionOverride'] is String ? j['descriptionOverride'] as String : null,
       includeIdentityFacts: b('includeIdentityFacts', d.includeIdentityFacts),
-      interviewQuestions: InterviewQuestion.listFromJson(
-        j['interviewQuestions'],
-      ),
+      interviewQuestions: InterviewQuestion.listFromJson(j['interviewQuestions']),
     );
   }
 }

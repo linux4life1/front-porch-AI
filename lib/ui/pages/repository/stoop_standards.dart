@@ -12,9 +12,6 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/pages/repository/stoop_glass.dart';
 
-/// One Stoop content standard — the single source of truth for the rules shown
-/// in the upload flow (and echoed in the AUP). Cards that clearly fail these
-/// are removed in moderation; the same rules drive the AI/human review rubric.
 class StoopStandard {
   final IconData icon;
   final String title;
@@ -54,16 +51,9 @@ const List<StoopStandard> kStoopStandards = [
         'wedding, or a “must obey” puppet. The Stoop rejects cards that strip '
         'characters of agency.',
   ),
-  StoopStandard(
-    Icons.verified_user_rounded,
-    'Within the AUP',
-    'This card complies with The Stoop Acceptable Use Policy.',
-  ),
+  StoopStandard(Icons.verified_user_rounded, 'Within the AUP', 'This card complies with The Stoop Acceptable Use Policy.'),
 ];
 
-/// The standards laid out as a card. Shown in the upload flow; the [footer]
-/// (the agency + standards acknowledgements) lives inside the same box so the
-/// step reads as one cohesive card rather than several stacked blocks.
 class StoopStandardsCard extends StatelessWidget {
   final Widget? footer;
   const StoopStandardsCard({super.key, this.footer});
@@ -76,10 +66,7 @@ class StoopStandardsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Stoop content standards',
-            style: stoopDisplay(context, size: 16.5),
-          ),
+          Text('Stoop content standards', style: stoopDisplay(context, size: 16.5)),
           const SizedBox(height: 4),
           Text(
             'Keep the porch worth visiting. Cards that clearly miss these — or '
@@ -101,33 +88,16 @@ class StoopStandardsCard extends StatelessWidget {
                       children: [
                         Text(
                           s.title,
-                          style: TextStyle(
-                            color: stoopCream(context),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: stoopCream(context), fontWeight: FontWeight.w600, fontSize: 13),
                         ),
-                        Text(
-                          s.body,
-                          style: TextStyle(
-                            color: stoopCream2(context),
-                            fontSize: 12,
-                            height: 1.3,
-                          ),
-                        ),
+                        Text(s.body, style: TextStyle(color: stoopCream2(context), fontSize: 12, height: 1.3)),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-          if (footer != null) ...[
-            Divider(height: 22, color: stoopBorder(context)),
-            // Footer slots hold tappable *ListTiles; give them their own
-            // transparent Material so their ink isn't hidden under this
-            // card's DecoratedBox (Flutter's ink-visibility assertion).
-            Material(color: Colors.transparent, child: footer),
-          ],
+          if (footer != null) ...[Divider(height: 22, color: stoopBorder(context)), Material(color: Colors.transparent, child: footer)],
         ],
       ),
     );

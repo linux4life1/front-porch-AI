@@ -42,8 +42,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
   Widget build(BuildContext context) {
     final setupService = Provider.of<SetupService>(context);
 
-    if (setupService.currentStep == SetupStep.idle ||
-        setupService.currentStep == SetupStep.complete) {
+    if (setupService.currentStep == SetupStep.idle || setupService.currentStep == SetupStep.complete) {
       return const SizedBox.shrink();
     }
 
@@ -57,34 +56,17 @@ class _SetupOverlayState extends State<SetupOverlay> {
           decoration: BoxDecoration(
             color: InkColors.panelOf(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.formAccentOf(context).withValues(alpha: 0.3),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.formAccentOf(context).withValues(alpha: 0.1),
-                blurRadius: 20,
-                spreadRadius: 5,
-              ),
-            ],
+            border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.3)),
+            boxShadow: [BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), blurRadius: 20, spreadRadius: 5)],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.auto_awesome,
-                color: AppColors.formAccentOf(context),
-                size: 48,
-              ),
+              Icon(Icons.auto_awesome, color: AppColors.formAccentOf(context), size: 48),
               const SizedBox(height: 24),
               Text(
-                isChoice
-                    ? 'How will you run your AI?'
-                    : 'Starting Front Porch AI',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.textPrimary(context),
-                  fontWeight: FontWeight.bold,
-                ),
+                isChoice ? 'How will you run your AI?' : 'Starting Front Porch AI',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               _buildStepContent(setupService, context),
@@ -95,20 +77,13 @@ class _SetupOverlayState extends State<SetupOverlay> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.formAccentOf(context),
                     foregroundColor: AppColors.onAccentOf(context),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                   child: const Text('Retry Setup'),
                 ),
                 TextButton(
                   onPressed: () => setupService.reset(),
-                  child: Text(
-                    'Continue to App anyway',
-                    style: TextStyle(
-                      color: InkColors.mutedTextOf(context, 0.54),
-                    ),
-                  ),
+                  child: Text('Continue to App anyway', style: TextStyle(color: InkColors.mutedTextOf(context, 0.54))),
                 ),
               ],
             ],
@@ -129,11 +104,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
       case SetupStep.error:
         return Column(
           children: [
-            Icon(
-              Icons.error_outline,
-              color: StatusColors.dangerOf(context),
-              size: 32,
-            ),
+            Icon(Icons.error_outline, color: StatusColors.dangerOf(context), size: 32),
             const SizedBox(height: 8),
             Text(
               setup.errorMessage ?? 'Unknown error occurred',
@@ -147,19 +118,12 @@ class _SetupOverlayState extends State<SetupOverlay> {
     }
   }
 
-  /// The one-time first-launch choice. One tap, then the overlay dismisses —
-  /// picking the managed engine (or "Not sure") starts its download in the
-  /// BACKGROUND so it's ready by the time a model is downloaded and a chat
-  /// begins; nothing blocks the app and nothing downloads without consent.
   Widget _buildFirstRunChoice(SetupService setup, BuildContext context) {
     return Column(
       children: [
         Text(
           'You can change this any time in Settings → Backend.',
-          style: TextStyle(
-            color: InkColors.mutedTextOf(context, 0.54),
-            fontSize: 13,
-          ),
+          style: TextStyle(color: InkColors.mutedTextOf(context, 0.54), fontSize: 13),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 20),
@@ -196,8 +160,6 @@ class _SetupOverlayState extends State<SetupOverlay> {
           highlighted: false,
           onTap: () => setup.chooseManagedEngine(),
         ),
-        // Low-AVX2/no-NVIDIA machines should know local will be slow BEFORE
-        // choosing it (renders nothing on capable hardware).
         const LowPerfCpuWarning(margin: EdgeInsets.only(top: 14)),
       ],
     );
@@ -218,26 +180,14 @@ class _SetupOverlayState extends State<SetupOverlay> {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: highlighted
-              ? AppColors.formAccentOf(context).withValues(alpha: 0.12)
-              : AppColors.hairlineOf(context, 0.04),
+          color: highlighted ? AppColors.formAccentOf(context).withValues(alpha: 0.12) : AppColors.hairlineOf(context, 0.04),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: highlighted
-                ? AppColors.formAccentOf(context).withValues(alpha: 0.6)
-                : InkColors.fieldEdgeOf(context),
-          ),
+          border: Border.all(color: highlighted ? AppColors.formAccentOf(context).withValues(alpha: 0.6) : InkColors.fieldEdgeOf(context)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              icon,
-              color: highlighted
-                  ? AppColors.formAccentOf(context)
-                  : AppColors.textSecondary(context),
-              size: 22,
-            ),
+            Icon(icon, color: highlighted ? AppColors.formAccentOf(context) : AppColors.textSecondary(context), size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -245,21 +195,10 @@ class _SetupOverlayState extends State<SetupOverlay> {
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: InkColors.mutedTextOf(context, 0.6),
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
+                  Text(subtitle, style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 12.5, height: 1.35)),
                 ],
               ),
             ),
@@ -273,15 +212,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (spinning)
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: AppColors.formAccentOf(context),
-            ),
-          ),
+        if (spinning) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
         if (spinning) const SizedBox(width: 12),
         Text(text, style: TextStyle(color: AppColors.textPrimary(context))),
       ],

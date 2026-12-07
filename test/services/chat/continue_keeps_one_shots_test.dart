@@ -22,6 +22,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../../integration_test/support/fake_backend.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 const _event = 'A raccoon tips the RACCOON-MARKER bin off the porch.';
 const _ack = '\n[TABLE TALK — HARD REQUIRED OPENING: ACK-MARKER Mafia.]\n';
@@ -50,18 +51,10 @@ void main() {
     backend = await FakeBackendServer.start(replyPieces: ['She nods.']);
     db = AppDatabase.forTesting();
     final storage = StorageService();
-    chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..testLlmServiceOverride = OpenRouterService(
+    chat = buildTestChatService(db, storage, llm: OpenRouterService(
             apiUrl: '${backend.baseUrl}/v1',
             modelName: 'smoke-model',
-          );
+          ));
     await storage.initialized;
     await chat.setActiveCharacter(
       CharacterCard(

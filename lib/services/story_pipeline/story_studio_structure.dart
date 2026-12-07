@@ -22,8 +22,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/story/story.dart';
 import 'package:front_porch_ai/services/story_pipeline/story_pipeline.dart';
 
-/// Studio structure: three acts, eight sequences, then the scenes of one
-/// sequence and the beats of one scene.
 class StoryStudioStructure {
   StoryStudioStructure(this._ctx, this._agent, this._prose, this._memory);
 
@@ -42,12 +40,7 @@ class StoryStudioStructure {
         tool: StoryTools.acts,
         status: 'Dividing the story into three acts…',
         validate: StudioParse.checkActs,
-        prompt: (previous, feedback) => StudioStructurePrompts.acts(
-          project,
-          canon: canon,
-          previous: previous,
-          feedback: feedback,
-        ),
+        prompt: (previous, feedback) => StudioStructurePrompts.acts(project, canon: canon, previous: previous, feedback: feedback),
         review: (output) => StudioStructurePrompts.actsReview(project, output),
       );
       StudioParse.applyActs(project, acts);
@@ -59,14 +52,8 @@ class StoryStudioStructure {
         tool: StoryTools.sequences,
         status: 'Breaking the acts into eight sequences…',
         validate: StudioParse.checkSequences,
-        prompt: (previous, feedback) => StudioStructurePrompts.sequences(
-          project,
-          canon: canon,
-          previous: previous,
-          feedback: feedback,
-        ),
-        review: (output) =>
-            StudioStructurePrompts.sequencesReview(project, output),
+        prompt: (previous, feedback) => StudioStructurePrompts.sequences(project, canon: canon, previous: previous, feedback: feedback),
+        review: (output) => StudioStructurePrompts.sequencesReview(project, output),
       );
       StudioParse.applySequences(project, sequences);
       await _ctx.repository.saveProject(project);
@@ -80,8 +67,6 @@ class StoryStudioStructure {
     }
   }
 
-  /// Plan the scenes of sequence [number], replacing any it already has
-  /// (and everything written for them).
   Future<void> scenes(StoryProject project, int number) async {
     final sequence = project.sequenceByNumber(number);
     final act = project.actIndexForSequence(number);
@@ -90,16 +75,12 @@ class StoryStudioStructure {
     try {
       final existing = project.sceneIndexesInSequence(number);
       final list = project.scenes[act] ?? const <StoryScene>[];
-      var first = existing.isNotEmpty
-          ? existing.first
-          : list.indexWhere((s) => s.sequence > number);
+      var first = existing.isNotEmpty ? existing.first : list.indexWhere((s) => s.sequence > number);
       if (first == -1) first = list.length;
 
       final canon = await _agent.canon(project);
       final world = _ctx.worldFor(project);
-      final budget = StoryPacing.forTarget(
-        project.targetWords,
-      ).scenesFor(number);
+      final budget = StoryPacing.forTarget(project.targetWords).scenesFor(number);
       final text = await _agent.run(
         project,
         stage: 'Scenes: Sequence $number',
@@ -116,25 +97,13 @@ class StoryStudioStructure {
           previous: previous,
           feedback: feedback,
         ),
-        review: (output) =>
-            StudioStructurePrompts.scenesReview(project, sequence, output),
+        review: (output) => StudioStructurePrompts.scenesReview(project, sequence, output),
       );
-      final scenes = StudioParse.scenes(
-        project,
-        text,
-        sequence: number,
-        // A little slack: a planner that wrote one scene too many has
-        // usually written a better sequence, not a worse one.
-        max: budget.max + 1,
-        world: world.isEmpty ? null : world,
-      );
+      final scenes = StudioParse.scenes(project, text, sequence: number, max: budget.max + 1, world: world.isEmpty ? null : world);
       StoryStructure.replaceSequenceScenes(project, number, scenes);
       sequence.summary = '';
       await _ctx.repository.saveProject(project);
-      _ctx.setStatus(
-        'Scenes: Sequence $number',
-        '${scenes.length} scenes outlined for "${sequence.title}"!',
-      );
+      _ctx.setStatus('Scenes: Sequence $number', '${scenes.length} scenes outlined for "${sequence.title}"!');
     } catch (e) {
       _ctx.setStatus('Scenes: Sequence $number', 'Error: $e');
       rethrow;
@@ -153,42 +122,23 @@ class StoryStudioStructure {
     try {
       final pacing = StoryPacing.forTarget(project.targetWords);
       final tail = StoryAgent.proseBefore(project, act, index, 0);
-      final settingNow = StoryWorldContext.settingNow(
-        _ctx.worldFor(project),
-        scene,
-      );
+      final settingNow = StoryWorldContext.settingNow(_ctx.worldFor(project), scene);
       final text = await _agent.run(
         project,
         stage: stage,
         status: 'Choreographing "${scene.title}"…',
         tool: StoryTools.beats,
         maxLength: 6144,
-        validate: (output) =>
-            StudioParseProse.checkBeats(output, min: pacing.beatsMin),
-        prompt: (previous, feedback) => StudioProsePrompts.beats(
-          project,
-          act,
-          index,
-          previousTail: tail,
-          settingNow: settingNow,
-          previous: previous,
-          feedback: feedback,
-        ),
-        review: (output) =>
-            StudioProsePrompts.beatsReview(project, act, index, output),
+        validate: (output) => StudioParseProse.checkBeats(output, min: pacing.beatsMin),
+        prompt: (previous, feedback) =>
+            StudioProsePrompts.beats(project, act, index, previousTail: tail, settingNow: settingNow, previous: previous, feedback: feedback),
+        review: (output) => StudioProsePrompts.beatsReview(project, act, index, output),
       );
       final key = StoryProjectShape.sceneKey(act, index);
       project.prose.removeWhere((k, _) => k.startsWith('$key-'));
-      project.beats[key] = StudioParseProse.beats(
-        text,
-        max: pacing.beatsMax + 2,
-        tension: scene.tension,
-      );
+      project.beats[key] = StudioParseProse.beats(text, max: pacing.beatsMax + 2, tension: scene.tension);
       await _ctx.repository.saveProject(project);
-      _ctx.setStatus(
-        stage,
-        '"${scene.title}" broken into ${project.beats[key]!.length} beats!',
-      );
+      _ctx.setStatus(stage, '"${scene.title}" broken into ${project.beats[key]!.length} beats!');
     } catch (e) {
       _ctx.setStatus(stage, 'Error: $e');
       rethrow;
@@ -198,9 +148,6 @@ class StoryStudioStructure {
     }
   }
 
-  /// Studio "generate this act": sequence by sequence, scene by scene —
-  /// plan the scenes, then for each scene plan its beats and write it before
-  /// moving on, so every later plan can see what was actually written.
   Future<void> fullAct(StoryProject project, int act) async {
     if (act < 0 || act >= project.acts.length) return;
     final actNumber = project.acts[act].number;

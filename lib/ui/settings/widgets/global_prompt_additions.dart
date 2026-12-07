@@ -7,11 +7,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/app_corners.dart';
 
-/// Settings → General → the block under the Fallback system prompt.
-///
-/// Flat on purpose (prompt-picker SOW Phase 0): it would be the only
-/// accordion in Settings, and the additions belong beside the base prompt
-/// they extend, not behind a tap.
 class GlobalPromptAdditions extends StatefulWidget {
   const GlobalPromptAdditions({super.key});
 
@@ -29,12 +24,8 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
   void initState() {
     super.initState();
     final settings = context.read<StorageService>().generationSettings;
-    _sysController = TextEditingController(
-      text: settings.additionalSystemPrompt,
-    );
-    _postController = TextEditingController(
-      text: settings.additionalPostHistoryInstructions,
-    );
+    _sysController = TextEditingController(text: settings.additionalSystemPrompt);
+    _postController = TextEditingController(text: settings.additionalPostHistoryInstructions);
     _sysFocus = FocusNode();
     _postFocus = FocusNode();
   }
@@ -43,12 +34,10 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final settings = context.read<StorageService>().generationSettings;
-    if (!_sysFocus.hasFocus &&
-        _sysController.text != settings.additionalSystemPrompt) {
+    if (!_sysFocus.hasFocus && _sysController.text != settings.additionalSystemPrompt) {
       _sysController.text = settings.additionalSystemPrompt;
     }
-    if (!_postFocus.hasFocus &&
-        _postController.text != settings.additionalPostHistoryInstructions) {
+    if (!_postFocus.hasFocus && _postController.text != settings.additionalPostHistoryInstructions) {
       _postController.text = settings.additionalPostHistoryInstructions;
     }
   }
@@ -67,9 +56,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
       await action;
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save prompt addition: $error')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save prompt addition: $error')));
     }
   }
 
@@ -79,12 +66,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
     return '$current $macro';
   }
 
-  void _insertMacro(
-    TextEditingController controller,
-    FocusNode focusNode,
-    String macro,
-    Future<void> Function(String) persist,
-  ) {
+  void _insertMacro(TextEditingController controller, FocusNode focusNode, String macro, Future<void> Function(String) persist) {
     final current = controller.text;
     final selection = controller.selection;
     final String next;
@@ -121,13 +103,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
       runSpacing: 6,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          'Available macros:',
-          style: TextStyle(
-            fontSize: 11.5,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        Text('Available macros:', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context))),
         _MacroInsertChip(
           key: ValueKey('$fieldKeyPrefix-macro-char'),
           macro: '{{char}}',
@@ -166,28 +142,15 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
             children: [
               Text(
                 'Global prompt additions',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
               ),
               const SizedBox(height: 6),
               Text(
                 'Saved automatically. Leave blank to disable. Both fields support {{char}} and {{user}}.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
               ),
               const SizedBox(height: 12),
-              _macroRow(
-                fieldKeyPrefix: 'sys-additions',
-                controller: _sysController,
-                focusNode: _sysFocus,
-                persist: settings.setAdditionalSystemPrompt,
-              ),
+              _macroRow(fieldKeyPrefix: 'sys-additions', controller: _sysController, focusNode: _sysFocus, persist: settings.setAdditionalSystemPrompt),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _sysController,
@@ -196,17 +159,13 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
                 maxLines: 5,
                 decoration: InputDecoration(
                   labelText: 'Additional system instructions',
-                  helperText:
-                      'Appended to the selected system prompt, including character and group prompts.',
+                  helperText: 'Appended to the selected system prompt, including character and group prompts.',
                   helperMaxLines: 3,
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                onChanged: (value) =>
-                    _save(settings.setAdditionalSystemPrompt(value)),
+                onChanged: (value) => _save(settings.setAdditionalSystemPrompt(value)),
               ),
               const SizedBox(height: 16),
               _macroRow(
@@ -223,17 +182,13 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
                 maxLines: 5,
                 decoration: InputDecoration(
                   labelText: 'Additional post-history instructions',
-                  helperText:
-                      'Appended after existing post-history instructions.',
+                  helperText: 'Appended after existing post-history instructions.',
                   helperMaxLines: 3,
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                 ),
-                onChanged: (value) =>
-                    _save(settings.setAdditionalPostHistoryInstructions(value)),
+                onChanged: (value) => _save(settings.setAdditionalPostHistoryInstructions(value)),
               ),
             ],
           ),
@@ -244,13 +199,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
 }
 
 class _MacroInsertChip extends StatelessWidget {
-  const _MacroInsertChip({
-    super.key,
-    required this.macro,
-    required this.description,
-    required this.tooltip,
-    required this.onTap,
-  });
+  const _MacroInsertChip({super.key, required this.macro, required this.description, required this.tooltip, required this.onTap});
 
   final String macro;
   final String description;
@@ -283,21 +232,10 @@ class _MacroInsertChip extends StatelessWidget {
                 children: [
                   Text(
                     macro,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.porchAmberOf(context),
-                    ),
+                    style: TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: AppColors.textSecondary(context),
-                    ),
-                  ),
+                  Text(description, style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary(context))),
                 ],
               ),
             ),

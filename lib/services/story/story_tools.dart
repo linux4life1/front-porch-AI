@@ -16,23 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Native tool calls for the structured Studio stages.
-///
-/// Tool calling is the primary transport for every planning reply that is
-/// a record or a list of records (reviews, continuity checks, edits, beats,
-/// scenes, acts, sequences, archives, Director plans). Each tool's schema
-/// mirrors the `<response>` tag template its prompt asks for, and
-/// [StoryTools.toTags] turns the call's arguments back into that tag text,
-/// so the tag readers in studio_parse / story_review / story_director stay
-/// the single parser. Tags remain the backup for a host that refuses the
-/// tool. Prose stays text: it streams.
-///
-/// One shared list ([StoryTools.definitions]) is sent on every call with
-/// `tool_choice` naming the function, so a KoboldCpp jinja cache keeps its
-/// prefix (CLAUDE.md, eval transport).
 abstract final class StoryTools {
-  // ── Schemas ─────────────────────────────────────────────────────────
-
   static final review = StoryToolSpec(
     name: 'report_review',
     description:
@@ -41,10 +25,7 @@ abstract final class StoryTools {
     properties: {
       'critique_analysis': _str('Brief, specific findings.'),
       'status': _enum(['PASS', 'FAIL']),
-      'deviation_reasons': _list(
-        'reason',
-        _str('Only when failing: the exact problem and how to fix it.'),
-      ),
+      'deviation_reasons': _list('reason', _str('Only when failing: the exact problem and how to fix it.')),
     },
     required: ['status'],
   );
@@ -134,10 +115,7 @@ abstract final class StoryTools {
           'description': _str('What happens.'),
           'value_shift': {
             'type': 'object',
-            'properties': {
-              'start_state': _str('Where the value starts.'),
-              'end_state': _str('Where it ends.'),
-            },
+            'properties': {'start_state': _str('Where the value starts.'), 'end_state': _str('Where it ends.')},
           },
           'plot_commitments': _str('Promises the scene makes.'),
           'entrance_conditions': _str('What must be true going in.'),
@@ -164,10 +142,7 @@ abstract final class StoryTools {
           'threads': _list('thread', _str('A thread id.')),
           'knots': _list('knot', {
             'type': 'object',
-            'properties': {
-              'description': _str('The convergence.'),
-              'interaction': _str('Who meets whom and why it matters.'),
-            },
+            'properties': {'description': _str('The convergence.'), 'interaction': _str('Who meets whom and why it matters.')},
           }),
           'thread_statuses_at_end': _str('Each thread\'s state at the break.'),
         },
@@ -232,11 +207,7 @@ abstract final class StoryTools {
       }),
       'cast_updates': _list('update', {
         'type': 'object',
-        'properties': {
-          'name': _str('Who.'),
-          'story_events': _str('What happened to them.'),
-          'goals': _str('What they want now.'),
-        },
+        'properties': {'name': _str('Who.'), 'story_events': _str('What happened to them.'), 'goals': _str('What they want now.')},
       }),
       'new_characters': _list('character', _namedCharacter),
       'lore_updates': _list('entry', {
@@ -271,10 +242,7 @@ abstract final class StoryTools {
           'summary': _str('One line a person can tick.'),
           'details': {
             'type': 'object',
-            'properties': {
-              'instructions': _str('Exactly what to change.'),
-              'place': _str('For a scene: a place name from <places>.'),
-            },
+            'properties': {'instructions': _str('Exactly what to change.'), 'place': _str('For a scene: a place name from <places>.')},
           },
         },
         'required': ['action_type', 'summary'],
@@ -283,20 +251,8 @@ abstract final class StoryTools {
     required: ['actions'],
   );
 
-  static final all = [
-    review,
-    continuity,
-    edits,
-    beats,
-    scenes,
-    acts,
-    sequences,
-    archive,
-    sequenceSummary,
-    director,
-  ];
+  static final all = [review, continuity, edits, beats, scenes, acts, sequences, archive, sequenceSummary, director];
 
-  /// The one tool list every structured call sends.
   static final List<Map<String, dynamic>> definitions = [
     for (final t in all)
       {
@@ -304,16 +260,10 @@ abstract final class StoryTools {
         'function': {
           'name': t.name,
           'description': t.description,
-          'parameters': {
-            'type': 'object',
-            'properties': t.properties,
-            'required': t.required,
-          },
+          'parameters': {'type': 'object', 'properties': t.properties, 'required': t.required},
         },
       },
   ];
-
-  // ── Arguments → the tag text the parsers read ───────────────────────
 
   static String toTags(StoryToolSpec spec, Map<String, dynamic> args) {
     final b = StringBuffer('<response>\n');
@@ -322,12 +272,7 @@ abstract final class StoryTools {
     return b.toString();
   }
 
-  static void _write(
-    StringBuffer b,
-    Map<String, dynamic> values,
-    Map<String, dynamic> schema,
-    int depth,
-  ) {
+  static void _write(StringBuffer b, Map<String, dynamic> values, Map<String, dynamic> schema, int depth) {
     final pad = '  ' * depth;
     for (final entry in values.entries) {
       final key = entry.key;
@@ -342,13 +287,7 @@ abstract final class StoryTools {
           final tag = itemTag ?? _singular(key);
           if (item is Map) {
             b.write('$pad  <$tag>\n');
-            _write(
-              b,
-              item.cast<String, dynamic>(),
-              (itemSchema?['properties'] as Map?)?.cast<String, dynamic>() ??
-                  const {},
-              depth + 2,
-            );
+            _write(b, item.cast<String, dynamic>(), (itemSchema?['properties'] as Map?)?.cast<String, dynamic>() ?? const {}, depth + 2);
             b.write('$pad  </$tag>\n');
           } else {
             b.write('$pad  <$tag>${_escape(item)}</$tag>\n');
@@ -357,14 +296,7 @@ abstract final class StoryTools {
         b.write('$pad</$key>\n');
       } else if (value is Map) {
         b.write('$pad<$key>\n');
-        _write(
-          b,
-          value.cast<String, dynamic>(),
-          (prop is Map ? prop['properties'] as Map? : null)
-                  ?.cast<String, dynamic>() ??
-              const {},
-          depth + 1,
-        );
+        _write(b, value.cast<String, dynamic>(), (prop is Map ? prop['properties'] as Map? : null)?.cast<String, dynamic>() ?? const {}, depth + 1);
         b.write('$pad</$key>\n');
       } else {
         b.write('$pad<$key>${_escape(value)}</$key>\n');
@@ -378,31 +310,15 @@ abstract final class StoryTools {
       ? key.substring(0, key.length - 1)
       : key;
 
-  static String _escape(Object v) =>
-      v.toString().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  static String _escape(Object v) => v.toString().replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
-  // ── Schema helpers ──────────────────────────────────────────────────
+  static Map<String, dynamic> _str(String description) => {'type': 'string', 'description': description};
 
-  static Map<String, dynamic> _str(String description) => {
-    'type': 'string',
-    'description': description,
-  };
+  static Map<String, dynamic> _int(String description) => {'type': 'integer', 'description': description};
 
-  static Map<String, dynamic> _int(String description) => {
-    'type': 'integer',
-    'description': description,
-  };
+  static Map<String, dynamic> _enum(List<String> values) => {'type': 'string', 'enum': values};
 
-  static Map<String, dynamic> _enum(List<String> values) => {
-    'type': 'string',
-    'enum': values,
-  };
-
-  /// A list whose items serialize as `<itemTag>` inside the key's tag.
-  static Map<String, dynamic> _list(
-    String itemTag,
-    Map<String, dynamic> items,
-  ) => {'type': 'array', 'items': items, 'x-item': itemTag};
+  static Map<String, dynamic> _list(String itemTag, Map<String, dynamic> items) => {'type': 'array', 'items': items, 'x-item': itemTag};
 
   static const Map<String, dynamic> _namedCharacter = {
     'type': 'object',
@@ -415,18 +331,11 @@ abstract final class StoryTools {
   };
 }
 
-/// One tool: its name, what it is for, and the JSON schema of its
-/// arguments (which mirrors the prompt's tag template).
 class StoryToolSpec {
   final String name;
   final String description;
   final Map<String, dynamic> properties;
   final List<String> required;
 
-  const StoryToolSpec({
-    required this.name,
-    required this.description,
-    required this.properties,
-    required this.required,
-  });
+  const StoryToolSpec({required this.name, required this.description, required this.properties, required this.required});
 }

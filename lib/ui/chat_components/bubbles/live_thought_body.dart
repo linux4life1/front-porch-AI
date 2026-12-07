@@ -12,11 +12,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 const double kLiveThoughtMaxHeight = 160;
 
 class LiveThoughtBody extends StatefulWidget {
-  const LiveThoughtBody({
-    super.key,
-    required this.text,
-    required this.followLatest,
-  });
+  const LiveThoughtBody({super.key, required this.text, required this.followLatest});
 
   final String text;
   final bool followLatest;
@@ -69,13 +65,7 @@ class _LiveThoughtBodyState extends State<LiveThoughtBody> {
       child: SingleChildScrollView(
         key: const Key('live-thought-scroll'),
         controller: _controller,
-        child: Text(
-          widget.text,
-          style: TextStyle(
-            fontSize: 12,
-            color: AppColors.textSecondary(context),
-          ),
-        ),
+        child: Text(widget.text, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
       ),
     );
   }

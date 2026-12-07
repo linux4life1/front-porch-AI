@@ -32,12 +32,6 @@ import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// Turn stops and the delete rewinds: Continue's entry, the settling
-/// yield, [stopGeneration], [cancelAndWaitForGeneration], delete's Pockets
-/// rewind and Needs baseline, [cancelRealismEval], and the stopped turn's
-/// halt the stream and the catch path share. Every stop discards an armed
-/// Needs catastrophe before anything else
-/// (catastrophe_clear_on_cancel_test reads this file).
 class TurnStops {
   TurnStops(this._e);
 
@@ -53,8 +47,7 @@ class TurnStops {
   StorageService get _storageService => _d.services.storage;
   LLMProvider? get _llmProvider => _d.services.llmProvider();
   LlmLanes get _lanes => _d.services.lanes;
-  String _getCharacterIdFromCard(CharacterCard card) =>
-      _session.characterIdFor(card);
+  String _getCharacterIdFromCard(CharacterCard card) => _session.characterIdFor(card);
   bool get _skipAsked => _d.doors.send().gates.skipAsked;
   bool get _isImporting => _d.doors.importer().isImporting;
 
@@ -69,21 +62,15 @@ class TurnStops {
   ItemCardJournal get _itemCards => _g.itemCards;
   bool get _needsSimEnabled => _controls.needsSimEnabled;
   NeedsSimulation get _needsSimulation => _g.needs;
-  void _noteStoppedReply({required bool replyKept}) =>
-      _cast.guests.noteStoppedReply(replyKept: replyKept);
-  set _pendingRealismMetadata(Map<String, dynamic>? v) =>
-      _g.registers.pending = v;
+  void _noteStoppedReply({required bool replyKept}) => _cast.guests.noteStoppedReply(replyKept: replyKept);
+  set _pendingRealismMetadata(Map<String, dynamic>? v) => _g.registers.pending = v;
   PocketsLedger get _pocketsLedger => _g.pocketsLedger;
   PocketsRewinds get _pocketsRewinds => _g.pocketsRewinds;
   set _realismEvalCancelled(bool v) => _g.evalStatus.cancelled = v;
   set _realismEvalStreamText(String v) => _g.evalStatus.streamText = v;
-  Future<void> _saveChat({bool replaceAll = false}) =>
-      _sessions.save(replaceAll: replaceAll);
+  Future<void> _saveChat({bool replaceAll = false}) => _sessions.save(replaceAll: replaceAll);
   SceneGuestState get _sceneGuest => _cast.guests.state;
 
-  /// Abort in-flight post-gen evals so a mutation (regen/continue) can
-  /// start. Streaming (`isGenerating`) and import still refuse — those
-  /// are not "I already have the reply and I don't want it scored."
   void clearPostGenAbortFlags() {
     _p.postGenAbortRequested = false;
     _isCancellingRealismEval = false;
@@ -93,8 +80,6 @@ class TurnStops {
   Future<bool> yieldSettlingTurn() async {
     if (_p.isGenerating || _isImporting || _skipAsked) return false;
     if (!_p.isPostGenerating) {
-      // Fast path used to return without touching the flags, so a leftover
-      // latch from a prior yield survived into the next regen.
       clearPostGenAbortFlags();
       return true;
     }
@@ -106,8 +91,6 @@ class TurnStops {
     while (_p.isPostGenerating && DateTime.now().isBefore(deadline)) {
       await Future<void>.delayed(const Duration(milliseconds: 16));
     }
-    // Timeout: post-gen is still running and must keep skipping applies.
-    // Success: the next turn starts clean so regen can tick the clock.
     final done = !_p.isPostGenerating;
     if (done) clearPostGenAbortFlags();
     return done;
@@ -115,54 +98,36 @@ class TurnStops {
 
   Future<void> continueGeneration() async {
     if (_session.messages.isEmpty || _sceneGuest.busy) return;
-    // Continue KEEPS the reply. Aborting its scoring would leave the first
-    // half unbookkept and only score the new fragment. Wait like Send.
     if (_p.isGenerating || _isImporting || _skipAsked) return;
     if (_p.isPostGenerating) await _e.waitForTurnToSettle();
 
-    // Only continue if the last message is from a bot (non-user, non-system).
-    // Narration banners (dreams, Chance Time) are excluded: continue_ streams
-    // straight into _session.messages.last, which would append a chat reply to the
-    // banner (the dream-corruption class, 2026-07-28).
     if (!_session.messages.last.isUser &&
         _session.messages.last.sender != 'System' &&
         _session.messages.last.activeMetadata?['is_dream'] != true &&
-        _session.messages.last.activeMetadata?['is_chance_time_narration'] !=
-            true) {
+        _session.messages.last.activeMetadata?['is_chance_time_narration'] != true) {
       await _e.generate(GenerationMode.continue_);
     }
   }
 
   void stopGeneration() {
-    // Discard before plan consume so the next speaker cannot inherit a
-    // Needs catastrophe armed for a turn that never ran. 1:1 evals happen
-    // before `isGenerating`, so this is not gated on that flag.
     _needsSimulation.consumePendingCatastrophe();
     if (_p.isGenerating) {
       _p.cancelRequested = true;
-      // A waiting reply leaves the line, and nothing of this turn is on the
-      // wire to cut. Otherwise abort mouth speech and side-lane evals/clerk.
       if (!_lanes.dropWaitingReplies()) _lanes.abortAll();
     }
   }
 
-  /// Cancel any in-flight generation and wait for it to fully stop.
   Future<void> cancelAndWaitForGeneration() async {
     _needsSimulation.consumePendingCatastrophe();
     if (!_p.isGenerating) return;
     _p.cancelRequested = true;
-    _lanes
-        .dropWaitingReplies(); // not held up by the pass ahead; nothing is aborted
-    // Spin until generate finishes its cleanup
+    _lanes.dropWaitingReplies(); // not held up by the pass ahead; nothing is aborted
     while (_p.isGenerating) {
       await Future.delayed(const Duration(milliseconds: 10));
     }
   }
 
-  void rewindPocketsForDeletedMessage(
-    ChatMessage deleted, {
-    required bool wasTail,
-  }) {
+  void rewindPocketsForDeletedMessage(ChatMessage deleted, {required bool wasTail}) {
     if (wasTail) {
       _pocketsRewinds.restoreFromStamp(deleted, after: false);
       return;
@@ -197,13 +162,11 @@ class TurnStops {
       ...othersAfter.keys,
       if (_activeGroup != null)
         for (final c in _groupCharacters) _getCharacterIdFromCard(c),
-      if (_activeGroup == null && _session.activeCharacter != null)
-        _getCharacterIdFromCard(_session.activeCharacter!),
+      if (_activeGroup == null && _session.activeCharacter != null) _getCharacterIdFromCard(_session.activeCharacter!),
     };
     final live = <String, Pockets>{
       for (final id in ids)
-        if (id.isNotEmpty && _pocketsLedger.pocketsWriteAllowed(id))
-          id: (_g.pocketsLedger.pocketsFor(id) ?? Pockets()).copy(),
+        if (id.isNotEmpty && _pocketsLedger.pocketsWriteAllowed(id)) id: (_g.pocketsLedger.pocketsFor(id) ?? Pockets()).copy(),
     };
     invertDeletedPocketTurn(
       speakerId: speakerId,
@@ -219,19 +182,9 @@ class TurnStops {
     }
   }
 
-  /// The deleted speaker's Needs before a delete's restores run, for the
-  /// refund the editor settles last (NeedsRewinds.revertForDeletedMessage).
-  /// In a group, refund ONLY when the speaker resolved unambiguously —
-  /// falling back to the live scalars there would credit whichever member
-  /// happens to be loaded, i.e. refund the wrong character. An empty
-  /// baseline makes the revert a no-op. Reads the chat's stored switch: this
-  /// rewinds state, it does not run Needs.
   Map<String, int> needsBeforeDelete(String? deletedSid) {
-    // A group speaker's own switch decides, never the chat's.
     if (_activeGroup != null && deletedSid != null) {
-      return _groupStore.needsOnFor(deletedSid)
-          ? Map<String, int>.from(_groupStore.needsOf(deletedSid))
-          : const <String, int>{};
+      return _groupStore.needsOnFor(deletedSid) ? Map<String, int>.from(_groupStore.needsOf(deletedSid)) : const <String, int>{};
     }
     if (!_needsSimEnabled || _activeGroup != null) {
       return const <String, int>{};
@@ -239,39 +192,21 @@ class TurnStops {
     return Map<String, int>.from(_needsSimulation.vector);
   }
 
-  /// Cancel an in-flight Realism eval or post-gen tick. No-op when idle.
   Future<void> cancelRealismEval() async {
-    // Always tear down both lanes first — a fused/clerk call on the
-    // worker can still be in flight when the mouth flags look idle.
     _lanes.abortAll();
     _needsSimulation.consumePendingCatastrophe();
 
-    // No-op if there is nothing to cancel. Post-gen clock/wear is
-    // cancellable too — a regen abort mid-tick must put the captured
-    // clock back and drop the aborted slot's after.
-    if (!_isEvaluatingRealism &&
-        !_isProcessingGreeting &&
-        !_p.isPostGenerating) {
+    if (!_isEvaluatingRealism && !_isProcessingGreeting && !_p.isPostGenerating) {
       debugPrint('[Realism] Cancel request ignored — no active realism eval.');
       return;
     }
 
     _isCancellingRealismEval = true;
-    // Signal to any ongoing realism evaluation that a cancel has been requested.
     _realismEvalCancelled = true;
     _p.postGenAbortRequested = true;
     _d.notify();
 
-    // Transient banner only — NEVER a chat message. The old code appended an
-    // "evaluation interrupted" line attributed to the character, which then
-    // permanently rode chat history, prompts, RAG, and journal windows.
-    // Regen holds isPostGenerating from the first revert through
-    // post-gen. Cancel during the pre-reply judges is still a regen:
-    // the popped reply is put back. Do not require !_isEvaluatingRealism.
-    // No reply: a notice that stays until the chat moves on (not a timer).
-    _noteStoppedReply(
-      replyKept: _p.isPostGenerating && !_p.answeringUnansweredLine,
-    );
+    _noteStoppedReply(replyKept: _p.isPostGenerating && !_p.answeringUnansweredLine);
 
     debugPrint('[Realism] Realism eval cancel requested');
     _realismEvalStreamText = '';
@@ -279,14 +214,9 @@ class TurnStops {
     _isEvaluatingRealism = false;
     _isProcessingGreeting = false;
     _isCancellingRealismEval = false;
-    // Keep _realismEvalCancelled so sendMessage returns early.
     _d.notify();
   }
 
-  /// Ends a stopped turn: keeps the partial with its thought closed so regen
-  /// and Continue work, saves, and signals done. The stream-loop break and
-  /// the catch path's treatAsCancel both end here; [target] is null when the
-  /// throw came before any reply was painted.
   Future<void> haltStoppedTurn(GenTurn t, ChatMessage? target) async {
     _p.drainTimer?.cancel();
     _p.drainTimer = null;
@@ -309,6 +239,7 @@ class TurnStops {
     if (t.originalModelName != null && _llmProvider != null) {
       _llmProvider!.openRouterService.configure(modelName: t.originalModelName);
     }
+    t.discardEmptyScenarioDraft(_session.messages);
     if (target != null) {
       t.sealThinkClock();
       final closed = closeOpenThink(target.text);

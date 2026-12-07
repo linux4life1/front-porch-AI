@@ -21,13 +21,8 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Full catalog as toggles. Off = nothing fetched. None start ticked.
 class WaifuLanguageHelp extends StatefulWidget {
-  const WaifuLanguageHelp({
-    super.key,
-    required this.langs,
-    this.suggested = const {},
-  });
+  const WaifuLanguageHelp({super.key, required this.langs, this.suggested = const {}});
 
   final WaifuLangRuntime langs;
   final Set<String> suggested;
@@ -102,16 +97,8 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
     widget.langs.addCustom(
       id: id,
       command: command,
-      args: _args.text
-          .trim()
-          .split(RegExp(r'\s+'))
-          .where((s) => s.isNotEmpty)
-          .toList(),
-      extensions: _exts.text
-          .trim()
-          .split(RegExp(r'[\s,]+'))
-          .where((s) => s.isNotEmpty)
-          .toList(),
+      args: _args.text.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList(),
+      extensions: _exts.text.trim().split(RegExp(r'[\s,]+')).where((s) => s.isNotEmpty).toList(),
     );
     _command.clear();
     _args.clear();
@@ -126,10 +113,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        title: Text(
-          'Language help',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        title: Text('Language help', style: TextStyle(color: AppColors.textPrimary(context))),
       ),
       body: Column(
         children: [
@@ -143,9 +127,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                 hintText: 'Search languages',
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),
@@ -157,32 +139,21 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                   SwitchListTile(
                     key: Key('waifu-lang-${door.id}'),
                     value: widget.langs.enabled.contains(door.id),
-                    onChanged: _busy.contains(door.id)
-                        ? null
-                        : (v) => _toggle(door, v),
+                    onChanged: _busy.contains(door.id) ? null : (v) => _toggle(door, v),
                     secondary: _busy.contains(door.id)
                         ? SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(
-                              key: Key('waifu-lang-busy-${door.id}'),
-                              strokeWidth: 2,
-                              color: amber,
-                            ),
+                            child: CircularProgressIndicator(key: Key('waifu-lang-busy-${door.id}'), strokeWidth: 2, color: amber),
                           )
                         : null,
                     activeThumbColor: amber,
-                    title: Text(
-                      door.name,
-                      style: TextStyle(color: AppColors.textPrimary(context)),
-                    ),
+                    title: Text(door.name, style: TextStyle(color: AppColors.textPrimary(context))),
                     subtitle: Text(
                       _subtitle(door),
                       key: Key('waifu-lang-note-${door.id}'),
                       style: TextStyle(
-                        color: _errors.containsKey(door.id)
-                            ? AppColors.negativeAccentOf(context)
-                            : AppColors.textSecondary(context),
+                        color: _errors.containsKey(door.id) ? AppColors.negativeAccentOf(context) : AppColors.textSecondary(context),
                         fontSize: 13,
                       ),
                     ),
@@ -190,37 +161,28 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                 const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    'Custom door',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  child: Text('Custom door', style: TextStyle(color: AppColors.textPrimary(context))),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: TextField(
                     key: const Key('waifu-lang-custom-command'),
                     controller: _command,
-                    decoration: const InputDecoration(
-                      hintText: 'Command to run',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Command to run'),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
                     controller: _args,
-                    decoration: const InputDecoration(
-                      hintText: 'Args (optional)',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Args (optional)'),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: TextField(
                     controller: _exts,
-                    decoration: const InputDecoration(
-                      hintText: 'Extensions (.HC)',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Extensions (.HC)'),
                   ),
                 ),
                 Padding(
@@ -228,10 +190,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                   child: ElevatedButton(
                     key: const Key('waifu-lang-custom-add'),
                     onPressed: _addCustom,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: amber,
-                      foregroundColor: AppColors.onAccentOf(context),
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
                     child: const Text('Add custom door'),
                   ),
                 ),

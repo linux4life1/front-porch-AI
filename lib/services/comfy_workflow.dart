@@ -16,16 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// Pure builders for the bundled ComfyUI workflow graphs (ComfyUI API format:
-/// node-id → {class_type, inputs}). Extracted from ComfyUiService so the client
-/// stays under the file-size cap; these are stateless, deterministic, and
-/// unit-tested. The same graph shape covers SD1.5 and SDXL checkpoints (only the
-/// latent size differs, and that comes from the configured size).
 class ComfyWorkflow {
   ComfyWorkflow._();
 
-  /// Build the bundled txt2img workflow. When [loraName] is set, a LoraLoader is
-  /// spliced between the checkpoint and the sampler/text-encoders.
   static Map<String, dynamic> buildTxt2ImgWorkflow({
     required String model,
     required String prompt,
@@ -54,11 +47,6 @@ class ComfyWorkflow {
     loraWeight: loraWeight,
   );
 
-  /// Build the bundled img2img workflow: identical graph to txt2img except the
-  /// empty latent is replaced by a LoadImage → VAEEncode of the already-uploaded
-  /// [initImageName] (as returned by `ComfyUiService.uploadImage`), and the
-  /// KSampler denoises from it at [denoise] (0 = keep the reference, 1 = ignore
-  /// it) instead of the txt2img fixed 1.0.
   static Map<String, dynamic> buildImg2ImgWorkflow({
     required String model,
     required String prompt,
@@ -76,8 +64,6 @@ class ComfyWorkflow {
     model: model,
     prompt: prompt,
     negativePrompt: negativePrompt,
-    // Width/height are ignored in the img2img graph (the latent size comes from
-    // the encoded reference), but the shared builder still wants them.
     width: 1024,
     height: 1024,
     steps: steps,
@@ -91,9 +77,6 @@ class ComfyWorkflow {
     denoise: denoise,
   );
 
-  /// Shared builder behind [buildTxt2ImgWorkflow] and [buildImg2ImgWorkflow]. An
-  /// empty [initImageName] yields txt2img (empty latent, denoise pinned to 1.0);
-  /// a non-empty one yields img2img (LoadImage → VAEEncode, denoise = [denoise]).
   static Map<String, dynamic> _build({
     required String model,
     required String prompt,
@@ -112,8 +95,6 @@ class ComfyWorkflow {
   }) {
     final hasLora = loraName.isNotEmpty;
     final isImg2Img = initImageName.isNotEmpty;
-    // Model/clip source for the sampler + prompts: the checkpoint directly,
-    // or the LoRA loader when one is selected.
     final modelSrc = hasLora ? ['lora', 0] : ['ckpt', 0];
     final clipSrc = hasLora ? ['lora', 1] : ['ckpt', 1];
     return {
@@ -140,8 +121,6 @@ class ComfyWorkflow {
         'class_type': 'CLIPTextEncode',
         'inputs': {'text': negativePrompt, 'clip': clipSrc},
       },
-      // Latent source: txt2img starts from an empty latent; img2img loads the
-      // uploaded reference and VAE-encodes it so the sampler denoises from it.
       if (isImg2Img) ...{
         'init_image': {
           'class_type': 'LoadImage',

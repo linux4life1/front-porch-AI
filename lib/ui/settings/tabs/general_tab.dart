@@ -26,13 +26,6 @@ import 'package:front_porch_ai/ui/settings/tabs/general_tab/app_system_section.d
 import 'package:front_porch_ai/ui/settings/tabs/general_tab/prompts_section.dart';
 import 'package:front_porch_ai/ui/settings/widgets/widgets.dart';
 
-/// Settings → General.
-///
-/// Reorganized into 4 card-contained categories:
-/// 1. Application & System (updates, spellcheck, 18+ themes)
-/// 2. Chat Behavior & Display (message alignment, follow streaming)
-/// 3. Default Prompts & Instructions (1:1 fallback, group, global additions)
-/// 4. About & License (app version, AGPL-3.0 notice, repo links)
 class GeneralTab extends StatelessWidget {
   const GeneralTab({super.key, required this.systemPromptController});
 
@@ -60,10 +53,6 @@ class GeneralTab extends StatelessWidget {
   }
 }
 
-/// Settings → General → Chat Behavior & Display.
-///
-/// Houses chat layout preferences (message alignment) and live generation
-/// behavior (follow streaming auto-scroll).
 class ChatBehaviorSection extends StatelessWidget {
   const ChatBehaviorSection({super.key});
 
@@ -83,48 +72,30 @@ class ChatBehaviorSection extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'My messages on the right',
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 'Off, your messages sit on the left with your picture, like '
                 'the character\'s. On, they move to the right with your '
                 'picture on the right, the way chat looked before.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
               ),
               value: storageService.realismSettings.userMessagesOnRight,
-              onChanged: (v) =>
-                  storageService.realismSettings.setUserMessagesOnRight(v),
+              onChanged: (v) => storageService.realismSettings.setUserMessagesOnRight(v),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
                 'Follow streaming replies',
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
               ),
               subtitle: Text(
                 'Keep the chat pinned to the newest words while a reply is '
                 'writing, as long as you are at the bottom. Scroll up to stop.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary(context),
-                  height: 1.45,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
               ),
               value: storageService.uiSettings.followStreamingReplies,
-              onChanged: (v) =>
-                  storageService.uiSettings.setFollowStreamingReplies(v),
+              onChanged: (v) => storageService.uiSettings.setFollowStreamingReplies(v),
             ),
           ],
         ),

@@ -20,8 +20,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_state.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_templates.dart';
 
-/// Loads, saves, and clears the wizard form through SharedPreferences.
-/// Saves run one after another through [_saveQueue].
 class CreatorFormPrefs {
   static const _prefName = 'chargen_name';
   static const _prefConcept = 'chargen_concept';
@@ -45,13 +43,10 @@ class CreatorFormPrefs {
   static const _prefRelationships = 'chargen_relationships';
   static const _prefCustomRelationship = 'chargen_custom_relationship';
   static const _prefNsfwEnabled = 'chargen_nsfw_enabled';
-  static const _prefRealismVerificationEnabled =
-      'chargen_realism_verification_enabled';
+  static const _prefRealismVerificationEnabled = 'chargen_realism_verification_enabled';
   static const _prefRealismVerificationMax = 'chargen_realism_verification_max';
-  static const _prefRealismVerificationStrict =
-      'chargen_realism_verification_strict';
-  static const _prefRealismNeedsDirectorAuthority =
-      'chargen_realism_needs_director_authority';
+  static const _prefRealismVerificationStrict = 'chargen_realism_verification_strict';
+  static const _prefRealismNeedsDirectorAuthority = 'chargen_realism_needs_director_authority';
   static const _prefBodyType = 'chargen_body_type';
   static const _prefRace = 'chargen_race';
   static const _prefCustomRace = 'chargen_custom_race';
@@ -98,13 +93,10 @@ class CreatorFormPrefs {
   static const _prefGuidedNsfwClothing = 'chargen_guided_nsfw_clothing';
   static const _prefGuidedNsfwPersonality = 'chargen_guided_nsfw_personality';
 
-  /// The Interview card's list: `''` is the standard set.
   static const _prefInterviewQuestions = 'chargen_interview_questions';
 
-  /// The Interview card's "Interview this character" switch.
   static const _prefInterviewSkipped = 'chargen_interview_skipped';
 
-  // Quick's own tones, count and 18+, and the rest a template holds.
   static const _prefQuickNsfw = 'chargen_quick_nsfw';
   static const _prefQuickTones = 'chargen_quick_tones';
   static const _prefQuickGreetingCount = 'chargen_quick_greeting_count';
@@ -112,28 +104,18 @@ class CreatorFormPrefs {
   static const _prefArchetype = 'chargen_archetype';
   static const _prefLoreUrls = 'chargen_lore_urls';
 
-  /// The `Started from` mark: `''` for none.
   static const _prefTemplateStartedFrom = 'chargen_template_started_from';
 
-  /// The last save in line. Saves write one after another: a slow first
-  /// save (every key missing) could otherwise finish after a newer one and
-  /// put older text back.
   Future<void> _saveQueue = Future<void>.value();
 
-  /// Reads every saved field into [s]. The saved mode goes to [applyMode]:
-  /// the state owns that field. The caller notifies once loading is done.
-  Future<void> load(
-    CreatorState s, {
-    required void Function(CreatorMode mode) applyMode,
-  }) async {
+  Future<void> load(CreatorState s, {required void Function(CreatorMode mode) applyMode}) async {
     final prefs = await SharedPreferences.getInstance();
     s.nameController.text = prefs.getString(_prefName) ?? '';
     s.conceptController.text = prefs.getString(_prefConcept) ?? '';
     s.keywordsController.text = prefs.getString(_prefKeywords) ?? '';
     s.artStyle = prefs.getString(_prefArtStyle) ?? 'Anime';
     s.selectedModelId = prefs.getString(_prefModel) ?? '';
-    s.greetingLength =
-        prefs.getString(_prefGreetingLength) ?? 'Medium (2-4 paragraphs)';
+    s.greetingLength = prefs.getString(_prefGreetingLength) ?? 'Medium (2-4 paragraphs)';
     s.altGreetingCount = prefs.getInt(_prefAltCount) ?? 2;
     final savedTones = prefs.getString(_prefTone) ?? 'Neutral';
     s.selectedTones = savedTones.split(',').where((t) => t.isNotEmpty).toSet();
@@ -146,16 +128,11 @@ class CreatorFormPrefs {
     s.quickScenarioController.text = prefs.getString(_prefQuickScenario) ?? '';
 
     final savedCategories = prefs.getString(_prefLoreCategories) ?? '';
-    s.selectedLoreCategories = savedCategories
-        .split(',')
-        .where((c) => c.isNotEmpty)
-        .toSet();
+    s.selectedLoreCategories = savedCategories.split(',').where((c) => c.isNotEmpty).toSet();
     s.loreDepth = prefs.getString(_prefLoreDepth) ?? 'Standard';
     s.includeDynamicMacros = prefs.getBool(_prefDynamicMacros) ?? false;
-    s.narrativePerspective =
-        prefs.getString(_prefNarrativePerspective) ?? 'first';
-    if (s.narrativePerspective != 'first' &&
-        s.narrativePerspective != 'third') {
+    s.narrativePerspective = prefs.getString(_prefNarrativePerspective) ?? 'first';
+    if (s.narrativePerspective != 'first' && s.narrativePerspective != 'third') {
       s.narrativePerspective = 'first';
     }
     s.narrativeTense = prefs.getString(_prefNarrativeTense) ?? 'present';
@@ -163,20 +140,13 @@ class CreatorFormPrefs {
       s.narrativeTense = 'present';
     }
     final savedRelationships = prefs.getString(_prefRelationships) ?? '';
-    s.selectedRelationships = savedRelationships
-        .split(',')
-        .where((r) => r.isNotEmpty)
-        .toSet();
+    s.selectedRelationships = savedRelationships.split(',').where((r) => r.isNotEmpty).toSet();
     s.customRelationship = prefs.getString(_prefCustomRelationship) ?? '';
     s.nsfwEnabled = prefs.getBool(_prefNsfwEnabled) ?? false;
-    s.realismVerificationEnabled =
-        prefs.getBool(_prefRealismVerificationEnabled) ?? false;
-    s.realismVerificationMaxReprocesses =
-        prefs.getInt(_prefRealismVerificationMax) ?? 1;
-    s.realismVerificationStrictness =
-        prefs.getInt(_prefRealismVerificationStrict) ?? 3;
-    s.realismNeedsDirectorAuthority =
-        prefs.getBool(_prefRealismNeedsDirectorAuthority) ?? false;
+    s.realismVerificationEnabled = prefs.getBool(_prefRealismVerificationEnabled) ?? false;
+    s.realismVerificationMaxReprocesses = prefs.getInt(_prefRealismVerificationMax) ?? 1;
+    s.realismVerificationStrictness = prefs.getInt(_prefRealismVerificationStrict) ?? 3;
+    s.realismNeedsDirectorAuthority = prefs.getBool(_prefRealismNeedsDirectorAuthority) ?? false;
     s.bodyType = prefs.getString(_prefBodyType) ?? '';
     s.race = prefs.getString(_prefRace) ?? '';
     s.customRaceController.text = prefs.getString(_prefCustomRace) ?? '';
@@ -184,10 +154,7 @@ class CreatorFormPrefs {
     s.hairStyle = prefs.getString(_prefHairStyle) ?? '';
     s.skinTone = prefs.getString(_prefSkinTone) ?? '';
     final savedFeatures = prefs.getString(_prefNotableFeatures) ?? '';
-    s.notableFeatures = savedFeatures
-        .split(',')
-        .where((f) => f.isNotEmpty)
-        .toSet();
+    s.notableFeatures = savedFeatures.split(',').where((f) => f.isNotEmpty).toSet();
     s.absCore = prefs.getString(_prefAbsCore) ?? '';
     s.thighs = prefs.getString(_prefThighs) ?? '';
     s.hips = prefs.getString(_prefHips) ?? '';
@@ -205,14 +172,9 @@ class CreatorFormPrefs {
     s.backstoryOrigin = prefs.getString(_prefBackstoryOrigin) ?? '';
     s.backstoryTone = prefs.getString(_prefBackstoryTone) ?? '';
     s.backstoryEra = prefs.getString(_prefBackstoryEra) ?? '';
-    s.backstoryNotesController.text =
-        prefs.getString(_prefBackstoryNotes) ?? '';
+    s.backstoryNotesController.text = prefs.getString(_prefBackstoryNotes) ?? '';
     s.conceptGenerated = prefs.getBool(_prefConceptGenerated) ?? false;
 
-    // Stored as the enum's own name so every mode round-trips. Quick Create
-    // used to collapse to 'automated' on BOTH sides of this pair, so picking
-    // it and reopening the wizard silently put the user back on the automated
-    // form. Unknown/legacy values still fall back to automated.
     final savedMode = prefs.getString(_prefCreatorMode) ?? 'automated';
     applyMode(switch (savedMode) {
       'guided' => CreatorMode.guided,
@@ -220,54 +182,36 @@ class CreatorFormPrefs {
       _ => CreatorMode.automated,
     });
     s.guidedVisionController.text = prefs.getString(_prefGuidedVision) ?? '';
-    s.guidedAppearanceController.text =
-        prefs.getString(_prefGuidedAppearance) ?? '';
+    s.guidedAppearanceController.text = prefs.getString(_prefGuidedAppearance) ?? '';
     s.guidedHairController.text = prefs.getString(_prefGuidedHair) ?? '';
-    s.guidedFeaturesController.text =
-        prefs.getString(_prefGuidedFeatures) ?? '';
+    s.guidedFeaturesController.text = prefs.getString(_prefGuidedFeatures) ?? '';
     s.guidedRaceController.text = prefs.getString(_prefGuidedRace) ?? '';
-    s.guidedPersonalityController.text =
-        prefs.getString(_prefGuidedPersonality) ?? '';
+    s.guidedPersonalityController.text = prefs.getString(_prefGuidedPersonality) ?? '';
     s.guidedSpeechController.text = prefs.getString(_prefGuidedSpeech) ?? '';
     s.guidedSecretController.text = prefs.getString(_prefGuidedSecret) ?? '';
     s.guidedOriginController.text = prefs.getString(_prefGuidedOrigin) ?? '';
     s.guidedSettingController.text = prefs.getString(_prefGuidedSetting) ?? '';
     s.guidedToneController.text = prefs.getString(_prefGuidedTone) ?? '';
-    s.guidedRelDynamicController.text =
-        prefs.getString(_prefGuidedRelDynamic) ?? '';
-    s.guidedRelScenarioController.text =
-        prefs.getString(_prefGuidedRelScenario) ?? '';
-    s.guidedNsfwBodyController.text =
-        prefs.getString(_prefGuidedNsfwBody) ?? '';
+    s.guidedRelDynamicController.text = prefs.getString(_prefGuidedRelDynamic) ?? '';
+    s.guidedRelScenarioController.text = prefs.getString(_prefGuidedRelScenario) ?? '';
+    s.guidedNsfwBodyController.text = prefs.getString(_prefGuidedNsfwBody) ?? '';
     s.guidedNsfwExpController.text = prefs.getString(_prefGuidedNsfwExp) ?? '';
     s.guidedNsfwDomController.text = prefs.getString(_prefGuidedNsfwDom) ?? '';
-    s.guidedNsfwKinksController.text =
-        prefs.getString(_prefGuidedNsfwKinks) ?? '';
-    s.guidedNsfwClothingController.text =
-        prefs.getString(_prefGuidedNsfwClothing) ?? '';
-    s.guidedNsfwPersonalityController.text =
-        prefs.getString(_prefGuidedNsfwPersonality) ?? '';
+    s.guidedNsfwKinksController.text = prefs.getString(_prefGuidedNsfwKinks) ?? '';
+    s.guidedNsfwClothingController.text = prefs.getString(_prefGuidedNsfwClothing) ?? '';
+    s.guidedNsfwPersonalityController.text = prefs.getString(_prefGuidedNsfwPersonality) ?? '';
     s.interview.restore(prefs.getString(_prefInterviewQuestions) ?? '');
-    // Applied after restore, which rewrites rows but never the switch.
     s.interview.skipped = prefs.getBool(_prefInterviewSkipped) ?? false;
     s.quickNsfwEnabled = prefs.getBool(_prefQuickNsfw) ?? false;
-    final quickTones = (prefs.getString(_prefQuickTones) ?? 'Neutral')
-        .split(',')
-        .where((t) => t.isNotEmpty)
-        .toList();
+    final quickTones = (prefs.getString(_prefQuickTones) ?? 'Neutral').split(',').where((t) => t.isNotEmpty).toList();
     s.quickSelectedTones = quickTones.isEmpty ? ['Neutral'] : quickTones;
     s.quickGreetingCount = prefs.getInt(_prefQuickGreetingCount) ?? 0;
     s.reasoningEnabled = prefs.getBool(_prefReasoning) ?? false;
     s.selectedArchetype = prefs.getString(_prefArchetype) ?? '';
     s.loreUrlsController.text = prefs.getString(_prefLoreUrls) ?? '';
-    s.templates.startedFrom = TemplateStart.fromPrefs(
-      prefs.getString(_prefTemplateStartedFrom) ?? '',
-    );
+    s.templates.startedFrom = TemplateStart.fromPrefs(prefs.getString(_prefTemplateStartedFrom) ?? '');
   }
 
-  /// Every saved wizard field, keyed by its preference. Read in one go,
-  /// before any await, so a save started as the wizard closes still sees the
-  /// text of controllers that are about to be disposed.
   Map<String, Object> _savedFields(CreatorState s) => {
     _prefName: s.nameController.text,
     _prefConcept: s.conceptController.text,
@@ -351,11 +295,6 @@ class CreatorFormPrefs {
     _prefTemplateStartedFrom: TemplateStart.toPrefs(s.templates.startedFrom),
   };
 
-  /// Writes only the fields whose value changed. On Windows and Linux every
-  /// preference write rewrites the whole preferences file on the UI thread,
-  /// so writing all of them per keystroke stalled typing (#371). The check
-  /// is a read of the in-memory cache. The fields are read now; the writes
-  /// wait for any save still running.
   Future<void> save(CreatorState s) {
     final fields = _savedFields(s);
     return _queuePrefsWrite((prefs) async {
@@ -370,29 +309,14 @@ class CreatorFormPrefs {
     });
   }
 
-  /// Runs [write] once every earlier creator save has finished. A failed
-  /// write still fails its own caller's future; the queue just moves on.
-  Future<void> _queuePrefsWrite(
-    Future<void> Function(SharedPreferences prefs) write,
-  ) {
-    final run = _saveQueue.then(
-      (_) async => write(await SharedPreferences.getInstance()),
-    );
+  Future<void> _queuePrefsWrite(Future<void> Function(SharedPreferences prefs) write) {
+    final run = _saveQueue.then((_) async => write(await SharedPreferences.getInstance()));
     _saveQueue = run.catchError((Object _) {});
     return run;
   }
 
-  /// Clear the core saved-form prefs after a character is successfully created,
-  /// so the next visit starts fresh. Mirrors the original review-step save.
-  /// The `Started from` mark goes too: the next character starts unmarked.
   Future<void> clearAfterSave() => _queuePrefsWrite((prefs) async {
-    for (final key in [
-      _prefName,
-      _prefConcept,
-      _prefKeywords,
-      _prefArtStyle,
-      _prefTemplateStartedFrom,
-    ]) {
+    for (final key in [_prefName, _prefConcept, _prefKeywords, _prefArtStyle, _prefTemplateStartedFrom]) {
       await prefs.remove(key);
     }
   });

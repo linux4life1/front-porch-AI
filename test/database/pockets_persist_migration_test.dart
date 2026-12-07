@@ -16,32 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-// The v46→v47 `sessions.pockets` column.
-//
-// THE BUG IT FIXES. Group chats persisted each member's Pockets record inside
-// `group_realism_state` and so always survived a reload. A 1:1 chat had no home
-// for the record at all: `ChatService._pockets` lived in memory, snapshotted
-// into each message's `realism_state` — but that snapshot is only ever restored
-// by `_restoreRealismStateForSpeaker`, which runs on regen, swipe and delete,
-// never on session load. So closing a 1:1 chat and reopening it emptied her
-// pockets, and the pass re-seeded from the card as though the chat were new.
-//
-// That is a straight 1:1-vs-group parity break, and it made the feature's own
-// description false for exactly the users most likely to try it: "the keys she
-// picked up an hour ago are still in her pocket" — until you closed the tab.
-//
-// Needs hit the identical problem and solved it with `sessions.needs_vector`.
-// This is that mirror, so the tests below check the same three declarations
-// agree that every other schema guard checks.
-
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/database/database.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show PocketItem, Pockets;
+import 'package:front_porch_ai/services/chat/chat.dart' show PocketItem, Pockets;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -52,12 +33,7 @@ void main() {
   tearDown(() async => db.close());
 
   Future<String?> readPockets(String id) async {
-    final row = await db
-        .customSelect(
-          'SELECT pockets FROM sessions WHERE id = ?',
-          variables: [Variable(id)],
-        )
-        .getSingle();
+    final row = await db.customSelect('SELECT pockets FROM sessions WHERE id = ?', variables: [Variable(id)]).getSingle();
     return row.read<String?>('pockets');
   }
 
@@ -76,9 +52,7 @@ void main() {
     });
 
     test('an empty record is stored as NULL, not as an empty blob', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(id: 's-empty', pockets: const Value(null)),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-empty', pockets: const Value(null)));
 
       expect(
         await readPockets('s-empty'),
@@ -98,12 +72,7 @@ void main() {
         carrying: [const PocketItem('car keys')],
       );
 
-      await db.insertSession(
-        SessionsCompanion.insert(
-          id: 's-live',
-          pockets: Value(jsonEncode(p.toJson())),
-        ),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-live', pockets: Value(jsonEncode(p.toJson()))));
 
       final back = Pockets.fromJson(jsonDecode((await readPockets('s-live'))!));
 
@@ -120,16 +89,10 @@ void main() {
     });
 
     test('the generated row exposes it as a nullable String', () async {
-      await db.insertSession(
-        SessionsCompanion.insert(id: 's-typed', pockets: const Value('{}')),
-      );
+      await db.insertSession(SessionsCompanion.insert(id: 's-typed', pockets: const Value('{}')));
       final s = await db.getSessionById('s-typed');
 
-      expect(
-        s?.pockets,
-        '{}',
-        reason: 'this is the field chat_service_session_load reads on reopen',
-      );
+      expect(s?.pockets, '{}', reason: 'this is the field chat_service_session_load reads on reopen');
     });
   });
 }

@@ -63,7 +63,6 @@ export function MemoryLinks({
     }
   }, [q]);
 
-  // The count in the link follows whoever is focused.
   useEffect(() => {
     void loadSources();
   }, [loadSources]);

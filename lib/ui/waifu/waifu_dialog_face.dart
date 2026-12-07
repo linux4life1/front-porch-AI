@@ -22,15 +22,8 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-/// Dialog title with the coworker's portrait, so an ask or a question
-/// comes from her and not from the app.
 class WaifuDialogFace extends StatelessWidget {
-  const WaifuDialogFace({
-    super.key,
-    required this.name,
-    required this.line,
-    this.portrait,
-  });
+  const WaifuDialogFace({super.key, required this.name, required this.line, this.portrait});
 
   final String name;
   final String line;
@@ -55,13 +48,7 @@ class WaifuDialogFace extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(
-            line,
-            style: TextStyle(
-              fontSize: 17,
-              color: AppColors.textPrimary(context),
-            ),
-          ),
+          child: Text(line, style: TextStyle(fontSize: 17, color: AppColors.textPrimary(context))),
         ),
       ],
     );

@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 import '../../helpers/chat_db_teardown.dart';
 import 'needs_simulation_test.dart' show createTestSim;
+import '../../helpers/chat_service_harness.dart';
 
 void _setupPathProviderMock() {
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -144,15 +145,7 @@ void main() {
     });
     final db = AppDatabase.forTesting();
     final storage = StorageService();
-    final chat =
-        ChatService(
-            KoboldService(storage),
-            UserPersonaService(db),
-            storage,
-            WorldRepository(storage, db),
-          )
-          ..setDatabase(db)
-          ..setCharacterRepository(CharacterRepository(db, storage));
+    final chat = buildTestChatService(db, storage, repository: CharacterRepository(db, storage));
     addTearDown(() => disposeChatThenCloseDb(chat, db));
     await storage.initialized;
     await chat.setActiveCharacter(

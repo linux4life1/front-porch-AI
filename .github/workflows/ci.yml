@@ -2,22 +2,23 @@ name: CI
 
 # Push to Rawhide/main still runs the cheap gates (analyze, full-lint,
 # theme-lint, io-lint, web-tests) plus the unit/integration `test` suite
-# (four file shards behind one `test` check). Widget goldens and the live
-# Stoop pin already ran on the PR that landed the commit, so they skip when
+# (eight file shards behind one `test` check). The heavy jobs already ran
+# on the PR that landed the commit, so they skip when
 # github.event_name == 'push' (`if: github.event_name != 'push'`, ANDed with
 # any existing job `if:`). Re-queueing them on squash-merge starves open PRs.
 #
-# e2e-smoke splits by OS instead (maintainer decision, 2026-10-12): a PR runs
-# the 5 Linux shards, a push to Rawhide/main runs the 10 macOS and Windows
-# shards, and the schedule runs all 15. The macOS queue was most of a PR's
-# wall time. The cost: a macOS- or Windows-only break shows up on Rawhide
-# right after merge, not on the PR.
+# e2e-smoke splits by OS (maintainer decision, 2026-10-12; restructured
+# 2026-12-06 — see "Pipeline speed II" below): a PR and a push to
+# Rawhide/main run the 10 Linux shards, and the schedule runs Linux x10 plus
+# macOS x5 and Windows x5. macOS/Windows E2E moved to the nightly (PR #790,
+# merged 2026-12-06), so the cost of that move is a mac- or Windows-only
+# break surfacing at the nightly instead of on the Rawhide push.
 #
 # Leaving draft reuses what already passed (2026-10-26). Marking a PR ready
 # for review starts a new run on the same head commit. `changes` asks GitHub
 # which jobs of this workflow already succeeded on that commit for this PR
 # (output `passed`), and the cheap gates in that list do not run again:
-# analyze, the four test shards, web-tests, theme-lint and io-lint. A job
+# analyze, the eight test shards, web-tests, theme-lint and io-lint. A job
 # that failed, was cancelled or never ran on that commit runs as usual, and
 # the heavy jobs start exactly as before. Every other event (a push to the
 # PR, opened, reopened, a branch push, the schedule) reuses nothing. The
@@ -25,10 +26,12 @@ name: CI
 # start. A skipped job satisfies a required check, and the success it
 # stands in for is already recorded on the PR's commit, so no required check
 # goes missing. Two details: the test shards are skipped all
-# four or none (a job-level `if:` cannot see `matrix`), and analyze skips its
-# steps instead of the job, because test-shard and the heavy jobs `need` it
-# and a skipped need would skip them too. If the lookup fails, `passed` is
-# empty and everything runs.
+# eight or none — the `reuse` step emits a `shards_passed` boolean (2026-12-
+# 06) so the job-level `if:`, which cannot see `matrix`, keeps that
+# semantics — and analyze skips its steps instead of the job, because the
+# `test` aggregator's reuse path reads its result and a skipped job would
+# not read as success. If the lookup fails, `passed` is empty and everything
+# runs.
 # A `pull_request` run tests the PR merged onto its base as the base was
 # then, so only an earlier run made against the same base commit counts: if
 # Rawhide moved while the PR was a draft, the gates run again instead of
@@ -37,6 +40,83 @@ name: CI
 # Trade-off: a gate that went green by luck (a flake) on the draft run is
 # not re-checked when the PR leaves draft. Push a commit, or close and
 # reopen the PR, to run every gate again.
+#
+# Pipeline speed I (2026-12-06). Measured baseline: a full PR run took
+# 19-22 min; every job that serves the PWA re-paid ~50-95 s for `npm ci &&
+# npm run build` of the WebUI bundle; `analyze` serialized ~65-75 s ahead of
+# everything that needs it; the four test shards each took ~5-6.5 min. What
+# changed:
+#   - The built bundle (assets/web_app) is cached in test-shard, e2e-smoke
+#     and web-e2e under an EXACT key: sha256 over the whole web_ui/ tree
+#     (pruning node_modules/, e2e/, results/, report/ — a spec-only change
+#     must not invalidate the bundle) plus the tracked assets/web_app/
+#     icon-*.png files. No restore-keys: a stale bundle must never be
+#     served; a miss rebuilds. web-tests does not use the cache and still
+#     runs tsc via `npm run lint` on every run it makes.
+#   - analyze is no longer a `need` of test-shard or e2e-smoke; the `test`
+#     aggregator keeps it (its REUSED condition reads analyze's result, and
+#     analyze finishes long before the shards, so it costs no wall time).
+#     Trade-off: shards now run on analyze-red PRs — rare, and `flutter
+#     test` compilation catches most real errors anyway.
+#   - test-shard went 4 -> 8 (843 test files, ~105/shard; the union of the
+#     shards is unchanged, so scripts/ci-local.sh still matches CI).
+#   - `changes` gained `web` and `golden` path-scope outputs. web-tests is
+#     scoped on `web != 'false'` (a docs-only PR skips it). `golden` was
+#     wired here but consumed by no job; the golden job (Widget Golden Tests)
+#     returned on 2026-12-06 and is its first consumer.
+#
+# Pipeline speed II (2026-12-06). Measured baseline: a full PR run took
+# 19-22 min, of which web-e2e alone was 19.2 min (1011 s of serial
+# Playwright, workers:1 by design) and ran on EVERY non-draft PR even when
+# web_ui/ was untouched; e2e-smoke linux x5 was ~10-13 min per shard,
+# ~3-5 min of which was the app build every shard re-paid; a push to
+# Rawhide took ~29 min carrying 10 mac/Windows shards. What changed:
+#   - web-e2e is gated on `web == 'true'` — the path scope Phase 1 added
+#     but only web-tests consumed — and split by Playwright project into
+#     two parallel jobs, phone-webkit and desktop-chromium (19.2 min
+#     serial -> ~8-11 min wall). browser_test.dart appends `--project`
+#     when FPAI_PLAYWRIGHT_PROJECT is set; unset (local runs, preflight)
+#     the invocation is byte-identical to before. A `web-e2e-check`
+#     aggregator carries the stable check name "WebUI in real browsers
+#     (Playwright)" so the name a future required-check list knows never
+#     changes.
+#   - e2e-smoke became three jobs (e2e-linux x10, e2e-macos x5,
+#     e2e-windows x5) instead of one device matrix: 46 suites land at
+#     4-5 per Linux shard (was 9-10 at x5), and separate job blocks avoid
+#     the include/device mismatch pitfall the old matrix comment warned
+#     about. Pushes to Rawhide/main run Linux only — mac/Windows moved to
+#     the nightly (PR #790); the schedule runs all three OSes.
+#   - The Linux app build (build/linux, build/unit_test_assets,
+#     .dart_tool) is cached in e2e-linux and web-e2e under an exact key.
+#     The key DELIBERATELY EXCLUDES lib/**, integration_test/** and
+#     assets/**: Flutter's kernel staleness is content-hash based
+#     (verified 2026-12-06 against a real build tree —
+#     .dart_tool/flutter_build/<hash>/.filecache is
+#     {"version": 2, "files": [{"path": ..., "hash": ...}, ...]} over
+#     every input, including the repo's own lib/ files), so a restored
+#     build cannot mask a changed Dart file. The key covers what content
+#     hashes do not see: pub resolution (plugin C++), the repo's own C++
+#     (the linux/ runner and third_party/hunspell), the Flutter version
+#     and the runner image. e2e-linux is pinned to ubuntu-24.04: the
+#     26.04 image already broke test-shard once (/bin/sleep argv[0]),
+#     and 24.04 unifies the cache keys with web-e2e, which is already
+#     pinned. Corrected 2026-12-06 with measured numbers (run 47618752400,
+#     PR #794): the cold Linux app build on ubuntu-24.04 is ~45-48 s, not
+#     the ~3-5 min this comment used to claim (that figure predated the
+#     24.04 pin and the dependency preinstall), and a cache hit saves
+#     ~40 s per shard — the C++ phase is the small part, not the majority.
+#     Ninja may still rebuild the small runner target because checkout
+#     rewrites mtimes (probe P3; fallback = `touch -d @1600000000` source
+#     normalization).
+#   - web-e2e is now path-scoped on PUSHES too (2026-12-06). It was already
+#     gated on `web == 'true'`, but the `changes` job hardcoded web=true for
+#     every push, so a Rawhide push that touched nothing web still paid the
+#     ~9-13 min job (measured: push run 47621933366 = 14m42s with web-e2e as
+#     the long pole). The `pick` script now computes web from the push diff
+#     (compareCommits before..after) with the same web globs the PR path
+#     uses; the fail-safe rules (truncated/ambiguous compare, missing
+#     before/after SHA, a CI-file change -> web=true) are commented in the
+#     script. `heavy` and `golden` stay true on push.
 
 on:
   push:
@@ -64,14 +144,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Whether this run needs the heavy jobs (stoop-live, e2e-smoke, web-e2e,
-  # golden). A draft PR runs only the cheap gates; leaving draft starts the
+  # Whether this run needs the heavy jobs (the e2e-smoke jobs, web-e2e).
+  # A draft PR runs only the cheap gates; leaving draft starts the
   # rest, so the merge queue decides who gets the runners by taking PRs out
   # of draft in order (maintainer decision, 2026-10-19). A PR that only
   # changes Markdown or docs/ never needs them. Pushes and the schedule
   # always do. When a PR leaves draft, `passed` also lists the jobs that
   # already succeeded on its head commit, so the cheap gates skip a second
   # run (see the file header).
+  #
+  # Outputs (2026-12-06): `heavy` gates the heavy jobs, unchanged. `web` is
+  # true when the PR touches anything the PWA can reach — web_ui/,
+  # lib/services/web/, integration_test/web_ui/, assets/web_app/,
+  # pubspec.yaml/lock — or this workflow's own files (ciTouched: a CI change
+  # must run everything). web-tests is scoped on `web != 'false'` and
+  # web-e2e on `web == 'true'` (2026-12-06: the 19-min Playwright job used
+  # to run on every non-draft PR even when web_ui/ was untouched), so a
+  # docs-only PR skips both, and a failed `changes` job (empty outputs)
+  # still runs the cheap gate — the existing fail-safe pattern. `golden` is
+  # the same idea for the golden job (lib/ui/, test/golden/,
+  # assets/fonts|images|backgrounds/, pubspec.yaml); the Widget Golden Tests
+  # job consumes it since 2026-12-06. `shards_passed` is true only
+  # when all eight test-shard names are in `passed`, and 'false' when the
+  # reuse step did not run (see the file header).
+  #
+  # Push scoping (2026-12-06): on a push the `web` output is now computed
+  # from the push diff (compareCommits before..after) with the SAME web
+  # globs the PR path uses, instead of being hardcoded true. A Rawhide push
+  # that touched nothing the PWA can reach skips web-e2e (~9-13 min). The
+  # fail-safe rules live in the `pick` script and are commented there: a
+  # truncated/ambiguous compare, a missing before/after SHA, or a CI-file
+  # change all resolve to web=true, so a wrong "false" can never silently
+  # skip the browser suite. `heavy` and `golden` stay true on push (the
+  # golden job skips pushes anyway).
   changes:
     name: Changed paths
     runs-on: ubuntu-latest
@@ -82,9 +187,14 @@ jobs:
       pull-requests: read
     outputs:
       heavy: ${{ steps.pick.outputs.heavy }}
+      web: ${{ steps.pick.outputs.web }}
+      golden: ${{ steps.pick.outputs.golden }}
       # JSON array of job names. Always valid JSON, so `fromJSON` downstream
       # cannot fail; an empty array means every job runs.
       passed: ${{ steps.reuse.outputs.passed || '[]' }}
+      # 'false' when the reuse step did not run (every non-ready_for_review
+      # event), so the shard `if:` runs the shards.
+      shards_passed: ${{ steps.reuse.outputs.shards_passed || 'false' }}
     steps:
       - id: pick
         uses: actions/github-script@v9
@@ -92,12 +202,75 @@ jobs:
           script: |
             const pr = context.payload.pull_request;
             if (!pr) {
+              // Push or schedule. `heavy` and `golden` stay true (the golden
+              // job skips pushes anyway, so a true there is harmless). `web`
+              // is now path-scoped on a push too (2026-12-06): a Rawhide push
+              // that touched nothing the PWA can reach no longer pays for the
+              // ~9-13 min web-e2e job. Measured: push run 47621933366 was
+              // 14m42s with web-e2e as the long pole, ~9-10 min without it.
+              //
+              // FAIL-SAFE rules (a wrong "false" here silently skips the only
+              // browser coverage, so every uncertain path resolves to true):
+              //   (a) compare returns a full 300-file list — the API caps the
+              //       file array at 300 with NO truncation flag, so a full
+              //       list may be incomplete; or status is diverged/empty/
+              //       unknown — set web=true.
+              //   (b) before/after SHAs missing (force-push, shallow clone) —
+              //       web=true.
+              //   (c) any changed file under .github/workflows/ or
+              //       .github/actions/ (ciTouched) — web=true.
+              // The web globs are the SAME ones the PR path uses below.
               core.setOutput('heavy', 'true');
-              return;
-            }
-            if (pr.draft) {
-              core.notice('Draft PR: E2E, Playwright, goldens and the Stoop pin start when it leaves draft. The checks that pass now are not run again then.');
-              core.setOutput('heavy', 'false');
+              core.setOutput('golden', 'true');
+              const before = context.payload.before;
+              const after = context.payload.after;
+              if (!before || !after) {
+                core.warning('Push without before/after SHAs (force-push?): web-e2e runs to be safe.');
+                core.setOutput('web', 'true');
+                return;
+              }
+              let web = true; // default: run it unless we can prove otherwise
+              try {
+                const cmp = await github.rest.repos.compareCommits({
+                  ...context.repo,
+                  base: before,
+                  head: after,
+                });
+                const data = cmp.data;
+                const files = data.files || [];
+                // (a) A full 300-file list may be truncated (the API caps the
+                //     array there and reports no flag), and a diverged/empty/
+                //     unknown status means the diff is not a clean ahead.
+                const truncated = files.length >= 300;
+                const badStatus = !['ahead', 'identical', 'behind'].includes(data.status);
+                if (truncated || badStatus) {
+                  core.warning(`Push compare not conclusive (status=${data.status}, files=${files.length}); web-e2e runs to be safe.`);
+                  web = true;
+                } else {
+                  const ciTouched = files.some(
+                    (f) =>
+                      f.filename.startsWith('.github/workflows/') ||
+                      f.filename.startsWith('.github/actions/'),
+                  );
+                  const webHit = files.some(
+                    (f) =>
+                      f.filename.startsWith('web_ui/') ||
+                      f.filename.startsWith('lib/services/web/') ||
+                      f.filename.startsWith('integration_test/web_ui/') ||
+                      f.filename.startsWith('assets/web_app/') ||
+                      f.filename === 'pubspec.yaml' ||
+                      f.filename === 'pubspec.lock',
+                  );
+                  web = ciTouched || webHit;
+                  core.info(`Push compare: ${files.length} files, ciTouched=${ciTouched}, webHit=${webHit} -> web=${web}`);
+                }
+              } catch (err) {
+                // Fail-safe (a): any API failure resolves to web=true — never
+                // let a transient error skip the browser suite.
+                core.warning(`Push compare failed (${err.message}); web-e2e runs to be safe.`);
+                web = true;
+              }
+              core.setOutput('web', web ? 'true' : 'false');
               return;
             }
             const files = await github.paginate(github.rest.pulls.listFiles, {
@@ -105,6 +278,54 @@ jobs:
               pull_number: pr.number,
               per_page: 100,
             });
+            // ciTouched (2026-12-06): a change to this workflow or its
+            // composite actions must run everything, including the jobs its
+            // own paths would scope — the self-test safety rule. A .yml/.js
+            // file under .github/ is never docsish, so ciTouched also
+            // implies heavy=true through the docs-only check below.
+            const ciTouched = files.some(
+              (f) =>
+                f.filename.startsWith('.github/workflows/') ||
+                f.filename.startsWith('.github/actions/'),
+            );
+            // Path scopes. `web` gates web-tests; `golden` is reserved for
+            // the golden job that returns in a later phase. pubspec.yaml/
+            // lock join both: a dependency change can reach every surface.
+            // previous_filename is checked so a rename INTO or OUT of a
+            // scope still counts (mirrors the docs-only rule below).
+            const anyFile = (pred) =>
+              files.some(
+                (f) => pred(f.filename) || (f.previous_filename && pred(f.previous_filename)),
+              );
+            const web =
+              ciTouched ||
+              anyFile(
+                (n) =>
+                  n.startsWith('web_ui/') ||
+                  n.startsWith('lib/services/web/') ||
+                  n.startsWith('integration_test/web_ui/') ||
+                  n.startsWith('assets/web_app/') ||
+                  n === 'pubspec.yaml' ||
+                  n === 'pubspec.lock',
+              );
+            const golden =
+              ciTouched ||
+              anyFile(
+                (n) =>
+                  n.startsWith('lib/ui/') ||
+                  n.startsWith('test/golden/') ||
+                  n.startsWith('assets/fonts/') ||
+                  n.startsWith('assets/images/') ||
+                  n.startsWith('assets/backgrounds/') ||
+                  n === 'pubspec.yaml',
+              );
+            core.setOutput('web', web ? 'true' : 'false');
+            core.setOutput('golden', golden ? 'true' : 'false');
+            if (pr.draft) {
+              core.notice('Draft PR: E2E and Playwright start when it leaves draft. The checks that pass now are not run again then.');
+              core.setOutput('heavy', 'false');
+              return;
+            }
             const docsish = (n) => n.endsWith('.md') || n.startsWith('docs/');
             const docsOnly = files.every(
               (f) => docsish(f.filename) && (!f.previous_filename || docsish(f.previous_filename)),
@@ -167,6 +388,18 @@ jobs:
               core.notice(`Passed earlier on ${pr.head.sha.slice(0, 7)}; the cheap gates among these are not run again: ${names.join(', ')}`);
             }
             core.setOutput('passed', JSON.stringify(names));
+            // All eight test-shard names or nothing (2026-12-06): the shard
+            // `if:` is job-level and cannot see `matrix`, so it reads this
+            // boolean instead of eight contains() clauses. A run from before
+            // the 4->8 change lists 1/4…4/4, which never satisfies this —
+            // the first ready_for_review after the change re-runs all
+            // eight, which is correct: those shards were 4-way splits.
+            const shardNames = Array.from(
+              { length: 8 },
+              (_, i) => `Tests (unit + integration) ${i + 1}/8`,
+            );
+            const shardsPassed = shardNames.every((n) => passed.has(n));
+            core.setOutput('shards_passed', shardsPassed ? 'true' : 'false');
 
   analyze:
     name: CI (changed Dart files)
@@ -174,8 +407,11 @@ jobs:
     needs: changes
     # Runs even if `changes` failed (then `passed` is empty). When it already
     # passed on this commit it skips its steps, not the job, and reports
-    # success: test-shard and the heavy jobs `need` it, and a skipped need
-    # would skip them. Every step below carries the REUSED guard.
+    # success: the `test` aggregator's reuse path reads its result, and a
+    # skipped job would not read as success. Since 2026-12-06 nothing else
+    # `need`s analyze — test-shard and e2e-smoke dropped it so it no longer
+    # serializes ~65-75 s ahead of them (see the file header). Every step
+    # below carries the REUSED guard.
     if: ${{ !cancelled() }}
     env:
       REUSED: ${{ contains(fromJSON(needs.changes.outputs.passed || '[]'), 'CI (changed Dart files)') }}
@@ -249,15 +485,19 @@ jobs:
       - name: Run full Flutter Analyze
         run: flutter analyze --no-fatal-warnings --no-fatal-infos || true
 
-  # Four runners, each taking every fourth test FILE. Each file is its own
-  # compile and launch, and those costs, not the test bodies, were most of the
-  # unsharded job's 21 minutes on 2026-10-12. `--total-shards` would not help:
-  # it splits test CASES, so every shard would still load every file. Round-
-  # robin over the sorted list (as e2e-smoke does) spreads each directory
-  # across the shards. The union of the shards is exactly what one unsharded
-  # run covers, so scripts/ci-local.sh keeps running the whole suite at once.
+  # Eight runners, each taking every eighth test FILE (2026-12-06; was four.
+  # The measured baseline had each 4-way shard at ~5-6.5 min; 843 files at
+  # ~105/shard puts every shard at ~3-4 min once the bundle cache below
+  # removes the ~50-95 s build. The union of the shards is unchanged, so
+  # ci-local.sh still matches CI). Each file is its own compile and launch,
+  # and those costs, not the test bodies, were most of the unsharded job's
+  # 21 minutes on 2026-10-12. `--total-shards` would not help: it splits
+  # test CASES, so every shard would still load every file. Round-robin over
+  # the sorted list (as e2e-smoke does) spreads each directory across the
+  # shards. The union of the shards is exactly what one unsharded run
+  # covers, so scripts/ci-local.sh keeps running the whole suite at once.
   test-shard:
-    name: Tests (unit + integration) ${{ matrix.shard }}/4
+    name: Tests (unit + integration) ${{ matrix.shard }}/8
     # Pinned to 24.04 on purpose. On ubuntu-latest's 26.04 image (rolled
     # 2026-11-14) /bin/sleep is uutils coreutils, which refuses to run under
     # another name: "Security violation: Requested utility `koboldcpp` does
@@ -268,21 +508,20 @@ jobs:
     # relying on argv[0] aliasing (or the image changes); the other jobs run
     # fine on ubuntu-latest. Probe: actions run 43620040224 on the debug branch.
     runs-on: ubuntu-24.04
-    needs: [analyze, changes]
-    # Skipped when all four shards already passed on this commit (see the
-    # file header). One shard missing from `passed` re-runs all four: a
-    # job-level `if:` cannot see `matrix`. `!cancelled()` keeps the shards
-    # running if `changes` failed; analyze must still have passed.
-    if: >-
-      ${{ !cancelled() && needs.analyze.result == 'success' &&
-      !(contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 1/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 2/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 3/4') &&
-      contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 4/4')) }}
+    needs: [changes]
+    # Skipped when all eight shards already passed on this commit (see the
+    # file header): `changes` emits `shards_passed`, true only when every
+    # shard name is in `passed`, so this job-level `if:` (which cannot see
+    # `matrix`) keeps the "all eight or none" semantics. `!cancelled()`
+    # keeps the shards running if `changes` failed. analyze is deliberately
+    # NOT a need (2026-12-06, see the file header): the trade-off is that
+    # shards run on analyze-red PRs — rare, and `flutter test` compilation
+    # catches most real errors anyway.
+    if: ${{ !cancelled() && needs.changes.outputs.shards_passed != 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -303,10 +542,92 @@ jobs:
 
       # The bundle is built, not tracked (it conflicted on every merge). The
       # server tests and the smoke suites serve it, so it is built here from
-      # this commit, as the nightly and the release do.
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # test-shard, the three e2e-smoke jobs and web-e2e; keep the copies
+      # byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts && npm run build
         working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
 
       - name: Install dependencies
         run: flutter pub get
@@ -332,11 +653,13 @@ jobs:
         # DBs — is the usual culprit) and fix or serialise that file. Slowing
         # every test in the repo to hide one racy one is what got us here.
         #
-        # Pixel golden tests run in the dedicated `golden` job below so a render
-        # diff never masks a logic failure here and vice-versa.
+        # The dedicated `golden` job was purged as dead in #788 (zero tagged
+        # tests) and returned 2026-12-06 as "Widget Golden Tests";
+        # `--exclude-tags golden` above keeps the shards from running the
+        # tagged files a second time (they run in the golden job only).
         env:
           TEST_SHARD: ${{ matrix.shard }}
-          TEST_SHARDS: 4
+          TEST_SHARDS: 8
         run: |
           mapfile -t files < <(find test -name '*_test.dart' | LC_ALL=C sort |
             awk -v n="$TEST_SHARDS" -v k="$TEST_SHARD" '(NR - 1) % n == k - 1')
@@ -368,36 +691,46 @@ jobs:
         env:
           RESULT: ${{ needs.test-shard.result }}
           ANALYZE: ${{ needs.analyze.result }}
-          REUSED: >-
-            ${{ contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 1/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 2/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 3/4') &&
-            contains(fromJSON(needs.changes.outputs.passed || '[]'), 'Tests (unit + integration) 4/4') }}
+          # The `reuse` step's boolean (2026-12-06): true only when all
+          # eight shard names are in `passed`.
+          REUSED: ${{ needs.changes.outputs.shards_passed == 'true' }}
         run: |
           echo "shards: $RESULT (all passed earlier on this commit: $REUSED; analyze: $ANALYZE)"
           if [ "$RESULT" = skipped ] && [ "$REUSED" = true ] && [ "$ANALYZE" = success ]; then
-            echo "::notice::All four shards passed on this commit before the PR left draft; not run again."
+            echo "::notice::All eight shards passed on this commit before the PR left draft; not run again."
             exit 0
           fi
           [ "$RESULT" = success ]
 
-  # Live Stoop pin (#264): talks HTTP to the real hub, not FakeStoopServer.
-  # Secrets stay on this job's env only — never echo them. Fork PRs skip
-  # the job (no secrets). Same-repo PRs run the pin and fail this job if
-  # it fails. Branch pushes skip this job (the PR already ran it; see the
-  # file-header note). The unit job above still skips the tagged suite
-  # when those env vars are absent.
-  stoop-live:
-    name: Stoop live (NSFW refresh)
-    runs-on: ubuntu-latest
-    needs: [analyze, changes]
-    if: >
-      needs.changes.outputs.heavy == 'true' &&
-      github.event_name != 'push' &&
-      github.event_name != 'schedule' &&
-      (github.event_name != 'pull_request' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
-    timeout-minutes: 10
+  # Widget Golden Tests — the pixel tier of the rebuilt golden system
+  # (2026-12-06). The old job was purged as dead in #788 (zero tagged tests);
+  # this is its replacement, and the first consumer of `changes`' `golden`
+  # output. Curated surfaces only (test/golden/COVERAGE.md is the ledger),
+  # each rendered through the real production theme (AppTheme.build + the
+  # committed Inter TTFs) at a fixed surface, light + dark, plus a non-Porch
+  # theme on the theme-matrix surfaces.
+  #
+  # Pinned to ubuntu-24.04 on purpose: the 302 pre-#788 PNGs were authored on
+  # the older ubuntu-latest image, which rolled to 26.04 on 2026-11-14 and
+  # orphaned every baseline (different anti-aliasing = different bytes).
+  # 24.04 is also what scripts/ci-golden.Dockerfile (fpai-golden:3.47.7) and
+  # scripts/ci-local.sh run, so local, update-goldens and this job render
+  # identically. Baselines are authored on THIS image only, never on a dev
+  # machine (Update Goldens workflow / ci-local.sh update-goldens).
+  #
+  # No npm/node step: widget tests never serve the PWA; the pubspec asset
+  # dirs resolve from the tracked .gitkeep markers in a fresh checkout.
+  # Path-scoped via `golden` (lib/ui/, test/golden/, assets/fonts|images|
+  # backgrounds/, pubspec.yaml, or any CI file) and skipped on pushes — the
+  # heavy jobs already ran on the PR that landed the commit. If this job ever
+  # grows past ~8 min, shard by area exactly like test-shard (the documented
+  # expansion path); the pilot (5 bodies) is expected in the low minutes.
+  golden:
+    name: Widget Golden Tests
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.heavy == 'true' && needs.changes.outputs.golden == 'true' && github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -412,31 +745,23 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Check live Stoop secrets
-        id: creds
-        env:
-          STOOP_TEST_EMAIL: ${{ secrets.STOOP_TEST_EMAIL }}
-          STOOP_TEST_PASSWORD: ${{ secrets.STOOP_TEST_PASSWORD }}
-        run: |
-          if [ -z "$STOOP_TEST_EMAIL" ] || [ -z "$STOOP_TEST_PASSWORD" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "Live Stoop secrets are not available in this run — skipping (not stubbing)."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Run widget golden tests
+        # Path-scoped to test/golden like the old job: every tagged file
+        # lives there, and loading the other ~1700 test files is what made
+        # the old golden job 15.7 min. scripts/ci-local.sh golden runs this
+        # exact command in the fpai-golden image.
+        run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
 
-      - name: Run live Stoop pin
-        if: steps.creds.outputs.skip != 'true'
-        env:
-          STOOP_TEST_EMAIL: ${{ secrets.STOOP_TEST_EMAIL }}
-          STOOP_TEST_PASSWORD: ${{ secrets.STOOP_TEST_PASSWORD }}
-          STOOP_LIVE_URL: ${{ secrets.STOOP_LIVE_URL }}
-        run: |
-          if [ -z "${STOOP_LIVE_URL:-}" ]; then
-            export STOOP_LIVE_URL="https://api.frontporchai.app"
-          fi
-          flutter test --tags stoop_live \
-            test/ui/pages/repository/stoop_nsfw_refresh_test.dart
+      # matchesGoldenFile writes the failing render as <name>.fail.png and the
+      # comparison as <name>.diff.png NEXT TO the committed baseline, so the
+      # whole test/golden tree (baselines + diffs) travels together.
+      - name: Upload failure diffs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failure-diffs
+          path: test/golden
+          retention-days: 14
 
   # Full-array E2E smoke: boots the REAL desktop app (windowed, on the runner's
   # display session) through a sandboxed two-turn chat against an in-process
@@ -451,38 +776,54 @@ jobs:
   # walking all of them in one. Round-robin (index % shards), not contiguous
   # blocks, because suite durations vary and blocks would leave one shard long.
   #
-  # Why the shard count is modest: every shard re-pays the app build, which is
-  # the fixed cost here. Measured on the 25-suite run 08f000f — macOS 25m01s,
-  # Windows 23m27s, Linux 15m35s — that is roughly a 5 min build plus ~48s per
-  # suite on macOS. Five shards puts macOS at build + 5 suites ~= 9 min rather
-  # than 25. Going wider mostly buys more builds, not less wall clock.
-  # Every platform joins this matrix the same way: experimental
+  # THREE JOBS since 2026-12-06 (was one device matrix): e2e-linux runs on
+  # every event that asks for the heavy jobs (PR, push, schedule) at x10 —
+  # 46 suites land at 4-5 per shard. macOS and Windows run on the schedule
+  # only, at x5: they moved to the nightly (PR #790, merged 2026-12-06), so
+  # Rawhide pushes no longer carry them. Separate job blocks rather than an
+  # `include` mapping: an include entry naming a device absent from the
+  # event's device list would ADD a shard-less job instead of matching
+  # nothing (the pitfall the old matrix comment warned about).
+  #
+  # Why x10 is affordable now: the fixed cost that capped the count at x5
+  # was the app build every shard re-paid (measured on the 25-suite run
+  # 08f000f — macOS 25m01s, Windows 23m27s, Linux 15m35s — roughly a 5 min
+  # build plus ~48s per suite on macOS). The app-build cache below removes
+  # that fixed cost on a hit, so shards now differ only in their 4-5 suites.
+  # macOS and Windows stay at x5 and uncached: their builds are not cached
+  # (the cache keys on build/linux paths and an lsb_release image version),
+  # and they run on the schedule and nightly only.
+  # Every platform joined this matrix the same way: experimental
   # (continue-on-error) until it has two consecutive green runs on record —
   # so a new platform's shakedown can never red a contributor's PR — then it
   # graduates to blocking. Windows and Linux both graduated on 2026-07-28,
   # each having passed from its very first execution.
-  e2e-smoke:
-    name: E2E smoke (${{ matrix.device }} ${{ matrix.shard }}/5)
-    needs: [analyze, changes]
+  e2e-linux:
+    name: E2E smoke (linux ${{ matrix.shard }}/10)
+    # analyze dropped from needs 2026-12-06 (see the file header): it
+    # serialized ~65-75 s ahead of every shard. The `test` aggregator still
+    # needs analyze for its REUSED condition.
+    needs: [changes]
     if: needs.changes.outputs.heavy == 'true'
-    # OS split by event — see the file-header note. No `include` mapping for
-    # the runner: an include entry naming a device absent from this event's
-    # list would ADD a shard-less job instead of matching nothing.
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON(github.event_name == 'pull_request' && '["linux"]' || github.event_name == 'push' && '["macos","windows"]' || '["macos","windows","linux"]') }}
-        shard: [1, 2, 3, 4, 5]
-    runs-on: ${{ matrix.device == 'macos' && 'macos-latest' || matrix.device == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    # Pinned to 24.04 like test-shard and web-e2e (see the file header):
+    # the 26.04 image already broke a job once (/bin/sleep argv[0]), and
+    # pinning unifies the app-build cache key with web-e2e, which builds
+    # the same app for the same device under the same key.
+    runs-on: ubuntu-24.04
     env:
-      E2E_SHARDS: 5
+      E2E_SHARDS: 10
       E2E_SHARD: ${{ matrix.shard }}
-    # 20 suites per OS, each failing suite retried once with a full rebuild.
-    # Sizing history: 30 truncated a Linux round mid-list (hid four verdicts);
-    # 45 then ran out on the first 20-suite round, because a FAILING suite is
-    # far more expensive than a passing one — its waits burn their full
-    # CI-scaled deadline (kCiTimeoutScale = 4) twice over, once per attempt.
-    # 60 keeps a red round fully diagnostic instead of hiding the tail.
+    # 46 suites per OS at x10 (4-5 per shard), each failing suite retried
+    # once with a full rebuild. Sizing history: 30 truncated a Linux round
+    # mid-list (hid four verdicts); 45 then ran out on the first 20-suite
+    # round, because a FAILING suite is far more expensive than a passing
+    # one — its waits burn their full CI-scaled deadline (kCiTimeoutScale =
+    # 4) twice over, once per attempt. 60 keeps a red round fully
+    # diagnostic instead of hiding the tail.
     timeout-minutes: 60
     steps:
       - name: Checkout Code
@@ -511,7 +852,6 @@ jobs:
       # install, which has no clock of its own; the headroom keeps a slow
       # but recovering fetch from running the step out in the middle of dpkg.
       - name: Install Linux desktop dependencies
-        if: matrix.device == 'linux'
         timeout-minutes: 13
         uses: ./.github/actions/linux-desktop-deps
 
@@ -524,13 +864,154 @@ jobs:
 
       # The bundle is built, not tracked (it conflicted on every merge). The
       # server tests and the smoke suites serve it, so it is built here from
-      # this commit, as the nightly and the release do.
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # test-shard, the three e2e-smoke jobs and web-e2e; keep the copies
+      # byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm ci --ignore-scripts && npm run build
         working-directory: web_ui
 
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Install dependencies
         run: flutter pub get
+
+      # App-build cache (2026-12-06). The first `flutter test -d linux`
+      # invocation builds the app — measured ~45-48 s cold on ubuntu-24.04
+      # (run 47618752400, PR #794; the ~3-5 min figure this comment used to
+      # carry predated the 24.04 pin) — and every shard of the same commit
+      # re-pays that unless it is cached; a hit saves ~40 s per shard.
+      # Paths: build/linux (ninja output + the app), build/unit_test_assets
+      # (the test asset bundle), .dart_tool (package resolution + the
+      # flutter_build kernel caches). The PWA bundle the suites serve is
+      # NOT read from here: static_routes.dart resolves assets/web_app on
+      # disk first (the bundle-cache step above), so a stale
+      # build/unit_test_assets copy can never be what the app serves.
+      #
+      # The key deliberately EXCLUDES lib/**, integration_test/** and
+      # assets/**. Correctness rests on Flutter's content-hash kernel
+      # staleness, verified 2026-12-06 against a real build tree:
+      # .dart_tool/flutter_build/<hash>/.filecache is
+      #   {"version": 2, "files": [{"path": "...", "hash": "..."}, ...]}
+      # (7626 entries in the tree checked) — every input file, including
+      # the repo's own lib/ files, is recorded by CONTENT hash, not
+      # mtime, so a restored build whose lib/ changed rebuilds the kernel
+      # itself; the cache cannot mask a Dart edit (probe P2 runs exactly
+      # that check: cache hit + one asserted edit).
+      #
+      # The key covers what content hashes do not see:
+      #   - pubspec.lock/yaml: plugin resolution changes the C++ that
+      #     builds against the plugin registrant.
+      #   - linux/** + third_party/**: the repo's own C++ (the runner and
+      #     the hunspell engine compiled in from third_party/hunspell).
+      #   - 3.47.7: the Flutter toolchain version.
+      #   - the runner image (lsb_release -rs): the system libs and
+      #     toolchain the C++ links against.
+      - name: App build cache key
+        id: app-key
+        shell: bash
+        run: |
+          # The runner image version. lsb_release is present on the GitHub
+          # ubuntu images; /etc/os-release is the fallback so a missing
+          # tool cannot fail the job.
+          if ! os_release=$(lsb_release -rs 2>/dev/null); then
+            . /etc/os-release
+            os_release="$VERSION_ID"
+          fi
+          # fpai-app-<RUNNER_OS>-<device>-<flutter>-<pubspec>-<repo C++>-<image>
+          key="fpai-app-${RUNNER_OS}-linux-3.47.7"
+          key="${key}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}"
+          key="${key}-${{ hashFiles('linux/**', 'third_party/**') }}"
+          key="${key}-${os_release}"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore app build
+        id: app-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/linux
+            build/unit_test_assets
+            .dart_tool
+          key: ${{ steps.app-key.outputs.key }}
 
       # Glob, not a hardcoded filename: naming app_smoke_test.dart meant a new
       # integration test was invisible to CI until someone remembered to add it
@@ -541,37 +1022,12 @@ jobs:
       # a second copy of the app while the first still holds the desktop
       # device — the second file then dies at "loading" with no stack. Measured
       # 2026-08-01: app_smoke passed, group_smoke failed exactly that way.
-      - name: Run E2E smoke suite
-        if: matrix.device != 'linux'
-        shell: bash
-        run: |
-          set -e
-          i=0
-          ran=0
-          for f in integration_test/*_test.dart; do
-            if [ $(( i % E2E_SHARDS )) -ne $(( E2E_SHARD - 1 )) ]; then
-              i=$((i + 1)); continue
-            fi
-            i=$((i + 1)); ran=$((ran + 1))
-            echo "::group::$f"
-            flutter test "$f" -d ${{ matrix.device }}
-            echo "::endgroup::"
-          done
-          # A shard that silently matched nothing would report green having
-          # tested nothing at all — the exact failure mode the glob was
-          # introduced to kill. Only legal once suites < shards.
-          echo "shard $E2E_SHARD/$E2E_SHARDS ran $ran suite(s)"
-          if [ "$ran" -eq 0 ]; then
-            echo "::error::shard $E2E_SHARD matched no suites"
-            exit 1
-          fi
-
+      #
       # Linux under xvfb has been observed to drop the device mid-boot and
       # report "No tests were found" (exit 79) with no Dart stack — a true
       # process death, not an assertion fail. One automatic retry absorbs the
       # flake without masking a real regression (second failure still reds).
       - name: Run E2E smoke suite (under xvfb)
-        if: matrix.device == 'linux'
         run: |
           set +e
           overall=0
@@ -603,6 +1059,9 @@ jobs:
               overall="$status"
             fi
           done
+          # A shard that silently matched nothing would report green having
+          # tested nothing at all — the exact failure mode the glob was
+          # introduced to kill. Only legal once suites < shards.
           echo "shard $E2E_SHARD/$E2E_SHARDS ran $ran suite(s)"
           if [ "$ran" -eq 0 ]; then
             echo "::error::shard $E2E_SHARD matched no suites"
@@ -610,12 +1069,346 @@ jobs:
           fi
           exit "$overall"
 
+      # Saved only on success — a failed run must never cache a half-built
+      # tree — and only on a miss: saving a key that already exists fails
+      # (the same guard the bundle save above uses). The retry's
+      # `rm -rf build/linux` only ever runs on a failing attempt, whose
+      # rebuild leaves the tree consistent before this step. Known harmless
+      # behavior: 10 shards racing to save the same cold key — the first
+      # save wins, the rest log "Unable to reserve cache ... another job
+      # may be creating this cache" and no-op (docs/design/known-flakes.md).
+      - name: Save app build
+        if: success() && steps.app-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/linux
+            build/unit_test_assets
+            .dart_tool
+          key: ${{ steps.app-key.outputs.key }}
+
+  # macOS and Windows: schedule only since 2026-12-06. They moved to the
+  # nightly (PR #790, merged 2026-12-06), so Rawhide pushes no longer carry
+  # them; the schedule keeps them running in CI itself. Same steps as the
+  # old non-linux arm of the device matrix: round-robin x5 over the sorted
+  # glob (46 suites -> 9-10 per shard), one `flutter test` per file, no
+  # xvfb and no retry loop (those are Linux display-flake workarounds), no
+  # linux-desktop-deps, and no app-build cache (its key is Linux-specific:
+  # build/linux paths and an lsb_release image version).
+  e2e-macos:
+    name: E2E smoke (macos ${{ matrix.shard }}/5)
+    needs: [changes]
+    if: needs.changes.outputs.heavy == 'true' && github.event_name == 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    runs-on: macos-latest
+    env:
+      E2E_SHARDS: 5
+      E2E_SHARD: ${{ matrix.shard }}
+    # 60 kept from the old matrix: a FAILING suite is far more expensive
+    # than a passing one — its waits burn their full CI-scaled deadline
+    # (kCiTimeoutScale = 4) twice over, once per attempt — and the limit
+    # exists to keep a red round fully diagnostic instead of hiding the
+    # tail. 9-10 suites per shard leave ample headroom.
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Node (for the WebUI bundle)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web_ui/package-lock.json
+
+      # The bundle is built, not tracked (it conflicted on every merge). The
+      # server tests and the smoke suites serve it, so it is built here from
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # test-shard, the three e2e-smoke jobs and web-e2e; keep the copies
+      # byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts && npm run build
+        working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run E2E smoke suite
+        shell: bash
+        run: |
+          set -e
+          i=0
+          ran=0
+          for f in integration_test/*_test.dart; do
+            if [ $(( i % E2E_SHARDS )) -ne $(( E2E_SHARD - 1 )) ]; then
+              i=$((i + 1)); continue
+            fi
+            i=$((i + 1)); ran=$((ran + 1))
+            echo "::group::$f"
+            flutter test "$f" -d macos
+            echo "::endgroup::"
+          done
+          # A shard that silently matched nothing would report green having
+          # tested nothing at all — the exact failure mode the glob was
+          # introduced to kill. Only legal once suites < shards.
+          echo "shard $E2E_SHARD/$E2E_SHARDS ran $ran suite(s)"
+          if [ "$ran" -eq 0 ]; then
+            echo "::error::shard $E2E_SHARD matched no suites"
+            exit 1
+          fi
+
+  # Windows: see the e2e-macos comment above — schedule only since
+  # 2026-12-06 (PR #790 moved it to the nightly), same steps otherwise.
+  e2e-windows:
+    name: E2E smoke (windows ${{ matrix.shard }}/5)
+    needs: [changes]
+    if: needs.changes.outputs.heavy == 'true' && github.event_name == 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    runs-on: windows-latest
+    env:
+      E2E_SHARDS: 5
+      E2E_SHARD: ${{ matrix.shard }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v7
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: 'stable'
+          cache: true
+
+      - name: Setup Node (for the WebUI bundle)
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web_ui/package-lock.json
+
+      # The bundle is built, not tracked (it conflicted on every merge). The
+      # server tests and the smoke suites serve it, so it is built here from
+      # this commit, as the nightly and the release do — unless the exact-key
+      # cache already holds a bundle built from these exact web_ui/ sources
+      # (2026-12-06). Exact key, no restore-keys: a stale bundle must never
+      # be served; a miss rebuilds. The key script is duplicated in
+      # test-shard, the three e2e-smoke jobs and web-e2e; keep the copies
+      # byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts && npm run build
+        working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run E2E smoke suite
+        shell: bash
+        run: |
+          set -e
+          i=0
+          ran=0
+          for f in integration_test/*_test.dart; do
+            if [ $(( i % E2E_SHARDS )) -ne $(( E2E_SHARD - 1 )) ]; then
+              i=$((i + 1)); continue
+            fi
+            i=$((i + 1)); ran=$((ran + 1))
+            echo "::group::$f"
+            flutter test "$f" -d windows
+            echo "::endgroup::"
+          done
+          # A shard that silently matched nothing would report green having
+          # tested nothing at all — the exact failure mode the glob was
+          # introduced to kill. Only legal once suites < shards.
+          echo "shard $E2E_SHARD/$E2E_SHARDS ran $ran suite(s)"
+          if [ "$ran" -eq 0 ]; then
+            echo "::error::shard $E2E_SHARD matched no suites"
+            exit 1
+          fi
+
   web-tests:
     name: WebUI tests (vitest)
     runs-on: ubuntu-latest
     needs: changes
-    # Skipped when it already passed on this commit (see the file header).
-    if: ${{ !cancelled() && !contains(fromJSON(needs.changes.outputs.passed || '[]'), 'WebUI tests (vitest)') }}
+    # Skipped when it already passed on this commit (see the file header),
+    # and path-scoped since 2026-12-06: `web` is false only when no file in
+    # the PR can reach the PWA (a docs-only PR skips this gate). `!= 'false'`
+    # rather than `== 'true'` so a failed `changes` job (empty outputs)
+    # still runs the cheap gate — the existing fail-safe pattern.
+    if: >-
+      ${{ !cancelled() &&
+      needs.changes.outputs.web != 'false' &&
+      !contains(fromJSON(needs.changes.outputs.passed || '[]'), 'WebUI tests (vitest)') }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v7
@@ -648,11 +1441,36 @@ jobs:
   # web server, and runs Playwright — WebKit at iPhone size, Chromium at
   # desktop size. The sweep pokes every screen; the journeys sign in, chat,
   # edit, regenerate, swipe, continue, delete, switch chats. Runs on pushes
-  # too: most web work lands on Rawhide directly, where e2e-smoke never runs.
+  # too: most web work lands on Rawhide directly, where the e2e-smoke jobs
+  # never run.
+  #
+  # SPLIT BY PLAYWRIGHT PROJECT since 2026-12-06 (was one serial job, 19.2
+  # min): phone-webkit and desktop-chromium run as two parallel jobs
+  # (~8-11 min wall). State-safe: each job boots its OWN app instance —
+  # browser_test.dart creates a fresh sandbox, a fresh FakeBackendServer
+  # and a fresh WebServerHost on an ephemeral port per run — and
+  # globalSetup.ts re-seeds the library idempotently per instance, so no
+  # state can couple the two projects across jobs (probe P5: two
+  # consecutive greens on the debug branch). Within a job the full spec
+  # list still runs serially (workers: 1 in playwright.config.ts — specs
+  # share server state by design). browser_test.dart appends
+  # `--project $FPAI_PLAYWRIGHT_PROJECT` when the env var is set; unset
+  # (local runs, preflight) the invocation is byte-identical to before.
+  #
+  # Path-gated since 2026-12-06: `web == 'true'` — before this, the 19-min
+  # job ran on every non-draft PR even when web_ui/ was untouched. Heavy
+  # jobs use `== 'true'` (a failed `changes` job skips them, as before);
+  # the cheap web-tests gate uses `!= 'false'` (Phase 1's fail-safe
+  # pattern). The `web-e2e-check` aggregator below carries the stable
+  # check name.
   web-e2e:
-    name: WebUI in real browsers (Playwright)
+    name: WebUI in real browsers (Playwright) (${{ matrix.project }})
     needs: changes
-    if: needs.changes.outputs.heavy == 'true'
+    if: needs.changes.outputs.heavy == 'true' && needs.changes.outputs.web == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [phone-webkit, desktop-chromium]
     # Pinned like the test shards (see test-shard): on 26.04 the suite failed
     # wholesale (57 specs, nearly every phone-webkit screen plus a few heavy
     # Chromium flows), while the same code passed on 24.04 on Rawhide. No
@@ -726,30 +1544,184 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ steps.pw-key.outputs.key }}
 
-      # Serve the bundle built from this commit, not whatever was committed.
+      # Serve the bundle built from this commit, not whatever was committed
+      # — unless the exact-key cache already holds a bundle built from these
+      # exact web_ui/ sources (2026-12-06). Exact key, no restore-keys: a
+      # stale bundle must never be served; a miss rebuilds. `npm ci` above
+      # stays unconditional: Playwright needs node_modules even on a hit.
+      # The key script is duplicated in test-shard, the three e2e-smoke
+      # jobs and web-e2e; keep the copies byte-identical.
+      - name: WebUI bundle cache key
+        id: bundle-key
+        shell: bash
+        run: |
+          node - <<'KEYEOF' >> "$GITHUB_OUTPUT"
+          // Exact cache key for the built WebUI bundle (assets/web_app).
+          //
+          // H = sha256 over the whole web_ui/ tree, pruning node_modules/,
+          // e2e/, results/ and report/ (Playwright output is not an input
+          // to the bundle; a spec-only change must not invalidate it).
+          // package-lock.json IS inside the hashed tree, so a dependency
+          // bump rebuilds. Whole-tree walk rather than hashFiles() globs so
+          // a new file type cannot slip under the key. Paths are hashed
+          // with their contents, separator-normalised, in sorted order, so
+          // the digest is stable for identical trees.
+          //
+          // I = sha256 over the icon-*.png files in assets/web_app.
+          // Verified 2026-12-06: none are tracked today (only the four
+          // .gitkeep markers), and vite's build.emptyOutDir is explicitly
+          // true, so a build DOES empty the directory — the bundle's icons
+          // come from web_ui/public/, which H already covers. I is kept as
+          // a safety net: if icon PNGs are ever committed under
+          // assets/web_app, the key changes with them.
+          //
+          // Cross-platform on purpose: e2e-smoke builds this bundle on
+          // macOS and Windows too, where sha256sum / the GNU
+          // find|sort|xargs pipeline is not available. Node is guaranteed
+          // in every job that builds the bundle (setup-node runs before
+          // this step).
+          const fs = require('fs');
+          const path = require('path');
+          const crypto = require('crypto');
+          const PRUNE = new Set(['node_modules', 'e2e', 'results', 'report']);
+          const files = [];
+          (function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                if (!PRUNE.has(entry.name)) walk(full);
+              } else {
+                files.push(full);
+              }
+            }
+          })('web_ui');
+          files.sort();
+          const h = crypto.createHash('sha256');
+          for (const f of files) {
+            h.update(f.split(path.sep).join('/'));
+            h.update('\0');
+            h.update(fs.readFileSync(f));
+            h.update('\0');
+          }
+          const H = h.digest('hex').slice(0, 32);
+          let icons = '';
+          for (const name of fs.readdirSync('assets/web_app').filter((n) => /^icon-.*\.png$/.test(n)).sort()) {
+            icons += name + '\0' + fs.readFileSync(path.join('assets/web_app', name));
+          }
+          const I = crypto.createHash('sha256').update(icons).digest('hex').slice(0, 16);
+          console.log(`key=webui-bundle-${process.env.RUNNER_OS || 'local'}-${H}-${I}`);
+          KEYEOF
+
+      - name: Restore WebUI bundle
+        id: bundle-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
+
       - name: Build WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
         run: npm run build
         working-directory: web_ui
+
+      # Saved on a miss only: saving the key that already exists fails.
+      - name: Save WebUI bundle
+        if: steps.bundle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: assets/web_app
+          key: ${{ steps.bundle-key.outputs.key }}
 
       - name: Install dependencies
         run: flutter pub get
 
+      # App-build cache — same design, key and rationale as the e2e-linux
+      # job's (see the long comment there): build/linux +
+      # build/unit_test_assets + .dart_tool under an exact key that
+      # excludes lib/**, integration_test/** and assets/** (Flutter's
+      # kernel staleness is content-hash based; the PWA bundle is served
+      # from disk first). The key carries no job or shard component, so
+      # web-e2e and the ten e2e-linux shards share one cache entry per
+      # commit — whichever builds first populates it for the rest.
+      - name: App build cache key
+        id: app-key
+        shell: bash
+        run: |
+          if ! os_release=$(lsb_release -rs 2>/dev/null); then
+            . /etc/os-release
+            os_release="$VERSION_ID"
+          fi
+          # fpai-app-<RUNNER_OS>-<device>-<flutter>-<pubspec>-<repo C++>-<image>
+          key="fpai-app-${RUNNER_OS}-linux-3.47.7"
+          key="${key}-${{ hashFiles('pubspec.lock', 'pubspec.yaml') }}"
+          key="${key}-${{ hashFiles('linux/**', 'third_party/**') }}"
+          key="${key}-${os_release}"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - name: Restore app build
+        id: app-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/linux
+            build/unit_test_assets
+            .dart_tool
+          key: ${{ steps.app-key.outputs.key }}
+
       - name: Run browser suite (under xvfb)
         env:
           FPAI_REPO_ROOT: ${{ github.workspace }}
+          # The matrix project this job runs (2026-12-06): browser_test.dart
+          # appends `--project <value>` when this is set, so each job runs
+          # its half of the suite against its own booted app.
+          FPAI_PLAYWRIGHT_PROJECT: ${{ matrix.project }}
         run: |
           xvfb-run -a -s "-screen 0 1600x1000x24" \
             flutter test integration_test/web_ui/browser_test.dart -d linux
+
+      # Saved only on success and only on a miss — same guards and same
+      # cold-key race behavior as e2e-linux's save step (see its comment).
+      - name: Save app build
+        if: success() && steps.app-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/linux
+            build/unit_test_assets
+            .dart_tool
+          key: ${{ steps.app-key.outputs.key }}
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: web-e2e-report
+          # Unique per matrix job: two jobs uploading the same artifact
+          # name in one run collide, and the second upload fails.
+          name: web-e2e-report-${{ matrix.project }}
           path: |
             web_ui/e2e/report
             web_ui/e2e/results
           retention-days: 14
+
+  # The check name the PR page and a future required-check list know
+  # (2026-12-06): the matrix jobs carry the project suffix, this one keeps
+  # the old single-job name "WebUI in real browsers (Playwright)". It runs
+  # whenever web-e2e ran and reports its result — a red matrix job reddens
+  # the check — and skips when web-e2e skipped (draft, docs-only,
+  # path-scoped, or a failed `changes`); a skipped job satisfies a
+  # required check, the pattern the rest of this file already relies on.
+  web-e2e-check:
+    name: WebUI in real browsers (Playwright)
+    runs-on: ubuntu-latest
+    needs: [web-e2e, changes]
+    if: ${{ !cancelled() && needs.web-e2e.result != 'skipped' }}
+    steps:
+      - name: Both browser projects passed
+        env:
+          RESULT: ${{ needs.web-e2e.result }}
+        run: |
+          echo "web-e2e matrix result: $RESULT"
+          [ "$RESULT" = success ]
 
   theme-lint:
     name: Theme lint (no new raw blueAccent)
@@ -853,49 +1825,3 @@ jobs:
           fi
           echo "No new synchronous I/O under lib/ui. ✔"
 
-
-  golden:
-    name: Widget Golden Tests
-    runs-on: ubuntu-latest
-    needs: [analyze, changes]
-    # Skip on branch push — see the file-header note. PR + schedule still
-    # run pixel goldens.
-    if: needs.changes.outputs.heavy == 'true' && github.event_name != 'push'
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v7
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.7'
-          channel: 'stable'
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Run Widget Golden Tests
-        # Pixel goldens are authored against this ubuntu image and must match
-        # exactly. Any UI change that shifts a pixel will fail this job.
-        # To update goldens after an intentional UI change, run on Linux:
-        #   flutter test --tags golden --update-goldens test/golden
-        # then commit the refreshed PNGs alongside the UI change.
-        #
-        # This job runs in parallel with `test` (both need `analyze` to pass)
-        # so a golden failure is always reported independently of logic failures.
-        # --concurrency=4 since 2026-08-07: goldens render with
-        # --enable-software-rendering + --skia-deterministic-rendering, so
-        # parallel load cannot change a pixel. Measured 490s -> 156s (3.1x) with
-        # 3 consecutive green runs and zero diffs. See the `test` job above for
-        # the full rationale and the rollback rule.
-        # Scoped to test/golden since 2026-10-26: `--tags golden` alone made
-        # flutter test load and compile every test file to find the tagged
-        # ones, and at ~1700 files the step ran 15-20 minutes and timed out
-        # on PR #626. Every golden-tagged file lives under test/golden
-        # (test/hygiene/golden_tag_location_test.dart pins that), so the
-        # path loads only those and the tag filter still applies.
-        run: flutter test --concurrency=4 --reporter expanded --tags golden test/golden
-        # 20 since 2026-09-30, kept as a ceiling; the scoped run needs a
-        # fraction of it.
-        timeout-minutes: 20

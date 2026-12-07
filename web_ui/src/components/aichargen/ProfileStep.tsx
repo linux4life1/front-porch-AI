@@ -222,8 +222,6 @@ export const ProfileStep = forwardRef<
   const stop = async () => {
     try {
       if ((await stopProfile(characterId)).stopped) finish();
-      // Nothing was running any more: the end was missed. Take what the
-      // relay has.
       else await resync();
     } catch (err) {
       setError(messageOf(err, 'Stop did not reach the app. Try again.'));
@@ -236,8 +234,6 @@ export const ProfileStep = forwardRef<
   const set = (p: Partial<ProfileView>) => setView((v) => v && { ...v, ...p });
   const states = boxStates(rewrite, view.mode, view.userScenario);
   const writing = rewrite !== null;
-  // A box shows the rewrite's text once its turn has come (writing, or done
-  // and waiting for the rest), never while it waits or is kept.
   const streamed = (key: keyof ProfileTexts) =>
     rewrite && (states[key] === 'writing' || (states[key] === null && rewrite[key])) ? rewrite[key] : null;
 

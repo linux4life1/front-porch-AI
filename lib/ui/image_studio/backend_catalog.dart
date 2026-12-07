@@ -19,20 +19,11 @@
 import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-/// The ONE place that knows how to reach the active image backend and list
-/// its models — shared by the Image Studio settings tab and the creators'
-/// engine strip, so the "which URL, which fetch" dispatch can't fork.
-
-/// The URL the active LOCAL backend is probed and listed at, straight from
-/// the persisted settings. Empty when the backend has no address configured,
-/// and for the remote backend (which is keyed by API URL + key, not probed).
 String backendProbeUrl(StorageService st) {
   switch (ImageGenBackend.fromKey(st.imageGenSettings.imageGenBackend)) {
     case ImageGenBackend.drawThings:
       final host = st.imageGenSettings.drawThingsGrpcHost;
-      return host.isEmpty
-          ? ''
-          : '$host:${st.imageGenSettings.drawThingsGrpcPort}';
+      return host.isEmpty ? '' : '$host:${st.imageGenSettings.drawThingsGrpcPort}';
     case ImageGenBackend.comfyUi:
       return st.imageGenSettings.comfyUiUrl;
     case ImageGenBackend.a1111:
@@ -42,19 +33,11 @@ String backendProbeUrl(StorageService st) {
   }
 }
 
-/// The active backend's model catalog as (value, label) dropdown options —
-/// remote ids carry their display names, local checkpoints label themselves.
-/// Returns [] when the backend isn't reachable/configured.
-Future<List<({String value, String label})>> fetchBackendModelOptions(
-  ImageGenService svc,
-  StorageService st,
-) async {
+Future<List<({String value, String label})>> fetchBackendModelOptions(ImageGenService svc, StorageService st) async {
   final backend = ImageGenBackend.fromKey(st.imageGenSettings.imageGenBackend);
   if (backend == ImageGenBackend.remote) {
     final models = await svc.fetchImageModels();
-    return [
-      for (final m in models) (value: m.id, label: imageModelListLabel(m)),
-    ];
+    return [for (final m in models) (value: m.id, label: imageModelListLabel(m))];
   }
   final url = backendProbeUrl(st);
   if (url.isEmpty) return const [];

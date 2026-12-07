@@ -23,13 +23,6 @@ import 'package:front_porch_ai/services/chat/doors/cast/cast_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
 
-/// Dynamic ("AFK") autonomous responses: the idle timer's lifecycle. When
-/// Dynamic Responses is on and the user goes quiet after a completed
-/// exchange, the timer fires a solitary, user-unaware narrative turn. The
-/// timer is per chat, so it behaves the same in 1:1 and group.
-///
-/// It fires only after a completed exchange ([hasCompletedExchange]) and
-/// never while a turn is busy ([CastShellHooks.isTurnBusy] re-arms it).
 class IdleAutonomy {
   IdleAutonomy(this._d);
 
@@ -37,26 +30,35 @@ class IdleAutonomy {
 
   Timer? _idleTimer;
 
-  /// The hidden cue the idle turn's prompt carries, until it lands.
   String? pendingIdleCue;
   bool autoResponseInProgress = false;
 
-  /// A reply has landed in this chat; the timer may arm.
   bool hasCompletedExchange = false;
 
-  /// Idle turns in a row; capped by the persisted
-  /// `dynamicResponseMaxMessages` the sidebar, `/afk` and Settings share.
   int consecutiveAutoResponses = 0;
 
   TurnEngine get _turn => _d.turn();
   GenerationSettings get _gen => _d.storage.generationSettings;
 
-  /// Called when the user leaves the chat page.
+  bool get _hasIdleSpeaker {
+    final send = _d.send();
+    final sessions = send.deps.doors.sessions();
+    final session = _d.session;
+    final speaker = session.activeGroup == null
+        ? session.activeCharacter
+        : send.speakers.upcomingGroupSpeaker;
+    if (speaker != null) return sessions.scenarioFor(speaker) == null;
+    // Random turn order may have no preview until the speaker is picked.
+    return session.activeGroup != null &&
+        session.groupCharacters.any(
+          (card) => sessions.scenarioFor(card) == null,
+        );
+  }
+
   void pauseDynamicResponses() {
     cancelIdleTimer();
   }
 
-  /// Called when the user re-enters the chat page.
   void resumeDynamicResponses() {
     if (!_gen.dynamicResponses) return;
     if (!hasCompletedExchange) return;
@@ -64,16 +66,13 @@ class IdleAutonomy {
     resetIdleTimer();
   }
 
-  /// Drives the production idle callback without waiting on a wall-clock
-  /// timer. Tests still traverse every readiness guard and generation phase.
-  /// Tests reach it through the bridge, which carries `@visibleForTesting`.
   void debugFireIdleTimerForTest() => _onIdleTimerFired();
 
   void resetIdleTimer() {
     _idleTimer?.cancel();
     _idleTimer = null;
     if (!_gen.dynamicResponses) return;
-    if (!hasCompletedExchange) return;
+    if (!hasCompletedExchange || !_hasIdleSpeaker) return;
     if (autoResponseInProgress) {
       final cooldown = _gen.dynamicResponseInterval * 2;
       _idleTimer = Timer(Duration(seconds: cooldown), _onIdleTimerFired);
@@ -92,7 +91,7 @@ class IdleAutonomy {
   }
 
   void _onIdleTimerFired() {
-    if (_d.life.disposed) return;
+    if (_d.life.disposed || !_hasIdleSpeaker) return;
     if (_turn.isTurnBusy) {
       resetIdleTimer();
       return;
@@ -109,19 +108,13 @@ class IdleAutonomy {
       return;
     }
 
-    // The away pace on the clock, the speaker and their bars, and the cue
-    // built for that speaker (the send spine's half, IdleStage).
     final staged = _d.send().idle.stage();
     pendingIdleCue = staged.cue;
     autoResponseInProgress = true;
     consecutiveAutoResponses++;
 
     _turn
-        .generate(
-          GenerationMode.normal,
-          forceSpeaker: staged.speaker,
-          autonomous: true,
-        )
+        .generate(GenerationMode.normal, forceSpeaker: staged.speaker, autonomous: true)
         .then((_) {
           pendingIdleCue = null;
           resetIdleTimer();

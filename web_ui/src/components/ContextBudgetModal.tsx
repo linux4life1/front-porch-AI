@@ -11,7 +11,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 
-// Mirrors ContextViewerDialog.sectionColors on desktop.
 export const SECTION_COLORS: Record<string, string> = {
   'System Prompt': '#3B82F6', // theme-keep: legend identity colour
   Lorebook: '#8B5CF6', // theme-keep: legend identity colour
@@ -22,7 +21,6 @@ export const SECTION_COLORS: Record<string, string> = {
   'Post-History': '#EF4444', // theme-keep: legend identity colour
   Journal: '#F97316', // theme-keep: legend identity colour
   'Realism Engine': '#EC4899', // theme-keep: legend identity colour
-  // A send saved before the section was renamed keeps its colour.
   'Realism Mode': '#EC4899', // theme-keep: legend identity colour
   Memories: '#14B8A6', // theme-keep: legend identity colour
   'Speaker Card': '#7C3AED', // theme-keep: legend identity colour
@@ -44,7 +42,6 @@ interface Budget {
   sections: BudgetSection[];
 }
 
-// Mirrors droppedMessagesNote on desktop.
 export function droppedMessagesNote(count: number): string {
   return `${count} older message${count === 1 ? '' : 's'} not sent — trimmed to fit the context.`;
 }

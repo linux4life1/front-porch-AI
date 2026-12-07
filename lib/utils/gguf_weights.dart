@@ -16,9 +16,6 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-/// The exact size of a model's weights, sorted by where KoboldCpp can put
-/// them. Summed from the file's own tensor table, so nothing here is an
-/// estimate: it is what the file holds.
 class GGUFWeights {
   const GGUFWeights({
     required this.total,
@@ -30,38 +27,23 @@ class GGUFWeights {
     this.perBlockExperts = const [],
   });
 
-  /// Every tensor in the file.
   final int total;
 
-  /// Each block (`blk.N.*`), in order, expert weights included.
   final List<int> perBlock;
 
-  /// The MoE expert weights inside the blocks. These are the tensors
-  /// KoboldCpp keeps in system memory when experts stay off the card. 0 for
-  /// a model that is not MoE.
   final int experts;
 
-  /// [experts] block by block, in the order of [perBlock]: 0 for a block
-  /// without experts (DeepSeek's leading dense blocks).
   final List<int> perBlockExperts;
 
-  /// The input embedding. KoboldCpp keeps it in system memory.
   final int tokenEmbedding;
 
-  /// The output layer (`output.*`), when the file has one of its own.
   final int output;
 
-  /// Everything else outside the blocks (norms, frequency tables).
   final int other;
 
-  /// The tensors KoboldCpp's own rule moves to system memory for a MoE
-  /// model: `blk.N.ffn_(up|down|gate|gate_up)_(ch|)exps`.
-  static final RegExp _expert = RegExp(
-    r'^blk\.\d+\.ffn_(up|down|gate|gate_up)_(ch|)exps',
-  );
+  static final RegExp _expert = RegExp(r'^blk\.\d+\.ffn_(up|down|gate|gate_up)_(ch|)exps');
   static final RegExp _block = RegExp(r'^blk\.(\d+)\.');
 
-  /// Sorts [sizes] (bytes per tensor name) into the groups above.
   factory GGUFWeights.fromTensorSizes(Map<String, int> sizes) {
     final blocks = <int, int>{};
     final blockExperts = <int, int>{};
@@ -96,10 +78,5 @@ class GGUFWeights {
     );
   }
 
-  /// A model that uses its input embedding as its output layer too (Gemma,
-  /// small Qwen and Llama models) has no output tensor of its own. The
-  /// embedding stays in system memory, but the output layer on the card is
-  /// a second copy of it: Gemma 4 12B put 6776.84 MiB there, its blocks
-  /// plus the 540 MiB embedding again.
   bool get tiedOutput => output == 0 && tokenEmbedding > 0;
 }

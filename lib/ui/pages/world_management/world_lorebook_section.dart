@@ -24,17 +24,8 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'world_dialog_wording.dart';
 import 'world_edit_draft.dart';
 
-/// Lorebook section of the create/edit World dialog: header + From
-/// character / Add Entry (via [showLorebookEntryDialog]), the empty state,
-/// and the entries list (enable/disable, edit, delete) over
-/// [WorldEditDraft.editingEntries].
 class WorldLorebookSection extends StatelessWidget {
-  const WorldLorebookSection({
-    super.key,
-    required this.draft,
-    required this.setDialogState,
-    this.wording = const WorldDialogWording(isCreate: true),
-  });
+  const WorldLorebookSection({super.key, required this.draft, required this.setDialogState, this.wording = const WorldDialogWording(isCreate: true)});
 
   final WorldEditDraft draft;
   final StateSetter setDialogState;
@@ -44,36 +35,23 @@ class WorldLorebookSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceContainerOf(
-          context,
-        ).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
+        color: AppColors.surfaceContainerOf(context).withValues(alpha: AppColors.isLight(context) ? 0.6 : 0.3),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with add button
           Padding(
             padding: const EdgeInsets.all(20),
             child: Row(
               children: [
-                Icon(
-                  Icons.library_books,
-                  size: 18,
-                  color: AccentColors.emeraldOf(context),
-                ),
+                Icon(Icons.library_books, size: 18, color: AccentColors.emeraldOf(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     wording.loreTitle(draft.editingEntries.length),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -86,10 +64,7 @@ class WorldLorebookSection extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimary(context),
                     side: BorderSide(color: AppColors.borderOf(context)),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     textStyle: const TextStyle(fontSize: 12),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -97,10 +72,7 @@ class WorldLorebookSection extends StatelessWidget {
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
                   onPressed: () async {
-                    final result = await showLorebookEntryDialog(
-                      context: context,
-                      showEnabled: true,
-                    );
+                    final result = await showLorebookEntryDialog(context: context, showEnabled: true);
                     if (result != null) {
                       setDialogState(() {
                         draft.editingEntries.add(result);
@@ -112,10 +84,7 @@ class WorldLorebookSection extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AccentColors.emeraldFill,
                     foregroundColor: StatusColors.onFill,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     textStyle: const TextStyle(fontSize: 12),
                   ),
                 ),
@@ -130,26 +99,15 @@ class WorldLorebookSection extends StatelessWidget {
                 key: const Key('world-inherited-lore'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.menu_book_outlined,
-                    size: 16,
-                    color: AppColors.formAccentOf(context),
-                  ),
+                  Icon(Icons.menu_book_outlined, size: 16, color: AppColors.formAccentOf(context)),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      wording.inheritedLoreLine!,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary(context),
-                      ),
-                    ),
+                    child: Text(wording.inheritedLoreLine!, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                   ),
                 ],
               ),
             ),
 
-          // Entries list
           if (draft.editingEntries.isEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -158,29 +116,17 @@ class WorldLorebookSection extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: InkColors.sunkenRowOf(context),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.borderOf(context).withValues(alpha: 0.3),
-                  ),
+                  border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.library_books_outlined,
-                      size: 32,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    Icon(Icons.library_books_outlined, size: 32, color: AppColors.textTertiary(context)),
                     const SizedBox(height: 8),
-                    Text(
-                      wording.loreEmptyTitle,
-                      style: TextStyle(color: AppColors.textSecondary(context)),
-                    ),
+                    Text(wording.loreEmptyTitle, style: TextStyle(color: AppColors.textSecondary(context))),
                     const SizedBox(height: 4),
                     Text(
                       wording.loreEmptyBody,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -200,9 +146,7 @@ class WorldLorebookSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     width: 1.5,
-                    color: e.enabled
-                        ? AccentColors.emeraldOf(context).withValues(alpha: 0.2)
-                        : AppColors.borderOf(context).withValues(alpha: 0.3),
+                    color: e.enabled ? AccentColors.emeraldOf(context).withValues(alpha: 0.2) : AppColors.borderOf(context).withValues(alpha: 0.3),
                   ),
                 ),
                 child: Column(
@@ -213,36 +157,24 @@ class WorldLorebookSection extends StatelessWidget {
                         Expanded(
                           child: Text(
                             e.displayName,
-                            style: TextStyle(
-                              color: AppColors.textPrimary(context),
-                              fontWeight: FontWeight.w500,
-                              fontSize: 13,
-                            ),
+                            style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w500, fontSize: 13),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (e.constant)
-                          _buildBadge(
-                            context,
-                            'Always Active',
-                            AccentColors.amberOf(context),
-                          ),
+                        if (e.constant) _buildBadge(context, 'Always Active', AccentColors.amberOf(context)),
                         if (!e.constant)
                           _buildBadge(
                             context,
                             'Depth ${e.stickyDepth}',
-                            Colors
-                                .blueAccent, // theme-keep: lorebook always-on vs enabled 2-state marker (pre-existing, moved verbatim in the god-file split)
+                            Colors.blueAccent, // theme-keep: lorebook always-on vs enabled 2-state marker (pre-existing, moved verbatim in the god-file split)
                           ),
                         const SizedBox(width: 4),
                         IconButton(
                           icon: Icon(
                             e.enabled ? Icons.visibility : Icons.visibility_off,
                             size: 16,
-                            color: e.enabled
-                                ? AccentColors.emeraldOf(context)
-                                : AppColors.textTertiary(context),
+                            color: e.enabled ? AccentColors.emeraldOf(context) : AppColors.textTertiary(context),
                           ),
                           tooltip: e.enabled ? 'Disable entry' : 'Enable entry',
                           onPressed: () {
@@ -255,18 +187,10 @@ class WorldLorebookSection extends StatelessWidget {
                           padding: const EdgeInsets.all(4),
                         ),
                         IconButton(
-                          icon: Icon(
-                            Icons.edit_outlined,
-                            size: 16,
-                            color: AppColors.textTertiary(context),
-                          ),
+                          icon: Icon(Icons.edit_outlined, size: 16, color: AppColors.textTertiary(context)),
                           tooltip: 'Edit entry',
                           onPressed: () async {
-                            final result = await showLorebookEntryDialog(
-                              context: context,
-                              existing: e,
-                              showEnabled: true,
-                            );
+                            final result = await showLorebookEntryDialog(context: context, existing: e, showEnabled: true);
                             if (result != null) {
                               setDialogState(() {
                                 draft.editingEntries[idx] = result;
@@ -278,11 +202,7 @@ class WorldLorebookSection extends StatelessWidget {
                           padding: const EdgeInsets.all(4),
                         ),
                         IconButton(
-                          icon: Icon(
-                            Icons.delete_outline,
-                            size: 16,
-                            color: StatusColors.dangerOf(context),
-                          ),
+                          icon: Icon(Icons.delete_outline, size: 16, color: StatusColors.dangerOf(context)),
                           tooltip: 'Delete entry',
                           onPressed: () {
                             setDialogState(() {
@@ -299,10 +219,7 @@ class WorldLorebookSection extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         e.key,
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -310,13 +227,8 @@ class WorldLorebookSection extends StatelessWidget {
                     if (e.content.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        e.content.length > 150
-                            ? '${e.content.substring(0, 150)}...'
-                            : e.content,
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 11,
-                        ),
+                        e.content.length > 150 ? '${e.content.substring(0, 150)}...' : e.content,
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -330,14 +242,9 @@ class WorldLorebookSection extends StatelessWidget {
     );
   }
 
-  /// Copy ticked entries from one character into the place draft.
-  /// The character's book is left as it was.
   Future<void> _importLoreFromCharacter(BuildContext dialogContext) async {
     final repo = Provider.of<CharacterRepository>(dialogContext, listen: false);
-    final pick = await showPickCharacterLoreEntriesDialog(
-      context: dialogContext,
-      characters: repo.characters,
-    );
+    final pick = await showPickCharacterLoreEntriesDialog(context: dialogContext, characters: repo.characters);
     if (pick == null || pick.entries.isEmpty || !dialogContext.mounted) {
       return;
     }
@@ -350,17 +257,10 @@ class WorldLorebookSection extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(right: 4),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(4),
-      ),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
       child: Text(
         text,
-        style: TextStyle(
-          color: color,
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w600),
       ),
     );
   }

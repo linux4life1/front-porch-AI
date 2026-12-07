@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Current preserves existing pack wording until a level is chosen.
 enum ExpressionIntensity {
   current('Default (original)'),
   subtle('Subtle'),
@@ -14,16 +13,11 @@ enum ExpressionIntensity {
     for (final level in values) {
       if (value == level.name) return level;
     }
-    throw const FormatException(
-      'Choose current, subtle, clear, or strong expression intensity.',
-    );
+    throw const FormatException('Choose current, subtle, clear, or strong expression intensity.');
   }
 }
 
-String? expressionIntensityDescription(
-  String emotion,
-  ExpressionIntensity level,
-) {
+String? expressionIntensityDescription(String emotion, ExpressionIntensity level) {
   if (level == ExpressionIntensity.current) return null;
   final row = _descriptions[emotion];
   return row == null ? null : row[level.index - 1];

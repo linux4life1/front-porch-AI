@@ -21,15 +21,8 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-/// Kokoro-specific settings block for the TTS settings dialog: the model
-/// download status card shown first, then the language-grouped voice picker.
 class KokoroTtsSettings extends StatelessWidget {
-  const KokoroTtsSettings({
-    super.key,
-    required this.settings,
-    required this.tts,
-    required this.voices,
-  });
+  const KokoroTtsSettings({super.key, required this.settings, required this.tts, required this.voices});
 
   final TtsSettings settings;
   final TtsService tts;
@@ -37,7 +30,6 @@ class KokoroTtsSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Group voices by language
     final languages = <String, List<TtsVoiceInfo>>{};
     for (final v in voices) {
       languages.putIfAbsent(v.language, () => []).add(v);
@@ -47,34 +39,20 @@ class KokoroTtsSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // ── Model status (shown first so user knows state before picking voice) ──
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: tts.isDownloadingModel
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.formAccentOf(context),
-                          ),
-                        ),
+                        SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
                         const SizedBox(width: 8),
                         Text(
                           'Downloading Kokoro model (${(tts.modelDownloadProgress * 100).toInt()}%)...',
-                          style: TextStyle(
-                            color: AppColors.formAccentOf(context),
-                            fontSize: 11,
-                          ),
+                          style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11),
                         ),
                       ],
                     ),
@@ -97,8 +75,7 @@ class KokoroTtsSettings extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.check_circle,
-                            color: Colors
-                                .green, // theme-keep: engine-ready status, not chrome
+                            color: Colors.green, // theme-keep: engine-ready status, not chrome
                             size: 16,
                           ),
                           SizedBox(width: 8),
@@ -106,8 +83,7 @@ class KokoroTtsSettings extends StatelessWidget {
                             child: Text(
                               'Kokoro model ready ✓ — all voices included',
                               style: TextStyle(
-                                color: Colors
-                                    .green, // theme-keep: engine-ready status
+                                color: Colors.green, // theme-keep: engine-ready status
                                 fontSize: 11,
                               ),
                             ),
@@ -117,20 +93,10 @@ class KokoroTtsSettings extends StatelessWidget {
                     }
                     return Row(
                       children: [
-                        Icon(
-                          Icons.download_rounded,
-                          color: AppColors.formAccentOf(context),
-                          size: 16,
-                        ),
+                        Icon(Icons.download_rounded, color: AppColors.formAccentOf(context), size: 16),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            '~300MB download required (includes all voices)',
-                            style: TextStyle(
-                              color: AppColors.textTertiary(context),
-                              fontSize: 11,
-                            ),
-                          ),
+                          child: Text('~300MB download required (includes all voices)', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
@@ -139,16 +105,11 @@ class KokoroTtsSettings extends StatelessWidget {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(
-                                    success
-                                        ? 'Kokoro model ready!'
-                                        : 'Download failed — check connection',
-                                  ),
+                                  content: Text(success ? 'Kokoro model ready!' : 'Download failed — check connection'),
                                   backgroundColor: success
                                       ? Colors
                                             .green // theme-keep: download outcome status
-                                      : Colors
-                                            .redAccent, // theme-keep: download outcome status
+                                      : Colors.redAccent, // theme-keep: download outcome status
                                 ),
                               );
                             }
@@ -158,10 +119,7 @@ class KokoroTtsSettings extends StatelessWidget {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.formAccentOf(context),
                             foregroundColor: AppColors.onAccentOf(context),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             textStyle: const TextStyle(fontSize: 12),
                             minimumSize: const Size(0, 30),
                           ),
@@ -174,20 +132,13 @@ class KokoroTtsSettings extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // ── Voice selector ──
         Text(
           'Voice',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          initialValue: voices.any((v) => v.id == settings.ttsVoiceModel)
-              ? settings.ttsVoiceModel
-              : null,
+          initialValue: voices.any((v) => v.id == settings.ttsVoiceModel) ? settings.ttsVoiceModel : null,
           dropdownColor: AppColors.surfaceContainerOf(context),
           style: TextStyle(color: AppColors.textPrimary(context)),
           isExpanded: true,
@@ -196,14 +147,8 @@ class KokoroTtsSettings extends StatelessWidget {
             hintStyle: TextStyle(color: AppColors.textTertiary(context)),
             filled: true,
             fillColor: AppColors.surfaceContainerOf(context),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide.none,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           items: languages.entries.expand((entry) {
             return [
@@ -212,11 +157,7 @@ class KokoroTtsSettings extends StatelessWidget {
                 value: '__header_${entry.key}',
                 child: Text(
                   entry.key,
-                  style: TextStyle(
-                    color: AppColors.formAccentOf(context),
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
               ...entry.value.map(
@@ -230,12 +171,7 @@ class KokoroTtsSettings extends StatelessWidget {
                             : v.gender == 'Male'
                             ? '♂ '
                             : '⚬ ',
-                        style: TextStyle(
-                          color: v.gender == 'Female'
-                              ? LegendColors.voiceFemaleOf(context)
-                              : LegendColors.voiceMaleOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: v.gender == 'Female' ? LegendColors.voiceFemaleOf(context) : LegendColors.voiceMaleOf(context), fontSize: 13),
                       ),
                       Text(v.name, overflow: TextOverflow.ellipsis),
                     ],
@@ -257,10 +193,7 @@ class KokoroTtsSettings extends StatelessWidget {
             'All voices are included in the base model — no additional downloads '
             'needed. This is the default voice; a character with its own voice '
             'assigned keeps using that one.',
-            style: TextStyle(
-              color: AppColors.textTertiary(context),
-              fontSize: 10,
-            ),
+            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
           ),
         ),
       ],

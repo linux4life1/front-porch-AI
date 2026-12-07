@@ -11,15 +11,10 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/director/director_note.dart';
 import 'package:front_porch_ai/services/chat/story_clock.dart';
 
-/// Marks a narrator card the time-skip bridge wrote (beside the director
-/// narration marker, so it renders and reads as narration everywhere).
 const String kTimeSkipBridgeMeta = 'is_time_skip_bridge';
 
-/// How much of each card's description the bridge narrator reads.
 const int kBridgeCastNoteChars = 240;
 
-/// "8 hours", "3 days", "2 weeks", "4 months", "a year": the span in the
-/// words a narrator would use.
 String skipSpanWords(int minutes) {
   if (minutes < 23 * 60) {
     final hours = (minutes / 60).round();
@@ -33,33 +28,21 @@ String skipSpanWords(int minutes) {
   return unit((days / 365.25).round(), 'year');
 }
 
-/// "Tue, Mar 3, night": one story moment as the anchor and the bridge
-/// both name it, so the two never describe the same skip two ways.
 String skipMomentWords(DateTime d) =>
     '${StoryClock.formatShortDate(d)}, '
     '${StoryClock.periodForHour(d.hour).replaceAll('_', ' ')}';
 
 final _lastComma = RegExp(r', (?=[^,]*$)');
 
-/// What the narrator knows beyond the last raw lines. An empty field drops
-/// its line from the prompt.
 class TimeSkipBridgeContext {
-  const TimeSkipBridgeContext({
-    this.castNotes = const [],
-    this.place = '',
-    this.recap = '',
-    this.openThreads = const [],
-  });
+  const TimeSkipBridgeContext({this.castNotes = const [], this.place = '', this.recap = '', this.openThreads = const []});
 
-  /// One line per cast member, from [bridgeCastNote].
   final List<String> castNotes;
   final String place;
   final String recap;
   final List<String> openThreads;
 }
 
-/// "Mae (close friends with Sam): a carpenter who…" — the card's own short
-/// description, clipped, plus the bond with the user when one is tracked.
 String bridgeCastNote(CharacterCard card, {String tone = ''}) {
   var about = card.description.trim();
   if (about.isEmpty) about = card.personality.trim();
@@ -71,8 +54,6 @@ String bridgeCastNote(CharacterCard card, {String tone = ''}) {
   return about.isEmpty ? '${card.name}$bond' : '${card.name}$bond: $about';
 }
 
-/// The bridge narrator's prompt. [skipLine] is the user's message that
-/// skipped; [from] and [to] are the story moments either side of the gap.
 String timeSkipBridgePrompt({
   required List<String> recentLines,
   required List<String> castNames,
@@ -143,12 +124,7 @@ const _countWords = {
   'twelve': 12,
 };
 
-const _unitMinutes = {
-  'day': 24 * 60,
-  'week': 7 * 24 * 60,
-  'month': 30 * 24 * 60,
-  'year': 365 * 24 * 60,
-};
+const _unitMinutes = {'day': 24 * 60, 'week': 7 * 24 * 60, 'month': 30 * 24 * 60, 'year': 365 * 24 * 60};
 
 final _namedSpan = RegExp(
   r'\b(\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|'
@@ -157,9 +133,6 @@ final _namedSpan = RegExp(
   caseSensitive: false,
 );
 
-/// True when [bridge] says more time went by than the clock moved
-/// ([minutes]): "a month later" on a two-week skip. A shorter span inside
-/// the gap ("a week later the porch was done") is fine.
 bool bridgeOverstatesSpan(String bridge, int minutes) {
   for (final m in _namedSpan.allMatches(bridge)) {
     final word = m.group(1)!.toLowerCase();
@@ -170,24 +143,13 @@ bool bridgeOverstatesSpan(String bridge, int minutes) {
   return false;
 }
 
-/// A narrator card the time-skip bridge wrote.
-bool isTimeSkipBridge(ChatMessage m) =>
-    m.activeMetadata?[kTimeSkipBridgeMeta] == true;
+bool isTimeSkipBridge(ChatMessage m) => m.activeMetadata?[kTimeSkipBridgeMeta] == true;
 
-/// Prompt order for history lines. A bridge card is stored before the
-/// user's skip line (the passes that look for the user's turn need that),
-/// but reads after it: the skip, then the gap, then the reply. [lines] runs
-/// parallel to [messages].
-List<String> bridgesAfterSkipLines(
-  List<ChatMessage> messages,
-  List<String> lines,
-) {
+List<String> bridgesAfterSkipLines(List<ChatMessage> messages, List<String> lines) {
   final out = [...lines];
   for (var i = 0; i + 1 < messages.length && i + 1 < out.length; i++) {
     final next = messages[i + 1];
-    if (!isTimeSkipBridge(messages[i]) ||
-        !next.isUser ||
-        next.isDirectorNarration) {
+    if (!isTimeSkipBridge(messages[i]) || !next.isUser || next.isDirectorNarration) {
       continue;
     }
     final bridge = out[i];
@@ -198,9 +160,6 @@ List<String> bridgesAfterSkipLines(
   return out;
 }
 
-/// The bridge as it lands in the transcript: a narrator card, so Journal,
-/// Growth, stats and impersonation skip it the way they skip `/narrate`,
-/// and the reply reads it as `[Narration: …]`.
 ChatMessage timeSkipBridgeMessage(String text) => ChatMessage(
   text: text,
   sender: 'Narrator',

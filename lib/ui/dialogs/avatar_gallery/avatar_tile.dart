@@ -23,18 +23,6 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-/// A single tile in the unified Avatar Gallery — used for the portrait, gallery
-/// avatars, and expression images alike. Pure presentation: every action is a
-/// callback the parent (controller) owns.
-///
-/// Three independent hit targets: the body ([onTap] — "use this look" in a chat,
-/// or "set default emotion" for an expression), the ★ ([onStar] — set as the one
-/// canonical avatar), and the ✕ ([onDelete] — omitted for the portrait). An
-/// optional [actionLabel]/[onAction] renders a small labelled button (the
-/// portrait's "Replace portrait"). A [badge] pill (bottom-left) plus a
-/// [highlighted] ring surface the current state ("Showing" this chat, or the
-/// prime/default emotion) — the parent picks [badgeColor] so the two never share
-/// a visual language.
 class AvatarTile extends StatelessWidget {
   const AvatarTile({
     super.key,
@@ -54,48 +42,31 @@ class AvatarTile extends StatelessWidget {
     this.deleteTooltip = 'Delete',
   });
 
-  /// The image to display (already resolved to its `looks/` or `avatars/` file).
   final File imageFile;
 
-  /// Bumped by the gallery when file bytes change under a stable path (portrait
-  /// overwrite). Keys the [Image.file] so Flutter does not keep a stale frame.
   final int imageVersion;
 
-  /// Bottom caption — a look name, "Portrait", or the emotion label.
   final String? caption;
 
-  /// Whether this tile holds the one ★ canonical-avatar star.
   final bool starred;
 
-  /// Toggle the ★ on this tile (set it as the canonical avatar).
   final VoidCallback onStar;
 
-  /// Remove this tile. Null → no ✕ (the portrait can't be deleted).
   final VoidCallback? onDelete;
 
-  /// Tooltip for the ✕ — the portrait tile passes "Swap portrait" (its ✕
-  /// swaps a look into the slot rather than deleting anything).
   final String deleteTooltip;
 
-  /// Body tap — "use in this chat" (looks) or "set default emotion"
-  /// (expressions). Null → the body isn't interactive.
   final VoidCallback? onTap;
 
-  /// Bottom-left status pill ("Showing" / "Default"). Null → none.
   final String? badge;
 
-  /// Colour of the [badge] pill + the [highlighted] ring — the parent chooses it
-  /// so "Showing" (this chat) and "Default" (prime emotion) read differently.
   final Color? badgeColor;
 
-  /// Draw a selection ring (the currently-shown / prime tile).
   final bool highlighted;
 
-  /// A small labelled button on the tile (the portrait's "Replace portrait").
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Makes the [caption] a tappable chip (re-label an expression's emotion).
   final VoidCallback? onCaptionTap;
 
   @override
@@ -107,44 +78,27 @@ class AvatarTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: highlighted
-              ? ring
-              : AppColors.borderOf(context).withValues(alpha: 0.6),
-          width: highlighted ? 2 : 1,
-        ),
-        boxShadow: highlighted
-            ? [BoxShadow(color: ring.withValues(alpha: 0.25), blurRadius: 10)]
-            : null,
+        border: Border.all(color: highlighted ? ring : AppColors.borderOf(context).withValues(alpha: 0.6), width: highlighted ? 2 : 1),
+        boxShadow: highlighted ? [BoxShadow(color: ring.withValues(alpha: 0.25), blurRadius: 10)] : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(13),
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Image (or a graceful missing-file placeholder).
-            // Key includes [imageVersion] so in-place portrait overwrites
-            // (delete → promote look) drop the cached blank/old face.
             Image.file(
               imageFile,
               key: ValueKey('${imageFile.path}#$imageVersion'),
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               gaplessPlayback: false,
-              // Gallery tiles are small — decode at tile size, not source
-              // size, so a big gallery doesn't thrash the image cache.
               cacheWidth: kPortraitGalleryDecodeWidth,
               errorBuilder: (_, _, _) => Container(
                 color: AppColors.surfaceContainerOf(context),
-                child: Icon(
-                  Icons.image_not_supported_outlined,
-                  color: AppColors.iconSecondary(context),
-                  size: 30,
-                ),
+                child: Icon(Icons.image_not_supported_outlined, color: AppColors.iconSecondary(context), size: 30),
               ),
             ),
 
-            // Body tap (select / set-prime).
             if (onTap != null)
               Positioned.fill(
                 child: Material(
@@ -153,70 +107,41 @@ class AvatarTile extends StatelessWidget {
                 ),
               ),
 
-            // ★ star, top-left.
             Positioned(
               top: 5,
               left: 5,
               child: _circleButton(
                 icon: starred ? Icons.star_rounded : Icons.star_border_rounded,
-                tooltip: starred
-                    ? 'Canonical avatar'
-                    : 'Set as canonical avatar',
+                tooltip: starred ? 'Canonical avatar' : 'Set as canonical avatar',
                 onTap: onStar,
                 bg: starred ? AppColors.formAccentOf(context) : scrim,
                 fg: onScrim,
               ),
             ),
 
-            // ✕ delete, top-right.
             if (onDelete != null)
               Positioned(
                 top: 5,
                 right: 5,
-                child: _circleButton(
-                  icon: Icons.close_rounded,
-                  tooltip: deleteTooltip,
-                  onTap: onDelete!,
-                  bg: scrim,
-                  fg: onScrim,
-                ),
+                child: _circleButton(icon: Icons.close_rounded, tooltip: deleteTooltip, onTap: onDelete!, bg: scrim, fg: onScrim),
               ),
 
-            // Status badge, bottom-left.
             if (badge != null)
               Positioned(
                 left: 6,
                 bottom: 6,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ring,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: ring, borderRadius: BorderRadius.circular(999)),
                   child: Text(
                     badge!,
-                    style: TextStyle(
-                      color: onScrim,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    style: TextStyle(color: onScrim, fontSize: 10, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),
 
-            // Caption gradient, bottom. Tappable (re-label) when onCaptionTap set.
-            if (caption != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _caption(context, scrim, onScrim),
-              ),
+            if (caption != null) Positioned(left: 0, right: 0, bottom: 0, child: _caption(context, scrim, onScrim)),
 
-            // Optional labelled action (portrait "Replace portrait").
             if (actionLabel != null && onAction != null)
               Positioned(
                 left: 6,
@@ -237,11 +162,7 @@ class AvatarTile extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             actionLabel!,
-                            style: TextStyle(
-                              color: onScrim,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: TextStyle(color: onScrim, fontSize: 10, fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -259,11 +180,7 @@ class AvatarTile extends StatelessWidget {
     final content = Container(
       padding: const EdgeInsets.fromLTRB(6, 16, 6, 5),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.transparent, scrim],
-        ),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, scrim]),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -274,17 +191,10 @@ class AvatarTile extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: onScrim,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: onScrim, fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ),
-          if (onCaptionTap != null) ...[
-            const SizedBox(width: 3),
-            Icon(Icons.expand_more_rounded, size: 14, color: onScrim),
-          ],
+          if (onCaptionTap != null) ...[const SizedBox(width: 3), Icon(Icons.expand_more_rounded, size: 14, color: onScrim)],
         ],
       ),
     );
@@ -295,13 +205,7 @@ class AvatarTile extends StatelessWidget {
     );
   }
 
-  Widget _circleButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-    required Color bg,
-    required Color fg,
-  }) {
+  Widget _circleButton({required IconData icon, required String tooltip, required VoidCallback onTap, required Color bg, required Color fg}) {
     return Material(
       color: bg,
       shape: const CircleBorder(),

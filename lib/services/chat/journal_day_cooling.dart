@@ -13,18 +13,10 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/journal_physics.dart';
 import 'package:front_porch_ai/services/chat/journal_store.dart';
 
-/// Metadata key: the story day the card was last lived, when that is later
-/// than the day it is stamped with (retrieval re-warmed it, or a clock-out
-/// crumb whose shift ended after midnight).
 const String kJournalLivedDayMeta = 'livedDay';
 
-/// Maintenance passes one story day is worth. A mild card leaves the hot set
-/// after a day or two, a strong one after about ten (flashbulb resistance
-/// still holds); pinned, ledger and birthday cards never cool.
 const int kCoolingPassesPerStoryDay = 3;
 
-/// The story day [card] was last lived: the later of its stamp and
-/// [kJournalLivedDayMeta]. Null for unstamped cards.
 int? lastLivedDayOf(JournalMemoryData card) {
   final day = JournalStore.stampOf(card).$1;
   if (day == null) return null;
@@ -43,9 +35,6 @@ int? lastLivedDayOf(JournalMemoryData card) {
   return lived != null && lived > day ? lived : day;
 }
 
-/// [card] as it reads on story day [today]: its heat cooled by
-/// [kCoolingPassesPerStoryDay] passes for every story day since it was last
-/// lived. Unstamped cards and same-day reads come back unchanged.
 JournalMemoryData cooledForStoryDay(JournalMemoryData card, int today) {
   final since = lastLivedDayOf(card);
   if (since == null || today <= since) return card;

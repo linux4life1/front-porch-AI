@@ -69,7 +69,6 @@ const VEIL = 'rgba(0, 0, 0, 0.45)'; // theme-keep: the scrim every background we
 const LIGHT = [240, 244, 255]; // theme-keep: the scene palette's flash, the sweep and the strike
 const FOG = [169, 177, 187]; // theme-keep: the scene palette's fog, the roll
 
-// theme-keep: the scene palette's own colours at a frame's alpha, never a theme hue
 const withAlpha = (c: number[], a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
 
 /** Paints one frame of the move: pictures, veil, dip, sweep, fog, flash. */
@@ -152,7 +151,6 @@ export function SceneBackdrop({ backdrop }: Props) {
   const raf = useRef(0);
   const shownUrl = useRef<string | null>(null);
   const [title, setTitle] = useState<{ name: string; kind: SceneMoveKind | 'still'; key: number } | null>(null);
-  // The fallback dissolve's two layers, where the page has no 2D canvas.
   const [fallback, setFallback] = useState<{ shown: SceneBackdropWire | null; leaving: SceneBackdropWire | null }>({ shown: null, leaving: null });
   const fallbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -233,7 +231,6 @@ export function SceneBackdrop({ backdrop }: Props) {
     const first = shownUrl.current === null;
     shownUrl.current = url;
     if (!context()) {
-      // No canvas: the two-layer dissolve.
       if (fallbackTimer.current !== null) clearTimeout(fallbackTimer.current);
       setFallback((fb) => {
         const instant = reducedMotion() || fb.shown === null || backdrop === null;

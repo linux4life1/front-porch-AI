@@ -24,46 +24,26 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 import 'growth_panel.dart';
 
-/// Compact modal editor for one ring: the sentence + its category.
-/// Returns (text, category) or null on cancel.
 class GrowthRingEditorDialog extends StatefulWidget {
   final String title;
   final String initialContent;
   final String initialCategory;
 
-  const GrowthRingEditorDialog({
-    super.key,
-    required this.title,
-    this.initialContent = '',
-    this.initialCategory = 'trait',
-  });
+  const GrowthRingEditorDialog({super.key, required this.title, this.initialContent = '', this.initialCategory = 'trait'});
 
-  static Future<(String, String)?> show(
-    BuildContext context, {
-    required String title,
-    String initialContent = '',
-    String initialCategory = 'trait',
-  }) => showDialog<(String, String)>(
-    context: context,
-    builder: (_) => GrowthRingEditorDialog(
-      title: title,
-      initialContent: initialContent,
-      initialCategory: initialCategory,
-    ),
-  );
+  static Future<(String, String)?> show(BuildContext context, {required String title, String initialContent = '', String initialCategory = 'trait'}) =>
+      showDialog<(String, String)>(
+        context: context,
+        builder: (_) => GrowthRingEditorDialog(title: title, initialContent: initialContent, initialCategory: initialCategory),
+      );
 
   @override
   State<GrowthRingEditorDialog> createState() => _GrowthRingEditorDialogState();
 }
 
 class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
-  late final TextEditingController _content = TextEditingController(
-    text: widget.initialContent,
-  );
-  late final String _startCategory =
-      kGrowthCategories.contains(widget.initialCategory)
-      ? widget.initialCategory
-      : 'trait';
+  late final TextEditingController _content = TextEditingController(text: widget.initialContent);
+  late final String _startCategory = kGrowthCategories.contains(widget.initialCategory) ? widget.initialCategory : 'trait';
   late String _category = _startCategory;
 
   @override
@@ -74,14 +54,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    // A typed or re-categorised ring asks before Escape, a click outside or
-    // Cancel drops it.
-    return UnsavedChangesGuard(
-      isDirty: () =>
-          _content.text.trim() != widget.initialContent.trim() ||
-          _category != _startCategory,
-      child: _dialog(context),
-    );
+    return UnsavedChangesGuard(isDirty: () => _content.text.trim() != widget.initialContent.trim() || _category != _startCategory, child: _dialog(context));
   }
 
   Widget _dialog(BuildContext context) {
@@ -89,10 +62,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      title: Text(
-        widget.title,
-        style: TextStyle(fontSize: 16, color: AppColors.textPrimary(context)),
-      ),
+      title: Text(widget.title, style: TextStyle(fontSize: 16, color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 380,
         child: Column(
@@ -105,24 +75,15 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
               minLines: 2,
               maxLines: 4,
               maxLength: GrowthPhysics.kRingMaxChars,
-              style: TextStyle(
-                fontSize: 13,
-                color: AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
               decoration: InputDecoration(
                 hintText:
                     'One sentence of change — "Has started guarding '
                     '{{user}}\'s sleep."',
-                hintStyle: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textTertiary(context),
-                ),
+                hintStyle: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
                 filled: true,
                 fillColor: AppColors.surfaceContainerOf(context),
-                counterStyle: TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textTertiary(context),
-                ),
+                counterStyle: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
                   borderSide: BorderSide(color: AppColors.borderOf(context)),
@@ -146,18 +107,10 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
                   ChoiceChip(
                     label: Text(
                       GrowthPanel.categoryLabel(c),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: _category == c
-                            ? GrowthPanel.categoryAccent(context, c)
-                            : AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: _category == c ? GrowthPanel.categoryAccent(context, c) : AppColors.textSecondary(context)),
                     ),
                     selected: _category == c,
-                    selectedColor: GrowthPanel.categoryAccent(
-                      context,
-                      c,
-                    ).withValues(alpha: 0.18),
+                    selectedColor: GrowthPanel.categoryAccent(context, c).withValues(alpha: 0.18),
                     backgroundColor: AppColors.surfaceContainerOf(context),
                     onSelected: (_) => setState(() => _category = c),
                   ),
@@ -169,18 +122,11 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).maybePop(),
-          child: Text(
-            'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: accent),
-          onPressed: _content.text.trim().isEmpty
-              ? null
-              : () => Navigator.of(
-                  context,
-                ).pop((_content.text.trim(), _category)),
+          onPressed: _content.text.trim().isEmpty ? null : () => Navigator.of(context).pop((_content.text.trim(), _category)),
           child: const Text('Save'),
         ),
       ],

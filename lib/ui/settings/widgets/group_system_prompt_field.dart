@@ -7,10 +7,6 @@ import 'package:front_porch_ai/services/prompt_slots.dart';
 
 import 'prompt_slot_card.dart';
 
-/// Settings → General: the base prompt every group chat uses, Director Mode
-/// included. On its built-in it is stored blank; a group's own prompt (Group
-/// Settings) wins. The group turn rules and Director Mode's are added on top
-/// either way.
 class GroupSystemPromptField extends StatelessWidget {
   const GroupSystemPromptField({super.key});
 
