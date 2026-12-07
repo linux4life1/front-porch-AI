@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:developer' as developer;
 import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 typedef _Open = Pointer<Void> Function(Pointer<Utf8>);
@@ -103,29 +103,19 @@ class ZonosBindings {
             'fpai_zonos3_abi',
           )() !=
           2) {
-        developer.log(
-          'ZONOS3 runtime ABI does not match the app',
-          name: 'tts.zonos3',
-        );
+        debugPrint('[ZONOS3] Runtime ABI does not match the app');
         return null;
       }
       if (library.lookupFunction<Int Function(), int Function()>(
             'fpai_zonos3_cpu_supported',
           )() ==
           0) {
-        developer.log(
-          'The installed ZONOS3 runtime does not support this CPU',
-          name: 'tts.zonos3',
-        );
+        debugPrint('[ZONOS3] The installed runtime does not support this CPU');
         return null;
       }
       return ZonosBindings._(library);
     } on ArgumentError catch (error) {
-      developer.log(
-        'Unable to load the bundled ZONOS3 runtime',
-        name: 'tts.zonos3',
-        error: error,
-      );
+      debugPrint('[ZONOS3] Could not load the bundled runtime: $error');
       return null;
     }
   }

@@ -23,64 +23,92 @@ Future<void> main() async {
   final engine = ZonosEngine(storage);
   var result = 1;
   try {
-    require(
-      engine.supported,
-      'The release executable could not load its ZONOS3 runtime.',
-    );
-    require(
-      await engine.isAvailable,
-      'The built-in model-pack verifier did not accept the test pack.',
-    );
-    final neutral = await engine.generateWav(
-      zonosPreviewLine,
-      'savannah',
-      zonosSampleRate,
-    );
-    final steered = await engine.generateWav(
-      zonosPreviewLine,
-      'savannah',
-      zonosSampleRate,
-      accent: (kind: ZonosAccentKind.irish, strength: 2.0),
-    );
-    require(
-      neutral != null && steered != null,
-      'Synthesis did not produce WAV output.',
-    );
-    try {
-      final voice = await engine.importVoice(
-        'Bundle smoke',
-        await neutral!.readAsBytes(),
-        () => true,
+    final mode = Platform.environment['FPAI_ZONOS3_PROBE_MODE'];
+    final String message;
+    if (mode == 'missing-runtime') {
+      require(
+        !engine.supported,
+        'The unavailable runtime was reported as supported.',
       );
       require(
-        voice != null && voice.id.startsWith('zonos-ref-'),
-        'WAV import did not produce a reusable voice.',
+        !await engine.isAvailable,
+        'The unavailable runtime was reported as ready.',
       );
-      final clonePcm = await engine
-          .pcm(zonosPreviewLine, voice!.id)
-          .fold(0, (bytes, chunk) => bytes + chunk.length);
+      message = 'release bundle safely rejected the unavailable runtime.';
+    } else if (mode == 'missing-pack') {
       require(
-        clonePcm > zonosSampleRate * 2,
-        'The imported voice did not produce a complete utterance.',
+        engine.supported,
+        'The bundled runtime was not detected with the model pack absent.',
       );
-      final neutralHash = await sha256.bind(neutral.openRead()).first;
-      final steeredHash = await sha256.bind(steered!.openRead()).first;
       require(
-        neutralHash != steeredHash,
-        'The accented WAV matched the neutral WAV.',
+        !await engine.isAvailable,
+        'The missing model pack was reported as ready.',
       );
-      await File(output).writeAsString(
-        '${Abi.current()} release bundle verified WAV synthesis, accent steering, and reference import.\n',
+      message =
+          'release bundle detected the runtime and reported the model pack missing.';
+    } else {
+      require(
+        engine.supported,
+        'The release executable could not load its ZONOS3 runtime.',
       );
-      result = 0;
-    } finally {
-      await neutral?.delete();
-      await steered?.delete();
+      require(
+        await engine.isAvailable,
+        'The built-in model-pack verifier did not accept the test pack.',
+      );
+      message = await verifyAudio(engine);
     }
+    await File(output).writeAsString('${Abi.current()} $message\n');
+    result = 0;
   } catch (error, stack) {
     await File(output).writeAsString('$error\n$stack\n');
   } finally {
     await engine.shutdown();
   }
   exit(result);
+}
+
+Future<String> verifyAudio(ZonosEngine engine) async {
+  final neutral = await engine.generateWav(
+    zonosPreviewLine,
+    'savannah',
+    zonosSampleRate,
+  );
+  final steered = await engine.generateWav(
+    zonosPreviewLine,
+    'savannah',
+    zonosSampleRate,
+    accent: (kind: ZonosAccentKind.irish, strength: 2.0),
+  );
+  require(
+    neutral != null && steered != null,
+    'Synthesis did not produce WAV output.',
+  );
+  try {
+    final voice = await engine.importVoice(
+      'Bundle smoke',
+      await neutral!.readAsBytes(),
+      () => true,
+    );
+    require(
+      voice != null && voice.id.startsWith('zonos-ref-'),
+      'WAV import did not produce a reusable voice.',
+    );
+    final clonePcm = await engine
+        .pcm(zonosPreviewLine, voice!.id)
+        .fold(0, (bytes, chunk) => bytes + chunk.length);
+    require(
+      clonePcm > zonosSampleRate * 2,
+      'The imported voice did not produce a complete utterance.',
+    );
+    final neutralHash = await sha256.bind(neutral.openRead()).first;
+    final steeredHash = await sha256.bind(steered!.openRead()).first;
+    require(
+      neutralHash != steeredHash,
+      'The accented WAV matched the neutral WAV.',
+    );
+    return 'release bundle verified WAV synthesis, accent steering, and reference import.';
+  } finally {
+    await neutral?.delete();
+    await steered?.delete();
+  }
 }

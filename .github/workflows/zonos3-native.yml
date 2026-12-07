@@ -187,19 +187,40 @@ jobs:
           models.mkdir(parents=True)
           revision = "2921b8821772b0bd10a04456863d21abf9d2f283"
           shutil.move(pack, models / f"zonos3-mini-{revision}")
-          result = scratch / "result.txt"
           with native.open("rb") as data:
               print(f"{native}: {hashlib.file_digest(data, 'sha256').hexdigest()}", flush=True)
           command = [str(executable.resolve())]
           if sys.platform.startswith("linux"):
               command[:0] = ["xvfb-run", "-a"]
-          try:
-              subprocess.run(command, env={
+
+          def run_probe(label, root, mode="", expected_log=None):
+              result = scratch / f"{label}.txt"
+              run = subprocess.run(command, env={
                   **os.environ,
-                  "FPAI_ZONOS3_PROBE_ROOT": str(scratch),
+                  "FPAI_ZONOS3_PROBE_ROOT": str(root),
                   "FPAI_ZONOS3_PROBE_RESULT": str(result),
-              }, check=True, timeout=180)
-          finally:
+                  "FPAI_ZONOS3_PROBE_MODE": mode,
+              }, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+              if run.returncode:
+                  print(run.stdout.decode("utf-8", errors="replace"))
               if result.exists():
                   print(result.read_text(encoding="utf-8"), end="")
+              run.check_returncode()
+              if expected_log:
+                  assert expected_log in run.stdout, run.stdout.decode("utf-8", errors="replace")
+
+          run_probe("synthesis", scratch)
+          run_probe("missing-pack", scratch / "empty", "missing-pack")
+          if sys.platform.startswith("linux"):
+              backup = native.with_suffix(".so.backup")
+              native.rename(backup)
+              try:
+                  run_probe("missing-runtime", scratch, "missing-runtime", b"[ZONOS3] Could not load the bundled runtime")
+                  subprocess.run(
+                      ["cc", "-shared", "-fPIC", "-x", "c", "-o", str(native), "-"],
+                      input=b"int fpai_zonos3_abi(void) { return 1; }", check=True,
+                  )
+                  run_probe("incompatible-runtime", scratch, "missing-runtime", b"[ZONOS3] Runtime ABI does not match the app")
+              finally:
+                  backup.replace(native)
           PY

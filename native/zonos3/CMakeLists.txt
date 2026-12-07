@@ -56,7 +56,17 @@ if(APPLE OR WIN32)
   set(ENGINE_ENABLE_OPENMP OFF CACHE BOOL "" FORCE)
   set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 endif()
+# A changed or removed adapter patch must get a pristine extraction.
+set(patch_set "${audio_rev}")
+foreach(patch audio-cpp.patch no-debugger.patch utf8-paths.patch)
+  file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/${patch}" patch_hash)
+  string(APPEND patch_set ":${patch_hash}")
+endforeach()
+string(SHA256 source_key "${patch_set}")
+# Keep the cache path short for Visual Studio builds in nested worktrees.
+string(SUBSTRING "${source_key}" 0 16 source_suffix)
 FetchContent_Declare(audiocpp
+  SOURCE_DIR "${FETCHCONTENT_BASE_DIR}/src-${source_suffix}"
   URL "https://codeload.github.com/0xShug0/audio.cpp/tar.gz/${audio_rev}"
   URL_HASH SHA256=82c5ed6037c779ed472ba2a4e329de8172d6269d32166b2eda4c273e528eec52
   TLS_VERIFY ON)
@@ -77,9 +87,18 @@ endif()
 configure_file("${audiocpp_SOURCE_DIR}/LICENSE" "${notices}/audio-cpp.txt" COPYONLY)
 configure_file("${audiocpp_SOURCE_DIR}/external/ggml/LICENSE" "${notices}/ggml.txt" COPYONLY)
 # llama.cpp's vendored ggml includes a separately attributed llamafile kernel.
-file(STRINGS "${audiocpp_SOURCE_DIR}/external/ggml/src/ggml-cpu/llamafile/sgemm.cpp"
-  llamafile_notice LIMIT_COUNT 20)
-string(JOIN "\n" llamafile_notice ${llamafile_notice})
+file(READ "${audiocpp_SOURCE_DIR}/external/ggml/src/ggml-cpu/llamafile/sgemm.cpp"
+  llamafile_header LIMIT 4096)
+string(REPLACE "\r\n" "\n" llamafile_header "${llamafile_header}")
+string(FIND "${llamafile_header}" "\n\n" notice_end)
+if(notice_end LESS 1)
+  message(FATAL_ERROR "Missing llamafile license header")
+endif()
+string(SUBSTRING "${llamafile_header}" 0 ${notice_end} llamafile_notice)
+if(NOT llamafile_notice MATCHES "^// Copyright 2024 Mozilla Foundation" OR
+   NOT llamafile_notice MATCHES "// SOFTWARE[.]$")
+  message(FATAL_ERROR "Incomplete llamafile license header")
+endif()
 file(WRITE "${notices}/llamafile.txt" "${llamafile_notice}\n")
 configure_file("${audiocpp_SOURCE_DIR}/external/sentencepiece/LICENSE" "${notices}/sentencepiece.txt" COPYONLY)
 configure_file("${audiocpp_SOURCE_DIR}/external/cJSON/LICENSE" "${notices}/cJSON.txt" COPYONLY)
