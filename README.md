@@ -19,16 +19,16 @@ It's all built in. Turn it on for one chat from the sidebar, or for every new ch
 
 **`main` is the stable release branch.** All work targets `Rawhide` and is promoted here when it's ready. Nightlies are built from Rawhide and keep a **separate** library, so they never touch a stable install.
 
-> ### 💍 New in 1.7.1 — Porch of the Rings
-> One editor to edit them all: a group and every member in it now open the character editor you know, and each character in a group keeps their own switches, memory and name.
+> ### ✨ New in 1.7.2 — For Better or Bogey
+> For better or bogey: your characters' abilities climb as the story earns them and their flaws show up when the scene invites them — and every change asks before it lands.
 >
-> - **Edit group is a page, and a member is a character.** The same tabs as a character, with the group's own fields, and members edited in the character editor.
-> - **A group chat's sidebar reads like a 1:1,** with Group Dynamics showing how each character feels about the others.
-> - **Each character keeps their own.** Realism, Needs, Afterglow and memory belong to each character in a group.
-> - **Characters keep their title.** A full name or the card's premise beside the name; Backyard AI and Stoop titles come along.
-> - **The web app catches up.** Its character editor, home toolbar, menus and navigation now match the desktop's.
+> - **Boons & Bogies.** Abilities climb Novice → Skilled → Master as the story uses them; flaws fire when the scene invites them, never on a timer. Cards carry a kit, the creator suggests one, and every change asks at a milestone.
+> - **A boon holds its bogey back.** Link a flaw to an ability and it fires less as the ability grows; at Master, the app offers the Overcome.
+> - **Milestones and Moments.** A celebration card for every change — Accept or Reject — with a replayable Moments list for the rest.
+> - **Heat, a release meter beside Lust.** Scenes build instead of finishing at once; the Classic Lust bar switch brings back the old way.
+> - **Scenario cards.** Player-led chats: the narrator runs the world while you choose your own actions and dialogue.
 >
-> The in-app What's New has all six.
+> The in-app What's New has all twelve.
 
 **Docs:** [User guide](https://frontporchai.app) · [Getting started](docs/getting-started.md) · [Install](docs/install.md) · [FAQ](docs/faq.md) · [Discord](https://discord.gg/e4tET6rpdv)
 
