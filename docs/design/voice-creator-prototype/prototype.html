@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="prototype.css">
 </head>
 <body>
-<header class="appbar"><strong>Front Porch AI</strong><span id="surface"></span></header>
+<header class="appbar"><strong>Front Porch AI</strong><span id="surface"></span><button id="open-model-settings">Voice &amp; Media</button></header>
 <main>
   <p class="breadcrumb">Character library <span aria-hidden="true">/</span> <span id="editor-path">Edit character</span></p>
   <h1 id="editor-heading">Edit character</h1>
@@ -31,6 +31,13 @@
   <p id="editor-status" role="status"></p>
   <div id="conflict-actions" hidden class="row"><button id="reload-choice">Keep latest saved voice</button><button id="reapply">Reapply this voice</button></div>
 </main>
+<dialog id="model-settings" aria-labelledby="models-title">
+  <header class="dialog-header"><h2 id="models-title" tabindex="-1">Voice &amp; Media</h2><button id="close-model-settings" class="icon-quiet" aria-label="Close Voice and Media">×</button></header>
+  <div class="dialog-scroll"><section class="model-settings-content" aria-labelledby="models-heading">
+    <h3 id="models-heading">Voice models</h3>
+    <div id="model-rows"></div>
+  </section></div>
+</dialog>
 <dialog id="creator" aria-labelledby="creator-title" aria-describedby="creator-description">
   <header class="dialog-header">
     <div><h2 id="creator-title" tabindex="-1">Create voice</h2><p id="creator-description">Mara O’Neill · Voice design</p></div>
@@ -47,7 +54,8 @@
           </div>
         </fieldset>
         <p id="provider-message" role="status"></p>
-        <button id="install" hidden>Install model</button>
+        <progress id="provider-progress" aria-label="Voice model download" max="100" hidden></progress>
+        <button id="install" hidden>Download</button>
         <label for="brief">Voice description</label>
         <textarea id="brief" rows="3" aria-describedby="brief-hint" placeholder="Describe the pitch, pace, and delivery"></textarea>
         <p id="brief-hint" class="hint">Example: Low, clear voice with a measured pace and a little warmth.</p>
@@ -57,14 +65,16 @@
       </section>
       <section class="panel audition" aria-labelledby="audition">
         <h3 id="audition">Audition takes</h3>
+        <p id="renderer-note" class="hint" role="status" tabindex="-1"></p>
+        <progress id="renderer-progress" aria-label="ZONOS3 model download" max="100" hidden></progress>
+        <button id="install-renderer" hidden>Download ZONOS3</button>
         <p id="empty-takes" class="empty">Your generated samples will appear here.</p>
         <fieldset id="take-options" hidden><legend>Take to audition</legend>
           <div id="takes" class="takes"></div>
         </fieldset>
         <div class="playback" id="playback" hidden>
           <div class="row"><button id="sample">Play sample</button><button id="dialogue">Hear in dialogue</button></div>
-          <p id="renderer-note" class="hint" tabindex="-1"></p>
-          <button id="install-renderer" hidden>Install ZONOS3</button>
+          <p id="renderer-help" class="hint"></p>
           <p id="playback-status" role="status"></p>
           <label for="voice-name">Voice name</label>
           <input id="voice-name" maxlength="64" value="Mara’s voice">

@@ -33,16 +33,21 @@ if (profile === 'qwen-only') providers.moss.state = 'memory';
 if (profile === 'permission') providers.moss.state = 'permission';
 
 const dialog = $('creator');
+const settings = $('model-settings');
+const renderer = {
+  name: 'ZONOS3', size: '1.1 GiB',
+  state: profile === 'renderer-missing' ? 'missing' : profile === 'renderer-owner' ? 'permission' : 'ready',
+};
+const packs = { ...providers, zonos: renderer };
 const audio = $('audio');
 const prompt = $('brief');
 const radio = (value) => document.querySelector('input[name=provider][value=' + value + ']');
 const state = {
   provider: Object.keys(providers).find((id) => providers[id].state === 'ready') || null,
-  renderer: profile === 'renderer-missing' ? 'missing' : profile === 'renderer-owner' ? 'owner' : 'ready',
   takes: [], serial: 0, nextVoiceId: 0, selected: 0, operation: 0, playing: 0, playbackTicket: 0, activity: '',
   saved: context[0] === 'Create character' ? 'Use the global voice' : 'Savannah',
   savedId: editor === 'create' ? 'global' : 'savannah',
-  pending: '', pendingId: '', installFailed: false, generationFailed: false,
+  pending: '', pendingId: '', generationFailed: false,
   saveFailed: false, conflicted: false, targetId: 'member-01', target: 'Mara O’Neill',
 };
 const committedVoices = new Map();
@@ -50,15 +55,50 @@ const savedByTarget = new Map([[state.targetId, { id: state.savedId, name: state
 paintVoice();
 $('review-actions').hidden = editor !== 'review';
 
-const messages = {
-  ready: '',
-  missing: 'Install this model to generate a sample.',
-  unsupported: 'Voice creation is unavailable on this host. You can still choose an existing voice.',
-  memory: 'This host has too little available memory for MOSS. Try Qwen.',
-  permission: 'Ask the host owner to install MOSS. You can still use an installed model.',
-  installing: 'Downloading the model on the host…',
+const statusLabels = {
+  ready: 'Ready', missing: 'Download required', unsupported: 'Unavailable',
+  memory: 'Needs memory', permission: 'Owner download', downloading: 'Downloading',
+  verifying: 'Verifying', failed: 'Download failed',
 };
-const statusLabels = { ready: 'Ready', missing: 'Download', unsupported: 'Unavailable', memory: 'Needs memory', permission: 'Owner install', installing: 'Installing' };
+
+function modelMessage(model) {
+  if (model.state === 'permission') return 'Ask the host owner to download ' + model.name + '.';
+  if (model.state === 'memory') return 'This host has too little available memory for MOSS. Try Qwen.';
+  if (model.state === 'unsupported') return 'Voice creation is unavailable on this host. You can still choose an existing voice.';
+  if (model.state === 'missing') return model.size + ' download required for ' + model.name + '.';
+  if (model.state === 'downloading') return 'Downloading ' + model.name + ' model (' + model.progress + '%)…';
+  if (model.state === 'verifying') return 'Verifying ' + model.name + ' model files…';
+  if (model.state === 'failed') return 'Download interrupted. Retry the ' + model.name + ' download.';
+  return model.name + ' model ready';
+}
+
+function downloadAction(model) {
+  return model.state === 'missing' ? 'Download ' + model.name : model.state === 'failed' ? 'Retry ' + model.name + ' download' : '';
+}
+
+function renderDownload(model, status, bar, button, message = modelMessage(model)) {
+  const action = downloadAction(model);
+  say(status, message, model.state === 'failed');
+  $(bar).hidden = !['downloading', 'verifying'].includes(model.state);
+  if (model.state === 'downloading') $(bar).value = model.progress;
+  else $(bar).removeAttribute('value');
+  $(button).hidden = !action;
+  if (action) $(button).textContent = action;
+}
+
+for (const [id, model] of Object.entries(packs)) {
+  const row = document.createElement('article');
+  row.className = 'panel model-setting';
+  row.innerHTML = '<h4></h4><p role="status" tabindex="-1"></p><progress max="100"></progress><button type="button"></button>';
+  const [heading, status, progress, button] = row.children;
+  heading.textContent = model.name;
+  status.id = id + '-settings-status';
+  progress.id = id + '-settings-progress';
+  progress.setAttribute('aria-label', model.name + ' model download');
+  button.id = id + '-settings-download';
+  button.addEventListener('click', () => startDownload(model, status, button));
+  $('model-rows').append(row);
+}
 const fixtureRoot = new URL(query.get('fixtures') || '../../listening-test/', location.href);
 const sampleAudio = (provider) => new URL('raw/references/' + provider + '/maeve.wav', fixtureRoot);
 const dialogueAudio = (provider) => new URL('raw/zonos3/maeve-' + provider + '-01.wav', fixtureRoot);
@@ -114,11 +154,15 @@ function refresh() {
 
   }
   const model = providers[state.provider];
-  const providerMessage = model ? messages[model.state] : profile === 'unavailable'
-    ? messages.unsupported : 'Choose a model to see how to make it available.';
-  say('provider-message', model?.error || providerMessage, Boolean(model?.error));
-  $('install').hidden = model?.state !== 'missing';
-  $('install').textContent = model ? 'Install ' + model.name : 'Install model';
+  if (model) {
+    renderDownload(model, 'provider-message', 'provider-progress', 'install');
+  } else {
+    say('provider-message', profile === 'unavailable' ? modelMessage(providers.moss) : 'Choose a model to see how to make it available.');
+    $('install').hidden = $('provider-progress').hidden = true;
+  }
+  for (const [id, pack] of Object.entries(packs)) {
+    renderDownload(pack, id + '-settings-status', id + '-settings-progress', id + '-settings-download');
+  }
   const bytes = new TextEncoder().encode(prompt.value.normalize('NFC').trim()).length;
   const canGenerate = model?.state === 'ready' && bytes > 0 && bytes <= 1024 && !state.activity;
   $('generate').disabled = !canGenerate;
@@ -130,13 +174,10 @@ function refresh() {
   const take = selectedTake();
   const hasSelection = Boolean(take);
   $('sample').disabled = !hasSelection || state.playing !== 0;
-  $('dialogue').disabled = !hasSelection || state.renderer !== 'ready' || state.playing !== 0;
-  $('install-renderer').hidden = state.renderer !== 'missing';
-  $('renderer-note').textContent = !take ? 'Choose a take to audition.' : state.renderer === 'ready'
-    ? 'Preview uses this card’s accent in the app. This prototype plays a fixed fixture.'
-    : state.renderer === 'installing' ? 'Installing ZONOS3 on the host…' : state.renderer === 'owner'
-      ? 'Ask the host owner to install ZONOS3. You can still play the sample.'
-      : 'Install ZONOS3 to hear this take in dialogue and use it.';
+  $('dialogue').disabled = !hasSelection || renderer.state !== 'ready' || state.playing !== 0;
+  renderDownload(renderer, 'renderer-note', 'renderer-progress', 'install-renderer');
+  $('renderer-help').hidden = renderer.state !== 'ready';
+  $('renderer-help').textContent = 'Dialogue uses this card’s accent in the app. This prototype plays a fixed fixture.';
   $('stop').hidden = state.playing === 0;
   $('use').disabled = !take?.heard || !$('voice-name').value.trim();
 }
@@ -261,34 +302,44 @@ prompt.addEventListener('input', () => {
   refresh();
 });
 $('voice-name').addEventListener('input', refresh);
-$('install').addEventListener('click', () => {
-  const model = providers[state.provider];
-  if (model.state !== 'missing') return;
-  model.state = 'installing';
-  model.error = '';
+function startDownload(model, focusStatus, button) {
+  if (!model || !downloadAction(model)) return;
+  model.state = 'downloading';
+  model.progress = 16;
+  model.starts = (model.starts || 0) + 1;
   refresh();
-  radio(state.provider).focus();
+  focusStatus.focus();
   setTimeout(() => {
-    const failed = profile === 'install-error' && !state.installFailed;
-    state.installFailed ||= failed;
-    model.state = failed ? 'missing' : 'ready';
-    model.error = failed ? 'Download interrupted. Install again to retry.' : '';
+    model.progress = 64;
     refresh();
-    if (providers[state.provider] === model && dialog.open && document.activeElement === radio(state.provider)) {
-      (failed ? $('install') : $('generate').disabled ? prompt : $('generate')).focus();
+  }, 220);
+  setTimeout(() => {
+    model.state = 'verifying';
+    refresh();
+  }, 560);
+  setTimeout(() => {
+    const failed = profile === 'install-error' && model === providers.moss && model.starts === 1;
+    model.state = failed ? 'failed' : 'ready';
+    refresh();
+    if (document.activeElement !== focusStatus) return;
+    if (failed) button.focus();
+    else if (dialog.open && model === providers[state.provider]) focusGeneration();
+    else if (dialog.open && model === renderer) {
+      if ($('dialogue').disabled) focusGeneration();
+      else $('dialogue').focus();
     }
-  }, 600);
+  }, 940);
+}
+
+$('provider-message').tabIndex = -1;
+$('install').addEventListener('click', () => startDownload(providers[state.provider], $('provider-message'), $('install')));
+$('install-renderer').addEventListener('click', () => startDownload(renderer, $('renderer-note'), $('install-renderer')));
+$('open-model-settings').addEventListener('click', () => {
+  settings.showModal();
+  $('models-title').focus();
 });
-$('install-renderer').addEventListener('click', () => {
-  state.renderer = 'installing';
-  refresh();
-  $('renderer-note').focus();
-  setTimeout(() => {
-    state.renderer = 'ready';
-    refresh();
-    if (dialog.open && document.activeElement === $('renderer-note') && !$('dialogue').disabled) $('dialogue').focus();
-  }, 600);
-});
+$('close-model-settings').addEventListener('click', () => settings.close());
+settings.addEventListener('close', () => $('open-model-settings').focus());
 $('generate').addEventListener('click', () => {
   const ticket = ++state.operation;
   const target = state.targetId;
@@ -417,6 +468,7 @@ $('reapply').addEventListener('click', () => {
 // In-memory fixture state is exposed for test assertions. The app owns these values.
 window.voicePrototype = {
   state,
+  packs,
   savedFor: (targetId) => savedByTarget.get(targetId),
   switchTarget(targetId, name) {
     if (dialog.open) close();
