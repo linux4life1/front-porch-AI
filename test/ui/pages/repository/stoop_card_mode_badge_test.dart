@@ -117,6 +117,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('ASSISTANT'), findsOneWidget);
+    // Exactly one mode pill: no stray badge leaked onto this ordinary-only card.
+    expect(find.byType(StoopBadge), findsNWidgets(1));
   });
 
   testWidgets('the new badges render the decided wording', (tester) async {
