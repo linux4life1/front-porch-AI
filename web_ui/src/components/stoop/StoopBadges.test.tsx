@@ -53,6 +53,20 @@ test('Assistant and Scenario mode blocks badge the card', () => {
   expect(container.querySelector('.stoop-badge.scenario')?.textContent).toBe('Scenario');
 });
 
+test('the server cardMode field badges a list row without an envelope', () => {
+  const row = { ...cardWithMode(undefined), cardMode: 'bot' } as unknown as StoopCard;
+  render(row);
+  expect(container.querySelector('.stoop-badge.assistant')?.textContent).toBe('Assistant');
+
+  const scenarioRow = { ...cardWithMode(undefined), cardMode: 'scenario' } as unknown as StoopCard;
+  render(scenarioRow);
+  expect(container.querySelector('.stoop-badge.scenario')?.textContent).toBe('Scenario');
+
+  const unknownRow = { ...cardWithMode(undefined), cardMode: 'gremlin' } as unknown as StoopCard;
+  render(unknownRow);
+  expect(container.textContent).not.toContain('Assistant');
+});
+
 test('ordinary and malformed blocks badge nothing', () => {
   render(cardWithMode(undefined));
   expect(container.querySelector('.stoop-badge.assistant')).toBeNull();

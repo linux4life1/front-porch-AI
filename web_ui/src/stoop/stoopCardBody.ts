@@ -58,7 +58,11 @@ export type StoopCardMode = 'assistant' | 'scenario';
  * reads as an ordinary character and never throws. List rows without a card
  * envelope simply have no mode (the derived server field lands later).
  */
-export function stoopCardMode(card: { card?: CardMap }): StoopCardMode | null {
+export function stoopCardMode(card: { card?: CardMap; cardMode?: string | null }): StoopCardMode | null {
+  // The server-derived field first (list rows carry no envelope); the card's
+  // own mode block is the fallback for older relays and detail pages.
+  if (card.cardMode === 'bot') return 'assistant';
+  if (card.cardMode === 'scenario') return 'scenario';
   const envelope = asMap(card.card);
   const extensions = asMap(envelope?.['extensions']);
   const mode = asMap(extensions?.[CARD_MODE_EXTENSION]);

@@ -183,6 +183,15 @@ CardMode? stoopCardModeOf(Map<String, dynamic>? card) {
   };
 }
 
+/// The server-derived `cardMode` field (list + detail rows) to a badge kind.
+/// Defensive vocabulary: anything but the two known kinds reads as no badge,
+/// so an older or renamed server value degrades to today's plain tile.
+StoopBadgeKind? stoopModeBadgeKind(String? cardMode) => switch (cardMode) {
+  'bot' => StoopBadgeKind.assistant,
+  'scenario' => StoopBadgeKind.scenario,
+  _ => null,
+};
+
 List<Widget> stoopWorldKindBadges({required bool climateEnabled}) => [
   const StoopBadge(StoopBadgeKind.world),
   StoopBadge(climateEnabled ? StoopBadgeKind.climate : StoopBadgeKind.lore),
