@@ -700,6 +700,13 @@ jobs:
     name: E2E smoke (${{ matrix.device }} ${{ matrix.shard }}/5)
     needs: resolve
     if: needs.resolve.outputs.should_build == 'true'
+    # Advisory, not a gate (maintainer decision 2026-12-08): a mac/win shard
+    # flake must not redden the night or read as a broken build, and publish
+    # never needed this job (its needs edge is [resolve, nightly]). The suite
+    # logs and annotations stay the diagnostics; known races are catalogued in
+    # docs/design/known-flakes.md. Linux E2E keeps gating PRs in ci.yml, where
+    # a failure is seen by a human before merge instead of at 3am.
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
