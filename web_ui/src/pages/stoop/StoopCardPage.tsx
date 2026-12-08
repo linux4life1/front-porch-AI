@@ -12,7 +12,7 @@ import { StoopBadges, StoopCardArt } from '../../components/stoop/StoopCardTile'
 import { StoopVerifiedBadge } from '../../components/stoop/StoopVerifiedBadge';
 import { stoop, stoopErrorText } from '../../stoop/stoopApi';
 import { useStoop } from '../../stoop/StoopContext';
-import { stoopCardKind, type CardMap } from '../../stoop/stoopCardBody';
+import { stoopCardKind, type CardMap, stoopCardMode } from '../../stoop/stoopCardBody';
 import { REPORT_CATEGORIES, type StoopCardDetail } from '../../stoop/stoopTypes';
 import { StoopCardSections } from './StoopCardSections';
 import { StoopDiscussion } from './StoopDiscussion';
@@ -120,6 +120,12 @@ export function StoopCardPage() {
             </span>
           )}
           <p className="muted">{detail.summary}</p>
+          {stoopCardMode(detail) === 'assistant' && (
+            <p className="muted stoop-mode-note">
+              This is an Assistant card: it speaks directly to you and follows
+              the author&rsquo;s behavior instructions instead of playing a scene.
+            </p>
+          )}
           <div className="stoop-detail-meta muted">
             <span>⬇ {detail.downloadCount}</span>
             <span>v{detail.version}</span>
