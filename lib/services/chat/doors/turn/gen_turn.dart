@@ -22,6 +22,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
+import 'package:front_porch_ai/utils/think_tags.dart';
 
 class GenTurn {
   GenTurn({
@@ -147,10 +148,8 @@ class GenTurn {
 
   late List<String> stopList;
   late Stream<String> stream;
-  Future<bool> Function(bool Function() stillWant)? startScenarioRetry;
   bool scenarioCallReply = false;
   List<OutputSanitizerRule>? scenarioSanitizerRules;
-  bool get buffersScenarioReply => facilitatesScenario;
 
   String assembleReply(String prefix, String newPart) =>
       mode == GenerationMode.continue_
@@ -161,20 +160,18 @@ class GenTurn {
         )
       : (continuePrefix + newPart).trim();
 
-  ScreenedScenario screenScenarioDraft() => continuesScenario
-      ? screenScenarioContinuation(
-          continuePrefix,
-          accumulatedResponse,
-          playerName: userName,
-          rules: scenarioSanitizerRules,
-        )
-      : screenScenarioReply(
-          scenarioCallReply
-              ? scenarioContinuationProse(accumulatedResponse)
-              : accumulatedResponse,
-          playerName: userName,
-          rules: scenarioSanitizerRules,
-        );
+  String prepareScenarioReply() {
+    final draft = continuesScenario
+        ? scenarioContinuationFragment(continuePrefix, accumulatedResponse)
+        : scenarioCallReply
+        ? scenarioContinuationProse(accumulatedResponse)
+        : accumulatedResponse;
+    final rules = scenarioSanitizerRules;
+    return rules == null
+        ? closeOpenThink(draft)
+        : sanitizeScenarioReply(draft, rules);
+  }
+
   late ChatGenerationSettings g2; // alias of _sessionGenSettings
   bool isLocalBackend = false;
   Timer? perfPoller; // cancelled at first-token, cancel-path, and postgen (H7)

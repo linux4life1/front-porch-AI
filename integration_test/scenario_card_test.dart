@@ -118,6 +118,7 @@ void main() {
       await press(next);
       expect(find.text('Setting'), findsOneWidget);
       expect(find.text('Facilitation rules'), findsOneWidget);
+      expect(find.text(defaultScenarioFacilitationRules), findsOneWidget);
       await tester.enterText(
         find.byType(TextField).at(2),
         'A terminal station.',
@@ -163,27 +164,29 @@ void main() {
 
       final beforeContinue = chat.messages.last.displayText;
       final messageCount = chat.messages.length;
-      const worldBeat = 'The clock strikes twice.';
+      const worldBeat = 'The attendant smiles at you. The clock strikes twice.';
       backend.replyPieces
         ..clear()
-        ..add('$worldBeat You run down the platform.');
+        ..add(worldBeat);
       final continueButton = find.byTooltip('Continue generation');
       await driver.waitForWidget(continueButton);
       await press(continueButton);
       await driver.waitFor(
         () => chat.messages.last.displayText.contains(worldBeat),
-        () => 'the safe continuation to appear',
+        () => 'the full continuation to appear',
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
       expect(chat.messages.last.displayText, '$beforeContinue $worldBeat');
 
       const unfinished = 'Beyond the platform, the signal lamp';
-      const completed = '$unfinished turns green.';
+      const fragment =
+          'turns green, drawing your attention to the service gate.';
+      const completed = '$unfinished $fragment';
       chat.editMessage(chat.messages.length - 1, unfinished);
       backend.replyPieces
         ..clear()
-        ..add('turns green, drawing your attention to the service gate.');
+        ..add(fragment);
       await press(continueButton);
       await driver.waitFor(
         () => chat.messages.last.displayText == completed,
@@ -191,18 +194,21 @@ void main() {
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
-      final beforeRetry = backend.chatRequests;
+      final requestsBeforeContinue = backend.chatRequests;
+      const playerLine = 'You run down the platform and leap aboard.';
       backend.replyPieces
         ..clear()
-        ..add('You run down the platform and leap aboard.');
+        ..add(playerLine);
       await press(continueButton);
       await driver.waitFor(
-        () => backend.chatRequests == beforeRetry + 2 && !chat.isGenerating,
-        () => 'Continue to stop after rejecting both drafts',
+        () =>
+            backend.chatRequests == requestsBeforeContinue + 1 &&
+            !chat.isGenerating,
+        () => 'the first Continue response to finish',
       );
       await driver.waitSendable();
       expect(chat.messages, hasLength(messageCount));
-      expect(chat.messages.last.displayText, completed);
+      expect(chat.messages.last.displayText, '$completed $playerLine');
       backend.replyPieces
         ..clear()
         ..add('The station clock strikes and a signal lamp turns green.');

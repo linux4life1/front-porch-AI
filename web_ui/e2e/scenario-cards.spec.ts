@@ -37,10 +37,11 @@ interface Reply {
   scenarioProse?: boolean;
 }
 
-test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp, scenario }, info) => {
+test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp, scenario }) => {
   const { name, groupName } = scenario;
   const opening = 'Station lights blink above the platform. “Last train,” calls the keeper.';
   const rules = 'Leave the player’s next move open.';
+  const npcInteraction = 'The attendant smiles at you. The bell rings twice.';
   const next = page.getByRole('button', { name: 'Next →' });
   const tokenStyles: boolean[] = [];
   let finishedReplies = 0;
@@ -78,6 +79,9 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(cardType).toHaveValue('scenario');
   await next.click();
   await page.getByLabel('Setting', { exact: true }).fill('A station at the end of the line.');
+  await expect(page.getByLabel('Facilitation rules', { exact: true })).toHaveValue(
+    /Leave the player’s actions and dialogue to them/,
+  );
   await page.getByRole('button', { name: 'Expand Facilitation rules' }).click();
   const expandedRules = page.locator('.macro-modal');
   await expandedRules.getByRole('textbox').fill(rules);
@@ -101,13 +105,8 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const solo = await readChat();
   expect(solo.messages[0]).toMatchObject({ text: opening, scenarioProse: true });
   await continueAndSettle();
-  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
-  await info.attach('Solo Continue rejection notice', {
-    body: await page.screenshot(),
-    contentType: 'image/png',
-  });
-  expect((await readChat()).messages.map(({ text }) => text))
-    .toEqual(solo.messages.map(({ text }) => text));
+  expect((await readChat()).messages).toHaveLength(solo.messages.length);
+  expect((await readChat()).messages.at(-1)?.text).toBe(`${opening} ${npcInteraction}`);
 
   const characters = (await (await page.request.get('/api/characters')).json()) as NamedCard[];
   const companion = characters.find((card) => card.name === 'Porch Tester')!;
@@ -190,12 +189,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   if (await closeDrawer.isVisible()) await closeDrawer.click();
   await expect(closeDrawer).toBeHidden();
   await continueAndSettle();
-  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
-  expect((await readChat()).messages.at(-1)?.text).toBe(closedPlatform);
-  await info.attach('Group Continue rejection notice', {
-    body: await page.screenshot(),
-    contentType: 'image/png',
-  });
+  expect((await readChat()).messages.at(-1)?.text).toBe(`${closedPlatform} ${npcInteraction}`);
 
   await openSidebar();
   await queue.click();

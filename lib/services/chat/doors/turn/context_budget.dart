@@ -154,10 +154,7 @@ class ContextBudget {
           _d.doors.entry().members.getSystemPromptForGroupCharacter(speaker),
         );
       }
-      systemPrompt =
-          resolve(systemPrompt) +
-          '\n$scenarioRole' +
-          (_activeGroup == null ? '' : scenarioGroupRole);
+      systemPrompt = resolve(systemPrompt);
       scenario = resolve(scenario);
       examples = resolve(scene.examples);
       personaBlock += '\n${resolve(scene.guidance)}';
@@ -218,7 +215,7 @@ class ContextBudget {
         examples: examples,
         postHistory: postHistory,
         authorNote: authorNote,
-        scenarioReplyCue: scene == null ? '' : scenarioReplyCue,
+        isScenario: scene != null,
         historyLines: historyLines,
         contextLimit: _a.contextSize,
         reserveTokens: _sessionGenSettings.resolveMaxLength(_storageService) + 50,
