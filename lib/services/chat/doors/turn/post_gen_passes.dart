@@ -129,9 +129,21 @@ class PostGenPasses {
               await _realismEvals.evaluatePhysicalStateCall(postureOnly: true);
             }
           }
-          await _realismJudges.runWithUserPass(scoredReply);
+          // AFK / Dynamic Responses is a solitary montage of the member's
+          // own day: its cue tells the model not to notice or mention the
+          // user. The glance would answer "not with the user" from that
+          // montage and, in a group, flip every speaker Away after their
+          // own AFK turn — skipping the cast out of its own auto-play.
+          // AFK never moves the scene (locations-within-worlds §3), so it
+          // must not move presence either; the next real reply scores again.
+          if (_activeGroup == null || !t.autonomous) {
+            await _realismJudges.runWithUserPass(scoredReply);
+          }
+          // AFK montages are not scene turns: they neither move the glance
+          // nor feed the present-speaker cadence that drives the away pulse.
           if (_activeGroup != null &&
               t.guestSpeaker == null &&
+              !t.autonomous &&
               t.mode == GenerationMode.normal &&
               !_awayPulse.consumingReturnSpeak &&
               scoredReply.trim().isNotEmpty) {
