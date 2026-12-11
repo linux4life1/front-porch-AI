@@ -35,7 +35,9 @@ class CreateCharacterDraft {
   bool get isBot => cardMode == CardMode.bot;
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
-  final facilitationController = TextEditingController();
+  final facilitationController = TextEditingController(
+    text: defaultScenarioFacilitationRules,
+  );
 
   late String _blank;
 
@@ -242,7 +244,7 @@ class CreateCharacterDraft {
     personalityController.clear();
     scenarioController.clear();
     behaviorController.clear();
-    facilitationController.clear();
+    facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
     firstMessageController.clear();
     exampleDialogueController.clear();

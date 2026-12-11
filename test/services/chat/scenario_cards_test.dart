@@ -12,6 +12,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/create_character_draft.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/creator_personality_step.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 void main() {
@@ -125,13 +127,31 @@ void main() {
     expect(reply.toPromptHistoryLine(), 'Narrator: Keeper: “Upstairs.”');
   });
 
-  test('a split stop is withheld from the Scenario speech stream', () {
-    final stream = ScenarioReplyStream(['STOP']);
-    expect(stream.take('Footsteps. ST'), 'Footsteps. ');
-    expect(stream.take('Footsteps. ', done: true), isEmpty);
-    final partial = ScenarioReplyStream(['STOP']);
-    expect(partial.take('ST'), isEmpty);
-    expect(partial.take('STAIR'), 'STAIR');
+  testWidgets('Scenario defaults appear in the editable authoring field', (
+    tester,
+  ) async {
+    final draft = CreateCharacterDraft()..cardMode = CardMode.scenario;
+    addTearDown(draft.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CreatorPersonalityStep(draft: draft, onGoToStep: (_) {}),
+        ),
+      ),
+    );
+
+    final guidance = find.widgetWithText(
+      TextField,
+      defaultScenarioFacilitationRules,
+    );
+    await tester.ensureVisible(guidance);
+    expect(guidance, findsOneWidget);
+    await tester.enterText(guidance, 'Let the station keeper ask a question.');
+    expect(
+      draft.facilitationController.text,
+      'Let the station keeper ask a question.',
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets('desktop selector exposes Scenario as an explicit opt-in', (

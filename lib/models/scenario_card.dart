@@ -8,6 +8,9 @@ import 'card_mode.dart';
 const scenarioCardExtension = cardModeExtension;
 const scenarioPresentation = 'scenario_prose';
 const scenarioRulesLimit = 2000;
+const defaultScenarioFacilitationRules =
+    'Narrate the setting and incidental characters. Leave the player’s '
+    'actions and dialogue to them.';
 
 Map<String, dynamic>? scenarioOpeningMetadata(ScenarioCardSnapshot? snapshot) =>
     snapshot == null ? null : {'presentation': scenarioPresentation};

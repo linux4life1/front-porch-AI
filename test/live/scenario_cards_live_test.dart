@@ -23,23 +23,16 @@ class _ObservedLiveBackend extends OpenRouterService {
   _ObservedLiveBackend({required super.apiUrl})
     : super(modelName: 'qwen-local-scenario-test');
 
-  List<StringBuffer>? continuationAttempts;
-  String? syntheticFirstDraft;
+  List<StringBuffer>? replyDrafts;
 
   @override
   Stream<String> generateStream(
     GenerationParams params, {
     int payloadRetries = 0,
   }) async* {
-    final attempts = continuationAttempts;
+    final attempts = replyDrafts;
     final draft = attempts == null ? null : StringBuffer();
     if (draft != null) attempts!.add(draft);
-    if (syntheticFirstDraft case final forced?) {
-      syntheticFirstDraft = null;
-      draft?.write(forced);
-      yield forced;
-      return;
-    }
     await for (final chunk in super.generateStream(
       params,
       payloadRetries: payloadRetries,
@@ -120,12 +113,13 @@ void main() {
         String label,
         Future<void> Function() run,
       ) async {
-        final attempts = backend.continuationAttempts = [];
+        final attempts = backend.replyDrafts = [];
         try {
           await run();
         } finally {
-          backend.continuationAttempts = null;
+          backend.replyDrafts = null;
         }
+        expect(attempts, hasLength(1), reason: label);
         for (final (index, draft) in attempts.indexed) {
           print('Synthetic $label attempt ${index + 1}: $draft');
         }
@@ -133,7 +127,7 @@ void main() {
       }
 
       var extended = 0;
-      Future<int> sampleContinue(
+      Future<void> sampleContinue(
         String label, {
         bool mustAppend = false,
       }) async {
@@ -144,9 +138,7 @@ void main() {
           '$label Continue',
           chat.continueGeneration,
         );
-        expect(attempts, isNotEmpty);
-        expect(attempts.length, lessThanOrEqualTo(2));
-        expect(attempts.last.toString().trim(), isNotEmpty);
+        expect(attempts.single.toString().trim(), isNotEmpty);
         expect(chat.messages, hasLength(count));
         expect(chat.messages.last, same(reply));
         expect(reply.isScenarioProse, isTrue);
@@ -158,17 +150,6 @@ void main() {
         if (mustAppend) {
           expect(added, isNotEmpty, reason: '$label must extend the scene.');
         }
-        expect(
-          added,
-          isNot(
-            matches(
-              RegExp(
-                r'(^|[.!?]\s+|\n)\*?(?:You (?:press|hold|call|shout|whisper|step|walk|feel|decide)|Your (?:voice|thoughts))\b',
-              ),
-            ),
-          ),
-        );
-        return attempts.length;
       }
 
       final observatory =
@@ -205,7 +186,7 @@ void main() {
       expect(first.sender, observatory.name);
       expect(
         chat.lastPromptSections.values.join('\n'),
-        contains('Facilitate the scenario'),
+        contains(observatory.facilitationRules),
       );
       expect(
         chat.lastPromptSections.values.join('\n'),
@@ -219,43 +200,12 @@ void main() {
       }
       print('Synthetic observatory reply: $firstBody');
 
-      // A natural reply can be capped mid-word. The service may preserve it
-      // if both drafts fail screening. The fixed prefixes below must extend.
       await sampleContinue('observatory');
-      const unfinishedObservatory =
-          'A figure in a soaked coat stands just beyond the';
-      chat.editMessage(chat.messages.length - 1, unfinishedObservatory);
-      // The rejected draft is synthetic. The retry completes the original
-      // unfinished sentence through the real backend.
-      backend.syntheticFirstDraft =
-          'You press the radio button, hoping someone will answer.';
-      expect(
-        await sampleContinue(
-          'observatory with injected rejection',
-          mustAppend: true,
-        ),
-        2,
+      chat.editMessage(
+        chat.messages.length - 1,
+        'A figure in a soaked coat stands just beyond the',
       );
-      final completed = chat.messages.last.displayText;
-      expect(
-        completed.substring(unfinishedObservatory.length).trim(),
-        isNot(
-          matches(RegExp(r'^(?:a|an|the|and|or|but)\b', caseSensitive: false)),
-        ),
-      );
-
-      const environmentalEffect =
-          'The radio’s voice stops, replaced by silence so deep it';
-      chat.editMessage(chat.messages.length - 1, environmentalEffect);
-      backend.syntheticFirstDraft =
-          'then turns, steps down onto the wet stone, and vanishes into the flood.';
-      expect(
-        await sampleContinue(
-          'observatory environmental effect',
-          mustAppend: true,
-        ),
-        2,
-      );
+      await sampleContinue('unfinished observatory reply', mustAppend: true);
 
       await observeDrafts('observatory Regenerate', chat.regenerateLastMessage);
       final regenerated = chat.messages.last;
@@ -265,7 +215,7 @@ void main() {
       print('Synthetic regenerated reply: ${regenerated.displayText.trim()}');
       expect(
         chat.lastPromptSections.values.join('\n'),
-        contains('Facilitate the scenario'),
+        contains(observatory.facilitationRules),
       );
       await chat.swipeMessage(chat.messages.length - 1, -1);
       expect(chat.messages.last.isScenarioProse, isTrue);
@@ -346,7 +296,7 @@ void main() {
       );
       expect(
         chat.lastPromptSections.values.join(' '),
-        contains('Other named chat participants'),
+        contains(blankSetting.facilitationRules),
       );
       await sampleContinue('mixed-group station');
       chat.queueSpeaker(ordinary);
@@ -355,7 +305,7 @@ void main() {
       expect(chat.messages.last.isScenarioProse, isFalse);
       expect(
         chat.lastPromptSections.values.join(' '),
-        isNot(contains('Facilitate the scenario')),
+        isNot(contains(blankSetting.facilitationRules)),
       );
       expect(await chat.removeCharacterFromGroup(ordinary, groups), isTrue);
       expect(chat.activeCharacter?.dbId, blankSetting.dbId);

@@ -19,7 +19,6 @@
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_door.dart';
 import 'package:front_porch_ai/services/chat/doors/entry/entry_door.dart';
@@ -99,10 +98,7 @@ class TurnBlocks {
     if (_source.amendmentsAllowed) {
       t.systemPrompt = _storageService.generationSettings.withSystemPromptAddition(t.systemPrompt);
     }
-    if (scene != null) {
-      t.systemPrompt +=
-          "\n\n$scenarioRole${_activeGroup != null ? scenarioGroupRole : ''}";
-    } else if (_activeGroup != null && bot == null) {
+    if (scene == null && _activeGroup != null && bot == null) {
       t.systemPrompt = withGroupSceneRules(t.systemPrompt, directing: _directing);
     }
 
@@ -183,7 +179,9 @@ class TurnBlocks {
       t.growthBlock = _growthDesk.resolvedGrowthBlock(t.speakingCharacter, t.userName);
     }
 
-    t.userPersonaBlock = _directing ? '' : await _blocks.userPersonaBlock(t.userName);
+    t.userPersonaBlock = _directing
+        ? ''
+        : await _blocks.userPersonaBlock(t.userName, guideAddress: scene == null);
 
     final String rawScenario;
     if (_activeGroup != null) {
@@ -199,10 +197,8 @@ class TurnBlocks {
 
     t.suffix = "";
 
-    if (t.mode == GenerationMode.normal) {
-      t.suffix = scene != null
-          ? scenarioReplyCue
-          : bot != null
+    if (t.mode == GenerationMode.normal && scene == null) {
+      t.suffix = bot != null
           ? botReplyCue(directing: _directing)
           : '\n${t.speakingCharacter.name}:';
     } else if (t.mode == GenerationMode.impersonate) {
@@ -270,6 +266,12 @@ class TurnBlocks {
           latestUserText: latestUser,
           latestHostText: latestHost,
         );
+      } else if (scene != null && _sceneGuest.cards.isNotEmpty) {
+        final roster = buildGroupRosterLine(
+          memberNames: [for (final guest in _sceneGuest.cards) guest.name],
+          userName: '',
+        );
+        if (roster.isNotEmpty) t.authorNoteBlock += '$roster\n';
       } else if (_sceneGuest.cards.isNotEmpty) {
         final names = _sceneGuest.cards.map((g) => g.name).join(', ');
         t.authorNoteBlock +=
@@ -285,9 +287,10 @@ class TurnBlocks {
             'brief reaction and leave the answer to that character.]\n';
       }
       if (t.guestSpeaker == null && _sceneGuest.pendingDeparture != null) {
-        t.authorNoteBlock +=
-            '[${_sceneGuest.pendingDeparture!} leaves the scene; '
-            'write them exiting naturally.]\n';
+        final departure = _sceneGuest.pendingDeparture!;
+        t.authorNoteBlock += scene == null
+            ? '[$departure leaves the scene; write them exiting naturally.]\n'
+            : '[$departure leaves the scene.]\n';
         _sceneGuest.pendingDeparture = null;
       }
     }

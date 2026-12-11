@@ -34,7 +34,7 @@ export function ScenarioCardTypeField({ value, onChange }: {
       {value === 'unsupported'
         ? 'This card’s type is preserved. This version opens it as Character.'
         : value === 'scenario'
-          ? 'Runs a scene without a primary character and leaves your choices to you.'
+          ? 'Runs a scene without a primary character.'
           : value === 'bot'
             ? 'Speaks directly to you in its own voice.'
             : 'Plays a character in the story.'}

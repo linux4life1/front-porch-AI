@@ -79,58 +79,32 @@ class TurnRequest {
     final chatSystemPrompt = t.plan.systemText;
     final prompt = t.plan.userText;
 
-    Future<bool> recordRequest({
-      String? instruction,
-      bool Function()? stillWant,
-    }) async {
-      final sentTokens = await _transcript.countTokens(
-        t.facilitatesScenario
-            ? [
-                chatSystemPrompt,
-                prompt,
-                if (t.scenarioContinueSeed case final seed?) ...[
-                  seed,
-                  instruction ?? scenarioContinueRequest(seed),
-                ] else
-                  ?instruction,
-              ].join('\n')
-            : t.plan.sectionTexts().values.join(),
-      );
-      if (stillWant?.call() == false ||
-          (t.facilitatesScenario &&
-              sentTokens +
-                      _sessionGenSettings.resolveMaxLength(_storageService) +
-                      50 >
-                  _a.contextSize)) {
-        return false;
-      }
-      if (instruction != null) {
-        if (t.continuesScenario) {
-          t.plan.section('scenario_continue_request').text = instruction;
-        } else {
-          t.plan.add(
-            id: 'scenario_reply_retry',
-            label: 'Scenario retry instructions',
-            text: instruction,
-            rendered: false,
-          );
-        }
-      }
-      _contextBudget.recordLastSend(
-      budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
-      sectionMap: t.plan.sectionTexts(),
-      contextLimit: _a.contextSize,
-      droppedMessages: t.droppedMessages,
+    final sentTokens = await _transcript.countTokens(
+      t.facilitatesScenario
+          ? [
+              chatSystemPrompt,
+              prompt,
+              if (t.scenarioContinueSeed case final seed?) ...[
+                seed,
+                scenarioContinueRequest,
+              ],
+            ].join('\n')
+          : t.plan.sectionTexts().values.join(),
     );
-      return true;
-    }
-
-    if (!await recordRequest()) {
+    if (t.facilitatesScenario &&
+        sentTokens + _sessionGenSettings.resolveMaxLength(_storageService) + 50 >
+            _a.contextSize) {
       throw Exception(
         'The Scenario and latest turn exceed the model context. Shorten the '
         'latest message or Scenario instructions, or increase Context Size.',
       );
     }
+    _contextBudget.recordLastSend(
+      budgetMap: scaleBudgetRows(t.plan.budgetEstimates(), sentTokens),
+      sectionMap: t.plan.sectionTexts(),
+      contextLimit: _a.contextSize,
+      droppedMessages: t.droppedMessages,
+    );
     final g2 = t.g2 = _sessionGenSettings;
 
     String? continueSpeakerName;
@@ -186,16 +160,10 @@ class TurnRequest {
       String? systemPrompt,
       bool? reasoningEnabled,
       int? reasoningMaxTokens,
-      String? continueInstruction,
-      bool Function()? stillWant,
     }) {
       final callOrContinue = _callMode || t.mode == GenerationMode.continue_ || _a.tokenAlts.isSeeded(t);
       return GenerationParams(
-        prompt: scenarioContinueTextPrompt(
-          p,
-          t.scenarioContinueSeed,
-          instruction: continueInstruction,
-        ),
+        prompt: scenarioContinueTextPrompt(p, t.scenarioContinueSeed),
         systemPrompt: systemPrompt ?? chatSystemPrompt,
         maxLength: g2.resolveMaxLength(_storageService),
         minLength: g2.resolveMinLength(_storageService),
@@ -222,13 +190,9 @@ class TurnRequest {
         bannedPhrases: g2.resolveBannedPhrases(_storageService).isNotEmpty ? g2.resolveBannedPhrases(_storageService) : null,
         images: turnImages,
         kvChat: _session.currentSessionId,
-        stillWant: stillWant ?? () => !_d.doors.turn().progress.cancelRequested,
+        stillWant: () => !_d.doors.turn().progress.cancelRequested,
         chatMessages:
-            scenarioContinueMessages(
-              p,
-              t.scenarioContinueSeed,
-              instruction: continueInstruction,
-            ) ??
+            scenarioContinueMessages(p, t.scenarioContinueSeed) ??
             _a.tokenAlts.seededMessages(t, p),
         onLogprobs: _a.tokenAlts.logprobsSink(t),
       );
@@ -348,35 +312,6 @@ class TurnRequest {
     await _llmProvider?.waitForWorkerLaneIdle(pinSpeech: true);
     t.stream = llmService.generateStream(genParams);
     _d.doors.turn().enterPrefill(t, prompt);
-    if (t.facilitatesScenario) {
-      t.startScenarioRetry = (stillWant) async {
-        final seed = t.scenarioContinueSeed;
-        final instruction = seed == null
-            ? scenarioReplyRetryRequest
-            : scenarioContinueRetryRequest(seed);
-        if (!await recordRequest(
-          instruction: instruction,
-          stillWant: stillWant,
-        )) {
-          return false;
-        }
-        final progress = _d.doors.turn().progress;
-        progress.tokensGenerated = 0;
-        progress.generationProgress = 0;
-        t.perfPoller?.cancel();
-        _a.tokenAlts.discardDraft(t);
-        final retryPrompt = seed == null ? '$prompt\n[$instruction]' : prompt;
-        t.stream = llmService.generateStream(
-          paramsOf(
-            retryPrompt,
-            continueInstruction: instruction,
-            stillWant: stillWant,
-          ),
-        );
-        _d.doors.turn().enterPrefill(t, retryPrompt);
-        return true;
-      };
-    }
   }
 
   String _latestUserLineForDoorbell() {

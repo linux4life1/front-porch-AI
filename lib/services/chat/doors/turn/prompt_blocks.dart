@@ -100,7 +100,10 @@ class PromptBlocks {
     return "[Author's Note (IMPORTANT for $name — apply immediately): $note]\n";
   }
 
-  Future<String> userPersonaBlock(String userName) async {
+  Future<String> userPersonaBlock(
+    String userName, {
+    bool guideAddress = true,
+  }) async {
     final persona = _userPersonaService.persona;
     final personaText = persona.persona.trim();
     final safeUserName = userName.replaceAll(RegExp(r'[\n\r"]'), ' ').trim();
@@ -109,14 +112,16 @@ class PromptBlocks {
     if (personaText.isNotEmpty) {
       final safePersonaText = personaText.replaceAll(RegExp(r'[\n\r"]'), ' ').trim();
       buf.writeln("$safeUserName's Persona: $safePersonaText");
-    } else {
+    } else if (guideAddress) {
       buf.writeln('$safeUserName is the human you are talking with.');
     }
-    buf.writeln(
-      'Always refer to $safeUserName by name; never substitute a generic '
-      'descriptor like "the boy", "the girl", or "the user".',
-    );
-    buf.writeln();
+    if (guideAddress) {
+      buf.writeln(
+        'Always refer to $safeUserName by name; never substitute a generic '
+        'descriptor like "the boy", "the girl", or "the user".',
+      );
+    }
+    if (buf.isNotEmpty) buf.writeln();
     return buf.toString();
   }
 

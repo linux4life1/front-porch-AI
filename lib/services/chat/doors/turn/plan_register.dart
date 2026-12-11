@@ -109,10 +109,7 @@ class PlanRegister {
     );
     plan.add(id: 'web_search', text: '');
     plan.add(id: 'regen_critique', label: 'Regen Critique', text: t.regenCritique);
-    plan.add(id: 'suffix',
-      label: t.facilitatesScenario ? 'Scenario reply instructions' : '',
-      text: t.suffix,
-    );
+    plan.add(id: 'suffix', text: t.suffix);
     if (t.scenarioContinueSeed case final seed?) {
       plan.add(
         id: 'scenario_continued_reply',
@@ -122,8 +119,8 @@ class PlanRegister {
       );
       plan.add(
         id: 'scenario_continue_request',
-        label: 'Scenario reply instructions',
-        text: scenarioContinueRequest(seed),
+        label: 'Continue request',
+        text: scenarioContinueRequest,
         rendered: false,
       );
     }

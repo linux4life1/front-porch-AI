@@ -756,10 +756,7 @@ class FakeBackendServer {
     lastChatBody = body;
     chatBodies.add(body);
     final isScenarioContinue =
-        lastContent.startsWith('Extend the preceding narrator reply') ||
-        lastContent.startsWith(
-          'Write one new sentence about an existing object',
-        );
+        lastContent == 'Continue the preceding reply. Return only new text.';
     final assistantSeed = isScenarioContinue && messages is List
         ? messages.whereType<Map>().lastWhere(
             (message) => message['role'] == 'assistant',
@@ -769,7 +766,7 @@ class FakeBackendServer {
     final pieces = switch (assistantSeed) {
       'Station lights blink above the platform. “Last train,” calls the keeper.' ||
       'The chalkboard reads “All platforms closed.”' => [
-        'You run down the platform.',
+        'The attendant smiles at you. The bell rings twice.',
       ],
       'The porch light hums along.' => ['The faded timetable rattles.'],
       _ => replyPieces,

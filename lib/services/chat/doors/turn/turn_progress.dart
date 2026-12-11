@@ -97,7 +97,7 @@ class TurnProgress {
     );
   }
 
-  /// Scenario waits until filtering completes, then publishes only new prose.
+  /// Publish finalized Scenario prose, excluding the saved part of a continuation.
   void finishScenarioReply(String visibleReply, String visiblePrefix) {
     final accepted = visibleReply.startsWith(visiblePrefix)
         ? visibleReply.substring(visiblePrefix.length)
