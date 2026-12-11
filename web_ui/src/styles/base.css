@@ -158,8 +158,9 @@ button, input, textarea { font: inherit; }
    Media never overflows; long ids/urls wrap; taps have no 300ms delay. */
 img, svg, video { max-width: 100%; }
 button, a, [role='button'], .nav-item, summary, label { touch-action: manipulation; }
-/* iOS Safari zooms the page when a focused input's font-size is < 16px.
-   Force 16px on phones so focusing a field never zooms/!shifts the layout. */
+/* Narrow windows floor bare fields at 16px. A later class rule still wins
+   here, and a landscape phone is wider than 767px, so iOS focus-zoom is
+   stopped in touch.css (a coarse pointer only; a mouse is unchanged). */
 @media (max-width: 767px) {
   input, textarea, select, .search { font-size: 16px; }
   /* Reading-size composer/edit must not drop below 16px or iOS zooms the page. */

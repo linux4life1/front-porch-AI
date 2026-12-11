@@ -13,6 +13,8 @@ Last shipped nightly: `nightly-rawhide.20261210.b2f169a`
 
 ## Unreleased
 
+- **iPhone no longer zooms in when you tap a text box** — Focusing the chat box, search, a setting or any other field on an iPhone used to magnify the whole page. On a touch screen those fields now stay at least 16px, and pinch-zoom still works. On the web app.
+
 - **ZONOS3 voices for scenarios** — Enable local ZONOS3 Mini on Windows, macOS, or Linux, then assign a voice and optional Irish or Australian accent to a character or group member. Import a WAV reference or choose a preset, and preview the voice before saving on desktop or in the web app.
 
 - 🎭 **A flaw's moment comes from the story** — With Boons & Bogies on, a bogey now shows up when the scene invites it instead of on a timer: each reply is read against the character's flaws and the one that fits is staged (a ninja's Loud footsteps when sneaking into a fortress, not on turn N) and carried into the reply. Pressure and cooldown only set the pace, so a flaw still rests between scenes. The same read then decides whether the character faltered or held: faltering counts toward Skilled and Master, holding wears it down. Pin one (Pin (never fades on its own)) and no silence or scene count removes it. On the desktop and the web app.
