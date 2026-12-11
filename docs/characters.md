@@ -113,10 +113,10 @@ The Realism step sets where the character *starts*: their initial bond and trust
 
 ## Scenario cards
 
-Choose **Scenario** under **Card type** in the manual creator or in **Edit Character → Details** when the card should run a situation without a primary character. Its name identifies the scene in the library and transcript. The narrator describes the world and speaks for incidental characters. You choose your own actions and dialogue.
+Choose **Scenario** under **Card type** in the manual creator or in **Edit Character → Details** when the card should run a situation without a primary character. Its name identifies the scene in the library and transcript. The narrator describes the world and speaks for incidental characters. Replies can address you directly and describe how NPCs interact with you.
 
 - **Setting** holds the starting premise. Leave it blank if the player should choose the setting during the chat.
-- **Facilitation rules** describes how to run a turn. For example, ask one setup question at a time, end a turn with choices, or keep the story open to any action the player proposes.
+- **Facilitation rules** describes how to run a turn. New Scenario cards start with editable guidance to leave the player’s actions and dialogue to them. For example, ask one setup question at a time, end a turn with choices, or keep the story open to any action the player proposes.
 - Use the existing opening, alternate greetings, and examples for different starting points, NPC exchanges or text-adventure controls. Dialogue and punctuation remain ordinary text in the Scenario's replies.
 - In a group, address the facilitator with an @mention or select them as the next speaker in player mode. The group can supply a shared Setting. Other cast members still speak for themselves.
 

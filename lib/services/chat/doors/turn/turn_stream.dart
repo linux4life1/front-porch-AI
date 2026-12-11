@@ -21,7 +21,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 
-import 'scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
@@ -56,30 +55,6 @@ class TurnStream {
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
-    if (await _consumeDraft(t)) return true;
-    final retry = t.startScenarioRetry;
-    if (retry == null) return false;
-    if (t.epoch != _p.generationEpoch) return true;
-    final screened = t.screenScenarioDraft();
-    if (screened.rejection == null || screened.text.trim().isNotEmpty) {
-      return false;
-    }
-
-    bool stillWant() =>
-        !_p.cancelRequested &&
-        t.epoch == _p.generationEpoch &&
-        t.matchesScenarioDraftTarget(_session.messages.lastOrNull);
-
-    final started = stillWant() && await retry(stillWant);
-    if (t.epoch != _p.generationEpoch) return true;
-    if (_p.cancelRequested) {
-      await _e.stops.haltStoppedTurn(t, null);
-      return true;
-    }
-    return started && await _consumeDraft(t, retryingScenario: true);
-  }
-
-  Future<bool> _consumeDraft(GenTurn t, {bool retryingScenario = false}) async {
     t.accumulatedResponse = "";
     bool stopFound = false;
     _p.tokenBuffer.clear();
@@ -93,19 +68,15 @@ class TurnStream {
     String targetSender;
     bool isUserTarget;
 
-    if (!retryingScenario && _pendingRealismMetadata != null) {
+    if (_pendingRealismMetadata != null) {
       _standingMood.stamp(_pendingRealismMetadata!);
       _mood.stampCause(_pendingRealismMetadata!);
     }
 
-    if (t.mode == GenerationMode.continue_ || retryingScenario) {
-      if (!retryingScenario) {
-        final captured = t.scenarioContinueTarget;
-        t.streamTarget = captured?.reply ?? _session.messages.last;
-      t.continuePrefix = closeOpenThink(
-          captured?.text ?? t.streamTarget.text,
-        );
-      }
+    if (t.mode == GenerationMode.continue_) {
+      final captured = t.scenarioContinueTarget;
+      t.streamTarget = captured?.reply ?? _session.messages.last;
+      t.continuePrefix = closeOpenThink(captured?.text ?? t.streamTarget.text);
       originalText = t.continuePrefix;
       targetSender = t.streamTarget.sender;
       isUserTarget = t.streamTarget.isUser;
@@ -210,27 +181,14 @@ class TurnStream {
     final maxStopLen = t.stopList.fold<int>(0, (m, s) => s.length > m ? s.length : m);
     var tpsWindowStart = 0;
 
-    final sceneReply = t.facilitatesScenario
-        ? ScenarioReplyStream(t.stopList)
-        : null;
-    if (sceneReply != null &&
+    if (t.facilitatesScenario &&
         t.g2.resolveOutputSanitizerEnabled(_storageService)) {
       t.scenarioSanitizerRules = t.g2.resolveOutputSanitizerRules(
         _storageService,
       );
     }
-    void publishScene({bool done = false}) {
-      if (sceneReply == null || t.buffersScenarioReply) return;
-      final accepted = sceneReply.take(t.accumulatedResponse, done: done);
-      if (accepted.isNotEmpty) _p.tokenBuffer.add(accepted);
-      _p.publishReplyText(
-        accepted,
-        speech: sceneReply.speechText(accepted, done: done),
-      );
-    }
 
     await for (final token in t.stream) {
-      if (retryingScenario && t.epoch != _p.generationEpoch) return true;
       if (_p.cancelRequested) break;
       t.accumulatedResponse += token;
       _p.tokensGenerated++;
@@ -250,7 +208,7 @@ class TurnStream {
         _p.prefillStartTime = null;
       }
 
-      if (sceneReply == null) {
+      if (!t.facilitatesScenario) {
         _p.publishReplyText(token, speech: botSpeech?.push(token));
       }
       _p.generationProgress = _p.maxTokens > 0 ? (_p.tokensGenerated / _p.maxTokens).clamp(0.0, 1.0) : 0.0;
@@ -275,7 +233,7 @@ class TurnStream {
             final trimmedTotal = t.accumulatedResponse.substring(0, index);
             final previousTotal = _p.tokenBuffer.join();
             final lastTokenContribution = trimmedTotal.substring(previousTotal.length.clamp(0, trimmedTotal.length));
-            if (sceneReply == null && lastTokenContribution.isNotEmpty) {
+            if (!t.facilitatesScenario && lastTokenContribution.isNotEmpty) {
               _p.tokenBuffer.add(lastTokenContribution);
             }
             t.accumulatedResponse = trimmedTotal;
@@ -285,9 +243,7 @@ class TurnStream {
         }
       }
 
-      if (sceneReply != null) {
-        publishScene(done: stopFound);
-      } else if (!stopFound) {
+      if (!t.facilitatesScenario && !stopFound) {
         _p.tokenBuffer.add(token);
       }
 
@@ -351,8 +307,6 @@ class TurnStream {
     streamDone = true;
     if (botSpeech != null) _p.sentenceBuffer += botSpeech.finish();
     _p.cancelStreamNotifyThrottle();
-
-    if (!_p.cancelRequested) publishScene(done: true);
 
     if (_p.cancelRequested) {
     } else if (!bufferEnabled) {

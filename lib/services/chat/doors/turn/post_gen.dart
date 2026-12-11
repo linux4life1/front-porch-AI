@@ -29,7 +29,6 @@ import 'package:front_porch_ai/services/chat/doors/objectives/objectives_door.da
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
-import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/turn_engine.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
@@ -117,7 +116,7 @@ class PostGen {
       return;
     }
 
-    final deferredScenario = t.buffersScenarioReply;
+    final deferredScenario = t.facilitatesScenario;
 
     if (!deferredScenario || t.epoch != _p.generationEpoch) {
       _p.finishReplyStream();
@@ -133,24 +132,7 @@ class PostGen {
       }
 
       final prefix = t.mode == GenerationMode.continue_ ? closeOpenThink(t.continuePrefix) : '';
-      ScenarioContinueRejection? scenarioRejection;
-      if (t.facilitatesScenario) {
-        final screened = t.screenScenarioDraft();
-        newPart = screened.text;
-        scenarioRejection = screened.rejection;
-        if (!t.continuesScenario &&
-            scenarioRejection != null &&
-            newPart.trim().isEmpty) {
-          t.discardEmptyScenarioDraft(_session.messages);
-          _p.finishReplyStream();
-          _cast.guests.setStatus(
-            'The narrator is waiting for the player’s next action.',
-            atComposer: true,
-          );
-          await _saveChat();
-          return;
-        }
-      }
+      if (t.facilitatesScenario) newPart = t.prepareScenarioReply();
       String finalResponse = t.assembleReply(prefix, newPart);
 
       String finishSpeech(String text) =>
@@ -199,21 +181,11 @@ class PostGen {
       if (deferredScenario) {
         _p.finishScenarioReply(
           t.streamTarget.displayText,
-          stripThinkTags(prefix),
+          t.scenarioContinueTarget?.visible ?? '',
         );
         _d.notify();
       }
       _stampTokenAlts(t);
-      if (scenarioRejection != null) {
-        _cast.guests.setStatus(switch (scenarioRejection) {
-          ScenarioContinueRejection.playerTurn =>
-            t.continuesScenario
-                ? 'Continue stopped at the player’s turn.'
-                : 'The narrator is waiting for the player’s next action.',
-          ScenarioContinueRejection.sentenceRestart =>
-            'Continue couldn’t finish the sentence.',
-        }, atComposer: true);
-      }
 
       await _saveChat();
 

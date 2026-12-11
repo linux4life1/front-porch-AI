@@ -303,11 +303,15 @@ No personal names in anything that ships to users. What's New: nightly in
 `docs/Rawhide.md`, stable in `docs/main.md`, long form in
 `docs/release-notes.md`. Never paste commit messages or session logs there.
 `docs/Rawhide.md` holds only bullets no nightly has shipped yet, one line
-each under a single `## Unreleased` heading. `tools/rotate-rawhide-notes.sh`
-clears what a nightly shipped and records its tag, but the nightly does not
-yet call it (the `rotate-notes` job was proposed and never landed), so
-rotation is manual today; the `rawhide_notes_test` that enforced this shape
-was deleted by #788 and has no replacement.
+each under a single `## Unreleased` heading. When the nightly workflow
+finishes, `.github/workflows/rotate-rawhide-notes.yml` runs
+`tools/rotate-rawhide-notes.sh` and commits the file back to Rawhide: every
+bullet line that was in the file at the commit that nightly built is
+deleted, and a bullet added after that commit stays. A commit that only
+changes this file does not schedule another nightly. GitHub runs that
+follow-up, and the nightly's skip gate, from `main`. The
+`rawhide_notes_test` that enforced this shape was deleted by #788 and has
+no replacement.
 `.claude/changelog.md` is a pointer, not a diary. Screenshots show seeded
 or synthetic data only, never a real chat, library or user data. PR
 screenshots are either GitHub uploads dragged into the description or files
@@ -318,8 +322,8 @@ in the PR body's `## Screenshots` section.
 
 `lib/database/database.dart` and its migration parts, `lib/main.dart`
 (init order), `pubspec.yaml` (no version bumps; new deps need a licence
-check), `analysis_options.yaml`, `scripts/`, `nightly.yml` (must land on
-`main` to take effect).
+check), `analysis_options.yaml`, `scripts/`, `nightly.yml` and
+`rotate-rawhide-notes.yml` (both must land on `main` to take effect).
 
 ## Git
 

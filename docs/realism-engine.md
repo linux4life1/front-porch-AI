@@ -280,8 +280,9 @@ A few group-specific notes:
 - Chips always belong to the character who spoke. The sidebar shows whoever is *focused* — tap a face in the row of avatars at the top of the sidebar to switch. (Tapping a member's card in the sidebar is different: that picks who speaks next.)
 - **Group members also track how they feel about each other**, not just about you — hidden dynamics that color how they speak to one another. This runs in groups of **four or fewer**; above that the app keeps everyone's feelings toward *you* fully simulated but drops the cross-member web, which would otherwise balloon the prompt.
 - **Director Mode is the exception.** When you're directing scenes rather than living in them, realism and needs tracking pause (state is preserved and resumes when you switch back). Directing is storyboarding; regular group chat is the lived-in simulation.
+- **With you and Away read the shared scene.** In a group, a member is With you while they are still in the group's scene, even if you have not spoken for the last few turns. Only a reply that actually walks them out — home, work, another room, phone only — turns them Away; the away pulse can still bring them back.
 
-The engine's behavior in a group is deliberately identical to a one-on-one chat — a character should feel like the same person whether you're alone with them or not.
+The engine's behavior in a group is deliberately parallel to a one-on-one chat — a character should feel like the same person whether you're alone with them or not. Presence is the deliberate difference: a group has one shared scene, so With you/Away follows the scene rather than whether you have spoken recently.
 
 ### In groups
 

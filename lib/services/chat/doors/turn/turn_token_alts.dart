@@ -54,7 +54,5 @@ class TurnTokenAlts {
     return _editsDoor.tokenAlts.sinkFor(t);
   }
 
-  void discardDraft(GenTurn t) => _editsDoor.tokenAlts.discardDraft(t);
-
   void stamp(GenTurn t) => _editsDoor.tokenAlts.stamp(t, t.streamTarget, from: isSeeded(t) ? t.continuePrefix.length : 0);
 }

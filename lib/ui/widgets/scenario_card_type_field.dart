@@ -105,7 +105,7 @@ class _ScenarioCardTypeFieldState extends State<ScenarioCardTypeField> {
         CardMode.unsupported =>
           'This card’s type is preserved. This version opens it as Character.',
         CardMode.scenario =>
-          'Runs a scene without a primary character and leaves your choices to you.',
+          'Runs a scene without a primary character.',
         CardMode.bot => 'Speaks directly to you in its own voice.',
         CardMode.character => 'Plays a character in the story.',
       }),

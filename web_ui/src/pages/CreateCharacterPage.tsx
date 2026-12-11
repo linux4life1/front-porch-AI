@@ -61,7 +61,7 @@ const EMPTY: Draft = {
   behaviorInstructions: '',
   ttsVoice: '',
   zonosAccent: null,
-  facilitationRules: '',
+  facilitationRules: 'Narrate the setting and incidental characters. Leave the player’s actions and dialogue to them.',
   firstMessage: '',
   alternateGreetings: [],
   mesExample: '',

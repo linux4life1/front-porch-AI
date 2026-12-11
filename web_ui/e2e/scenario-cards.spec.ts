@@ -37,10 +37,11 @@ interface Reply {
   scenarioProse?: boolean;
 }
 
-test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp, scenario }, info) => {
+test('author a Scenario, recover a private edit, then give the facilitator a turn', async ({ page, allowHttp, scenario }) => {
   const { name, groupName } = scenario;
   const opening = 'Station lights blink above the platform. “Last train,” calls the keeper.';
   const rules = 'Leave the player’s next move open.';
+  const npcInteraction = 'The attendant smiles at you. The bell rings twice.';
   const next = page.getByRole('button', { name: 'Next →' });
   const tokenStyles: boolean[] = [];
   let finishedReplies = 0;
@@ -78,6 +79,14 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await expect(cardType).toHaveValue('scenario');
   await next.click();
   await page.getByLabel('Setting', { exact: true }).fill('A station at the end of the line.');
+  const facilitationRules = page.getByLabel('Facilitation rules', { exact: true });
+  await expect(facilitationRules).toHaveValue(
+    /Leave the player’s actions and dialogue to them/,
+  );
+  for (let step = 0; step < 4 && !await facilitationRules.evaluate((field) => field === document.activeElement); step++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(facilitationRules).toBeFocused();
   await page.getByRole('button', { name: 'Expand Facilitation rules' }).click();
   const expandedRules = page.locator('.macro-modal');
   await expandedRules.getByRole('textbox').fill(rules);
@@ -94,20 +103,20 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await review.getByLabel('Reply examples').fill('');
   await expect(review.getByLabel('Reply examples')).toBeFocused();
   await review.getByLabel('Reply examples').fill(example);
-  await review.getByLabel('Facilitation rules').fill(`${rules} Describe the station.`);
+  const reviewRules = review.getByLabel('Facilitation rules');
+  await reviewRules.press('ControlOrMeta+a');
+  await reviewRules.press('Backspace');
+  await expect(reviewRules).toHaveValue('');
   await page.getByRole('button', { name: 'Create character', exact: true }).press('Enter');
   await page.waitForURL(/#\/chat$/);
   await expect(page.locator('.chat-messages')).toContainText(opening);
   const solo = await readChat();
   expect(solo.messages[0]).toMatchObject({ text: opening, scenarioProse: true });
   await continueAndSettle();
-  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
-  await info.attach('Solo Continue rejection notice', {
-    body: await page.screenshot(),
-    contentType: 'image/png',
-  });
-  expect((await readChat()).messages.map(({ text }) => text))
-    .toEqual(solo.messages.map(({ text }) => text));
+  expect((await readChat()).messages).toHaveLength(solo.messages.length);
+  expect((await readChat()).messages.at(-1)?.text).toBe(`${opening} ${npcInteraction}`);
+  await openRoute(page, `/edit/${solo.character.id}`);
+  await expect(page.getByRole('textbox', { name: 'Facilitation rules', exact: true })).toHaveValue('');
 
   const characters = (await (await page.request.get('/api/characters')).json()) as NamedCard[];
   const companion = characters.find((card) => card.name === 'Porch Tester')!;
@@ -125,7 +134,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   await openRoute(page, `/groups/${group.id}/edit`);
   await page.getByRole('button', { name: `Edit ${name}'s card` }).click();
   const field = page.getByRole('textbox', { name: 'Facilitation rules', exact: true });
-  await expect(field).toHaveValue(`${rules} Describe the station.`);
+  await expect(field).toHaveValue('');
   const groupRules = 'Ask where the player wants to wait.';
   await field.fill(groupRules);
   const save = page.getByRole('button', { name: 'Save', exact: true });
@@ -143,7 +152,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   const saved = await (await page.request.get(`${memberPath}/detail`)).json();
   expect(saved).toMatchObject({ cardType: 'scenario', facilitationRules: groupRules });
   const library = await (await page.request.get(`/api/characters/${solo.character.id}/detail`)).json();
-  expect(library).toMatchObject({ facilitationRules: `${rules} Describe the station.` });
+  expect(library).toMatchObject({ facilitationRules: '' });
 
   expect((await page.request.post('/api/chat/select-group', { data: { groupId: group.id } })).ok()).toBe(true);
   await openRoute(page, '/chat');
@@ -190,12 +199,7 @@ test('author a Scenario, recover a private edit, then give the facilitator a tur
   if (await closeDrawer.isVisible()) await closeDrawer.click();
   await expect(closeDrawer).toBeHidden();
   await continueAndSettle();
-  await expect(page.getByText('Continue stopped at the player’s turn.', { exact: true })).toBeVisible();
-  expect((await readChat()).messages.at(-1)?.text).toBe(closedPlatform);
-  await info.attach('Group Continue rejection notice', {
-    body: await page.screenshot(),
-    contentType: 'image/png',
-  });
+  expect((await readChat()).messages.at(-1)?.text).toBe(`${closedPlatform} ${npcInteraction}`);
 
   await openSidebar();
   await queue.click();

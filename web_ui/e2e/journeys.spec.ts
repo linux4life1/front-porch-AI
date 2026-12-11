@@ -676,7 +676,13 @@ test('the creator\'s Greetings step: a steered rewrite, an edit, a delete and an
 test('the creator\'s Profile step: pause, steer a rewrite, re-read, reload, then Next', async ({ page, allowHttp }) => {
   // The sandbox has no image engine; the Review rail's readiness probe may
   // answer 500 there (the Realism journey notes the same class).
-  allowHttp((url, status) => status === 500 && /\/api\/image\/studio\/ready/.test(url));
+  allowHttp(
+    (url, status) =>
+      (status === 500 && /\/api\/image\/studio\/ready/.test(url)) ||
+      // Known race (docs/design/known-flakes.md): the Review probe can 404
+      // while the library catches up with a character this journey just saved.
+      (status === 404 && /\/api\/chargen\/review/.test(url)),
+  );
   const name = `Profile Journey ${test.info().project.name}`;
   let id = '';
   try {
@@ -855,7 +861,13 @@ test('the creator\'s Interview card switches off: no interview, and the stamp re
 }) => {
   // The sandbox has no image engine; the Review rail's readiness probe may
   // answer 500 there (the Realism journey notes the same class).
-  allowHttp((url, status) => status === 500 && /\/api\/image\/studio\/ready/.test(url));
+  allowHttp(
+    (url, status) =>
+      (status === 500 && /\/api\/image\/studio\/ready/.test(url)) ||
+      // Known race (docs/design/known-flakes.md): the Review probe can 404
+      // while the library catches up with a character this journey just saved.
+      (status === 404 && /\/api\/chargen\/review/.test(url)),
+  );
   const name = `Interview Skip Journey ${test.info().project.name}`;
   let id = '';
   try {

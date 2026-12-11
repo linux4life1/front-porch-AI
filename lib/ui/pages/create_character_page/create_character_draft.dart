@@ -38,7 +38,9 @@ class CreateCharacterDraft {
   final behaviorController = TextEditingController();
   String ttsVoice = '';
   ZonosAccent? zonosAccent;
-  final facilitationController = TextEditingController();
+  final facilitationController = TextEditingController(
+    text: defaultScenarioFacilitationRules,
+  );
 
   late String _blank;
 
@@ -247,7 +249,7 @@ class CreateCharacterDraft {
     personalityController.clear();
     scenarioController.clear();
     behaviorController.clear();
-    facilitationController.clear();
+    facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
     ttsVoice = '';
     zonosAccent = null;

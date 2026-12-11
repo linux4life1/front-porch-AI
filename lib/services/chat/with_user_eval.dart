@@ -20,7 +20,17 @@ class WithUserEval {
   static const kWithUserTool = kWithUserToolName;
   static List<Map<String, dynamic>> get tools => kWithUserEvalTools;
 
-  static List<Map<String, dynamic>> toolsFor({required bool directing}) => directing ? kInSceneEvalTools : kWithUserEvalTools;
+  static List<Map<String, dynamic>> toolsFor({
+    required bool directing,
+    bool inGroup = false,
+    bool quiet = false,
+  }) => directing
+      ? kInSceneEvalTools
+      : inGroup && quiet
+      ? kGroupPulseEvalTools
+      : inGroup
+      ? kGroupWithUserEvalTools
+      : kWithUserEvalTools;
 
   static String rubric(String charName, String userName) =>
       'WITH USER — "with_user": true ONLY when $charName and $userName are '
@@ -30,6 +40,34 @@ class WithUserEval {
       'elsewhere in town, or only talking by phone / text / video. '
       'Same city is not enough. Do not move anyone — only report whether '
       'they are together.\n\n';
+
+  /// Regular group twin of [rubric]. The user is in the shared scene, but
+  /// the judge's three-message window can be all cast lines once the user
+  /// has been silent for a couple of Next turns. "Not mentioned" is not
+  /// evidence they left: in a group, away means out of the shared scene.
+  static String groupRubric(String charName, String userName) =>
+      'WITH USER — "with_user": true when $charName is still in the scene '
+      'right now, in the same place as the rest of the cast and $userName. '
+      '$userName is present in this scene even when they have not spoken this '
+      'turn, so a cast-only exchange is not evidence they are apart. '
+      'False ONLY when the scene or last known position shows $charName has '
+      'left it: gone home, walked out, at work, in another room, elsewhere in '
+      'town, or only talking by phone / text / video. Same city is not '
+      'enough. Do not move anyone — only report whether they are still '
+      'together.\n\n';
+
+  /// Quiet pulse twin: the member is Away and the prompt only has the last
+  /// few lines. "Not mentioned" must stay Away here, or a real exit ages out
+  /// of the window and the pulse schedules a rejoin nobody asked for. True
+  /// only when the lines actually show them back in the scene.
+  static String groupPulseRubric(String charName, String userName) =>
+      'WITH USER — "with_user": true ONLY when these lines show $charName has '
+      'rejoined the scene right now: back in the same place as the rest of '
+      'the cast and $userName, or the last known position says they are '
+      'present. False when $charName is simply not mentioned, when the lines '
+      'are about someone else, or when they still show $charName away (home, '
+      'work, another room, phone only). Do not move anyone — only report '
+      'whether these lines show them back.\n\n';
 
   static String sceneRubric(String charName) =>
       'IN SCENE — "with_user": true when $charName is still in the scene '
@@ -49,6 +87,7 @@ class WithUserEval {
     required bool toolsMode,
     bool quiet = false,
     bool directing = false,
+    bool inGroup = false,
   }) {
     final stanceLine = stance.trim().isEmpty
         ? ''
@@ -58,7 +97,13 @@ class WithUserEval {
     final sceneBody = quiet ? (recentExchange.trim().isEmpty ? '(stance only)' : recentExchange) : reply;
     final recentBlock = quiet || recentExchange.trim().isEmpty ? '' : 'Recent exchange for context:\n$recentExchange\n\n';
     return 'Read the scene below and answer one yes/no about $charName.\n\n'
-        '${directing ? sceneRubric(charName) : rubric(charName, userName)}'
+        '${directing
+            ? sceneRubric(charName)
+            : inGroup && quiet
+            ? groupPulseRubric(charName, userName)
+            : inGroup
+            ? groupRubric(charName, userName)
+            : rubric(charName, userName)}'
         '$stanceLine'
         '$sceneLabel:\n$sceneBody\n\n'
         '$recentBlock'
@@ -81,13 +126,14 @@ class WithUserEval {
     String recentExchange = '',
     String stance = '',
     bool directing = false,
+    bool inGroup = false,
   }) async {
     if (reply.trim().isEmpty) return null;
     try {
       return parseWithUser(
         await fire(
           debugLabel: 'with_user',
-          tools: toolsFor(directing: directing),
+          tools: toolsFor(directing: directing, inGroup: inGroup),
           buildPrompt: ({required bool toolsMode}) => buildPrompt(
             charName: charName,
             userName: userName,
@@ -96,6 +142,7 @@ class WithUserEval {
             stance: stance,
             toolsMode: toolsMode,
             directing: directing,
+            inGroup: inGroup,
           ),
         ),
       );
@@ -111,13 +158,18 @@ class WithUserEval {
     String recentExchange = '',
     String stance = '',
     bool directing = false,
+    bool inGroup = false,
   }) async {
     if (recentExchange.trim().isEmpty && stance.trim().isEmpty) return null;
     try {
       return parseWithUser(
         await fire(
           debugLabel: 'with_user_quiet',
-          tools: toolsFor(directing: directing),
+          tools: toolsFor(
+            directing: directing,
+            inGroup: inGroup,
+            quiet: true,
+          ),
           buildPrompt: ({required bool toolsMode}) => buildPrompt(
             charName: charName,
             userName: userName,
@@ -127,6 +179,7 @@ class WithUserEval {
             toolsMode: toolsMode,
             quiet: true,
             directing: directing,
+            inGroup: inGroup,
           ),
         ),
       );

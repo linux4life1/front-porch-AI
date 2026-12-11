@@ -242,6 +242,7 @@ class RealismJudges {
       recentExchange: recentExchange(_messages),
       stance: _relationshipService.spatialStance,
       directing: directing(),
+      inGroup: _activeGroup != null,
     );
     _relationshipService.applyWithUserVerdict(verdict);
     debugPrint(
