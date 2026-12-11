@@ -36,17 +36,37 @@ class GrowthBogeyStore {
   final Future<List<GrowthRingData>> Function(String, String) _ringsFor;
   final void Function(GrowthRingData) _patch;
 
-  Future<void> recordGauge(GrowthRingData ring, {required int pressure, required int cooldown}) =>
-      _writer.recordBogeyGauge(ring, pressure: pressure, cooldown: cooldown);
+  Future<void> recordGauge(
+    GrowthRingData ring, {
+    required int pressure,
+    required int cooldown,
+  }) => _writer.recordBogeyGauge(ring, pressure: pressure, cooldown: cooldown);
 
-  Future<void> setArc(GrowthRingData ring, {required int falterRun, required bool quiet}) => _writer.setBogeyArc(ring, falterRun: falterRun, quiet: quiet);
+  Future<void> setArc(
+    GrowthRingData ring, {
+    required int falterRun,
+    required bool quiet,
+  }) => _writer.setBogeyArc(ring, falterRun: falterRun, quiet: quiet);
 
-  Future<void> fire(GrowthRingData ring, {required String text, required int cooldown, required int advance}) =>
+  Future<void> setMisses(GrowthRingData ring, int misses) =>
+      _writer.setMisses(ring.id, misses);
+
+  Future<void> fire(
+    GrowthRingData ring, {
+    required String text,
+    required int cooldown,
+    required int advance,
+  }) =>
       _writer.fireBogey(ring, text: text, cooldown: cooldown, advance: advance);
 
   Future<void> stumble(GrowthRingData ring, {required int advance}) async {
     await _writer.stumbleBogey(ring, advance: advance);
-    _patch(ring.copyWith(advanceCount: advance, strength: BoonsBogies.bogeyStrength(advance)));
+    _patch(
+      ring.copyWith(
+        advanceCount: advance,
+        strength: BoonsBogies.bogeyStrength(advance),
+      ),
+    );
   }
 
   Future<void> markDelivered(GrowthRingData ring) async {
@@ -56,10 +76,16 @@ class GrowthBogeyStore {
 
   Future<void> clearDelivered(GrowthRingData ring) async {
     await _writer.clearDeliveredBogey(ring);
-    _patch(ring.copyWith(bogeyPending: const Value(null), bogeyDelivered: false));
+    _patch(
+      ring.copyWith(bogeyPending: const Value(null), bogeyDelivered: false),
+    );
   }
 
-  Future<CopeResult> cope(String sessionId, String characterId, Set<String> ringIds) async {
+  Future<CopeResult> cope(
+    String sessionId,
+    String characterId,
+    Set<String> ringIds,
+  ) async {
     if (ringIds.isEmpty) return CopeResult.empty;
     final rings = await _ringsFor(sessionId, characterId);
     final steps = <MasterLinkedCope>[];
@@ -71,8 +97,12 @@ class GrowthBogeyStore {
       final n = BoonLink.copeStepsFor(ring, rings);
       final before = ring.advanceCount;
       final faded = await _writer.fadeBogey(ring, steps: n);
-      final after = faded ? BoonsBogies.fadedBogeyAdvance(before, steps: n) : before;
-      if (faded && ring.masterDeclined && after < BoonsBogies.kBogeyMasterRearmBelow) {
+      final after = faded
+          ? BoonsBogies.fadedBogeyAdvance(before, steps: n)
+          : before;
+      if (faded &&
+          ring.masterDeclined &&
+          after < BoonsBogies.kBogeyMasterRearmBelow) {
         await _writer.setMasterDeclined(ring, false);
       }
       final step = (ring: ring, before: before, after: after);
@@ -83,7 +113,11 @@ class GrowthBogeyStore {
     return CopeResult(steps: steps, linked: linked, toZero: toZero);
   }
 
-  Future<void> noteCoped(String ringId, List<int> positions, {required int advance}) {
+  Future<void> noteCoped(
+    String ringId,
+    List<int> positions, {
+    required int advance,
+  }) {
     if (positions.isEmpty) return Future.value();
     return _writer.patchBb(ringId, (bb) {
       final prior = <int>{
@@ -96,13 +130,18 @@ class GrowthBogeyStore {
     });
   }
 
-  Future<void> setLink(GrowthRingData ring, String? boonRingId) => _writer.setBogeyLink(ring, boonRingId);
+  Future<void> setLink(GrowthRingData ring, String? boonRingId) =>
+      _writer.setBogeyLink(ring, boonRingId);
 }
 
 typedef MasterLinkedCope = ({GrowthRingData ring, int before, int after});
 
 class CopeResult {
-  const CopeResult({required this.steps, required this.linked, required this.toZero});
+  const CopeResult({
+    required this.steps,
+    required this.linked,
+    required this.toZero,
+  });
 
   static const empty = CopeResult(steps: [], linked: [], toZero: []);
 

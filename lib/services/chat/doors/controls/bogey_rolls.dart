@@ -43,7 +43,8 @@ class BogeyRolls {
 
   String _sceneRead = '';
 
-  void noteSceneRead(String intensity) => _sceneRead = intensity.trim().toLowerCase();
+  void noteSceneRead(String intensity) =>
+      _sceneRead = intensity.trim().toLowerCase();
 
   bool Function(String)? bbEnabledFor;
 
@@ -79,7 +80,10 @@ class BogeyRolls {
     final rings = BogeyRoll.rollable(owned);
     final bogeys = _g.growthStore.bogeys;
     final name = _nameFor(ownerId);
-    final GrowthRingData? tested = rings.cast<GrowthRingData?>().firstWhere((r) => r!.bogeyPending != null && r.bogeyDelivered, orElse: () => null);
+    final GrowthRingData? tested = rings.cast<GrowthRingData?>().firstWhere(
+      (r) => r!.bogeyPending != null && r.bogeyDelivered,
+      orElse: () => null,
+    );
     for (final r in rings) {
       if (r.bogeyPending != null) await bogeys.clearDelivered(r);
     }
@@ -118,7 +122,11 @@ class BogeyRolls {
           }
           final linked = cope.linked.any((s) => s.ring.id == tested.id);
           if (!linked && cope.toZero.any((s) => s.ring.id == tested.id)) {
-            await GrowthBbExpiry.offer(milestones, tested, reason: GrowthBbExpiry.wear);
+            await GrowthBbExpiry.offer(
+              milestones,
+              tested,
+              reason: GrowthBbExpiry.wear,
+            );
           }
         }
       } else {
@@ -126,25 +134,48 @@ class BogeyRolls {
         if (run >= BogeyRoll.kMasterFalterRun) {
           await _g.growthMilestones.proposeMasterIfCrossing(tested);
         }
-        await bogeys.stumble(tested, advance: BogeyRoll.advanceForOutcome(tested.advanceCount, outcome: outcome));
+        await bogeys.stumble(
+          tested,
+          advance: BogeyRoll.advanceForOutcome(
+            tested.advanceCount,
+            outcome: outcome,
+          ),
+        );
         await bogeys.setArc(tested, falterRun: run, quiet: false);
       }
     }
 
     final hook = raw == null ? null : BogeyBeat.parseHook(text);
     final invited = (hook == null || hook > rings.length) ? -1 : hook - 1;
+    final priorMisses = [for (final r in rings) BoonsBogies.missesOf(r)];
     final staging = BogeyRoll.stage(
-      gauges: [for (final r in rings) (pressure: r.bogeyPressure, cooldown: r.bogeyCooldown)],
+      gauges: [
+        for (final r in rings)
+          (pressure: r.bogeyPressure, cooldown: r.bogeyCooldown),
+      ],
       hooked: [for (var i = 0; i < rings.length; i++) i == invited],
-      stageable: [for (final r in rings) BogeyRoll.mayStageWorn(quiet: BoonsBogies.isQuietOf(r), highStakes: _highStakes)],
-      chancePercents: [for (final r in rings) BoonLink.chancePercentOf(r, owned)],
+      stageable: [
+        for (final r in rings)
+          BogeyRoll.mayStageWorn(
+            quiet: BoonsBogies.isQuietOf(r),
+            highStakes: _highStakes,
+          ),
+      ],
+      chancePercents: [
+        for (final r in rings) BoonLink.chancePercentOf(r, owned),
+      ],
+      misses: priorMisses,
       random: _random,
     );
 
     final index = staging.staged;
     for (var i = 0; i < rings.length; i++) {
       if (i == index) continue;
-      await bogeys.recordGauge(rings[i], pressure: staging.after[i].pressure, cooldown: staging.after[i].cooldown);
+      await bogeys.recordGauge(
+        rings[i],
+        pressure: staging.after[i].pressure,
+        cooldown: staging.after[i].cooldown,
+      );
     }
     GrowthRingData? staged;
     if (index != null) {
@@ -152,11 +183,24 @@ class BogeyRolls {
       final boon = BoonLink.linkedBoonOf(staged, owned);
       await bogeys.fire(
         staged,
-        text: BogeyRoll.injectionText(staged, name, hook: BogeyBeat.parseSituation(text), boon: boon?.content),
+        text: BogeyRoll.injectionText(
+          staged,
+          name,
+          hook: BogeyBeat.parseSituation(text),
+          boon: boon?.content,
+        ),
         cooldown: staging.after[index].cooldown,
         advance: staged.advanceCount,
       );
-      await bogeys.recordGauge(staged, pressure: staging.after[index].pressure, cooldown: staging.after[index].cooldown);
+      await bogeys.recordGauge(
+        staged,
+        pressure: staging.after[index].pressure,
+        cooldown: staging.after[index].cooldown,
+      );
+    }
+    for (var i = 0; i < rings.length; i++) {
+      if (staging.misses[i] == priorMisses[i]) continue;
+      await bogeys.setMisses(rings[i], staging.misses[i]);
     }
     await _g.growthDesk.refreshCache();
     await _d.saveChat();
