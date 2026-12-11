@@ -126,6 +126,39 @@ void main() {
     expect(p, isNot(contains('rest of the cast')));
   });
 
+  test('the quiet pulse asks for a shown return, not a silent scene', () {
+    final p = WithUserEval.buildPrompt(
+      charName: 'Misty',
+      userName: 'Ben',
+      reply: '',
+      recentExchange: 'Nia: *looks at the empty chair.*',
+      stance: 'walked out into the rain',
+      toolsMode: false,
+      inGroup: true,
+      quiet: true,
+    );
+    expect(p, contains('rejoined the scene right now'));
+    expect(p, contains('simply not mentioned'));
+    expect(p, isNot(contains('cast-only exchange is not evidence')));
+    expect(p, isNot(contains('still in the scene right now')));
+  });
+
+  test('Director still wins over the quiet pulse rubric', () {
+    final p = WithUserEval.buildPrompt(
+      charName: 'Misty',
+      userName: 'Ben',
+      reply: '',
+      recentExchange: '',
+      stance: '',
+      toolsMode: false,
+      directing: true,
+      inGroup: true,
+      quiet: true,
+    );
+    expect(p, contains('Nobody in this scene is "the user"'));
+    expect(p, isNot(contains('rejoined the scene')));
+  });
+
   test('toolsFor selects the group description only in a group', () {
     String description(List<Map<String, dynamic>> tools) =>
         (((tools.first['function'] as Map)['description']) as String);
@@ -140,6 +173,12 @@ void main() {
     expect(
       description(WithUserEval.toolsFor(directing: true, inGroup: true)),
       contains('scene with the cast'),
+    );
+    expect(
+      description(
+        WithUserEval.toolsFor(directing: false, inGroup: true, quiet: true),
+      ),
+      contains('rejoined the scene'),
     );
   });
 

@@ -40,6 +40,7 @@ const _lite = '{"version":"2.5","realism_engine":{"tier":"lite"}}';
 
 class _ScriptedLlm extends LLMService {
   final List<String> withUserPrompts = [];
+  final List<String> pulsePrompts = [];
   String speak = '*She stays on the porch.*';
 
   @override
@@ -47,6 +48,14 @@ class _ScriptedLlm extends LLMService {
     final p = params.prompt;
     if (p.contains('IN SCENE')) {
       yield '{"with_user": true}';
+      return;
+    }
+    if (p.contains('rejoined the scene')) {
+      pulsePrompts.add(p);
+      // The quiet pulse must see an actual return in these lines; an exit
+      // that merely scrolled out of the window is not one.
+      final back = p.contains('steps back') || p.contains('is back');
+      yield '{"with_user": $back}';
       return;
     }
     if (p.contains('WITH USER') || p.contains('"with_user"')) {
@@ -261,5 +270,74 @@ void main() {
     );
     expect(chat!.withUserForGroupCharacter(named('Misty')), isTrue);
     expect(glance(named('Misty')), PresenceWhere.withYou);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  test(
+    'a quiet pulse does not bring back a member who only aged out',
+    () async {
+      await boot();
+      chat!.setNextCharacter(named('Nia'));
+      await chat!.sendMessage('Evening, both of you.');
+      await drainTurn();
+      chat!.debugSetGroupWithUser(chat!.characterIdFor(named('Misty')), false);
+
+      // The send is present-speaker turn 1. Two unforced Nexts make it 3, so
+      // the third Next runs the quiet pulse before it picks a speaker.
+      for (var i = 0; i < 2; i++) {
+        await chat!.triggerNextCharacter();
+        await drainTurn();
+      }
+      expect(chat!.withUserForGroupCharacter(named('Misty')), isFalse);
+      llm!.pulsePrompts.clear();
+
+      await chat!.triggerNextCharacter();
+      await drainTurn();
+
+      expect(llm!.pulsePrompts, isNotEmpty);
+      expect(
+        llm!.pulsePrompts.single,
+        contains('simply not mentioned'),
+        reason: 'the pulse must ask for a shown return, not the speaker glance',
+      );
+      expect(chat!.withUserForGroupCharacter(named('Misty')), isFalse);
+      expect(
+        chat!.messages.last.sender,
+        'Nia',
+        reason: 'an exit that aged out of the window must not rejoin',
+      );
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test('the quiet pulse still recovers a member shown back', () async {
+    await boot();
+    chat!.setNextCharacter(named('Nia'));
+    await chat!.sendMessage('Evening, both of you.');
+    await drainTurn();
+    chat!.debugSetGroupWithUser(chat!.characterIdFor(named('Misty')), false);
+
+    llm!.speak = '*Nia looks up as Misty steps back onto the porch.*';
+    for (var i = 0; i < 2; i++) {
+      await chat!.triggerNextCharacter();
+      await drainTurn();
+    }
+    llm!.pulsePrompts.clear();
+    llm!.speak = '*Misty settles back onto the porch.*';
+
+    await chat!.triggerNextCharacter();
+    await drainTurn();
+
+    expect(llm!.pulsePrompts, isNotEmpty);
+    expect(
+      llm!.pulsePrompts.single,
+      contains('rejoined the scene'),
+      reason: 'the quiet pulse uses its own shown-return question',
+    );
+    expect(
+      chat!.messages.last.sender,
+      'Misty',
+      reason: 'a shown return must be picked for the rejoin',
+    );
+    expect(chat!.withUserForGroupCharacter(named('Misty')), isTrue);
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

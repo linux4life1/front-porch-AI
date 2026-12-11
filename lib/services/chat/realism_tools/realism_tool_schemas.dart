@@ -285,6 +285,27 @@ final List<Map<String, dynamic>> kGroupWithUserEvalTools = [
   ),
 ];
 
+/// Quiet-pulse twin of [kGroupWithUserEvalTools]: the member is Away, and
+/// the only question is whether these lines show them back in the scene.
+/// A cast-only window must stay Away; "not mentioned" is not a return.
+final List<Map<String, dynamic>> kGroupPulseEvalTools = [
+  _tool(
+    kWithUserToolName,
+    'Report whether these lines show the character has rejoined the scene.',
+    {
+      'with_user': {
+        'type': 'boolean',
+        'description':
+            'True ONLY when the recent lines or last known position show '
+            'the character back in the scene with the cast and the user. '
+            'False when they are simply not mentioned, or the lines still '
+            'show them away (home, work, another room, phone only).',
+      },
+    },
+    const ['with_user'],
+  ),
+];
+
 final Map<String, Map<String, dynamic>> kPocketsFields = {
   'inventory_ops': {
     'type': 'array',

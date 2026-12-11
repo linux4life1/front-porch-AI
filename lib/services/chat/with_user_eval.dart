@@ -20,9 +20,14 @@ class WithUserEval {
   static const kWithUserTool = kWithUserToolName;
   static List<Map<String, dynamic>> get tools => kWithUserEvalTools;
 
-  static List<Map<String, dynamic>> toolsFor({required bool directing, bool inGroup = false}) =>
-      directing
+  static List<Map<String, dynamic>> toolsFor({
+    required bool directing,
+    bool inGroup = false,
+    bool quiet = false,
+  }) => directing
       ? kInSceneEvalTools
+      : inGroup && quiet
+      ? kGroupPulseEvalTools
       : inGroup
       ? kGroupWithUserEvalTools
       : kWithUserEvalTools;
@@ -50,6 +55,19 @@ class WithUserEval {
       'town, or only talking by phone / text / video. Same city is not '
       'enough. Do not move anyone — only report whether they are still '
       'together.\n\n';
+
+  /// Quiet pulse twin: the member is Away and the prompt only has the last
+  /// few lines. "Not mentioned" must stay Away here, or a real exit ages out
+  /// of the window and the pulse schedules a rejoin nobody asked for. True
+  /// only when the lines actually show them back in the scene.
+  static String groupPulseRubric(String charName, String userName) =>
+      'WITH USER — "with_user": true ONLY when these lines show $charName has '
+      'rejoined the scene right now: back in the same place as the rest of '
+      'the cast and $userName, or the last known position says they are '
+      'present. False when $charName is simply not mentioned, when the lines '
+      'are about someone else, or when they still show $charName away (home, '
+      'work, another room, phone only). Do not move anyone — only report '
+      'whether these lines show them back.\n\n';
 
   static String sceneRubric(String charName) =>
       'IN SCENE — "with_user": true when $charName is still in the scene '
@@ -81,6 +99,8 @@ class WithUserEval {
     return 'Read the scene below and answer one yes/no about $charName.\n\n'
         '${directing
             ? sceneRubric(charName)
+            : inGroup && quiet
+            ? groupPulseRubric(charName, userName)
             : inGroup
             ? groupRubric(charName, userName)
             : rubric(charName, userName)}'
@@ -145,7 +165,11 @@ class WithUserEval {
       return parseWithUser(
         await fire(
           debugLabel: 'with_user_quiet',
-          tools: toolsFor(directing: directing, inGroup: inGroup),
+          tools: toolsFor(
+            directing: directing,
+            inGroup: inGroup,
+            quiet: true,
+          ),
           buildPrompt: ({required bool toolsMode}) => buildPrompt(
             charName: charName,
             userName: userName,

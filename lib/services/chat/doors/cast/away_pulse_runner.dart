@@ -91,6 +91,8 @@ class AwayPulseRunner {
         recentExchange: exchange,
         stance: _groupRealism[id]?.spatialStance ?? '',
         directing: _h.directing(),
+        // The quiet flag (with inGroup) picks the pulse rubric: a shown
+        // return, never the speaker glance's silent-scene default.
         inGroup: true,
       );
       debugPrint('[Presence] away-pulse ${card.name}=$verdict');

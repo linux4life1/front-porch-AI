@@ -282,7 +282,7 @@ A few group-specific notes:
 - **Director Mode is the exception.** When you're directing scenes rather than living in them, realism and needs tracking pause (state is preserved and resumes when you switch back). Directing is storyboarding; regular group chat is the lived-in simulation.
 - **With you and Away read the shared scene.** In a group, a member is With you while they are still in the group's scene, even if you have not spoken for the last few turns. Only a reply that actually walks them out — home, work, another room, phone only — turns them Away; the away pulse can still bring them back.
 
-The engine's behavior in a group is deliberately identical to a one-on-one chat — a character should feel like the same person whether you're alone with them or not.
+The engine's behavior in a group is deliberately parallel to a one-on-one chat — a character should feel like the same person whether you're alone with them or not. Presence is the deliberate difference: a group has one shared scene, so With you/Away follows the scene rather than whether you have spoken recently.
 
 ### In groups
 
