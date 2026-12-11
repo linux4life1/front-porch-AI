@@ -86,7 +86,8 @@ class GenTurn {
   /// History-safe narrator prose sent separately from the Continue request.
   String? scenarioContinueSeed;
   List<ChatMessage>? scenarioContinueHistory;
-  ({ChatMessage reply, String text, int revision})? scenarioContinueTarget;
+  ({ChatMessage reply, String text, String visible, int revision})?
+  scenarioContinueTarget;
 
   bool matchesScenarioDraftTarget(ChatMessage? current) {
     if (!continuesScenario) {
@@ -162,7 +163,10 @@ class GenTurn {
 
   String prepareScenarioReply() {
     final draft = continuesScenario
-        ? scenarioContinuationFragment(continuePrefix, accumulatedResponse)
+        ? scenarioContinuationFragment(
+            scenarioContinueTarget?.visible ?? '',
+            accumulatedResponse,
+          )
         : scenarioCallReply
         ? scenarioContinuationProse(accumulatedResponse)
         : accumulatedResponse;

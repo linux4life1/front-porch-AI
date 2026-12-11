@@ -3,6 +3,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +18,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
 
 import 'support/chat_driver.dart';
@@ -123,10 +125,24 @@ void main() {
         find.byType(TextField).at(2),
         'A terminal station.',
       );
-      await tester.enterText(
-        find.byType(TextField).at(3),
-        'Leave the next move open.',
+      final rulesField = find.byType(TextField).at(3);
+      final rulesEditor = tester.widget<EditableText>(
+        find.descendant(of: rulesField, matching: find.byType(EditableText)),
       );
+      for (var i = 0; i < 4 && !rulesEditor.focusNode.hasFocus; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(rulesEditor.focusNode.hasFocus, isTrue);
+      final selectModifier = defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(selectModifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.sendKeyUpEvent(selectModifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+      expect(rulesEditor.controller.text, isEmpty);
       await press(find.text('Next: Dialogue'));
 
       const opening = 'Station lights blink. “Last train,” calls the keeper.';
@@ -141,8 +157,23 @@ void main() {
         (card) => card.name == 'Night Depot',
       );
       expect(scenario.isScenarioCard, isTrue);
-      expect(scenario.facilitationRules, 'Leave the next move open.');
+      expect(scenario.facilitationRules, isEmpty);
       await press(find.text('Done'));
+
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => EditCharacterPage(character: scenario),
+        ),
+      );
+      await pumpUntilFound(tester, find.text('Facilitation rules'));
+      final reopenedRules = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.hintText == 'How to run the scene...',
+      );
+      expect(tester.widget<TextField>(reopenedRules).controller!.text, isEmpty);
+      navigator.pop();
+      await pumpUntilGone(tester, find.byType(EditCharacterPage));
 
       await tester.runAsync(() => chat.setActiveCharacter(scenario));
       navigator.push(MaterialPageRoute(builder: (_) => const ChatPage()));

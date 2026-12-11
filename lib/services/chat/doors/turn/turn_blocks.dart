@@ -266,6 +266,12 @@ class TurnBlocks {
           latestUserText: latestUser,
           latestHostText: latestHost,
         );
+      } else if (scene != null && _sceneGuest.cards.isNotEmpty) {
+        final roster = buildGroupRosterLine(
+          memberNames: [for (final guest in _sceneGuest.cards) guest.name],
+          userName: '',
+        );
+        if (roster.isNotEmpty) t.authorNoteBlock += '$roster\n';
       } else if (_sceneGuest.cards.isNotEmpty) {
         final names = _sceneGuest.cards.map((g) => g.name).join(', ');
         t.authorNoteBlock +=
@@ -281,9 +287,10 @@ class TurnBlocks {
             'brief reaction and leave the answer to that character.]\n';
       }
       if (t.guestSpeaker == null && _sceneGuest.pendingDeparture != null) {
-        t.authorNoteBlock +=
-            '[${_sceneGuest.pendingDeparture!} leaves the scene; '
-            'write them exiting naturally.]\n';
+        final departure = _sceneGuest.pendingDeparture!;
+        t.authorNoteBlock += scene == null
+            ? '[$departure leaves the scene; write them exiting naturally.]\n'
+            : '[$departure leaves the scene.]\n';
         _sceneGuest.pendingDeparture = null;
       }
     }

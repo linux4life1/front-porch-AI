@@ -87,14 +87,17 @@ String scenarioContinuationProse(String text) => stripEvalThinkBlocks(
 );
 
 final _continuedReplyBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
+final _unspacedSentenceEnd = RegExp(r'[。！？]$');
 
-String scenarioContinuationFragment(String savedReply, String draft) {
-  final prefix = stripThinkTags(savedReply);
+String scenarioContinuationFragment(String visiblePrefix, String draft) {
   final prose = scenarioContinuationProse(draft);
   // If the model echoes the saved reply verbatim, append only the new prose.
-  if (!prefix.contains(' ') || !prose.startsWith(prefix)) return prose;
-  final remainder = prose.substring(prefix.length);
-  return _continuedReplyBoundary.hasMatch(remainder) ? remainder : prose;
+  if (visiblePrefix.isEmpty || !prose.startsWith(visiblePrefix)) return prose;
+  final remainder = prose.substring(visiblePrefix.length);
+  return _continuedReplyBoundary.hasMatch(remainder) ||
+          _unspacedSentenceEnd.hasMatch(visiblePrefix)
+      ? remainder
+      : prose;
 }
 
 final _scenarioThought = RegExp(

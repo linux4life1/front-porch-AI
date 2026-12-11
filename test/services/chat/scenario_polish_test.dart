@@ -187,6 +187,18 @@ void main() {
     expect(scenarioContinuationFragment(prefix, continuation), continuation);
   });
 
+  test('Scenario Continue skips a complete echo without word spacing', () {
+    expect(
+      scenarioContinuationFragment('Wait.', 'Wait. The guard waves.'),
+      ' The guard waves.',
+    );
+    expect(scenarioContinuationFragment('待って。', '待って。扉が閉まる。'), '扉が閉まる。');
+    expect(
+      scenarioContinuationFragment('Wait', 'Waiting is hard.'),
+      'Waiting is hard.',
+    );
+  });
+
   test('Card keeps full rules while the session keeps a bounded snapshot', () {
     final rule = '🧭' * 2000 + 'Ask one question.';
     final card = CharacterCard(name: 'Night Depot')

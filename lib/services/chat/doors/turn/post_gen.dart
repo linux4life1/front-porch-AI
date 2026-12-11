@@ -180,7 +180,7 @@ class PostGen {
       if (deferredScenario) {
         _p.finishScenarioReply(
           t.streamTarget.displayText,
-          stripThinkTags(prefix),
+          t.scenarioContinueTarget?.visible ?? '',
         );
         _d.notify();
       }

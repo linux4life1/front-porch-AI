@@ -225,6 +225,45 @@ void main() {
   });
 
   test(
+    'Scenario host gets guest context without hidden role directions',
+    () async {
+      final scenario = await addFacilitator();
+      final guest = needsCard('Ticket Agent');
+      await h.repo.addCharacter(guest);
+      await h.chat.setActiveCharacter(scenario);
+      final transport = _ContinuationTransport()
+        ..mouth = 'The ticket agent offers you a key.';
+      h.chat.testLlmServiceOverride = transport;
+      await h.chat.joinSceneGuest(guest);
+      await h.settleTurn();
+      expect(h.chat.cast.map((member) => member.name), contains(guest.name));
+
+      transport.requests.clear();
+      final beforeSend = h.chat.messages.length;
+      h.chat.queueSpeaker(scenario);
+      await h.chat.sendMessage('I ask about the locked door.');
+      await h.settleTurn();
+
+      final hostRequest = transport.requests.singleWhere(
+        (request) =>
+            request.systemPrompt?.contains(
+              'Facilitation rules: Leave the next move open.',
+            ) ??
+            false,
+      );
+      final prompt = hostRequest.prompt;
+      final reply = h.chat.messages
+          .skip(beforeSend)
+          .singleWhere((message) => message.isScenarioProse);
+      expect(reply.sender, scenario.name);
+      expect(reply.displayText, 'The ticket agent offers you a key.');
+      expect(prompt, contains('Also present: Ticket Agent.'));
+      expect(prompt, isNot(contains('Stay entirely as Night Depot')));
+      expect(prompt, isNot(contains('own brief reaction')));
+    },
+  );
+
+  test(
     'a same-name Character enters a fork under its own cast identity',
     () async {
       final facilitator = await addFacilitator();
@@ -384,7 +423,9 @@ void main() {
               {
                 'name': scenario.name,
                 'is_user': false,
-                'mes': '<think>Saved thought</think> $prefix',
+                'mes':
+                    'The lamp <think>Saved thought</think> goes out. '
+                    'The radio crackles.',
               },
             ],
           }),
@@ -399,7 +440,7 @@ void main() {
         'The keeper smiles at you. A spare radio crackles. You turn to listen.';
     final transport = _ContinuationTransport()
       ..mouth =
-          '<THINK>Draft thought.</THINK> The keeper smiles at you. '
+          '<THINK>Draft thought.</THINK> $prefix The keeper smiles at you. '
           'A second radio crackles. You turn to listen.';
     h.chat.testLlmServiceOverride = transport;
     final stream = <String>[];

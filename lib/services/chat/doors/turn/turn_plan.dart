@@ -77,6 +77,7 @@ class TurnPlan {
         t.scenarioContinueTarget = (
           reply: reply,
           text: reply.text,
+          visible: reply.displayText,
           revision: reply.editRevision,
         );
       } else if (t.speaksAsBot) {
