@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/chat/continue_glue.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart'
     show stripEvalThinkBlocks;
 import 'package:front_porch_ai/utils/output_sanitizer_regex.dart';
@@ -86,8 +87,7 @@ String scenarioContinuationProse(String text) => stripEvalThinkBlocks(
   text.replaceAllMapped(_scenarioThinkTag, (match) => match[0]!.toLowerCase()),
 );
 
-final _continuedReplyBoundary = RegExp(r'^[\s,.!?:;—…-]|^$');
-final _unspacedSentenceEnd = RegExp(r'[。！？]$');
+final _continuedReplyBoundary = RegExp(r'^[\s—-]|^$');
 
 String scenarioContinuationFragment(String visiblePrefix, String draft) {
   final prose = scenarioContinuationProse(draft);
@@ -95,7 +95,8 @@ String scenarioContinuationFragment(String visiblePrefix, String draft) {
   if (visiblePrefix.isEmpty || !prose.startsWith(visiblePrefix)) return prose;
   final remainder = prose.substring(visiblePrefix.length);
   return _continuedReplyBoundary.hasMatch(remainder) ||
-          _unspacedSentenceEnd.hasMatch(visiblePrefix)
+          startsWithContinuationPunctuation(remainder) ||
+          endsWithUnspacedSentence(visiblePrefix)
       ? remainder
       : prose;
 }

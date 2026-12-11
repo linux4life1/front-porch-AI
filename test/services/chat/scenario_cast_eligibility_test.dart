@@ -501,4 +501,30 @@ void main() {
     expect(h.chat.messages.last, same(original));
     expect(original.displayText, prefix);
   });
+
+  test('Scenario Continue joins closing punctuation without an echo', () async {
+    final scenario = await addFacilitator();
+    await h.chat.setActiveCharacter(scenario);
+    final index = h.chat.messages.length - 1;
+    final reply = h.chat.messages.last;
+    final transport = _ContinuationTransport();
+    h.chat.testLlmServiceOverride = transport;
+
+    for (final (prefix, fragment) in [
+      (
+        'The guard asks, “Have you seen the owl?',
+        '” The keeper shakes her head.',
+      ),
+      ('待って', '。扉が閉まる。'),
+      ('待って。', '扉が閉まる。'),
+    ]) {
+      h.chat.editMessage(index, prefix);
+      transport.mouth = '$prefix$fragment';
+      await h.chat.continueGeneration();
+      await h.settleTurn();
+      expect(h.chat.messages.last, same(reply));
+      expect(reply.displayText, '$prefix$fragment');
+    }
+    expect(transport.requests, hasLength(3));
+  });
 }
