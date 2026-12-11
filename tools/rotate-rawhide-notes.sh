@@ -16,10 +16,10 @@
 # that commit stays, so a push that lands while the nightly is building is
 # never lost. Running it twice for the same tag changes nothing.
 #
-# The nightly runs this after it publishes, then commits the file back to
-# Rawhide (see the `rotate-notes` job in .github/workflows/nightly.yml).
-# Run it by hand after a manual nightly, or with --dry-run to see the
-# result on stdout without writing.
+# .github/workflows/rotate-rawhide-notes.yml runs this after the nightly
+# workflow finishes and commits the file back to Rawhide. GitHub only runs
+# that follow-up from main. Run this by hand after a manual nightly, or
+# with --dry-run to see the result on stdout without writing.
 set -euo pipefail
 
 FILE=docs/Rawhide.md
@@ -36,14 +36,19 @@ case "$TAG" in
 esac
 
 # Bullets that were under the heading when the nightly was built.
-shipped=$(git show "$SHA:$FILE" 2>/dev/null | awk '/^## /{on=1; next} on && /^- /') \
+# Strip CR so a Windows checkout still matches the LF blob from git show.
+shipped=$(git show "$SHA:$FILE" 2>/dev/null | tr -d '\r' | awk '/^## /{on=1; next} on && /^- /') \
   || { echo "cannot read $FILE at $SHA" >&2; exit 1; }
 
 # The file as it is now: everything through the heading, then the bullets.
-head=$(awk '{print} /^## /{exit}' "$FILE")
-body=$(awk '/^## /{on=1; next} on && NF' "$FILE")
+head=$(awk '{print} /^## /{exit}' "$FILE" | tr -d '\r')
+body=$(awk '/^## /{on=1; next} on && NF' "$FILE" | tr -d '\r')
 
-kept=$(printf '%s\n' "$body" | grep -Fxv -f <(printf '%s\n' "$shipped") || true)
+if [ -z "$shipped" ]; then
+  kept=$body
+else
+  kept=$(printf '%s\n' "$body" | grep -Fxv -f <(printf '%s\n' "$shipped") || true)
+fi
 
 out=$(
   printf '%s\n' "$head" | sed -E "s|^Last shipped nightly: .*|Last shipped nightly: \`$TAG\`|"

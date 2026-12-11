@@ -74,6 +74,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: Rawhide
+          # Full history so the skip gate can resolve the last nightly's
+          # commit and ignore a later commit that only rotates docs/Rawhide.md.
+          fetch-depth: 0
       - name: Compute pinned version
         id: r
         shell: bash
@@ -87,14 +90,16 @@ jobs:
           echo "Resolved nightly version $VERSION at $FULL_SHA"
 
       # Skip the whole nightly if Rawhide hasn't moved since the last one.
-      # We don't diff git history — we just compare the commit we're about to
-      # build (Rawhide's current HEAD) against the commit the LAST nightly was
-      # built from. That last commit is baked into the previous release's tag
-      # (nightly-rawhide.<date>.<sha>), so the trailing "<sha>" IS the last
-      # build's commit. We prefix-match it against the FULL current SHA (not a
-      # short==short compare) so a later, longer git abbreviation can't cause a
-      # spurious rebuild. Same commit → no new commits → nothing to build.
-      # The Force checkbox on a manual run rebuilds even the same commit.
+      # We compare the commit we're about to build (Rawhide's current HEAD)
+      # against the commit the LAST nightly was built from. That last commit
+      # is baked into the previous release's tag (nightly-rawhide.<date>.<sha>),
+      # so the trailing "<sha>" IS the last build's commit. We prefix-match it
+      # against the FULL current SHA (not a short==short compare) so a later,
+      # longer git abbreviation can't cause a spurious rebuild. Same commit →
+      # nothing to build. A later commit that only changes docs/Rawhide.md
+      # (the rotate-rawhide-notes workflow) is not a new build either, or an
+      # empty nightly would land every night. The Force checkbox on a manual
+      # run rebuilds even the same commit.
       - name: Decide whether to build (skip if no new commits since last nightly)
         id: gate
         env:
@@ -132,8 +137,20 @@ jobs:
                     DECISION=false
                     ;;
                   *)
-                    echo "New commits since $LAST_SHA — building $CURRENT_SHORT."
-                    DECISION=true
+                    LAST_FULL=$(git rev-parse --verify "${LAST_SHA}^{commit}" 2>/dev/null || true)
+                    if [ -z "$LAST_FULL" ]; then
+                      echo "Could not resolve $LAST_SHA to one commit — building to be safe."
+                      DECISION=true
+                    else
+                      OTHER=$(git diff --name-only "$LAST_FULL" "$CURRENT_FULL" -- . ':(exclude)docs/Rawhide.md')
+                      if [ -z "$OTHER" ]; then
+                        echo "::notice::Only docs/Rawhide.md changed since $LAST_SHA — skipping build."
+                        DECISION=false
+                      else
+                        echo "New commits since $LAST_SHA — building $CURRENT_SHORT."
+                        DECISION=true
+                      fi
+                    fi
                     ;;
                 esac
               fi
