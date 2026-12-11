@@ -22,6 +22,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'create_character_draft.dart';
 
 FrontPorchExtensions extensionsForManualDraft(CreateCharacterDraft draft) {
@@ -88,6 +89,7 @@ class CreateCharacterSaver {
 
     final card = CharacterCard(
       name: name,
+      ttsVoice: draft.ttsVoice.isEmpty ? null : draft.ttsVoice,
       description: draft.descriptionController.text,
       personality: draft.personalityController.text,
       scenario: draft.scenarioController.text,
@@ -101,6 +103,7 @@ class CreateCharacterSaver {
       frontPorchExtensions: fpExt,
     );
 
+    if (draft.zonosAccent != null) card.zonosAccent = draft.zonosAccent;
     card.setCardMode(draft.cardMode, draft.isBot ? draft.behaviorController.text : draft.facilitationController.text);
 
     final charDir = storage.charactersDir;

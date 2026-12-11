@@ -1,0 +1,83 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useEffect, useRef, useState } from 'react';
+import { previewZonosVoice } from './zonosSpeech';
+
+const accents = { irish: 'Irish', australian: 'Australian' } as const;
+type AccentId = keyof typeof accents;
+export interface ZonosAccent {
+  id: AccentId;
+  strength: number;
+}
+
+export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable, steeringReady }: {
+  value: ZonosAccent | null;
+  onChange: (value: ZonosAccent | null) => void;
+  voiceKey?: string;
+  previewAvailable?: boolean;
+  steeringReady?: boolean;
+}) {
+  const turn = useRef<ReturnType<typeof previewZonosVoice> | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => () => {
+    turn.current?.stop();
+    turn.current = null;
+  }, []);
+
+  const preview = async () => {
+    if (turn.current) {
+      turn.current.stop();
+      return;
+    }
+    setPlaying(true);
+    setError('');
+    try {
+      const current = turn.current = previewZonosVoice(voiceKey, value);
+      try {
+        await current.finished;
+      } finally {
+        if (turn.current === current) turn.current = null;
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not play the voice preview.');
+    } finally {
+      setPlaying(false);
+    }
+  };
+
+  return (
+    <>
+      <label>
+        ZONOS3 accent
+        <select aria-label="ZONOS3 accent" className="voice-select" value={value?.id ?? ''} onChange={(event) => {
+          const id = event.target.value as AccentId | '';
+          onChange(id ? { id, strength: value?.strength ?? 1.5 } : null);
+        }}>
+          <option value="">Off · use the voice’s own accent</option>
+          {Object.entries(accents).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>
+      {value && <>
+        <label>
+          Accent strength
+          <select aria-label="Accent strength" className="voice-select" value={value.strength} onChange={(event) => onChange({ ...value, strength: Number(event.target.value) })}>
+            <option value={1.5}>1.5×</option>
+            <option value={2}>2.0×</option>
+            <optgroup label="Advanced">
+              <option value={2.5}>2.5×</option>
+              <option value={3}>3.0×</option>
+            </optgroup>
+          </select>
+        </label>
+        <p className="muted small">Higher strengths can change the voice quality.</p>
+      </>}
+      {previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
+        {playing ? 'Stop preview' : 'Preview voice'}
+      </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
+      {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </>
+  );
+}

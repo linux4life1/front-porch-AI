@@ -13,6 +13,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/backporch/api/backporch_api_types.dart';
 import 'package:front_porch_ai/services/backporch/api/backporch_transport.dart';
 import 'package:front_porch_ai/services/backporch/stoop_card.dart';
@@ -25,6 +26,11 @@ class BackporchCatalogApi {
 
   final BackporchTransport _t;
 
+  String _publicPayload(Map<String, dynamic> payload) {
+    final card = payload['card'];
+    return jsonEncode(card is Map<String, dynamic> ? {...payload, 'card': publicZonosCard(card)} : payload);
+  }
+
   Future<({String id, String status})> uploadCharacter({
     required String accessToken,
     required Map<String, dynamic> payload,
@@ -33,7 +39,7 @@ class BackporchCatalogApi {
   }) async {
     final req = http.MultipartRequest('POST', Uri.parse('${_t.baseUrl}/characters'))
       ..headers['Authorization'] = 'Bearer $accessToken'
-      ..fields['payload'] = jsonEncode(payload)
+      ..fields['payload'] = _publicPayload(payload)
       ..files.add(http.MultipartFile.fromBytes('avatar', avatarBytes, filename: avatarFilename));
     final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
     final json = _t.parse(res);
@@ -49,7 +55,7 @@ class BackporchCatalogApi {
   }) async {
     final req = http.MultipartRequest('POST', Uri.parse('${_t.baseUrl}/characters/$characterId/versions'))
       ..headers['Authorization'] = 'Bearer $accessToken'
-      ..fields['payload'] = jsonEncode(payload)
+      ..fields['payload'] = _publicPayload(payload)
       ..files.add(http.MultipartFile.fromBytes('avatar', avatarBytes, filename: avatarFilename));
     final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
     final json = _t.parse(res);

@@ -6,7 +6,7 @@
 // Speak button hands each voice clip it plays to trackVoice; anyone can
 // listen with onVoiceActivity.
 
-const playing = new Set<HTMLMediaElement>();
+const playing = new Set<object>();
 const listeners = new Set<(speaking: boolean) => void>();
 
 function emit(): void {
@@ -28,6 +28,19 @@ export function trackVoice(el: HTMLMediaElement): void {
   el.addEventListener('pause', stop);
   el.addEventListener('ended', stop);
   el.addEventListener('error', stop);
+}
+
+/** Tracks speech delivered through Web Audio without a media element. */
+export function markVoicePlaying(): (speaking: boolean) => void {
+  const token = {};
+  return (speaking) => {
+    if (speaking && !playing.has(token)) {
+      playing.add(token);
+      emit();
+    } else if (!speaking && playing.delete(token)) {
+      emit();
+    }
+  };
 }
 
 /** Whether any tracked voice clip is playing now. */

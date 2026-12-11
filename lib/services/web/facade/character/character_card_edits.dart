@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -24,7 +25,17 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
+ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
+  final raw = fields['zonosAccent'];
+  if (raw == null) return null;
+  final accent = decodeZonosAccent(raw);
+  if (accent == null) throw const FormatException('Unsupported ZONOS3 accent or strength');
+  return accent;
+}
+
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
+  final accent = validateZonosAccent(fields);
+  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   String pick(String key, String current) => fields.containsKey(key) ? (fields[key]?.toString() ?? current) : current;
   card.name = pick('name', card.name);
   card.title = pick('title', card.title).trim();
@@ -85,10 +96,12 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
 
   List<String> asStrList(dynamic v) => v is List ? v.map((e) => e.toString()).toList() : const [];
 
+  final accent = validateZonosAccent(fields);
   final fpExt = frontPorchFromFields(fields);
 
   final card = CharacterCard(
     name: name,
+    ttsVoice: fields['ttsVoice'] is String && (fields['ttsVoice'] as String).isNotEmpty ? fields['ttsVoice'] as String : null,
     description: fields['description']?.toString() ?? '',
     personality: fields['personality']?.toString() ?? '',
     scenario: fields['scenario']?.toString() ?? '',
@@ -108,6 +121,7 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     final rules = fields['facilitationRules'];
     card.setScenarioCard(true, rules is String ? rules : '');
   }
+  if (accent != null) card.zonosAccent = accent;
   return card;
 }
 

@@ -21,6 +21,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 class CreateCharacterDraft {
@@ -35,6 +36,8 @@ class CreateCharacterDraft {
   bool get isBot => cardMode == CardMode.bot;
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
+  String ttsVoice = '';
+  ZonosAccent? zonosAccent;
   final facilitationController = TextEditingController(
     text: defaultScenarioFacilitationRules,
   );
@@ -45,6 +48,8 @@ class CreateCharacterDraft {
 
   String fingerprint() => jsonEncode([
     cardMode.name,
+    ttsVoice,
+    encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in lorebookEntries) e.toJson()],
@@ -246,6 +251,8 @@ class CreateCharacterDraft {
     behaviorController.clear();
     facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
+    ttsVoice = '';
+    zonosAccent = null;
     firstMessageController.clear();
     exampleDialogueController.clear();
     systemPromptController.clear();

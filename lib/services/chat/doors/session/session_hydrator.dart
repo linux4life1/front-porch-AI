@@ -146,6 +146,7 @@ class SessionHydrator {
       final metadata = m.metadata == null
           ? null
           : Map<String, dynamic>.from(jsonDecode(m.metadata!));
+      final isTranscriptOnly = metadata?.remove(kTranscriptOnlySpeakerKey) == true;
       final swipeMetadata = m.swipeMetadata == null
           ? null
           : (jsonDecode(m.swipeMetadata!) as List<dynamic>)
@@ -182,7 +183,8 @@ class SessionHydrator {
           swipes: swipes,
           swipeIndex: safeSwipeIndex,
           swipeDurations: swipeDurations,
-          metadata: metadata,
+          metadata: isTranscriptOnly && metadata?.isEmpty == true ? null : metadata,
+          isTranscriptOnly: isTranscriptOnly,
           swipeMetadata: swipeMetadata,
         ),
       );

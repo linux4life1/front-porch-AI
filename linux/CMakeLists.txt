@@ -110,6 +110,8 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/dictionaries/"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/dictionaries"
   COMPONENT Runtime)
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/../native/zonos3/install.cmake")
+
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 

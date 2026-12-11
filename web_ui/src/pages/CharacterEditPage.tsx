@@ -56,6 +56,9 @@ interface RawLore {
 const CARD_TITLE_HINT = 'Optional: a full name, or what the card is about';
 const CARD_TITLE_HELP = 'Shown under the name in your library. Chats still use the name.';
 
+import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
+import { ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
+
 interface CharDetail {
   id: string;
   name: string;
@@ -79,6 +82,7 @@ interface CharDetail {
   lorebook?: { entries: RawLore[] } | null;
   realism?: Partial<RealismValues> | null;
   ttsVoice?: string | null;
+  zonosAccent?: ZonosAccent | null;
   /** The member editor's group (its detail only). */
   groupName?: string;
   /** The group's shared scene, greyed in a member's Time & Day. */
@@ -96,7 +100,10 @@ interface CharDetail {
 }
 
 interface VoiceStatus {
+  zonosSupported?: boolean;
+  zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
   ttsEnabled?: boolean;
+  ttsEngine?: string;
   globalVoice?: string;
   voices?: { id: string; name: string; gender?: string }[];
 }
@@ -135,6 +142,7 @@ export function CharacterEditPage() {
   const [worldChoice, setWorldChoice] = useState<WorldChoice>(NO_WORLD);
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
+  const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
   const [gvAsLoaded, setGvAsLoaded] = useState('null');
@@ -144,7 +152,7 @@ export function CharacterEditPage() {
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState<string | null>(null);
   const editable =
-    c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, gv }) : null;
+    c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, accent, gv }) : null;
   useEffect(() => {
     if (loaded === null && editable !== null) setLoaded(editable);
   }, [loaded, editable]);
@@ -166,6 +174,7 @@ export function CharacterEditPage() {
           loreIds: d.worlds?.loreIds ?? [],
         });
         setTtsVoice(d.ttsVoice ?? '');
+        setAccent(undefined);
         const g = parseGroupValues(d.groupValues);
         setGv(g);
         setGvAsLoaded(JSON.stringify(g));
@@ -245,6 +254,7 @@ export function CharacterEditPage() {
             alternateGreetings: paired.greetings,
             ...(c.worlds ? { worlds: worldChoice } : {}),
             ttsVoice,
+            ...(accent !== undefined ? { zonosAccent: accent } : {}),
             lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
             ...withBoonsBogiesWire(rv),
             greetingSeeds: paired.seeds,
@@ -454,6 +464,16 @@ export function CharacterEditPage() {
               </p>
             </>
           )}
+
+          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+            <ZonosVoiceImport<VoiceStatus> onImport={(id, status) => {
+              setTtsVoice(id);
+              setVoiceStatus(status);
+            }} />}
+          {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
+            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
+              steeringReady={voiceStatus?.zonosSteeringReady}
+              previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 
           <h3 className="section-label">Personality &amp; World</h3>
           {field('description')}

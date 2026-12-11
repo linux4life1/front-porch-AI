@@ -58,19 +58,7 @@ class CharacterLibraryLoader {
 
         // library was building 500+ log strings nobody reads on every load.
         try {
-          final v2Service = V2CardService();
-          final reloaded = await v2Service.readCard(card.imagePath!);
-          if (reloaded != null) {
-            card.frontPorchExtensions = reloaded.frontPorchExtensions;
-            card.rawExtensions = reloaded.rawExtensions;
-            card
-              ..title = reloaded.title
-              ..creator = reloaded.creator
-              ..creatorNotes = reloaded.creatorNotes
-              ..characterVersion = reloaded.characterVersion;
-          } else {
-            noCardDataNames.add(card.name);
-          }
+          if (!await hydrateCharacterPng(card)) noCardDataNames.add(card.name);
         } catch (e) {
           if (e is PathNotFoundException || e.toString().contains('No such file')) {
             missingPngNames.add(card.name);
@@ -137,4 +125,20 @@ class CharacterLibraryLoader {
       return 0;
     }
   }
+}
+
+// Load PNG-only metadata while retaining row-backed fields.
+Future<bool> hydrateCharacterPng(CharacterCard card) async {
+  final path = card.imagePath;
+  if (path == null) return false;
+  final png = await V2CardService().readCard(path);
+  if (png == null) return false;
+  card
+    ..frontPorchExtensions = png.frontPorchExtensions
+    ..rawExtensions = png.rawExtensions
+    ..title = png.title
+    ..creator = png.creator
+    ..creatorNotes = png.creatorNotes
+    ..characterVersion = png.characterVersion;
+  return true;
 }

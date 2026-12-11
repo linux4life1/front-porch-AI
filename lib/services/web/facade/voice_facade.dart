@@ -16,14 +16,20 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'chat/message_speech_ref.dart';
 
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/services/caption/local_caption_service.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 
 typedef AudioPayload = ({Uint8List bytes, String contentType});
@@ -40,33 +46,133 @@ class VoiceFacade {
 
   final VoiceMediaWire media;
 
-  Map<String, dynamic> status() => {
-    'ttsEnabled': _storage.ttsSettings.ttsEnabled,
-    'ttsEngine': _storage.ttsSettings.ttsEngine,
-    'sttEnabled': _storage.sttSettings.sttEnabled,
-    'sttAvailable': _stt.isAvailable,
-    'globalVoice': _storage.ttsSettings.ttsVoiceModel,
-    'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
-    ...media.read(),
-  };
+  Map<String, dynamic> status() {
+    if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());
+    final model = _tts.zonosModelStatus;
+    return {
+      'zonosSupported': _tts.supportsZonos,
+      'zonosPackPresent': _tts.hasZonosPack,
+      'zonosSteeringReady': ?_tts.zonosSteeringReady,
+      if (_tts.supportsZonos)
+        'zonosModel': {'phase': model.phase.name, 'totalBytes': ZonosModelPack.totalBytes, 'progress': model.progress, 'error': model.error},
+      'zonosInstalling': model.phase == ZonosModelPhase.downloading || model.phase == ZonosModelPhase.verifying,
+      'zonosInstallProgress': model.progress ?? 0,
+      'zonosError': model.error,
+      'ttsEnabled': _storage.ttsSettings.ttsEnabled,
+      'ttsEngine': _storage.ttsSettings.ttsEngine,
+      'sttEnabled': _storage.sttSettings.sttEnabled,
+      'sttAvailable': _stt.isAvailable,
+      'globalVoice': _storage.ttsSettings.ttsVoiceModel,
+      'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
+      ...media.read(),
+    };
+  }
 
   Future<Map<String, dynamic>> apply(Map<String, dynamic> body) async {
     final tts = body['ttsEnabled'];
-    if (tts is bool) await _storage.ttsSettings.setTtsEnabled(tts);
+    if (tts is bool) await _tts.setEnabled(tts);
+    final useZonos = body['useZonos'];
+    if (useZonos == true && _tts.supportsZonos) {
+      await _tts.selectEngine('zonos3');
+    } else if (useZonos == false && usesZonos) {
+      await _tts.selectEngine(_storage.ttsSettings.previousNonZonosEngine);
+    }
+    final voice = body['zonosGlobalVoice'];
+    if (usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
+      await _storage.ttsSettings.setTtsVoiceModel(voice);
+    }
     final stt = body['sttEnabled'];
     if (stt is bool) await _storage.sttSettings.setSttEnabled(stt);
     await media.write(body);
     return status();
   }
 
-  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex}) async {
+  bool get usesZonos => _storage.ttsSettings.ttsEngine == zonosEngineId;
+  bool get canStreamZonos => _tts.canStreamZonos;
+  Future<bool> get zonosReady => _tts.zonosReady;
+  int get zonosRate => _tts.zonosRate;
+
+  Future<Map<String, dynamic>?> importZonosVoice(String name, Uint8List bytes) async {
+    final voice = await _tts.importZonosVoice(name, bytes);
+    return voice == null ? null : {'id': voice.id, 'name': voice.name, 'status': status()};
+  }
+
+  bool installZonos() {
+    if (!_tts.supportsZonos) return false;
+    unawaited(_tts.downloadZonosModels());
+    return true;
+  }
+
+  Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {
+    final turn = speechRef == null ? null : _speechTurn(text, speechRef);
+    return _tts.streamZonos(
+      text,
+      voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
+      accent: turn?.speaker?.zonosAccent,
+      rate: rate,
+      isCurrent: turn?.isCurrent,
+    );
+  }
+
+  Stream<Uint8List> zonosPreview(String? voice, ZonosAccent? accent, int rate) =>
+      _tts.streamZonos(zonosPreviewLine, voiceKey: voice, accent: accent, rate: rate);
+
+  Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent) async =>
+      _readAudio(await _tts.generateZonosAudioFile(zonosPreviewLine, voiceKey: voice, accent: accent));
+
+  ({CharacterCard? speaker, bool Function() isCurrent}) _speechTurn(String text, String ref) {
+    final chat = _chat;
+    if (chat != null) {
+      final session = chat.currentSessionId;
+      final line = text.trim();
+      for (final message in chat.messages) {
+        if (messageSpeechRef(session, message) != ref || message.displayText != line) continue;
+        final speaker = zonosSpeakerForMessage(
+          message,
+          groupCast: chat.activeGroup != null ? chat.groupCharacters : null,
+          host: chat.activeCharacter,
+          sceneGuests: chat.sceneGuestCards,
+        );
+        return (
+          speaker: speaker,
+          isCurrent: () => messageSpeechRef(chat.currentSessionId, message) == ref && message.displayText == line && chat.messages.contains(message),
+        );
+      }
+    }
+    throw StateError('The conversation changed. Refresh the chat before playing this message.');
+  }
+
+  Future<AudioPayload?> speak(String text, {String? voiceKey, int? messageIndex, String? speechRef}) async {
     if (!_storage.ttsSettings.ttsEnabled || text.trim().isEmpty) return null;
+    if (usesZonos) {
+      final turn = speechRef == null ? null : _speechTurn(text, speechRef);
+      return _readAudio(
+        await _tts.generateZonosAudioFile(
+          text,
+          voiceKey: turn == null ? voiceKey : turn.speaker?.ttsVoice,
+          accent: turn?.speaker?.zonosAccent,
+          isCurrent: turn?.isCurrent,
+        ),
+      );
+    }
     final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
     final file = await _tts.generateAudioFile(text, voiceKey: voice);
-    if (file == null || !file.existsSync()) return null;
-    final bytes = await file.readAsBytes();
-    final contentType = p.extension(file.path).toLowerCase() == '.mp3' ? 'audio/mpeg' : 'audio/wav';
-    return (bytes: bytes, contentType: contentType);
+    return _readAudio(file);
+  }
+
+  Future<AudioPayload?> _readAudio(File? file) async {
+    if (file == null || !await file.exists()) return null;
+    try {
+      final bytes = await file.readAsBytes();
+      final contentType = p.extension(file.path).toLowerCase() == '.mp3' ? 'audio/mpeg' : 'audio/wav';
+      return (bytes: bytes, contentType: contentType);
+    } finally {
+      try {
+        await file.delete();
+      } on FileSystemException {
+        // The temporary file may already have been cleaned up.
+      }
+    }
   }
 
   String? _voiceForMessageAt(int? index, String text) {

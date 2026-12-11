@@ -16,10 +16,15 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
+import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebVoiceRoutes {
@@ -30,6 +35,9 @@ class WebVoiceRoutes {
     router.post('/api/voice/photo/cancel', _photoCancel);
     router.post('/api/voice/photo/remove', _photoRemove);
     router.post('/api/tts/speak', _speak);
+    router.post('/api/voice/zonos/install', _installZonos);
+    router.post('/api/voice/zonos/preview', _preview);
+    router.post('/api/voice/zonos/import', _importZonos);
     router.post('/api/stt/transcribe', _transcribe);
   }
 
@@ -72,6 +80,72 @@ class WebVoiceRoutes {
     return JsonResponse.ok(_facade.status());
   }
 
+  shelf.Response _installZonos(shelf.Request r) {
+    final origin = r.headers['origin'];
+    final site = r.headers['sec-fetch-site'];
+    if ((origin != null && !wsOriginAllowed(r, origin)) || (site != null && site != 'same-origin' && site != 'none')) {
+      return JsonResponse.error(403, 'Download models from this host’s settings.');
+    }
+    return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
+  }
+
+  Future<shelf.Response> _streamZonos(String text, String? ref, String? voice) async {
+    if (!_facade.canStreamZonos || !await _facade.zonosReady) {
+      return JsonResponse.error(503, 'Enable ZONOS3 and install the verified model pack on the host.');
+    }
+    final rate = _facade.zonosRate;
+    final Stream<List<int>> pcm;
+    try {
+      pcm = _facade.zonosSpeech(text, speechRef: ref, voiceKey: voice, rate: rate);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
+    return _pcmResponse(pcm, rate);
+  }
+
+  Future<shelf.Response> _importZonos(shelf.Request request) async {
+    if (!_facade.canStreamZonos) return JsonResponse.error(503, 'Enable ZONOS3 and install the model pack on the host.');
+    final name = request.url.queryParameters['filename'] ?? '';
+    if (!name.toLowerCase().endsWith('.wav') || name.contains('/') || name.contains(r'\')) {
+      return JsonResponse.badRequest('Choose a WAV reference');
+    }
+    try {
+      final bytes = await RequestBody.readBytes(request, maxBytes: zonosReferenceMaxBytes);
+      final voice = await _facade.importZonosVoice(name.substring(0, name.length - 4), Uint8List.fromList(bytes));
+      return voice == null ? JsonResponse.error(409, 'The voice import was interrupted') : JsonResponse.ok(voice);
+    } on BodyTooLarge {
+      return JsonResponse.error(413, 'Choose a WAV reference under 6 MB');
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(503, error.message);
+    }
+  }
+
+  Future<shelf.Response> _preview(shelf.Request r) async {
+    try {
+      final body = await RequestBody.readJsonMap(r);
+      final accent = validateZonosAccent(body);
+      if (!_facade.canStreamZonos || !await _facade.zonosReady) {
+        return JsonResponse.error(503, 'Enable ZONOS3 and install the verified model pack on the host.');
+      }
+      final voice = body['voiceKey'];
+      if (voice != null && voice is! String) return JsonResponse.badRequest('Invalid voice');
+      if (_wantsPcm(r)) {
+        final rate = _facade.zonosRate;
+        return _pcmResponse(_facade.zonosPreview(voice as String?, accent, rate), rate);
+      }
+      return _audioResponse(await _facade.zonosWavPreview(voice as String?, accent));
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    }
+  }
+
+  bool _wantsPcm(shelf.Request r) => (r.headers['accept'] ?? '').contains('application/x-front-porch-pcm');
+
+  shelf.Response _pcmResponse(Stream<List<int>> pcm, int rate) =>
+      shelf.Response.ok(pcm, headers: {'Content-Type': 'application/x-front-porch-pcm', 'X-Sample-Rate': '$rate', 'Cache-Control': 'no-store'});
+
   Future<shelf.Response> _speak(shelf.Request r) async {
     Map<String, dynamic> body;
     try {
@@ -81,9 +155,26 @@ class WebVoiceRoutes {
     }
     final text = body['text']?.toString() ?? '';
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
+    if (_facade.usesZonos && (utf8.encode(text).length > 8192 || text.contains('\u0000'))) {
+      return JsonResponse.badRequest('ZONOS3 needs speech text within 8 KB');
+    }
     final voiceKey = body['voiceKey']?.toString();
     final index = body['messageIndex'];
-    final audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: index is int ? index : null);
+    final ref = body['speechRef'];
+    if (ref != null && ref is! String) return JsonResponse.badRequest('Invalid speech reference');
+    if (_facade.usesZonos && _wantsPcm(r)) {
+      return _streamZonos(text, ref as String?, voiceKey);
+    }
+    final AudioPayload? audio;
+    try {
+      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: index is int ? index : null, speechRef: ref as String?);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
+    return _audioResponse(audio);
+  }
+
+  shelf.Response _audioResponse(AudioPayload? audio) {
     if (audio == null) {
       return JsonResponse.error(503, 'TTS is off or produced no audio');
     }

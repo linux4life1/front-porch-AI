@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -86,6 +87,8 @@ class CharacterFacade {
           (c) => {
             'id': c.id,
             'name': c.name,
+            'zonosAccent': ?encodeZonosAccent(byDbId[c.id]?.zonosAccent),
+            'ttsVoice': ?c.ttsVoice,
             'title': byDbId[c.id]?.title ?? '',
             'tags': decodeJsonList(c.tags),
             'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
@@ -167,7 +170,7 @@ class CharacterFacade {
   Future<bool> update(String id, Map<String, dynamic> fields) async {
     final repo = _repo;
     if (repo == null) return false;
-    final card = cardByDbId(id);
+    final card = cardByDbId(id) ?? await repo.getActiveCharacterCardById(id);
     if (card == null) return false;
     final kitBefore = [...?card.frontPorchExtensions?.traitKit];
     applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
@@ -247,7 +250,7 @@ class CharacterFacade {
   Future<Map<String, dynamic>?> detail(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      final inMemory = cardByDbId(id);
+      final inMemory = cardByDbId(id) ?? await _repo?.getActiveCharacterCardById(id);
       final ext = inMemory?.frontPorchExtensions;
       final voice = readNarrativeVoice(inMemory);
       return {
@@ -270,6 +273,7 @@ class CharacterFacade {
         'worlds': ?characterWorldsJson(inMemory, worlds),
         'lorebook': normalizeLorebookJson(c.lorebook),
         'ttsVoice': c.ttsVoice,
+        'zonosAccent': encodeZonosAccent(inMemory?.zonosAccent),
         'imagePath': c.imagePath,
         'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
         'narrativePerspective': voice.perspective,

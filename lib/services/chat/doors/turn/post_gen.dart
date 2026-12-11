@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -243,16 +244,16 @@ class PostGen {
           _session.messages.contains(t.streamTarget)) {
         final lastMsg = t.streamTarget;
         final msgId = 'msg_${_session.messages.indexOf(t.streamTarget)}';
-        _ttsService!.speak(
-          lastMsg.displayText,
-          voiceKey: ttsVoiceForMessage(
-            lastMsg,
-            groupCast: _activeGroup != null ? _groupCharacters : null,
-            host: _session.activeCharacter,
-            sceneGuests: _sceneGuest.cards,
-          ),
-          messageId: msgId,
-        );
+        final group = _activeGroup != null ? _groupCharacters : null;
+        final host = _session.activeCharacter;
+        final guests = _sceneGuest.cards;
+        if (_storageService.ttsSettings.ttsEngine == zonosEngineId) {
+          final speaker = zonosSpeakerForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speakCharacter(lastMsg.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
+        } else {
+          final voice = ttsVoiceForMessage(lastMsg, groupCast: group, host: host, sceneGuests: guests);
+          _ttsService!.speak(lastMsg.displayText, voiceKey: voice, messageId: msgId);
+        }
       }
 
       if (!_autoPlayActive && _autoChatBudget.turnRunning && !t.streamTarget.isUser) {

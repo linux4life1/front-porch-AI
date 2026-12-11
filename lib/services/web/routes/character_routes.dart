@@ -111,7 +111,12 @@ class WebCharacterRoutes {
     if ((body['name']?.toString().trim() ?? '').isEmpty) {
       return JsonResponse.badRequest('name is required');
     }
-    final result = await _facade.create(body);
+    final Map<String, dynamic>? result;
+    try {
+      result = await _facade.create(body);
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    }
     if (result == null) {
       return JsonResponse.error(422, 'Could not create character');
     }
@@ -282,7 +287,12 @@ class WebCharacterRoutes {
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON body');
     }
-    final ok = await _facade.update(id, body);
+    final bool ok;
+    try {
+      ok = await _facade.update(id, body);
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    }
     if (!ok) return JsonResponse.error(404, 'Character not found');
     return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
   }

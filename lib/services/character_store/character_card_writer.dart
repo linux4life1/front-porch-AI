@@ -6,6 +6,7 @@
 // disk, and the per-character memorySources column. The in-memory list and
 // change notification stay on the repository.
 
+import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -41,6 +42,11 @@ class CharacterCardWriter {
       card.imagePath = knownPath;
     } else if (card.imagePath != null) {
       card.imagePath = absoluteImagePath(card.imagePath!);
+    }
+    try {
+      await hydrateCharacterPng(card);
+    } catch (error) {
+      debugPrint('[CharacterRepository] Failed to load PNG for ${card.name}: $error');
     }
     return card;
   }

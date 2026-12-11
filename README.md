@@ -123,6 +123,8 @@ A local app can't be switched off on you. Your library lives in a folder you con
 
 **Nightly** (this branch): pre-release builds on the same Releases page, for Windows, macOS, AppImage and `.tar.gz`.
 
+ZONOS3 on Linux AppImage and tarball builds uses your distribution’s OpenMP runtime. Install `libgomp1` on Debian or Ubuntu, or `libgomp` on Fedora or Arch.
+
 Full platform notes (FUSE, the AUR, building from source): **[Installation guide](docs/install.md)**.
 
 ### Linux packages (stable)

@@ -61,7 +61,16 @@ class CharacterRepository extends ChangeNotifier {
     }
     try {
       final row = await _db.getCharacterById(id);
-      return characterFromRow(row);
+      final card = characterFromRow(row);
+      if (card.imagePath case final path?) {
+        card.imagePath = _loader.resolveImagePath(path);
+        try {
+          await hydrateCharacterPng(card);
+        } catch (error) {
+          debugPrint('[CharacterRepository] Failed to load PNG for ${card.name}: $error');
+        }
+      }
+      return card;
     } catch (_) {
       return null;
     }

@@ -18,6 +18,8 @@
 
 import 'dart:io';
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -199,16 +201,16 @@ class MessageBubbleHeader extends StatelessWidget {
                             tts.stop();
                           } else {
                             final chatService = Provider.of<ChatService>(context, listen: false);
-                            tts.speak(
-                              message.displayText,
-                              voiceKey: ttsVoiceForMessage(
-                                message,
-                                groupCast: chatService.activeGroup != null ? chatService.groupCharacters : null,
-                                host: chatService.activeCharacter,
-                                sceneGuests: chatService.sceneGuestCards,
-                              ),
-                              messageId: msgId,
-                            );
+                            final group = chatService.activeGroup != null ? chatService.groupCharacters : null;
+                            final host = chatService.activeCharacter;
+                            final guests = chatService.sceneGuestCards;
+                            if (storage.ttsSettings.ttsEngine == zonosEngineId) {
+                              final speaker = zonosSpeakerForMessage(message, groupCast: group, host: host, sceneGuests: guests);
+                              tts.speakCharacter(message.displayText, voiceKey: speaker?.ttsVoice, accent: speaker?.zonosAccent, messageId: msgId);
+                            } else {
+                              final voice = ttsVoiceForMessage(message, groupCast: group, host: host, sceneGuests: guests);
+                              tts.speak(message.displayText, voiceKey: voice, messageId: msgId);
+                            }
                           }
                         },
                       ),

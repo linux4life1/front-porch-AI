@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 
 import 'package:front_porch_ai/database/database.dart';
@@ -87,6 +88,7 @@ class GroupMemberEdit {
       'worlds': ?characterWorldsJson(c, _worlds),
       'lorebook': normalizeLorebookJson(c.lorebook == null ? null : jsonEncode(c.lorebook!.toJson())),
       'ttsVoice': c.ttsVoice,
+      'zonosAccent': encodeZonosAccent(c.zonosAccent),
       'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
       'narrativePerspective': voice.perspective,
       'narrativeTense': voice.tense,

@@ -23,13 +23,14 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class CharacterVoicePicker extends StatelessWidget {
-  const CharacterVoicePicker({super.key, required this.value, required this.onChanged, this.dense = false});
+  const CharacterVoicePicker({super.key, required this.value, required this.onChanged, this.dense = false, this.globalOverride});
 
   final String? value;
 
   final ValueChanged<String> onChanged;
 
   final bool dense;
+  final String? globalOverride;
 
   static String labelFor(String voiceId, List<TtsVoiceInfo> voices) {
     for (final v in voices) {
@@ -61,9 +62,11 @@ class CharacterVoicePicker extends StatelessWidget {
     final knownHere = voices.any((v) => v.id == assigned);
 
     final globalId = storage.ttsSettings.ttsVoiceModel;
-    final globalLabel = globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})';
+    final globalLabel =
+        globalOverride ?? (globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})');
 
     return DropdownButtonFormField<String>(
+      key: ValueKey(assigned),
       initialValue: assigned,
       isExpanded: true,
       isDense: dense,

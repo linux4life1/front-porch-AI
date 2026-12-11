@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -157,13 +158,14 @@ class GroupFacade {
 
     final turnOrder = body['turnOrder']?.toString() == 'random' ? TurnOrder.random : TurnOrder.roundRobin;
 
+    final draft = GroupCreateDraft.fromBody(body);
     final groupId = 'group_${DateTime.now().millisecondsSinceEpoch}';
     final avDir = Directory(p.join(_storage.groupsDir.path, groupId, 'avatars'));
     await avDir.create(recursive: true);
 
-    final draft = GroupCreateDraft.fromBody(body);
     final idMap = <String, String>{};
     for (final source in sources) {
+      final raw = groupZonosExtensions(source, source.dbId!, draft.memberAccents);
       final mid = const Uuid().v4();
       idMap[source.dbId!] = mid;
       await r.duplicateCharacter(source, targetDirOverride: avDir.path, forcedBasename: mid, skipLibraryInsert: true);
@@ -186,7 +188,7 @@ class GroupFacade {
           lorebook: Value(source.lorebook != null ? jsonEncode(source.lorebook!.toJson()) : null),
           worldNames: Value(jsonEncode(source.allWorldNames)),
           frontPorchExtensions: Value(draft.memberExtensionsJson(source)),
-          rawExtensions: Value(source.rawExtensions != null ? jsonEncode(source.rawExtensions!) : null),
+          rawExtensions: Value(raw == null ? null : jsonEncode(raw)),
           memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
         ),
       );

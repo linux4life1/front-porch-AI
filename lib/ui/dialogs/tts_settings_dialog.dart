@@ -16,11 +16,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/ui/widgets/character_voice_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/elevenlabs_tts_engine.dart';
 import 'package:front_porch_ai/ui/dialogs/tts_settings/tts_settings.dart';
+import 'package:front_porch_ai/ui/dialogs/tts_settings/zonos_model_download.dart';
 import 'package:front_porch_ai/ui/dialogs/voice_browser_dialog.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
@@ -43,6 +45,8 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
   void initState() {
     super.initState();
     _loadInstalledVoices();
+    final tts = context.read<TtsService>();
+    if (tts.supportsZonos) tts.checkZonosModels();
     final storage = Provider.of<StorageService>(context, listen: false);
     _apiKeyController.text = storage.ttsSettings.openaiTtsApiKey;
     _baseUrlController.text = storage.ttsSettings.openaiTtsBaseUrl;
@@ -145,12 +149,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                           value: storage.ttsSettings.ttsEnabled,
                           activeTrackColor: AppColors.formAccentOf(context),
                           contentPadding: EdgeInsets.zero,
-                          onChanged: (val) async {
-                            await storage.ttsSettings.setTtsEnabled(val);
-                            if (!val && context.mounted) {
-                              context.read<TtsService>().releaseLocalEngine();
-                            }
-                          },
+                          onChanged: tts.setEnabled,
                         ),
 
                         const SizedBox(height: 20),
@@ -160,16 +159,20 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                           style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
-                        TtsEngineSelector(
-                          selectedEngine: engineId,
-                          onSelected: (id) {
-                            storage.ttsSettings.setTtsEngine(id);
-                            storage.ttsSettings.setTtsVoiceModel('');
-                          },
-                        ),
+                        TtsEngineSelector(selectedEngine: engineId, showZonos: tts.supportsZonos || tts.usesZonos, onSelected: tts.selectEngine),
 
                         const SizedBox(height: 20),
 
+                        if (tts.supportsZonos) ...[ZonosModelDownload(tts: tts), const SizedBox(height: 8)],
+                        if (tts.usesZonos)
+                          if (tts.supportsZonos)
+                            CharacterVoicePicker(
+                              value: storage.ttsSettings.ttsVoiceModel,
+                              onChanged: storage.ttsSettings.setTtsVoiceModel,
+                              globalOverride: 'Savannah (default)',
+                            )
+                          else
+                            const Text('This application bundle does not include ZONOS3.'),
                         if (engineId == 'kokoro') KokoroTtsSettings(settings: storage.ttsSettings, tts: tts, voices: voices),
                         if (engineId == 'openai')
                           OpenAiTtsSettings(

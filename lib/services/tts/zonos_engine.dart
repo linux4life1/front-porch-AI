@@ -1,0 +1,310 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
+
+import '../../models/zonos_accent.dart';
+import '../storage_service.dart';
+import '../tts_engine.dart';
+import '../tts_voice_info.dart';
+import 'zonos_bindings.dart';
+import 'zonos_model_pack.dart';
+import 'zonos_voice_catalog.dart';
+
+const zonosSampleRate = 44100;
+
+class ZonosSpeechCancelled implements Exception {
+  const ZonosSpeechCancelled();
+}
+
+int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.clamp(0.5, 2) : 1)).round();
+
+({String voice, ZonosAccent? accent}) resolveZonosVoice(
+  List<TtsVoiceInfo> voices, {
+  required String? voiceKey,
+  required String globalVoice,
+  required ZonosAccent? accent,
+}) {
+  final inherited = voices.any((voice) => voice.id == globalVoice) ? globalVoice : 'savannah';
+  if (voiceKey == null || voiceKey.isEmpty) return (voice: inherited, accent: accent);
+  if (voices.any((voice) => voice.id == voiceKey)) return (voice: voiceKey, accent: accent);
+  return (voice: inherited, accent: null);
+}
+
+class ZonosEngine extends TtsEngine {
+  ZonosEngine(this._storage, {this.onModelChanged});
+
+  final void Function()? onModelChanged;
+
+  final StorageService _storage;
+  late final _native = ZonosBindings.load();
+  late ZonosModelPack _pack = _modelPack(_storage.modelsDir);
+  late ZonosVoiceCatalog _catalog = ZonosVoiceCatalog(_storage.modelsDir);
+  List<TtsVoiceInfo> _localVoices = const [];
+  late String _modelsPath = _storage.modelsDir.absolute.path;
+  Pointer<Void> _runtime = nullptr;
+  _ZonosJob? _job;
+  int _epoch = 0;
+  Future<void>? _releasing;
+
+  @override
+  String get engineName => 'ZONOS3 Mini';
+  @override
+  String get engineId => zonosEngineId;
+  bool get supported => _native != null;
+  bool get hasFiles => supported && _pack.hasFiles;
+  bool? get steeringReady => _pack.steeringReady;
+  ZonosModelStatus get modelStatus => _pack.status;
+
+  Future<void> checkModelPack() async {
+    await _syncModelsPath();
+    if (supported) await _pack.inspect();
+  }
+
+  ZonosModelPack _modelPack(Directory directory) {
+    late final ZonosModelPack pack;
+    pack = ZonosModelPack(
+      directory,
+      onChanged: () {
+        if (identical(pack, _pack)) onModelChanged?.call();
+      },
+    );
+    return pack;
+  }
+
+  @override
+  List<TtsVoiceInfo> get availableVoices => [
+    const TtsVoiceInfo(id: 'savannah', name: 'Savannah', gender: 'Female', language: 'English', engine: zonosEngineId),
+    const TtsVoiceInfo(id: 'wyatt', name: 'Wyatt', gender: 'Male', language: 'English', engine: zonosEngineId),
+    ..._localVoices,
+  ];
+
+  @override
+  Future<bool> get isAvailable async {
+    await _syncModelsPath();
+    if (!supported) return false;
+    await _pack.refreshAvailability();
+    return _pack.verify();
+  }
+
+  @override
+  Future<bool> ensureModelReady({void Function(double)? onProgress}) {
+    final pathChange = _syncModelsPath();
+    if (!supported) return Future.value(false);
+    if (pathChange == null) return _pack.install(onProgress);
+    return pathChange.then((_) => _pack.install(onProgress));
+  }
+
+  Future<void>? _syncModelsPath() {
+    final path = _storage.modelsDir.absolute.path;
+    if (path == _modelsPath) return null;
+    _modelsPath = path;
+    _pack = _modelPack(Directory(path));
+    _catalog = ZonosVoiceCatalog(Directory(path));
+    _localVoices = const [];
+    onModelChanged?.call();
+    return shutdown();
+  }
+
+  Future<void> refreshVoices() async {
+    await _syncModelsPath();
+    final catalog = _catalog;
+    await _pack.refreshAvailability();
+    final voices = await catalog.list();
+    if (identical(catalog, _catalog)) _localVoices = voices;
+  }
+
+  Future<TtsVoiceInfo?> importVoice(String name, Uint8List bytes, bool Function() stillOwnsSpeech) async {
+    final reference = await parseZonosReference(bytes);
+    await _syncModelsPath();
+    final catalog = _catalog;
+    bool owned() => identical(catalog, _catalog) && stillOwnsSpeech();
+    if (!owned()) return null;
+    return catalog.import(name: name, reference: reference, owned: owned, prepare: (samples, rate) => _prepare(samples, rate, owned));
+  }
+
+  Future<_ZonosJob?> _newJob(Pointer<Void> Function(ZonosBindings native, Pointer<Void> runtime) start, bool Function() owned) async {
+    final native = _native;
+    if (native == null) throw StateError('ZONOS3 is unavailable in this application bundle');
+    if (!owned()) return null;
+    final pathChange = _syncModelsPath();
+    final epoch = ++_epoch;
+    await pathChange;
+    await _job?.cancelAndWait();
+    await _releasing;
+    if (epoch != _epoch || !owned()) return null;
+    final ready = await _pack.verify();
+    if (epoch != _epoch || !owned()) return null;
+    if (!ready) throw StateError('Install the verified ZONOS3 model pack first');
+    if (_runtime == nullptr) {
+      _runtime = using((arena) => native.open(_pack.directory.absolute.path.toNativeUtf8(allocator: arena)));
+      if (_runtime == nullptr) throw StateError('Could not open ZONOS3');
+    }
+    final pointer = start(native, _runtime);
+    if (pointer == nullptr) throw StateError('Could not start ZONOS3 speech');
+    return _job = _ZonosJob(native, pointer);
+  }
+
+  Future<_ZonosJob?> _start(String text, String voice, ZonosAccent? accent, {required bool device, required int rate, required bool Function() owned}) async {
+    text = text.trim();
+    if (text.isEmpty) return null;
+    if (utf8.encode(text).length > 8192 || text.contains('\u0000')) {
+      throw const FormatException('ZONOS3 needs speech text within 8 KB');
+    }
+    await _syncModelsPath();
+    if (!owned()) return null;
+    final knownVoice = availableVoices.any((v) => v.id == voice);
+    final speaker = knownVoice ? voice : availableVoices.first.id;
+    final steering = accent != null && (knownVoice || voice.isEmpty) && await _pack.verifySteering() ? accent : null;
+    return _newJob(
+      (native, runtime) => using(
+        (arena) => native.start(
+          runtime,
+          text.toNativeUtf8(allocator: arena),
+          speaker.toNativeUtf8(allocator: arena),
+          (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena),
+          steering?.strength ?? 0,
+          rate,
+          device ? 1 : 0,
+        ),
+      ),
+      owned,
+    );
+  }
+
+  Future<Uint8List?> _prepare(Float32List samples, int rate, bool Function() owned) async {
+    final job = await _newJob(
+      (native, runtime) => using((arena) {
+        final pcm = arena<Float>(samples.length);
+        pcm.asTypedList(samples.length).setAll(0, samples);
+        return native.prepare(runtime, pcm, samples.length, rate);
+      }),
+      owned,
+    );
+    if (job == null) return null;
+    try {
+      return await job.prepareEmbedding();
+    } finally {
+      await job.cancelAndWait();
+    }
+  }
+
+  Future<void> cancel() async {
+    _epoch++;
+    await _job?.cancelAndWait();
+  }
+
+  Future<void> shutdown() => _releasing ??= _close().whenComplete(() => _releasing = null);
+
+  Future<void> _close() async {
+    await cancel();
+    if (_runtime != nullptr) {
+      _native!.close(_runtime);
+      _runtime = nullptr;
+    }
+    _job = null;
+  }
+
+  Stream<Uint8List> pcm(String text, String voice, {ZonosAccent? accent, bool device = false, int rate = zonosSampleRate, bool Function()? owned}) async* {
+    if (text.trim().isEmpty) return;
+    final job = await _start(text, voice, accent, device: device, rate: rate, owned: owned ?? () => true);
+    if (job == null) throw const ZonosSpeechCancelled();
+    try {
+      while (job.active) {
+        if (owned?.call() == false) throw const ZonosSpeechCancelled();
+        final chunk = job.read();
+        if (chunk != null) {
+          yield chunk;
+        } else if (job.active) {
+          await Future<void>.delayed(const Duration(milliseconds: 8));
+        }
+      }
+      if (!job.completed) throw const ZonosSpeechCancelled();
+    } finally {
+      await job.cancelAndWait();
+    }
+  }
+
+  @override
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double)? onProgress}) => generateWav(text, voice, zonosOutputRate(speed));
+
+  Future<File?> generateWav(String text, String voice, int rate, {ZonosAccent? accent, bool Function()? owned}) async {
+    final audio = BytesBuilder(copy: false);
+    await for (final chunk in pcm(text, voice, accent: accent, owned: owned)) {
+      audio.add(chunk);
+    }
+    if (audio.length == 0) return null;
+    final file = File('${Directory.systemTemp.path}/fpai-zonos3-${DateTime.now().microsecondsSinceEpoch}.wav');
+    final header = zonosWavHeader(audio.length, rate);
+    return file.writeAsBytes(
+      (BytesBuilder(copy: false)
+            ..add(header.buffer.asUint8List())
+            ..add(audio.takeBytes()))
+          .takeBytes(),
+    );
+  }
+}
+
+class _ZonosJob {
+  _ZonosJob(this._native, this._pointer);
+
+  final ZonosBindings _native;
+  Pointer<Void> _pointer;
+  final _buffer = calloc<Int16>(4096);
+  Future<void>? _draining;
+
+  bool get active => _pointer != nullptr;
+  bool completed = false;
+
+  Uint8List? read() {
+    if (!active || _draining != null) return null;
+    final count = _native.read(_pointer, _buffer, 4096);
+    if (count > 0) return Uint8List.fromList(_buffer.cast<Uint8>().asTypedList(count * 2));
+    if (count == -2) return null;
+    completed = count == 0;
+    final error = count == -1 ? _native.error(_pointer).toDartString() : null;
+    _release();
+    if (error != null) throw StateError(error);
+    return null;
+  }
+
+  Future<Uint8List?> prepareEmbedding() async {
+    while (active && _draining == null) {
+      final state = _native.read(_pointer, _buffer, 0);
+      if (state == -2) {
+        await Future<void>.delayed(const Duration(milliseconds: 8));
+        continue;
+      }
+      if (state == -1) throw StateError(_native.error(_pointer).toDartString());
+      return using((arena) {
+        final output = arena<Float>(192);
+        if (_native.embedding(_pointer, output) == 0) return null;
+        return Uint8List.fromList(output.cast<Uint8>().asTypedList(192 * 4));
+      });
+    }
+    return null;
+  }
+
+  Future<void> cancelAndWait() => _draining ??= _cancelAndWait();
+
+  Future<void> _cancelAndWait() async {
+    if (!active) return;
+    _native.cancel(_pointer);
+    while (_native.read(_pointer, _buffer, 0) == -2) {
+      await Future<void>.delayed(const Duration(milliseconds: 8));
+    }
+    _release();
+  }
+
+  void _release() {
+    _native.free(_pointer);
+    _pointer = nullptr;
+    calloc.free(_buffer);
+  }
+}

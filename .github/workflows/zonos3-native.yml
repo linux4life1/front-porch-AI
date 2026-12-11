@@ -1,0 +1,227 @@
+name: ZONOS3 native runtime
+
+on:
+  pull_request:
+    branches: [Rawhide]
+    paths:
+      - 'native/zonos3/**'
+      - 'lib/services/tts/zonos_*.dart'
+      - 'linux/CMakeLists.txt'
+      - 'windows/CMakeLists.txt'
+      - 'windows/runner/runner.exe.manifest'
+      - 'macos/Runner.xcodeproj/project.pbxproj'
+      - 'tool/zonos3_bundle_probe.dart'
+      - '.github/workflows/*release.yml'
+      - '.github/workflows/nightly.yml'
+      - '.github/workflows/zonos3-native.yml'
+  push:
+    branches: ['codex/**', Rawhide]
+    paths:
+      - 'native/zonos3/**'
+      - 'lib/services/tts/zonos_*.dart'
+      - 'linux/CMakeLists.txt'
+      - 'windows/CMakeLists.txt'
+      - 'windows/runner/runner.exe.manifest'
+      - 'macos/Runner.xcodeproj/project.pbxproj'
+      - 'tool/zonos3_bundle_probe.dart'
+      - '.github/workflows/*release.yml'
+      - '.github/workflows/nightly.yml'
+      - '.github/workflows/zonos3-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Keep a running platform matrix available as evidence across follow-up pushes.
+  cancel-in-progress: false
+
+jobs:
+  runtime:
+    name: ZONOS3 ABI and inference (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x64, os: ubuntu-22.04 }
+          - { name: Windows x64, os: windows-2022 }
+          - { name: macOS Intel, os: macos-15-intel, apple_arch: x86_64 }
+          - { name: macOS Apple Silicon, os: macos-15, apple_arch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build the bridge and test driver
+        shell: bash
+        env:
+          APPLE_ARCH: ${{ matrix.apple_arch }}
+        run: |
+          args=()
+          if [[ -n "$APPLE_ARCH" ]]; then
+            args+=("-DCMAKE_OSX_ARCHITECTURES=$APPLE_ARCH" "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3")
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            args+=(-A x64)
+          fi
+          cmake -S native/zonos3 -B build/zonos3 -DCMAKE_BUILD_TYPE=Release "${args[@]}"
+          cmake --build build/zonos3 --config Release --target zonos3-smoke --parallel 3
+
+      - name: Exercise the packaged ABI with pinned models in a non-ASCII path
+        shell: bash
+        run: |
+          # Use a relative path so Git Bash does not rewrite the Windows argument.
+          pack='build/zonos3/音声/voix'
+          python native/zonos3/fetch-smoke-pack.py "$pack"
+          echo "ZONOS3_SMOKE_PACK=$pack" >> "$GITHUB_ENV"
+          case "$RUNNER_OS" in
+            Windows)
+              test -f build/zonos3/bin/fpai_zonos3.dll
+              smoke=build/zonos3/bin/zonos3-smoke.exe
+              ;;
+            macOS)
+              lipo build/zonos3/bin/libfpai_zonos3.dylib -verify_arch "${{ matrix.apple_arch }}"
+              otool -L build/zonos3/bin/libfpai_zonos3.dylib
+              smoke=build/zonos3/bin/zonos3-smoke
+              ;;
+            Linux)
+              ldd build/zonos3/bin/libfpai_zonos3.so
+              smoke=build/zonos3/bin/zonos3-smoke
+              ;;
+          esac
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            "$smoke" "$pack" &
+            smoke_pid=$!
+            (sleep 20; if kill -0 "$smoke_pid" 2>/dev/null; then sample "$smoke_pid" 1 -file "$RUNNER_TEMP/zonos3.sample"; fi) &
+            sampler=$!
+            if ! wait "$smoke_pid"; then
+              if [[ -f "$RUNNER_TEMP/zonos3.sample" ]]; then head -200 "$RUNNER_TEMP/zonos3.sample"; fi
+              exit 1
+            fi
+            kill "$sampler" 2>/dev/null || true
+          else
+            "$smoke" "$pack"
+          fi
+
+      - name: Reject a CPU without AVX2 before inference (Linux x64)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends qemu-user
+          qemu-x86_64 -cpu Nehalem build/zonos3/bin/zonos3-smoke --expect-unsupported
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web_ui/package-lock.json
+
+      - name: Install Linux app and display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libsecret-1-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-dev \
+            libunwind-dev ninja-build pkg-config xvfb xauth
+
+      - name: Build the web app bundle
+        working-directory: web_ui
+        run: npm ci --ignore-scripts && npm run build
+
+      - name: Build through the Flutter release packager
+        shell: bash
+        env:
+          FPAI_BUILD_ZONOS3: 'ON'
+        run: |
+          case "$RUNNER_OS" in
+            Windows) platform=windows ;;
+            macOS) platform=macos ;;
+            Linux) platform=linux; export CXXFLAGS=-Wno-unknown-warning-option ;;
+          esac
+          flutter build "$platform" --release --target tool/zonos3_bundle_probe.dart
+
+      - name: Check the release bundle and exercise the app engine
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              bundle=build/windows/x64/runner/Release
+              app="$bundle/front_porch_ai.exe"
+              native="$bundle/fpai_zonos3.dll"
+              notices="$bundle/data/zonos3-notices"
+              ;;
+            macOS)
+              bundle=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
+              name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+              app="$bundle/Contents/MacOS/$name"
+              native="$bundle/Contents/Frameworks/libfpai_zonos3.dylib"
+              notices="$bundle/Contents/Resources/zonos3-notices"
+              lipo "$native" -verify_arch arm64 x86_64
+              codesign --verify --strict "$native"
+              ;;
+            Linux)
+              bundle=build/linux/x64/release/bundle
+              app="$bundle/front_porch_ai"
+              native="$bundle/lib/libfpai_zonos3.so"
+              notices="$bundle/data/zonos3-notices"
+              ;;
+          esac
+          test -f "$native"
+          for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc miniaudio zonos3; do
+            test -s "$notices/$notice.txt"
+          done
+          python - "$app" "$native" "$ZONOS3_SMOKE_PACK" <<'PY'
+          import hashlib, os, shutil, subprocess, sys
+          from pathlib import Path
+
+          executable, native, pack = map(Path, sys.argv[1:])
+          scratch = Path("build/zonos3/試験").resolve()
+          models = scratch / "models"
+          models.mkdir(parents=True)
+          revision = "2921b8821772b0bd10a04456863d21abf9d2f283"
+          shutil.move(pack, models / f"zonos3-mini-{revision}")
+          with native.open("rb") as data:
+              print(f"{native}: {hashlib.file_digest(data, 'sha256').hexdigest()}", flush=True)
+          command = [str(executable.resolve())]
+          if sys.platform.startswith("linux"):
+              command[:0] = ["xvfb-run", "-a"]
+
+          def run_probe(label, root, mode="", expected_log=None):
+              result = scratch / f"{label}.txt"
+              run = subprocess.run(command, env={
+                  **os.environ,
+                  "FPAI_ZONOS3_PROBE_ROOT": str(root),
+                  "FPAI_ZONOS3_PROBE_RESULT": str(result),
+                  "FPAI_ZONOS3_PROBE_MODE": mode,
+              }, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
+              if run.returncode:
+                  print(run.stdout.decode("utf-8", errors="replace"))
+              if result.exists():
+                  print(result.read_text(encoding="utf-8"), end="")
+              run.check_returncode()
+              if expected_log:
+                  assert expected_log in run.stdout, run.stdout.decode("utf-8", errors="replace")
+
+          run_probe("synthesis", scratch)
+          run_probe("missing-pack", scratch / "empty", "missing-pack")
+          if sys.platform.startswith("linux"):
+              backup = native.with_suffix(".so.backup")
+              native.rename(backup)
+              try:
+                  run_probe("missing-runtime", scratch, "missing-runtime", b"[ZONOS3] Could not load the bundled runtime")
+                  subprocess.run(
+                      ["cc", "-shared", "-fPIC", "-x", "c", "-o", str(native), "-"],
+                      input=b"int fpai_zonos3_abi(void) { return 1; }", check=True,
+                  )
+                  run_probe("incompatible-runtime", scratch, "missing-runtime", b"[ZONOS3] Runtime ABI does not match the app")
+              finally:
+                  backup.replace(native)
+          PY

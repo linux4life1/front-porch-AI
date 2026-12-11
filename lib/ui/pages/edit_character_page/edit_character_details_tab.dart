@@ -18,6 +18,9 @@
 
 import 'dart:io';
 
+import 'package:front_porch_ai/ui/widgets/zonos_accent_fields.dart';
+import 'package:front_porch_ai/ui/widgets/zonos_voice_import_button.dart';
+
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/widgets/bot_card_type_field.dart';
 import 'package:front_porch_ai/ui/widgets/scenario_card_type_field.dart';
@@ -177,6 +180,18 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   kit.fieldLabel('Text-to-speech voice'),
                   const SizedBox(height: 8),
                   CharacterVoicePicker(value: d.ttsVoice, onChanged: (v) => _edit(() => d.ttsVoice = v)),
+                  ZonosVoiceImportButton(onVoiceSelected: (id) => _edit(() => d.ttsVoice = id)),
+                  if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
+                    const SizedBox(height: 8),
+                    ZonosAccentFields(
+                      value: d.zonosAccent,
+                      voiceKey: d.ttsVoice,
+                      onChanged: (value) => _edit(() {
+                        d.zonosAccent = value;
+                        d.zonosAccentChanged = true;
+                      }),
+                    ),
+                  ],
                   const SizedBox(height: 6),
                   Text(
                     d.ttsVoice.isEmpty

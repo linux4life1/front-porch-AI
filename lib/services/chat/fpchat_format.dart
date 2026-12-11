@@ -178,6 +178,7 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
     'swipe_durations': List<int>.from(m.swipeDurations),
   };
   if (m.characterId != null) map['character_id'] = m.characterId;
+  if (m.isTranscriptOnly) map[kTranscriptOnlySpeakerKey] = true;
   Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta);
   if (m.metadata != null) {
     map['metadata'] = portable(m.metadata!);
@@ -224,6 +225,7 @@ List<ChatMessage> messagesFromPackage({
           sender: sender,
           isUser: isUser,
           characterId: extra['character_id'] as String? ?? a['character_id'] as String?,
+          isTranscriptOnly: extra[kTranscriptOnlySpeakerKey] == true,
           swipes: swipes,
           swipeIndex: (extra['swipe_index'] as num?)?.toInt() ?? 0,
           swipeDurations: durations,

@@ -183,6 +183,8 @@ jobs:
 
       - name: Build Application
         if: matrix.platform != 'linux'
+        env:
+          FPAI_BUILD_ZONOS3: "ON"
         run: flutter build ${{ matrix.platform }} --release
 
       - name: Build Application (Linux)
@@ -575,7 +577,7 @@ jobs:
           Priority: optional
           Architecture: amd64
           Maintainer: Front Porch AI Team
-          Depends: libgtk-3-0t64 | libgtk-3-0, libsecret-1-0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, xdg-user-dirs
+          Depends: libgtk-3-0t64 | libgtk-3-0, libsecret-1-0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, xdg-user-dirs, libgomp1
           Description: A chilled out frontend for KoboldCPP.
           EOF
           
@@ -610,6 +612,7 @@ jobs:
           Requires:       gstreamer1-plugins-base
           Requires:       gstreamer1-plugins-good
           Requires:       xdg-user-dirs
+          Requires:       libgomp
           
           %description
           A chilled out frontend for KoboldCPP.
@@ -854,7 +857,7 @@ jobs:
           sed -i "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
           # The AUR repo owns this PKGBUILD; keep its runtime deps in step
           # with aur/PKGBUILD (GStreamer plays all audio, issue #625).
-          sed -i "s/^depends=.*/depends=('gtk3' 'glib2' 'libsecret' 'gst-plugins-base' 'gst-plugins-good' 'xdg-user-dirs')/" PKGBUILD
+          sed -i "s/^depends=.*/depends=('gtk3' 'glib2' 'libsecret' 'gst-plugins-base' 'gst-plugins-good' 'xdg-user-dirs' 'libgomp')/" PKGBUILD
 
           # Manual .SRCINFO generation for Ubuntu runner:
           cat > .SRCINFO <<SRCINFO
@@ -871,6 +874,7 @@ jobs:
           depends = gst-plugins-base
           depends = gst-plugins-good
           depends = xdg-user-dirs
+          depends = libgomp
           provides = front-porch-ai
           conflicts = front-porch-ai
           options = !strip

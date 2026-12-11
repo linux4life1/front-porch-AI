@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -54,6 +55,8 @@ class EditCharacterDraft {
   List<String> tags = [];
 
   String ttsVoice = '';
+  ZonosAccent? zonosAccent;
+  bool zonosAccentChanged = false;
   final tagController = TextEditingController();
 
   List<String> ambitions = const [];
@@ -155,6 +158,8 @@ class EditCharacterDraft {
 
     tags = List.from(character.tags);
     ttsVoice = character.ttsVoice ?? '';
+    zonosAccent = character.zonosAccent;
+    zonosAccentChanged = false;
 
     final ext = character.frontPorchExtensions;
     if (ext != null) {
@@ -213,6 +218,7 @@ class EditCharacterDraft {
     worldChoice.loreIds,
     tags,
     ttsVoice,
+    encodeZonosAccent(zonosAccent),
     ambitions,
     [for (final e in traitKit) e.toJson()],
     boonsBogiesChoice,
