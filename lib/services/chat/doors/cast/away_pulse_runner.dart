@@ -91,6 +91,7 @@ class AwayPulseRunner {
         recentExchange: exchange,
         stance: _groupRealism[id]?.spatialStance ?? '',
         directing: _h.directing(),
+        inGroup: true,
       );
       debugPrint('[Presence] away-pulse ${card.name}=$verdict');
       if (verdict == true) {

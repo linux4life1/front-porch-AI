@@ -263,6 +263,28 @@ final List<Map<String, dynamic>> kInSceneEvalTools = [
   ),
 ];
 
+/// Regular-group twin of [kWithUserEvalTools]: same function and field. The
+/// user is in the shared scene even when they have been silent for the last
+/// few Next turns, so the anchor is the scene, not "did the user just speak".
+final List<Map<String, dynamic>> kGroupWithUserEvalTools = [
+  _tool(
+    kWithUserToolName,
+    'Report whether the character is still in the scene with the cast and '
+        'the user.',
+    {
+      'with_user': {
+        'type': 'boolean',
+        'description':
+            'True when the character is still in the scene, in the same '
+            'place as the rest of the cast and the user. The user may not '
+            'have spoken this turn. False only when they have left it (home, '
+            'work, another room, phone only).',
+      },
+    },
+    const ['with_user'],
+  ),
+];
+
 final Map<String, Map<String, dynamic>> kPocketsFields = {
   'inventory_ops': {
     'type': 'array',
