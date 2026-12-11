@@ -1,0 +1,104 @@
+name: Rotate Rawhide notes
+
+# GitHub runs this file only from the default branch (main). A copy that
+# exists only on Rawhide never fires.
+#
+# This starts when the nightly workflow finishes, however late that run
+# began. A clock 30 minutes after 07:00 UTC does not: the December 10 nightly
+# was scheduled for 07:00 UTC and started at 23:46 UTC, long after a 07:30
+# job would have given up. Waiting for the workflow also waits out the
+# build itself.
+#
+# Do not switch this to `on: release`. The nightly publishes with
+# GITHUB_TOKEN, and a release created by that token does not start another
+# workflow. workflow_run still hears the scheduled nightly complete.
+
+on:
+  workflow_run:
+    workflows: ["Nightly Build (Rawhide)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional nightly-rawhide tag. Blank uses the latest nightly release.'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rotate-rawhide-notes
+  cancel-in-progress: false
+
+jobs:
+  rotate:
+    name: Drop notes the nightly already showed
+    # A red nightly still counts. Windows smoke shards fail the run after
+    # the release is already published, and those notes have been shown.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Rawhide
+        uses: actions/checkout@v7
+        with:
+          ref: Rawhide
+          fetch-depth: 0
+
+      - name: Delete bullets that release already showed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ github.event.inputs.tag || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -n "${INPUT_TAG:-}" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 40 \
+              --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | startswith("nightly-rawhide."))] | sort_by(.createdAt) | last | .tagName')
+          fi
+
+          case "$TAG" in
+            nightly-rawhide.*) ;;
+            *)
+              echo "No nightly release to rotate (got '${TAG:-}')."
+              exit 0
+              ;;
+          esac
+
+          git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}" || true
+          if git rev-parse --verify --quiet "${TAG}^{commit}" >/dev/null; then
+            SHA=$(git rev-parse "${TAG}^{commit}")
+          else
+            SHA="${TAG##*.}"
+          fi
+          echo "Rotating $TAG built from $SHA"
+
+          bash tools/rotate-rawhide-notes.sh "$TAG" "$SHA"
+
+          git config user.email "age3dude@gmail.com"
+          git config user.name "Sosukeaizen"
+          git add -- docs/Rawhide.md
+          if git diff --cached --quiet; then
+            echo "Rawhide notes unchanged."
+            exit 0
+          fi
+          git commit \
+            -m "chore(notes): drop the Rawhide bullets ${TAG} already showed" \
+            -m "The release body already carried these lines. The file keeps only notes no nightly has shipped, so the next update text does not repeat them. A bullet added after this build's commit stays."
+
+          # A push that landed while this ran must not drop the rotation.
+          if ! git push origin HEAD:Rawhide; then
+            git pull --rebase origin Rawhide
+            bash tools/rotate-rawhide-notes.sh "$TAG" "$SHA"
+            git add -- docs/Rawhide.md
+            if ! git diff --cached --quiet; then
+              git commit \
+                -m "chore(notes): drop the Rawhide bullets ${TAG} already showed" \
+                -m "The release body already carried these lines. The file keeps only notes no nightly has shipped, so the next update text does not repeat them. A bullet added after this build's commit stays."
+            fi
+            git push origin HEAD:Rawhide
+          fi
