@@ -121,3 +121,47 @@
     min-height: 44px;
   }
 }
+
+/*
+   iOS Safari zooms the page when a focused editable's computed font-size
+   is under 16px. The floor in base.css is an element selector inside a
+   max-width query, so a class (the composer is 14px, find is 13px, a
+   settings select is 0.85rem) beats it, and a phone turned sideways is
+   wider than 767px. This query is a coarse pointer — a finger — so a
+   mouse, including a narrow desktop window, is unchanged and pinch-zoom
+   stays available.
+
+   :is() takes the specificity of its most specific argument. The input's
+   :not() list is that argument, which is what outranks a component rule
+   such as `.cg-scope .cg-field textarea` or `.cg-r-card .macro-area
+   .macro-input` even when that sheet loads later. Textarea, select and
+   contenteditable share the floor; the exclusions are the controls that
+   are not text (a checkbox zoom does not apply, and its box must stay
+   the size it is drawn).
+
+   A macro / composer / edit backdrop is not an editable, but it paints
+   the same glyphs as its textarea. It has to take the same size or the
+   highlight slips off the caret. Reading-size fields keep their scale
+   when that scale is already at least 16px.
+*/
+@media (hover: none) and (pointer: coarse) {
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+    textarea,
+    select,
+    [contenteditable]:not([contenteditable="false"]),
+    .macro-area .macro-backdrop
+  ) {
+    font-size: max(16px, 1em);
+    /* A fixed px width (a chiplist, a key field) still has to fit the screen. */
+    max-width: 100%;
+  }
+
+  .chat-input .composer-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  .chat-input .composer-backdrop:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  .msg-edit-body:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  .msg-edit-backdrop:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  .msg-edit-thinking:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]) {
+    font-size: max(16px, calc(14px * var(--reading-size, 1)));
+  }
+}
