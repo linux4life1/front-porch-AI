@@ -45,20 +45,20 @@ dependencies:
   image: ^4.13.1
   # Pure-Dart Draw Things gRPC client (replaces the Python dt_grpc_client
   # sidecar; the sidecar remains as automatic fallback for one release cycle).
-  grpc: ^5.2.0
+  grpc: ^5.2.1
   flat_buffers: ^25.0.0
   ffi: ^2.1.3
   crypto: ^3.0.8
   http: ^1.6.0
   shared_preferences: ^2.5.4
   shared_preferences_platform_interface: ^2.4.1
-  window_manager: ^0.5.1
+  window_manager: ^0.7.2
   url_launcher: ^6.2.5
   qr_flutter: ^4.1.0
   package_info_plus: ^10.2.2
   audioplayers: ^6.5.1
   webdav_client: ^1.2.2
-  googleapis_auth: ^2.3.7
+  googleapis_auth: ^2.4.0
   drift: ^2.35.4
   # PAIRS WITH `sqlite3` 3.x, which bundles SQLite itself via native assets.
   # 0.6.0+eol is the correct marker pin here: it contains no code, and exists
@@ -85,7 +85,7 @@ dependencies:
   flex_color_picker: ^3.8.0
   intl: ^0.20.2
   onnxruntime_v2: ^1.23.2 # in-process ONNX (offline photo captioner — maintainer-approved dep)
-  unorm_dart: ^0.3.0 # Unicode NFD for BERT accent-strip parity (maintainer-approved dep 2026-07-18)
+  unorm_dart: ^0.3.4 # Unicode NFD for BERT accent-strip parity (maintainer-approved dep 2026-07-18)
   # In-process Whisper STT (replaces the Python whisper_stt sidecar; the
   # sidecar remains as automatic fallback for one release cycle —
   # docs/design/sidecar-retirement.md phase 3).
