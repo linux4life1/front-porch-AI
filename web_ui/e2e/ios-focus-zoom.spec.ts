@@ -103,6 +103,39 @@ test.describe('iOS Safari focus zoom', () => {
     hasTouch: iphone.hasTouch,
   });
 
+  test('landscape keeps Send beside the focused composer and portrait restores the tools below', async ({ page }) => {
+    await openRoute(page, '/chat');
+    const input = page.locator('textarea.composer-input');
+    const send = page.getByRole('button', { name: 'Send', exact: true });
+    for (const width of [568, 844, 932]) {
+      await page.setViewportSize({ width, height: 320 });
+      await input.tap();
+      await input.fill('Landscape check');
+      await expect(input).toBeFocused();
+      await expect(send).toBeEnabled();
+      // WebKit emulation has no iOS keyboard. Its toolbar can cover the
+      // entire row below the caret, so check the actual tap point.
+      const box = (await input.boundingBox())!;
+      const button = (await send.boundingBox())!;
+      const x = button.x + button.width / 2;
+      const y = button.y + button.height / 2;
+      expect(x).toBeGreaterThan(box.x + box.width);
+      expect(button.x + button.width).toBeLessThanOrEqual(width);
+      expect(Math.abs(y - (box.y + box.height / 2))).toBeLessThan(2);
+      expect(await send.evaluate((el, [x, y]) => el.contains(document.elementFromPoint(x, y)), [x, y])).toBe(true);
+      await expect(input).toHaveCSS('font-size', '16px');
+    }
+    // On the simulator the keyboard left innerHeight at 67px. Auto-grow
+    // capped the field at 40% of that height even after sending.
+    await input.evaluate((el) => {
+      el.style.height = '27px';
+    });
+    await page.setViewportSize(iphone.viewport);
+    const portrait = (await input.boundingBox())!;
+    expect(portrait.height).toBeGreaterThanOrEqual(46); // One line plus padding and borders.
+    expect((await send.boundingBox())!.y).toBeGreaterThanOrEqual(portrait.y + portrait.height);
+  });
+
   test('editable fields stay at 16px or more and the page does not scroll sideways', async ({ page }) => {
     test.setTimeout(180_000);
 

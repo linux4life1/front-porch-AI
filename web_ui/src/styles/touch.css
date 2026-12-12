@@ -145,6 +145,13 @@
    when that scale is already at least 16px.
 */
 @media (hover: none) and (pointer: coarse) {
+  /* Safari can report only a few pixels of height above its keyboard.
+     The auto-grow cap can then leave an inline height smaller than one
+     line even after rotation. Keep the text and its backdrop in sync. */
+  .chat-input :is(.composer-input, .composer-backdrop) {
+    min-height: calc(1.5em + 22px);
+  }
+
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
     textarea,
@@ -163,5 +170,26 @@
   .msg-edit-backdrop:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
   .msg-edit-thinking:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]) {
     font-size: max(16px, calc(14px * var(--reading-size, 1)));
+  }
+}
+
+/* Landscape Safari can leave just one line above the keyboard toolbar.
+   Keep Send beside the caret even before focus so the tap doesn't move
+   the field. Photo previews and errors still get a separate line. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (min-width: 540px) and (max-height: 500px) {
+  .chat-input-desktop .composer-area {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .chat-input-desktop .composer-input {
+    min-width: 0;
+  }
+  .composer-icon-row {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-top: 0;
+  }
+  .chat-input-desktop > :is(.composer-photo-chip, .error) {
+    flex-basis: 100%;
   }
 }
