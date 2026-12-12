@@ -66,7 +66,8 @@ class RealismTimeDayCard extends StatelessWidget {
                     border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
                   child: DropdownButton<String>(
-                    value: timeOfDay,
+                    // A parsed card value outside the option list would assert DropdownButton; show blank and keep the stored record until a real one is picked.
+                    value: _timeOptions.contains(timeOfDay) ? timeOfDay : null,
                     isExpanded: true,
                     dropdownColor: context.creatorPalette?.fieldFill ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),

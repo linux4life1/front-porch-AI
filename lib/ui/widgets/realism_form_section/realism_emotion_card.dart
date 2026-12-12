@@ -93,7 +93,8 @@ class RealismEmotionCard extends StatelessWidget {
                     border: Border.all(color: context.creatorPalette?.line ?? AppColors.borderOf(context)),
                   ),
                   child: DropdownButton<String>(
-                    value: emotionIntensity,
+                    // Same guard as the Time of Day card: an out-of-list parsed value shows blank instead of asserting.
+                    value: _intensityOptions.contains(emotionIntensity) ? emotionIntensity : null,
                     isExpanded: true,
                     dropdownColor: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),
