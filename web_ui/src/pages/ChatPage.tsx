@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { CastBar } from '../components/CastBar';
@@ -40,6 +40,7 @@ import { FindBar } from '../components/FindBar';
 import { FindSurfaceContext } from '../components/chatSearch';
 import { useFollowStreamingReplies } from '../followStreaming';
 import { useUserMessageSide } from '../userMessageSide';
+import { resolveFocusedId } from '../chatFocus';
 
 export function ChatPage() {
   const navigate = useNavigate();
@@ -137,29 +138,67 @@ export function ChatPage() {
   const [showPicker, setShowPicker] = useState(false);
   const [showBudget, setShowBudget] = useState(false);
   const [showStory, setShowStory] = useState(false);
-  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [focusRealism, setFocusRealism] = useState<Realism | null>(null);
+
+  // The sidebar follows the speaker until a chip is tapped, then the tapped
+  // member until the next turn starts (desktop `focusedChatParticipant`).
+  const focusedId = useMemo(
+    () => resolveFocusedId(state?.cast ?? [], pinnedId, state?.activeSpeakerId),
+    [state?.cast, state?.activeSpeakerId, pinnedId],
+  );
+  const focusedMemberInfo = useMemo(() => {
+    const member = (state?.cast ?? []).find((c) => c.id === focusedId);
+    return member
+      ? { id: member.id, isHost: member.isHost, realismEnabled: member.realismEnabled }
+      : null;
+  }, [state?.cast, focusedId]);
+  const focusedMemberId = focusedMemberInfo?.id ?? null;
+  const focusedMemberIsHost = focusedMemberInfo?.isHost;
+  const focusedMemberRealism = focusedMemberInfo?.realismEnabled;
+  const seenRef = useRef({
+    count: state?.messages?.length ?? 0,
+    generating: !!state?.isGenerating,
+    sessionId: state?.sessionId ?? null,
+  });
+  useEffect(() => {
+    const prev = seenRef.current;
+    const next = {
+      count: state?.messages?.length ?? 0,
+      generating: !!state?.isGenerating,
+      sessionId: state?.sessionId ?? null,
+    };
+    seenRef.current = next;
+    const newTurn = next.generating && !prev.generating;
+    if (pinnedId && (next.count !== prev.count || newTurn || next.sessionId !== prev.sessionId)) {
+      setPinnedId(null);
+    }
+  }, [state?.messages?.length, state?.isGenerating, state?.sessionId, pinnedId]);
 
   const canMic = !!voice?.sttAvailable && typeof window !== 'undefined' && window.isSecureContext;
 
-  const focusParticipant = useCallback(async (id: string) => {
-    setFocusedId(id);
-    const member = state?.cast?.find((c) => c.id === id);
-    if (!member || member.isHost || !member.realismEnabled) {
-      setFocusRealism(null);
-      return;
-    }
-    try {
-      setFocusRealism(await api.get<Realism>(`/api/chat/participant/${id}/realism`));
-    } catch {
-      setFocusRealism(null);
-    }
-  }, [state?.cast]);
+  const focusParticipant = useCallback((id: string) => setPinnedId(id), []);
 
   useEffect(() => {
-    if (focusedId) void focusParticipant(focusedId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toolsBump]);
+    let cancelled = false;
+    if (focusedMemberId == null || focusedMemberIsHost !== false || focusedMemberRealism !== true) {
+      setFocusRealism(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+    void (async () => {
+      try {
+        const r = await api.get<Realism>(`/api/chat/participant/${focusedMemberId}/realism`);
+        if (!cancelled) setFocusRealism(r);
+      } catch {
+        if (!cancelled) setFocusRealism(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [focusedMemberId, focusedMemberIsHost, focusedMemberRealism, toolsBump]);
 
   useEffect(() => {
     if (state?.pendingPicker != null) setShowPicker(true);
@@ -256,14 +295,13 @@ export function ChatPage() {
     : editId
       ? `/edit/${editId}`
       : undefined;
-  const focusedMember = focusedId ? cast.find((c) => c.id === focusedId) : undefined;
-  const focusedIsLiteGuest = !!focusedMember?.isLite;
+  const focusedIsLiteGuest = !!focused?.isLite;
   const realismForPanel = focusRealism ?? state.realism;
 
   const castBar = (
     <CastBar
       cast={cast}
-      focusedId={focusedId}
+      focusedId={focused?.id ?? null}
       busy={state.isGenerating}
       settling={!!state.isSettlingTurn}
       guestStatus={composerNotice ? null : guestActivity?.status ?? null}
@@ -333,7 +371,7 @@ export function ChatPage() {
       focusedIsHost={focused?.isHost ?? !state.isGroupMode}
       focusedAvatarUrl={focused?.avatarUrl}
       focusedPlaceholderPortrait={focused?.placeholderPortrait}
-      portraitMemberId={focusedId ?? focused?.id ?? null}
+      portraitMemberId={focusedId}
       toolsKey={toolsBump}
       focusedId={focusedId}
       groupId={state.groupId ?? null}

@@ -16,30 +16,46 @@ export type PocketAddFn = (
   name: string,
   gift: boolean,
   correction?: boolean,
+  /** The member the draft was started on, so a speaker change mid-typing does
+   *  not put the item on whoever is talking now. */
+  ownerId?: string | null,
 ) => void;
 
-export function PocketAddRow({ onAdd }: { onAdd: PocketAddFn }) {
+export function PocketAddRow({
+  onAdd,
+  ownerId,
+}: {
+  onAdd: PocketAddFn;
+  ownerId?: string | null;
+}) {
   const [name, setName] = useState('');
   const [section, setSection] = useState('carrying');
+  const [pinned, setPinned] = useState<{ id: string } | null>(null);
   const wearing = section === 'worn';
+  const target = pinned ? pinned.id : ownerId ?? null;
+  const typed = (next: string) => {
+    if (!name.trim() && next.trim()) setPinned({ id: ownerId ?? '' });
+    setName(next);
+  };
   const submit = (opts: { gift?: boolean; correction?: boolean }) => {
     const n = name.trim();
     if (!n) return;
     if (opts.correction) {
-      onAdd(section, n, false, true);
+      onAdd(section, n, false, true, target);
     } else if (opts.gift) {
-      onAdd('carrying', n, true, false);
+      onAdd('carrying', n, true, false, target);
     } else {
-      onAdd(section, n, false, false);
+      onAdd(section, n, false, false, target);
     }
     setName('');
+    setPinned(null);
   };
   return (
     <div className="pocket-add">
       <input
         value={name}
         placeholder={wearing ? 'red sundress' : 'brass key (scuffed)'}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => typed(e.target.value)}
         onKeyDown={(e) =>
           e.key === 'Enter' && submit(wearing ? { correction: true } : { gift: false })
         }

@@ -190,6 +190,7 @@ class TurnEngine {
         speakingCharacter = _session.activeCharacter!;
       }
       t.speakingCharacter = speakingCharacter;
+      _session.turnSpeaker = speakingCharacter;
       if (guestSpeaker == null && mode != GenerationMode.impersonate) {
         t.scenarioCard = _sessions.scenarioFor(speakingCharacter);
         if (t.scenarioCard == null) t.botCard = _sessions.botFor(speakingCharacter);
@@ -298,6 +299,7 @@ class TurnEngine {
     } finally {
       _llmProvider?.endMouthSpeech();
       _groupStore.turnSpeakerId = null;
+      _session.turnSpeaker = null;
       final rotation = t.rotationBeforePick;
       if (rotation != null && !t.replyLanded) {
         _session.groupManager?.restoreRotation(rotation);

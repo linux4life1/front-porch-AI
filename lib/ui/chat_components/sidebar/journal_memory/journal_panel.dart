@@ -209,15 +209,19 @@ class _JournalPanelState extends State<JournalPanel> {
   }
 
   Future<void> _plantMemory() async {
-    final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
-    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in ${widget.characterName}\'s journal', userName: userName);
-    if (draft == null || !mounted) return;
+    // Pin the owner before the dialog: the sidebar follows the speaker, so
+    // `widget.characterId` can belong to someone else by the time Save lands.
+    final characterId = widget.characterId;
+    final characterName = widget.characterName;
     final sessionId = widget.chatService.currentSessionId;
     if (sessionId == null) return;
+    final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
+    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in $characterName\'s journal', userName: userName);
+    if (draft == null || !mounted) return;
     final storage = Provider.of<StorageService>(context, listen: false);
     await widget.chatService.journalStore.addCard(
       sessionId: sessionId,
-      characterId: widget.characterId,
+      characterId: characterId,
       content: draft.content,
       category: draft.category,
       emotionLabel: draft.feeling,

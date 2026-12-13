@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
+import { editorOwner, type EditorOwner } from '../editorOwner';
 import { GrowthReviewModal } from './GrowthReviewModal';
 import { BogeyLinkLine } from './BogeyLinkLine';
 import { ConfirmDialog } from './library/LibraryDialogs';
@@ -359,8 +360,8 @@ export function GrowthPanel({
   const [showPast, setShowPast] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [editor, setEditor] = useState<
-    | { mode: 'plant' }
-    | { mode: 'edit'; ring: GrowthRing }
+    | { mode: 'plant'; owner: EditorOwner }
+    | { mode: 'edit'; ring: GrowthRing; owner: EditorOwner }
     | null
   >(null);
   const [resetAsk, setResetAsk] = useState(false);
@@ -385,7 +386,19 @@ export function GrowthPanel({
       .then(setD)
       .catch(() => {});
 
+  /** Save an open editor for the member it was opened for, not the one the
+   *  sidebar follows to mid-edit. */
+  const saveFor = (owner: EditorOwner, action: string, body: Record<string, unknown> = {}) =>
+    void api
+      .post<GrowthData>(`/api/chat/tools/growth${owner.q}`, { action, ...body })
+      .then(() => load())
+      .catch(() => {});
+
   if (!d || !d.ownerId) return null;
+
+  const owner = editorOwner(d.ownerId, d.name);
+  const openRingEditor = (v: { mode: 'edit'; ring: GrowthRing } | null) =>
+    setEditor(v ? { ...v, owner } : null);
 
   const active = d.rings.filter((r) => !r.retired);
   const past = d.rings.filter((r) => r.retired);
@@ -398,7 +411,7 @@ export function GrowthPanel({
       isPast={isPast}
       onJumpToMessage={onJumpToMessage}
       act={act}
-      setEditor={setEditor}
+      setEditor={openRingEditor}
       boons={d.rings.filter((b) => b.kind === 'boon' && !b.retired)}
     />
   );
@@ -454,7 +467,7 @@ export function GrowthPanel({
         <button className="small" disabled={d.passRunning} onClick={() => act('check')}>
           {d.passRunning ? 'Checking…' : 'Check now'}
         </button>
-        <button className="small" onClick={() => setEditor({ mode: 'plant' })}>Plant a ring</button>
+        <button className="small" onClick={() => setEditor({ mode: 'plant', owner })}>Plant a ring</button>
         {d.kitReplay && !d.kitOffer && (
           <button className="small" onClick={() => act('kitAgain')}>Seed from card</button>
         )}
@@ -465,22 +478,22 @@ export function GrowthPanel({
       </div>
       {editor?.mode === 'plant' && (
         <RingEditor
-          title={`Plant a ring for ${d.name}`}
+          title={`Plant a ring for ${editor.owner.name}`}
           onClose={() => setEditor(null)}
           onSave={(text, category) => {
-            act('plant', { text, category });
+            saveFor(editor.owner, 'plant', { text, category });
             setEditor(null);
           }}
         />
       )}
       {editor?.mode === 'edit' && (
         <RingEditor
-          title="Edit ring"
+          title={`Edit ${editor.owner.name}'s ring`}
           initialText={editor.ring.content}
           initialCategory={editor.ring.category}
           onClose={() => setEditor(null)}
           onSave={(text, category) => {
-            act('edit', { ringId: editor.ring.id, text, category });
+            saveFor(editor.owner, 'edit', { ringId: editor.ring.id, text, category });
             setEditor(null);
           }}
         />
