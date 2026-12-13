@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/chat/relationship_milestones.dart';
@@ -23,12 +25,34 @@ import 'package:front_porch_ai/services/chat/relationship_milestones.dart';
 import '../relationship_service.dart';
 import '../relationship_tiers.dart';
 import 'relationship_scalars.dart';
+import 'trust_breach_cap.dart';
+import 'trust_ladder.dart';
 
 class RelationshipDynamics {
   RelationshipDynamics(this._h, this._s);
 
   final RelationshipService _h;
   final RelationshipScalars _s;
+
+  /// Cap state machine scratch: synced from the scalars before every trust
+  /// mutation and written back after, so a group speaker swap (which moves
+  /// the scalars) can never leave a stale episode behind.
+  late final TrustBreachCap _cap = TrustBreachCap();
+
+  TrustBreachCap _syncCap() {
+    _cap.capLevel = _s.trustCapLevel;
+    _cap.breachLevel = _s.trustBreachLevel;
+    _cap.turnsSinceBreach = _s.turnsSinceTrustBreach;
+    _cap.hostility = _s.trustCapHostility;
+    return _cap;
+  }
+
+  void _storeCap(TrustBreachCap cap) {
+    _s.trustCapLevel = cap.capLevel;
+    _s.trustBreachLevel = cap.breachLevel;
+    _s.turnsSinceTrustBreach = cap.turnsSinceBreach;
+    _s.trustCapHostility = cap.hostility;
+  }
 
   void applyScoreDelta(int delta, {bool recordMilestone = true}) {
     _s.shortTermDeltasSummary += delta;
@@ -62,18 +86,205 @@ class RelationshipDynamics {
     if (delta == 0) return;
     final oldTier = _h.trustTier;
     final oldLabel = RelationshipTiers.trustTierLabel(oldTier);
-    _s.trustLevel = (_s.trustLevel + delta).clamp(-100, 100);
+    // The latch arms on the REQUESTED delta (judge clamp applied, ±100 clamp
+    // not yet), so a -20 at trust -95 still arms even though trust moves 10.
+    // A breach for the cap is exactly this arming from a not-armed state.
+    final wasArmed = _s.pendingTrustRepair;
+    final oldValue = _s.trustLevel;
+    _s.trustLevel = (oldValue + delta).clamp(-100, 100);
     final newTier = _h.trustTier;
-    debugPrint('[Realism:Relationship] Trust shifted by $delta -> ${_s.trustLevel}');
-    _h.onNotify(); // notify on any trust shift (bond/long/short already do on change) so sidebar live-updates from realism eval results / chips
-    if (delta <= -20) {
+    if (_h.trustSplitEnabled && _s.trustLevel != oldValue) {
+      // Trust actually moved: the two-speed drift window re-opens (spec 4.5).
+      _s.turnsSinceTrustChange = 0;
+    }
+    debugPrint(
+      '[Realism:Relationship] Trust shifted by $delta -> ${_s.trustLevel}',
+    );
+
+    final breached = delta <= -20 && !wasArmed;
+    if (breached) {
       _s.pendingTrustRepair = true;
       debugPrint('[Realism:Trust] Severe drop — repair window armed');
     }
+    if (_h.trustSplitEnabled) {
+      final cap = _syncCap();
+      if (breached) {
+        cap.onBreach(longTermTrustScore: _s.longTermTrust);
+      } else if (delta < 0) {
+        cap.noteNegativeDelta(delta);
+      }
+      cap.noteReleaseCheck(_s.trustLevel);
+      _storeCap(cap);
+    }
+    _h.onNotify();
+
     if (recordMilestone && oldTier != newTier && _h.onTierCrossing != null) {
       _h.onTierCrossing!(
         TierCrossing(axis: 'trust', oldTier: oldTier, newTier: newTier, oldLabel: oldLabel, newLabel: RelationshipTiers.trustTierLabel(newTier)),
       );
+    }
+  }
+
+  /// Long-term accrual (spec 4.3). Its own counter, advanced ONLY by the
+  /// judge path — parseAndApplyRelationshipDeltas calls it after the bond
+  /// delta and before this turn's trust delta (check-before-delta, like
+  /// bond). Regen/swipe reverts, promise deltas, repair turns, drift and
+  /// every restore never tick it. Keys off the short-term TIER at check
+  /// time, never a delta; the breach cap floors negative steps.
+  void noteJudgedTrustTurn({bool recordMilestone = true}) {
+    if (!_h.trustSplitEnabled) return;
+    if (_s.suppressNextTrustTick) {
+      // No-baseline regen of a legacy reply (no trust_pre_judge): the
+      // original turn's tick is not undone, so the replay skips one.
+      _s.suppressNextTrustTick = false;
+      debugPrint(
+        '[Realism:Trust] Legacy no-baseline replay: accrual tick suppressed once',
+      );
+      return;
+    }
+    _s.turnsSinceTrustCheck++;
+    if (_s.turnsSinceTrustCheck < kTrustCheckEvery) return;
+    _s.turnsSinceTrustCheck = 0;
+
+    final cap = _syncCap();
+    cap.noteReleaseCheck(_s.trustLevel);
+
+    if (_s.pendingTrustRepair) {
+      // A breach awaiting its apology is not also eroded.
+      _storeCap(cap);
+      return;
+    }
+
+    final t = trustTierFor(_s.trustLevel);
+    final rate = longTermTrustAccrualRate(t);
+    if (rate == 0) {
+      _storeCap(cap);
+      return;
+    }
+    final magnitude = (rate * kLongTermTrustScale).round();
+    final step = t < 0 ? -magnitude : magnitude;
+    final oldScore = _s.longTermTrust;
+    var next = (oldScore + step).clamp(-kLongTermTrustMax, kLongTermTrustMax);
+    if (step < 0) next = cap.floorForNegativeStep(next, step);
+    _s.longTermTrust = next;
+    _storeCap(cap);
+
+    final oldLevel = longTermTrustLevelFor(oldScore);
+    final newLevel = longTermTrustLevelFor(next);
+    if (next != oldScore) {
+      debugPrint(
+        '[Realism:Trust] Long-term trust $oldScore -> $next (short-term tier $t, level $newLevel)',
+      );
+      _h.onNotify();
+    }
+    if (recordMilestone && oldLevel != newLevel && _h.onTierCrossing != null) {
+      _h.onTierCrossing!(
+        TierCrossing(
+          axis: 'long_term_trust',
+          oldTier: oldLevel,
+          newTier: newLevel,
+          oldLabel: longTermTrustLevelLabel(oldLevel),
+          newLabel: longTermTrustLevelLabel(newLevel),
+        ),
+      );
+    }
+  }
+
+  /// Two-speed short-term drift (spec 4.5), called from applyMoodDecay right
+  /// after applyShortTermDecay — never inside it, which early-returns until
+  /// its own 10-turn counter fires. The breach clock advances every turn,
+  /// before the latch check; drift itself is frozen while a repair window is
+  /// armed (counters do not advance). Drift bypasses applyTrustDelta: no
+  /// latch arm, no milestone, no chip, no change-counter reset. In groups it
+  /// reads AND writes the speaker's stored slot via decaySpeakerId, never
+  /// the live scalars (the per-speaker load would overwrite them), and the
+  /// pause reads that member's STORED latch.
+  void applyShortTermTrustDrift() {
+    if (!_h.trustSplitEnabled) return;
+    final isGroup = _h.getIsGroupActive() && !_h.getObserverMode();
+    final perSpeaker = isGroup && _h.perSpeakerDecay;
+    final speakerId = isGroup ? _h.decaySpeakerId : '';
+
+    if (perSpeaker) {
+      // Breach clock first, through the dedicated 999-default read: a
+      // pre-upgrade slot has no key and must read "long ago".
+      final breach = _h.getGroupTurnsSinceTrustBreach(speakerId);
+      _h.setGroupCounter!(
+        speakerId,
+        'turnsSinceTrustBreach',
+        math.min(breach + 1, kTrustBreachClockMax),
+      );
+
+      // Frozen while this member's stored latch is armed. Never _s: on
+      // try-again the scalars can hold another member's state.
+      if (_h.getGroupTrustRepairPending?.call(speakerId) ?? false) return;
+
+      var change = _h.getGroupCounter!(
+        speakerId,
+        'turnsSinceTrustChange',
+        defaultValue: 0,
+      );
+      change = math.min(change + 1, kTrustChangeCounterMax);
+      final drift =
+          _h.getGroupCounter!(
+            speakerId,
+            'turnsSinceTrustDecayCheck',
+            defaultValue: 0,
+          ) +
+          1;
+      final every = change <= kTrustActiveWindow
+          ? kTrustDriftActiveEvery
+          : kTrustDriftIdleEvery;
+      _h.setGroupCounter!(speakerId, 'turnsSinceTrustChange', change);
+      if (drift < every) {
+        _h.setGroupCounter!(speakerId, 'turnsSinceTrustDecayCheck', drift);
+        return;
+      }
+      _h.setGroupCounter!(speakerId, 'turnsSinceTrustDecayCheck', 0);
+      final current = _h.getGroupTrustLevel(speakerId);
+      final next = current > 0
+          ? current - 1
+          : current < 0
+          ? current + 1
+          : current;
+      if (next != current) {
+        _h.setGroupTrustLevel(speakerId, next);
+        debugPrint(
+          '[Realism:Trust] Group short-term drift for $speakerId: $current -> $next',
+        );
+        _h.onNotify();
+      }
+      return;
+    }
+
+    // 1:1 — the scalars are the stored state.
+    _s.turnsSinceTrustBreach = math.min(
+      _s.turnsSinceTrustBreach + 1,
+      kTrustBreachClockMax,
+    );
+    if (_s.pendingTrustRepair) return; // frozen: counters do not advance
+    _s.turnsSinceTrustChange = math.min(
+      _s.turnsSinceTrustChange + 1,
+      kTrustChangeCounterMax,
+    );
+    _s.turnsSinceTrustDecayCheck++;
+    final every = _s.turnsSinceTrustChange <= kTrustActiveWindow
+        ? kTrustDriftActiveEvery
+        : kTrustDriftIdleEvery;
+    if (_s.turnsSinceTrustDecayCheck < every) return;
+    _s.turnsSinceTrustDecayCheck = 0;
+    final current = _s.trustLevel;
+    final next = current > 0
+        ? current - 1
+        : current < 0
+        ? current + 1
+        : current;
+    if (next != current) {
+      _s.trustLevel = next;
+      debugPrint(
+        '[Realism:Trust] Short-term drift toward neutral: $current -> $next',
+      );
+      _h.onNotify();
     }
   }
 

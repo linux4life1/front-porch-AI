@@ -79,20 +79,15 @@ class BondBars extends StatelessWidget {
               'interactions.',
         ),
         const SizedBox(height: 8),
-        RealismProgressRow(
-          label: 'Trust',
-          value: reads.trust.score,
-          tier: reads.trust.tier,
-          tierName: reads.trust.tierName,
-          color: AppColors.trustAccentOf(context),
-          icon: reads.trust.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
-          maxValue: reads.trust.target,
-          progress: reads.trust.progress,
-          tooltip:
-              'Trust: Paranoia vs absolute faith. Dictates whether the '
-              'character questions your motives or readily believes you.',
-        ),
-        if (afterglowEnabledOf(context)) ...[const SizedBox(height: 8), _AfterglowLine(chat: chat, memberId: memberId, on: chat.afterglowSwitchFor(memberId))],
+        TrustBars(shortTerm: reads.trust, longTerm: reads.longTermTrust),
+        if (afterglowEnabledOf(context)) ...[
+          const SizedBox(height: 8),
+          _AfterglowLine(
+            chat: chat,
+            memberId: memberId,
+            on: chat.afterglowSwitchFor(memberId),
+          ),
+        ],
         if (reads.lustOn) ...[
           SizedBox(height: afterglowEnabledOf(context) ? 4 : 8),
           RealismProgressRow(
@@ -115,6 +110,62 @@ class BondBars extends StatelessWidget {
           if (chat.nsfwService.heatOn) ...[const SizedBox(height: 8), HeatRow(heat: reads.heatLevel)],
           if (reads.refractoryChip.isNotEmpty) ...[const SizedBox(height: 4), RefractoryLine(chip: reads.refractoryChip, soft: reads.refractorySoft)],
         ],
+      ],
+    );
+  }
+}
+
+class TrustBars extends StatelessWidget {
+  const TrustBars({super.key, required this.shortTerm, required this.longTerm});
+
+  final BondRead shortTerm;
+  final BondRead? longTerm;
+
+  @override
+  Widget build(BuildContext context) {
+    final longTerm = this.longTerm;
+    if (longTerm == null) {
+      return RealismProgressRow(
+        label: 'Trust',
+        value: shortTerm.score,
+        tier: shortTerm.tier,
+        tierName: shortTerm.tierName,
+        color: AppColors.trustAccentOf(context),
+        icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
+        maxValue: shortTerm.target,
+        progress: shortTerm.progress,
+        tooltip: 'Trust: Paranoia vs absolute faith. Dictates whether the character questions your motives or readily believes you.',
+      );
+    }
+    final accent = AppColors.porchAmberOf(context);
+    final negative = AppColors.negativeAccentOf(context);
+    return Column(
+      children: [
+        RealismProgressRow(
+          label: 'Short-Term Trust',
+          value: shortTerm.score,
+          tier: shortTerm.tier,
+          tierName: shortTerm.tierName,
+          color: shortTerm.score < 0 ? negative : accent,
+          icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
+          valueLabel: '${shortTerm.score}',
+          progress: shortTerm.progress,
+          tooltip: 'How readily the character believes you in the moment.',
+        ),
+        const SizedBox(height: 8),
+        RealismProgressRow(
+          label: 'Long-Term Trust',
+          value: longTerm.score,
+          tier: longTerm.tier,
+          tierName: longTerm.tierName,
+          color: longTerm.score < 0 ? negative : accent,
+          icon: longTerm.score < 0
+              ? Icons.lock_outline
+              : Icons.verified_user_outlined,
+          valueLabel: '${longTerm.score}',
+          progress: longTerm.progress,
+          tooltip: 'How much trust the character has built over time.',
+        ),
       ],
     );
   }

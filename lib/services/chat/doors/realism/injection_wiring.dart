@@ -58,7 +58,10 @@ extension RealismInjectionWiring on RealismGraph {
       getShouldTrackInterCharacterRelationships: () => deps.doors.entry().reads.shouldTrackInterCharacterRelationships,
       getGroupInt: (charId, key, {int defaultValue = 0}) => groups.intOr(charId, key, defaultValue),
       getCharacterIdFromCard: session.characterIdFor,
-      getInterCharacterRelationships: relationship.getInterCharacterRelationships,
+      getInterCharacterRelationships:
+          relationship.getInterCharacterRelationships,
+      getMessages: () => session.messages,
+      getPendingMetadata: () => registers.pending,
     );
   }
 

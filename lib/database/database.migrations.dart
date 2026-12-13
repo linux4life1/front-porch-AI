@@ -28,21 +28,18 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     if (from < 69) {
       try {
         await customStatement('ALTER TABLE growth_state ADD COLUMN kit_seed_state INTEGER NOT NULL DEFAULT 0');
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     if (from < 70) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN bb_enabled INTEGER NOT NULL DEFAULT 1');
-      } catch (_) {
-      }
+      } catch (_) {}
     }
     if (from < 68) {
       for (final c in kGrowthBogeyColumnsV68) {
         try {
           await customStatement('ALTER TABLE growth_rings ADD COLUMN $c');
-        } catch (_) {
-        }
+        } catch (_) {}
       }
       try {
         await customStatement(
@@ -66,8 +63,7 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
       for (final c in kGrowthMomentColumnsV71) {
         try {
           await customStatement('ALTER TABLE growth_moments ADD COLUMN $c');
-        } catch (_) {
-        }
+        } catch (_) {}
       }
     }
     if (from < 72) {
@@ -99,6 +95,29 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     }
     if (from < 75) {
       await ensureGrowthTombstoneSchema();
+    }
+    if (from < 76) {
+      // Trust split: eight additive sessions columns. The long-term seed runs
+      // only when THIS pass added the column, so a downgrade/re-upgrade never
+      // reseeds edited values.
+      var ltAdded = false;
+      for (final def in kTrustSplitColumnsV76) {
+        final colName = def.split(' ').first;
+        try {
+          await customStatement('ALTER TABLE sessions ADD COLUMN $def');
+          if (colName == 'long_term_trust_score') ltAdded = true;
+        } catch (e) {
+          debugPrint('[DB] v76 $colName: $e (repair re-checks)');
+        }
+      }
+      if (ltAdded) {
+        try {
+          await customStatement('UPDATE sessions SET long_term_trust_score = MAX(-99, MIN(99, trust_level))');
+          debugPrint('[DB] v76: seeded long_term_trust_score from trust_level (once)');
+        } catch (e) {
+          debugPrint('[DB] v76 seed: $e');
+        }
+      }
     }
   }
 }

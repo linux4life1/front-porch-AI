@@ -113,6 +113,8 @@ class RegenController {
       _s.graph().clockWriter.restoreCapturedThroughReader();
       rethrow;
     } finally {
+      _s.graph().relationship.suppressNextTrustTick = false;
+      _s.graph().relationship.skipTrustDriftForReplay = false;
       _session.groupManager?.endRegeneration();
       _d.engine().progress.releasePostGenerating();
       _d.engine().stops.clearPostGenAbortFlags();

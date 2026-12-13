@@ -423,6 +423,147 @@ test('the sidebar walks its sections in the desktop order at every width', async
   }
 });
 
+test('both trust bars follow the character in the sidebar', { tag: SERIAL }, async ({ page }, info) => {
+  const previous = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+  };
+  const setTheme = (themeId: string, darkMode: boolean) =>
+    page.request.post('/api/settings', { data: { themeId, darkMode } });
+  const width = isWide() ? 1440 : 400;
+  await page.setViewportSize({ width, height: 950 });
+  const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const cast = library.filter((card) => card.name === 'Porch Tester' || card.name === 'Second Guest');
+  const groupResponse = await page.request.post('/api/groups', {
+    data: { name: 'Trust Review', memberIds: cast.map((card) => card.id), realism: { enabled: true } },
+  });
+  expect(groupResponse.ok()).toBe(true);
+  const { id: groupId } = await groupResponse.json() as { id: string };
+  try {
+    for (const dark of [true, false]) {
+      expect((await setTheme('midnight', dark)).ok()).toBe(true);
+      await openPorchChat(page);
+      await openSidebar(page);
+      const state = sidebarPanel(page).locator('.state-card');
+      const names = state.locator('.stat-head > span:first-child');
+      await expect(names.nth(2)).toHaveText('Short-Term Trust');
+      await expect(names.nth(3)).toHaveText('Long-Term Trust');
+      const longTrust = state.locator('.stat').filter({ hasText: 'Long-Term Trust' });
+      await expect(longTrust).toContainText('Neutral');
+      await longTrust.scrollIntoViewIfNeeded();
+      await expect(longTrust).toBeInViewport();
+      await expect(state.getByText('Short-Term Trust', { exact: true })).toBeInViewport();
+      await page.screenshot({
+        path: info.outputPath(`trust-solo-${width}-${dark ? 'dark' : 'light'}.png`),
+        animations: 'disabled',
+      });
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+      await openRoute(page, '/chat');
+      await waitIdle(page);
+      await openSidebar(page);
+      const groupState = sidebarPanel(page).locator('.state-card');
+      const groupLongTrust = groupState.getByText('Long-Term Trust', { exact: true });
+      await groupLongTrust.scrollIntoViewIfNeeded();
+      await expect(groupLongTrust).toBeInViewport();
+      await expect(groupState.getByText('Short-Term Trust', { exact: true })).toBeInViewport();
+      await page.screenshot({
+        path: info.outputPath(`trust-group-${width}-${dark ? 'dark' : 'light'}.png`),
+        animations: 'disabled',
+      });
+    }
+  } finally {
+    expect((await page.request.post(`/api/groups/${groupId}/delete`)).ok()).toBe(true);
+    expect((await setTheme(previous.appearance.themeId, previous.theme.mode === 'dark')).ok()).toBe(true);
+  }
+});
+
+test('Classic Trust in Porch Life restores the single Trust bar', { tag: SERIAL }, async ({ page }, info) => {
+  const options = await (await page.request.get('/api/settings')).json() as {
+    appearance: { themeId: string };
+    theme: { mode: string };
+    realism: { classicTrustEnabled: boolean };
+  };
+  const width = isWide() ? 1440 : 400;
+  await page.setViewportSize({ width, height: 950 });
+  const openPorchLife = async () => {
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    return page.getByTestId('porch-life-card');
+  };
+  const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
+  const cast = library.filter((card) => card.name === 'Porch Tester' || card.name === 'Second Guest');
+  const made = await page.request.post('/api/groups', {
+    data: { name: 'Classic Trust Review', memberIds: cast.map((card) => card.id), realism: { enabled: true } },
+  });
+  expect(made.ok()).toBe(true);
+  const { id: groupId } = await made.json() as { id: string };
+  try {
+    const initial = await page.request.post('/api/settings', { data: { realism: { classicTrustEnabled: false } } });
+    expect(initial.ok()).toBe(true);
+    for (const dark of [true, false]) {
+      const scheme = dark ? 'dark' : 'light';
+      expect((await page.request.post('/api/settings', { data: { themeId: 'midnight', darkMode: dark } })).ok()).toBe(true);
+      const settings = await openPorchLife();
+      const classic = settings.getByRole('switch', { name: 'Classic Trust', exact: true });
+      const engine = settings.getByRole('switch', { name: 'Realism Engine', exact: true });
+      const needs = settings.getByRole('switch', { name: 'Needs', exact: true });
+      await expect(classic).not.toBeChecked();
+      const order = await Promise.all([engine, classic, needs].map((control) => control.boundingBox()));
+      expect(order[0]!.y).toBeLessThan(order[1]!.y);
+      expect(order[1]!.y).toBeLessThan(order[2]!.y);
+      await classic.check();
+      await expect.poll(async () => {
+        const saved = await (await page.request.get('/api/settings')).json() as typeof options;
+        return saved.realism.classicTrustEnabled;
+      }).toBe(true);
+      await classic.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: info.outputPath(`classic-trust-settings-${width}-${scheme}.png`), animations: 'disabled' });
+
+      await openPorchChat(page);
+      await openSidebar(page);
+      const state = sidebarPanel(page).locator('.state-card');
+      const trust = state.getByText('Trust', { exact: true });
+      await trust.scrollIntoViewIfNeeded();
+      await expect(trust).toBeInViewport();
+      await expect(state.getByText('Short-Term Trust', { exact: true })).toHaveCount(0);
+      await expect(state.getByText('Long-Term Trust', { exact: true })).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath(`classic-trust-chat-${width}-${scheme}.png`), animations: 'disabled' });
+
+      expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
+      await openRoute(page, '/chat');
+      await waitIdle(page);
+      await openSidebar(page);
+      const groupState = sidebarPanel(page).locator('.state-card');
+      const groupTrust = groupState.getByText('Trust', { exact: true });
+      await groupTrust.scrollIntoViewIfNeeded();
+      await expect(groupTrust).toBeInViewport();
+      await expect(groupState.getByText('Long-Term Trust', { exact: true })).toHaveCount(0);
+      await page.screenshot({ path: info.outputPath(`classic-trust-group-${width}-${scheme}.png`), animations: 'disabled' });
+
+      const savedCard = await openPorchLife();
+      const storedToggle = savedCard.getByRole('switch', { name: 'Classic Trust', exact: true });
+      await expect(storedToggle).toBeChecked();
+      await storedToggle.uncheck();
+      await expect.poll(async () => {
+        const saved = await (await page.request.get('/api/settings')).json() as typeof options;
+        return saved.realism.classicTrustEnabled;
+      }).toBe(false);
+      await openPorchChat(page);
+      await openSidebar(page);
+      await expect(sidebarPanel(page).getByText('Long-Term Trust', { exact: true })).toBeVisible();
+    }
+  } finally {
+    await page.request.post('/api/settings', {
+      data: {
+        themeId: options.appearance.themeId,
+        darkMode: options.theme.mode === 'dark',
+        realism: { classicTrustEnabled: options.realism.classicTrustEnabled },
+      },
+    });
+    await page.request.post(`/api/groups/${groupId}/delete`);
+  }
+});
+
 // Serial: the note and its switch belong to the Porch Tester chat the other
 // journeys share, so the finally puts them back (on, and blank).
 test("the Author's Note switch greys the note, keeps its text, and holds across a reload", { tag: SERIAL }, async ({ page, request }) => {

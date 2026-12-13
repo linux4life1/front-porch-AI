@@ -21,6 +21,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/relationship_milestones.dart';
 
 import 'relationship_service/relationship_service.dart';
+import 'relationship_service/trust_ladder.dart';
 import 'relationship_tiers.dart';
 
 export 'relationship_service/relationship_rewind.dart' show rejectedTurnRewindPatch;
@@ -68,12 +69,21 @@ class RelationshipService {
   final int Function(String charId, String key, {int defaultValue})? getGroupCounter;
   final void Function(String charId, String key, int value)? setGroupCounter;
 
+  // Trust split slot accessors (optional so existing wirings/tests keep
+  // compiling; production wiring always provides them).
+  final int Function(String charId, {int defaultValue})? getGroupLongTermTrust;
+  final void Function(String charId, int value)? setGroupLongTermTrust;
+  final bool Function(String charId)? getGroupTrustRepairPending;
+
   final void Function(TierCrossing crossing)? onTierCrossing;
 
   final RelationshipScalars _s = RelationshipScalars();
   late final RelationshipDynamics _dynamics = RelationshipDynamics(this, _s);
   late final RelationshipGroupSync _groupSync = RelationshipGroupSync(this, _s);
   late final RelationshipRewinder _rewinder = RelationshipRewinder(this, _s);
+
+  final bool Function()? readClassicTrust;
+  bool get trustSplitEnabled => readClassicTrust?.call() != true;
 
   bool get pendingTrustRepair => _s.pendingTrustRepair;
   set pendingTrustRepair(bool v) => _s.pendingTrustRepair = v;
@@ -108,6 +118,10 @@ class RelationshipService {
     required this.setGroupLongTermTier,
     this.getGroupCounter,
     this.setGroupCounter,
+    this.getGroupLongTermTrust,
+    this.setGroupLongTermTrust,
+    this.getGroupTrustRepairPending,
+    this.readClassicTrust,
     required this.getGroupSpatialStance,
     required this.setGroupSpatialStance,
     this.getGroupWithUser,
@@ -122,7 +136,30 @@ class RelationshipService {
   int get longTermScore => _s.longTermScore;
   int get longTermTier => _s.longTermTier;
   int get trustLevel => _s.trustLevel;
-  int get trustTier => RelationshipTiers.bondTierFor(_s.trustLevel);
+
+  // Trust split: the short-term tier now comes from its own bounds
+  // (kTrustTierBounds), so tiers ±6/±7 are reachable and the bar segments
+  // agree with the tier name. Bond keeps bondTierFor everywhere.
+  int get trustTier => trustTierForLevel(_s.trustLevel);
+
+  int trustTierForLevel(int score) => trustSplitEnabled ? trustTierFor(score) : bondTierFor(score);
+
+  int trustTargetForLevel(int score) => RelationshipTiers.trustScaleTarget(score.abs(), classic: !trustSplitEnabled);
+
+  int get longTermTrust => _s.longTermTrust;
+  int get longTermTrustLevel => longTermTrustLevelFor(_s.longTermTrust);
+  int get turnsSinceTrustCheck => _s.turnsSinceTrustCheck;
+  int get turnsSinceTrustDecayCheck => _s.turnsSinceTrustDecayCheck;
+  int get turnsSinceTrustChange => _s.turnsSinceTrustChange;
+  int get trustCapLevel => _s.trustCapLevel;
+  int get trustBreachLevel => _s.trustBreachLevel;
+  int get turnsSinceTrustBreach => _s.turnsSinceTrustBreach;
+  int get trustCapHostility => _s.trustCapHostility;
+
+  bool get suppressNextTrustTick => _s.suppressNextTrustTick;
+  set suppressNextTrustTick(bool v) => _s.suppressNextTrustTick = v;
+
+  bool skipTrustDriftForReplay = false;
 
   String get activeFixation => _s.activeFixation;
   int get fixationLifespan => _s.fixationLifespan;
@@ -139,8 +176,11 @@ class RelationshipService {
   int get longTermProgressTarget => RelationshipTiers.bondScaleTarget(_s.longTermScore.abs());
   double get longTermProgressPercent => bondScalePercent(_s.longTermScore);
 
-  int get trustProgressTarget => RelationshipTiers.trustScaleTarget(_s.trustLevel.abs());
-  double get trustProgressPercent => trustScalePercent(_s.trustLevel);
+  int get trustProgressTarget => trustTargetForLevel(_s.trustLevel);
+  double get trustProgressPercent => trustPercentForLevel(_s.trustLevel);
+
+  double get longTermTrustProgressPercent =>
+      longTermTrustProgress(_s.longTermTrust);
 
   String get shortTermTierName => bondTierLabel(_s.relationshipTier);
 
@@ -148,7 +188,11 @@ class RelationshipService {
 
   String get trustTierName => trustTierLabel(trustTier);
 
-  static double bondScalePercent(int score) => RelationshipTiers.bondScalePercent(score);
+  String get longTermTrustLevelName =>
+      longTermTrustLevelLabel(longTermTrustLevel);
+
+  static double bondScalePercent(int score) =>
+      RelationshipTiers.bondScalePercent(score);
 
   static double trustScalePercent(int level) => RelationshipTiers.trustScalePercent(level);
 
@@ -163,10 +207,12 @@ class RelationshipService {
   int calculateTier(int score) => RelationshipTiers.bondTierFor(score);
 
   String bondTierNameForScore(int score) => bondTierLabel(calculateTier(score));
-  String longTermTierNameForScore(int score) => longTermTierLabel(calculateTier(score));
-  String trustTierNameForLevel(int level) => trustTierLabel(calculateTier(level));
+  String longTermTierNameForScore(int score) =>
+      longTermTierLabel(calculateTier(score));
+  String trustTierNameForLevel(int level) =>
+      trustTierLabel(trustTierForLevel(level));
   double bondPercentForScore(int score) => bondScalePercent(score);
-  double trustPercentForLevel(int level) => trustScalePercent(level);
+  double trustPercentForLevel(int level) => RelationshipTiers.trustScalePercent(level, classic: !trustSplitEnabled);
 
   bool get perSpeakerDecay => getIsGroupActive() && !getObserverMode() && getGroupCounter != null && setGroupCounter != null;
 
@@ -193,6 +239,14 @@ class RelationshipService {
     int turnsSinceLongTermCheck = 0,
     int shortTermDeltasSummary = 0,
     int turnsSinceDecayCheck = 0,
+    int longTermTrust = 0,
+    int turnsSinceTrustCheck = 0,
+    int turnsSinceTrustDecayCheck = 0,
+    int turnsSinceTrustChange = 0,
+    int trustCapLevel = 0,
+    int trustBreachLevel = 0,
+    int turnsSinceTrustBreach = 999,
+    int trustCapHostility = 0,
   }) => _s.load(
     affectionScore: affectionScore,
     longTermScore: longTermScore,
@@ -205,7 +259,38 @@ class RelationshipService {
     turnsSinceLongTermCheck: turnsSinceLongTermCheck,
     shortTermDeltasSummary: shortTermDeltasSummary,
     turnsSinceDecayCheck: turnsSinceDecayCheck,
+    longTermTrust: longTermTrust,
+    turnsSinceTrustCheck: turnsSinceTrustCheck,
+    turnsSinceTrustDecayCheck: turnsSinceTrustDecayCheck,
+    turnsSinceTrustChange: turnsSinceTrustChange,
+    trustCapLevel: trustCapLevel,
+    trustBreachLevel: trustBreachLevel,
+    turnsSinceTrustBreach: turnsSinceTrustBreach,
+    trustCapHostility: trustCapHostility,
   );
+
+  /// The single reader for a group member's long-term trust (spec 4.9): the
+  /// stored slot value, seeded from that slot's own trust for pre-upgrade
+  /// members with no key. Prompt, sidebar and relay readers all go through
+  /// this; nothing re-derives the seed rule.
+  int longTermTrustForMember(String charId) {
+    final slotTrust = getGroupTrustLevel(charId);
+    return getGroupLongTermTrust?.call(
+          charId,
+          defaultValue: seedLongTermTrust(slotTrust),
+        ) ??
+        seedLongTermTrust(slotTrust);
+  }
+
+  /// The breach clock through its dedicated 999-default read: a pre-upgrade
+  /// group slot has no key and must read "long ago", never the generic 0.
+  int getGroupTurnsSinceTrustBreach(String charId) =>
+      getGroupCounter?.call(
+        charId,
+        'turnsSinceTrustBreach',
+        defaultValue: kTrustBreachClockMax,
+      ) ??
+      kTrustBreachClockMax;
 
   void resetForFreshChat() => _s.reset();
 
@@ -221,6 +306,16 @@ class RelationshipService {
   void applyTrustDelta(int delta, {bool recordMilestone = true}) => _dynamics.applyTrustDelta(delta, recordMilestone: recordMilestone);
 
   void applyShortTermDecay() => _dynamics.applyShortTermDecay();
+
+  void noteJudgedTrustTurn({bool recordMilestone = true}) =>
+      _dynamics.noteJudgedTrustTurn(recordMilestone: recordMilestone);
+
+  void applyShortTermTrustDrift() => _dynamics.applyShortTermTrustDrift();
+
+  Map<String, Object> captureTrustState() => _s.captureTrustState();
+
+  void restoreTrustJudgeStateForRevert(Map state) =>
+      _s.restoreTrustState(state, keepSplit: !trustSplitEnabled);
 
   void decayFixationOneTurn() => _s.decayFixationOneTurn();
 
@@ -249,6 +344,6 @@ class RelationshipService {
 
   void applyInterCharacterDeltas(String speakerId, Map<String, int> deltas) => _rewinder.applyInterCharacterDeltas(speakerId, deltas);
 
-  void restoreFromMessageState(Map<dynamic, dynamic> state, {String? groupSpeakerId}) =>
-      _rewinder.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId);
+  void restoreFromMessageState(Map<dynamic, dynamic> state, {String? groupSpeakerId, bool restoreParkedTrust = false}) =>
+      _rewinder.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId, keepSplitTrust: !trustSplitEnabled && !restoreParkedTrust);
 }

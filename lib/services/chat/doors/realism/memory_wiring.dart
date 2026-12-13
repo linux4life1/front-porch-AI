@@ -273,11 +273,27 @@ extension RealismMemoryWiring on RealismGraph {
         return raw == null ? null : llmEvalEngine.stripThinkBlocks(raw);
       },
       getMaxCards: () => _storageService.memorySettings.journalMaxCards,
-      applyTrustDelta: (d) {
-        if (controls.realismEnabled) relationship.applyTrustDelta(d);
-      },
-      applyBondDelta: (d) {
-        if (controls.realismEnabled) relationship.applyScoreDelta(d);
+      applyDeltas: (sessionId, characterId, trustDelta, bondDelta) async {
+        if (deps.life.disposed || session.currentSessionId != sessionId || !controls.realismEnabledFor(characterId)) return;
+
+        void apply() {
+          relationship.applyTrustDelta(trustDelta);
+          relationship.applyScoreDelta(bondDelta);
+        }
+
+        if (session.activeGroup == null) {
+          apply();
+        } else {
+          if (!session.groupCharacters.any((card) => session.characterIdFor(card) == characterId)) return;
+          restores.keepingLiveSpeaker(() {
+            groups.asSpeaker(characterId, () {
+              dance.loadIntoScalars(characterId);
+              apply();
+              dance.saveScalarsIntoGroup(characterId);
+            });
+          });
+        }
+        await deps.doors.sessions().save();
       },
       onSalienceKick: () => growthDesk.requestSalienceKick(),
       onCacheWarmed: () {

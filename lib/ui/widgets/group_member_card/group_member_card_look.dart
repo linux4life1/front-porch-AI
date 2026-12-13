@@ -51,8 +51,8 @@ class GroupMemberCardLook {
     required this.bondColor,
     required this.longTermTier,
     required this.longTermName,
-    required this.trustTier,
-    required this.trustName,
+    required this.shortTrust,
+    required this.longTrust,
     required this.trustColor,
     required this.lustOn,
     required this.refractory,
@@ -83,8 +83,8 @@ class GroupMemberCardLook {
   final Color bondColor;
   final int longTermTier;
   final String longTermName;
-  final int trustTier;
-  final String trustName;
+  final BondRead shortTrust;
+  final BondRead? longTrust;
   final Color trustColor;
   final bool lustOn;
 
@@ -140,16 +140,7 @@ class GroupMemberCardLook {
       ),
       const SizedBox(height: 8),
 
-      RealismProgressRow(
-        label: 'Trust',
-        value: trust,
-        progress: RelationshipService.trustScalePercent(trust),
-        tier: trustTier,
-        tierName: trustName,
-        color: trustColor,
-        icon: trust < 0 ? Icons.vpn_key_off : Icons.vpn_key,
-        maxValue: 100,
-      ),
+      TrustBars(shortTerm: shortTrust, longTerm: longTrust),
       const SizedBox(height: 8),
 
       if (lustOn) ...[

@@ -15,6 +15,7 @@ import 'package:front_porch_ai/services/chat/llm_eval_engine.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/realism_evals.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
+import 'package:front_porch_ai/services/chat/realism_snapshot.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 import 'package:front_porch_ai/services/chat/realism_verification.dart';
 import 'package:front_porch_ai/services/chat/relationship_service.dart';
@@ -22,7 +23,13 @@ import 'package:front_porch_ai/services/chat/tool_eval_spec.dart';
 import 'package:front_porch_ai/services/chat/with_user_eval.dart';
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolResponse;
 
-typedef RealismTextEval = Future<String?> Function(String prompt, {void Function(String)? onChunk, double repeatPenalty, String label});
+typedef RealismTextEval =
+    Future<String?> Function(
+      String prompt, {
+      void Function(String)? onChunk,
+      double repeatPenalty,
+      String label,
+    });
 
 class RealismJudges {
   RealismJudges(
@@ -75,11 +82,14 @@ class RealismJudges {
   String get _evalBackendIdentity => backendIdentity();
   ToolTransportProbe get _toolProbe => toolProbe;
   Future<LlmToolResponse?> _fireToolEval(ToolEvalSpec spec) => fireToolEval(spec);
-  Future<void> _saveChat() => _scope.saveChat();
   void notifyListeners() => _scope.notify();
 
-  Future<void> _evaluateTrustRepairCall(String userExplanation, {void Function(String)? onChunk}) async {
-    if (!_realismEnabled || _activeCharacter == null) return;
+  Future<bool> _evaluateTrustRepairCall(
+    String userExplanation, {
+    required bool splitTrust,
+    void Function(String)? onChunk,
+  }) async {
+    if (!_realismEnabled || _activeCharacter == null) return false;
     final charName = _activeCharacter!.name;
     final persona = _activeCharacter!.personality;
     final recentCount = _messages.length < 10 ? _messages.length : 10;
@@ -105,14 +115,23 @@ class RealismJudges {
 
     try {
       debugPrint('[Realism:TrustRepair] Evaluating repair attempt...');
-      final raw = await fireLLMEval(prompt, onChunk: onChunk, label: 'trust_repair');
-      if (raw == null) return;
+      final raw = await fireLLMEval(
+        prompt,
+        onChunk: onChunk,
+        label: 'trust_repair',
+      );
+      if (raw == null || _realismEvalCancelled) return false;
 
       final text = stripEvalThinkBlocks(raw).trim();
 
-      final verdictMatch = RegExp(r'"verdict"\s*:\s*"([^"]+)"').firstMatch(text);
+      final verdictMatch = RegExp(
+        r'"verdict"\s*:\s*"([^"]+)"',
+      ).firstMatch(text);
 
-      final recovery = (evalJsonInt(text, 'trust_recovery') ?? 0).clamp(0, 60);
+      final parsedRecovery = evalJsonInt(text, 'trust_recovery');
+      if (splitTrust && parsedRecovery == null) return false;
+      final recovery = (parsedRecovery ?? 0).clamp(0, 60);
+      final trustBeforeRepair = _relationshipService.trustLevel;
       final verdict = verdictMatch?.group(1) ?? 'rejected';
       final reason = evalJsonString(text, 'reason') ?? '';
 
@@ -125,15 +144,17 @@ class RealismJudges {
 
       _writePendingRealismMetadata({
         ...?_pendingRealismMetadata,
+        if (splitTrust) kTrustPreRepair: trustBeforeRepair,
         'trust_repair_verdict': verdict,
         'trust_repair_recovery': recovery,
         if (reason.isNotEmpty) 'trust_repair_reason': reason,
       });
 
-      _saveChat();
       notifyListeners();
+      return true;
     } catch (e) {
       debugPrint('[Realism:TrustRepair] Failed: $e');
+      return false;
     }
   }
 
@@ -152,6 +173,14 @@ class RealismJudges {
         '${logSpeakerName != null ? ' for $logSpeakerName' : ''} '
         '+ remaining judges (not a full freeze)',
       );
+      final splitTrust = _relationshipService.trustSplitEnabled;
+      final beforeRepair = _relationshipService.captureTrustState();
+      final canScore = _realismEnabled && _activeCharacter != null;
+      if (canScore) {
+        final pending = _pendingRealismMetadata ?? <String, dynamic>{};
+        pending.putIfAbsent(kTrustPreJudge, () => beforeRepair);
+        _writePendingRealismMetadata(pending);
+      }
       _relationshipService.consumePendingTrustRepair();
       final userText = _messages
           .lastWhere(
@@ -159,9 +188,16 @@ class RealismJudges {
             orElse: () => ChatMessage(text: '', sender: '', isUser: true),
           )
           .text;
-      await _evaluateTrustRepairCall(userText, onChunk: onChunk);
-      if (_realismEvalCancelled) return;
-      await _runBatchedRealismVerification(() => _fireTrustRepairRemainingEvals(onChunk));
+      final scored = await _evaluateTrustRepairCall(userText, onChunk: onChunk, splitTrust: splitTrust);
+      if (splitTrust && !scored && !_realismEvalCancelled && canScore) {
+        await _evaluateTrustRepairCall(userText, onChunk: onChunk, splitTrust: true);
+      }
+      if (!_realismEvalCancelled) {
+        await _runBatchedRealismVerification(() => _fireTrustRepairRemainingEvals(onChunk));
+      }
+      if (_realismEvalCancelled && splitTrust) {
+        _relationshipService.restoreTrustJudgeStateForRevert(beforeRepair);
+      }
       return;
     }
     if (_oneShotActive) {

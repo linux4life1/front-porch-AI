@@ -111,6 +111,77 @@ RelationshipService createTestRelationship({
 
 void main() {
   group('RelationshipService (extracted leaf)', () {
+    test('short-term trust reaches both end tiers and restarts progress at each boundary', () {
+      final svc = createTestRelationship();
+      for (final sign in [-1, 1]) {
+        final boundaries = [5, 15, 30, 50, 80, 90, 97];
+        for (var tier = 0; tier < boundaries.length; tier++) {
+          final boundary = boundaries[tier];
+          svc.setTrustLevelForRevert(sign * (boundary - 1));
+          expect(svc.trustTier, sign * tier);
+          svc.setTrustLevelForRevert(sign * boundary);
+          expect(svc.trustTier, sign * (tier + 1));
+          expect(svc.trustProgressPercent, 0);
+        }
+        svc.setTrustLevelForRevert(sign * 100);
+        expect(svc.trustProgressPercent, 1);
+      }
+    });
+
+    test('long-term trust checks the short-term tier every third judged turn', () {
+      final milestones = <TierCrossing>[];
+      final svc = createTestRelationship(onTierCrossing: milestones.add);
+      svc.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 79, longTermTrust: 86);
+      svc.noteJudgedTrustTurn();
+      svc.noteJudgedTrustTurn();
+      expect(svc.longTermTrust, 86);
+      svc.noteJudgedTrustTurn();
+      expect(svc.longTermTrust, 100);
+      expect(svc.longTermTrustLevelName, 'Familiar');
+      svc.applyTrustDelta(1);
+      expect(svc.turnsSinceTrustCheck, 0);
+      for (var i = 0; i < 3; i++) {
+        svc.noteJudgedTrustTurn();
+      }
+      expect(svc.longTermTrust, 121);
+      expect(milestones.where((crossing) => crossing.axis == 'long_term_trust').single.newTier, 1);
+    });
+
+    test('a quiet betrayal can cost one long-term level before the cap holds', () {
+      for (final recovery in [0, 30]) {
+        final svc = createTestRelationship();
+        svc.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 90, longTermTrust: 800);
+        svc.applyTrustDelta(-200);
+        expect(svc.trustCapLevel, 5);
+        svc.applyShortTermTrustDrift();
+        expect(svc.trustLevel, -100);
+        expect(svc.turnsSinceTrustBreach, 1);
+        svc.consumePendingTrustRepair();
+        svc.applyTrustDelta(recovery);
+        for (var i = 0; i < 400; i++) {
+          svc.applyShortTermTrustDrift();
+          svc.noteJudgedTrustTurn();
+        }
+        expect(svc.longTermTrust, 575);
+        expect(svc.longTermTrustLevel, 4);
+        expect(svc.trustCapLevel, 0);
+      }
+    });
+
+    test('a pattern of letdowns ends breach protection', () {
+      final svc = createTestRelationship();
+      svc.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: -10, longTermTrust: 800);
+      svc.applyTrustDelta(-30);
+      svc.consumePendingTrustRepair();
+      svc.applyTrustDelta(-7);
+      expect(svc.trustCapHostility, -7);
+      svc.applyTrustDelta(-8);
+      expect(svc.trustCapLevel, 0);
+      svc.applyTrustDelta(-20);
+      expect(svc.trustCapLevel, 4);
+      expect(svc.turnsSinceTrustBreach, 0);
+    });
+
     test('calculateTier covers full range and signs', () {
       final svc = createTestRelationship();
       expect(svc.calculateTier(0), 0);

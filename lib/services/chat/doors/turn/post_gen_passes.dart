@@ -196,7 +196,7 @@ class PostGenPasses {
       _growthDesk.maybeRunGrowthPass();
 
       if (t.mode == GenerationMode.normal) {
-        _e.promises.maybeRunPromiseDebtPass();
+        if (t.guestSpeaker == null) _e.promises.maybeRunPromiseDebtPass(t.speakingCharacter);
       }
 
       _e.side.maybeKickDreamPrefetch();

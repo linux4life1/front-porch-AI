@@ -27,6 +27,7 @@ class RealismProgressRow extends StatelessWidget {
   final Color color;
   final IconData icon;
   final int maxValue;
+  final String? valueLabel;
   final String? tooltip;
   final bool compact;
 
@@ -43,6 +44,7 @@ class RealismProgressRow extends StatelessWidget {
     required this.color,
     required this.icon,
     this.maxValue = 300,
+    this.valueLabel,
     this.tooltip,
     this.compact = false,
     this.progress,
@@ -81,7 +83,7 @@ class RealismProgressRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (!compact) ...[const SizedBox(width: 6), Text('$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)))],
+              if (!compact) ...[const SizedBox(width: 6), Text(valueLabel ?? '$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)))],
             ],
           ),
         ),

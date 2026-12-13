@@ -77,7 +77,6 @@ class RegenBaseline {
         _realismDance.loadIntoScalars(regenSpeakerSid);
       }
       Map<String, dynamic>? previousMessageState;
-      Map<String, dynamic>? previousSessionState;
       var unreadableBaseline = false;
       if (_session.messages.isNotEmpty) {
         for (int i = _session.messages.length - 1; i >= 0; i--) {
@@ -89,8 +88,10 @@ class RegenBaseline {
               continue;
             }
             final state = Map<String, dynamic>.from(meta['realism_state'] as Map);
-            previousSessionState ??= state;
-            if (!isGroupHostRegen || _session.messages[i].sender == lastMsg.sender) {
+            final priorSpeaker = isGroupHostRegen
+                ? resolveGroupSpeakerForMessage(_session.groupCharacters, _session.messages[i], logOnMiss: false)
+                : null;
+            if (!isGroupHostRegen || (priorSpeaker != null && _session.characterIdFor(priorSpeaker) == regenSpeakerSid)) {
               previousMessageState = state;
               debugPrint('[Realism:Regen] Found previous accepted message baseline state at message index $i');
               break;
@@ -102,6 +103,9 @@ class RegenBaseline {
         return false;
       }
 
+      final splitTrust = _relationshipService.trustSplitEnabled;
+      final preJudge = lastMsg.activeMetadata?[kTrustPreJudge];
+      final hasTrustBaseline = preJudge is Map && preJudge['trustLevel'] is num;
       bool restoredNeedsFromPreTurn = false;
 
       if (lastMsg.activeMetadata != null) {
@@ -113,8 +117,10 @@ class RegenBaseline {
         if (bondDelta != 0) {
           _relationshipService.applyScoreDelta(-bondDelta, recordMilestone: false);
         }
-        if (trustDelta != 0) {
-          _relationshipService.setTrustLevelForRevert((_relationshipService.trustLevel - trustDelta).clamp(-100, 100));
+        if (!hasTrustBaseline && trustDelta != 0) {
+          _relationshipService.setTrustLevelForRevert(
+            (_relationshipService.trustLevel - trustDelta).clamp(-100, 100),
+          );
         }
 
         final climaxTriggered = lastMsg.activeMetadata!['climax_triggered'] as bool? ?? false;
@@ -174,6 +180,16 @@ class RegenBaseline {
         );
       } else {
         debugPrint('[Realism:Regen] ⚠ No previous message baseline found, continuing with current reverted state');
+      }
+
+      if (hasTrustBaseline) {
+        // A post-generation promise can change trust after the previous
+        // reply's stamp. This is the state after that promise and this turn's drift.
+        _relationshipService.restoreTrustJudgeStateForRevert(preJudge);
+        _relationshipService.skipTrustDriftForReplay = true;
+      } else if (splitTrust && previousMessageState == null) {
+        _relationshipService.suppressNextTrustTick = lastMsg.activeMetadata?[kFeelingsUnscoredMeta] != true;
+        _relationshipService.skipTrustDriftForReplay = true;
       }
 
       final preTurnStance = lastMsg.activeMetadata?[kSpatialStancePreTurn];

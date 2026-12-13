@@ -27,8 +27,7 @@ class PromiseLedgerApplier {
   PromiseLedgerApplier({
     required this.journalStore,
     required this.getMaxCards,
-    required this.applyTrustDelta,
-    required this.applyBondDelta,
+    required this.applyDeltas,
     required this.refreshOpen,
     required this.markLedgerActivity,
     this.onSalienceKick,
@@ -37,8 +36,7 @@ class PromiseLedgerApplier {
 
   final JournalStore journalStore;
   final int Function() getMaxCards;
-  final void Function(int delta) applyTrustDelta;
-  final void Function(int delta) applyBondDelta;
+  final Future<void> Function(String sessionId, String characterId, int trustDelta, int bondDelta) applyDeltas;
   final Future<List<OpenPromise>> Function(String sessionId, String characterId) refreshOpen;
   final void Function(String sessionId, String characterId) markLedgerActivity;
   final VoidCallback? onSalienceKick;
@@ -128,17 +126,15 @@ class PromiseLedgerApplier {
       maxCards: getMaxCards(),
     );
 
-    if (item.party == 'user') {
-      if (kept) {
-        applyTrustDelta(PromiseDebtService.kKeptUserTrust);
-        applyBondDelta(PromiseDebtService.kKeptUserBond);
-      } else {
-        applyTrustDelta(PromiseDebtService.kBrokenUserTrust);
-        applyBondDelta(PromiseDebtService.kBrokenUserBond);
-      }
-    } else {
-      applyBondDelta(kept ? PromiseDebtService.kKeptCharBond : PromiseDebtService.kBrokenCharBond);
-    }
+    final isUser = item.party == 'user';
+    await applyDeltas(
+      sessionId,
+      characterId,
+      isUser ? (kept ? PromiseDebtService.kKeptUserTrust : PromiseDebtService.kBrokenUserTrust) : 0,
+      isUser
+          ? (kept ? PromiseDebtService.kKeptUserBond : PromiseDebtService.kBrokenUserBond)
+          : (kept ? PromiseDebtService.kKeptCharBond : PromiseDebtService.kBrokenCharBond),
+    );
 
     await refreshOpen(sessionId, characterId);
     markLedgerActivity(sessionId, characterId);

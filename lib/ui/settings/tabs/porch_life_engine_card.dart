@@ -87,6 +87,18 @@ class PorchLifeEngineCard extends StatelessWidget {
           ),
           children: [
             FeatureRow(
+              icon: Icons.vpn_key_outlined,
+              label: 'Classic Trust',
+              subtitle: 'Use the original single Trust bar and trust behavior.',
+              need: FeatureNeed.needs,
+              dependsOn: 'the Realism Engine',
+              satisfied: engineOn,
+              expandDetailsSignal: expandDetailsSignal,
+              blurb: 'On uses the original trust tiers and repair. Off uses Short-Term and Long-Term Trust. Each chat keeps its saved long-term trust while Classic Trust is on.',
+              value: storage.realismSettings.classicTrustEnabled,
+              onChanged: storage.realismSettings.setClassicTrustEnabled,
+            ),
+            FeatureRow(
               key: needsKey,
               icon: Icons.favorite_outline,
               label: 'Needs',

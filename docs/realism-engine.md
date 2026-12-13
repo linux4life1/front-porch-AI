@@ -75,7 +75,7 @@ The Realism Engine, **Needs** and **Afterglow** each work in three layers. Each 
 Three things change on screen when the Realism Engine is active:
 
 - **Chips under replies.** When something meaningful shifts — bond up, trust down, a mood change, a time skip, a need moving — small chips appear under the character's message showing exactly what moved and by how much. Chips with a small ℹ️ carry the character's own one-line reason; hover to read it. Quiet turns produce few or no chips; that's by design.
-- **The sidebar.** The chat sidebar is a stack of cards: **📝 Author's Note**, **🎭 Character State** (mood, the Short-Term Bond / Long-Term Bond / Trust / Lust bars, fixation, needs grid, the story clock and date, weather, ambitions), **📖 Journal & Memory**, **🎯 Objectives**, and **🎲 Story Tools** (Chaos Mode, lorebooks, places, and more).
+- **The sidebar.** The chat sidebar is a stack of cards: **📝 Author's Note**, **🎭 Character State** (mood, the Short-Term Bond / Long-Term Bond / Short-Term Trust / Long-Term Trust / Lust bars, fixation, needs grid, the story clock and date, weather, ambitions), **📖 Journal & Memory**, **🎯 Objectives**, and **🎲 Story Tools** (Chaos Mode, lorebooks, places, and more).
 - **A brief processing overlay.** After a reply, you may see a short "thinking" overlay while the engine runs its check-ins. Its **Stop this reply** button stops the whole reply, not just the check-ins: no reply is written, and a note above the message box offers **Try again**. Stopping is always safe.
 
 ![A chat with the Realism sidebar and message chips visible](screenshots/chat.png)
@@ -94,19 +94,23 @@ Bond is the heart of the system, and it comes in two layers that move at very di
 
 Both feed directly into how the character writes: how open they are, how much warmth or frost is in their voice, how far they'll let you in.
 
-**The moments get remembered.** Whenever bond, long-term bond, or trust crosses into a *new named tier*, the app writes a line into the character's **"Our Story"** timeline (the second tab of the Journal, reachable from the sidebar's Journal & Memory card). Small score wobbles inside the same tier stay silent — this is the long-horizon story of the relationship, not a second set of chips.
+**The moments get remembered.** Whenever bond, long-term bond, short-term trust, or long-term trust crosses into a *new named tier*, the app writes a line into the character's **"Our Story"** timeline (the second tab of the Journal, reachable from the sidebar's Journal & Memory card). Small score wobbles inside the same tier stay silent — this is the long-horizon story of the relationship, not a second set of chips.
 
 ---
 
 ## Trust: How Safe You Seem
 
+Turn on **Classic Trust** in **Porch Life → The Engine** to use the original single Trust bar, tiers, and repair behavior in every chat with Realism on. Turn it off to use both trust bars again. Chats keep their saved long-term trust while Classic Trust is on.
+
 Trust is deliberately separate from bond. Bond asks *"How do I feel about you?"* Trust asks *"How safe are you?"* — and you can absolutely have one without the other.
 
-Trust runs from **−100 to +100** and moves conservatively. Only your behavior moves it; the character's own actions never do. At deeply negative trust a character questions every motive and keeps everything surface-level. Around zero, their natural personality does the talking. At high trust, the mask comes down: they share real feelings and real vulnerability — expressed the way *that* character would express it.
+**Short-Term Trust** runs from **−100 to +100**. Your behavior can move it quickly. At low trust the character questions your motives and holds back. At high trust they share real feelings and take more risks with you in their own voice. Short-term trust drifts one point toward neutral every ten turns while it's still changing. After ten quiet turns, it drifts one point every three turns. An open repair window pauses that drift.
+
+**Long-Term Trust** builds from sustained short-term trust and is checked every third judged turn. It starts at Neutral and has seven levels in either direction. Later levels take more points to reach. A single betrayal can cost at most one level during a quiet aftermath. Repeated betrayals or ongoing letdowns can wear it down further. Long-term trust gives the character context for the relationship. Their short-term trust and any recent swing have more influence on how they respond in the moment.
 
 Trust is also judged by *that character's* standards. Lavish gifts and instant devotion earn real credit from someone who welcomes warmth, and can read as an angle being worked by someone wary or calculating — the same gesture, two honest verdicts.
 
-**Trust repair.** If a single turn costs 20 points of trust or more, the engine arms a repair window and watches your very next message closely. A sincere, personality-appropriate attempt to make it right can win back a meaningful chunk of what was lost. A glib "sorry" usually gets the reception it deserves.
+**Trust repair.** If a single turn costs 20 points of trust or more, the engine arms a repair window and watches your very next message closely. A sincere, personality-appropriate attempt to make it right can win back a meaningful chunk of what was lost. A glib "sorry" usually gets the reception it deserves. If the repair check fails to return a usable answer, the engine retries it once.
 
 **Promises are tracked.** When realism and the Journal are both on, a small check after each turn notices commitments — up to three open ones per character at a time — and remembers who made them. Keeping a promise you made is worth **+12 trust and +6 bond**; breaking one costs **−22 trust and −10 bond** (enough to arm the repair window on its own). Promises the *character* makes move bond only, up or down, because the character's own conduct never moves their trust in you. Open promises quietly color the next reply, and each one lands in the Journal as a 🤝 entry.
 

@@ -98,6 +98,10 @@ class WebThemeTokens {
     'need-other': pick(Colors.grey, const Color(0xFF575757)),
     'bond-up': pick(Colors.pinkAccent, const Color(0xFF9D174D)),
     'bond-down': pick(Colors.redAccent, const Color(0xFFB71C1C)),
+    'negative-accent': pick(
+      AppColors.negativeAccent,
+      AppColors.negativeAccentLight,
+    ),
     'trust-up': pick(AppColors.bondMid, const Color(0xFF1D4ED8)),
     'trust-down': pick(Colors.deepPurpleAccent, const Color(0xFF6D28D9)),
     'lust-up': pick(Colors.deepOrangeAccent, const Color(0xFFA3330F)),
