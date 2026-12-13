@@ -303,11 +303,11 @@ No personal names in anything that ships to users. What's New: nightly in
 `docs/Rawhide.md`, stable in `docs/main.md`, long form in
 `docs/release-notes.md`. Never paste commit messages or session logs there.
 `docs/Rawhide.md` holds only bullets no nightly has shipped yet, one line
-each under a single `## Unreleased` heading. When the nightly workflow
-finishes, `.github/workflows/rotate-rawhide-notes.yml` runs
-`tools/rotate-rawhide-notes.sh` and commits the file back to Rawhide: every
-bullet line that was in the file at the commit that nightly built is
-deleted, and a bullet added after that commit stays. A commit that only
+each under a single `## Unreleased` heading. The publisher filters that
+queue against the bodies of all published Rawhide nightlies. When the
+nightly workflow finishes, `.github/workflows/rotate-rawhide-notes.yml`
+uses the same release history to remove shipped bullets from the live queue
+and commits the result back to Rawhide. A commit that only
 changes this file does not schedule another nightly. GitHub runs that
 follow-up, and the nightly's skip gate, from `main`. The
 `rawhide_notes_test` that enforced this shape was deleted by #788 and has
