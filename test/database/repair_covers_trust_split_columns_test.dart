@@ -85,4 +85,30 @@ void main() {
     await db.close();
     dir.deleteSync(recursive: true);
   });
+
+  test('repair preserves an existing long-term score while healing missing counters', () async {
+    final dir = await Directory.systemTemp.createTemp('fpai_v76_existing_score_');
+    addTearDown(() => dir.delete(recursive: true));
+    final work = await _writeUnhealedV76Fixture('${dir.path}/library.db');
+    final raw = NativeDatabase(work, enableMigrations: false);
+    try {
+      await raw.ensureOpen(_Open());
+      await raw.runCustom('ALTER TABLE sessions ADD COLUMN long_term_trust_score INTEGER NOT NULL DEFAULT 0');
+      await raw.runCustom("UPDATE sessions SET long_term_trust_score = 700 WHERE id = 'chat-a'");
+    } finally {
+      await raw.close();
+    }
+
+    final db = AppDatabase.forReunification(work);
+    addTearDown(db.close);
+    expect(await _sessionColumns(db), isNot(contains('turns_since_trust_breach')));
+
+    await db.ensureSchemaIsRepaired();
+
+    final healed = await db.customSelect(
+      "SELECT long_term_trust_score, turns_since_trust_breach FROM sessions WHERE id = 'chat-a'",
+    ).getSingle();
+    expect(healed.data['long_term_trust_score'], 700);
+    expect(healed.data['turns_since_trust_breach'], 999);
+  });
 }

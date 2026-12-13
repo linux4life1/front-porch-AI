@@ -50,7 +50,7 @@ void main() {
       await db.close();
     });
 
-    test('schema version is 75', () {
+    test('schema version is 76', () {
       // v40: Living Worlds (worlds columns + chat_worlds + chat_biome_spans).
       // v41: worlds.place_traits (atmosphere/gravity JSON).
       // v42: groups.folder_id (groups movable through folders).
@@ -153,7 +153,8 @@ void main() {
       // v74: sessions.heat_level — Heat, closeness to release.
       // v75: growth_tombstones + the growth_rings AFTER DELETE trigger — a
       //      vanished ring keeps a receipt naming who removed it.
-      expect(db.schemaVersion, 75);
+      // v76: sessions gains long-term trust, drift counters, and breach state.
+      expect(db.schemaVersion, 76);
     });
 
     test('journal_memories table exists and round-trips (v35)', () async {
