@@ -111,6 +111,14 @@ class Sessions extends Table {
   TextColumn get spatialStance => text().withDefault(const Constant(''))(); // physical anchor
   BoolColumn get withUser => boolean().nullable()();
   BoolColumn get trustRepairPending => boolean().withDefault(const Constant(false))(); // repair window armed after severe trust drop
+  IntColumn get longTermTrustScore => integer().withDefault(const Constant(0))(); // v76 slow ladder trust, -1250 to 1250
+  IntColumn get turnsSinceTrustCheck => integer().withDefault(const Constant(0))(); // v76 long-term accrual cadence counter
+  IntColumn get turnsSinceTrustDecayCheck => integer().withDefault(const Constant(0))(); // v76 short-term drift cadence counter
+  IntColumn get turnsSinceTrustChange => integer().withDefault(const Constant(0))(); // v76 saturates at 99; drives two-speed drift
+  IntColumn get trustCapLevel => integer().withDefault(const Constant(0))(); // v76 active breach-cap episode; protected level, 0 = none
+  IntColumn get trustBreachLevel => integer().withDefault(const Constant(0))(); // v76 level computed at the last breach; step-down memory
+  IntColumn get turnsSinceTrustBreach => integer().withDefault(const Constant(999))(); // v76 saturates at 999; default reads "long ago"
+  IntColumn get trustCapHostility => integer().withDefault(const Constant(0))(); // v76 non-breach negative deltas during the episode (<= 0)
 
   BoolColumn get chaosModeEnabled => boolean().withDefault(const Constant(false))();
   IntColumn get chaosPressure => integer().withDefault(const Constant(0))(); // 0-100 escalating trigger chance

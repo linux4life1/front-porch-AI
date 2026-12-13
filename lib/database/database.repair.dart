@@ -71,6 +71,9 @@ extension AppDatabaseMaintenance on AppDatabase {
             if (table == 'chat_worlds' && colName == 'is_primary') {
               await _backfillChatWorldsIsPrimary();
             }
+            if (table == 'sessions' && colName == 'long_term_trust_score') {
+              await _seedLongTermTrustFromTrustLevel();
+            }
           } catch (e) {
             debugPrint('[DB] Schema repair: FAILED to add $table.$colName — $e (app will continue; some features may be limited until manual intervention)');
           }
@@ -128,8 +131,7 @@ extension AppDatabaseMaintenance on AppDatabase {
       if (cnt > 0) {
         debugPrint('[DB] WARNING: $cnt orphaned group_members row(s) with no matching group (pre-v33 DB integrity issue)');
       }
-    } catch (_) {
-    }
+    } catch (_) {}
 
     if (anyRepairDone) {
       debugPrint('[DB] Schema repair (including new tables) completed in ${stopwatch.elapsedMilliseconds}ms total');
@@ -182,6 +184,18 @@ extension AppDatabaseMaintenance on AppDatabase {
       );
     } catch (e) {
       debugPrint('[DB] Could not create pre-repair backup (non-fatal — repair will still attempt): $e');
+    }
+  }
+
+  /// One-time seed for the v76 trust split, run only when this repair pass
+  /// added `sessions.long_term_trust_score` (same contract as the migration's
+  /// `ltAdded` flag): edited values are never reseeded.
+  Future<void> _seedLongTermTrustFromTrustLevel() async {
+    try {
+      await customStatement('UPDATE sessions SET long_term_trust_score = MAX(-99, MIN(99, trust_level))');
+      debugPrint('[DB] Schema repair: seeded long_term_trust_score from trust_level (once)');
+    } catch (e) {
+      debugPrint('[DB] Schema repair: long_term_trust_score seed failed — $e');
     }
   }
 

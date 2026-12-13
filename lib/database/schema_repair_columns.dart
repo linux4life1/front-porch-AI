@@ -17,6 +17,20 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 // dart format off
+
+// v76 trust split: the eight additive sessions columns. Single const shared by
+// the migration ladder (`if (from < 76)`) and the schema-repair mirror below.
+const List<String> kTrustSplitColumnsV76 = [
+  'long_term_trust_score INTEGER NOT NULL DEFAULT 0',
+  'turns_since_trust_check INTEGER NOT NULL DEFAULT 0',
+  'turns_since_trust_decay_check INTEGER NOT NULL DEFAULT 0',
+  'turns_since_trust_change INTEGER NOT NULL DEFAULT 0',
+  'trust_cap_level INTEGER NOT NULL DEFAULT 0',
+  'trust_breach_level INTEGER NOT NULL DEFAULT 0',
+  'turns_since_trust_breach INTEGER NOT NULL DEFAULT 999',
+  'trust_cap_hostility INTEGER NOT NULL DEFAULT 0',
+];
+
 const Map<String, List<String>> kSchemaRepairColumns = {
   'characters': [
     "memory_sources TEXT NOT NULL DEFAULT '[]'", // v5
@@ -100,6 +114,7 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'fixation_lifespan INTEGER NOT NULL DEFAULT 0', // v17
     "spatial_stance TEXT NOT NULL DEFAULT ''", // v17
     'trust_repair_pending INTEGER NOT NULL DEFAULT 0', // v18
+    ...kTrustSplitColumnsV76, // v76 trust split (eight columns)
     "evolved_personality TEXT NOT NULL DEFAULT ''", // v19
     "evolved_scenario TEXT NOT NULL DEFAULT ''", // v19
     'evolution_count INTEGER NOT NULL DEFAULT 0', // v19
@@ -188,11 +203,7 @@ const kGrowthBogeyColumnsV68 = [
   'master_declined INTEGER NOT NULL DEFAULT 0',
 ];
 
-const kGrowthMomentColumnsV71 = [
-  "status TEXT NOT NULL DEFAULT 'pending'",
-  'payload TEXT',
-  'shown_at INTEGER',
-];
+const kGrowthMomentColumnsV71 = ["status TEXT NOT NULL DEFAULT 'pending'", 'payload TEXT', 'shown_at INTEGER'];
 
 const kGroupEditorColumnsV66 = [
   "personality TEXT NOT NULL DEFAULT ''",
