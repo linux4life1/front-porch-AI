@@ -6,7 +6,7 @@ published Rawhide nightly. The follow-up action removes previously published
 bullets from this file and records the most recently published tag. Write one
 bullet per change, on one line, with a bold title.
 
-Last shipped nightly: `nightly-rawhide.20261212.7dd6791f1`
+Last shipped nightly: `nightly-rawhide.20261212.de4b67f91`
 
 ## Unreleased
 
@@ -19,5 +19,3 @@ Last shipped nightly: `nightly-rawhide.20261212.7dd6791f1`
 - **Recent swings** — After a big jump or drop in trust, the character reacts to that moment first, while long-term trust stays in the background.
 - **Repair retry** — A failed trust-repair check now gets one automatic retry.
 
-- **iPhone no longer zooms in when you tap a text box** — Focusing the chat box, search, a setting or any other field on an iPhone used to magnify the whole page. On a touch screen those fields now stay at least 16px, and pinch-zoom still works. On the web app.
-- **ZONOS3 voices for scenarios** — Enable local ZONOS3 Mini on Windows, macOS, or Linux, then assign a voice and optional Irish or Australian accent to a character or group member. Import a WAV reference or choose a preset, and preview the voice before saving on desktop or in the web app.
