@@ -126,16 +126,7 @@ class MessageEditor {
           deleted.activeMetadata?['realism_state'] is Map &&
           deletedSid != null &&
           (_session.messages.isEmpty || _resolveGroupSpeakerForMessage(_session.messages.last) != deletedSpeaker)) {
-        for (int i = _session.messages.length - 1; i >= 0; i--) {
-          final m = _session.messages[i];
-          final speaker = _resolveGroupSpeakerForMessage(m);
-          if (speaker != null && _getCharacterIdFromCard(speaker) == deletedSid && m.activeMetadata?['realism_state'] is Map) {
-            _s.graph().restores.keepingLiveSpeaker(() {
-              _s.graph().restores.forSpeaker(m, restoreClock: false);
-            });
-            break;
-          }
-        }
+        _rewindDeletedGroupSpeaker(deletedSid, useUserBaseline: wasTail);
       }
 
       _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
@@ -162,6 +153,29 @@ class MessageEditor {
       }
       notifyListeners();
     }
+  }
+
+  void _rewindDeletedGroupSpeaker(String speakerId, {required bool useUserBaseline}) {
+    final graph = _s.graph();
+    for (final message in _session.messages.reversed) {
+      if (message.isUser || message.activeMetadata?['realism_state'] is! Map) continue;
+      final speaker = _resolveGroupSpeakerForMessage(message);
+      if (speaker != null && _getCharacterIdFromCard(speaker) == speakerId) {
+        graph.restores.keepingLiveSpeaker(() => graph.restores.forSpeaker(message, restoreClock: false));
+        return;
+      }
+    }
+    if (!useUserBaseline) return;
+    final user = _session.messages.reversed.where((message) => message.isUser).firstOrNull;
+    final bySpeaker = user?.metadata?[kRealismPreTurnBySpeaker];
+    final trust = bySpeaker is Map ? bySpeaker[speakerId] : null;
+    if (trust is! Map || trust['trustLevel'] is! num) return;
+
+    graph.restores.keepingLiveSpeaker(() {
+      graph.dance.loadIntoScalars(speakerId);
+      graph.relationship.restoreTrustJudgeStateForRevert(trust);
+      graph.dance.saveScalarsIntoGroup(speakerId);
+    });
   }
 
   void _restoreRealismAfterDelete(ChatMessage deleted, {required bool wasTail}) {

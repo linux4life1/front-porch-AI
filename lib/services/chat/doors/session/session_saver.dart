@@ -188,6 +188,22 @@ class SessionSaver {
         refractoryTailMinutes: drift.Value(body.tail?.minutes),
         refractoryTailTotal: drift.Value(body.tail?.total),
         trustLevel: drift.Value(_relationshipService.trustLevel),
+        longTermTrustScore: drift.Value(_relationshipService.longTermTrust),
+        turnsSinceTrustCheck: drift.Value(
+          _relationshipService.turnsSinceTrustCheck,
+        ),
+        turnsSinceTrustDecayCheck: drift.Value(
+          _relationshipService.turnsSinceTrustDecayCheck,
+        ),
+        turnsSinceTrustChange: drift.Value(
+          _relationshipService.turnsSinceTrustChange,
+        ),
+        trustCapLevel: drift.Value(_relationshipService.trustCapLevel),
+        trustBreachLevel: drift.Value(_relationshipService.trustBreachLevel),
+        turnsSinceTrustBreach: drift.Value(
+          _relationshipService.turnsSinceTrustBreach,
+        ),
+        trustCapHostility: drift.Value(_relationshipService.trustCapHostility),
         activeFixation: drift.Value(_relationshipService.activeFixation),
         fixationLifespan: drift.Value(_relationshipService.fixationLifespan),
         spatialStance: drift.Value(_relationshipService.spatialStance),

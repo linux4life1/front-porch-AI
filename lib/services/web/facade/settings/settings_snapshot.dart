@@ -124,6 +124,7 @@ class SettingsSnapshot {
         'pocketTransfersEnabled': _storage.realismSettings.pocketTransfersEnabled,
         'intimateAgencyEnabled': _storage.realismSettings.intimateAgencyEnabled,
         'classicLustEnabled': _storage.realismSettings.classicLustEnabled,
+        'classicTrustEnabled': _storage.realismSettings.classicTrustEnabled,
         'chaosModeDefault': _storage.realismSettings.chaosModeDefault,
         'chaosFrequency': _storage.realismSettings.chaosFrequency.name,
         'webSearchDefault': _storage.webSearchSettings.webSearchDefault,

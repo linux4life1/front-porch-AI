@@ -42,6 +42,7 @@ interface PorchLifeState {
   intimateAgencyEnabled: boolean;
   /** After Dark → Classic Lust bar: on hides Heat (docs/design/heat-meter.md). */
   classicLustEnabled: boolean;
+  classicTrustEnabled: boolean;
   chaosModeDefault: boolean;
   chaosFrequency: 'rare' | 'normal' | 'wild';
   webSearchDefault: boolean;
@@ -81,6 +82,7 @@ const DEFAULTS: PorchLifeState = {
   pocketTransfersEnabled: false,
   intimateAgencyEnabled: false,
   classicLustEnabled: false,
+  classicTrustEnabled: false,
   chaosModeDefault: false,
   chaosFrequency: 'normal',
   webSearchDefault: false,
@@ -269,23 +271,37 @@ export function PorchLifeSettings({
         value={engineOn}
         onChange={(v) => set('realismAllowed', v)}
         featureChildren={
-          <FeatureRow
-            rowRef={setRowRef('needs')}
-            icon="❤️"
-            label="Needs"
-            subtitle="Sims-style hunger, energy, and comfort that drift and colour mood."
-            need="needs"
-            dependsOn="the Realism Engine"
-            satisfied={engineOn}
-            highlighted={highlightedId === 'needs'}
-            expandDetailsSignal={detailsSignal}
-            blurb="Hunger, energy, comfort and the rest, Sims-style — they drift through a scene and colour how the character feels. The engine is what turns a need into a mood, so needs run with it or not at all. Individual chats can still switch them off in the sidebar."
-            value={st.needsSimDefault}
-            onChange={(v) => set('needsSimDefault', v)}
-            showChildWhenOff
-          >
-            {!timeOn && <NeedsClockOffNote clockOn={timeOn} />}
-          </FeatureRow>
+          <>
+            <FeatureRow
+              icon="🔑"
+              label="Classic Trust"
+              subtitle="Use the original single Trust bar and trust behavior."
+              need="needs"
+              dependsOn="the Realism Engine"
+              satisfied={engineOn}
+              expandDetailsSignal={detailsSignal}
+              blurb="On uses the original trust tiers and repair. Off uses Short-Term and Long-Term Trust. Each chat keeps its saved long-term trust while Classic Trust is on."
+              value={st.classicTrustEnabled}
+              onChange={(v) => set('classicTrustEnabled', v)}
+            />
+            <FeatureRow
+              rowRef={setRowRef('needs')}
+              icon="❤️"
+              label="Needs"
+              subtitle="Sims-style hunger, energy, and comfort that drift and colour mood."
+              need="needs"
+              dependsOn="the Realism Engine"
+              satisfied={engineOn}
+              highlighted={highlightedId === 'needs'}
+              expandDetailsSignal={detailsSignal}
+              blurb="Hunger, energy, comfort and the rest, Sims-style — they drift through a scene and colour how the character feels. The engine is what turns a need into a mood, so needs run with it or not at all. Individual chats can still switch them off in the sidebar."
+              value={st.needsSimDefault}
+              onChange={(v) => set('needsSimDefault', v)}
+              showChildWhenOff
+            >
+              {!timeOn && <NeedsClockOffNote clockOn={timeOn} />}
+            </FeatureRow>
+          </>
         }
       >
         <div className="pl-subswitch-box">

@@ -27,14 +27,19 @@ extension RealismRelationshipWiring on RealismGraph {
     Map<String, GroupMemberRealism> slots() => groups.members;
     return RelationshipService(
       onNotify: deps.notify,
+      readClassicTrust: () => deps.services.storage.realismSettings.classicTrustEnabled,
       onSaveChat: () => deps.doors.sessions().save(),
       getIsGroupActive: () => session.activeGroup != null,
       getObserverMode: () => entry().director.observerMode,
       getGroupCharacterCount: () => fullGroupCharacters(session.groupCharacters).length,
       getShouldTrackInterCharacterRelationships: () => entry().reads.shouldTrackInterCharacterRelationships,
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
-      getCurrentGroupMemberIds: () => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).toSet(),
-      getOtherGroupMemberIds: (selfId) => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).where((id) => id != selfId).toList(),
+      getCurrentGroupMemberIds: () => fullGroupCharacters(
+        session.groupCharacters,
+      ).map(session.characterIdFor).toSet(),
+      getOtherGroupMemberIds: (selfId) => fullGroupCharacters(
+        session.groupCharacters,
+      ).map(session.characterIdFor).where((id) => id != selfId).toList(),
       getOtherGroupMemberIdToLowerName: (selfId) {
         final m = <String, String>{};
         for (final other in fullGroupCharacters(session.groupCharacters)) {
@@ -67,11 +72,24 @@ extension RealismRelationshipWiring on RealismGraph {
       getGroupSpatialStance: (charId, {String defaultValue = ''}) => slots()[charId]?.spatialStance ?? defaultValue,
       setGroupSpatialStance: (charId, v) => groups.memberForWrite(charId).spatialStance = v,
       getGroupWithUser: (charId) => slots()[charId]?.withUser,
-      setGroupWithUser: (charId, v) => groups.memberForWrite(charId).withUser = v,
-      getGroupInterCharacterRelationships: (charId) => slots()[charId]?.relationships ?? const <String, int>{},
-      setGroupInterCharacterRelationships: (charId, rels) => groups.memberForWrite(charId).relationships = rels,
-      getGroupCounter: (charId, key, {int defaultValue = 0}) => groups.intOr(charId, key, defaultValue),
-      setGroupCounter: (charId, key, v) => groups.memberForWrite(charId).setValue(key, v),
+      setGroupWithUser: (charId, v) =>
+          groups.memberForWrite(charId).withUser = v,
+      getGroupInterCharacterRelationships: (charId) =>
+          slots()[charId]?.relationships ?? const <String, int>{},
+      setGroupInterCharacterRelationships: (charId, rels) =>
+          groups.memberForWrite(charId).relationships = rels,
+      getGroupCounter: (charId, key, {int defaultValue = 0}) =>
+          groups.intOr(charId, key, defaultValue),
+      setGroupCounter: (charId, key, v) =>
+          groups.memberForWrite(charId).setValue(key, v),
+      getGroupLongTermTrust: (charId, {int defaultValue = 0}) =>
+          slots()[charId]?.longTermTrust ?? defaultValue,
+      setGroupLongTermTrust: (charId, v) =>
+          groups.memberForWrite(charId).longTermTrust = v,
+      // The drift pause must read the member's STORED latch, never the live
+      // scalars: on try-again _s can hold another member's restored state.
+      getGroupTrustRepairPending: (charId) =>
+          slots()[charId]?.trustRepairPending ?? false,
       onTierCrossing: (crossing) {
         final reprocess = deps.doors.edits().reprocess;
         if (reprocess.rescoringFeelings) {

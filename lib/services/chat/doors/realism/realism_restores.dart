@@ -105,7 +105,7 @@ class RealismRestores {
     _realismDance.saveScalarsIntoGroup(sid);
   }
 
-  void fromMessage(ChatMessage? msg, {String? groupSpeakerId, bool restoreClock = false}) {
+  void fromMessage(ChatMessage? msg, {String? groupSpeakerId, bool restoreClock = false, bool restoreParkedTrust = false}) {
     if (msg == null) return;
 
     final meta = msg.activeMetadata;
@@ -121,7 +121,7 @@ class RealismRestores {
       return;
     }
 
-    _g.relationship.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId);
+    _g.relationship.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId, restoreParkedTrust: restoreParkedTrust);
     _g.mood.restoreFromStamp(state);
 
     _g.nsfw.restoreNsfwFromRealismState(state);
@@ -160,5 +160,11 @@ class RealismRestores {
 
   void applyMoodDecay() {
     _g.relationship.applyShortTermDecay();
+    // Trust split drift: its own entry point right after bond decay. Never
+    // inside applyShortTermDecay, which early-returns until its own 10-turn
+    // counter fires (spec 4.5, round-3 hostile fix).
+    if (!_g.relationship.skipTrustDriftForReplay) {
+      _g.relationship.applyShortTermTrustDrift();
+    }
   }
 }

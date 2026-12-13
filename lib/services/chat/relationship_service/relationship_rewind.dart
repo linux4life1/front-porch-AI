@@ -18,6 +18,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../group_realism_keys.dart';
 import '../relationship_service.dart';
 import 'relationship_scalars.dart';
 
@@ -155,7 +156,7 @@ class RelationshipRewinder {
     }
   }
 
-  void restoreFromMessageState(Map<dynamic, dynamic> state, {String? groupSpeakerId}) {
+  void restoreFromMessageState(Map<dynamic, dynamic> state, {String? groupSpeakerId, required bool keepSplitTrust}) {
     _s.affectionScore = (state['affectionScore'] as int?) ?? _s.affectionScore;
     _s.relationshipTier = (state['relationshipTier'] as int?) ?? _s.relationshipTier;
     _s.longTermScore = (state['longTermScore'] as int?) ?? _s.longTermScore;
@@ -163,13 +164,11 @@ class RelationshipRewinder {
     _s.turnsSinceLongTermCheck = (state['turnsSinceLongTermCheck'] as int?) ?? _s.turnsSinceLongTermCheck;
     _s.shortTermDeltasSummary = (state['shortTermDeltasSummary'] as int?) ?? _s.shortTermDeltasSummary;
 
-    _s.trustLevel = (state['trustLevel'] as int?) ?? _s.trustLevel;
-    if (state.containsKey('pendingTrustRepair')) {
-      final v = state['pendingTrustRepair'];
-      _s.pendingTrustRepair = v == true || v == 1;
-    }
-    _s.activeFixation = (state['activeFixation'] as String?) ?? _s.activeFixation;
-    _s.fixationLifespan = (state['fixationLifespan'] as int?) ?? _s.fixationLifespan;
+    _s.restoreTrustState(state, keepSplit: keepSplitTrust);
+    _s.activeFixation =
+        (state['activeFixation'] as String?) ?? _s.activeFixation;
+    _s.fixationLifespan =
+        (state['fixationLifespan'] as int?) ?? _s.fixationLifespan;
     _s.spatialStance = (state['spatialStance'] as String?) ?? _s.spatialStance;
     if (state.containsKey('withUser')) {
       final v = state['withUser'];
@@ -179,6 +178,17 @@ class RelationshipRewinder {
     final cadence = state['turnsSinceDecayCheck'] as int?;
     final rels = state['interCharacterRelationships'];
     if (groupSpeakerId != null && groupSpeakerId.isNotEmpty) {
+      final trust = _s.captureTrustState();
+      final fullStamp = state['trustLevel'] is num;
+      for (final key in GroupRealismKeys.trustRegisters) {
+        if (keepSplitTrust || (!fullStamp && !state.containsKey(key))) continue;
+        final value = trust[key] as int;
+        if (key == GroupRealismKeys.longTermTrust) {
+          _h.setGroupLongTermTrust?.call(groupSpeakerId, value);
+        } else {
+          _h.setGroupCounter?.call(groupSpeakerId, key, value);
+        }
+      }
       if (cadence != null && _h.setGroupCounter != null) {
         _h.setGroupCounter!(groupSpeakerId, 'turnsSinceDecayCheck', cadence);
       }

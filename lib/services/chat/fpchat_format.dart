@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
+import 'package:front_porch_ai/services/chat/group_realism_keys.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 const String kFpchatFormatId = 'fpai_chat';
@@ -57,6 +58,7 @@ const Set<String> kFpchatRealismStateCoreKeys = {
   'cooldownTurnsTotal',
   'trustLevel',
   'pendingTrustRepair',
+  ...GroupRealismKeys.trustRegisters,
   'activeFixation',
   'fixationLifespan',
   'spatialStance',

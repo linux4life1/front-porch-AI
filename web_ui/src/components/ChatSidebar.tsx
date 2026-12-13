@@ -41,6 +41,7 @@ import { ChatToolsObjectives } from './ChatToolsObjectives';
 import { type ToolsState } from './ChatToolsShared';
 import { type Realism, type LoreEntry, NEED_LABELS } from './chatTypes';
 import { NeedBar, StatBar } from './StatBar';
+import { TrustBars } from './TrustBars';
 import { AvatarGalleryModal } from './AvatarGalleryModal';
 import {
   firstNeedInTrouble, moodAtmosphereOf, moodVars, needTrouble, type MoodLook, type MoodPaints,
@@ -561,13 +562,7 @@ export function ChatSidebar({
                     value={`${realism.longTerm.tier} · ${realism.longTerm.score}`}
                     percent={realism.longTerm.percent}
                   />
-                  <StatBar
-                    label="Trust"
-                    value={`${realism.trust.tier} · ${realism.trust.level}`}
-                    percent={realism.trust.percent}
-                    tone={realism.trust.level < 0 ? 'danger' : ''}
-                    fill={realism.trust.level < 0 ? undefined : 'var(--accent-amber)'}
-                  />
+                  <TrustBars trust={realism.trust} longTermTrust={realism.longTermTrust} classicTrustEnabled={realism.classicTrustEnabled} />
                   {t && t.realismEnabled && (t.nsfw.afterglowAllowed || t.nsfw.cooldownEnabled) && (
                     <>
                       {t.nsfw.afterglowAllowed && (

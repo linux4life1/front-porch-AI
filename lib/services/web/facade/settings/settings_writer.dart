@@ -167,6 +167,10 @@ class SettingsWriter {
       if (agency is bool) {
         await _storage.realismSettings.setIntimateAgencyEnabled(agency);
       }
+      final classicTrust = realism['classicTrustEnabled'];
+      if (classicTrust is bool) {
+        await _storage.realismSettings.setClassicTrustEnabled(classicTrust);
+      }
       final classicLust = realism['classicLustEnabled'];
       if (classicLust is bool) {
         await _storage.realismSettings.setClassicLustEnabled(classicLust);

@@ -18,6 +18,8 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/prompt_injection/trust_swing.dart';
+import 'package:front_porch_ai/services/chat/relationship_service/trust_ladder.dart';
 
 class RelationshipInjection {
   final RelationshipService relationshipService;
@@ -30,7 +32,10 @@ class RelationshipInjection {
   final bool Function() getShouldTrackInterCharacterRelationships;
   final int Function(String charId, String key, {int defaultValue}) getGroupInt;
   final String Function(CharacterCard) getCharacterIdFromCard;
-  final Map<String, int> Function(String speakerId) getInterCharacterRelationships;
+  final Map<String, int> Function(String speakerId)
+  getInterCharacterRelationships;
+  final List<ChatMessage> Function()? getMessages;
+  final Map<String, dynamic>? Function()? getPendingMetadata;
 
   RelationshipInjection({
     required this.relationshipService,
@@ -43,6 +48,8 @@ class RelationshipInjection {
     required this.getGroupInt,
     required this.getCharacterIdFromCard,
     required this.getInterCharacterRelationships,
+    this.getMessages,
+    this.getPendingMetadata,
   });
 
   static const String voiceNote =
@@ -51,7 +58,15 @@ class RelationshipInjection {
       'fashion (grudging, teasing, subtle acts of care), never as generic '
       'sweetness that erases who they are.';
 
-  ({String name, int longTier, int shortTier, int trustTier}) _speaker() {
+  ({
+    String name,
+    int longTier,
+    int shortTier,
+    int trust,
+    int longTrustLevel,
+    String? id,
+  })
+  _speaker() {
     if (getIsGroupNonObserverMode()) {
       final id = getCurrentSpeakerIdForRealism();
       final chars = getGroupCharacters();
@@ -60,18 +75,46 @@ class RelationshipInjection {
         name: card?.name ?? 'the character',
         longTier: getGroupInt(id, 'longTermTier'),
         shortTier: getGroupInt(id, 'relationshipTier'),
-        trustTier: relationshipService.calculateTier(getGroupInt(id, 'trust')),
+        trust: getGroupInt(id, GroupRealismKeys.trust),
+        longTrustLevel: longTermTrustLevelFor(
+          relationshipService.longTermTrustForMember(id),
+        ),
+        id: id,
       );
     }
     return (
       name: getActiveCharacter()?.name ?? 'the character',
       longTier: relationshipService.longTermTier,
       shortTier: relationshipService.relationshipTier,
-      trustTier: relationshipService.trustTier,
+      trust: relationshipService.trustLevel,
+      longTrustLevel: relationshipService.longTermTrustLevel,
+      id: null,
     );
   }
 
-  String _bondSentence(String name, int longTier, int trustTier) {
+  TrustSwing? _trustSwing(String? id, int trust) {
+    final cast = id == null ? const <CharacterCard>[] : getGroupCharacters();
+    return deriveTrustSwing(
+      messages: (getMessages?.call() ?? const <ChatMessage>[]).reversed,
+      liveTrust: trust,
+      pending: getPendingMetadata?.call(),
+      isSpeaker: (message) {
+        if (id == null) return true;
+        final speaker = resolveGroupSpeakerForMessage(
+          cast,
+          message,
+          logOnMiss: false,
+        );
+        return speaker != null && getCharacterIdFromCard(speaker) == id;
+      },
+    );
+  }
+
+  String _bondSentence(
+    String name,
+    int longTier, {
+    required bool legacyNeutralTrust,
+  }) {
     String bond;
     var bondIsNeutral = false;
     if (longTier >= 7) {
@@ -97,7 +140,7 @@ class RelationshipInjection {
           '$name\'s long-term bond with {{user}} is developing normally — '
           'neither racing ahead nor breaking down.';
     }
-    if (trustTier == 0 && bondIsNeutral) {
+    if (legacyNeutralTrust && bondIsNeutral) {
       bond +=
           ' Trust is not the live question between them right now — $name '
           'engages on the merits of the moment, assuming neither the best nor '
@@ -146,7 +189,9 @@ class RelationshipInjection {
     if (!getRealismEnabled()) return '';
     final s = _speaker();
     final needsVoiceNote = s.shortTier.abs() >= 3 || s.longTier.abs() >= 4;
-    return '${_bondSentence(s.name, s.longTier, s.trustTier)} '
+    final legacyNeutralTrust = relationshipService.trustTierForLevel(s.trust) == 0 &&
+        (!relationshipService.trustSplitEnabled || (s.longTrustLevel == 0 && _trustSwing(s.id, s.trust) == null));
+    return '${_bondSentence(s.name, s.longTier, legacyNeutralTrust: legacyNeutralTrust)} '
         '${_tensionSentence(s.name, s.shortTier)}'
         '${needsVoiceNote ? '\n$voiceNote' : ''}';
   }
@@ -154,29 +199,68 @@ class RelationshipInjection {
   String buildTrustBehaviorInjection() {
     if (!getRealismEnabled()) return '';
     final s = _speaker();
-    if (s.trustTier == 0) return '';
-    final name = s.name;
+    final tier = relationshipService.trustTierForLevel(s.trust);
+    if (!relationshipService.trustSplitEnabled) {
+      return tier == 0 ? '' : _shortTermTrustSentence(s.name, tier);
+    }
+    final swing = _trustSwing(s.id, s.trust);
+    return [
+      if (s.longTrustLevel != 0 && swing?.fresh != true)
+        _longTermTrustSentence(s.name, s.longTrustLevel, tier),
+      if (tier != 0)
+        _shortTermTrustSentence(s.name, tier)
+      else if (s.longTrustLevel != 0)
+        'In this moment, though, trust is not the live question between them — ${s.name} responds to what {{user}} actually does now.',
+      if (swing != null) _trustSwingSentence(s.name, swing),
+    ].join(' ');
+  }
 
+  String _longTermTrustSentence(String name, int level, int tier) {
+    final core = switch (level) {
+      >= 4 => 'has come to trust {{user}} over a long history together',
+      > 0 => 'has built some lasting trust in {{user}}',
+      <= -4 => 'carries a long-standing distrust of {{user}}',
+      _ => 'still carries some lasting doubt about {{user}}',
+    };
+    final tail = level > 0 && tier < 0
+        ? ', even if that trust has been shaken lately'
+        : level < 0 && tier > 0
+        ? ', even if things have felt easier lately'
+        : '';
+    return 'Deep down, $name $core$tail.';
+  }
+
+  String _trustSwingSentence(String name, TrustSwing swing) {
+    if (swing.fresh) {
+      final change = swing.down ? 'badly shaken' : 'strongly reinforced';
+      return "Right now $name's trust in {{user}} has just been $change; this moment weighs more than any earlier history.";
+    }
+    final feeling = swing.down ? 'unsettled' : 'warmed';
+    final change = swing.down ? 'blow to' : 'boost in';
+    return '$name is still $feeling by the recent $change their trust in {{user}}, though it is easing.';
+  }
+
+  String _shortTermTrustSentence(String name, int tier) {
     String frame;
-    if (s.trustTier <= -5) {
+    if (tier <= -5) {
       frame =
           '$name is deeply distrustful of {{user}} specifically — guarded, '
           'evasive, questioning every motive, reading even kind gestures as '
           'an angle being worked.';
-    } else if (s.trustTier <= -3) {
+    } else if (tier <= -3) {
       frame =
           '$name is slow to open up with {{user}}: surface-level answers, '
           'real vulnerability held back, quiet tests of {{user}}\'s '
           'intentions.';
-    } else if (s.trustTier <= -1) {
+    } else if (tier <= -1) {
       frame =
           '$name keeps {{user}} slightly at arm\'s length, holding deeper '
           'feelings and secrets in reserve for now.';
-    } else if (s.trustTier <= 2) {
+    } else if (tier <= 2) {
       frame =
           '$name gives {{user}} the benefit of the doubt, and lets them a '
           'little further past the usual guard than a stranger would get.';
-    } else if (s.trustTier <= 4) {
+    } else if (tier <= 4) {
       frame =
           '$name genuinely trusts {{user}} — the social mask is down, and '
           'real feelings are spoken more candidly than with most people.';

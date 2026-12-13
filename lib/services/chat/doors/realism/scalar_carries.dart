@@ -70,7 +70,7 @@ class ScalarCarries {
       if (wasRealismOn && carried != null) {
         _realismChatSwitch = true;
         _needsSimEnabled = wasNeedsOn;
-        _relationshipService.restoreFromMessageState(carried);
+        _relationshipService.restoreFromMessageState(carried, restoreParkedTrust: true);
         _mood.restoreFromStamp(carried);
         _nsfwService.carry(() => _nsfwService.restoreNsfwFromMessageState(carried));
         _clockWriter.syncLoadedSlotClocks();
@@ -100,7 +100,7 @@ class ScalarCarries {
 
     if (realismOn) {
       _realismChatSwitch = true;
-      _relationshipService.restoreFromMessageState(state);
+      _relationshipService.restoreFromMessageState(state, restoreParkedTrust: true);
       _mood.restoreFromStamp(state);
       _nsfwService.carry(() => _nsfwService.restoreNsfwFromMessageState(state));
       _clockWriter.syncLoadedSlotClocks();

@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'relationship_service/trust_ladder.dart';
+
 class RelationshipTiers {
   static double bondScalePercent(int score) {
     final abs = score.abs();
@@ -48,29 +50,20 @@ class RelationshipTiers {
     return 300; // max for ±300 range
   }
 
-  static double trustScalePercent(int level) {
+  static double trustScalePercent(int level, {bool classic = false}) {
     final abs = level.abs();
-    final base = trustScaleBase(abs);
-    final total = trustScaleTarget(abs) - base;
+    final base = trustScaleBase(abs, classic: classic);
+    final total = trustScaleTarget(abs, classic: classic) - base;
     return total <= 0 ? 1.0 : ((abs - base) / total).clamp(0.0, 1.0);
   }
 
-  static int trustScaleBase(int abs) {
-    if (abs < 10) return 0;
-    if (abs < 25) return 10;
-    if (abs < 45) return 25;
-    if (abs < 70) return 45;
-    if (abs < 100) return 70;
-    return 100;
-  }
+  static const _classicTrustBounds = [10, 25, 45, 70, 100];
 
-  static int trustScaleTarget(int abs) {
-    if (abs < 10) return 10;
-    if (abs < 25) return 25;
-    if (abs < 45) return 45;
-    if (abs < 70) return 70;
-    return 100;
-  }
+  static int trustScaleBase(int abs, {bool classic = false}) =>
+      classic ? _classicTrustBounds.lastWhere((bound) => bound <= abs, orElse: () => 0) : trustTierSegmentBase(abs);
+
+  static int trustScaleTarget(int abs, {bool classic = false}) =>
+      classic ? _classicTrustBounds.firstWhere((bound) => bound > abs, orElse: () => 100) : trustTierSegmentTarget(abs);
 
   static String bondTierLabel(int tier) {
     switch (tier) {

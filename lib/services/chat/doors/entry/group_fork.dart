@@ -195,6 +195,25 @@ class GroupFork {
         userPersonaId: drift.Value(_s.personas.persona.id.isEmpty ? null : _s.personas.persona.id),
         forkIndex: drift.Value(_session.messages.length - 1),
         trustLevel: drift.Value(_relationshipService.trustLevel),
+        trustRepairPending: drift.Value(
+          _relationshipService.pendingTrustRepair,
+        ),
+        longTermTrustScore: drift.Value(_relationshipService.longTermTrust),
+        turnsSinceTrustCheck: drift.Value(
+          _relationshipService.turnsSinceTrustCheck,
+        ),
+        turnsSinceTrustDecayCheck: drift.Value(
+          _relationshipService.turnsSinceTrustDecayCheck,
+        ),
+        turnsSinceTrustChange: drift.Value(
+          _relationshipService.turnsSinceTrustChange,
+        ),
+        trustCapLevel: drift.Value(_relationshipService.trustCapLevel),
+        trustBreachLevel: drift.Value(_relationshipService.trustBreachLevel),
+        turnsSinceTrustBreach: drift.Value(
+          _relationshipService.turnsSinceTrustBreach,
+        ),
+        trustCapHostility: drift.Value(_relationshipService.trustCapHostility),
         activeFixation: drift.Value(_relationshipService.activeFixation),
         fixationLifespan: drift.Value(_relationshipService.fixationLifespan),
         spatialStance: drift.Value(_relationshipService.spatialStance),

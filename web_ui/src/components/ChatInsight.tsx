@@ -27,6 +27,7 @@ import { type CastMember } from './CastBar';
 import { LookSwiper, Portrait } from './ChatAvatar';
 import { type Realism, type LoreEntry, NEED_LABELS } from './chatTypes';
 import { NeedBar, StatBar } from './StatBar';
+import { TrustBars } from './TrustBars';
 import {
   firstNeedInTrouble, moodAtmosphereOf, moodVars, needTrouble, type MoodLook, type MoodPaints,
 } from '../theme/moodAtmosphere';
@@ -272,12 +273,7 @@ export function ChatInsight({
                     )}
                     <StatBar label="Bond" value={`${realism.bond.tier} · ${realism.bond.score}`} percent={realism.bond.percent} />
                     <StatBar label="Long-term" value={`${realism.longTerm.tier} · ${realism.longTerm.score}`} percent={realism.longTerm.percent} />
-                    <StatBar
-                      label="Trust"
-                      value={`${realism.trust.tier} · ${realism.trust.level}`}
-                      percent={realism.trust.percent}
-                      tone={realism.trust.level < 0 ? 'danger' : ''}
-                    />
+                    <TrustBars trust={realism.trust} longTermTrust={realism.longTermTrust} classicTrustEnabled={realism.classicTrustEnabled} />
                     {realism.lustOn === true && (
                       <div className="stat-line"><span>Lust</span><span className="muted">{realism.arousal.tier} · {realism.arousal.level}</span></div>
                     )}

@@ -114,7 +114,11 @@ class GreetingPicker {
     final today = StoryClock.todayAnchor();
     if (loaded != today) return _timeService.storyStartDateIso;
     if (StoryClock.dateOnly(_timeService.clock) != today) {
-      return StoryClock.serializeDate(StoryClock.dateOnly(_timeService.clock).subtract(Duration(days: _timeService.dayCount - 1)));
+      return StoryClock.serializeDate(
+        StoryClock.dateOnly(
+          _timeService.clock,
+        ).subtract(Duration(days: _timeService.dayCount - 1)),
+      );
     }
     return null;
   }
@@ -297,6 +301,8 @@ class GreetingPicker {
       slot.affection = resolved.shortTermBond;
       slot.longTermScore = resolved.longTermBond;
       slot.trust = resolved.trustLevel;
+      slot.trustRepairPending = false;
+      GroupRealismKeys.freshTrust.forEach(slot.setValue);
       slot.emotion = resolved.characterEmotion;
       slot.emotionIntensity = resolved.emotionIntensity;
       slot.emotionCause = '';
