@@ -223,7 +223,7 @@ class RelationshipInjection {
     TrustSwing? swing,
   ) {
     if (swing != null && swing.fresh) {
-      return swing.down
+      return swing.down && tier < 0
           ? 'When asked something personal, $name answers briefly in their usual voice. '
               'They can set a firm boundary and stay engaged with the practical conversation. '
               'They keep private details and deeper feelings to themselves.'

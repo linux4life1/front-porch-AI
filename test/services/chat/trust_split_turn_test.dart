@@ -407,6 +407,19 @@ void main() {
     expect(candid, contains('When the conversation naturally turns personal, Ada shares one real feeling '
         'with {{user}} directly.'));
     expect(candid, endsWith('They can keep private history to themselves.'));
+
+    rel.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 90, longTermTrust: 800);
+    chat.realism.session.messages.add(ChatMessage(
+      text: 'We can talk about it.',
+      sender: 'Ada',
+      isUser: false,
+      metadata: {'realism_state': chat.debugCaptureRealismStateForFpchat()},
+    ));
+    rel.setTrustLevelForRevert(55);
+    final shakenButOpen = injection.buildTrustBehaviorInjection();
+    expect(shakenButOpen, contains('Ada genuinely trusts {{user}}'));
+    expect(shakenButOpen, contains('has just been badly shaken'));
+    expect(shakenButOpen, isNot(contains('They keep private details and deeper feelings to themselves.')));
   });
 
   test('Classic Trust matches Rawhide tiers, fill, and reply text', () async {
