@@ -351,7 +351,8 @@ void main() {
     expect(fresh, isNot(contains('Deep down')));
     expect(
       fresh,
-      endsWith('In this reply, Ada may acknowledge what just happened or set a boundary. '
+      endsWith('When asked something personal, Ada answers briefly in their usual voice. '
+          'They can set a firm boundary and stay engaged with the practical conversation. '
           'They keep private details and deeper feelings to themselves.'),
     );
 
@@ -375,7 +376,8 @@ void main() {
     expect(
       eased,
       endsWith('Ada is still unsettled by the recent blow to their trust in {{user}}, though it is easing. '
-          'In this reply, Ada lets one small feeling show and keeps their deeper feelings private.'),
+          'If the conversation turns personal, Ada names one small feeling plainly. '
+          'They can acknowledge the effort to repair things and keep deeper feelings private.'),
     );
 
     final older = <ChatMessage>[
@@ -402,7 +404,8 @@ void main() {
     rel.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 55, longTermTrust: -800);
     final candid = injection.buildTrustBehaviorInjection();
     expect(candid, startsWith('Deep down, Ada carries a long-standing distrust'));
-    expect(candid, contains('In this reply, Ada shares a real personal feeling with {{user}} directly.'));
+    expect(candid, contains('When the conversation naturally turns personal, Ada shares one real feeling '
+        'with {{user}} directly.'));
     expect(candid, endsWith('They can keep private history to themselves.'));
   });
 

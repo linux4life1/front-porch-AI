@@ -224,20 +224,22 @@ class RelationshipInjection {
   ) {
     if (swing != null && swing.fresh) {
       return swing.down
-          ? 'In this reply, $name may acknowledge what just happened or set a boundary. '
+          ? 'When asked something personal, $name answers briefly in their usual voice. '
+              'They can set a firm boundary and stay engaged with the practical conversation. '
               'They keep private details and deeper feelings to themselves.'
           : '';
     }
     if (swing?.down == true && tier >= -2 && tier < 0) {
-      return 'In this reply, $name lets one small feeling show and keeps their deeper feelings private.';
+      return 'If the conversation turns personal, $name names one small feeling plainly. '
+          'They can acknowledge the effort to repair things and keep deeper feelings private.';
     }
     if (longTermLevel > 0 && tier <= -3) {
       return 'In this reply, $name answers personal questions briefly, staying with surface facts '
           'or practical boundaries. They keep deeper feelings private.';
     }
     if (longTermLevel < 0 && tier >= 3) {
-      return 'In this reply, $name shares a real personal feeling with {{user}} directly. '
-          'They can keep private history to themselves.';
+      return 'When the conversation naturally turns personal, $name shares one real feeling '
+          'with {{user}} directly. They can keep private history to themselves.';
     }
     return '';
   }
