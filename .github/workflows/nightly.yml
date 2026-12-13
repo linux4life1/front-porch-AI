@@ -114,9 +114,7 @@ jobs:
             echo "Force requested — building $CURRENT_SHORT regardless of commit changes."
             DECISION=true
           else
-            LAST_TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 40 \
-              --json tagName,createdAt \
-              --jq '[.[] | select(.tagName | startswith("nightly-rawhide."))] | sort_by(.createdAt) | last | .tagName' 2>/dev/null || echo "")
+            LAST_TAG=$(node tools/rawhide-notes.cjs latest)
 
             if [ -z "$LAST_TAG" ]; then
               echo "No previous nightly release found — building."
@@ -226,37 +224,6 @@ jobs:
           echo "Version written: $VERSION"
           echo "Current lib/app_version.dart (after patch):"
           cat lib/app_version.dart
-
-      - name: Prepare Friendly Release Notes (for in-app update dialog)
-        id: release_notes
-        shell: bash
-        run: |
-          NOTES_FILE="docs/Rawhide.md"
-
-          if [ -f "$NOTES_FILE" ]; then
-            # Extract the main content after the title and first intro section.
-            # This keeps the notes friendly and focused for the update dialog.
-            BODY=$(awk '
-              /^## / { 
-                if (in_content) { exit } 
-                in_content=1; 
-                next 
-              }
-              in_content { print }
-            ' "$NOTES_FILE")
-
-            if [ -n "$BODY" ]; then
-              echo "body<<EOF" >> $GITHUB_OUTPUT
-              echo "$BODY" >> $GITHUB_OUTPUT
-              echo "EOF" >> $GITHUB_OUTPUT
-              echo "Using notes from $NOTES_FILE"
-            else
-              echo 'body=**Rawhide Nightly** — Latest development from the Rawhide branch.' >> $GITHUB_OUTPUT
-            fi
-          else
-            echo "No $NOTES_FILE found — using fallback notes"
-            echo 'body=**Rawhide Nightly** — Bleeding-edge development. See the README for current focus areas.' >> $GITHUB_OUTPUT
-          fi
 
       - name: Install dependencies
         run: flutter pub get
@@ -800,6 +767,8 @@ jobs:
 
   publish-nightly:
     name: Publish Nightly Release
+    # Serialize the history check with publication so overlapping builds cannot repeat notes.
+    concurrency: rawhide-nightly-publish
     needs: [resolve, nightly]
     if: needs.resolve.outputs.should_build == 'true'
     runs-on: ubuntu-latest
@@ -819,34 +788,26 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "Publishing nightly version: $VERSION"
 
-      - name: Prepare Friendly Release Notes (for in-app update dialog)
-        id: release_notes
+      - name: Prepare unpublished release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTLY_VERSION: ${{ steps.version.outputs.VERSION }}
         shell: bash
         run: |
-          NOTES_FILE="docs/Rawhide.md"
-
-          if [ -f "$NOTES_FILE" ]; then
-            BODY=$(awk '
-              /^## / { 
-                if (in_content) { exit } 
-                in_content=1; 
-                next 
-              }
-              in_content { print }
-            ' "$NOTES_FILE")
-
-            if [ -n "$BODY" ]; then
-              echo "body<<EOF" >> $GITHUB_OUTPUT
-              echo "$BODY" >> $GITHUB_OUTPUT
-              echo "EOF" >> $GITHUB_OUTPUT
-              echo "Using notes from $NOTES_FILE"
-            else
-              echo 'body=**Rawhide Nightly** — Latest development from the Rawhide branch.' >> $GITHUB_OUTPUT
-            fi
-          else
-            echo "No $NOTES_FILE found — using fallback notes"
-            echo 'body=**Rawhide Nightly** — Bleeding-edge development. See the README for current focus areas.' >> $GITHUB_OUTPUT
+          BODY=$(node tools/rawhide-notes.cjs publish "nightly-$NIGHTLY_VERSION")
+          if [ -z "$BODY" ]; then
+            BODY='**Rawhide Nightly** — Latest development from the Rawhide branch.'
           fi
+          {
+            printf '%s\n\n---\n' "$BODY"
+            printf '**Rawhide Nightly Build** — `%s`\n\n' "$NIGHTLY_VERSION"
+            cat <<'EOF'
+          Built from the `Rawhide` branch.
+          This is the bleeding-edge version. Use at your own risk.
+
+          Data directory: `FrontPorchAI-Beta`
+          EOF
+          } > "$RUNNER_TEMP/rawhide-release.md"
 
       - name: Download Build Artifacts
         uses: actions/download-artifact@v8
@@ -866,16 +827,7 @@ jobs:
             Front_Porch_AI_Nightly.pkg
             Front_Porch_AI_Nightly-Linux.AppImage
             Front_Porch_AI_Nightly-Linux.tar.gz
-          body: |
-            ${{ steps.release_notes.outputs.body }}
-
-            ---
-            **Rawhide Nightly Build** — `${{ steps.version.outputs.VERSION }}`
-
-            Built from the `Rawhide` branch.
-            This is the bleeding-edge version. Use at your own risk.
-
-            Data directory: `FrontPorchAI-Beta`
+          body_path: ${{ runner.temp }}/rawhide-release.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
