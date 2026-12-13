@@ -349,7 +349,11 @@ void main() {
     chat.realism.registers.pending = {kTrustPreRepair: preRepair, 'trust_repair_verdict': 'partial'};
     final fresh = injection.buildTrustBehaviorInjection();
     expect(fresh, isNot(contains('Deep down')));
-    expect(fresh, endsWith('this moment weighs more than any earlier history.'));
+    expect(
+      fresh,
+      endsWith('In this reply, Ada may acknowledge what just happened or set a boundary. '
+          'They keep private details and deeper feelings to themselves.'),
+    );
 
     final afterRepair = ChatMessage(
       text: 'I hear you.',
@@ -370,7 +374,8 @@ void main() {
     );
     expect(
       eased,
-      endsWith('Ada is still unsettled by the recent blow to their trust in {{user}}, though it is easing.'),
+      endsWith('Ada is still unsettled by the recent blow to their trust in {{user}}, though it is easing. '
+          'In this reply, Ada lets one small feeling show and keeps their deeper feelings private.'),
     );
 
     final older = <ChatMessage>[
@@ -382,6 +387,23 @@ void main() {
       deriveTrustSwing(messages: older, liveTrust: rel.trustLevel, pending: null, isSpeaker: (_) => true),
       isNull,
     );
+  });
+
+  test('the current trust tier governs disclosure when the longer history disagrees', () async {
+    await enterSolo();
+    final rel = chat.relationshipService;
+    final injection = chat.realism.relationshipInjection;
+
+    rel.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: -55, longTermTrust: 800);
+    final guarded = injection.buildTrustBehaviorInjection();
+    expect(guarded, startsWith('Deep down, Ada has come to trust'));
+    expect(guarded, endsWith('They keep deeper feelings private.'));
+
+    rel.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 55, longTermTrust: -800);
+    final candid = injection.buildTrustBehaviorInjection();
+    expect(candid, startsWith('Deep down, Ada carries a long-standing distrust'));
+    expect(candid, contains('In this reply, Ada shares a real personal feeling with {{user}} directly.'));
+    expect(candid, endsWith('They can keep private history to themselves.'));
   });
 
   test('Classic Trust matches Rawhide tiers, fill, and reply text', () async {

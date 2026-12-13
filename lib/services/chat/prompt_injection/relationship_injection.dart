@@ -212,7 +212,34 @@ class RelationshipInjection {
       else if (s.longTrustLevel != 0)
         'In this moment, though, trust is not the live question between them — ${s.name} responds to what {{user}} actually does now.',
       if (swing != null) _trustSwingSentence(s.name, swing),
-    ].join(' ');
+      _trustDisclosureDirection(s.name, s.longTrustLevel, tier, swing),
+    ].where((sentence) => sentence.isNotEmpty).join(' ');
+  }
+
+  String _trustDisclosureDirection(
+    String name,
+    int longTermLevel,
+    int tier,
+    TrustSwing? swing,
+  ) {
+    if (swing != null && swing.fresh) {
+      return swing.down
+          ? 'In this reply, $name may acknowledge what just happened or set a boundary. '
+              'They keep private details and deeper feelings to themselves.'
+          : '';
+    }
+    if (swing?.down == true && tier >= -2 && tier < 0) {
+      return 'In this reply, $name lets one small feeling show and keeps their deeper feelings private.';
+    }
+    if (longTermLevel > 0 && tier <= -3) {
+      return 'In this reply, $name answers personal questions briefly, staying with surface facts '
+          'or practical boundaries. They keep deeper feelings private.';
+    }
+    if (longTermLevel < 0 && tier >= 3) {
+      return 'In this reply, $name shares a real personal feeling with {{user}} directly. '
+          'They can keep private history to themselves.';
+    }
+    return '';
   }
 
   String _longTermTrustSentence(String name, int level, int tier) {

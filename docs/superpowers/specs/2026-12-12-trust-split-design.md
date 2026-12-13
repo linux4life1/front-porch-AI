@@ -488,6 +488,8 @@ Placeholders: {n} = character name. All strings go inside the existing `[How {n}
 
 **Fading sentence — one template** (age 3–5 or eased), **last**: "{n} is still {unsettled|warmed} by the recent {blow to|boost in} their trust in {{user}}, though it is easing."
 
+**Disclosure direction** follows those clauses. On a fresh downward swing, the character can acknowledge the breach or set a boundary and keeps private details and deeper feelings to themselves. While a downward swing eases at tier −2 or −1, one small feeling can show. When long-term trust is positive and short-term trust is tier −3 or lower, replies stay with surface facts or practical boundaries. When long-term trust is negative and short-term trust has reached tier +3 or higher, the character can share a real feeling directly and keep the private history to themselves. This wording applies to split trust.
+
 #### 4.8.5 Combinations (reply prompt, trust part only)
 "Trust governs only ... not in going flat." is today's closing sentence of the behavior line (4.8.1).
 1. **Both high** (short-term +5, long-term +5): "Deep down, {n} has come to trust {{user}} over a long history together. {n} trusts {{user}} at a rarely-given level — fully authentic, no performance, no guard; even never-told things may surface. Trust governs only ... not in going flat."
