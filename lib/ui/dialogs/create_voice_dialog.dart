@@ -371,6 +371,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       ],
     ]);
     return AlertDialog(
+      backgroundColor: AppColors.cardOf(context),
       title: Row(
         children: [
           const Expanded(child: Text('Create voice')),

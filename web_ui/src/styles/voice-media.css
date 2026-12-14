@@ -230,3 +230,17 @@ button.ghost.vm-text-btn {
   .voice-creator-panels { grid-template-columns: minmax(0, 1fr); }
   .voice-creator-save-note { flex-basis: 100%; }
 }
+
+
+.voice-creator-take input[type='radio'] {
+  flex: 0 0 auto;
+  width: auto;
+  accent-color: var(--accent);
+}
+.voice-creator-take {
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+.voice-creator-take:has(input:checked) {
+  background: var(--surface-2);
+}
