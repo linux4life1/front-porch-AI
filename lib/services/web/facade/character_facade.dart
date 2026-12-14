@@ -19,6 +19,8 @@
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:io';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
+import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
+import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 
 import 'package:path/path.dart' as p;
 
@@ -232,12 +234,12 @@ class CharacterFacade {
 
   Future<File?> avatarFile(String id) async {
     try {
-      final hydrated = _repo?.characters.where((c) => c.dbId == id).firstOrNull;
+      final c = await _db.getCharacterById(id);
+      final hydrated = _matchingCachedCard(c);
       if (hydrated != null) {
         final cover = _repo?.coverImageFileFor(hydrated);
         if (cover != null && cover.existsSync()) return cover;
       }
-      final c = await _db.getCharacterById(id);
       if (c.imagePath == null || c.imagePath!.isEmpty) return null;
       final file = File(resolveStoredCharacterImage(_storage.charactersDir.path, c.imagePath!));
       return file.existsSync() ? file : null;
@@ -246,22 +248,45 @@ class CharacterFacade {
     }
   }
 
+  CharacterCard? _matchingCachedCard(Character row) {
+    final card = cardByDbId(row.id);
+    final image = card?.imagePath;
+    final stored = row.imagePath;
+    return (image == null ? null : storedCharacterImagePath(image)) == (stored == null ? null : storedCharacterImagePath(stored))
+        ? card : null;
+  }
+
+  Future<CharacterCard> _readCardSnapshot(Character row) async {
+    final cached = _matchingCachedCard(row);
+    if (cached != null) return cached;
+    final card = characterFromRow(row);
+    if (card.imagePath case final image?) {
+      card.imagePath = resolveStoredCharacterImage(_storage.charactersDir.path, image);
+      try {
+        await hydrateCharacterPng(card);
+      } on FileSystemException {
+        // A missing portrait still leaves the row-backed fields readable.
+      }
+    }
+    return card;
+  }
+
   Future<Map<String, dynamic>?> detail(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      final inMemory = cardByDbId(id) ?? await _repo?.getActiveCharacterCardById(id);
-      final ext = inMemory?.frontPorchExtensions;
+      final inMemory = await _readCardSnapshot(c);
+      final ext = inMemory.frontPorchExtensions;
       final voice = readNarrativeVoice(inMemory);
       return {
         'id': c.id,
         'name': c.name,
-        'title': inMemory?.title ?? '',
+        'title': inMemory.title,
         'description': c.description,
         'personality': c.personality,
         'scenario': c.scenario,
-        'cardType': inMemory?.cardTypeLabel ?? 'character',
-        'behaviorInstructions': inMemory?.editorRulesFor(CardMode.bot) ?? '',
-        'facilitationRules': inMemory?.editorRulesFor(CardMode.scenario) ?? '',
+        'cardType': inMemory.cardTypeLabel,
+        'behaviorInstructions': inMemory.editorRulesFor(CardMode.bot),
+        'facilitationRules': inMemory.editorRulesFor(CardMode.scenario),
         'firstMessage': c.firstMessage,
         'mesExample': c.mesExample,
         'systemPrompt': c.systemPrompt,
@@ -272,7 +297,7 @@ class CharacterFacade {
         'worlds': ?characterWorldsJson(inMemory, worlds),
         'lorebook': normalizeLorebookJson(c.lorebook),
         'ttsVoice': c.ttsVoice,
-        'zonosAccent': encodeZonosAccent(inMemory?.zonosAccent),
+        'zonosAccent': encodeZonosAccent(inMemory.zonosAccent),
         'imagePath': c.imagePath,
         'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
         'narrativePerspective': voice.perspective,

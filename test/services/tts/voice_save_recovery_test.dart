@@ -16,6 +16,7 @@ import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
+import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -134,6 +135,24 @@ void main() {
     expect(current.title, 'After voice Save');
     expect(current.ttsVoice, _voice);
     expect((await V2CardService().readCard(current.imagePath!))?.ttsVoice, _voice);
+  });
+
+  test('hosted detail and portrait select one saved revision while the cached card is still old', () async {
+    final original = await createCard('reader.png', voice: 'savannah');
+    final otherReader = CharacterRepository(db, storage);
+    addTearDown(otherReader.dispose);
+    await otherReader.whenLoaded;
+
+    final updated = detachedCharacterForEditorSave(original)
+      ..title = 'New PNG title'
+      ..ttsVoice = _voice;
+    await CharacterVoiceSave(db, 'snapshot-once', _voice, expectedVoice: 'savannah').run(() => repo.updateCharacter(updated));
+    expect(otherReader.characters.single.title, 'Original title');
+    final facade = CharacterFacade(db, storage, null, null, otherReader);
+    final detail = await facade.detail(original.dbId!);
+    expect(detail?['title'], 'New PNG title');
+    expect(detail?['ttsVoice'], _voice);
+    expect((await facade.avatarFile(original.dbId!))?.path, updated.imagePath);
   });
 
   test('catalog activation can be repaired after the committed voice has been changed on the card', () async {
