@@ -77,6 +77,7 @@ void main() {
     await pumpUntilFound(tester, find.text('Create voice'));
     await press('Create voice');
     await pumpUntilFound(tester, find.text('Describe the voice'));
+    expect(find.text('Applies when you choose Save.'), findsOneWidget);
     final generator = find.byType(DropdownButtonFormField<VoiceDesigner>);
     await tester.tap(generator);
     await tester.pumpAndSettle();

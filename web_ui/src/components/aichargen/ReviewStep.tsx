@@ -368,7 +368,8 @@ export const ReviewStep = forwardRef<
           </label>
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
-          <CreateVoiceButton target={`character:${id}`} accent={detail.zonosAccent} pending={pendingVoice} onChange={onCreatedVoice} />
+          <CreateVoiceButton target={`character:${id}`} accent={detail.zonosAccent} pending={pendingVoice} onChange={onCreatedVoice}
+            saveAction="Save & Finish" />
         </section>
         <h2 className="cg-r-name">{detail.name}</h2>
         {detail.tags.length > 0 && (

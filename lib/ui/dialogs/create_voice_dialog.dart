@@ -31,8 +31,9 @@ class DesktopVoiceSelection {
     required bool Function(T) saved,
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
     String? expectedVoice,
+    String? target,
   }) async {
-    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice);
+    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
     if (saved(result)) await tts.refreshAvailableVoices();
     return result;
   }
@@ -41,9 +42,11 @@ class DesktopVoiceSelection {
 }
 
 class CreateVoiceButton extends StatelessWidget {
-  const CreateVoiceButton({super.key, required this.accent, required this.onSelected});
+  const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor});
   final ZonosAccent? accent;
   final ValueChanged<DesktopVoiceSelection> onSelected;
+  final String saveAction;
+  final String? voiceFor;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +60,7 @@ class CreateVoiceButton extends StatelessWidget {
         onPressed: () async {
           final selected = await showWarmDialogOf<DesktopVoiceSelection>(
             context,
-            builder: (_) => _CreateVoiceDialog(tts: tts, accent: accent),
+            builder: (_) => _CreateVoiceDialog(tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor),
           );
           if (selected == null) return;
           if (context.mounted) {
@@ -103,9 +106,11 @@ class VoiceDesignerDownloads extends StatelessWidget {
 }
 
 class _CreateVoiceDialog extends StatefulWidget {
-  const _CreateVoiceDialog({required this.tts, this.accent});
+  const _CreateVoiceDialog({required this.tts, required this.accent, required this.saveAction, this.voiceFor});
   final TtsService tts;
   final ZonosAccent? accent;
+  final String saveAction;
+  final String? voiceFor;
 
   @override
   State<_CreateVoiceDialog> createState() => _CreateVoiceDialogState();
@@ -135,16 +140,18 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   bool _closedWithSelection = false;
   int _epoch = 0;
   bool _loading = true;
-
   VoiceCreation get _creator => widget.tts.voiceCreation;
 
   @override
   void initState() {
     super.initState();
     _completion = _audio.onPlayerComplete.listen((_) {
-      if (!mounted) return;
+      if (!mounted || !_playing) return;
       if (_playbackStop.hasFocus) _playbackStart.requestFocus();
-      setState(() => _playing = false);
+      setState(() {
+        _playing = false;
+        _status = 'Playback finished.';
+      });
     });
     widget.tts.addListener(_ttsChanged);
     unawaited(_load());
@@ -209,6 +216,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     } catch (error) {
       if (current()) {
         setState(() {
+          _status = null;
           _error = switch (error) {
             StateError(:final message) => message,
             FormatException(:final message) => message,
@@ -294,7 +302,12 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       await _stop();
       if (mounted) setState(() => _status = 'Voice creation stopped.');
     } catch (_) {
-      if (mounted) setState(() => _error = 'Could not stop this voice request.');
+      if (mounted) {
+        setState(() {
+          _status = null;
+          _error = 'Could not stop this voice request.';
+        });
+      }
     } finally {
       if (mounted) {
         setState(() => _operation = null);
@@ -425,7 +438,9 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       backgroundColor: AppColors.cardOf(context),
       title: Row(
         children: [
-          const Expanded(child: Focus(autofocus: true, skipTraversal: true, child: Text('Create voice'))),
+          Expanded(
+            child: Focus(autofocus: true, skipTraversal: true, child: Text(widget.voiceFor == null ? 'Create voice' : 'Create voice for ${widget.voiceFor}')),
+          ),
           IconButton(tooltip: 'Close', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
         ],
       ),
@@ -475,7 +490,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
               ),
       ),
       actions: [
-        if (_creator.supported) const Text('Applies when you save the character.'),
+        if (_creator.supported) Text('Applies when you choose ${widget.saveAction}.'),
         if (_playing && !busy) OutlinedButton(focusNode: _playbackStop, onPressed: _stopPlayback, child: const Text('Stop')),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         FilledButton(onPressed: !busy && _auditioned.contains(_selected) && _name.text.trim().isNotEmpty ? _use : null, child: const Text('Use this voice')),

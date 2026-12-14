@@ -162,7 +162,11 @@ button.ghost.vm-text-btn {
   align-items: center;
   justify-content: space-between;
 }
-.voice-creator-heading h2 { margin: 0; }
+.voice-creator-heading h2 {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .voice-creator-dialog footer {
   border-top: 1px solid var(--border);
   justify-content: flex-end;

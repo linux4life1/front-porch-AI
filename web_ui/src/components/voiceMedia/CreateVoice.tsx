@@ -11,8 +11,11 @@ import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
 type Take = { id: string; provider: VoiceDesigner };
 
 export function CreateVoiceButton({
-  target, accent, pending, onChange,
-}: { target: string; accent: ZonosAccent | null; pending: PendingVoice | null; onChange: (value: PendingVoice | null) => void }) {
+  target, accent, pending, onChange, saveAction = 'Save', voiceFor,
+}: {
+  target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
+  onChange: (value: PendingVoice | null) => void; saveAction?: string; voiceFor?: string;
+}) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   return (
@@ -24,7 +27,7 @@ export function CreateVoiceButton({
           <button type="button" className="settings-btn" onClick={() => onChange(null)}>Clear</button>
         </div>
       )}
-      {open && <CreateVoiceDialog target={target} accent={accent} close={(value) => {
+      {open && <CreateVoiceDialog target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {
         if (value) onChange(value);
         setOpen(false);
         button.current?.focus();
@@ -33,8 +36,8 @@ export function CreateVoiceButton({
   );
 }
 
-function CreateVoiceDialog({ target, accent, close }: {
-  target: string; accent: ZonosAccent | null; close: (value?: PendingVoice) => void;
+function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
+  target: string; accent: ZonosAccent | null; close: (value?: PendingVoice) => void; saveAction: string; voiceFor?: string;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -117,9 +120,12 @@ function CreateVoiceDialog({ target, accent, close }: {
     setPlaying(false);
   };
 
-  const finishPlayback = () => {
+  const finishPlayback = (failed: boolean) => {
+    if (!playing) return;
     if (document.activeElement === playbackStop.current) playbackStart.current?.focus();
     setPlaying(false);
+    setStatus(failed ? '' : 'Playback finished.');
+    if (failed) setError('Could not play this take. Try again.');
   };
 
   const stopPlayback = () => {
@@ -139,7 +145,10 @@ function CreateVoiceDialog({ target, accent, close }: {
     try {
       await action(current);
     } catch (e) {
-      if (current()) setError(e instanceof Error ? e.message : 'Could not finish this voice request. Try again.');
+      if (current()) {
+        setStatus('');
+        setError(e instanceof Error ? e.message : 'Could not finish this voice request. Try again.');
+      }
     } finally {
       if (current()) setOperation(null);
     }
@@ -208,7 +217,10 @@ function CreateVoiceDialog({ target, accent, close }: {
       await api.post(`${voiceCreationUrl}/cancel`, { target, draft: id, take });
       if (lifetime.current.epoch === revision) setStatus('Voice creation stopped.');
     } catch (e) {
-      if (lifetime.current.epoch === revision) setError(e instanceof Error ? e.message : 'Could not stop this request.');
+      if (lifetime.current.epoch === revision) {
+        setStatus('');
+        setError(e instanceof Error ? e.message : 'Could not stop this request.');
+      }
     } finally {
       if (lifetime.current.epoch === revision) setOperation(null);
     }
@@ -242,11 +254,11 @@ function CreateVoiceDialog({ target, accent, close }: {
         }
       }}>
       <header className="voice-creator-heading">
-        <h2 id={titleId} ref={title} tabIndex={-1}>Create voice</h2>
+        <h2 id={titleId} ref={title} tabIndex={-1}>{voiceFor ? `Create voice for ${voiceFor}` : 'Create voice'}</h2>
         <button className="settings-btn" type="button" aria-label="Close" onClick={() => finish()}>×</button>
       </header>
       <div className="voice-creator-body">
-        <audio ref={audio} onEnded={finishPlayback} onError={finishPlayback} />
+        <audio ref={audio} onEnded={() => finishPlayback(false)} onError={() => finishPlayback(true)} />
         {models?.supported == null ? (
           <p role="status">Checking voice creation on this host…</p>
         ) : !models.supported ? (
@@ -319,7 +331,7 @@ function CreateVoiceDialog({ target, accent, close }: {
         )}
       </div>
       <footer className="voice-creator-actions">
-        {models?.supported && <span className="voice-creator-save-note">Applies when you save the character.</span>}
+        {models?.supported && <span className="voice-creator-save-note">Applies when you choose {saveAction}.</span>}
         {playing && !operation && <button ref={playbackStop} type="button" className="settings-btn" onClick={stopPlayback}>Stop</button>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
         <button type="button" className="settings-btn" disabled={!canUse} onClick={() => {

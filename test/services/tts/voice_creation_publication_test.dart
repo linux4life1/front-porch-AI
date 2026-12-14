@@ -11,16 +11,17 @@ import 'package:front_porch_ai/services/character_store/character_editor_write.d
 import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:crypto/crypto.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
+import 'package:front_porch_ai/services/tts_voice_info.dart';
 import 'package:path/path.dart' as p;
 
 class _LoopbackHttp extends HttpOverrides {}
 
-ZonosReference _reference() {
+ZonosReference _reference([int amplitude = 500]) {
   const rate = 24000;
   final wave = zonosWavHeader(rate * 2, rate, dataSize: rate * 2);
   final samples = wave.buffer.asByteData();
   for (var offset = 44; offset < samples.lengthInBytes; offset += 2) {
-    samples.setInt16(offset, offset % 4 == 0 ? 500 : -500, Endian.little);
+    samples.setInt16(offset, offset % 4 == 0 ? amplitude : -amplitude, Endian.little);
   }
   return readZonosReference(wave.buffer.asUint8List());
 }
@@ -33,13 +34,16 @@ void main() {
   tearDown(() async => models.delete(recursive: true));
 
   test('Failed character Save keeps the draft out of the catalog and allows retry', () async {
-    final catalog = ZonosVoiceCatalog(models);
+    String? receipt;
+    Future<bool> committed(String voice) async => voice == receipt;
+    final catalog = ZonosVoiceCatalog(models, isReferenced: committed, isCommitted: committed);
     String? stagedId;
     final rejected = await catalog.publishPrepared(
       name: 'Lantern Keeper',
       reference: _reference(),
       embedding: embedding,
       owned: () => true,
+      operation: 'one-save',
       save: (voice) async {
         stagedId = voice.id;
         expect(await catalog.list(), isEmpty);
@@ -54,14 +58,16 @@ void main() {
       reference: _reference(),
       embedding: embedding,
       owned: () => true,
+      operation: 'one-save',
       save: (voice) async {
         expect(await catalog.list(), isEmpty);
         expect(voice.id, isNot(stagedId));
+        receipt = voice.id;
         return true;
       },
     );
     expect(saved?.name, 'Lantern Keeper');
-    expect((await ZonosVoiceCatalog(models).list()).single.id, saved!.id);
+    expect((await ZonosVoiceCatalog(models, isCommitted: committed).list()).single.id, saved!.id);
   });
 
   test('Restart publishes only interrupted voice assets referenced by a stored card', () async {
@@ -80,6 +86,54 @@ void main() {
     expect(published.single.id, saved.id);
     expect(await abandonedDir.exists(), isFalse);
     expect(await File(p.join(dir, 'embedding.bin')).readAsBytes(), embedding);
+  });
+
+  test('A delayed activation reserves the last catalog slot across recovery and retry', () async {
+    final imported = ZonosVoiceCatalog(models);
+    for (var index = 0; index < ZonosVoiceCatalog.maxVoices - 1; index++) {
+      await imported.publishPrepared(name: 'Existing voice $index', reference: _reference(500 + index), embedding: embedding, owned: () => true);
+    }
+    String? receipt;
+    Future<bool> committed(String voice) async => voice == receipt;
+    late Directory blocked;
+    final initial = ZonosVoiceCatalog(
+      models,
+      isCommitted: committed,
+      isReferenced: committed,
+      renamePreparedMetadata: (file, destination) async {
+        blocked = await Directory(destination).create();
+        await file.rename(destination);
+      },
+    );
+    const operation = 'reserve-slot';
+    final reference = _reference(900);
+    Future<TtsVoiceInfo?> save(ZonosVoiceCatalog catalog) => catalog.publishPrepared(
+      name: 'Lantern Keeper',
+      reference: reference,
+      embedding: embedding,
+      owned: () => true,
+      operation: operation,
+      save: (voice) async {
+        receipt = voice.id;
+        return true;
+      },
+    );
+    await expectLater(save(initial), throwsA(isA<VoiceActivationPending>()));
+
+    final restarted = ZonosVoiceCatalog(models, isReferenced: committed, isCommitted: committed);
+    await restarted.recoverPrepared();
+    expect((await restarted.list()).length, ZonosVoiceCatalog.maxVoices - 1);
+    expect(await blocked.exists(), isTrue);
+    Future<TtsVoiceInfo?> import(ZonosReference wav) =>
+        restarted.import(name: 'WAV import', reference: wav, owned: () => true, prepare: (_, _) async => embedding);
+    await expectLater(import(reference), throwsStateError);
+    await expectLater(import(_reference(901)), throwsFormatException);
+
+    final reserved = p.basename(blocked.parent.path);
+    await blocked.delete();
+    expect((await save(restarted))?.id, reserved);
+    expect((await import(reference))?.id, reserved);
+    expect((await restarted.list()).length, ZonosVoiceCatalog.maxVoices);
   });
 
   test('Character writes for the same target preserve the new voice when a stale write races it', () async {

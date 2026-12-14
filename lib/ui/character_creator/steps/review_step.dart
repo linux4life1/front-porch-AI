@@ -98,7 +98,7 @@ class ReviewStep extends StatelessWidget {
                   const Align(alignment: Alignment.centerLeft, child: Text('Voice')),
                   CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
                   ZonosVoiceImportButton(onVoiceSelected: update),
-                  if (onCreatedVoice case final change?) CreateVoiceButton(accent: card.zonosAccent, onSelected: change),
+                  if (onCreatedVoice case final change?) CreateVoiceButton(accent: card.zonosAccent, saveAction: 'Save & Finish', onSelected: change),
                   if (pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

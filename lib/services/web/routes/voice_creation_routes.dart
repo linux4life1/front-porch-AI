@@ -76,6 +76,11 @@ Future<T> saveWithVoiceCreation<T>(
     saved: saved,
     replay: replay,
     expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString(),
+    target: target == 'create'
+        ? null
+        : target.startsWith('member:')
+        ? 'member:${target.split(':').last}'
+        : target,
   );
 }
 

@@ -34,7 +34,7 @@ test('the character voice creator returns keyboard focus without changing the ca
   expect((await result.json() as { ttsVoice?: string | null }).ttsVoice ?? '').toBe('');
 });
 
-test('stopping voice generation restores focus and ignores its late result', async ({ page }) => {
+test('stopping voice generation restores focus and ignores its late result', async ({ page, allowHttp }) => {
   const ready = { phase: 'ready', totalBytes: 1000, progress: null, error: null };
   let finishGeneration!: () => void;
   const generation = new Promise<void>((resolve) => { finishGeneration = resolve; });
@@ -64,4 +64,14 @@ test('stopping voice generation restores focus and ignores its late result', asy
   await expect(dialog.getByText('Voice creation stopped.')).toBeVisible();
   await expect(start).toBeFocused();
   await expect(dialog.getByRole('radio')).toHaveCount(0);
+
+  allowHttp((url, status) => status === 409 && url.endsWith('/api/voice/creator/generate'));
+  await page.unroute('**/api/voice/creator/generate');
+  await page.route('**/api/voice/creator/generate', (route) => route.fulfill({
+    status: 409, json: { error: 'The model could not produce a usable take.' },
+  }));
+  await start.click();
+  await expect(dialog.getByRole('alert')).toHaveText('The model could not produce a usable take.');
+  await expect(dialog.getByText('Generating voice…')).toHaveCount(0);
+  await expect(start).toBeEnabled();
 });

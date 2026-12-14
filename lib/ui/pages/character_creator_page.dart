@@ -167,7 +167,13 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       } else {
         final card = creatorState.generatedCard;
         final id = card?.dbId;
-        Future<bool> commit() => pending.save(save, saved: (ok) => ok, replay: (_) => true, expectedVoice: id == null ? null : card?.ttsVoice ?? '');
+        Future<bool> commit() => pending.save(
+          save,
+          saved: (ok) => ok,
+          replay: (_) => true,
+          expectedVoice: id == null ? null : card?.ttsVoice ?? '',
+          target: id == null ? null : 'character:$id',
+        );
         ok = id == null ? await commit() : await serializeCharacterEditorWrite('character:$id', commit);
       }
       if (ok && mounted) _selectVoice(null);

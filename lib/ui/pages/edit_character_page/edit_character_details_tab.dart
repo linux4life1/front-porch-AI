@@ -62,6 +62,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
   final CharacterCard character;
   final EditCharacterDraft draft;
   final VoidCallback onChanged;
+  final String saveAction;
 
   final GroupMemberMode? member;
   final GroupMemberValues? memberValues;
@@ -74,6 +75,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
     required this.character,
     required this.draft,
     required this.onChanged,
+    this.saveAction = 'Save',
     this.member,
     this.memberValues,
     this.onMemberValuesChanged,
@@ -202,7 +204,16 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       d.ttsVoice = id;
                     }),
                   ),
-                  CreateVoiceButton(accent: d.zonosAccent, onSelected: (voice) => _edit(() => d.replacePendingVoice(voice))),
+                  CreateVoiceButton(
+                    accent: d.zonosAccent,
+                    saveAction: saveAction,
+                    voiceFor: member != null
+                        ? '$_memberName in ${member!.groupName}'
+                        : d.isScenario
+                        ? '$_memberName (Scenario)'
+                        : null,
+                    onSelected: (voice) => _edit(() => d.replacePendingVoice(voice)),
+                  ),
                   if (d.pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,

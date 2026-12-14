@@ -547,7 +547,8 @@ function CharacterEditor({ params, voiceTarget }: {
               setVoiceStatus(status);
             }} />}
           <CreateVoiceButton target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
-            pending={pendingVoice.pending} onChange={pendingVoice.select} />
+            pending={pendingVoice.pending} onChange={pendingVoice.select}
+            voiceFor={member ? (c.groupName ? `${c.name} in ${c.groupName}` : c.name) : c.cardType === 'scenario' ? `${c.name} (Scenario)` : undefined} />
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
             <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
               steeringReady={voiceStatus?.zonosSteeringReady}

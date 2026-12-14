@@ -98,6 +98,7 @@ class CreatorIdentityStep extends StatelessWidget {
           ),
           CreateVoiceButton(
             accent: draft.zonosAccent,
+            saveAction: 'Create Character',
             onSelected: (voice) {
               draft.replacePendingVoice(voice);
               onChanged();

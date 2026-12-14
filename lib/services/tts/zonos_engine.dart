@@ -223,6 +223,7 @@ class ZonosEngine extends TtsEngine {
     ZonosReference reference,
     Uint8List embedding,
     bool Function() owned,
+    String operation,
     Future<bool> Function(TtsVoiceInfo) save,
     Map<String, Object?> provenance,
   ) async {
@@ -233,10 +234,13 @@ class ZonosEngine extends TtsEngine {
       reference: reference,
       embedding: embedding,
       owned: () => identical(catalog, _catalog) && owned(),
+      operation: operation,
       save: save,
       provenance: provenance,
     );
   }
+
+  Future<void> abandonDraftPublication(String operation) => _catalog.abandonPrepared(operation);
 
   Future<Uint8List> auditionDraftVoice(String line, Uint8List embedding, ZonosAccent? accent, bool Function() owned) async {
     await _syncModelsPath();

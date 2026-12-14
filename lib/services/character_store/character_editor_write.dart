@@ -9,6 +9,25 @@ import '../v2_card_service.dart';
 
 final _writes = <String, Future<void>>{};
 final _heldWrite = Object();
+final _pendingVoiceActivations = <String, ({String operation, DateTime until})>{};
+
+void holdCharacterVoiceActivation(String target, String operation) {
+  _pendingVoiceActivations[target] = (operation: operation, until: DateTime.now().add(const Duration(minutes: 30)));
+}
+
+void releaseCharacterVoiceActivation(String target, String operation) {
+  if (_pendingVoiceActivations[target]?.operation == operation) _pendingVoiceActivations.remove(target);
+}
+
+void checkCharacterVoiceActivation(String target, String? operation) {
+  final pending = _pendingVoiceActivations[target];
+  if (pending == null) return;
+  if (pending.until.isBefore(DateTime.now())) {
+    _pendingVoiceActivations.remove(target);
+  } else if (pending.operation != operation) {
+    throw StateError('A voice Save is awaiting activation. Retry or discard that Save before editing this card.');
+  }
+}
 
 /// Desktop and hosted editors share the same lock per stored card or member.
 /// A voice comparison belongs inside the same lease as its write.

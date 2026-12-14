@@ -20,6 +20,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_media_store.dart';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_image_revisions.dart' show CharacterImageRevisions;
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart' show checkCharacterVoiceActivation;
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart' show portraitWriteTarget;
@@ -123,6 +124,7 @@ class CharacterCardWriter {
     final expected = current.imagePath;
     final expectedStored = expected == null ? null : storedCharacterImagePath(expected);
     final id = current.dbId!;
+    checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation);
     Future<void> publish(String path) async {
       final row = await db.getCharacterById(id);
       if (row.deletedAt != null || row.imagePath != expectedStored) {
@@ -150,6 +152,7 @@ class CharacterCardWriter {
   }) async {
     final db = _db();
     final id = card.dbId;
+    if (id != null) checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation);
     final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
     final save = CharacterVoiceSave.current;
     if (existing?.deletedAt != null || (save != null && existing == null)) throw StateError('The character being edited does not exist.');
@@ -219,6 +222,7 @@ class CharacterCardWriter {
 
   Future<void> deleteStored(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) async {
     if (character.dbId != null) {
+      checkCharacterVoiceActivation('character:${character.dbId}', CharacterVoiceSave.current?.operation);
       await _db().softDeleteCharacterById(character.dbId!);
     }
 

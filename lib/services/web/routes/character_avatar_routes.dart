@@ -41,9 +41,13 @@ class WebCharacterAvatarRoutes {
       return JsonResponse.error(413, 'File too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
-    final ok = await _authoring.attachPortrait(id, bytes);
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok({'ok': true});
+    try {
+      final ok = await _authoring.attachPortrait(id, bytes);
+      if (!ok) return JsonResponse.error(404, 'Character not found');
+      return JsonResponse.ok({'ok': true});
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
   }
 
   Future<shelf.Response> _label(shelf.Request request, String id, String avatarId) async {

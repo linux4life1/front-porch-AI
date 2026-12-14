@@ -198,7 +198,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         }
 
         return pending == null ? persist(null) : pending.save(
-          persist, saved: (ok) => ok, expectedVoice: _draft.initialVoice, replay: (receipt) async {
+          persist, saved: (ok) => ok, expectedVoice: _draft.initialVoice, target: target, replay: (receipt) async {
             if (memberDb == null) {
               replayedCard = await repo?.getActiveCharacterCardById(receipt.id);
             } else {
@@ -293,6 +293,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         EditCharacterDetailsTab(
           character: widget.character,
           draft: _draft,
+          saveAction: widget.saveLabel,
           member: mode,
           memberValues: _values,
           onMemberValuesChanged: (v) => setState(() => _values = v),

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,6 +17,7 @@ import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/folder_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
+import 'package:front_porch_ai/services/tts_voice_info.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/web/facade/character_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character_library_facade.dart';
@@ -178,33 +180,32 @@ void main() {
   });
 
   test('catalog activation can be repaired after the committed voice has been changed on the card', () async {
-    final catalog = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice);
-    late Directory blocked;
-    late String reserved;
-    await expectLater(
-      catalog.publishPrepared(
-        name: 'Lantern Voice',
-        reference: _reference(),
-        embedding: Uint8List(192 * 4),
-        owned: () => true,
-        save: (voice) async {
-          reserved = voice.id;
-          await CharacterVoiceSave(db, 'catalog-once', voice.id).run(() => createCard('catalog.png', voice: voice.id));
-          blocked = await Directory(p.join(catalog.directory.path, voice.id, 'metadata.json')).create();
-          return true;
-        },
-      ),
-      throwsA(isA<FileSystemException>()),
+    final catalog = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
+    final voice = await catalog.publishPrepared(
+      name: 'Lantern Voice',
+      reference: _reference(),
+      embedding: Uint8List(192 * 4),
+      owned: () => true,
+      operation: 'catalog-once',
+      save: (voice) async {
+        await CharacterVoiceSave(db, 'catalog-once', voice.id).run(() => createCard('catalog.png', voice: voice.id));
+        return true;
+      },
     );
-    expect(await catalog.list(), isEmpty);
+    // Earlier versions could leave this layout after the assignment was saved.
+    final id = voice!.id;
+    final canonical = File(p.join(catalog.directory.path, id, 'metadata.json'));
+    await canonical.rename(p.join(canonical.parent.path, 'metadata.pending.json'));
+    final blocked = await Directory(canonical.path).create();
+    expect((await catalog.list()).single.id, id);
     await reopen();
     final current = repo.characters.single;
     await repo.updateCharacter(current..ttsVoice = 'savannah');
-    expect((await db.characterVoiceReceipt('catalog-once'))?.voice, reserved);
+    expect((await db.characterVoiceReceipt('catalog-once'))?.voice, id);
     await blocked.delete();
-    final restarted = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice);
+    final restarted = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
     await restarted.recoverPrepared();
-    expect((await restarted.list()).single.id, reserved);
+    expect((await restarted.list()).single.id, id);
     expect((await db.getAllCharacters()).single.ttsVoice, 'savannah');
   });
 
@@ -247,29 +248,82 @@ void main() {
     expect(await db.getAllCharacters(), isEmpty);
   });
 
-  test('a committed voice stays selectable and readable when the metadata rename is blocked', () async {
-    final catalog = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
+  test('blocked activation preserves the previous card and keeps its reservation through retry', () async {
+    final previous = await createCard('play.png', voice: 'savannah');
+    final priorPng = await File(previous.imagePath!).readAsBytes();
+    final pending = detachedCharacterForEditorSave(previous)..title = 'New title';
+    final entered = Completer<String>();
+    final unblock = Completer<void>();
+    late Directory blocked;
+    final catalog = ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      renamePreparedMetadata: (file, destination) async {
+        if (!entered.isCompleted) {
+          blocked = await Directory(destination).create();
+          entered.complete(p.basename(file.parent.path));
+          await unblock.future;
+        }
+        await file.rename(destination);
+      },
+    );
     final bytes = Uint8List(192 * 4);
-    final voice = await catalog.publishPrepared(
+    final target = 'character:${previous.dbId}';
+    const operation = 'play-once';
+    holdCharacterVoiceActivation(target, operation);
+    addTearDown(() => releaseCharacterVoiceActivation(target, operation));
+    Future<TtsVoiceInfo?> save() => catalog.publishPrepared(
       name: 'Lantern Voice',
       reference: _reference(),
       embedding: bytes,
       owned: () => true,
+      operation: operation,
       save: (voice) async {
-        await Directory(p.join(catalog.directory.path, voice.id, 'metadata.json')).create();
+        expect(await File(p.join(catalog.directory.path, voice.id, 'metadata.json')).exists(), isTrue);
         expect(await catalog.list(), isEmpty);
         expect(await catalog.committedEmbedding(voice.id), isNull);
-        await CharacterVoiceSave(db, 'play-once', voice.id).run(() => createCard('play.png', voice: voice.id));
+        pending.ttsVoice = voice.id;
+        await CharacterVoiceSave(db, operation, voice.id, expectedVoice: 'savannah').run(() => repo.updateCharacter(pending));
         return true;
       },
     );
-    expect((await catalog.list()).single.id, voice?.id);
-    expect(await catalog.committedEmbedding(voice!.id), bytes);
+    final first = expectLater(save(), throwsA(isA<VoiceActivationPending>()));
+    final reserved = await entered.future;
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    final folders = FolderService(db);
+    addTearDown(folders.dispose);
+    final library = CharacterLibraryFacade(repo, folders, storage);
+    final stale = detachedCharacterForEditorSave(previous)..title = 'Competing edit';
+    try {
+      expect((await facade.detail(previous.dbId!))?['ttsVoice'], 'savannah');
+      expect((await library.exportPng(previous.dbId!))?.bytes, priorPng);
+      expect(await db.characterVoiceReceipt(operation), isNull);
+      await expectLater(repo.updateCharacter(stale), throwsStateError);
+      await expectLater(repo.replacePortrait(stale, priorPng), throwsStateError);
+    } finally {
+      unblock.complete();
+      await first;
+    }
+    final otherProcessView = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
+    await otherProcessView.recoverPrepared();
+    expect(await blocked.exists(), isTrue);
+    expect(await File(p.join(blocked.parent.path, 'reference.wav')).exists(), isTrue);
+    expect(await otherProcessView.list(), isEmpty);
+    expect(await catalog.list(), isEmpty);
+    expect((await facade.detail(previous.dbId!))?['ttsVoice'], 'savannah');
+    await expectLater(repo.updateCharacter(stale), throwsStateError);
+    await blocked.delete();
+    final saved = await save();
+    releaseCharacterVoiceActivation(target, operation);
+    expect(saved?.id, reserved);
+    expect(await File(previous.imagePath!).readAsBytes(), priorPng);
+    expect((await db.characterVoiceReceipt(operation))?.voice, reserved);
     await reopen();
     final restarted = ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
     await restarted.recoverPrepared();
-    expect((await restarted.list()).single.id, voice.id);
-    expect(await restarted.committedEmbedding(voice.id), bytes);
+    expect((await restarted.list()).single.id, reserved);
+    expect((await repo.getActiveCharacterCardById(previous.dbId!))?.ttsVoice, reserved);
   });
 
   test('catalog enumeration survives promotion between reading the receipt and opening the metadata', () async {
@@ -278,13 +332,67 @@ void main() {
     final entry = p.join(initial.directory.path, voice.id);
     final canonical = File(p.join(entry, 'metadata.json'));
     final pending = await canonical.rename(p.join(entry, 'metadata.pending.json'));
-    final reading = ZonosVoiceCatalog(storage.modelsDir, isCommitted: (id) async {
-      expect(id, voice.id);
-      await pending.rename(canonical.path);
-      return true;
-    });
+    final reading = ZonosVoiceCatalog(
+      storage.modelsDir,
+      isCommitted: (id) async {
+        expect(id, voice.id);
+        await pending.rename(canonical.path);
+        return true;
+      },
+    );
     final voices = await reading.list();
     expect(voices.single.id, voice.id);
     expect(voices.single.name, 'Promoted Voice');
+  });
+
+  test('private-member edits keep the original assignment while voice activation needs a retry', () async {
+    await db.into(db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
+    await db.into(db.groupMembers).insert(GroupMembersCompanion.insert(id: 'member', groupId: 'group', name: 'Keeper', ttsVoice: const Value('savannah')));
+    await db.into(db.groupMembers).insert(GroupMembersCompanion.insert(id: 'other', groupId: 'group', name: 'Archivist', ttsVoice: const Value('wyatt')));
+    const operation = 'member-activation';
+    const target = 'member:member';
+    late Directory blocked;
+    var blockRename = true;
+    final catalog = ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      renamePreparedMetadata: (file, destination) async {
+        if (blockRename) blocked = await Directory(destination).create();
+        await file.rename(destination);
+      },
+    );
+    Future<TtsVoiceInfo?> save() => catalog.publishPrepared(
+      name: 'Keeper voice',
+      reference: _reference(),
+      embedding: Uint8List(192 * 4),
+      owned: () => true,
+      operation: operation,
+      save: (voice) async {
+        final edit = CharacterCard(name: 'Keeper', ttsVoice: voice.id)..dbId = 'member';
+        await CharacterVoiceSave(db, operation, voice.id, expectedVoice: 'savannah').run(() => saveGroupMemberCard(db, edit));
+        return true;
+      },
+    );
+    holdCharacterVoiceActivation(target, operation);
+    addTearDown(() => releaseCharacterVoiceActivation(target, operation));
+    await expectLater(save(), throwsA(isA<VoiceActivationPending>()));
+    final unchanged = await db.getGroupMembers('group');
+    expect(unchanged.map((member) => member.ttsVoice).toSet(), {'savannah', 'wyatt'});
+    expect(await db.characterVoiceReceipt(operation), isNull);
+    final stale = CharacterCard(name: 'Keeper', description: 'Competing edit')..dbId = 'member';
+    await expectLater(saveGroupMemberCard(db, stale, preserveVoice: true), throwsStateError);
+
+    blockRename = false;
+    final id = p.basename(blocked.parent.path);
+    await blocked.delete();
+    expect((await save())?.id, id);
+    releaseCharacterVoiceActivation(target, operation);
+    await reopen();
+    final restored = await db.getGroupMembers('group');
+    expect(restored.singleWhere((member) => member.id == 'member').ttsVoice, id);
+    expect(restored.singleWhere((member) => member.id == 'other').ttsVoice, 'wyatt');
+    expect((await db.characterVoiceReceipt(operation))?.voice, id);
+    expect(await db.getAllCharacters(), isEmpty);
   });
 }

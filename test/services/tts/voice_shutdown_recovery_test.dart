@@ -81,6 +81,7 @@ void main() {
       reference: _reference(),
       embedding: Uint8List(192 * 4),
       owned: () => true,
+      operation: _operation,
       save: (voice) async {
         edit.ttsVoice = voice.id;
         await CharacterVoiceSave(db, _operation, voice.id, expectedVoice: 'savannah').run(() async {

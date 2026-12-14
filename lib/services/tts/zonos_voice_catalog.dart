@@ -93,14 +93,24 @@ ByteData zonosWavHeader(int bytes, int rate, {int dataSize = 0}) => ByteData(44 
   ..setUint32(36, 0x64617461)
   ..setUint32(40, bytes, Endian.little);
 
+class VoiceActivationPending extends StateError {
+  VoiceActivationPending() : super('Voice activation is pending. Try Save again.');
+}
+
+typedef _Reservation = ({String operation, String digest, DateTime expiry});
+
 class ZonosVoiceCatalog {
-  ZonosVoiceCatalog(Directory models, {this.isReferenced, this.isCommitted}) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
+  ZonosVoiceCatalog(Directory models, {this.isReferenced, this.isCommitted, this.renamePreparedMetadata})
+    : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
   final Future<bool> Function(String id)? isReferenced;
   final Future<bool> Function(String id)? isCommitted;
+  final Future<void> Function(File source, String path)? renamePreparedMetadata;
   static const _pendingMetadata = 'metadata.pending.json';
+  static const _activationMetadata = 'metadata.activation.json';
   static const maxVoices = 64;
+  final _reservations = <String, _Reservation>{};
 
   Future<List<TtsVoiceInfo>> list() async => (await _entries()).map((entry) => entry.voice).toList();
 
@@ -142,7 +152,9 @@ class ZonosVoiceCatalog {
       }
     }
     try {
-      return await _decodeMetadata(canonical);
+      final metadata = await _decodeMetadata(canonical);
+      if (metadata is Map && metadata['requiresReceipt'] == true && await isCommitted?.call(id) != true) return null;
+      return metadata;
     } on PathNotFoundException {
       return null;
     }
@@ -158,12 +170,18 @@ class ZonosVoiceCatalog {
     }
   }
 
-  Future<TtsVoiceInfo?> _findExisting(String digest) async {
+  Future<TtsVoiceInfo?> _findExisting(String digest, {String? operation}) async {
     final voices = await _entries();
     for (final existing in voices) {
       if (existing.digest == digest) return existing.voice;
     }
-    if (voices.length >= maxVoices) throw const FormatException('The ZONOS3 voice catalog is full');
+    final pending = _reservations.values.where((entry) => entry.expiry.isAfter(DateTime.now()));
+    if (pending.any((entry) => entry.digest == digest && entry.operation != operation)) {
+      throw StateError('Another Save is awaiting activation for this voice.');
+    }
+    if (voices.length + pending.where((entry) => entry.operation != operation).length >= maxVoices) {
+      throw const FormatException('The ZONOS3 voice catalog is full');
+    }
     return null;
   }
 
@@ -203,6 +221,8 @@ class ZonosVoiceCatalog {
 
   Future<void> _reconcile() async {
     final referenced = isReferenced;
+    _reservations.removeWhere((_, entry) => !entry.expiry.isAfter(DateTime.now()));
+    final reservations = <String, _Reservation>{};
     await for (final item in directory.list(followLinks: false)) {
       if (item is! Directory) continue;
       final id = p.basename(item.path);
@@ -216,10 +236,61 @@ class ZonosVoiceCatalog {
       final marker = File(p.join(item.path, _pendingMetadata));
       if (!await marker.exists()) continue;
       if (await referenced(id)) {
-        await _activate(marker, id);
+        if (await File(p.join(item.path, 'metadata.json')).exists()) {
+          await _removePublicationGuard(marker);
+        } else {
+          await _activate(marker, id);
+        }
       } else {
-        await item.delete(recursive: true);
+        final reservation = _reservations[id] ?? await _interruptedActivation(item, marker);
+        if (reservation == null) {
+          await item.delete(recursive: true);
+        } else {
+          reservations[id] = reservation;
+        }
       }
+    }
+    _reservations
+      ..clear()
+      ..addAll(reservations);
+  }
+
+  Future<_Reservation?> _interruptedActivation(Directory entry, File marker) async {
+    // A remaining prepared metadata file means promotion did not finish.
+    // Preserve its reservation for the originating Save, including when a
+    // second app process performs catalog recovery between retry attempts.
+    if (!await File(p.join(entry.path, _activationMetadata)).exists()) return null;
+    final Object? metadata;
+    try {
+      metadata = await _decodeMetadata(marker);
+    } on FormatException {
+      return null;
+    }
+    if (metadata is! Map || metadata['operation'] is! String || metadata['digest'] is! String || metadata['reservationUntil'] is! int) {
+      return null;
+    }
+    final until = metadata['reservationUntil'] as int;
+    final now = DateTime.now();
+    if (until <= now.millisecondsSinceEpoch || until > now.add(const Duration(minutes: 30)).millisecondsSinceEpoch) return null;
+    return (operation: metadata['operation'] as String, digest: metadata['digest'] as String, expiry: DateTime.fromMillisecondsSinceEpoch(until));
+  }
+
+  Future<void> abandonPrepared(String operation) => _serialize(() async {
+    await _reconcile();
+    final abandoned = _reservations.entries.where((entry) => entry.value.operation == operation).map((entry) => entry.key).toList();
+    for (final id in abandoned) {
+      await Directory(p.join(directory.path, id)).delete(recursive: true);
+      _reservations.remove(id);
+    }
+  });
+
+  Future<void> _removePublicationGuard(File marker) async {
+    try {
+      await marker.delete();
+    } on FileSystemException catch (error) {
+      // The canonical metadata and the database receipt are already durable.
+      // The app can use the verified embedding while the native guard stays.
+      print('[ZONOS3] Could not remove the committed voice publication guard: $error');
     }
   }
 
@@ -251,6 +322,7 @@ class ZonosVoiceCatalog {
     required ZonosReference reference,
     required Uint8List embedding,
     required bool Function() owned,
+    String? operation,
     Future<bool> Function(TtsVoiceInfo voice)? save,
     Map<String, Object?> provenance = const {},
   }) async {
@@ -259,45 +331,79 @@ class ZonosVoiceCatalog {
     final digest = sha256.convert(bytes).toString();
     if (!owned()) return null;
     if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
-    // A draft stays undiscoverable in the catalog until its card/member
-    // writer succeeds. The marker lets startup recover after the card row
-    // commits but before the catalog's visibility changes.
+    if (save != null && (operation == null || isCommitted == null || isReferenced == null)) {
+      throw ArgumentError('A character voice publication requires an operation and durable receipt checks.');
+    }
     return _serialize(() async {
       await _reconcile();
-      final existing = await _findExisting(digest);
+      final existing = await _findExisting(digest, operation: operation);
       if (!owned()) return null;
       if (existing != null) return save == null || await save(existing) ? existing : null;
+      for (final entry in _reservations.entries) {
+        if (entry.value.operation == operation && entry.value.digest == digest) {
+          return _publishCardVoice(entry.key, name, save!, owned);
+        }
+      }
       final id = 'zonos-ref-${const Uuid().v4()}';
       final stage = await directory.createTemp('.voice-');
+      final expiry = DateTime.now().add(const Duration(minutes: 30));
       try {
         await Future.wait([
           File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
           File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
-          File(
-            p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata),
-          ).writeAsString(jsonEncode({'name': name, 'digest': digest, ...provenance}), flush: true),
+          File(p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata)).writeAsString(
+            jsonEncode({
+              'name': name,
+              'digest': digest,
+              ...provenance,
+              if (save != null) ...{'requiresReceipt': true, 'operation': operation, 'reservationUntil': expiry.millisecondsSinceEpoch},
+            }),
+            flush: true,
+          ),
         ]);
         if (!owned()) return null;
-        final target = await stage.rename(p.join(directory.path, id));
-        final voice = _voice(id, name);
-        if (save == null) return voice;
-
-        final marker = File(p.join(target.path, _pendingMetadata));
-        var stored = false;
-        try {
-          stored = await save(voice);
-        } finally {
-          if (stored || await isReferenced?.call(id) == true) {
-            await _activate(marker, voice.id);
-          } else {
-            await target.delete(recursive: true);
-          }
-        }
-        return stored ? voice : null;
+        await stage.rename(p.join(directory.path, id));
+        if (save == null) return _voice(id, name);
+        _reservations[id] = (operation: operation!, digest: digest, expiry: expiry);
+        return await _publishCardVoice(id, name, save, owned);
       } finally {
         if (await stage.exists()) await stage.delete(recursive: true);
       }
     });
+  }
+
+  Future<TtsVoiceInfo?> _publishCardVoice(String id, String name, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
+    final target = Directory(p.join(directory.path, id));
+    final marker = File(p.join(target.path, _pendingMetadata));
+    final prepared = File(p.join(target.path, _activationMetadata));
+    final canonical = p.join(target.path, 'metadata.json');
+    try {
+      await prepared.writeAsBytes(await marker.readAsBytes(), flush: true);
+      final rename = renamePreparedMetadata;
+      if (rename == null) {
+        await prepared.rename(canonical);
+      } else {
+        await rename(prepared, canonical);
+      }
+    } on FileSystemException catch (error) {
+      print('[ZONOS3] Voice metadata activation will be retried: $error');
+      throw VoiceActivationPending();
+    }
+
+    // The file rename must succeed before the writer can expose the voice.
+    // Until its transaction commits, Dart uses the receipt and the raw
+    // renderer uses the pending marker to keep the new assets private.
+    _reservations.remove(id);
+    try {
+      final voice = _voice(id, name);
+      return owned() && await save(voice) ? voice : null;
+    } finally {
+      if (await isCommitted?.call(id) == true) {
+        await _removePublicationGuard(marker);
+      } else {
+        await target.delete(recursive: true);
+      }
+    }
   }
 
   static TtsVoiceInfo _voice(String id, String name) => TtsVoiceInfo(id: id, name: name, gender: '', language: '', engine: 'zonos3');

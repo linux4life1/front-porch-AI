@@ -177,7 +177,8 @@ export function CreateCharacterPage() {
                   set('ttsVoice', id);
                   setVoiceStatus(status);
                 }} />}
-              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select} />
+              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
+                saveAction="Create character" />
               {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
                 steeringReady={voiceStatus.zonosSteeringReady}
                 previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
