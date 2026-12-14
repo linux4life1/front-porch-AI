@@ -23,7 +23,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
-import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
@@ -108,7 +107,6 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool prese
   if (id == null || id.isEmpty) {
     throw ArgumentError.value(card.name, 'card', 'a group member is saved by its row id, and this card has none');
   }
-  checkCharacterVoiceActivation('member:$id', CharacterVoiceSave.current?.operation);
   if (card.frontPorchExtensions != null && await groupMemberExtensionsUnreadable(db, id)) {
     debugPrint(
       '[GroupMember] $id keeps the extensions it could not read; this '
@@ -118,11 +116,12 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool prese
   }
   final save = CharacterVoiceSave.current;
   final columns = groupMemberCardColumns(card);
-  if (save == null) {
-    await db.updateGroupMember(preserveVoice ? columns.copyWith(ttsVoice: const Value.absent()) : columns);
-    return;
-  }
   await db.transaction(() async {
+    await db.checkCharacterVoiceActivation('member:$id', save?.operation, lockWriter: true);
+    if (save == null) {
+      await db.updateGroupMember(preserveVoice ? columns.copyWith(ttsVoice: const Value.absent()) : columns);
+      return;
+    }
     final member = await (db.select(db.groupMembers)..where((row) => row.id.equals(id))).getSingleOrNull();
     if (member == null) throw StateError('The group member being edited does not exist.');
     save.verifyPreviousVoice(member.ttsVoice);

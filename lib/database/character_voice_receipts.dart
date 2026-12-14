@@ -15,9 +15,47 @@ CREATE TABLE IF NOT EXISTS character_voice_receipts (
   voice_id TEXT NOT NULL
 )''';
 
+const createCharacterVoiceActivations = '''
+CREATE TABLE IF NOT EXISTS character_voice_activations (
+  target TEXT NOT NULL PRIMARY KEY,
+  operation TEXT NOT NULL UNIQUE,
+  expires_at INTEGER NOT NULL
+)''';
+
 typedef CharacterVoiceReceipt = ({String id, String name, String voice});
 
+class CharacterVoiceActivationConflict extends StateError {
+  CharacterVoiceActivationConflict() : super('A voice Save is awaiting activation. Retry or discard that Save before editing this card.');
+}
+
 extension CharacterVoiceReceipts on AppDatabase {
+  Future<void> reserveCharacterVoiceActivation(String target, String operation, DateTime expiry) => transaction(() async {
+    await checkCharacterVoiceActivation(target, operation, lockWriter: true);
+    await customStatement(
+      'INSERT INTO character_voice_activations (target, operation, expires_at) VALUES (?, ?, ?) '
+      'ON CONFLICT(target) DO UPDATE SET expires_at = excluded.expires_at',
+      [target, operation, expiry.millisecondsSinceEpoch],
+    );
+  });
+
+  Future<void> checkCharacterVoiceActivation(String target, String? operation, {bool lockWriter = false}) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (lockWriter) {
+      // Take the transaction's write lease before checking and changing the
+      // card, so a second app cannot reserve activation between those steps.
+      await customStatement('DELETE FROM character_voice_activations WHERE target = ? AND expires_at <= ?', [target, now]);
+    }
+    final pending = await customSelect(
+      'SELECT operation FROM character_voice_activations WHERE target = ? AND expires_at > ?',
+      variables: [Variable(target), Variable(now)],
+    ).getSingleOrNull();
+    if (pending != null && pending.read<String>('operation') != operation) {
+      throw CharacterVoiceActivationConflict();
+    }
+  }
+
+  Future<void> releaseCharacterVoiceActivation(String operation) => customStatement('DELETE FROM character_voice_activations WHERE operation = ?', [operation]);
+
   Future<CharacterVoiceReceipt?> characterVoiceReceipt(String operation) async {
     final row = await customSelect(
       'SELECT target_id, name, voice_id FROM character_voice_receipts WHERE operation = ?',
@@ -59,5 +97,6 @@ class CharacterVoiceSave {
   Future<void> record(AppDatabase db, {required String id, required String name, required String? assignedVoice}) async {
     if (!identical(database, db) || assignedVoice != voice) throw StateError('The voice save target changed.');
     await db.customStatement('INSERT INTO character_voice_receipts (operation, target_id, name, voice_id) VALUES (?, ?, ?, ?)', [operation, id, name, voice]);
+    await db.releaseCharacterVoiceActivation(operation);
   }
 }

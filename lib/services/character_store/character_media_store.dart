@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart';
@@ -50,7 +51,18 @@ class CharacterMediaStore {
     }
   }
 
-  Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) async {
+  Future<T> _mutate<T>(String characterId, Future<T> Function() write) {
+    final db = _db();
+    return db.transaction(() async {
+      await db.checkCharacterVoiceActivation('character:$characterId', CharacterVoiceSave.current?.operation, lockWriter: true);
+      return write();
+    });
+  }
+
+  Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) =>
+      _mutate(characterId, () => _writeAvatar(characterId, characterName, imageBytes, label, mediaId));
+
+  Future<String> _writeAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, String? mediaId) async {
     try {
       if (mediaId != null && await _db().getAvatarById(mediaId) != null) {
         return mediaId;
@@ -123,7 +135,9 @@ class CharacterMediaStore {
     return avatarId;
   }
 
-  Future<void> removeAvatar(String characterId, String avatarId) async {
+  Future<void> removeAvatar(String characterId, String avatarId) => _mutate(characterId, () => _removeAvatar(characterId, avatarId));
+
+  Future<void> _removeAvatar(String characterId, String avatarId) async {
     try {
       final avatar = await _db().getAvatarById(avatarId);
       if (avatar != null) {
@@ -145,7 +159,7 @@ class CharacterMediaStore {
 
   Future<void> setPrimeAvatar(String characterId, int primeIndex) async {
     try {
-      await _db().updatePrimeAvatarIndex(characterId, primeIndex);
+      await _mutate(characterId, () => _db().updatePrimeAvatarIndex(characterId, primeIndex));
     } catch (e) {
       debugPrint('[CharacterRepository] Failed to set prime avatar: $e');
       rethrow;

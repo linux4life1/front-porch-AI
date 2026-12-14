@@ -20,7 +20,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_media_store.dart';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_image_revisions.dart' show CharacterImageRevisions;
-import 'package:front_porch_ai/services/character_store/character_editor_write.dart' show checkCharacterVoiceActivation;
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart' show portraitWriteTarget;
@@ -124,8 +123,8 @@ class CharacterCardWriter {
     final expected = current.imagePath;
     final expectedStored = expected == null ? null : storedCharacterImagePath(expected);
     final id = current.dbId!;
-    checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation);
     Future<void> publish(String path) async {
+      await db.checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation, lockWriter: true);
       final row = await db.getCharacterById(id);
       if (row.deletedAt != null || row.imagePath != expectedStored) {
         throw StateError('The character changed while saving the portrait. Reopen the editor before saving.');
@@ -152,7 +151,6 @@ class CharacterCardWriter {
   }) async {
     final db = _db();
     final id = card.dbId;
-    if (id != null) checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation);
     final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
     final save = CharacterVoiceSave.current;
     if (existing?.deletedAt != null || (save != null && existing == null)) throw StateError('The character being edited does not exist.');
@@ -175,17 +173,20 @@ class CharacterCardWriter {
 
     final staged = save != null || (id != null && previousPath?.startsWith('$characterVoiceRevisionDirectory/') == true);
     final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
-    Future<void> publish(String path) async {
+    Future<void> publish(String path, {List<int>? writePng}) async {
       if (id == null) return;
+      await db.checkCharacterVoiceActivation('character:$id', save?.operation, lockWriter: true);
       final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
       if (current == null) {
         if (existing != null || staged) throw StateError('The character being edited does not exist.');
+        if (writePng != null) await File(path).writeAsBytes(writePng);
         return;
       }
       if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
         throw StateError('The character changed while saving. Reopen the editor before saving.');
       }
       save?.verifyPreviousVoice(current.ttsVoice);
+      if (writePng != null) await File(path).writeAsBytes(writePng);
       final dbImagePath = storedCharacterImagePath(path);
       final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
       if (save != null && !updated) throw StateError('The character being edited does not exist.');
@@ -204,10 +205,11 @@ class CharacterCardWriter {
     );
     if (staged) {
       await _publishRevision(db, card, bytes, publish);
-    } else {
+    } else if (id == null) {
       await File(fsPath).writeAsBytes(bytes);
-      if (id == null) return;
-      await db.transaction(() => publish(fsPath));
+      return;
+    } else {
+      await db.transaction(() => publish(fsPath, writePng: bytes));
     }
 
     final oldNameForMove = existing?.name;
@@ -221,9 +223,12 @@ class CharacterCardWriter {
   }
 
   Future<void> deleteStored(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) async {
-    if (character.dbId != null) {
-      checkCharacterVoiceActivation('character:${character.dbId}', CharacterVoiceSave.current?.operation);
-      await _db().softDeleteCharacterById(character.dbId!);
+    if (character.dbId case final id?) {
+      final db = _db();
+      await db.transaction(() async {
+        await db.checkCharacterVoiceActivation('character:$id', CharacterVoiceSave.current?.operation, lockWriter: true);
+        await db.softDeleteCharacterById(id);
+      });
     }
 
     if (character.imagePath != null) {

@@ -68,11 +68,12 @@ extension AppDatabaseGroupQueries on AppDatabase {
     await bumpSyncVersion();
   }
 
-  Future<int> deleteGroupMember(String memberId) async {
+  Future<int> deleteGroupMember(String memberId) => transaction(() async {
+    await checkCharacterVoiceActivation('member:$memberId', null, lockWriter: true);
     final count = await (delete(groupMembers)..where((m) => m.id.equals(memberId))).go();
     await bumpSyncVersion();
     return count;
-  }
+  });
 
   Future<List<Folder>> getAllFolders() => (select(folders)..where((f) => f.deletedAt.isNull())).get();
 

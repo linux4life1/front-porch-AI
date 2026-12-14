@@ -115,10 +115,9 @@ class CharacterAuthoringFacade {
   }
 
   Future<bool> deletePortrait(String id) async {
-    final card = await _repo.getCharacterCardById(id);
+    final card = await _repo.getActiveCharacterCardById(id, includeAvatars: true);
     if (card == null) return false;
-    card.avatarImages = await _repo.getAvatarImages(id);
-    if (!card.avatarImages!.any((a) => a.isLook)) return false;
+    if (card.avatarImages?.any((a) => a.isLook) != true) return false;
     await _repo.deletePortraitPromotingLook(card);
     return true;
   }
@@ -179,13 +178,12 @@ class CharacterAuthoringFacade {
   }
 
   Future<bool> setFavorite(String id, String? avatarId) async {
-    final card = await _repo.getCharacterCardById(id);
+    final card = await _repo.getActiveCharacterCardById(id, includeAvatars: true);
     if (card == null) return false;
     final clean = (avatarId == null || avatarId.trim().isEmpty) ? null : avatarId;
     final ext = card.frontPorchExtensions ?? FrontPorchExtensions();
     ext.favoriteAvatarId = clean;
     card.frontPorchExtensions = ext;
-    card.avatarImages = await _repo.getAvatarImages(id);
     if (clean != null && !hasUsablePortrait(card, _storage)) {
       AvatarImage? target;
       for (final a in card.avatarImages ?? const <AvatarImage>[]) {

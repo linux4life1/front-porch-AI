@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,8 @@ import 'package:front_porch_ai/services/character_store/character_editor_write.d
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/web/facade/character_authoring_facade.dart';
@@ -40,6 +44,12 @@ void main() {
   final member = target == 'member';
   final media = target == 'portrait' || target == 'import';
   _ShutdownBarrier? barrier;
+  const editor = 'isolated shutdown editor';
+  const choice = (draft: '00000000-0000-4000-8000-000000000003', take: '00000000-0000-4000-8000-000000000004', name: _voiceName);
+  final retryKey = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft, choice.take]))).toString();
+  final retryScope = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft]))).toString();
+
+  String activationTarget() => member ? 'member:member' : 'character:${repo.characters.single.dbId}';
 
   Future<void> open({QueryInterceptor? interceptor}) async {
     final file = File(p.join(root.path, 'library.sqlite'));
@@ -127,6 +137,103 @@ void main() {
   });
 
   if (rootOverride != null) {
+    if (phase case 'durable-prepare' || 'durable-compete' || 'durable-retry') {
+      test('durable activation fences other processes and lets a fresh service retry', () async {
+        Future<String?> savedVoice() async => member ? (await db.getGroupMembers('group')).single.ttsVoice : repo.characters.single.ttsVoice;
+        if (phase == 'durable-prepare') {
+          await original();
+          final blocked = ZonosVoiceCatalog(
+            storage.modelsDir,
+            isReferenced: db.hasCommittedCharacterVoice,
+            isCommitted: db.hasCommittedCharacterVoice,
+            reserveActivation: db.reserveCharacterVoiceActivation,
+            releaseActivation: db.releaseCharacterVoiceActivation,
+            renamePreparedMetadata: (source, path) async {
+              await Directory(path).create();
+              await File(p.join(root.path, 'activation-path')).writeAsString(path, flush: true);
+              await source.rename(path);
+            },
+          );
+          await expectLater(
+            blocked.publishPrepared(
+              name: choice.name,
+              reference: _reference(),
+              embedding: Uint8List(192 * 4),
+              owned: () => true,
+              operation: retryKey,
+              scope: retryScope,
+              target: activationTarget(),
+              save: (_) async => fail('A blocked rename must never start the writer.'),
+            ),
+            throwsA(isA<VoiceActivationPending>()),
+          );
+          expect(await savedVoice(), 'savannah');
+          expect(await db.characterVoiceReceipt(retryKey), isNull);
+          await _waitForKill(root);
+        } else if (phase == 'durable-compete') {
+          expect(await savedVoice(), 'savannah');
+          expect(await db.characterVoiceReceipt(retryKey), isNull);
+          if (member) {
+            final editor = CharacterCard(name: 'Keeper', description: 'Competing edit')..dbId = 'member';
+            await expectLater(saveGroupMemberCard(db, editor, preserveVoice: true), throwsA(isA<CharacterVoiceActivationConflict>()));
+            await expectLater(db.deleteGroupMember('member'), throwsA(isA<CharacterVoiceActivationConflict>()));
+          } else {
+            final current = repo.characters.single;
+            final stale = detachedCharacterForEditorSave(current)..title = 'Competing edit';
+            final previousBytes = await File(current.imagePath!).readAsBytes();
+            await expectLater(repo.updateCharacter(stale), throwsA(isA<CharacterVoiceActivationConflict>()));
+            await expectLater(repo.replacePortrait(stale, previousBytes), throwsA(isA<CharacterVoiceActivationConflict>()));
+            await expectLater(repo.setPrimeAvatar(current.dbId!, 2), throwsA(isA<CharacterVoiceActivationConflict>()));
+            final pixels = Uint8List.fromList(img.encodePng(img.Image(width: 11, height: 13)));
+            await expectLater(repo.addAvatar(current.dbId!, current.name, pixels, 'test'), throwsA(isA<CharacterVoiceActivationConflict>()));
+            expect(await repo.getAvatarImages(current.dbId!), isEmpty);
+            expect(await File(current.imagePath!).readAsBytes(), previousBytes);
+          }
+        } else {
+          final blocked = Directory(await File(p.join(root.path, 'activation-path')).readAsString());
+          final expected = p.basename(blocked.parent.path);
+          await blocked.delete();
+          final runtime = ZonosEngine(
+            storage,
+            isVoiceReferenced: db.hasCommittedCharacterVoice,
+            isVoiceCommitted: db.hasCommittedCharacterVoice,
+            reserveVoiceActivation: db.reserveCharacterVoiceActivation,
+            releaseVoiceActivation: db.releaseCharacterVoiceActivation,
+          );
+          final creator = VoiceCreation(
+            modelDirectory: () => storage.modelsDir,
+            renderer: runtime,
+            liveSpeech: () => false,
+            onChanged: () {},
+            saveDatabase: () => db,
+          );
+          addTearDown(creator.dispose);
+          final voice = await creator.save(
+            editor,
+            choice,
+            (voice) async {
+              if (member) {
+                final edit = CharacterCard(name: 'Keeper', ttsVoice: voice)..dbId = 'member';
+                await saveGroupMemberCard(db, edit);
+              } else {
+                final edit = detachedCharacterForEditorSave(repo.characters.single)..ttsVoice = voice;
+                await repo.updateCharacter(edit);
+              }
+              return voice;
+            },
+            target: activationTarget(),
+            expectedVoice: 'savannah',
+            saved: (_) => true,
+            replay: (receipt) => receipt.voice,
+          );
+          expect(voice, expected);
+          expect(await db.characterVoiceReceipt(retryKey), isNotNull);
+          expect(await savedVoice(), expected);
+          await db.checkCharacterVoiceActivation(activationTarget(), null);
+        }
+      });
+      return;
+    }
     if (phase == 'before-commit' || phase == 'after-commit') {
       test('publish a card and wait at the requested shutdown boundary', () async {
         await original();

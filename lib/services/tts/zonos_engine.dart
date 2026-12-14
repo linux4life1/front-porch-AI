@@ -38,11 +38,13 @@ int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.
 }
 
 class ZonosEngine extends TtsEngine {
-  ZonosEngine(this._storage, {this.onModelChanged, this.isVoiceReferenced, this.isVoiceCommitted});
+  ZonosEngine(this._storage, {this.onModelChanged, this.isVoiceReferenced, this.isVoiceCommitted, this.reserveVoiceActivation, this.releaseVoiceActivation});
 
   final void Function()? onModelChanged;
   final Future<bool> Function(String id)? isVoiceReferenced;
   final Future<bool> Function(String id)? isVoiceCommitted;
+  final Future<void> Function(String target, String operation, DateTime expiry)? reserveVoiceActivation;
+  final Future<void> Function(String operation)? releaseVoiceActivation;
 
   final StorageService _storage;
   late final _native = ZonosBindings.load();
@@ -55,7 +57,13 @@ class ZonosEngine extends TtsEngine {
   int _epoch = 0;
   Future<void>? _releasing;
 
-  ZonosVoiceCatalog _voiceCatalog(Directory directory) => ZonosVoiceCatalog(directory, isReferenced: isVoiceReferenced, isCommitted: isVoiceCommitted);
+  ZonosVoiceCatalog _voiceCatalog(Directory directory) => ZonosVoiceCatalog(
+    directory,
+    isReferenced: isVoiceReferenced,
+    isCommitted: isVoiceCommitted,
+    reserveActivation: reserveVoiceActivation,
+    releaseActivation: releaseVoiceActivation,
+  );
 
   @override
   String get engineName => 'ZONOS3 Mini';
@@ -223,7 +231,7 @@ class ZonosEngine extends TtsEngine {
     ZonosReference reference,
     Uint8List embedding,
     bool Function() owned,
-    String operation,
+    ({String operation, String scope, String? target}) publication,
     Future<bool> Function(TtsVoiceInfo) save,
     Map<String, Object?> provenance,
   ) async {
@@ -234,13 +242,24 @@ class ZonosEngine extends TtsEngine {
       reference: reference,
       embedding: embedding,
       owned: () => identical(catalog, _catalog) && owned(),
-      operation: operation,
+      operation: publication.operation,
+      scope: publication.scope,
+      target: publication.target,
       save: save,
       provenance: provenance,
     );
   }
 
-  Future<void> abandonDraftPublication(String operation) => _catalog.abandonPrepared(operation);
+  Future<TtsVoiceInfo?> retryDraftPublication(String operation, String? target, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
+    await _syncModelsPath();
+    final catalog = _catalog;
+    return catalog.retryPrepared(operation, target, save, () => identical(catalog, _catalog) && owned());
+  }
+
+  Future<void> abandonDraftPublication(String scope) async {
+    await _syncModelsPath();
+    await _catalog.abandonPrepared(scope);
+  }
 
   Future<Uint8List> auditionDraftVoice(String line, Uint8List embedding, ZonosAccent? accent, bool Function() owned) async {
     await _syncModelsPath();

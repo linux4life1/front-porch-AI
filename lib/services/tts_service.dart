@@ -67,6 +67,12 @@ class TtsService extends ChangeNotifier {
     onModelChanged: _notify,
     isVoiceReferenced: _isVoiceReferenced,
     isVoiceCommitted: (id) async => await _voiceSaveDatabase?.call()?.hasCommittedCharacterVoice(id) ?? false,
+    reserveVoiceActivation: (target, operation, expiry) async {
+      final db = _voiceSaveDatabase?.call();
+      if (db == null) throw StateError('The character database is unavailable.');
+      await db.reserveCharacterVoiceActivation(target, operation, expiry);
+    },
+    releaseVoiceActivation: (operation) async => await _voiceSaveDatabase?.call()?.releaseCharacterVoiceActivation(operation),
   );
   late final VoiceCreation voiceCreation = VoiceCreation(
     modelDirectory: () => _storageService.modelsDir,
@@ -334,11 +340,9 @@ class TtsService extends ChangeNotifier {
   final Future<bool> Function(String id)? _isVoiceReferenced;
   final AppDatabase? Function()? _voiceSaveDatabase;
 
-  TtsService(this._storageService, this._voiceManager, {
-    Future<bool> Function(String id)? isVoiceReferenced,
-    AppDatabase? Function()? voiceSaveDatabase,
-  }) : _isVoiceReferenced = isVoiceReferenced,
-       _voiceSaveDatabase = voiceSaveDatabase {
+  TtsService(this._storageService, this._voiceManager, {Future<bool> Function(String id)? isVoiceReferenced, AppDatabase? Function()? voiceSaveDatabase})
+    : _isVoiceReferenced = isVoiceReferenced,
+      _voiceSaveDatabase = voiceSaveDatabase {
     unawaited(refreshAvailableVoices());
     if (usesZonos && supportsZonos) unawaited(_warmZonosPack());
   }

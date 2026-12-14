@@ -154,7 +154,7 @@ void main() {
       // v75: growth_tombstones + the growth_rings AFTER DELETE trigger — a
       //      vanished ring keeps a receipt naming who removed it.
       // v76: sessions gains long-term trust, drift counters, and breach state.
-      expect(db.schemaVersion, 78);
+      expect(db.schemaVersion, 79);
     });
 
     test('journal_memories table exists and round-trips (v35)', () async {

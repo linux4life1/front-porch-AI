@@ -13,7 +13,7 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import '../../../database/character_voice_receipts.dart';
 import '../../../database/database.dart';
 import '../../../models/zonos_accent.dart';
-import '../../character_store/character_editor_write.dart';
+import '../../tts_voice_info.dart';
 import '../zonos_engine.dart';
 import '../zonos_model_pack.dart';
 import '../zonos_voice_catalog.dart';
@@ -32,7 +32,6 @@ const _maxDraftBytes = 32 * 1024 * 1024;
 const _drainBudget = Duration(milliseconds: 500);
 
 typedef PendingVoice = ({String draft, String take, String name});
-typedef _PendingActivation = ({String operation, String? target});
 
 class VoiceCreation {
   VoiceCreation({
@@ -57,7 +56,6 @@ class VoiceCreation {
   final AppDatabase? Function()? _saveDatabase;
   final _drafts = <String, _VoiceDraft>{};
   final _revoked = <(String, String, String?), DateTime>{};
-  final _pendingActivations = <(String, String), _PendingActivation>{};
   final _installJobs = <VoiceDesigner, Future<bool>>{};
   final _installErrors = <VoiceDesigner, String>{};
   final _random = Random.secure();
@@ -102,10 +100,6 @@ class VoiceCreation {
     final root = _directory().absolute;
     if (_path != root.path) {
       await preempt();
-      for (final activation in _pendingActivations.values) {
-        if (activation.target case final target?) releaseCharacterVoiceActivation(target, activation.operation);
-      }
-      _pendingActivations.clear();
       _drafts.clear();
       _installErrors.clear();
       _path = root.path;
@@ -243,39 +237,45 @@ class VoiceCreation {
     final db = _saveDatabase?.call();
     if (db == null) throw StateError('The character database is unavailable.');
     final key = sha256.convert(utf8.encode(jsonEncode([owner, chosen.draft, chosen.take]))).toString();
-    final editorDraft = (owner, chosen.draft);
-    if (_pendingActivations[editorDraft] case final prior? when prior.operation != key) {
-      await _abandonActivation(editorDraft);
-    }
-    if (target != null) checkCharacterVoiceActivation(target, key);
     final receipt = await db.characterVoiceReceipt(key);
     if (receipt != null) {
-      _releaseActivation(editorDraft);
       await _refreshSavedVoice();
       return replay(receipt);
     }
-    final draft = _draft(owner, chosen.draft);
-    final take = _take(draft, chosen.take);
-    final embedding = take.embedding;
-    if (embedding == null) throw StateError('Hear the take in dialogue before using it.');
-    if (target != null) holdCharacterVoiceActivation(target, key);
-    _pendingActivations[editorDraft] = (operation: key, target: target);
+    if (target != null) await db.checkCharacterVoiceActivation(target, key);
+    final modelPath = _directory().absolute.path;
+    final draft = _drafts[chosen.draft];
+    final take = draft?.owner == owner && _path == modelPath ? _draft(owner, chosen.draft).takes[chosen.take] : null;
+    final embedding = take?.embedding;
+    if (take != null && embedding == null) throw StateError('Hear the take in dialogue before using it.');
     late T result;
     var attempted = false;
+    bool owned() => !_disposed && _directory().absolute.path == modelPath;
+    Future<bool> writeVoice(TtsVoiceInfo id) async {
+      if (await db.characterVoiceReceipt(key) != null) return true;
+      final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice);
+      result = await save.run(() => write(id.id));
+      attempted = true;
+      if (await db.characterVoiceReceipt(key) != null) return true;
+      if (saved(result)) throw StateError('The character save did not record its voice.');
+      return false;
+    }
+
     try {
-      await _renderer.publishDraftVoice(chosen.name, take.reference, embedding, () => !_disposed && _path == _directory().absolute.path, key, (id) async {
-        if (await db.characterVoiceReceipt(key) != null) return true;
-        final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice);
-        result = await save.run(() => write(id.id));
-        attempted = true;
-        if (await db.characterVoiceReceipt(key) != null) return true;
-        if (saved(result)) throw StateError('The character save did not record its voice.');
-        return false;
-      }, {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript});
-    } on VoiceActivationPending {
-      rethrow;
+      if (take != null && embedding != null) {
+        await _renderer.publishDraftVoice(
+          chosen.name,
+          take.reference,
+          embedding,
+          owned,
+          (operation: key, scope: _activationScope(owner, chosen.draft), target: target),
+          writeVoice,
+          {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript},
+        );
+      } else {
+        await _renderer.retryDraftPublication(key, target, writeVoice, owned);
+      }
     } catch (error) {
-      _releaseActivation(editorDraft);
       final committed = await db.characterVoiceReceipt(key);
       if (committed == null) rethrow;
       // A failed response after commit must never repeat the card write.
@@ -283,7 +283,6 @@ class VoiceCreation {
       await _refreshSavedVoice();
       return replay(committed);
     }
-    _releaseActivation(editorDraft);
     final committed = await db.characterVoiceReceipt(key);
     if (committed != null) {
       await _refreshSavedVoice();
@@ -325,21 +324,14 @@ class VoiceCreation {
       _drafts.remove(draft);
       await _stopDraft(current, null);
     }
-    await _abandonActivation((owner, draft));
+    await _abandonActivation(owner, draft);
   }
 
-  _PendingActivation? _releaseActivation((String, String) draft) {
-    final activation = _pendingActivations.remove(draft);
-    final target = activation?.target;
-    if (target != null) releaseCharacterVoiceActivation(target, activation!.operation);
-    return activation;
-  }
+  String _activationScope(String owner, String draft) => sha256.convert(utf8.encode(jsonEncode([owner, draft]))).toString();
 
-  Future<void> _abandonActivation((String, String) draft) async {
-    final activation = _releaseActivation(draft);
-    if (activation == null) return;
+  Future<void> _abandonActivation(String owner, String draft) async {
     try {
-      await _renderer.abandonDraftPublication(activation.operation);
+      await _renderer.abandonDraftPublication(_activationScope(owner, draft));
     } on FileSystemException catch (error) {
       debugPrint('[VoiceCreation] Abandoned voice cleanup deferred: $error');
     }
@@ -417,9 +409,6 @@ class VoiceCreation {
   void dispose() {
     _disposed = true;
     _drafts.clear();
-    for (final draft in _pendingActivations.keys.toList()) {
-      _releaseActivation(draft);
-    }
     unawaited(preempt());
   }
 }

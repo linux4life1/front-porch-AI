@@ -259,6 +259,8 @@ void main() {
       storage.modelsDir,
       isReferenced: db.hasCommittedCharacterVoice,
       isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      releaseActivation: db.releaseCharacterVoiceActivation,
       renamePreparedMetadata: (file, destination) async {
         if (!entered.isCompleted) {
           blocked = await Directory(destination).create();
@@ -271,14 +273,13 @@ void main() {
     final bytes = Uint8List(192 * 4);
     final target = 'character:${previous.dbId}';
     const operation = 'play-once';
-    holdCharacterVoiceActivation(target, operation);
-    addTearDown(() => releaseCharacterVoiceActivation(target, operation));
     Future<TtsVoiceInfo?> save() => catalog.publishPrepared(
       name: 'Lantern Voice',
       reference: _reference(),
       embedding: bytes,
       owned: () => true,
       operation: operation,
+      target: target,
       save: (voice) async {
         expect(await File(p.join(catalog.directory.path, voice.id, 'metadata.json')).exists(), isTrue);
         expect(await catalog.list(), isEmpty);
@@ -315,7 +316,6 @@ void main() {
     await expectLater(repo.updateCharacter(stale), throwsStateError);
     await blocked.delete();
     final saved = await save();
-    releaseCharacterVoiceActivation(target, operation);
     expect(saved?.id, reserved);
     expect(await File(previous.imagePath!).readAsBytes(), priorPng);
     expect((await db.characterVoiceReceipt(operation))?.voice, reserved);
@@ -357,6 +357,8 @@ void main() {
       storage.modelsDir,
       isReferenced: db.hasCommittedCharacterVoice,
       isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      releaseActivation: db.releaseCharacterVoiceActivation,
       renamePreparedMetadata: (file, destination) async {
         if (blockRename) blocked = await Directory(destination).create();
         await file.rename(destination);
@@ -368,14 +370,13 @@ void main() {
       embedding: Uint8List(192 * 4),
       owned: () => true,
       operation: operation,
+      target: target,
       save: (voice) async {
         final edit = CharacterCard(name: 'Keeper', ttsVoice: voice.id)..dbId = 'member';
         await CharacterVoiceSave(db, operation, voice.id, expectedVoice: 'savannah').run(() => saveGroupMemberCard(db, edit));
         return true;
       },
     );
-    holdCharacterVoiceActivation(target, operation);
-    addTearDown(() => releaseCharacterVoiceActivation(target, operation));
     await expectLater(save(), throwsA(isA<VoiceActivationPending>()));
     final unchanged = await db.getGroupMembers('group');
     expect(unchanged.map((member) => member.ttsVoice).toSet(), {'savannah', 'wyatt'});
@@ -387,7 +388,6 @@ void main() {
     final id = p.basename(blocked.parent.path);
     await blocked.delete();
     expect((await save())?.id, id);
-    releaseCharacterVoiceActivation(target, operation);
     await reopen();
     final restored = await db.getGroupMembers('group');
     expect(restored.singleWhere((member) => member.id == 'member').ttsVoice, id);

@@ -12,6 +12,7 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
     await customStatement(createCharacterVoiceReceipts);
+    await customStatement(createCharacterVoiceActivations);
     await customStatement(createCharacterImageRevisionReceipts);
     await _ensureMessageSessionIndex();
     await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
@@ -123,5 +124,6 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     }
     if (from < 77) await customStatement(createCharacterVoiceReceipts);
     if (from < 78) await customStatement(createCharacterImageRevisionReceipts);
+    if (from < 79) await customStatement(createCharacterVoiceActivations);
   }
 }

@@ -368,13 +368,19 @@ class CharacterRepository extends ChangeNotifier {
 
   Future<void> updateAvatarLabel(String avatarId, String label) => _media.updateAvatarLabel(avatarId, label);
 
-  Future<String> deletePortraitPromotingLook(CharacterCard card) => promoteLookOverPortrait(
-    card: card,
-    storage: _storage,
-    savePortrait: (card, pixels) => updateCharacter(card, portraitBytes: pixels),
-    removeAvatar: removeAvatar,
-    addLook: addLook,
-  );
+  Future<String> deletePortraitPromotingLook(CharacterCard card) async {
+    final edited = detachedCharacterForEditorSave(card);
+    final promoted = await promoteLookOverPortrait(
+      card: edited,
+      storage: _storage,
+      savePortrait: (card, pixels) => updateCharacter(card, portraitBytes: pixels),
+      removeAvatar: removeAvatar,
+      addLook: addLook,
+    );
+    card.imagePath = edited.imagePath;
+    card.frontPorchExtensions = edited.frontPorchExtensions;
+    return promoted;
+  }
 }
 
 extension CharacterRepositoryUpdate on CharacterRepository {
