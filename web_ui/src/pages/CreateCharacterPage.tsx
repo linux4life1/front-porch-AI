@@ -82,6 +82,9 @@ export function CreateCharacterPage() {
   const [adoptedTake, setAdoptedTake] = useState<string | null>(null);
   const recovery = pendingVoice.pending?.restored && adoptedTake !== pendingVoice.pending.take ? pendingVoice.pending : null;
   const voiceForSave = recovery ? null : pendingVoice.pending;
+  const selectExistingVoice = async (voice: string) => {
+    if (voiceForSave === null || await pendingVoice.select(null)) set('ttsVoice', voice);
+  };
   const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
@@ -169,14 +172,14 @@ export function CreateCharacterPage() {
             {voiceStatus && <>
               <label>
                 Text-to-speech voice
-                <select className="voice-select" value={d.ttsVoice} onChange={async (event) => { const voice = event.target.value; if (await pendingVoice.select(null)) set('ttsVoice', voice); }}>
+                <select className="voice-select" value={d.ttsVoice} onChange={(event) => void selectExistingVoice(event.target.value)}>
                   <option value="">Use the global voice</option>
                   {voiceStatus.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
               {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
                 <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={async (id, status) => {
-                  if (await pendingVoice.select(null)) set('ttsVoice', id);
+                  await selectExistingVoice(id);
                   setVoiceStatus(status);
                 }} />}
               {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}

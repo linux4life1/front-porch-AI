@@ -18,6 +18,9 @@
 
 import '../dialogs/create_voice_dialog.dart';
 
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
@@ -44,12 +47,35 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   bool _saved = false;
   bool _saving = false;
+  bool _changingVoice = false;
   DesktopVoiceSelection? _pendingVoice;
   String? _voiceOverride;
+  final _voiceOpenerFocus = FocusNode();
+  final _clearVoiceFocus = FocusNode();
 
-  void _selectVoice(DesktopVoiceSelection? value) {
-    _pendingVoice?.discard();
-    setState(() => _pendingVoice = value);
+  Future<bool> _selectVoice({DesktopVoiceSelection? value, String? existingVoice, bool fromClear = false}) async {
+    if (_saving || _changingVoice) {
+      value?.discard();
+      return false;
+    }
+    setState(() => _changingVoice = true);
+    final previous = _pendingVoice;
+    final released = previous == null || await confirmPendingVoiceRelease(context, previous);
+    if (!mounted || !released) value?.discard();
+    if (!mounted) return false;
+    setState(() {
+      _changingVoice = false;
+      if (released) {
+        _pendingVoice = value;
+        if (existingVoice != null) _voiceOverride = existingVoice;
+      }
+    });
+    if (fromClear) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) (released ? _voiceOpenerFocus : _clearVoiceFocus).requestFocus();
+      });
+    }
+    return released;
   }
 
   void _onCreatorStateChanged() {
@@ -99,6 +125,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   @override
   void dispose() {
     _pendingVoice?.discard();
+    _voiceOpenerFocus.dispose();
+    _clearVoiceFocus.dispose();
     creatorState.removeListener(_onCreatorStateChanged);
     creatorState.disposeControllers();
     super.dispose();
@@ -141,8 +169,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         ],
       ),
     );
-    if (confirmed == true && mounted) {
-      _selectVoice(null);
+    if (confirmed == true && mounted && await _selectVoice() && mounted) {
       _voiceOverride = null;
       creatorState.resetAllFields();
     }
@@ -156,27 +183,34 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final navigator = Navigator.of(context);
     final name = creatorState.generatedCard?.name ?? 'Character';
 
-    if (_saving) return;
+    if (_saving || _changingVoice) return;
     setState(() => _saving = true);
     late final bool ok;
     try {
-      Future<bool> save(String? voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice);
       final pending = _pendingVoice;
-      if (pending == null) {
-        ok = await save(_voiceOverride);
+      final original = creatorState.generatedCard;
+      if (pending == null || original == null) {
+        ok = await creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride);
       } else {
-        final card = creatorState.generatedCard;
-        final id = card?.dbId;
+        final card = creatorState.prepareCharacterForSave(original, detach: true);
+        final id = card.dbId;
+        final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
+        final fields = card.toJson();
+        final extensions = fields['extensions'] as Map<String, dynamic>?;
+        final frontPorch = extensions?['front_porch'] as Map<String, dynamic>?;
+        final realism = frontPorch?['realism_engine'] as Map<String, dynamic>?;
+        realism?.remove('stable_id');
         Future<bool> commit() => pending.save(
-          save,
+          (voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: card, portraitBytes: portrait),
           saved: (ok) => ok,
-          replay: (_) => true,
-          expectedVoice: id == null ? null : card?.ttsVoice ?? '',
+          replay: (receipt) async => await repo.getActiveCharacterCardById(receipt.id) != null,
+          expectedVoice: id == null ? null : card.ttsVoice ?? '',
           target: id == null ? null : 'character:$id',
+          createIntent: id == null ? jsonEncode(['ai-creator', fields, portrait == null ? null : sha256.convert(portrait).toString()]) : null,
         );
         ok = id == null ? await commit() : await serializeCharacterEditorWrite('character:$id', commit);
       }
-      if (ok && mounted) _selectVoice(null);
+      if (ok && mounted) setState(() => _pendingVoice = null);
     } catch (error) {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to save voice: $error')));
       return;
@@ -229,7 +263,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   Widget _navBar() {
     final step = creatorState.currentStep;
-    final busy = creatorState.isGenerating || creatorState.greetings.busy || creatorState.profile.busy;
+    final busy = _saving || _changingVoice || creatorState.isGenerating || creatorState.greetings.busy || creatorState.profile.busy;
     return CreatorNavBar(
       busy: busy,
       showBack: step > 0,
@@ -256,11 +290,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       state: creatorState,
       voice: _voiceOverride,
       pendingVoice: _pendingVoice,
-      onCreatedVoice: _selectVoice,
-      onVoiceSelected: (voice) {
-        _selectVoice(null);
-        _voiceOverride = voice;
-      },
+      onCreatedVoice: (value) => _selectVoice(value: value),
+      onVoiceSelected: (voice) => _selectVoice(existingVoice: voice),
+      onClearVoice: _saving || _changingVoice ? null : () => _selectVoice(fromClear: true),
+      voiceOpenerFocus: _voiceOpenerFocus,
+      clearVoiceFocus: _clearVoiceFocus,
     ),
   };
 

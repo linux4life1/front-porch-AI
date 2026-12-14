@@ -17,7 +17,6 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +24,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'create_character_draft.dart';
@@ -90,14 +90,14 @@ class CreateCharacterSaver {
 
   Future<CharacterCard> save(CreateCharacterDraft draft, String name) async {
     final pending = draft.voiceForSave;
-    final card = _buildCard(draft, name);
+    final proposed = _buildCard(draft, name);
     final portraitPath = draft.portraitSourcePath;
-    if (pending == null) return _persist(card, portraitPath: portraitPath);
+    if (pending == null) return _persist(proposed, portraitPath: portraitPath);
 
     // Freeze the card and the portrait input before publication can suspend.
+    final card = detachedCharacterForEditorSave(proposed);
     final fields = draft.fingerprint();
-    final portrait = portraitPath == null ? null : File(portraitPath);
-    final pixels = portrait != null && await portrait.exists() ? await portrait.readAsBytes() : null;
+    final pixels = await readOptionalEditorPortrait(portraitPath);
     final portraitDigest = pixels == null ? null : sha256.convert(pixels).toString();
     final saved = await pending.save(
       (voice) {

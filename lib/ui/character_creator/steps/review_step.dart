@@ -35,12 +35,25 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 class ReviewStep extends StatelessWidget {
   final CreatorState state;
 
-  const ReviewStep({super.key, required this.state, this.voice, this.pendingVoice, this.onCreatedVoice, this.onVoiceSelected});
+  const ReviewStep({
+    super.key,
+    required this.state,
+    this.voice,
+    this.pendingVoice,
+    this.onCreatedVoice,
+    this.onVoiceSelected,
+    this.onClearVoice,
+    this.voiceOpenerFocus,
+    this.clearVoiceFocus,
+  });
 
   final String? voice;
   final DesktopVoiceSelection? pendingVoice;
-  final ValueChanged<DesktopVoiceSelection?>? onCreatedVoice;
+  final ValueChanged<DesktopVoiceSelection>? onCreatedVoice;
   final ValueChanged<String>? onVoiceSelected;
+  final VoidCallback? onClearVoice;
+  final FocusNode? voiceOpenerFocus;
+  final FocusNode? clearVoiceFocus;
 
   Color _accent(BuildContext context) => StudioColors.amberOf(context);
 
@@ -98,12 +111,13 @@ class ReviewStep extends StatelessWidget {
                   const Align(alignment: Alignment.centerLeft, child: Text('Voice')),
                   CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
                   ZonosVoiceImportButton(onVoiceSelected: update),
-                  if (onCreatedVoice case final change?) CreateVoiceButton(accent: card.zonosAccent, saveAction: 'Save & Finish', onSelected: change),
+                  if (onCreatedVoice case final change?)
+                    CreateVoiceButton(accent: card.zonosAccent, saveAction: 'Save & Finish', onSelected: change, focusNode: voiceOpenerFocus),
                   if (pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      trailing: TextButton(onPressed: () => onCreatedVoice?.call(null), child: const Text('Clear')),
+                      trailing: TextButton(focusNode: clearVoiceFocus, onPressed: onClearVoice, child: const Text('Clear')),
                     ),
                 ],
                 const SizedBox(height: 16),

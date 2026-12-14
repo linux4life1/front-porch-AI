@@ -23,11 +23,12 @@ import 'tts_settings/zonos_model_download.dart';
 export 'desktop_voice_selection.dart';
 
 class CreateVoiceButton extends StatelessWidget {
-  const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor});
+  const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor, this.focusNode});
   final ZonosAccent? accent;
   final ValueChanged<DesktopVoiceSelection> onSelected;
   final String saveAction;
   final String? voiceFor;
+  final FocusNode? focusNode;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +37,7 @@ class CreateVoiceButton extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: OutlinedButton.icon(
+        focusNode: focusNode,
         icon: const Icon(Icons.record_voice_over_outlined, size: 18),
         label: const Text('Create voice'),
         onPressed: () async {

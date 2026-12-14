@@ -3,6 +3,8 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import '../../models/character_card.dart';
 import '../v2_card_service.dart';
@@ -39,4 +41,14 @@ CharacterCard detachedCharacterForEditorSave(CharacterCard original) {
     ..createdAt = original.createdAt
     ..avatarImages = original.avatarImages?.toList()
     ..primeAvatarIndex = original.primeAvatarIndex;
+}
+
+Future<Uint8List?> readOptionalEditorPortrait(String? path) async {
+  if (path == null) return null;
+  try {
+    return await File(path).readAsBytes();
+  } on FileSystemException {
+    // New cards use the default portrait when their source cannot be read.
+    return null;
+  }
 }

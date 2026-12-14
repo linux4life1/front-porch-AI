@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
@@ -87,89 +89,99 @@ extension CreatorEngine on CreatorState {
 
   void keepGreetings() => CreatorGreetingWriter(this).keepGreetings();
 
-  Future<bool> saveCharacter({required CharacterRepository repo, required StorageService storage, String? voiceOverride}) async {
-    final original = generatedCard;
-    if (original == null) return false;
+  CharacterCard prepareCharacterForSave(CharacterCard original, {bool detach = false}) {
+    final card = detach ? detachedCharacterForEditorSave(original) : original;
+    card.description = descController.text;
+    card.personality = personalityController.text;
+    card.scenario = scenarioController.text;
+    card.firstMessage = firstMessageController.text;
+    card.mesExample = exampleDialogueController.text;
+    card.systemPrompt = systemPromptController.text;
+    final greetingPairs = compactGreetingPairs([for (final c in altGreetingControllers) c.text], greetingSeeds);
+    card.alternateGreetings = greetingPairs.greetings;
+
+    final fpExt = FrontPorchExtensions(
+      realismEnabled: realismStepEnabled,
+      shortTermBond: realismShortTermBond,
+      longTermBond: realismLongTermBond,
+      trustLevel: realismTrustLevel,
+      dayCount: realismDayCount,
+      timeOfDay: realismTimeOfDay,
+      storyStartDate: realismStoryStartDate,
+      storyStartTime: realismStoryStartTime,
+      characterEmotion: realismEmotion,
+      emotionIntensity: realismEmotionIntensity,
+      afterglowEnabled: realismAfterglow,
+      chaosModeEnabled: realismChaosMode,
+      needsSimEnabled: realismNeedsSim,
+      pocketsEnabled: realismPocketsEnabled,
+      enjoysLowHygiene: realismEnjoysLowHygiene,
+      ambitions: realismAmbitions,
+      traitKit: realismTraitKit,
+      boonsBogiesChoice: realismBoonsBogiesChoice,
+      planLines: realismPlanLines,
+      currentTask: realismCurrentTask,
+      occupation: realismOccupation,
+      occupationBrief: realismOccupationBrief,
+      hours: realismHours,
+      workDays: realismWorkDays,
+      birthday: realismBirthday,
+      likes: realismLikes,
+      dislikes: realismDislikes,
+      intimateInto: realismIntimateInto,
+      intimateNotInto: realismIntimateNotInto,
+      sex: normalizeCharacterSex(sexController.text),
+      recovery: realismRecovery,
+      inventory: Pockets.cardJsonFrom(worn: realismWorn, carrying: realismCarrying),
+      realismVerificationEnabled: realismVerificationEnabled,
+      realismVerificationMaxReprocesses: realismVerificationMaxReprocesses,
+      realismVerificationStrictness: realismVerificationStrictness,
+      realismNeedsDirectorAuthority: realismNeedsDirectorAuthority,
+      needsBaselineHunger: needsBaselineHunger,
+      needsBaselineBladder: needsBaselineBladder,
+      needsBaselineEnergy: needsBaselineEnergy,
+      needsBaselineSocial: needsBaselineSocial,
+      needsBaselineFun: needsBaselineFun,
+      needsBaselineHygiene: needsBaselineHygiene,
+      needsBaselineComfort: needsBaselineComfort,
+      needsPace: needsPace,
+      needsOff: needsOff,
+      greetingSeeds: greetingPairs.seeds,
+    );
+    final prior = card.frontPorchExtensions;
+    fpExt.stableId = prior?.stableId;
+    fpExt.favoriteAvatarId = prior?.favoriteAvatarId;
+    fpExt.ensureStableId();
+    card.frontPorchExtensions = fpExt;
+
+    final paused = profile.paused;
+    if (paused != null) stampCreatorInputs(card, paused.inputs, '');
+
+    final lore = card.lorebook;
+    if (lore != null && lorebookEntryEnabled.isNotEmpty) {
+      final filtered = <LorebookEntry>[];
+      for (int i = 0; i < lore.entries.length; i++) {
+        if (lorebookEntryEnabled[i] ?? true) filtered.add(lore.entries[i]);
+      }
+      card.lorebook = Lorebook(entries: filtered);
+    }
+    return detach ? detachedCharacterForEditorSave(card) : card;
+  }
+
+  Future<bool> saveCharacter({
+    required CharacterRepository repo,
+    required StorageService storage,
+    String? voiceOverride,
+    CharacterCard? prepared,
+    Uint8List? portraitBytes,
+  }) async {
+    final card = prepared ?? generatedCard;
+    if (card == null) return false;
     final voiceSave = CharacterVoiceSave.current;
-    final card = voiceSave == null ? original : detachedCharacterForEditorSave(original);
     final previousVoice = card.ttsVoice;
     try {
+      if (prepared == null) prepareCharacterForSave(card);
       if (voiceOverride != null) card.ttsVoice = voiceOverride.isEmpty ? null : voiceOverride;
-      card.description = descController.text;
-      card.personality = personalityController.text;
-      card.scenario = scenarioController.text;
-      card.firstMessage = firstMessageController.text;
-      card.mesExample = exampleDialogueController.text;
-      card.systemPrompt = systemPromptController.text;
-      final greetingPairs = compactGreetingPairs([for (final c in altGreetingControllers) c.text], greetingSeeds);
-      card.alternateGreetings = greetingPairs.greetings;
-
-      final fpExt = FrontPorchExtensions(
-        realismEnabled: realismStepEnabled,
-        shortTermBond: realismShortTermBond,
-        longTermBond: realismLongTermBond,
-        trustLevel: realismTrustLevel,
-        dayCount: realismDayCount,
-        timeOfDay: realismTimeOfDay,
-        storyStartDate: realismStoryStartDate,
-        storyStartTime: realismStoryStartTime,
-        characterEmotion: realismEmotion,
-        emotionIntensity: realismEmotionIntensity,
-        afterglowEnabled: realismAfterglow,
-        chaosModeEnabled: realismChaosMode,
-        needsSimEnabled: realismNeedsSim,
-        pocketsEnabled: realismPocketsEnabled,
-        enjoysLowHygiene: realismEnjoysLowHygiene,
-        ambitions: realismAmbitions,
-        traitKit: realismTraitKit,
-        boonsBogiesChoice: realismBoonsBogiesChoice,
-        planLines: realismPlanLines,
-        currentTask: realismCurrentTask,
-        occupation: realismOccupation,
-        occupationBrief: realismOccupationBrief,
-        hours: realismHours,
-        workDays: realismWorkDays,
-        birthday: realismBirthday,
-        likes: realismLikes,
-        dislikes: realismDislikes,
-        intimateInto: realismIntimateInto,
-        intimateNotInto: realismIntimateNotInto,
-        sex: normalizeCharacterSex(sexController.text),
-        recovery: realismRecovery,
-        inventory: Pockets.cardJsonFrom(worn: realismWorn, carrying: realismCarrying),
-        realismVerificationEnabled: realismVerificationEnabled,
-        realismVerificationMaxReprocesses: realismVerificationMaxReprocesses,
-        realismVerificationStrictness: realismVerificationStrictness,
-        realismNeedsDirectorAuthority: realismNeedsDirectorAuthority,
-        needsBaselineHunger: needsBaselineHunger,
-        needsBaselineBladder: needsBaselineBladder,
-        needsBaselineEnergy: needsBaselineEnergy,
-        needsBaselineSocial: needsBaselineSocial,
-        needsBaselineFun: needsBaselineFun,
-        needsBaselineHygiene: needsBaselineHygiene,
-        needsBaselineComfort: needsBaselineComfort,
-        needsPace: needsPace,
-        needsOff: needsOff,
-        greetingSeeds: greetingPairs.seeds,
-      );
-      final prior = card.frontPorchExtensions;
-      fpExt.stableId = prior?.stableId;
-      fpExt.favoriteAvatarId = prior?.favoriteAvatarId;
-      fpExt.ensureStableId();
-      card.frontPorchExtensions = fpExt;
-
-      final paused = profile.paused;
-      if (paused != null) stampCreatorInputs(card, paused.inputs, '');
-
-      final lore = card.lorebook;
-      if (lore != null && lorebookEntryEnabled.isNotEmpty) {
-        final filtered = <LorebookEntry>[];
-        for (int i = 0; i < lore.entries.length; i++) {
-          if (lorebookEntryEnabled[i] ?? true) filtered.add(lore.entries[i]);
-        }
-        card.lorebook = Lorebook(entries: filtered);
-      }
-
       if (card.dbId == null) {
         final charDir = storage.charactersDir;
         if (!charDir.existsSync()) charDir.createSync(recursive: true);
@@ -177,7 +189,7 @@ extension CreatorEngine on CreatorState {
         final safeName = card.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
         final imagePath = p.join(charDir.path, '${safeName}_$epoch.png');
         card.imagePath = imagePath;
-        await repo.saveNewCharacter(card, portraitSourcePath);
+        await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
         if ((voiceSave != null || voiceOverride == null ? null : card.imagePath) case final path?) {
           final absolute = p.isAbsolute(path) ? path : p.join(storage.charactersDir.path, path);

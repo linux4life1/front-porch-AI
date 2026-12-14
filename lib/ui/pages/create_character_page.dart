@@ -43,6 +43,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
   final _draft = CreateCharacterDraft();
 
   CharacterCard? _savedCard;
+  bool _saving = false;
 
   bool _panelBusy = false;
 
@@ -61,7 +62,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     if (tts == null) return;
     try {
       final pending = await tts.voiceCreation.pendingSave('desktop', null);
-      if (pending != null && mounted && _draft.pendingVoice == null && _draft.ttsVoice.isEmpty) {
+      if (pending != null && mounted && _draft.pendingVoice == null) {
         setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending), restored: true));
       }
     } on Exception catch (error) {
@@ -80,9 +81,12 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     setState(() {});
   }
 
-  void _goToStep(int step) => setState(() => _currentStep = step);
+  void _goToStep(int step) {
+    if (!_saving) setState(() => _currentStep = step);
+  }
 
   Future<void> _createAndAdvance() async {
+    if (_saving) return;
     final name = _draft.nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(
@@ -96,6 +100,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       storage: Provider.of<StorageService>(context, listen: false),
     );
 
+    setState(() => _saving = true);
     try {
       final card = await saver.save(_draft, name);
       if (mounted) {
@@ -110,6 +115,8 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
           context,
         ).showSnackBar(SnackBar(content: Text('Failed to save character: $e'), backgroundColor: StatusColors.failFill, behavior: SnackBarBehavior.floating));
       }
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -189,7 +196,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _pushed ? () => Navigator.of(context).maybePop() : _backToHome),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _saving ? null : (_pushed ? () => Navigator.of(context).maybePop() : _backToHome)),
         title: Row(
           children: [
             Icon(Icons.person_add, color: AppColors.formAccentOf(context), size: 22),

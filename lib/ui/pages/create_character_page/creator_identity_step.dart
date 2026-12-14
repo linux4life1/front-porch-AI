@@ -50,6 +50,11 @@ class CreatorIdentityStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Future<void> changeVoice({DesktopVoiceSelection? selection, String? voice}) async {
+      if (voice != null && draft.pendingVoiceRestored && draft.voiceForSave == null) {
+        draft.ttsVoice = voice;
+        onChanged();
+        return;
+      }
       final previous = draft.pendingVoice;
       if (previous != null && !await confirmPendingVoiceRelease(context, previous)) {
         selection?.discard();
