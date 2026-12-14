@@ -43,7 +43,8 @@ jobs:
   runtime:
     name: ZONOS3 ABI and inference (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    # The Intel runner reached the Flutter release build after passing native smoke.
+    timeout-minutes: ${{ matrix.apple_arch == 'x86_64' && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
