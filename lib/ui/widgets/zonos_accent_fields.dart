@@ -8,10 +8,11 @@ import '../../models/zonos_accent.dart';
 import '../../services/tts_service.dart';
 
 class ZonosAccentFields extends StatefulWidget {
-  const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey});
+  const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey, this.hasPendingVoice = false});
 
   final ZonosAccent? value;
   final String? voiceKey;
+  final bool hasPendingVoice;
   final ValueChanged<ZonosAccent?> onChanged;
 
   @override
@@ -99,7 +100,7 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               icon: Icon(_requested ? Icons.stop_circle_outlined : Icons.play_circle_outline),
-              label: Text(_requested ? 'Stop preview' : 'Preview voice'),
+              label: Text(_requested ? 'Stop preview' : (widget.hasPendingVoice ? 'Preview current voice' : 'Preview voice')),
               onPressed: () => _playPreview(tts),
             ),
           )

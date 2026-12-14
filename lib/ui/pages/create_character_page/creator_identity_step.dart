@@ -129,6 +129,7 @@ class CreatorIdentityStep extends StatelessWidget {
             ZonosAccentFields(
               value: draft.zonosAccent,
               voiceKey: draft.ttsVoice,
+              hasPendingVoice: draft.voiceForSave != null,
               onChanged: (accent) {
                 draft.zonosAccent = accent;
                 onChanged();

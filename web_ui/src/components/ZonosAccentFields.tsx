@@ -11,11 +11,12 @@ export interface ZonosAccent {
   strength: number;
 }
 
-export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable, steeringReady }: {
+export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable, steeringReady, hasPendingVoice = false }: {
   value: ZonosAccent | null;
   onChange: (value: ZonosAccent | null) => void;
   voiceKey?: string;
   previewAvailable?: boolean;
+  hasPendingVoice?: boolean;
   steeringReady?: boolean;
 }) {
   const turn = useRef<ReturnType<typeof previewZonosVoice> | null>(null);
@@ -74,7 +75,7 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
         <p className="muted small">Higher strengths can change the voice quality.</p>
       </>}
       {previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
-        {playing ? 'Stop preview' : 'Preview voice'}
+        {playing ? 'Stop preview' : (hasPendingVoice ? 'Preview current voice' : 'Preview voice')}
       </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
       {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
       {error && <p className="error" role="alert">{error}</p>}

@@ -20,20 +20,23 @@ export function CreateVoiceButton({
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState('');
   const button = useRef<HTMLButtonElement>(null);
-  const focusAfterClear = useRef(false);
+  const clearButton = useRef<HTMLButtonElement>(null);
+  const focusAfterClear = useRef<'opener' | 'clear' | null>(null);
   useEffect(() => {
     if (clearing || !focusAfterClear.current) return;
-    focusAfterClear.current = false;
-    button.current?.focus();
+    const target = focusAfterClear.current === 'opener' ? button.current : clearButton.current;
+    focusAfterClear.current = null;
+    target?.focus();
   }, [clearing]);
   const clear = async (voice: PendingVoice) => {
     setClearing(true);
     setClearError('');
     try {
       await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft, take: voice.take });
-      focusAfterClear.current = true;
+      focusAfterClear.current = 'opener';
       onChange(null, true);
     } catch (error) {
+      focusAfterClear.current = 'clear';
       setClearError(error instanceof Error ? error.message : 'Could not clear the voice. Try again.');
     } finally {
       setClearing(false);
@@ -49,7 +52,7 @@ export function CreateVoiceButton({
             {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
           {onUseRecovered && <button type="button" className="settings-btn" disabled={clearing} onClick={() => { button.current?.focus(); onUseRecovered(); }}>Use recovered voice</button>}
-          <button type="button" className="settings-btn" disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
+          <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
           {clearError && <p role="alert">{clearError}</p>}
         </div>
       )}

@@ -266,7 +266,8 @@ class CreateCharacterDraft {
     facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
     ttsVoice = '';
-    replacePendingVoice(null);
+    if (!pendingVoiceRestored) replacePendingVoice(null);
+    useRecoveredVoice = false;
     zonosAccent = null;
     firstMessageController.clear();
     exampleDialogueController.clear();

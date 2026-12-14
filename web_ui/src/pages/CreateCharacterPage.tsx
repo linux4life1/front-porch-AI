@@ -182,7 +182,7 @@ export function CreateCharacterPage() {
               {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
               <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
                 onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
-              {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
+              {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} hasPendingVoice={voiceForSave !== null}
                 steeringReady={voiceStatus.zonosSteeringReady}
                 previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
             </>}

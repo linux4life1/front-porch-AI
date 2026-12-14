@@ -66,10 +66,11 @@ Future<T> saveWithVoiceCreation<T>(
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
-  final createIntent = target == 'create' ? jsonEncode(_canonicalCreateIntent(body)) : null;
+  final name = (choice['name'] as String).trim();
+  final createIntent = target == 'create' ? jsonEncode([name, _canonicalCreateIntent(body)]) : null;
   return creator.save(
     voiceCreatorOwner(request, target),
-    (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String),
+    (draft: draft, take: _identifier(choice['take']), name: name),
     (id) {
       body['ttsVoice'] = id;
       return write();
