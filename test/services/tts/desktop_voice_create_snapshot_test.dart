@@ -5,12 +5,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show TextEditingController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/capability/image_reference_role.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
+import 'package:front_porch_ai/ui/avatar_creation/avatar_creation_controller/avatar_creation_controller.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_draft.dart';
@@ -19,6 +22,25 @@ import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _UnusedTts extends Fake implements TtsService {}
+
+class _FixturePortraitGenerator extends Fake implements ImageGenService {
+  _FixturePortraitGenerator(this.bytes);
+  final Uint8List bytes;
+
+  @override
+  Future<Uint8List?> generateImage({
+    required String prompt,
+    String? negativePrompt,
+    String? size,
+    Uint8List? referenceImage,
+    String? model,
+    bool isPortrait = false,
+    int? seed,
+    double? denoise,
+    StudioIntent intent = StudioIntent.create,
+    double? editStrength,
+  }) async => bytes;
+}
 
 class _PausedPublication extends DesktopVoiceSelection {
   _PausedPublication() : super(_UnusedTts(), (draft: 'draft', take: 'take', name: 'Harbor voice'));
@@ -191,6 +213,11 @@ void main() {
     expect(await state.saveCharacter(repo: repo, storage: storage, voiceOverride: 'other-voice'), isFalse);
     expect(await image.readAsBytes(), beforeRejectedSave);
 
+    await state.saveCharacterForPortrait(repo: repo, storage: storage);
+    expect(state.generatedCard?.ttsVoice, 'wyatt');
+    expect(await state.saveCharacter(repo: repo, storage: storage, voiceOverride: 'other-voice', voiceBaseline: 'savannah'), isFalse);
+    expect(await V2CardService().readCard(image.path).then((card) => card?.ttsVoice), 'wyatt');
+
     state.descController.text = 'A voice-independent edit.';
     expect(await state.saveCharacter(repo: repo, storage: storage), isTrue);
     final saved = (await repo.getActiveCharacterCardById(anchored.dbId!))!;
@@ -198,5 +225,51 @@ void main() {
     expect(saved.ttsVoice, 'wyatt');
     expect(png.ttsVoice, 'wyatt');
     expect(png.description, 'A voice-independent edit.');
+  });
+
+  test('A generated portrait reports a held activation conflict and can retry after release', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Harbor Keeper');
+    final card = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    final id = card.dbId!;
+    final file = File(card.imagePath!);
+    final previous = await file.readAsBytes();
+    final pixels = img.Image(width: 8, height: 8);
+    img.fill(pixels, color: img.ColorRgb8(11, 73, 192));
+    final prompt = TextEditingController(text: 'Harbor Keeper');
+    addTearDown(prompt.dispose);
+    final failures = <String>[];
+    final runner = AvatarPackRunner(
+      storage: storage,
+      imageGen: _FixturePortraitGenerator(img.encodePng(pixels)),
+      repository: repo,
+      anchor: AvatarCardAnchor(ensureCardSaved: () async => card, repository: repo, isDisposed: () => false, notify: () {}, card: card),
+      qcGate: AvatarQcGate(resolveVisionFire: () async => null, peekVisionSupport: () async => null, isDisposed: () => false, notify: () {}),
+      promptController: prompt,
+      promptRules: () => storage.expressionSettings.expressionPromptRules,
+      emotions: () => [],
+      applyPortrait: (bytes) async {
+        await repo.replacePortrait(card, bytes);
+        return true;
+      },
+      isDisposed: () => false,
+      isCancelled: () => false,
+      onCancelled: () {},
+      setStage: (_) {},
+      fail: failures.add,
+      notify: () {},
+    );
+    await db.reserveCharacterVoiceActivation('character:$id', 'hosted-operation', DateTime.now().add(const Duration(minutes: 5)));
+    expect(await runner.generatePortrait(), isFalse);
+    expect(failures.single, CharacterVoiceActivationConflict().message);
+    expect(await file.readAsBytes(), previous);
+
+    await db.releaseCharacterVoiceActivation('hosted-operation');
+    expect(await runner.generatePortrait(), isTrue);
+    final opened = (await repo.getActiveCharacterCardById(id))!;
+    final saved = img.decodePng(await File(opened.imagePath!).readAsBytes())!;
+    expect(saved.getPixel(0, 0).b, 192);
+    expect(failures, hasLength(1));
   });
 }

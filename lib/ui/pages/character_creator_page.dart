@@ -50,7 +50,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   bool _saving = false;
   bool _changingVoice = false;
   DesktopVoiceSelection? _pendingVoice;
+  String? _pendingVoiceBaseline;
   String? _voiceOverride;
+  String? _voiceOverrideBaseline;
   final _voiceOpenerFocus = FocusNode();
   final _clearVoiceFocus = FocusNode();
 
@@ -59,6 +61,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       value?.discard();
       return false;
     }
+    final baseline = creatorState.generatedCard?.ttsVoice ?? '';
     setState(() => _changingVoice = true);
     final previous = _pendingVoice;
     final released = previous == null || await confirmPendingVoiceRelease(context, previous);
@@ -68,7 +71,11 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       _changingVoice = false;
       if (released) {
         _pendingVoice = value;
-        if (existingVoice != null) _voiceOverride = existingVoice;
+        _pendingVoiceBaseline = value == null ? null : baseline;
+        if (existingVoice != null) {
+          _voiceOverrideBaseline ??= baseline;
+          _voiceOverride = existingVoice;
+        }
       }
     });
     if (fromClear) {
@@ -172,6 +179,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     );
     if (confirmed == true && mounted && await _selectVoice() && mounted) {
       _voiceOverride = null;
+      _voiceOverrideBaseline = null;
       creatorState.resetAllFields();
     }
   }
@@ -242,7 +250,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final pending = _pendingVoice;
     final original = creatorState.generatedCard;
     if (pending == null || original == null) {
-      return creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride);
+      return creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride, voiceBaseline: _voiceOverrideBaseline);
     }
     final card = creatorState.prepareCharacterForSave(original, detach: true);
     final id = card.dbId;
@@ -262,7 +270,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         committed = replayed;
         return true;
       },
-      expectedVoice: id == null ? null : card.ttsVoice ?? '',
+      expectedVoice: id == null ? null : _pendingVoiceBaseline ?? card.ttsVoice ?? '',
       target: id == null ? null : 'character:$id',
       createIntent: id == null ? jsonEncode(['ai-creator', fields, portrait == null ? null : sha256.convert(portrait).toString()]) : null,
     );

@@ -298,9 +298,8 @@ class PortraitSection extends StatelessWidget {
     final bytes = await pickImageBytes(context);
     if (bytes == null || !context.mounted) return;
     final cropped = await ImageCropDialog.show(context, imageBytes: bytes);
-    if (cropped == null) return;
-    final ok = await c.applyPortrait(cropped);
-    if (!ok && context.mounted) _saveFailed(context);
+    if (cropped == null || !context.mounted) return;
+    await _saveUpload(context, () => c.applyPortrait(cropped));
   }
 
   Future<void> _pickExtra(BuildContext context, AvatarCreationController c) async {
@@ -308,11 +307,17 @@ class PortraitSection extends StatelessWidget {
     if (bytes == null || !context.mounted) return;
     final choice = await showUploadTagDialog(context, bytes);
     if (choice == null || !context.mounted) return;
-    final ok = await c.addExtraUpload(bytes, choice == kUploadTagLook ? null : choice);
-    if (!ok && context.mounted) _saveFailed(context);
+    await _saveUpload(context, () => c.addExtraUpload(bytes, choice == kUploadTagLook ? null : choice));
   }
 
-  void _saveFailed(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The character could not be saved — image not added.')));
+  Future<void> _saveUpload(BuildContext context, Future<bool> Function() save) async {
+    var message = 'The character could not be saved. The image was not added.';
+    try {
+      if (await save()) return;
+    } catch (error) {
+      debugPrint('[AvatarCreation] image upload Save failed: $error');
+      if (error is StateError) message = error.message;
+    }
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 }

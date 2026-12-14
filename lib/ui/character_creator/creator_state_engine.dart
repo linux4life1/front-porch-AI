@@ -172,6 +172,7 @@ extension CreatorEngine on CreatorState {
     required CharacterRepository repo,
     required StorageService storage,
     String? voiceOverride,
+    String? voiceBaseline,
     CharacterCard? prepared,
     Uint8List? portraitBytes,
   }) async {
@@ -190,7 +191,10 @@ extension CreatorEngine on CreatorState {
         card.imagePath = imagePath;
         await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        await repo.updateCharacter(card, voiceEdit: CharacterVoiceSave.current == null ? (baseline: previousVoice, useCurrent: voiceOverride == null) : null);
+        await repo.updateCharacter(
+          card,
+          voiceEdit: CharacterVoiceSave.current == null ? (baseline: voiceBaseline ?? previousVoice, useCurrent: voiceOverride == null) : null,
+        );
       }
       await clearSavedFormPrefsAfterSave();
       return true;
