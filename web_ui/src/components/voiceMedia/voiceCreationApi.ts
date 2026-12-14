@@ -23,7 +23,7 @@ export type CreatorStatus = {
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;
 };
 
-export type PendingVoice = { target: string; draft: string; take: string; name: string };
+export type PendingVoice = { target: string; draft: string; take: string; name: string; restored?: boolean };
 
 export function voiceDraftId() {
   // A hosted deployment can be served over local HTTP. getRandomValues is
@@ -48,13 +48,14 @@ export function usePendingVoice(recoverTarget?: string) {
     let current = true;
     void api.post<{ pending: PendingVoice | null }>(`${voiceCreationUrl}/pending`, { target: recoverTarget }).then(({ pending: restored }) => {
       if (!current || editedTarget.current === recoverTarget || !restored) return;
-      owned.current = restored;
-      setPending(restored);
+      const recovered = { ...restored, restored: true };
+      owned.current = recovered;
+      setPending(recovered);
     }).catch(() => {});
     return () => { current = false; };
   }, [recoverTarget]);
   useEffect(() => () => {
-    if (owned.current) void discardVoiceDraft(owned.current);
+    if (owned.current && !owned.current.restored) void discardVoiceDraft(owned.current);
   }, []);
   const select = (value: PendingVoice | null) => {
     editedTarget.current = recoverTarget;

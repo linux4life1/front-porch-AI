@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../../database/character_voice_receipts.dart' show CharacterVoiceActivationConflict;
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -61,9 +63,13 @@ class WebCharacterAvatarRoutes {
     if (label.isNotEmpty && !EmotionLabels.all.contains(label)) {
       return JsonResponse.badRequest('Unknown emotion label');
     }
-    final ok = await _authoring.setAvatarLabel(id, avatarId, label);
-    if (!ok) return JsonResponse.error(404, 'Avatar not found');
-    return JsonResponse.ok({'avatars': await _authoring.avatars(id)});
+    try {
+      final ok = await _authoring.setAvatarLabel(id, avatarId, label);
+      if (!ok) return JsonResponse.error(404, 'Avatar not found');
+      return JsonResponse.ok({'avatars': await _authoring.avatars(id)});
+    } on CharacterVoiceActivationConflict catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
   }
 
   Future<shelf.Response> _importZip(shelf.Request request, String id) async {
@@ -74,13 +80,13 @@ class WebCharacterAvatarRoutes {
       return JsonResponse.error(413, 'File too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
-    final result = await _authoring.importExpressionZip(id, bytes);
-    if (result == null) {
-      return JsonResponse.error(404, 'Character not found');
+    try {
+      final result = await _authoring.importExpressionZip(id, bytes);
+      if (result == null) return JsonResponse.error(404, 'Character not found');
+      if (result.tooLarge) return JsonResponse.error(413, 'That ZIP unpacks to too much');
+      return JsonResponse.ok({'added': result.added, 'unrecognized': result.unrecognized, 'avatars': await _authoring.avatars(id)});
+    } on CharacterVoiceActivationConflict catch (error) {
+      return JsonResponse.error(409, error.message);
     }
-    if (result.tooLarge) {
-      return JsonResponse.error(413, 'That ZIP unpacks to too much');
-    }
-    return JsonResponse.ok({'added': result.added, 'unrecognized': result.unrecognized, 'avatars': await _authoring.avatars(id)});
   }
 }

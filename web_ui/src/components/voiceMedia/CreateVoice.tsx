@@ -23,7 +23,10 @@ export function CreateVoiceButton({
       <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)}>Create voice</button>
       {pending && (
         <div className="voice-creator-pending">
-          <span role="status">{pending.name} · Pending save</span>
+          <div role="status">
+            <div>{pending.name} · Pending save</div>
+            {pending.restored && <div>Save to apply it. Re-enter any unsaved card edits first.</div>}
+          </div>
           <button type="button" className="settings-btn" onClick={() => onChange(null)}>Clear</button>
         </div>
       )}
@@ -317,7 +320,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
                   : 'Dialogue uses this card’s ZONOS3 accent setting.'}</div>
-                <label>Voice name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
+                <label>Voice name<input value={name} onChange={(event) => setName(Array.from(event.target.value).slice(0, 80).join(''))} /></label>
               </>
             ) : <p>Generate a take to hear it here.</p>}
             </section>

@@ -17,6 +17,7 @@ const zonosReferenceMaxBytes = 6 * 1024 * 1024;
 final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 final _stagedReference = RegExp(r'^\.voice-[A-Za-z0-9]+$');
 const _embeddingSize = 192 * 4;
+const _metadataMaxBytes = 4096;
 
 typedef ZonosReference = ({Float32List samples, ByteData wave, int rate});
 
@@ -166,8 +167,8 @@ class ZonosVoiceCatalog {
   Future<Object?> _decodeMetadata(File file) async {
     final handle = await file.open();
     try {
-      final bytes = await handle.read(1025);
-      return bytes.length > 1024 ? null : jsonDecode(utf8.decode(bytes));
+      final bytes = await handle.read(_metadataMaxBytes + 1);
+      return bytes.length > _metadataMaxBytes ? null : jsonDecode(utf8.decode(bytes));
     } finally {
       await handle.close();
     }
@@ -382,28 +383,29 @@ class ZonosVoiceCatalog {
         }
       }
       final id = 'zonos-ref-${const Uuid().v4()}';
-      final stage = await directory.createTemp('.voice-');
       final expiry = DateTime.now().add(const Duration(minutes: 30));
+      final metadata = utf8.encode(
+        jsonEncode({
+          'name': name,
+          'digest': digest,
+          ...provenance,
+          if (save != null) ...{
+            'requiresReceipt': true,
+            'operation': operation,
+            'scope': scope ?? operation,
+            'target': ?target,
+            if (resume != null) 'resume': {'owner': resume.owner, 'draft': resume.draft, 'take': resume.take},
+            'reservationUntil': expiry.millisecondsSinceEpoch,
+          },
+        }),
+      );
+      if (metadata.length > _metadataMaxBytes) throw const FormatException('The voice metadata exceeds the catalog size limit.');
+      final stage = await directory.createTemp('.voice-');
       try {
         await Future.wait([
           File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
           File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
-          File(p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata)).writeAsString(
-            jsonEncode({
-              'name': name,
-              'digest': digest,
-              ...provenance,
-              if (save != null) ...{
-                'requiresReceipt': true,
-                'operation': operation,
-                'scope': scope ?? operation,
-                'target': ?target,
-                if (resume != null) 'resume': {'owner': resume.owner, 'draft': resume.draft, 'take': resume.take},
-                'reservationUntil': expiry.millisecondsSinceEpoch,
-              },
-            }),
-            flush: true,
-          ),
+          File(p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata)).writeAsBytes(metadata, flush: true),
         ]);
         if (!owned()) return null;
         await stage.rename(p.join(directory.path, id));

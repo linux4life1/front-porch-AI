@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/character_store/character_image_path.dar
 import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation_models.dart' show voiceDesignerModelRevision;
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
@@ -46,7 +47,7 @@ void main() {
   final media = target == 'portrait' || target == 'import';
   _ShutdownBarrier? barrier;
   const editor = 'isolated shutdown editor';
-  const choice = (draft: '00000000-0000-4000-8000-000000000003', take: '00000000-0000-4000-8000-000000000004', name: _voiceName);
+  final choice = (draft: '00000000-0000-4000-8000-000000000003', take: '00000000-0000-4000-8000-000000000004', name: '🦜' * 80);
   final retryKey = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft, choice.take]))).toString();
   final retryScope = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft]))).toString();
   final ownerKey = sha256.convert(utf8.encode(editor)).toString();
@@ -177,6 +178,7 @@ void main() {
               scope: retryScope,
               target: activationTarget(),
               resume: (owner: ownerKey, draft: choice.draft, take: choice.take),
+              provenance: {'provider': 'qwen', 'modelRevision': voiceDesignerModelRevision, 'seed': 42, 'script': voiceCreationScript},
               save: (_) async => fail('A blocked rename must never start the writer.'),
             ),
             throwsA(isA<VoiceActivationPending>()),
@@ -250,6 +252,10 @@ void main() {
           expect(await savedVoice(), expected);
           await db.checkCharacterVoiceActivation(activationTarget(), null);
           expect(await creator.pendingSave(editor, activationTarget()), isNull);
+          final listed = await catalog().list();
+          expect(listed.single.id, expected);
+          expect(listed.single.name, choice.name);
+          expect(await File(p.join(catalog().directory.path, expected, 'embedding.bin')).length(), 192 * 4);
         }
       });
       return;

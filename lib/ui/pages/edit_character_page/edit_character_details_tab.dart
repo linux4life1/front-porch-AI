@@ -218,6 +218,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
+                      subtitle: d.pendingVoiceRestored ? const Text('Save to apply it. Re-enter any unsaved card edits first.') : null,
                       trailing: TextButton(onPressed: () => _edit(() => d.replacePendingVoice(null)), child: const Text('Clear')),
                     ),
                   if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[

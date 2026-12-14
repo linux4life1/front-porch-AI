@@ -92,7 +92,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     try {
       final pending = await tts.voiceCreation.pendingSave('desktop', _voiceTarget);
       if (pending == null || !mounted || _draft.pendingVoice != null || _draft.ttsVoice != _draft.initialVoice) return;
-      setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending)));
+      setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending), restored: true));
     } on Exception catch (error) {
       debugPrint('[CharacterEditor] Could not read the pending voice Save: $error');
     }
@@ -165,10 +165,13 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
       final path = widget.character.imagePath;
       final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
-      final character = explicitVoice || privateRevision || widget.member != null ? detachedCharacterForEditorSave(widget.character) : widget.character;
-      final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
+      final privateVoice = memberId != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
+      final character = explicitVoice || privateRevision || memberDb != null || privateVoice
+          ? detachedCharacterForEditorSave(widget.character)
+          : widget.character;
+      final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
       CharacterCard? replayedCard;
       CharacterCard? mergedDescription;

@@ -61,10 +61,12 @@ class EditCharacterDraft {
   String ttsVoice = '';
   late final String initialVoice;
   DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
 
-  void replacePendingVoice(DesktopVoiceSelection? selection) {
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false}) {
     pendingVoice?.discard();
     pendingVoice = selection;
+    pendingVoiceRestored = restored;
   }
 
   ZonosAccent? zonosAccent;
@@ -388,7 +390,8 @@ class EditCharacterDraft {
   }
 
   void dispose() {
-    replacePendingVoice(null);
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     nameController.dispose();
     titleController.dispose();
     descriptionController.dispose();
