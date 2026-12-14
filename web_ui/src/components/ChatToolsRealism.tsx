@@ -19,7 +19,7 @@ export function ChatToolsPockets({
   t: ToolsState;
   toggle: ToolsToggle;
   pocketRemove: (section: string, index: number) => void;
-  pocketAdd: (section: string, name: string, gift: boolean, correction?: boolean) => void;
+  pocketAdd: (section: string, name: string, gift: boolean, correction?: boolean, ownerId?: string | null) => void;
 }) {
   const knows = typeof t.pocketsSwitch === 'boolean';
   if (!t.pockets && !knows) return null;
@@ -131,7 +131,7 @@ export function ChatToolsPockets({
                 </div>
               </>
             )}
-            <PocketAddRow onAdd={pocketAdd} />
+            <PocketAddRow onAdd={pocketAdd} ownerId={t.focusedId ?? null} />
           </>
         )}
       </div>

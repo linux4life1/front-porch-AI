@@ -50,7 +50,7 @@ export function MemoryLinks({
   const q = focusedId ? `?participant=${encodeURIComponent(focusedId)}` : '';
   const [showSettings, setShowSettings] = useState(false);
   const [showSources, setShowSources] = useState(false);
-  const [showBank, setShowBank] = useState(false);
+  const [bankFor, setBankFor] = useState<string | null>(null);
   const [sources, setSources] = useState<SourcesState | null>(null);
   const loadedFor = useRef<string | null>(null);
 
@@ -103,7 +103,7 @@ export function MemoryLinks({
         >
           {`Sources${count > 0 ? ` (${count})` : ''}`}
         </button>
-        <button type="button" className="memory-link" onClick={() => setShowBank(true)}>
+        <button type="button" className="memory-link" onClick={() => setBankFor(q)}>
           Data Bank
         </button>
       </div>
@@ -128,7 +128,7 @@ export function MemoryLinks({
           )}
         </div>
       )}
-      {showBank && <DataBankModal q={q} onClose={() => setShowBank(false)} />}
+      {bankFor !== null && <DataBankModal q={bankFor} onClose={() => setBankFor(null)} />}
     </>
   );
 }

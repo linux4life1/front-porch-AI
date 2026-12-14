@@ -51,6 +51,7 @@ export function ChatToolsObjectives({
       enabled={t.objectives.enabled !== false}
       tally={t.objectives.tally ?? ''}
       query={q}
+      ownerId={t.focusedId ?? null}
       apply={apply}
     />
   );

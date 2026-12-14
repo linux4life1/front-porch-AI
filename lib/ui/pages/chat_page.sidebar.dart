@@ -96,7 +96,7 @@ class ChatRightSidebar extends StatelessWidget {
   const ChatRightSidebar({
     super.key,
     required this.chatService,
-    required this.focusedParticipantId,
+    required this.pinnedParticipantId,
     required this.onFocusParticipant,
     required this.sidebarWidth,
     required this.resolveCharImage,
@@ -108,7 +108,8 @@ class ChatRightSidebar extends StatelessWidget {
 
   final ChatService chatService;
 
-  final String? focusedParticipantId;
+  /// A member the user tapped. Null means the sidebar follows the speaker.
+  final String? pinnedParticipantId;
   final ValueChanged<String> onFocusParticipant;
   final double sidebarWidth;
   final File Function(String imagePath) resolveCharImage;
@@ -121,7 +122,7 @@ class ChatRightSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final focused = focusedChatParticipant(chatService, focusedParticipantId);
+    final focused = focusedChatParticipant(chatService, pinnedParticipantId);
     if (focused == null) return const SizedBox.shrink();
     final character = focused.card;
     final isGroup = chatService.isGroupMode;

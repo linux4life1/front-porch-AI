@@ -107,11 +107,12 @@ class WebChatRoutes {
   }
 
   shelf.Response _participantRealism(shelf.Request request, String id) {
-    final realism = _facade.participantRealism(id);
-    if (realism == null) {
-      return JsonResponse.error(404, 'Participant not found');
-    }
-    return JsonResponse.ok(realism);
+    // `null` when the id is not in the current chat's cast. The page can still
+    // be showing the previous chat's cast for one poll while another client
+    // switches chats (the sidebar follows the speaker, so it re-reads the
+    // panel). That id has no panel to show here, which is an empty answer, not
+    // a failed request.
+    return JsonResponse.ok(_facade.participantRealism(id));
   }
 
   Future<shelf.Response> _sessions(shelf.Request request) async => JsonResponse.ok({

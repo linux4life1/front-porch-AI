@@ -184,6 +184,44 @@ class ChatService extends ChangeNotifier {
   List<CharacterCard> get groupCharacters => _session.groupManager?.characters ?? const <CharacterCard>[];
 
   List<ChatParticipant> get cast => castDoor.participants;
+
+  /// The card whose turn is running right now, if any. Set for group turns, a
+  /// 1:1 host turn and a scene guest's turn alike.
+  CharacterCard? get turnSpeaker => _session.turnSpeaker;
+
+  /// The member the chat surfaces follow when the user has not pinned one: the
+  /// character speaking now, else the member whose reply landed last, else the
+  /// host (or the first member). Null only when the cast is empty.
+  ChatParticipant? get activeSpeaker {
+    final cast = castDoor.participants;
+    if (cast.isEmpty) return null;
+
+    ChatParticipant? forCard(CharacterCard card) {
+      for (final p in cast) {
+        if (identical(p.card, card)) return p;
+        if (card.dbId != null && p.card.dbId == card.dbId) return p;
+      }
+      return null;
+    }
+
+    final turn = _session.turnSpeaker;
+    if (turn != null) {
+      final p = forCard(turn);
+      if (p != null) return p;
+    }
+    for (final m in _session.messages.reversed) {
+      if (m.isUser) continue;
+      final id = m.characterId;
+      if (id != null && id.isNotEmpty) {
+        for (final p in cast) {
+          if (characterIdFor(p.card) == id) return p;
+        }
+      }
+      final named = cast.where((p) => p.name == m.sender).toList();
+      if (named.length == 1) return named.first;
+    }
+    return cast.firstWhere((p) => p.isHost, orElse: () => cast.first);
+  }
   double get tokensPerSecond => turnEngine.progress.tokensPerSecond;
 
   int get greetingIndex => castDoor.greetings.greetingIndex;

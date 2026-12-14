@@ -75,7 +75,10 @@ class _ChatPageState extends State<ChatPage> {
   TtsService? _ttsService;
   ChatService? _chatService;
 
-  String? _focusedParticipantId;
+  String? _pinnedParticipantId;
+  String? _pinnedSessionId;
+  int _seenMessageCount = 0;
+  bool _seenGenerating = false;
 
   late final KeyEventCallback _regenKeys = _onRegenShortcut;
 
@@ -112,6 +115,9 @@ class _ChatPageState extends State<ChatPage> {
 
     final chat = Provider.of<ChatService>(context, listen: false);
     _chatService = chat;
+    _seenMessageCount = chat.messages.length;
+    _seenGenerating = chat.isGenerating;
+    _pinnedSessionId = chat.currentSessionId;
     chat.addListener(_onChatServiceChanged);
     chat.chatScreenOpened();
     HardwareKeyboard.instance.addHandler(_findKeys);
@@ -127,6 +133,20 @@ class _ChatPageState extends State<ChatPage> {
     if (!mounted) return;
     final chat = _chatService;
     if (chat == null) return;
+
+    // A tapped member is a pin, not a mode: the next turn (or a different
+    // chat) hands the sidebar back to whoever is speaking.
+    final generating = chat.isGenerating;
+    final startedTurn = generating && !_seenGenerating;
+    final messagesGrew = chat.messages.length != _seenMessageCount;
+    final sessionChanged = chat.currentSessionId != _pinnedSessionId;
+    _seenGenerating = generating;
+    _seenMessageCount = chat.messages.length;
+    _pinnedSessionId = chat.currentSessionId;
+    if (_pinnedParticipantId != null && (startedTurn || messagesGrew || sessionChanged)) {
+      setState(() => _pinnedParticipantId = null);
+    }
+
     _maybeShowPromptPicker();
     _scenePrompts.onChatChanged(
       context,
@@ -361,8 +381,8 @@ class _ChatPageState extends State<ChatPage> {
   Widget _buildRightSidebar(ChatService chatService) {
     return ChatRightSidebar(
       chatService: chatService,
-      focusedParticipantId: _focusedParticipantId,
-      onFocusParticipant: (id) => setState(() => _focusedParticipantId = id),
+      pinnedParticipantId: _pinnedParticipantId,
+      onFocusParticipant: (id) => setState(() => _pinnedParticipantId = id),
       sidebarWidth: _sidebarWidth,
       resolveCharImage: _speakers.resolveCharImage,
       draft: _controller,

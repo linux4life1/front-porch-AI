@@ -137,6 +137,9 @@ class ChatStateSnapshot {
       'realismEvalText': _chat.realismEvalStreamTextClean,
       'isGroupMode': _chat.isGroupMode,
       'groupId': _chat.activeGroup?.id,
+      // Who the sidebar follows: the member speaking now, else the last reply's
+      // speaker (desktop `ChatService.activeSpeaker` is the same rule).
+      'activeSpeakerId': _chat.activeSpeaker?.id,
       'groupMembers': _chat.isGroupMode
           ? _chat.groupCharacters
                 .map(
