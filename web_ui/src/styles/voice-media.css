@@ -136,7 +136,7 @@ button.ghost.vm-text-btn {
 }
 
 .voice-creator-dialog {
-  width: min(42rem, calc(100vw - 24px));
+  width: min(56rem, calc(100vw - 24px));
   max-height: calc(100dvh - 28px);
   padding: 0;
   color: var(--text);
@@ -152,11 +152,17 @@ button.ghost.vm-text-btn {
 .voice-creator-dialog::backdrop {
   background: color-mix(in srgb, var(--bg) 70%, transparent);
 }
-.voice-creator-dialog h2,
+.voice-creator-heading,
 .voice-creator-dialog footer {
   margin: 0;
   padding: 14px 18px;
 }
+.voice-creator-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.voice-creator-heading h2 { margin: 0; }
 .voice-creator-dialog footer {
   border-top: 1px solid var(--border);
   justify-content: flex-end;
@@ -196,4 +202,31 @@ button.ghost.vm-text-btn {
   gap: 8px;
   align-items: center;
   min-height: 44px;
+}
+
+
+.voice-creator-save-note {
+  margin-inline-end: auto;
+  font-size: 0.9rem;
+}
+.voice-creator-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.voice-creator-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.voice-creator-panel h3, .voice-creator-panel p { margin: 0; }
+.voice-creator-panel input, .voice-creator-panel textarea, .voice-creator-panel select { min-width: 0; }
+.voice-creator-panel summary { cursor: pointer; }
+@media (max-width: 650px) {
+  .voice-creator-panels { grid-template-columns: minmax(0, 1fr); }
+  .voice-creator-save-note { flex-basis: 100%; }
 }

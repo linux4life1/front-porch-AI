@@ -1,0 +1,103 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:front_porch_ai/main.dart' as app;
+import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/ui/layout/main_layout.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
+import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
+
+import 'support/e2e_sandbox.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final models = Platform.environment['FPAI_VOICE_TEST_MODELS'];
+
+  testWidgets('desktop character editor auditions a model take and assigns it only on Save', (tester) async {
+    final root = await Directory.systemTemp.createTemp('fpai_voice_editor_');
+    final paths = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = SandboxPathProvider(root.path);
+    SharedPreferences.setMockInitialValues({'update_auto_check': false, 'import_llmerta_porch_memories': false, 'dark_mode': true});
+    addTearDown(() async {
+      PathProviderPlatform.instance = paths;
+      try {
+        await root.delete(recursive: true);
+      } on FileSystemException catch (error) {
+        debugPrint('Could not remove the isolated voice editor library: $error');
+      }
+    });
+
+    app.main(const []);
+    await pumpUntilFound(tester, find.byType(MainLayout));
+    final layout = tester.element(find.byType(MainLayout));
+    final storage = layout.read<StorageService>();
+    final tts = layout.read<TtsService>();
+    final repo = layout.read<CharacterRepository>();
+    final navigator = Navigator.of(layout);
+    await storage.appearance.setTheme(AppThemeId.harbor);
+    await for (final pack in Directory(models!).list(followLinks: false)) {
+      if (!p.basename(pack.path).startsWith('zonos3-mini-') && !p.basename(pack.path).startsWith('voice-design-')) continue;
+      final target = await Directory(p.join(storage.modelsDir.path, p.basename(pack.path))).create(recursive: true);
+      await for (final file in Directory(pack.path).list()) {
+        if (file is File) await file.copy(p.join(target.path, p.basename(file.path)));
+      }
+    }
+    await tts.voiceCreation.refresh();
+    expect(tts.voiceCreation.supported, isTrue);
+    expect(tts.voiceCreation.modelStatus(VoiceDesigner.qwen)?.phase.name, 'ready');
+
+    final character = CharacterCard(name: 'Lantern Archivist', description: 'A fictional station archivist.');
+    final png = p.join(storage.charactersDir.path, 'lantern-archivist.png');
+    character.imagePath = png;
+    await V2CardService().saveCardAsPng(character, png, null);
+    await repo.addCharacter(character);
+
+    Future<void> press(String label) async {
+      final finder = find.text(label).last;
+      await tester.ensureVisible(finder);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.tap(finder);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: character)));
+    await pumpUntilFound(tester, find.text('Create voice'));
+    await press('Create voice');
+    await pumpUntilFound(tester, find.text('Describe the voice'));
+    final generator = find.byType(DropdownButtonFormField<VoiceDesigner>);
+    await tester.tap(generator);
+    await tester.pumpAndSettle();
+    await press('Qwen VoiceDesign');
+    final description = find.widgetWithText(TextField, 'Voice description');
+    await tester.enterText(description, 'A warm adult woman with a gentle alto and clear, careful diction.');
+    await press('Generate voice');
+    await pumpUntilFound(tester, find.text('Play sample'), timeout: const Duration(seconds: 75));
+    await press('Play sample');
+    await pumpUntilFound(tester, find.text('Playing sample.'), timeout: const Duration(seconds: 12));
+    await press('Stop');
+    await press('Hear in dialogue');
+    await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
+    await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Lantern Voice');
+    await press('Use this voice');
+    await pumpUntilFound(tester, find.text('Lantern Voice · Pending save'));
+
+    expect((await repo.getActiveCharacterCardById(character.dbId!))?.ttsVoice, isNull);
+    await press('Save');
+    await pumpUntilGone(tester, find.byType(EditCharacterPage));
+    final reopened = await repo.getActiveCharacterCardById(character.dbId!);
+    expect(reopened?.ttsVoice, startsWith('zonos-ref-'));
+    expect(await File(p.join(storage.modelsDir.path, 'zonos3-voices-v1', reopened!.ttsVoice!, 'metadata.json')).exists(), isTrue);
+  }, skip: models == null);
+}

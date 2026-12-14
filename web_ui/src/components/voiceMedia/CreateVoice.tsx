@@ -41,7 +41,7 @@ function CreateVoiceDialog({ target, accent, close }: {
   const audio = useRef<HTMLAudioElement>(null);
   const objectUrl = useRef<string | null>(null);
   const [id] = useState(voiceDraftId);
-  const epoch = useRef(0);
+  const lifetime = useRef({ epoch: 0 });
   const accepted = useRef(false);
   const [provider, setProvider] = useState<VoiceDesigner | null>(null);
   const [takes, setTakes] = useState<Take[]>([]);
@@ -61,8 +61,9 @@ function CreateVoiceDialog({ target, accent, close }: {
   useEffect(() => {
     dialog.current?.showModal();
     const player = audio.current;
+    const request = lifetime.current;
     return () => {
-      epoch.current++;
+      request.epoch++;
       player?.pause();
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
       if (!accepted.current) void discardVoiceDraft({ target, draft: id });
@@ -83,8 +84,8 @@ function CreateVoiceDialog({ target, accent, close }: {
 
   const run = async (take: string, label: string, action: (current: () => boolean) => Promise<void>) => {
     if (operation) return;
-    const revision = ++epoch.current;
-    const current = () => epoch.current === revision;
+    const revision = ++lifetime.current.epoch;
+    const current = () => lifetime.current.epoch === revision;
     setOperation(take);
     setStatus(label);
     setError('');
@@ -133,17 +134,17 @@ function CreateVoiceDialog({ target, accent, close }: {
   const cancel = async () => {
     const take = operation;
     if (!take) return;
-    const revision = ++epoch.current;
+    const revision = ++lifetime.current.epoch;
     setStatus('Stopping…');
     setError('');
     stop();
     try {
       await api.post(`${voiceCreationUrl}/cancel`, { target, draft: id, take });
-      if (epoch.current === revision) setStatus('Voice creation stopped.');
+      if (lifetime.current.epoch === revision) setStatus('Voice creation stopped.');
     } catch (e) {
-      if (epoch.current === revision) setError(e instanceof Error ? e.message : 'Could not stop this request.');
+      if (lifetime.current.epoch === revision) setError(e instanceof Error ? e.message : 'Could not stop this request.');
     } finally {
-      if (epoch.current === revision) setOperation(null);
+      if (lifetime.current.epoch === revision) setOperation(null);
     }
   };
 
@@ -157,7 +158,10 @@ function CreateVoiceDialog({ target, accent, close }: {
       event.preventDefault();
       finish();
     }}>
-      <h2 id={titleId}>Create voice</h2>
+      <header className="voice-creator-heading">
+        <h2 id={titleId}>Create voice</h2>
+        <button className="settings-btn" type="button" aria-label="Close" onClick={() => finish()}>×</button>
+      </header>
       <div className="voice-creator-body">
         <audio ref={audio} onEnded={() => setPlaying(false)} onError={() => setPlaying(false)} />
         {models?.supported == null ? (
@@ -166,6 +170,9 @@ function CreateVoiceDialog({ target, accent, close }: {
           <p>Voice creation is unavailable on this host.</p>
         ) : (
           <>
+            <div className="voice-creator-panels">
+            <section className="voice-creator-panel" aria-label="Describe the voice">
+            <h3>Describe the voice</h3>
             <label>Voice generator
               <select value={active ?? ''} disabled={!!operation} onChange={(event) => setProvider(event.target.value as VoiceDesigner)}>
                 <option value="" disabled>Select a voice generator</option>
@@ -173,12 +180,11 @@ function CreateVoiceDialog({ target, accent, close }: {
               </select>
             </label>
             {active && activeModel && <ZonosModelDownload model={activeModel} label={voiceDesigners[active]} onDownload={() => void download(active)} />}
-            {!rendererReady && <ZonosModelDownload model={models.renderer} onDownload={() => void download('zonos3')} />}
             <label>Voice description
               <textarea value={description} rows={3} onChange={(event) => setDescription(event.target.value)}
                 placeholder="A soft alto with clear diction and a measured pace" />
             </label>
-            <div><div>Sample script</div><div>{sampleScript}</div></div>
+            <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
               <button type="button" className="settings-btn" disabled={!!operation || activeModel?.phase !== 'ready' ||
                 !description.trim() || new TextEncoder().encode(description.trim()).length > 1024} onClick={() => void generate()}>
@@ -186,7 +192,13 @@ function CreateVoiceDialog({ target, accent, close }: {
               </button>
               {operation && <button type="button" className="settings-btn" disabled={status === 'Stopping…'} onClick={() => void cancel()}>Stop</button>}
             </div>
-            {takes.length > 0 && (
+            </section>
+            <section className="voice-creator-panel" aria-label="Audition takes">
+            <h3>Audition takes</h3>
+            {models.renderer.phase === 'ready'
+              ? <div>ZONOS3 model ready</div>
+              : <ZonosModelDownload model={models.renderer} onDownload={() => void download('zonos3')} />}
+            {takes.length > 0 ? (
               <>
                 <fieldset>
                   <legend>Takes</legend>
@@ -203,15 +215,19 @@ function CreateVoiceDialog({ target, accent, close }: {
                   <button type="button" className="settings-btn" disabled={!!operation || !rendererReady} onClick={() => void play(true)}>Hear in dialogue</button>
                   {playing && !operation && <button type="button" className="settings-btn" onClick={stop}>Stop</button>}
                 </div>
+                <div>Dialogue uses this card’s ZONOS3 accent setting.</div>
                 <label>Voice name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
               </>
-            )}
+            ) : <p>Generate a take to hear it here.</p>}
+            </section>
+            </div>
             <div role="status">{status}</div>
             {(error || downloadError) && <p className="error" role="alert">{error || downloadError}</p>}
           </>
         )}
       </div>
       <footer className="voice-creator-actions">
+        {models?.supported && <span className="voice-creator-save-note">Applies when you save the character.</span>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
         <button type="button" className="settings-btn" disabled={!canUse} onClick={() => {
           accepted.current = true;

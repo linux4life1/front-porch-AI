@@ -5,6 +5,7 @@ on:
     branches: [Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'native/voice_creator/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -18,6 +19,7 @@ on:
     branches: ['codex/**', Rawhide]
     paths:
       - 'native/zonos3/**'
+      - 'native/voice_creator/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -157,6 +159,8 @@ jobs:
               app="$bundle/front_porch_ai.exe"
               native="$bundle/fpai_zonos3.dll"
               notices="$bundle/data/zonos3-notices"
+              creator="$bundle/fpai_voice_creator.exe"
+              creator_notices="$bundle/data/voice-creator-notices"
               ;;
             macOS)
               bundle=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' -print -quit)
@@ -166,15 +170,26 @@ jobs:
               notices="$bundle/Contents/Resources/zonos3-notices"
               lipo "$native" -verify_arch arm64 x86_64
               codesign --verify --strict "$native"
+              creator="$bundle/Contents/MacOS/fpai_voice_creator"
+              creator_notices="$bundle/Contents/Resources/voice-creator-notices"
+              lipo "$creator" -verify_arch arm64 x86_64
+              codesign --verify --strict "$creator"
               ;;
             Linux)
               bundle=build/linux/x64/release/bundle
               app="$bundle/front_porch_ai"
               native="$bundle/lib/libfpai_zonos3.so"
               notices="$bundle/data/zonos3-notices"
+              creator="$bundle/lib/fpai_voice_creator"
+              creator_notices="$bundle/data/voice-creator-notices"
               ;;
           esac
           test -f "$native"
+          test "$("$creator" --version | tr -d '\r')" = 'front-porch-voice-creator 1'
+          "$creator" --capacity 'build/zonos3/音声/voix'
+          for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc; do
+            test -s "$creator_notices/$notice.txt"
+          done
           for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc miniaudio zonos3; do
             test -s "$notices/$notice.txt"
           done

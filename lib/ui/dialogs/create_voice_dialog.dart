@@ -264,6 +264,23 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name)));
   }
 
+  Widget _panel(BuildContext context, String heading, List<Widget> controls) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      border: Border.all(color: AppColors.borderOf(context)),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(heading, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        ...controls,
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final provider = _provider;
@@ -271,11 +288,96 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     final rendererReady = renderer == ZonosModelPhase.ready || renderer == ZonosModelPhase.repair;
     final ready = provider != null && _creator.modelStatus(provider)?.phase == ZonosModelPhase.ready;
     final busy = _operation != null;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final describe = _panel(context, 'Describe the voice', [
+      DropdownButtonFormField<VoiceDesigner>(
+        key: ValueKey(provider),
+        initialValue: provider,
+        decoration: const InputDecoration(labelText: 'Voice generator'),
+        hint: const Text('Select a voice generator'),
+        items: [for (final designer in VoiceDesigner.values) DropdownMenuItem(value: designer, child: Text(designer.label))],
+        onChanged: busy ? null : (value) => setState(() => _selectedProvider = value),
+      ),
+      if (provider != null) VoiceDesignerDownloads(tts: widget.tts, provider: provider),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _description,
+        decoration: const InputDecoration(labelText: 'Voice description', hintText: 'A soft alto with clear diction and a measured pace'),
+        minLines: 2,
+        maxLines: 4,
+        onChanged: (_) => setState(() {}),
+      ),
+      const SizedBox(height: 8),
+      const ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        title: Text('Sample script · English'),
+        children: [Align(alignment: Alignment.centerLeft, child: Text(voiceCreationScript))],
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          FilledButton(
+            onPressed: ready && !busy && _description.text.trim().isNotEmpty && utf8.encode(_description.text.trim()).length <= 1024 ? _generate : null,
+            child: Text(_takes.isEmpty ? 'Generate voice' : 'Generate another'),
+          ),
+          if (busy) OutlinedButton(onPressed: _status == 'Stopping…' ? null : _cancel, child: const Text('Stop')),
+        ],
+      ),
+    ]);
+    final audition = _panel(context, 'Audition takes', [
+      if (renderer == ZonosModelPhase.ready) const Text('ZONOS3 model ready') else ZonosModelDownload(tts: widget.tts),
+      if (_takes.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        const Text('Takes'),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final (index, entry) in _takes.entries.indexed)
+              ChoiceChip(
+                label: Text('Take ${index + 1} · ${entry.value.label}'),
+                selected: _selected == entry.key,
+                onSelected: busy
+                    ? null
+                    : (_) async {
+                        await _stop();
+                        if (mounted) setState(() => _selected = entry.key);
+                      },
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton(onPressed: busy ? null : () => _play(false), child: const Text('Play sample')),
+            OutlinedButton(onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
+            if (_playing && !busy) OutlinedButton(onPressed: _stop, child: const Text('Stop')),
+          ],
+        ),
+        const Text('Dialogue uses this card’s ZONOS3 accent setting.'),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _name,
+          maxLength: 80,
+          decoration: const InputDecoration(labelText: 'Voice name'),
+          onChanged: (_) => setState(() {}),
+        ),
+      ] else ...[
+        const SizedBox(height: 8),
+        const Text('Generate a take to hear it here.'),
+      ],
+    ]);
     return AlertDialog(
-      title: const Text('Create voice'),
+      title: Row(
+        children: [
+          const Expanded(child: Text('Create voice')),
+          IconButton(tooltip: 'Close', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+        ],
+      ),
       scrollable: true,
       content: SizedBox(
-        width: 610,
+        width: wide ? 840 : 580,
         child: _loading
             ? Semantics(liveRegion: true, child: const Text('Checking voice creation on this host…'))
             : !_creator.supported
@@ -284,73 +386,19 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButtonFormField<VoiceDesigner>(
-                    initialValue: provider,
-                    decoration: const InputDecoration(labelText: 'Voice generator'),
-                    hint: const Text('Select a voice generator'),
-                    items: [for (final designer in VoiceDesigner.values) DropdownMenuItem(value: designer, child: Text(designer.label))],
-                    onChanged: busy ? null : (value) => setState(() => _selectedProvider = value),
-                  ),
-                  if (provider != null) VoiceDesignerDownloads(tts: widget.tts, provider: provider),
-                  if (!rendererReady) ZonosModelDownload(tts: widget.tts),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _description,
-                    decoration: const InputDecoration(labelText: 'Voice description', hintText: 'A soft alto with clear diction and a measured pace'),
-                    minLines: 2,
-                    maxLines: 4,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('Sample script'),
-                  const Text(voiceCreationScript),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton(
-                        onPressed: ready && !busy && _description.text.trim().isNotEmpty && utf8.encode(_description.text.trim()).length <= 1024
-                            ? _generate
-                            : null,
-                        child: Text(_takes.isEmpty ? 'Generate voice' : 'Generate another'),
-                      ),
-                      if (busy) OutlinedButton(onPressed: _cancel, child: const Text('Stop')),
-                    ],
-                  ),
-                  if (_takes.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text('Takes'),
-                    Wrap(
-                      spacing: 8,
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        for (final (index, entry) in _takes.entries.indexed)
-                          ChoiceChip(
-                            label: Text('Take ${index + 1} · ${entry.value.label}'),
-                            selected: _selected == entry.key,
-                            onSelected: busy
-                                ? null
-                                : (_) async {
-                                    await _stop();
-                                    if (mounted) setState(() => _selected = entry.key);
-                                  },
-                          ),
+                        Expanded(child: describe),
+                        const SizedBox(width: 12),
+                        Expanded(child: audition),
                       ],
-                    ),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        OutlinedButton(onPressed: busy ? null : () => _play(false), child: const Text('Play sample')),
-                        OutlinedButton(onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
-                        if (_playing) OutlinedButton(onPressed: _stop, child: const Text('Stop')),
-                      ],
-                    ),
-                    TextField(
-                      controller: _name,
-                      maxLength: 80,
-                      decoration: const InputDecoration(labelText: 'Voice name'),
-                      onChanged: (_) => setState(() {}),
-                    ),
+                    )
+                  else ...[
+                    describe,
+                    const SizedBox(height: 10),
+                    audition,
                   ],
                   if (_status case final status?) Semantics(liveRegion: true, child: Text(status)),
                   if (_error case final error?)
@@ -362,6 +410,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
               ),
       ),
       actions: [
+        if (_creator.supported) const Text('Applies when you save the character.'),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         FilledButton(onPressed: !busy && _auditioned.contains(_selected) && _name.text.trim().isNotEmpty ? _use : null, child: const Text('Use this voice')),
       ],

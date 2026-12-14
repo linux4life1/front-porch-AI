@@ -142,7 +142,7 @@ class _TtsSection extends StatelessWidget {
           ),
         ),
         const AudioMissingNotice(),
-        if (context.watch<TtsService?>() case final tts?) _VoiceCreationDownloads(tts: tts),
+        if (context.watch<TtsService?>() case final tts? when tts.supportsZonos) _VoiceCreationDownloads(tts: tts),
       ],
     );
   }
