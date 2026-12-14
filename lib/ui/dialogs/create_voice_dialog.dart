@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/zonos_accent.dart';
 import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts/zonos_model_pack.dart';
+import '../../database/character_voice_receipts.dart';
 import '../../services/tts_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/warm_dialog.dart';
@@ -25,8 +26,12 @@ class DesktopVoiceSelection {
 
   String get name => choice.name;
 
-  Future<T> save<T>(Future<T> Function(String id) write, {required bool Function(T) saved}) async {
-    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved);
+  Future<T> save<T>(Future<T> Function(String id) write, {
+    required bool Function(T) saved,
+    required FutureOr<T> Function(CharacterVoiceReceipt) replay,
+    String? expectedVoice,
+  }) async {
+    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice);
     if (saved(result)) await tts.refreshAvailableVoices();
     return result;
   }

@@ -19,6 +19,9 @@
 import 'tts/voice_creation/voice_creation.dart';
 
 import 'dart:async';
+
+import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'dart:io';
 
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
@@ -59,12 +62,18 @@ class TtsService extends ChangeNotifier {
   late final TtsHeadlessGenerator _headless = TtsHeadlessGenerator(_context);
 
   late final KokoroEngine _kokoroEngine = KokoroEngine(_storageService);
-  late final ZonosEngine _zonos = ZonosEngine(_storageService, onModelChanged: _notify, isVoiceReferenced: _isVoiceReferenced);
+  late final ZonosEngine _zonos = ZonosEngine(
+    _storageService,
+    onModelChanged: _notify,
+    isVoiceReferenced: _isVoiceReferenced,
+    isVoiceCommitted: (id) async => await _voiceSaveDatabase?.call()?.hasCommittedCharacterVoice(id) ?? false,
+  );
   late final VoiceCreation voiceCreation = VoiceCreation(
     modelDirectory: () => _storageService.modelsDir,
     renderer: _zonos,
     liveSpeech: () => _liveSpeechRequests != 0 || isSpeaking || isGenerating,
     onChanged: _notify,
+    saveDatabase: _voiceSaveDatabase,
   );
   int _liveSpeechRequests = 0;
 
@@ -322,8 +331,13 @@ class TtsService extends ChangeNotifier {
   Future<bool> isModelDownloaded() => activeEngine.isAvailable;
 
   final Future<bool> Function(String id)? _isVoiceReferenced;
+  final AppDatabase? Function()? _voiceSaveDatabase;
 
-  TtsService(this._storageService, this._voiceManager, {Future<bool> Function(String id)? isVoiceReferenced}) : _isVoiceReferenced = isVoiceReferenced {
+  TtsService(this._storageService, this._voiceManager, {
+    Future<bool> Function(String id)? isVoiceReferenced,
+    AppDatabase? Function()? voiceSaveDatabase,
+  }) : _isVoiceReferenced = isVoiceReferenced,
+       _voiceSaveDatabase = voiceSaveDatabase {
     unawaited(refreshAvailableVoices());
     if (usesZonos && supportsZonos) unawaited(_warmZonosPack());
   }

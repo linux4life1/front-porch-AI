@@ -230,10 +230,12 @@ API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice
     }
 }
 
-// Audition a private authoring take without publishing it in the voice catalog.
-API Job *fpai_zonos3_start_embedding(Runtime *runtime, const char *text, const float *samples,
-                                    const char *accent, float dose) noexcept {
-    if (!runtime || !text || !samples || !accent || !std::isfinite(dose)) return nullptr;
+// A committed catalog entry can supply its embedding while the compatibility
+// metadata filename still needs repair. Authorization stays in Dart.
+API Job *fpai_zonos3_play_embedding(Runtime *runtime, const char *text, const float *samples,
+                                   const char *accent, float dose, int output_rate, int play) noexcept {
+    if (!runtime || !text || !samples || !accent || !std::isfinite(dose) ||
+        output_rate < 22050 || output_rate > 88200) return nullptr;
     try {
         Embedding embedding{};
         std::copy_n(samples, embedding.size(), embedding.begin());
@@ -242,12 +244,18 @@ API Job *fpai_zonos3_start_embedding(Runtime *runtime, const char *text, const f
         }
         auto job = std::make_unique<Job>();
         job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
-                                  std::string(), std::string(accent), dose, sample_rate, false,
+                                  std::string(), std::string(accent), dose, output_rate, play != 0,
                                   std::optional<Embedding>(embedding));
         return job.release();
     } catch (...) {
         return nullptr;
     }
+}
+
+// Audition a private authoring take without publishing it in the voice catalog.
+API Job *fpai_zonos3_start_embedding(Runtime *runtime, const char *text, const float *samples,
+                                    const char *accent, float dose) noexcept {
+    return fpai_zonos3_play_embedding(runtime, text, samples, accent, dose, sample_rate, 0);
 }
 
 API Job *fpai_zonos3_prepare(Runtime *runtime, const float *samples, int frames, int rate) noexcept {

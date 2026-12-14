@@ -20,6 +20,8 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
 import 'package:front_porch_ai/ui/character_creator/creator_profile.dart';
@@ -86,8 +88,10 @@ extension CreatorEngine on CreatorState {
   void keepGreetings() => CreatorGreetingWriter(this).keepGreetings();
 
   Future<bool> saveCharacter({required CharacterRepository repo, required StorageService storage, String? voiceOverride}) async {
-    final card = generatedCard;
-    if (card == null) return false;
+    final original = generatedCard;
+    if (original == null) return false;
+    final voiceSave = CharacterVoiceSave.current;
+    final card = voiceSave == null ? original : detachedCharacterForEditorSave(original);
     final previousVoice = card.ttsVoice;
     try {
       if (voiceOverride != null) card.ttsVoice = voiceOverride.isEmpty ? null : voiceOverride;
@@ -173,10 +177,9 @@ extension CreatorEngine on CreatorState {
         final safeName = card.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
         final imagePath = p.join(charDir.path, '${safeName}_$epoch.png');
         card.imagePath = imagePath;
-        await V2CardService().saveCardAsPng(card, imagePath, portraitSourcePath);
-        await repo.addCharacter(card);
+        await repo.saveNewCharacter(card, portraitSourcePath);
       } else {
-        if ((voiceOverride == null ? null : card.imagePath) case final path?) {
+        if ((voiceSave != null || voiceOverride == null ? null : card.imagePath) case final path?) {
           final absolute = p.isAbsolute(path) ? path : p.join(storage.charactersDir.path, path);
           await V2CardService().saveCardAsPng(card, absolute, absolute);
         }

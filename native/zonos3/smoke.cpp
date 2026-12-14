@@ -23,6 +23,7 @@ int fpai_zonos3_cpu_supported();
 void *fpai_zonos3_open(const char *);
 void fpai_zonos3_close(void *);
 void *fpai_zonos3_start(void *, const char *, const char *, const char *, float, int, int);
+void *fpai_zonos3_play_embedding(void *, const char *, const float *, const char *, float, int, int);
 void *fpai_zonos3_prepare(void *, const float *, int, int);
 int fpai_zonos3_embedding(void *, float *);
 void fpai_zonos3_cancel(void *);
@@ -122,9 +123,25 @@ int main(int argc, char **argv) try {
     output.write(reinterpret_cast<const char *>(embedding.data()), sizeof(embedding));
     output.close();
     require(output.good() && !render(runtime, reference_id).empty(), "imported reference could not render from the catalog");
+    const auto marker = catalog / "metadata.pending.json";
+    std::ofstream(marker).close();
+    bool rejected = false;
+    try {
+        render(runtime, reference_id);
+    } catch (const std::runtime_error &error) {
+        rejected = std::string_view(error.what()) == "The selected ZONOS3 reference is not active";
+    }
+    require(rejected, "a raw catalog lookup played a pending reference");
+    const Job committed(fpai_zonos3_play_embedding(runtime.get(), script, embedding.data(), "", 0.f, sample_rate, 0), fpai_zonos3_job_free);
+    std::vector<int16_t> committed_pcm;
+    collect(committed, committed_pcm);
+    require(committed_pcm.size() >= sample_rate &&
+            std::any_of(committed_pcm.begin(), committed_pcm.end(), [](int16_t sample) { return std::abs(sample) > 512; }),
+            "the explicitly prepared embedding did not produce audible speech");
+    std::filesystem::remove(marker);
     if (playback) render(runtime, reference_id, "accents_en.irish", 2.f, false, true);
     std::cout << "ZONOS3 ABI 2: neutral=" << neutral.size() << " Irish=" << irish.size()
-              << " Australian=" << australian.size() << " PCM samples, cancel/recovery and reference preparation passed"
+              << " Australian=" << australian.size() << " PCM samples, cancel/recovery and reference playback passed"
               << (playback ? ", device playback completed" : "") << '\n';
     return 0;
 } catch (const std::exception &error) {

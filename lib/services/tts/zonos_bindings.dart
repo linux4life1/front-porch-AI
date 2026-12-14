@@ -24,6 +24,7 @@ typedef _Read = int Function(Pointer<Void>, Pointer<Int16>, int);
 typedef _Error = Pointer<Utf8> Function(Pointer<Void>);
 
 typedef ZonosStartEmbedding = Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Float>, Pointer<Utf8>, double);
+typedef ZonosPlayEmbedding = Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Float>, Pointer<Utf8>, double, int, int);
 
 ZonosStartEmbedding? _optionalEmbedding(DynamicLibrary library) {
   if (!library.providesSymbol('fpai_zonos3_start_embedding')) return null;
@@ -32,9 +33,19 @@ ZonosStartEmbedding? _optionalEmbedding(DynamicLibrary library) {
   );
 }
 
+ZonosPlayEmbedding? _optionalEmbeddingPlayback(DynamicLibrary library) {
+  const symbol = 'fpai_zonos3_play_embedding';
+  if (!library.providesSymbol(symbol)) return null;
+  return library.lookupFunction<
+    Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Float>, Pointer<Utf8>, Float, Int, Int),
+    ZonosPlayEmbedding
+  >(symbol);
+}
+
 class ZonosBindings {
   ZonosBindings._(DynamicLibrary library)
     : startEmbedding = _optionalEmbedding(library),
+      playEmbedding = _optionalEmbeddingPlayback(library),
       open = library.lookupFunction<_Open, _Open>('fpai_zonos3_open'),
       close = library.lookupFunction<Void Function(Pointer<Void>), _Release>(
         'fpai_zonos3_close',
@@ -76,6 +87,7 @@ class ZonosBindings {
       );
 
   final ZonosStartEmbedding? startEmbedding;
+  final ZonosPlayEmbedding? playEmbedding;
   final Pointer<Void> Function(Pointer<Utf8>) open;
   final void Function(Pointer<Void>) close;
   final Pointer<Void> Function(

@@ -11,6 +11,7 @@ part of 'database.dart';
 extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
+    await customStatement(createCharacterVoiceReceipts);
     await _ensureMessageSessionIndex();
     await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
     await customInsert(
@@ -119,5 +120,6 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
         }
       }
     }
+    if (from < 77) await customStatement(createCharacterVoiceReceipts);
   }
 }

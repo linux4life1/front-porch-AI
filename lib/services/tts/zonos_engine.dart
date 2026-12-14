@@ -38,21 +38,24 @@ int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.
 }
 
 class ZonosEngine extends TtsEngine {
-  ZonosEngine(this._storage, {this.onModelChanged, this.isVoiceReferenced});
+  ZonosEngine(this._storage, {this.onModelChanged, this.isVoiceReferenced, this.isVoiceCommitted});
 
   final void Function()? onModelChanged;
   final Future<bool> Function(String id)? isVoiceReferenced;
+  final Future<bool> Function(String id)? isVoiceCommitted;
 
   final StorageService _storage;
   late final _native = ZonosBindings.load();
   late ZonosModelPack _pack = _modelPack(_storage.modelsDir);
-  late ZonosVoiceCatalog _catalog = ZonosVoiceCatalog(_storage.modelsDir, isReferenced: isVoiceReferenced);
+  late ZonosVoiceCatalog _catalog = _voiceCatalog(_storage.modelsDir);
   List<TtsVoiceInfo> _localVoices = const [];
   late String _modelsPath = _storage.modelsDir.absolute.path;
   Pointer<Void> _runtime = nullptr;
   _ZonosJob? _job;
   int _epoch = 0;
   Future<void>? _releasing;
+
+  ZonosVoiceCatalog _voiceCatalog(Directory directory) => ZonosVoiceCatalog(directory, isReferenced: isVoiceReferenced, isCommitted: isVoiceCommitted);
 
   @override
   String get engineName => 'ZONOS3 Mini';
@@ -109,7 +112,7 @@ class ZonosEngine extends TtsEngine {
     if (path == _modelsPath) return null;
     _modelsPath = path;
     _pack = _modelPack(Directory(path));
-    _catalog = ZonosVoiceCatalog(Directory(path), isReferenced: isVoiceReferenced);
+    _catalog = _voiceCatalog(Directory(path));
     _localVoices = const [];
     onModelChanged?.call();
     return shutdown();
@@ -163,21 +166,32 @@ class ZonosEngine extends TtsEngine {
     }
     await _syncModelsPath();
     if (!owned()) return null;
-    final knownVoice = availableVoices.any((v) => v.id == voice);
+    var knownVoice = availableVoices.any((v) => v.id == voice);
+    if (!knownVoice && voice.startsWith('zonos-ref-')) {
+      try {
+        await _catalog.activateReferenced(voice);
+        final voices = await _catalog.list();
+        knownVoice = voices.any((v) => v.id == voice);
+        if (knownVoice) _localVoices = voices;
+      } on FileSystemException catch (error) {
+        print('[ZONOS3] Could not recover the saved voice: $error');
+      }
+    }
     final speaker = knownVoice ? voice : availableVoices.first.id;
+    final pending = _native?.playEmbedding == null ? null : await _catalog.committedEmbedding(speaker);
     final steering = accent != null && (knownVoice || voice.isEmpty) && await _pack.verifySteering() ? accent : null;
     return _newJob(
-      (native, runtime) => using(
-        (arena) => native.start(
-          runtime,
-          text.toNativeUtf8(allocator: arena),
-          speaker.toNativeUtf8(allocator: arena),
-          (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena),
-          steering?.strength ?? 0,
-          rate,
-          device ? 1 : 0,
-        ),
-      ),
+      (native, runtime) => using((arena) {
+        final line = text.toNativeUtf8(allocator: arena);
+        final accentKey = (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena);
+        final dose = steering?.strength ?? 0;
+        if (pending != null) {
+          final embedding = arena<Float>(192);
+          embedding.cast<Uint8>().asTypedList(pending.length).setAll(0, pending);
+          return native.playEmbedding!(runtime, line, embedding, accentKey, dose, rate, device ? 1 : 0);
+        }
+        return native.start(runtime, line, speaker.toNativeUtf8(allocator: arena), accentKey, dose, rate, device ? 1 : 0);
+      }),
       owned,
     );
   }

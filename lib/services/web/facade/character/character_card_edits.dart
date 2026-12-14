@@ -153,8 +153,7 @@ Future<Map<String, dynamic>?> persistCharacterCard(
       sourceImagePath = p.join(Directory.systemTemp.path, 'fpa_portrait_${DateTime.now().millisecondsSinceEpoch}.png');
       await File(sourceImagePath).writeAsBytes(portraitBytes);
     }
-    await V2CardService().saveCardAsPng(card, card.imagePath!, sourceImagePath);
-    await repo.addCharacter(card);
+    await repo.saveNewCharacter(card, sourceImagePath);
     return {'id': card.dbId, 'name': card.name};
   } catch (_) {
     return null;

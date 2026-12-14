@@ -125,7 +125,11 @@ class WebCharacterRoutes {
     }
     final Map<String, dynamic>? result;
     try {
-      result = await saveWithVoiceCreation(_voiceCreation, request, body, 'create', () => _facade.create(body), saved: (result) => result != null);
+      result = await saveWithVoiceCreation(
+        _voiceCreation, request, body, 'create', () => _facade.create(body),
+        saved: (result) => result != null,
+        replay: (receipt) => {'id': receipt.id, 'name': receipt.name},
+      );
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {
@@ -303,12 +307,17 @@ class WebCharacterRoutes {
     }
     try {
       return await serializeCharacterEditorWrite('character:$id', () async {
-        if (body['voiceCreation'] != null || body.containsKey('expectedVoice')) {
-          final existing = await _facade.detail(id);
-          if (existing == null) return JsonResponse.error(404, 'Character not found');
-          checkExpectedVoice(body, existing['ttsVoice']);
-        }
-        final ok = await saveWithVoiceCreation(_voiceCreation, request, body, 'character:$id', () => _facade.update(id, body), saved: (ok) => ok);
+        final generated = body['voiceCreation'] != null;
+        final ok = await saveWithVoiceCreation<bool>(
+          _voiceCreation, request, body, 'character:$id', () async {
+            if (generated || body.containsKey('ttsVoice')) {
+              final existing = await _facade.detail(id);
+              if (existing == null) return false;
+              await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+            }
+            return _facade.update(id, body);
+          }, saved: (ok) => ok, replay: (_) => true,
+        );
         if (!ok) return JsonResponse.error(404, 'Character not found');
         return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
       });

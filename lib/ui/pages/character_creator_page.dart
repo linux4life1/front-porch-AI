@@ -27,6 +27,7 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/character_creator/steps/steps.dart';
 import 'package:front_porch_ai/ui/character_creator/widgets/widgets.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 class CharacterCreatorPage extends StatefulWidget {
@@ -161,7 +162,14 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     try {
       Future<bool> save(String? voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice);
       final pending = _pendingVoice;
-      ok = pending == null ? await save(_voiceOverride) : await pending.save(save, saved: (ok) => ok);
+      if (pending == null) {
+        ok = await save(_voiceOverride);
+      } else {
+        final card = creatorState.generatedCard;
+        final id = card?.dbId;
+        Future<bool> commit() => pending.save(save, saved: (ok) => ok, replay: (_) => true, expectedVoice: id == null ? null : card?.ttsVoice ?? '');
+        ok = id == null ? await commit() : await serializeCharacterEditorWrite('character:$id', commit);
+      }
       if (ok && mounted) _selectVoice(null);
     } catch (error) {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to save voice: $error')));

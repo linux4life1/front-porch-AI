@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
+import '../../../database/character_voice_receipts.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import '../../tts/voice_creation/voice_creation_models.dart' show voiceModelStatusJson;
 import '../../tts/zonos_engine.dart';
@@ -37,8 +38,13 @@ bool voiceCreatorSameOrigin(shelf.Request request) {
   return (origin == null || wsOriginAllowed(request, origin)) && (site == null || site == 'same-origin' || site == 'none');
 }
 
-void checkExpectedVoice(Map<String, dynamic> body, Object? current) {
-  if (body['voiceCreation'] == null && !body.containsKey('expectedVoice')) return;
+Future<void> checkExpectedVoice(VoiceCreation? creator, Map<String, dynamic> body, Object? current, {required bool generated}) async {
+  if (!generated && !body.containsKey('expectedVoice')) {
+    if (current is String && body['ttsVoice'] != current && await creator?.hasCommittedVoice(current) == true) {
+      throw StateError('Reopen the editor before changing this created voice.');
+    }
+    return;
+  }
   if ((current ?? '') != (body['expectedVoice'] ?? '')) {
     throw StateError('The saved voice changed. Reopen the editor before saving.');
   }
@@ -51,6 +57,7 @@ Future<T> saveWithVoiceCreation<T>(
   String target,
   Future<T> Function() write, {
   required bool Function(T) saved,
+  required FutureOr<T> Function(CharacterVoiceReceipt) replay,
 }) async {
   final choice = body.remove('voiceCreation');
   if (choice == null) return write();
@@ -60,7 +67,8 @@ Future<T> saveWithVoiceCreation<T>(
   return creator.save(voiceCreatorOwner(request, target), (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String), (id) {
     body['ttsVoice'] = id;
     return write();
-  }, saved: saved);
+  }, saved: saved, replay: replay, receiptOwner: '${request.context[kAuthUserIdContextKey]}:$target',
+     expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString());
 }
 
 class WebVoiceCreationRoutes {

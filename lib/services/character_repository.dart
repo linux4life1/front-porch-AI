@@ -18,11 +18,15 @@
 
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_store.dart';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart' show promoteLookOverPortrait;
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -192,12 +196,25 @@ class CharacterRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) async {
-    _clearCoverCache();
-    _characters.remove(character);
-    notifyListeners();
-    await _writer.deleteStored(character, worldRepo: worldRepo, chatsDir: chatsDir);
+  Future<void> saveNewCharacter(CharacterCard character, String? portraitPath) async {
+    if (CharacterVoiceSave.current == null) {
+      await V2CardService().saveCardAsPng(character, character.imagePath!, portraitPath);
+    } else {
+      character.imagePath = await _writer.stageVoiceCard(character, portraitPath);
+    }
+    await addCharacter(character);
   }
+
+  Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) =>
+      serializeCharacterEditorWrite('character:${character.dbId ?? character.imagePath}', () async {
+        final id = character.dbId;
+        final current = id == null ? character : await getActiveCharacterCardById(id);
+        if (current == null) return;
+        await _writer.deleteStored(current, worldRepo: worldRepo, chatsDir: chatsDir);
+        _clearCoverCache();
+        _characters.removeWhere((item) => id == null ? identical(item, character) : item.dbId == id);
+        notifyListeners();
+      });
 
   Future<int> deleteCharacters(
     List<CharacterCard> cards, {
@@ -242,7 +259,10 @@ class CharacterRepository extends ChangeNotifier {
     }
   }
 
-  Future<void> updateCharacterImagePathOnly(CharacterCard card, {bool notify = true}) async {
+  Future<void> updateCharacterImagePathOnly(CharacterCard card, {bool notify = true}) =>
+      serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () => _updateImagePath(card, notify: notify));
+
+  Future<void> _updateImagePath(CharacterCard card, {required bool notify}) async {
     final id = card.dbId;
     final imagePath = card.imagePath;
     if (id == null || imagePath == null) return;
@@ -252,7 +272,7 @@ class CharacterRepository extends ChangeNotifier {
     final fsPath = _writer.absoluteImagePath(imagePath);
     card.imagePath = fsPath;
     await evictPortraitImage(File(fsPath));
-    await _db.updateCharacterImagePath(id, toBasename(fsPath));
+    await _db.updateCharacterImagePath(id, storedCharacterImagePath(fsPath));
 
     final index = _characters.indexWhere((candidate) => candidate.dbId == id);
     if (index != -1) {
@@ -338,6 +358,6 @@ class CharacterRepository extends ChangeNotifier {
 extension CharacterRepositoryUpdate on CharacterRepository {
   Future<void> updateCharacter(CharacterCard card, {bool notify = true}) async {
     if (card.imagePath == null) return;
-    await _updateCharacter(card, notify: notify);
+    await serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () => _updateCharacter(card, notify: notify));
   }
 }

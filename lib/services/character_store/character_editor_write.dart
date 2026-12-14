@@ -8,16 +8,19 @@ import '../../models/character_card.dart';
 import '../v2_card_service.dart';
 
 final _writes = <String, Future<void>>{};
+final _heldWrite = Object();
 
 /// Desktop and hosted editors share the same lock per stored card or member.
 /// A voice comparison belongs inside the same lease as its write.
 Future<T> serializeCharacterEditorWrite<T>(String target, Future<T> Function() write) async {
+  final held = Zone.current[_heldWrite] as (String, Completer<void>)?;
+  if (held != null && held.$1 == target && !held.$2.isCompleted) return write();
   final previous = _writes[target];
   final finished = Completer<void>();
   _writes[target] = finished.future;
   await previous;
   try {
-    return await write();
+    return await runZoned(write, zoneValues: {_heldWrite: (target, finished)});
   } finally {
     if (identical(_writes[target], finished.future)) _writes.remove(target);
     finished.complete();

@@ -78,4 +78,12 @@ Qualify the worker and verified manifest on a release-like host. Prove candidate
 
 Both providers must clear the real-model and listening gates on the reference host. Record per-provider startup, generation, sample and dialogue playback, Save and reopen on every supported release host before enabling it. If either fails, report which gate is blocked and repair or requalify that provider on the pinned candidate before submission. Existing chat, 1:1/group turn routing and PR 1’s in-process playback contracts remain regression checks. A normal startup and an upgrade must show the creator in the same authoring locations, with the ordinary saved voice picker available before any provider is installed.
 
+### Save recovery implementation
+
+A generated library voice Save writes a complete PNG into a private revision directory before changing the library row. The revision keeps the ordinary filename, which preserves the character's stable key. The previous row continues to address the previous image until SQLite commits. The transaction writes both the assignment and the receipt. Private member Saves commit the assignment and receipt together in the member row's database.
+
+The receipt binds the operation to its editor target and take. An authenticated retry resolves it before checking the live draft or expected voice, so a lost acknowledgment cannot create a second card or replace a later edit. New writes compare the prior voice inside the transaction. There is no voice asset in the card export beyond the existing local reference ID.
+
+The catalog stages the WAV and embedding before the card write. The receipt makes the prepared metadata eligible for enumeration and playback. The metadata rename remains a compatibility step for older native binaries. Current binaries can render the committed embedding even if the rename fails. The native lookup by an ordinary reference ID still rejects an unpublished reservation. A process lock protects staging and recovery from another running copy of the app. Runtime readers may keep the previous PNG during a refresh, so the normal top-level orphan sweep does not remove private revisions.
+
 The screenshot disclosure applies to PR #806 and to the PR 2 description. The repository-wide GitHub PR template is a protected `.github/` path. Treat a template-wide rollout as maintainer-approved metadata work, separate from the model/runtime change.

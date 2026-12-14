@@ -22,6 +22,7 @@ import 'package:drift/drift.dart' show Value, Variable;
 import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
@@ -113,5 +114,16 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card) async {
     );
     card.frontPorchExtensions = null;
   }
-  await db.updateGroupMember(groupMemberCardColumns(card));
+  final save = CharacterVoiceSave.current;
+  if (save == null) {
+    await db.updateGroupMember(groupMemberCardColumns(card));
+    return;
+  }
+  await db.transaction(() async {
+    final member = await (db.select(db.groupMembers)..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (member == null) throw StateError('The group member being edited does not exist.');
+    save.verifyPreviousVoice(member.ttsVoice);
+    await db.updateGroupMember(groupMemberCardColumns(card));
+    await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
+  });
 }

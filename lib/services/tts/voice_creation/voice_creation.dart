@@ -2,10 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+
+import '../../../database/character_voice_receipts.dart';
+import '../../../database/database.dart';
 import '../../../models/zonos_accent.dart';
 import '../zonos_engine.dart';
 import '../zonos_model_pack.dart';
@@ -31,18 +37,21 @@ class VoiceCreation {
     required ZonosEngine renderer,
     required bool Function() liveSpeech,
     required void Function() onChanged,
+    AppDatabase? Function()? saveDatabase,
     VoiceCreationWorker? worker,
   }) : _directory = modelDirectory,
        _renderer = renderer,
        _liveSpeech = liveSpeech,
        _onChanged = onChanged,
-       _worker = worker ?? VoiceCreationWorker();
+       _worker = worker ?? VoiceCreationWorker(),
+       _saveDatabase = saveDatabase;
 
   final Directory Function() _directory;
   final ZonosEngine _renderer;
   final bool Function() _liveSpeech;
   final void Function() _onChanged;
   final VoiceCreationWorker _worker;
+  final AppDatabase? Function()? _saveDatabase;
   final _drafts = <String, _VoiceDraft>{};
   final _revoked = <(String, String, String?), DateTime>{};
   final _installJobs = <VoiceDesigner, Future<bool>>{};
@@ -76,6 +85,8 @@ class VoiceCreation {
   }
 
   bool get active => _active != null || _waiting != null;
+
+  Future<bool> hasCommittedVoice(String id) async => await _saveDatabase?.call()?.hasCommittedCharacterVoice(id) ?? false;
 
   Future<bool> checkSupport() async => _renderer.supportsDraftPreview && await _worker.supported();
 
@@ -210,26 +221,64 @@ class VoiceCreation {
     });
   }
 
-  Future<T> save<T>(String owner, PendingVoice chosen, Future<T> Function(String voice) write, {required bool Function(T) saved}) async {
+  Future<T> save<T>(
+    String owner,
+    PendingVoice chosen,
+    Future<T> Function(String voice) write, {
+    required bool Function(T) saved,
+    required FutureOr<T> Function(CharacterVoiceReceipt) replay,
+    String? receiptOwner,
+    String? expectedVoice,
+  }) async {
+    final db = _saveDatabase?.call();
+    if (db == null) throw StateError('The character database is unavailable.');
+    final key = sha256.convert(utf8.encode(jsonEncode([receiptOwner ?? owner, chosen.draft, chosen.take]))).toString();
+    final receipt = await db.characterVoiceReceipt(key);
+    if (receipt != null) {
+      await _refreshSavedVoice();
+      return replay(receipt);
+    }
     final draft = _draft(owner, chosen.draft);
     final take = _take(draft, chosen.take);
     final embedding = take.embedding;
     if (embedding == null) throw StateError('Hear the take in dialogue before using it.');
     late T result;
     var attempted = false;
-    final voice = await _renderer.publishDraftVoice(chosen.name, take.reference, embedding, () => !_disposed && _path == _directory().absolute.path, (
-      id,
-    ) async {
-      result = await write(id.id);
-      attempted = true;
-      return saved(result);
-    }, {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript});
+    try {
+      await _renderer.publishDraftVoice(chosen.name, take.reference, embedding, () => !_disposed && _path == _directory().absolute.path, (id) async {
+        if (await db.characterVoiceReceipt(key) != null) return true;
+        final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice);
+        result = await save.run(() => write(id.id));
+        attempted = true;
+        if (await db.characterVoiceReceipt(key) != null) return true;
+        if (saved(result)) throw StateError('The character save did not record its voice.');
+        return false;
+      }, {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript});
+    } catch (error) {
+      final committed = await db.characterVoiceReceipt(key);
+      if (committed == null) rethrow;
+      // A failed response or catalog rename must never repeat the card write.
+      debugPrint('[VoiceCreation] Saved card requires catalog recovery: $error');
+      await _refreshSavedVoice();
+      return replay(committed);
+    }
+    final committed = await db.characterVoiceReceipt(key);
+    if (committed != null) {
+      await _refreshSavedVoice();
+      return attempted && saved(result) ? result : replay(committed);
+    }
     if (!attempted) throw StateError('The voice was not saved. Try again.');
-    if (voice != null) {
+    return result;
+  }
+
+  Future<void> _refreshSavedVoice() async {
+    try {
       await _renderer.refreshVoices();
       _onChanged();
+    } on FileSystemException catch (error) {
+      debugPrint('[VoiceCreation] The saved voice could not be activated: $error');
+      throw StateError('The character was saved. Its voice could not be activated. Save again to retry.');
     }
-    return result;
   }
 
   String? operationStatus(String owner, String draft, String take) {

@@ -159,12 +159,18 @@ class WebGroupRoutes {
     if (edit == null) return JsonResponse.error(404, 'Member not found');
     try {
       return await serializeCharacterEditorWrite('member:$memberId', () async {
-        if (body['voiceCreation'] != null || body.containsKey('expectedVoice')) {
-          final existing = await edit.detail(id, memberId);
-          if (existing == null) return JsonResponse.error(404, 'Member not found');
-          checkExpectedVoice(body, existing['ttsVoice']);
-        }
-        if (!await saveWithVoiceCreation(_voiceCreation, request, body, 'member:$id:$memberId', () => edit.update(id, memberId, body), saved: (ok) => ok)) {
+        final generated = body['voiceCreation'] != null;
+        final ok = await saveWithVoiceCreation<bool>(
+          _voiceCreation, request, body, 'member:$id:$memberId', () async {
+            if (generated || body.containsKey('ttsVoice')) {
+              final existing = await edit.detail(id, memberId);
+              if (existing == null) return false;
+              await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+            }
+            return edit.update(id, memberId, body);
+          }, saved: (ok) => ok, replay: (_) => true,
+        );
+        if (!ok) {
           return JsonResponse.error(404, 'Member not found');
         }
         return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});

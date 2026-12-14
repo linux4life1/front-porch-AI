@@ -93,10 +93,11 @@ ByteData zonosWavHeader(int bytes, int rate, {int dataSize = 0}) => ByteData(44 
   ..setUint32(40, bytes, Endian.little);
 
 class ZonosVoiceCatalog {
-  ZonosVoiceCatalog(Directory models, {this.isReferenced}) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
+  ZonosVoiceCatalog(Directory models, {this.isReferenced, this.isCommitted}) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
   final Future<bool> Function(String id)? isReferenced;
+  final Future<bool> Function(String id)? isCommitted;
   static const _pendingMetadata = 'metadata.pending.json';
   Future<void> _published = Future<void>.value();
   static const maxVoices = 64;
@@ -111,8 +112,9 @@ class ZonosVoiceCatalog {
       if (child is! Directory || !_referenceId.hasMatch(id)) continue;
       final embedding = File(p.join(child.path, 'embedding.bin'));
       final reference = File(p.join(child.path, 'reference.wav'));
-      final label = File(p.join(child.path, 'metadata.json'));
       try {
+        final marker = File(p.join(child.path, _pendingMetadata));
+        final label = await marker.exists() && await isCommitted?.call(id) == true ? marker : File(p.join(child.path, 'metadata.json'));
         if (!await embedding.exists() ||
             await embedding.length() != _embeddingSize ||
             !await reference.exists() ||
@@ -149,13 +151,60 @@ class ZonosVoiceCatalog {
     _published = publication.future;
     await previous;
     try {
-      return await action();
+      await directory.create(recursive: true);
+      final lock = await File(p.join(directory.path, '.publication.lock')).open(mode: FileMode.append);
+      try {
+        // Another app process on the same library must not reclaim a
+        // reservation while its owner is still writing the card.
+        await lock.lock(FileLock.blockingExclusive);
+        return await action();
+      } finally {
+        await lock.close();
+      }
     } finally {
       publication.complete();
     }
   }
 
-  Future<void> recoverPrepared() => _serialize(_reconcile);
+  Future<void> recoverPrepared() async {
+    if (await directory.exists()) await _serialize(_reconcile);
+  }
+
+  Future<void> activateReferenced(String id) async {
+    if (!_referenceId.hasMatch(id)) return;
+    final marker = File(p.join(directory.path, id, _pendingMetadata));
+    if (!await marker.exists()) return;
+    await _serialize(() async {
+      if (await marker.exists() && await isReferenced?.call(id) == true) {
+        await _activate(marker, id);
+      }
+    });
+  }
+
+  Future<void> _activate(File marker, String id) async {
+    try {
+      await marker.rename(p.join(marker.parent.path, 'metadata.json'));
+    } on FileSystemException catch (error) {
+      if (await isCommitted?.call(id) != true) rethrow;
+      // SQLite already committed the assignment and both assets exist. Older
+      // clients can use the canonical metadata once permission is repaired.
+      print('[ZONOS3] Committed voice metadata could not be renamed: $error');
+    }
+  }
+
+  Future<Uint8List?> committedEmbedding(String id) async {
+    if (!_referenceId.hasMatch(id)) return null;
+    final dir = p.join(directory.path, id);
+    if (!await File(p.join(dir, _pendingMetadata)).exists() || await isCommitted?.call(id) != true) return null;
+    final file = await File(p.join(dir, 'embedding.bin')).open();
+    try {
+      final bytes = await file.read(_embeddingSize + 1);
+      if (bytes.length != _embeddingSize) throw const FormatException('The saved voice embedding is invalid.');
+      return bytes;
+    } finally {
+      await file.close();
+    }
+  }
 
   Future<void> _reconcile() async {
     final referenced = isReferenced;
@@ -164,8 +213,9 @@ class ZonosVoiceCatalog {
       if (item is! Directory || !_referenceId.hasMatch(p.basename(item.path))) continue;
       final marker = File(p.join(item.path, _pendingMetadata));
       if (!await marker.exists()) continue;
-      if (await referenced(p.basename(item.path))) {
-        await marker.rename(p.join(item.path, 'metadata.json'));
+      final id = p.basename(item.path);
+      if (await referenced(id)) {
+        await _activate(marker, id);
       } else {
         await item.delete(recursive: true);
       }
@@ -238,7 +288,7 @@ class ZonosVoiceCatalog {
           stored = await save(voice);
         } finally {
           if (stored || await isReferenced?.call(id) == true) {
-            await marker.rename(p.join(target.path, 'metadata.json'));
+            await _activate(marker, voice.id);
           } else {
             await target.delete(recursive: true);
           }

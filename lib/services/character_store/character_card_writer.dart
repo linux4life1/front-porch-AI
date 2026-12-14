@@ -13,10 +13,13 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
+import 'package:uuid/uuid.dart';
 
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_media_store.dart';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
@@ -38,7 +41,7 @@ class CharacterCardWriter {
     if (row == null) return null;
     final card = characterFromRow(row);
     final knownPath = knownCards.where((c) => c.dbId == id).firstOrNull?.imagePath;
-    if (knownPath != null && toBasename(knownPath) == card.imagePath) {
+    if (knownPath != null && storedCharacterImagePath(knownPath) == card.imagePath) {
       card.imagePath = knownPath;
     } else if (card.imagePath != null) {
       card.imagePath = absoluteImagePath(card.imagePath!);
@@ -53,46 +56,76 @@ class CharacterCardWriter {
 
   String absoluteImagePath(String imagePath) => p.isAbsolute(imagePath) ? imagePath : _resolveImagePath(imagePath);
 
-  Future<String> insert(CharacterCard character) {
-    final dbImagePath = character.imagePath != null ? toBasename(character.imagePath!) : null;
-    return _db().insertCharacterReturningId(characterCompanion(character, dbImagePath: dbImagePath));
+  Future<String> insert(CharacterCard character) async {
+    final db = _db();
+    final dbImagePath = character.imagePath != null ? storedCharacterImagePath(character.imagePath!) : null;
+    final row = characterCompanion(character, dbImagePath: dbImagePath);
+    final save = CharacterVoiceSave.current;
+    if (save == null) return db.insertCharacterReturningId(row);
+    return db.transaction(() async {
+      final id = await db.insertCharacterReturningId(row);
+      await save.record(db, id: id, name: character.name, assignedVoice: character.ttsVoice);
+      return id;
+    });
+  }
+
+  Future<String> stageVoiceCard(CharacterCard card, String? sourcePath) async {
+    final relative = p.posix.join(characterVoiceRevisionDirectory, const Uuid().v4(), toBasename(card.imagePath!));
+    final output = File(_resolveImagePath(relative));
+    await output.parent.create(recursive: true);
+    final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, sourcePath);
+    await output.writeAsBytes(bytes, flush: true);
+    return output.path;
   }
 
   Future<void> persistUpdate(CharacterCard card) async {
     final v2Service = V2CardService();
 
-    final fsPath = absoluteImagePath(card.imagePath!);
+    final db = _db();
+    final id = card.dbId;
+    final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
+    final save = CharacterVoiceSave.current;
+    if (existing?.deletedAt != null || (save != null && existing == null)) throw StateError('The character being edited does not exist.');
+
+    var fsPath = absoluteImagePath(card.imagePath!);
+    final previousPath = existing?.imagePath;
+    if (previousPath != null &&
+        previousPath.startsWith('$characterVoiceRevisionDirectory/') &&
+        toBasename(previousPath) == toBasename(fsPath) &&
+        previousPath != storedCharacterImagePath(fsPath)) {
+      fsPath = absoluteImagePath(previousPath);
+      if (save == null) card.ttsVoice = existing!.ttsVoice;
+    }
     card.imagePath = fsPath;
 
     card.frontPorchExtensions?.ensureStableId();
 
-    await v2Service.saveCardAsPng(card, fsPath, fsPath);
-
-    if (card.dbId == null) return;
-    final db = _db();
-
-    String? oldNameForMove;
-    String? oldImagePath;
-    var inLibrary = false;
-    try {
-      final existing = await db.getCharacterById(card.dbId!);
-      oldNameForMove = existing.name;
-      oldImagePath = existing.imagePath;
-      inLibrary = true;
-    } catch (_) {
-      oldNameForMove = null;
+    if (save == null) {
+      await v2Service.saveCardAsPng(card, fsPath, fsPath);
+    } else {
+      card.imagePath = await stageVoiceCard(card, fsPath);
     }
 
-    final dbImagePath = card.imagePath != null ? toBasename(card.imagePath!) : null;
-    final fromId = stableGroupIdFrom(oldImagePath, oldNameForMove ?? card.name);
+    if (id == null) return;
+
+    final dbImagePath = storedCharacterImagePath(card.imagePath!);
+    final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
     final toId = stableGroupIdFrom(dbImagePath, card.name);
     await db.transaction(() async {
-      await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(card.dbId!), updatedAt: Value(DateTime.now())));
-      if (inLibrary && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
+      if (save != null) {
+        final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
+        if (current == null) throw StateError('The character being edited does not exist.');
+        save.verifyPreviousVoice(current.ttsVoice);
+      }
+      final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
+      if (save != null && !updated) throw StateError('The character being edited does not exist.');
+      if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
         await db.rekeyStableCharacterId(fromId, toId);
       }
+      if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
     });
 
+    final oldNameForMove = existing?.name;
     if (oldNameForMove != null) {
       try {
         await _media.moveMediaFolder(oldNameForMove, card.name);

@@ -121,7 +121,7 @@ void main() {
     }
 
     final first = await hydrateOnce();
-    expect(first['_meta']!['user_version'], 76); // v76 trust split
+    expect(first['_meta']!['user_version'], 77); // v77 voice save receipts
     expect(first['_meta']!['has_tombstones'], isTrue);
     expect(first['_meta']!['has_gate'], isTrue);
     for (final spec in chats) {
@@ -139,7 +139,7 @@ void main() {
     }
 
     final second = await hydrateOnce();
-    expect(second['_meta']!['user_version'], 76); // v76 trust split
+    expect(second['_meta']!['user_version'], 77); // v77 voice save receipts
     for (final spec in chats) {
       final label = spec['label'] as String;
       expect(second[label]!['clock'], first[label]!['clock']);

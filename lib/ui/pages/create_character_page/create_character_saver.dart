@@ -86,7 +86,13 @@ class CreateCharacterSaver {
 
   Future<CharacterCard> save(CreateCharacterDraft draft, String name) async {
     final pending = draft.pendingVoice;
-    final card = pending == null ? await _save(draft, name, draft.ttsVoice) : await pending.save((voice) => _save(draft, name, voice), saved: (_) => true);
+    final card = pending == null
+        ? await _save(draft, name, draft.ttsVoice)
+        : await pending.save((voice) => _save(draft, name, voice), saved: (_) => true, replay: (receipt) async {
+            final card = await repo.getActiveCharacterCardById(receipt.id);
+            if (card == null) throw StateError('The saved character no longer exists.');
+            return card;
+          });
     draft.replacePendingVoice(null);
     return card;
   }
@@ -120,15 +126,13 @@ class CreateCharacterSaver {
     final safeName = name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
     final imagePath = p.join(charDir.path, '${safeName}_$epoch.png');
     card.imagePath = imagePath;
-    final v2Service = V2CardService();
-    await v2Service.saveCardAsPng(card, imagePath, draft.portraitSourcePath);
+    await repo.saveNewCharacter(card, draft.portraitSourcePath);
     debugPrint(
       '[CreateCharacter] Saved PNG with extensions: '
       'realism=${fpExt.realismEnabled}, bond=${fpExt.shortTermBond}, '
       'trust=${fpExt.trustLevel}, emotion=${fpExt.characterEmotion}',
     );
 
-    await repo.addCharacter(card);
     return card;
   }
 }

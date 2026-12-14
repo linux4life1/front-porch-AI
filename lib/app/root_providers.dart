@@ -30,13 +30,16 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/setup_service.dart';
 import 'package:front_porch_ai/services/web/web_server_host.dart';
 import 'package:provider/provider.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'web_server_host_factory.dart';
 
 Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app, SharedPreferences? bootPrefs}) {
+  AppDatabase voiceSaveDatabase() => AppDatabase.current ?? db;
   Future<bool> isVoiceReferenced(String id) async {
-    final database = AppDatabase.current ?? db;
+    final database = voiceSaveDatabase();
+    if (await database.hasCommittedCharacterVoice(id)) return true;
     final characters = database.select(database.characters)
       ..where((row) => row.ttsVoice.equals(id))
       ..limit(1);
@@ -222,8 +225,10 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
             Provider.of<StorageService>(context, listen: false),
             Provider.of<VoiceManager>(context, listen: false),
             isVoiceReferenced: isVoiceReferenced,
+            voiceSaveDatabase: voiceSaveDatabase,
           ),
-          update: (context, storage, voiceManager, previous) => previous ?? TtsService(storage, voiceManager, isVoiceReferenced: isVoiceReferenced),
+          update: (context, storage, voiceManager, previous) =>
+              previous ?? TtsService(storage, voiceManager, isVoiceReferenced: isVoiceReferenced, voiceSaveDatabase: voiceSaveDatabase),
         ),
         ChangeNotifierProxyProvider2<TtsService, StorageService, AudiobookGeneratorService>(
           create: (context) => AudiobookGeneratorService(Provider.of<TtsService>(context, listen: false), Provider.of<StorageService>(context, listen: false)),

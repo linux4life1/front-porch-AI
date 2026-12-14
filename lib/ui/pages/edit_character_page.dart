@@ -157,16 +157,19 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
             : fresh == null
             ? widget.character.ttsVoice
             : fresh.ttsVoice;
-        if (explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
+        if (pending == null && explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
           throw StateError('The saved voice changed. Reopen the editor before saving.');
         }
 
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
+          if (generated != null && (currentVoice ?? '') != _draft.initialVoice) {
+            throw StateError('The saved voice changed. Reopen the editor before saving.');
+          }
           writer.writeFields();
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
           if (repo == null) {
-            await writer.embedPng(storage);
+            if (generated == null) await writer.embedPng(storage);
             writer.writeLorebook();
             await widget.onSaveOverride!(character);
           } else {
@@ -176,7 +179,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           return true;
         }
 
-        return pending == null ? persist(null) : pending.save(persist, saved: (ok) => ok);
+        return pending == null ? persist(null) : pending.save(persist, saved: (ok) => ok, replay: (_) => true, expectedVoice: _draft.initialVoice);
       });
       if (!accepted) return;
 

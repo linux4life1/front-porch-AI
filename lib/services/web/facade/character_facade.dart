@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:io';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 
 import 'package:path/path.dart' as p;
 
@@ -110,7 +111,7 @@ class CharacterFacade {
       final version = _avatarVersion(imagePath, c.id, byDbId);
       if (version == 0) continue; // nothing on disk to look at
       final hydrated = byDbId[c.id];
-      final file = (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ?? File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
+      final file = (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ?? File(resolveStoredCharacterImage(_storage.charactersDir.path, imagePath));
       final known = PlaceholderPortraitProbe.known(file, version: version);
       if (known == true) ids.add(c.id);
       if (known == null) {
@@ -141,7 +142,7 @@ class CharacterFacade {
           return cover.statSync().modified.millisecondsSinceEpoch;
         }
         if (imagePath == null || imagePath.isEmpty) return 0;
-        final f = File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
+        final f = File(resolveStoredCharacterImage(_storage.charactersDir.path, imagePath));
         return f.existsSync() ? f.statSync().modified.millisecondsSinceEpoch : 0;
       } catch (_) {
         return 0;
@@ -238,7 +239,7 @@ class CharacterFacade {
       }
       final c = await _db.getCharacterById(id);
       if (c.imagePath == null || c.imagePath!.isEmpty) return null;
-      final file = File(p.join(_storage.charactersDir.path, p.basename(c.imagePath!)));
+      final file = File(resolveStoredCharacterImage(_storage.charactersDir.path, c.imagePath!));
       return file.existsSync() ? file : null;
     } catch (_) {
       return null;
