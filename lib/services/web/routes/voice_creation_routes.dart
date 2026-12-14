@@ -102,6 +102,9 @@ class WebVoiceCreationRoutes {
 
   final VoiceCreation _creator;
 
+  static const _noStore = {'Cache-Control': 'no-store'};
+  shelf.Response _ok(Object? data) => JsonResponse.ok(data, extraHeaders: _noStore);
+
   Map<String, Object?> _models(shelf.Request r) => {
     'canDownload': canManageVoiceDownloads(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
@@ -114,7 +117,7 @@ class WebVoiceCreationRoutes {
 
   Future<shelf.Response> _status(shelf.Request request) async {
     unawaited(_creator.refresh());
-    return JsonResponse.ok(_models(request));
+    return _ok(_models(request));
   }
 
   Future<shelf.Response> _action(shelf.Request request, FutureOr<shelf.Response> Function(Map<String, dynamic>) action) async {
@@ -157,7 +160,7 @@ class WebVoiceCreationRoutes {
     } else {
       unawaited(_creator.install(_provider(provider)));
     }
-    return JsonResponse.ok(_models(request));
+    return _ok(_models(request));
   });
 
   Future<shelf.Response> _cancelInstall(shelf.Request request) => _action(request, (body) {
@@ -168,7 +171,7 @@ class WebVoiceCreationRoutes {
     } else {
       _creator.cancelInstall(_provider(provider));
     }
-    return JsonResponse.ok(_models(request));
+    return _ok(_models(request));
   });
 
   Future<shelf.Response> _generate(shelf.Request request) => _action(request, (body) async {
@@ -182,7 +185,7 @@ class WebVoiceCreationRoutes {
       description,
       retain: body['retain'] == null ? null : _identifier(body['retain']),
     );
-    return JsonResponse.ok({'status': 'ready'});
+    return _ok({'status': 'ready'});
   });
 
   Future<shelf.Response> _sample(shelf.Request request) =>
@@ -195,12 +198,12 @@ class WebVoiceCreationRoutes {
 
   Future<shelf.Response> _operation(shelf.Request request) => _action(request, (body) {
     final status = _creator.operationStatus(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
-    return JsonResponse.ok({'phase': status});
+    return _ok({'phase': status});
   });
 
   Future<shelf.Response> _cancel(shelf.Request request) => _action(request, (body) async {
     await _creator.cancel(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
-    return JsonResponse.ok({'status': 'stopped'});
+    return _ok({'status': 'stopped'});
   });
 
   Future<shelf.Response> _pending(shelf.Request request) => _action(request, (body) async {
@@ -208,15 +211,15 @@ class WebVoiceCreationRoutes {
     final target = body['target'] as String;
     final key = _activationTarget(target);
     final pending = key == null ? null : await _creator.pendingSave(owner, key);
-    return JsonResponse.ok({
+    return _ok({
       'pending': pending == null ? null : {'target': target, 'draft': pending.draft, 'take': pending.take, 'name': pending.name},
     });
   });
 
   Future<shelf.Response> _discard(shelf.Request request) => _action(request, (body) async {
-    await _creator.discard(_owner(request, body), _identifier(body['draft']));
-    return JsonResponse.ok({'status': 'discarded'});
+    await _creator.discard(_owner(request, body), _identifier(body['draft']), confirmRelease: true);
+    return _ok({'status': 'discarded'});
   });
 
-  shelf.Response _wav(Uint8List wav) => shelf.Response.ok(wav, headers: {'Content-Type': 'audio/wav', 'Cache-Control': 'no-store'});
+  shelf.Response _wav(Uint8List wav) => shelf.Response.ok(wav, headers: {'Content-Type': 'audio/wav', ..._noStore});
 }

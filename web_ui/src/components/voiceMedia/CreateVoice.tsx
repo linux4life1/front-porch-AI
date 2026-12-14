@@ -14,20 +14,35 @@ export function CreateVoiceButton({
   target, accent, pending, onChange, saveAction = 'Save', voiceFor,
 }: {
   target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
-  onChange: (value: PendingVoice | null) => void; saveAction?: string; voiceFor?: string;
+  onChange: (value: PendingVoice | null, alreadyReleased?: boolean) => void; saveAction?: string; voiceFor?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState('');
+  const clear = async (voice: PendingVoice) => {
+    setClearing(true);
+    setClearError('');
+    try {
+      await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft });
+      onChange(null, true);
+    } catch (error) {
+      setClearError(error instanceof Error ? error.message : 'Could not clear the voice. Try again.');
+    } finally {
+      setClearing(false);
+    }
+  };
   const button = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)}>Create voice</button>
+      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing}>Create voice</button>
       {pending && (
         <div className="voice-creator-pending">
           <div role="status">
             <div>{pending.name} · Pending save</div>
             {pending.restored && <div>Save to apply it. Re-enter any unsaved card edits first.</div>}
           </div>
-          <button type="button" className="settings-btn" onClick={() => onChange(null)}>Clear</button>
+          <button type="button" className="settings-btn" disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
+          {clearError && <p role="alert">{clearError}</p>}
         </div>
       )}
       {open && <CreateVoiceDialog target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {

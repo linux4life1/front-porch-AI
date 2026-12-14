@@ -513,6 +513,7 @@ function CharacterEditor({ params, voiceTarget }: {
             <>
               <select
                 className="voice-select"
+                aria-label="Text-to-speech voice"
                 value={ttsVoice}
                 onChange={(e) => { pendingVoice.select(null); setTtsVoice(e.target.value); }}
               >

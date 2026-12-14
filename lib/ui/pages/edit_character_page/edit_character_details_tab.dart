@@ -219,7 +219,19 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
                       subtitle: d.pendingVoiceRestored ? const Text('Save to apply it. Re-enter any unsaved card edits first.') : null,
-                      trailing: TextButton(onPressed: () => _edit(() => d.replacePendingVoice(null)), child: const Text('Clear')),
+                      trailing: TextButton(
+                        onPressed: () async {
+                          try {
+                            await pending.clear();
+                            if (context.mounted && identical(d.pendingVoice, pending)) {
+                              _edit(() => d.replacePendingVoice(null, alreadyReleased: true));
+                            }
+                          } on StateError catch (error) {
+                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+                          }
+                        },
+                        child: const Text('Clear'),
+                      ),
                     ),
                   if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
                     const SizedBox(height: 8),

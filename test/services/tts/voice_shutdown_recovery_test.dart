@@ -337,6 +337,27 @@ void main() {
     return;
   }
 
+  test('a failed expression batch rolls back its files and preserves the existing avatar', () async {
+    await original();
+    final current = repo.characters.single;
+    final id = current.dbId!;
+    final pixels = Uint8List.fromList(img.encodePng(img.Image(width: 11, height: 13)));
+    final existing = await repo.addAvatar(id, current.name, pixels, 'existing');
+    Future<Set<String>> paths() =>
+        storage.charactersDir.list(recursive: true).where((path) => path is File && path.path.endsWith('.png')).map((file) => file.path).toSet();
+    final before = await paths();
+    await db.customStatement(
+      "CREATE TRIGGER reject_expression_fixture BEFORE INSERT ON avatar_images "
+      "WHEN NEW.label = 'abort' BEGIN SELECT RAISE(ABORT, 'fixture second insert'); END",
+    );
+    await expectLater(
+      repo.batchMedia.addExpressionAvatars(id, current.name, [(bytes: pixels, label: 'first'), (bytes: pixels, label: 'abort')]),
+      throwsA(predicate((Object error) => error.toString().contains('fixture second insert'))),
+    );
+    expect((await repo.getAvatarImages(id)).single.id, existing);
+    expect(await paths(), before);
+  });
+
   test('reopen removes abandoned card and catalog staging while preserving published and legacy PNGs', () async {
     await original();
     await saveVoice();

@@ -35,6 +35,7 @@ class DesktopVoiceSelection {
     String? target,
   }) => tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
 
+  Future<void> clear() => tts.voiceCreation.discard('desktop', choice.draft, confirmRelease: true);
   void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
 }
 
@@ -347,6 +348,8 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     final rendererReady = renderer == ZonosModelPhase.ready || renderer == ZonosModelPhase.repair;
     final ready = provider != null && _creator.modelStatus(provider)?.phase == ZonosModelPhase.ready;
     final busy = _operation != null;
+    final nameLength = _name.text.trim().runes.length;
+    final canUseVoice = !busy && _auditioned.contains(_selected) && nameLength > 0 && nameLength <= 80;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final describe = _panel(context, 'Describe the voice', [
       DropdownButtonFormField<VoiceDesigner>(
@@ -490,7 +493,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
         if (_creator.supported) Text('Applies when you choose ${widget.saveAction}.'),
         if (_playing && !busy) OutlinedButton(focusNode: _playbackStop, onPressed: _stopPlayback, child: const Text('Stop')),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(onPressed: !busy && _auditioned.contains(_selected) && _name.text.trim().isNotEmpty ? _use : null, child: const Text('Use this voice')),
+        FilledButton(onPressed: canUseVoice ? _use : null, child: const Text('Use this voice')),
       ],
     );
   }

@@ -191,6 +191,10 @@ button.ghost.vm-text-btn {
   gap: 8px;
   align-items: center;
 }
+.voice-creator-pending [role="status"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .voice-creator-pending, .voice-creator-action {
   margin-block: 4px;
 }

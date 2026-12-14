@@ -63,8 +63,8 @@ class EditCharacterDraft {
   DesktopVoiceSelection? pendingVoice;
   bool pendingVoiceRestored = false;
 
-  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false}) {
-    pendingVoice?.discard();
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    if (!alreadyReleased) pendingVoice?.discard();
     pendingVoice = selection;
     pendingVoiceRestored = restored;
   }

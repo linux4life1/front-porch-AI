@@ -62,21 +62,27 @@ class CharacterMediaStore {
   Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) =>
       _mutate(characterId, () => _writeAvatar(characterId, characterName, imageBytes, label, mediaId));
 
-  Future<void> addExpressionAvatars(String characterId, String characterName, Iterable<({Uint8List bytes, String label})> entries) =>
-      _mutate(characterId, () async {
+  Future<void> addExpressionAvatars(String characterId, String characterName, Iterable<({Uint8List bytes, String label})> entries) async {
+    final written = <File>[];
+    try {
+      await _mutate(characterId, () async {
         for (final entry in entries) {
-          await _writeAvatar(characterId, characterName, entry.bytes, entry.label, null, uniqueFileName: true);
+          await _writeAvatar(characterId, characterName, entry.bytes, entry.label, null, batchFiles: written);
         }
       });
+    } catch (_) {
+      for (final file in written) {
+        try {
+          if (await file.exists()) await file.delete();
+        } on FileSystemException catch (error) {
+          debugPrint('[CharacterRepository] Could not remove a failed expression upload: $error');
+        }
+      }
+      rethrow;
+    }
+  }
 
-  Future<String> _writeAvatar(
-    String characterId,
-    String characterName,
-    Uint8List imageBytes,
-    String? label,
-    String? mediaId, {
-    bool uniqueFileName = false,
-  }) async {
+  Future<String> _writeAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, String? mediaId, {List<File>? batchFiles}) async {
     try {
       if (mediaId != null && await _db().getAvatarById(mediaId) != null) {
         return mediaId;
@@ -86,11 +92,13 @@ class CharacterMediaStore {
       if (!await avatarDir.exists()) {
         await avatarDir.create(recursive: true);
       }
-      final suffix = uniqueFileName ? const Uuid().v4() : DateTime.now().millisecondsSinceEpoch.toString();
+      final suffix = batchFiles != null ? const Uuid().v4() : DateTime.now().millisecondsSinceEpoch.toString();
       final filename = 'avatar_$suffix.png';
       final filePath = p.join(avatarDir.path, filename);
       debugPrint('[CharacterRepository] addAvatar: writing file=$filePath');
-      await File(filePath).writeAsBytes(imageBytes);
+      final file = File(filePath);
+      batchFiles?.add(file);
+      await file.writeAsBytes(imageBytes);
       debugPrint('[CharacterRepository] addAvatar: file written');
 
       final displayOrder = await _db().countAvatarsForCharacter(characterId);

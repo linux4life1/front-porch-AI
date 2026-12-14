@@ -322,14 +322,14 @@ class VoiceCreation {
     await _stopDraft(current, take);
   }
 
-  Future<void> discard(String owner, String draft) async {
+  Future<void> discard(String owner, String draft, {bool confirmRelease = false}) async {
     _revoke(owner, draft, null);
     final current = _drafts[draft];
     if (current != null && current.owner == owner) {
       _drafts.remove(draft);
       await _stopDraft(current, null);
     }
-    await _abandonActivation(owner, draft);
+    await _abandonActivation(owner, draft, confirmRelease: confirmRelease);
   }
 
   Future<PendingVoice?> pendingSave(String owner, String target) async {
@@ -341,11 +341,12 @@ class VoiceCreation {
 
   String _activationScope(String owner, String draft) => sha256.convert(utf8.encode(jsonEncode([owner, draft]))).toString();
 
-  Future<void> _abandonActivation(String owner, String draft) async {
+  Future<void> _abandonActivation(String owner, String draft, {required bool confirmRelease}) async {
     try {
       await _renderer.abandonDraftPublication(_activationScope(owner, draft));
     } on FileSystemException catch (error) {
       debugPrint('[VoiceCreation] Abandoned voice cleanup deferred: $error');
+      if (confirmRelease) throw StateError('The pending voice could not be cleared. Try again.');
     }
   }
 

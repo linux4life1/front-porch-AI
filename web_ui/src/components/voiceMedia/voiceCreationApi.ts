@@ -57,9 +57,9 @@ export function usePendingVoice(recoverTarget?: string) {
   useEffect(() => () => {
     if (owned.current && !owned.current.restored) void discardVoiceDraft(owned.current);
   }, []);
-  const select = (value: PendingVoice | null) => {
+  const select = (value: PendingVoice | null, alreadyReleased = false) => {
     editedTarget.current = recoverTarget;
-    if (owned.current && owned.current.draft !== value?.draft) void discardVoiceDraft(owned.current);
+    if (!alreadyReleased && owned.current && owned.current.draft !== value?.draft) void discardVoiceDraft(owned.current);
     owned.current = value;
     setPending(value);
   };
