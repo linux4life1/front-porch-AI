@@ -47,6 +47,7 @@ class ReviewStep extends StatelessWidget {
     this.voiceOpenerFocus,
     this.clearVoiceFocus,
     this.ensurePortraitCardSaved,
+    this.serializePortraitWrite,
   });
 
   final String? voice;
@@ -57,6 +58,7 @@ class ReviewStep extends StatelessWidget {
   final FocusNode? voiceOpenerFocus;
   final FocusNode? clearVoiceFocus;
   final Future<CharacterCard?> Function()? ensurePortraitCardSaved;
+  final Future<bool> Function(Future<bool> Function())? serializePortraitWrite;
 
   Color _accent(BuildContext context) => StudioColors.amberOf(context);
 
@@ -109,6 +111,7 @@ class ReviewStep extends StatelessWidget {
                       },
                   initialPrompt: state.buildPortraitPromptSeed(),
                   existingPortraitPath: state.portraitSourcePath,
+                  serializePortraitWrite: serializePortraitWrite,
                 ),
                 if (onVoiceSelected case final update?) ...[
                   const SizedBox(height: 12),

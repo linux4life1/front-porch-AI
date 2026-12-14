@@ -366,6 +366,9 @@ class VoiceCreation {
     return pending == null ? null : _renderer.pendingDraftVoice(_ownerKey(owner), editor, pending);
   }
 
+  Future<bool> isFirstSaveAwaitingActivation(String owner, PendingVoice voice) async =>
+      await _saveDatabase?.call()?.pendingCharacterVoiceOperation(_editorTarget(owner, null)) == _operationKey(owner, voice.draft, voice.take);
+
   String _editorTarget(String owner, String? target) => target ?? 'create:${_ownerKey(owner)}';
 
   String _operationKey(String owner, String draft, String take) => sha256.convert(utf8.encode(jsonEncode([owner, draft, take]))).toString();

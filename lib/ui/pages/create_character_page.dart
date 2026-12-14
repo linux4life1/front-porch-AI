@@ -171,7 +171,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     return CreatorPortraitStep(
       key: const ValueKey('portrait-avatars'),
       card: card,
-      description: _draft.descriptionController.text,
+      description: card.description,
       existingPortraitPath: _draft.portraitSourcePath,
       panelBusy: _panelBusy,
       onBusyChanged: (busy) {
@@ -210,7 +210,13 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       ),
       body: Stack(
         children: [
-          AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep()),
+          ExcludeFocus(
+            excluding: _saving,
+            child: AbsorbPointer(
+              absorbing: _saving,
+              child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep()),
+            ),
+          ),
           Positioned(
             right: 24,
             bottom: 24,

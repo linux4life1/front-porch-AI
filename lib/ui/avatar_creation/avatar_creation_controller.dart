@@ -46,6 +46,7 @@ class AvatarCreationController extends ChangeNotifier {
     required String initialPrompt,
     CharacterCard? card,
     this.existingPortraitPath,
+    this.serializePortraitWrite,
   }) : promptController = TextEditingController(text: initialPrompt),
        _packPromptRules = storage.expressionSettings.expressionPromptRules.copy() {
     _anchor = AvatarCardAnchor(ensureCardSaved: ensureCardSaved, repository: repository, isDisposed: () => _disposed, notify: notifyListeners, card: card);
@@ -76,6 +77,7 @@ class AvatarCreationController extends ChangeNotifier {
   final Future<CharacterCard?> Function() ensureCardSaved;
 
   final String? existingPortraitPath;
+  final Future<bool> Function(Future<bool> Function())? serializePortraitWrite;
 
   final CharacterRepository repository;
   final StorageService storage;
@@ -228,7 +230,12 @@ class AvatarCreationController extends ChangeNotifier {
 
   Future<void> refreshEngine() => _engine.refresh();
 
-  Future<bool> applyPortrait(Uint8List bytes) async {
+  Future<bool> applyPortrait(Uint8List bytes) {
+    final serialize = serializePortraitWrite;
+    return serialize == null ? _applyPortrait(bytes) : serialize(() => _applyPortrait(bytes));
+  }
+
+  Future<bool> _applyPortrait(Uint8List bytes) async {
     if (!await _anchor.ensure()) return false;
     final card = _anchor.card!;
     await repository.replacePortrait(card, bytes);

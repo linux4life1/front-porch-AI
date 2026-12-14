@@ -216,8 +216,26 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   }
 
   Future<CharacterCard?> _ensurePortraitCardSaved() async {
-    if (!mounted || _saving || _saved) return null;
-    return creatorState.saveCharacterForPortrait(repo: context.read<CharacterRepository>(), storage: context.read<StorageService>());
+    if (!mounted || _saved || (_saving && !holdsCharacterEditorWrite(creatorState))) return null;
+    final repo = context.read<CharacterRepository>();
+    final storage = context.read<StorageService>();
+    return serializeCharacterEditorWrite(creatorState, () async {
+      final pending = _pendingVoice;
+      if (creatorState.generatedCard?.dbId == null &&
+          pending != null &&
+          await pending.tts.voiceCreation.isFirstSaveAwaitingActivation('desktop', pending.choice)) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Retry Save & Finish or clear the pending voice before adding a portrait.')));
+        }
+        return null;
+      }
+      return creatorState.saveCharacterForPortrait(repo: repo, storage: storage);
+    });
+  }
+
+  Future<bool> _serializePortraitWrite(Future<bool> Function() write) async {
+    if (!mounted || _saving || _saved) return false;
+    return serializeCharacterEditorWrite(creatorState, write);
   }
 
   Future<bool> _commitReview(CharacterRepository repo, StorageService storage) async {
@@ -318,6 +336,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       voiceOpenerFocus: _voiceOpenerFocus,
       clearVoiceFocus: _clearVoiceFocus,
       ensurePortraitCardSaved: _ensurePortraitCardSaved,
+      serializePortraitWrite: _serializePortraitWrite,
     ),
   };
 

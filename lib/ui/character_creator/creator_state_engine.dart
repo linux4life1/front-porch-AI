@@ -22,7 +22,6 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
@@ -177,7 +176,6 @@ extension CreatorEngine on CreatorState {
   }) async {
     final card = prepared ?? generatedCard;
     if (card == null) return false;
-    final voiceSave = CharacterVoiceSave.current;
     final previousVoice = card.ttsVoice;
     try {
       if (prepared == null) prepareCharacterForSave(card);
@@ -191,10 +189,6 @@ extension CreatorEngine on CreatorState {
         card.imagePath = imagePath;
         await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        if ((voiceSave != null || voiceOverride == null ? null : card.imagePath) case final path?) {
-          final absolute = p.isAbsolute(path) ? path : p.join(storage.charactersDir.path, path);
-          await V2CardService().saveCardAsPng(card, absolute, absolute);
-        }
         await repo.updateCharacter(card);
       }
       await clearSavedFormPrefsAfterSave();

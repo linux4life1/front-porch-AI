@@ -15,6 +15,7 @@ import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_draft.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_saver.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _UnusedTts extends Fake implements TtsService {}
@@ -127,9 +128,13 @@ void main() {
     final finishAttempted = Completer<void>();
     final resumed = Completer<void>();
     final portrait = serializeCharacterEditorWrite(state, () async {
+      final card = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
       portraitStarted.complete();
       await resumed.future;
-      return state.saveCharacterForPortrait(repo: repo, storage: storage);
+      final image = img.Image(width: 8, height: 8);
+      img.fill(image, color: img.ColorRgb8(11, 73, 192));
+      await repo.replacePortrait(card, img.encodePng(image));
+      return card;
     });
     await portraitStarted.future;
     const voice = 'zonos-ref-00000000-0000-0000-0000-000000000001';
@@ -146,13 +151,30 @@ void main() {
     expect(finishAttempted.isCompleted, isFalse);
     resumed.complete();
 
-    final withPortrait = (await portrait)!;
+    final withPortrait = await portrait;
     final withVoice = await finish;
     expect((await db.getAllCharacters()).single.id, withPortrait.dbId);
     expect((await db.characterVoiceReceipt('review-voice'))?.id, withVoice.dbId);
     final saved = await V2CardService().readCard(withVoice.imagePath!);
     expect(saved?.ttsVoice, voice);
+    final filepath = (await repo.getActiveCharacterCardById(withVoice.dbId!))!.imagePath!;
+    final pixels = img.decodePng(await File(filepath).readAsBytes())!;
+    expect(pixels.getPixel(0, 0).b, 192);
     expect(saved?.lorebook?.entries.map((item) => item.content), ['first', 'last']);
     expect(state.generatedCard?.lorebook?.entries, hasLength(3));
+  });
+
+  test('A pending generated assignment fences a manual AI Review Save before any published PNG write', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Harbor Keeper', ttsVoice: 'savannah');
+    final card = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    final image = File(card.imagePath!);
+    final previous = await image.readAsBytes();
+    await db.reserveCharacterVoiceActivation('character:${card.dbId}', 'hosted-operation', DateTime.now().add(const Duration(minutes: 5)));
+
+    expect(await state.saveCharacter(repo: repo, storage: storage, voiceOverride: 'other-voice'), isFalse);
+    expect(await image.readAsBytes(), previous);
+    expect((await repo.getActiveCharacterCardById(card.dbId!))?.ttsVoice, 'savannah');
   });
 }
