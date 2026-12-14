@@ -357,7 +357,11 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
             if (_playing && !busy) OutlinedButton(onPressed: _stop, child: const Text('Stop')),
           ],
         ),
-        const Text('Dialogue uses this card’s ZONOS3 accent setting.'),
+        Text(
+          widget.accent != null && renderer == ZonosModelPhase.repair
+              ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
+              : 'Dialogue uses this card’s ZONOS3 accent setting.',
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: _name,

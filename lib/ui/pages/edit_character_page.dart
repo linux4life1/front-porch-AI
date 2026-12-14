@@ -144,12 +144,19 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
       final character = explicitVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
-      final target = widget.member == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:${widget.member!.memberId}';
+      final memberId = widget.member?.memberId;
+      final memberDb = memberId == null ? null : liveDatabase(context);
+      final target = memberId == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:$memberId';
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
         final id = character.dbId;
         final fresh = id == null || repo == null ? null : await repo.getActiveCharacterCardById(id);
-        final currentVoice = fresh == null ? widget.character.ttsVoice : fresh.ttsVoice;
+        final member = memberDb == null ? null : await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(memberId!))).getSingleOrNull();
+        final currentVoice = member != null
+            ? member.ttsVoice
+            : fresh == null
+            ? widget.character.ttsVoice
+            : fresh.ttsVoice;
         if (explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
           throw StateError('The saved voice changed. Reopen the editor before saving.');
         }

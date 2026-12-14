@@ -163,7 +163,7 @@ export function CreateCharacterPage() {
               <input value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus />
             </label>
             <ScenarioCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
-            {voiceStatus?.zonosSupported && <>
+            {voiceStatus && <>
               <label>
                 Text-to-speech voice
                 <select className="voice-select" value={d.ttsVoice} onChange={(event) => { pendingVoice.select(null); set('ttsVoice', event.target.value); }}>
@@ -178,13 +178,10 @@ export function CreateCharacterPage() {
                   setVoiceStatus(status);
                 }} />}
               <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select} />
-              <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
+              {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
                 steeringReady={voiceStatus.zonosSteeringReady}
-                previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />
+                previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
             </>}
-            {voiceStatus && !voiceStatus.zonosSupported && (
-              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select} />
-            )}
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />

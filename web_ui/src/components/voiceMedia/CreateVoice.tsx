@@ -254,7 +254,9 @@ function CreateVoiceDialog({ target, accent, close }: {
                   <button type="button" className="settings-btn" disabled={!!operation || !rendererReady} onClick={() => void play(true)}>Hear in dialogue</button>
                   {playing && !operation && <button type="button" className="settings-btn" onClick={stop}>Stop</button>}
                 </div>
-                <div>Dialogue uses this card’s ZONOS3 accent setting.</div>
+                <div>{accent && models.renderer.phase === 'repair'
+                  ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
+                  : 'Dialogue uses this card’s ZONOS3 accent setting.'}</div>
                 <label>Voice name<input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} /></label>
               </>
             ) : <p>Generate a take to hear it here.</p>}

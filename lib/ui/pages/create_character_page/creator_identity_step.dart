@@ -77,7 +77,7 @@ class CreatorIdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 20),
 
-        if (context.watch<TtsService?>()?.supportsZonos == true) ...[
+        if (context.watch<TtsService?>() case final tts?) ...[
           const CreatorInputLabel('Text-to-speech voice', required: false),
           const SizedBox(height: 8),
           CharacterVoicePicker(
@@ -115,24 +115,17 @@ class CreatorIdentityStep extends StatelessWidget {
                 child: const Text('Clear'),
               ),
             ),
-          ZonosAccentFields(
-            value: draft.zonosAccent,
-            voiceKey: draft.ttsVoice,
-            onChanged: (accent) {
-              draft.zonosAccent = accent;
-              onChanged();
-            },
-          ),
+          if (tts.supportsZonos || draft.zonosAccent != null)
+            ZonosAccentFields(
+              value: draft.zonosAccent,
+              voiceKey: draft.ttsVoice,
+              onChanged: (accent) {
+                draft.zonosAccent = accent;
+                onChanged();
+              },
+            ),
           const SizedBox(height: 20),
         ],
-        if (context.watch<TtsService?>() case final tts? when !tts.supportsZonos)
-          CreateVoiceButton(
-            accent: draft.zonosAccent,
-            onSelected: (voice) {
-              draft.replacePendingVoice(voice);
-              onChanged();
-            },
-          ),
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(
