@@ -3,6 +3,8 @@
 
 import { test, expect } from './support/fixtures';
 
+test.use({ serviceWorkers: 'block' });
+
 test('the character voice creator returns keyboard focus without changing the card', async ({ page }) => {
   const created = await page.request.post('/api/characters/create', {
     data: { name: 'Voice Creator Keyboard Proof', description: 'A fictional archivist.' },
