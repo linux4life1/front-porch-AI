@@ -125,8 +125,7 @@ class ImageBatchReview {
             card: card,
             storage: store.storage,
             candidateId: lookId,
-            preserveMetadata: true,
-            updateCharacter: repository.updateCharacterImagePathOnly,
+            savePortrait: repository.replacePortrait,
             removeAvatar: repository.removeAvatar,
             addLook: (id, name, pixels) => repository.batchMedia.addLook(id, name, pixels, bootstrapMissingPortrait: false),
           );

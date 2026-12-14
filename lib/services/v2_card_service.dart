@@ -62,9 +62,7 @@ class V2CardService {
   }
 
   Future<void> saveCardAsPng(CharacterCard card, String outputPath, String? sourceImagePath) async {
-    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath);
-
-    final pngBytes = PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', _encodeCharaData(card));
+    final pngBytes = await encodeCharacterCardToPngBytes(card, sourceImagePath);
     await File(outputPath).writeAsBytes(pngBytes);
   }
 
@@ -74,10 +72,15 @@ class V2CardService {
     required Uint8List pixels,
     String? metadataSourcePath,
   }) async {
+    final pngBytes = await encodeCharacterCardToPngBytes(fallbackCard, metadataSourcePath, portraitBytes: pixels, retainMetadata: true);
+    await File(outputPath).writeAsBytes(pngBytes);
+  }
+
+  Future<List<int>> encodeCharacterCardToPngBytes(CharacterCard card, String? sourceImagePath, {Uint8List? portraitBytes, bool retainMetadata = false}) async {
     String? charaData;
-    if (metadataSourcePath != null) {
+    if (retainMetadata && sourceImagePath != null) {
       try {
-        charaData = await _readCharaData(metadataSourcePath);
+        charaData = await _readCharaData(sourceImagePath);
       } catch (e) {
         print(
           '[V2CardService] Could not preserve portrait card metadata; '
@@ -86,16 +89,8 @@ class V2CardService {
       }
     }
 
-    final avatar = await _resolveOrCreateAvatar(fallbackCard, null, sourceImageBytes: pixels, requireSource: true);
-
-    final pngBytes = PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', charaData ?? _encodeCharaData(fallbackCard));
-    await File(outputPath).writeAsBytes(pngBytes);
-  }
-
-  Future<List<int>> encodeCharacterCardToPngBytes(CharacterCard card, String? sourceImagePath) async {
-    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath);
-
-    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', _encodeCharaData(card));
+    final avatar = await _resolveOrCreateAvatar(card, sourceImagePath, sourceImageBytes: portraitBytes, requireSource: retainMetadata);
+    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', charaData ?? _encodeCharaData(card));
   }
 
   /// A group avatar can predate the private member edits. Prefer replacing

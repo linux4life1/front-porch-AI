@@ -143,7 +143,7 @@ class AvatarGalleryController extends ChangeNotifier {
             card: libraryCard,
             storage: storage,
             bytes: await file.readAsBytes(),
-            updateCharacter: (c) => repository.updateCharacter(c, notify: false),
+            savePortrait: (card, pixels) => repository.updateCharacter(card, notify: false, portraitBytes: pixels),
           );
           await _evictPortraitImage();
           _bumpMedia();
@@ -176,11 +176,7 @@ class AvatarGalleryController extends ChangeNotifier {
   }
 
   Future<void> replacePortrait(Uint8List bytes) => _run(() async {
-    final metadataSourcePath = portraitFile()?.path;
-    final target = portraitWriteTarget(card: libraryCard, storage: storage);
-    await V2CardService().replacePortraitPixels(fallbackCard: libraryCard, outputPath: target.path, pixels: bytes, metadataSourcePath: metadataSourcePath);
-    await evictPortraitImage(target);
-    await repository.updateCharacterImagePathOnly(libraryCard, notify: false);
+    await repository.replacePortrait(libraryCard, bytes, notify: false);
     await _evictPortraitImage();
     _bumpMedia();
     _needsCloseBroadcast = true;

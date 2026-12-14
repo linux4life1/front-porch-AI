@@ -10,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/models/bot_card.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
@@ -18,6 +19,8 @@ import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
+import 'package:front_porch_ai/services/web/facade/character_authoring_facade.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
 const _operation = 'abrupt-voice-save';
@@ -33,7 +36,10 @@ void main() {
 
   final rootOverride = Platform.environment['FPAI_SHUTDOWN_TEST_ROOT'];
   final phase = Platform.environment['FPAI_SHUTDOWN_TEST_PHASE'];
-  final member = Platform.environment['FPAI_SHUTDOWN_TEST_TARGET'] == 'member';
+  final target = Platform.environment['FPAI_SHUTDOWN_TEST_TARGET'];
+  final member = target == 'member';
+  final media = target == 'portrait' || target == 'import';
+  _ShutdownBarrier? barrier;
 
   Future<void> open({QueryInterceptor? interceptor}) async {
     final file = File(p.join(root.path, 'library.sqlite'));
@@ -92,11 +98,25 @@ void main() {
 
   Directory revisions() => Directory(p.join(storage.charactersDir.path, characterVoiceRevisionDirectory));
 
+  Future<void> updateMedia() async {
+    final card = repo.characters.single;
+    final pixels = img.encodePng(img.Image(width: 11, height: 13));
+    if (target == 'portrait') {
+      expect(await CharacterAuthoringFacade(repo, storage).attachPortrait(card.dbId!, pixels), isTrue);
+    } else {
+      final source = File(p.join(root.path, 'replacement.png'));
+      final imported = detachedCharacterForEditorSave(card)..title = 'Imported';
+      await source.writeAsBytes(await V2CardService().encodeCharacterCardToPngBytes(imported, null, portraitBytes: pixels));
+      expect((await repo.importCharacter(source, forceReplaceTarget: card))?.dbId, card.dbId);
+    }
+  }
+
   setUp(() async {
     root = rootOverride == null ? await Directory.systemTemp.createTemp('fpai-voice-shutdown-') : Directory(rootOverride);
     storage = StorageService.sandbox(root.path);
     await storage.initialized;
-    await open(interceptor: phase == 'before-commit' || phase == 'after-commit' ? _ShutdownBarrier(root, phase!, member: member) : null);
+    barrier = phase == 'before-commit' || phase == 'after-commit' ? _ShutdownBarrier(root, phase!, member: member, armed: !media) : null;
+    await open(interceptor: barrier);
   });
 
   tearDown(() async {
@@ -116,11 +136,34 @@ void main() {
         }
         expect(await db.characterVoiceReceipt(_operation), isNull);
         await saveVoice();
+        if (media) {
+          final path = repo.characters.single.imagePath!;
+          await File(p.join(root.path, 'previous-path')).writeAsString(path, flush: true);
+          await File(path).copy(p.join(root.path, 'previous-png'));
+          barrier!.armed = true;
+          await updateMedia();
+        }
         fail('The external driver must kill this process while publication is suspended.');
       });
     } else {
       test('reopen the killed writer library and verify or retry its Save', () async {
         final committed = phase == 'verify-after';
+        if (media) {
+          final previous = await File(p.join(root.path, 'previous-path')).readAsString();
+          final before = await File(p.join(root.path, 'previous-png')).readAsBytes();
+          final current = repo.characters.single;
+          expect(await File(previous).readAsBytes(), before);
+          expect(current.imagePath == previous, !committed);
+          expect(await revisions().list().length, committed ? 2 : 1);
+          if (!committed) await updateMedia();
+          final reopened = (await repo.getActiveCharacterCardById(current.dbId!))!;
+          final saved = (await V2CardService().readCard(reopened.imagePath!))!;
+          expect(saved.ttsVoice, (await db.characterVoiceReceipt(_operation))?.voice);
+          expect(saved.title, target == 'import' ? 'Imported' : 'After');
+          expect(img.decodePng(await File(reopened.imagePath!).readAsBytes())?.width, 11);
+          expect(await File(previous).readAsBytes(), before);
+          return;
+        }
         if (member) {
           expect((await db.getGroupMembers('group')).single.ttsVoice, committed ? startsWith('zonos-ref-') : 'savannah');
           expect(repo.characters, isEmpty);
@@ -205,26 +248,47 @@ void main() {
     expect(edit.imagePath, isNot(before.imagePath));
     expect((await V2CardService().readCard(edit.imagePath!))?.title, 'After migration');
   });
+
+  test('adding a Bot during startup waits for the repository snapshot and retains its in-memory extensions', () async {
+    await close();
+    final releaseLoad = Completer<void>();
+    CharacterRepository.debugPauseLoad = () => releaseLoad.future;
+    db = AppDatabase.forReunification(File(p.join(root.path, 'library.sqlite')));
+    repo = CharacterRepository(db, storage);
+    CharacterRepository.debugPauseLoad = null;
+    final bot = CharacterCard(name: 'Track Coach')..setBotCard(true, 'Offer one prompt.');
+    final save = repo.addCharacter(bot);
+    try {
+      await Future<void>.delayed(Duration.zero);
+      expect(bot.dbId, isNull);
+    } finally {
+      releaseLoad.complete();
+      await save;
+    }
+    expect(repo.characters.single, same(bot));
+    expect(repo.characters.single.frontPorchExtensions, same(bot.frontPorchExtensions));
+  });
 }
 
 class _ShutdownBarrier extends QueryInterceptor {
-  _ShutdownBarrier(this.root, this.phase, {required this.member});
+  _ShutdownBarrier(this.root, this.phase, {required this.member, required this.armed});
 
   final Directory root;
   final String phase;
   final bool member;
+  bool armed;
 
   @override
   Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) async {
     await super.runCustom(executor, statement, args);
     final table = member ? 'character_voice_receipts' : 'character_image_revision_receipts';
-    if (phase == 'before-commit' && statement.startsWith('INSERT INTO $table')) await _waitForKill(root);
+    if (armed && phase == 'before-commit' && statement.startsWith('INSERT INTO $table')) await _waitForKill(root);
   }
 
   @override
   Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
     final rows = await super.runSelect(executor, statement, args);
-    if (!member && phase == 'after-commit' && statement.startsWith('SELECT 1 FROM character_image_revision_receipts')) await _waitForKill(root);
+    if (armed && !member && phase == 'after-commit' && statement.startsWith('SELECT 1 FROM character_image_revision_receipts')) await _waitForKill(root);
     return rows;
   }
 }

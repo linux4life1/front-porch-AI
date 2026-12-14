@@ -26,7 +26,6 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart';
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart' show SpritePackResult, SpritePackTooLarge, decodeSpritePack;
 import 'package:front_porch_ai/utils/emotion_labels.dart';
-import 'package:front_porch_ai/utils/portrait_image_cache.dart';
 
 class CharacterAuthoringFacade {
   CharacterAuthoringFacade(this._repo, this._storage);
@@ -78,10 +77,7 @@ class CharacterAuthoringFacade {
   Future<bool> attachPortrait(String id, List<int> bytes) async {
     final card = await _repo.getCharacterCardById(id);
     if (card == null) return false;
-    final target = portraitWriteTarget(card: card, storage: _storage);
-    await target.writeAsBytes(bytes);
-    await evictPortraitImage(target);
-    await _repo.updateCharacter(card);
+    await _repo.replacePortrait(card, Uint8List.fromList(bytes));
     return true;
   }
 
@@ -201,7 +197,12 @@ class CharacterAuthoringFacade {
       if (target != null) {
         final file = target.resolveFile(_storage.characterBaseDir(card.name).path);
         if (file.existsSync()) {
-          await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: await file.readAsBytes(), updateCharacter: _repo.updateCharacter);
+          await bootstrapPortraitIfMissing(
+            card: card,
+            storage: _storage,
+            bytes: await file.readAsBytes(),
+            savePortrait: (card, pixels) => _repo.updateCharacter(card, portraitBytes: pixels),
+          );
           return true;
         }
       }

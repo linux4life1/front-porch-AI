@@ -22,6 +22,8 @@ import 'package:front_porch_ai/services/character_store/character_image_path.dar
 import 'package:front_porch_ai/services/character_store/character_image_revisions.dart' show CharacterImageRevisions;
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
+import 'package:front_porch_ai/services/portrait_promotion.dart' show portraitWriteTarget;
+import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/utils/utils.dart' show stableGroupIdFrom;
@@ -30,16 +32,16 @@ class CharacterCardWriter {
   CharacterCardWriter({
     required AppDatabase Function() db,
     required CharacterMediaStore media,
-    required Directory Function() charactersDirectory,
+    required StorageService storage,
     required String Function(String stored) resolveImagePath,
   }) : _db = db,
        _media = media,
-       _charactersDirectory = charactersDirectory,
+       _storage = storage,
        _resolveImagePath = resolveImagePath;
 
   final AppDatabase Function() _db;
   final CharacterMediaStore _media;
-  final Directory Function() _charactersDirectory;
+  final StorageService _storage;
   final String Function(String stored) _resolveImagePath;
 
   Future<CharacterCard?> activeCardById(String id, List<CharacterCard> knownCards) async {
@@ -76,15 +78,16 @@ class CharacterCardWriter {
     });
   }
 
-  Future<void> saveNew(CharacterCard card, String? portraitPath) async {
+  Future<void> saveNew(CharacterCard card, String? portraitPath, {Uint8List? portraitBytes}) async {
+    final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, portraitPath, portraitBytes: portraitBytes);
     final save = CharacterVoiceSave.current;
     if (save == null) {
-      await V2CardService().saveCardAsPng(card, card.imagePath!, portraitPath);
+      await File(card.imagePath!).writeAsBytes(bytes);
       card.dbId = await insert(card);
       return;
     }
     final db = _db();
-    final id = await _publishRevision(db, card, portraitPath, (path) async {
+    final id = await _publishRevision(db, card, bytes, (path) async {
       final row = characterCompanion(card, dbImagePath: storedCharacterImagePath(path));
       final id = await db.insertCharacterReturningId(row);
       await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
@@ -94,15 +97,14 @@ class CharacterCardWriter {
   }
 
   CharacterImageRevisions _revisions(AppDatabase db) => CharacterImageRevisions(
-    Directory(p.join(_charactersDirectory().path, characterVoiceRevisionDirectory)),
+    Directory(p.join(_storage.charactersDir.path, characterVoiceRevisionDirectory)),
     isCommitted: db.hasCommittedCharacterImageRevision,
     onCleanupError: (error) => debugPrint('[CharacterRepository] Card revision cleanup deferred: $error'),
   );
 
   Future<void> recoverRevisions() => _revisions(_db()).recover();
 
-  Future<T> _publishRevision<T>(AppDatabase db, CharacterCard card, String? sourcePath, Future<T> Function(String path) publish) async {
-    final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, sourcePath);
+  Future<T> _publishRevision<T>(AppDatabase db, CharacterCard card, List<int> bytes, Future<T> Function(String path) publish) async {
     return _revisions(db).publish(toBasename(card.imagePath!), bytes, (path, revision) async {
       final result = await db.transaction(() async {
         final result = await publish(path);
@@ -131,14 +133,21 @@ class CharacterCardWriter {
 
     if (expectedStored?.startsWith('$characterVoiceRevisionDirectory/') == true && expected != sourcePath) {
       // Keep the latest card metadata and apply only the replacement pixels.
-      await _publishRevision(db, current, sourcePath, publish);
+      final bytes = await V2CardService().encodeCharacterCardToPngBytes(current, sourcePath);
+      await _publishRevision(db, current, bytes, publish);
       return current.imagePath!;
     }
     await db.transaction(() => publish(sourcePath));
     return sourcePath;
   }
 
-  Future<void> persistUpdate(CharacterCard card, {String? expectedImagePath}) async {
+  Future<void> persistUpdate(
+    CharacterCard card, {
+    String? expectedImagePath,
+    Uint8List? portraitBytes,
+    ({String? path})? importPortrait,
+    bool retainPortraitMetadata = false,
+  }) async {
     final db = _db();
     final id = card.dbId;
     final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
@@ -148,7 +157,7 @@ class CharacterCardWriter {
       throw StateError('The saved revision changed. Try saving the description again.');
     }
 
-    var fsPath = absoluteImagePath(card.imagePath!);
+    var fsPath = card.imagePath == null ? portraitWriteTarget(card: card, storage: _storage).path : absoluteImagePath(card.imagePath!);
     final previousPath = existing?.imagePath;
     if (previousPath != null &&
         previousPath.startsWith('$characterVoiceRevisionDirectory/') &&
@@ -184,10 +193,16 @@ class CharacterCardWriter {
       if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
     }
 
+    final bytes = await V2CardService().encodeCharacterCardToPngBytes(
+      card,
+      importPortrait == null ? fsPath : importPortrait.path,
+      portraitBytes: portraitBytes,
+      retainMetadata: retainPortraitMetadata,
+    );
     if (staged) {
-      await _publishRevision(db, card, fsPath, publish);
+      await _publishRevision(db, card, bytes, publish);
     } else {
-      await V2CardService().saveCardAsPng(card, fsPath, fsPath);
+      await File(fsPath).writeAsBytes(bytes);
       if (id == null) return;
       await db.transaction(() => publish(fsPath));
     }

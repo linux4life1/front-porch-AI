@@ -28,11 +28,9 @@ import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/expression_pack_qc.dart';
 import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
-import 'package:front_porch_ai/services/portrait_promotion.dart';
 import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart';
 
 import 'avatar_creation_controller/avatar_creation_controller.dart';
-import 'package:front_porch_ai/utils/utils.dart';
 
 export 'avatar_creation_controller/avatar_pack_runner.dart' show kCreatorPackDenoise;
 export 'avatar_creation_controller/avatar_run_stage.dart';
@@ -233,10 +231,7 @@ class AvatarCreationController extends ChangeNotifier {
   Future<bool> applyPortrait(Uint8List bytes) async {
     if (!await _anchor.ensure()) return false;
     final card = _anchor.card!;
-    final target = portraitWriteTarget(card: card, storage: storage);
-    await target.writeAsBytes(bytes);
-    await evictPortraitImage(target);
-    await repository.updateCharacter(card);
+    await repository.replacePortrait(card, bytes);
     portraitBytes = bytes;
     if (!_disposed) notifyListeners();
     return true;

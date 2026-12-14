@@ -104,8 +104,9 @@ void main() {
         card: card,
         storage: storage,
         bytes: real,
-        updateCharacter: (c) async {
+        savePortrait: (c, pixels) async {
           updates++;
+          await portraitWriteTarget(card: c, storage: storage).writeAsBytes(pixels);
           expect(c.imagePath, isNotNull);
           expect(File(c.imagePath!).existsSync(), isTrue);
         },
@@ -126,7 +127,10 @@ void main() {
         card: card,
         storage: storage,
         bytes: real,
-        updateCharacter: (_) async => updates++,
+        savePortrait: (c, pixels) async {
+          updates++;
+          await portraitWriteTarget(card: c, storage: storage).writeAsBytes(pixels);
+        },
       );
       expect(wrote, isTrue);
       expect(updates, 1);
@@ -146,7 +150,7 @@ void main() {
         card: card,
         storage: storage,
         bytes: _solidPng(),
-        updateCharacter: (_) async => updates++,
+        savePortrait: (_, _) async => updates++,
       );
       expect(wrote, isFalse);
       expect(updates, 0);
@@ -160,7 +164,7 @@ void main() {
         card: card,
         storage: storage,
         bytes: const [],
-        updateCharacter: (_) async => fail('should not update'),
+        savePortrait: (_, _) async => fail('should not update'),
       );
       expect(wrote, isFalse);
       expect(card.imagePath, isNull);
@@ -172,7 +176,7 @@ void main() {
         card: card,
         storage: storage,
         bytes: const [1, 2, 3, 4],
-        updateCharacter: (_) async => fail('should not update'),
+        savePortrait: (_, _) async => fail('should not update'),
       );
       expect(wrote, isFalse);
       expect(card.imagePath, isNull);

@@ -24,19 +24,19 @@ class CharacterMediaStore {
     required StorageService storage,
     required List<CharacterCard> Function() characters,
     required Future<CharacterCard?> Function(String id) cardById,
-    required Future<void> Function(CharacterCard card) saveCardSilently,
+    required Future<void> Function(CharacterCard card, Uint8List pixels) savePortraitSilently,
   }) : _db = db,
        _storage = storage,
        _characters = characters,
        _cardById = cardById,
-       _saveCardSilently = saveCardSilently;
+       _savePortraitSilently = savePortraitSilently;
 
   final AppDatabase Function() _db;
   final StorageService _storage;
   final List<CharacterCard> Function() _characters;
   final Future<CharacterCard?> Function(String id) _cardById;
 
-  final Future<void> Function(CharacterCard card) _saveCardSilently;
+  final Future<void> Function(CharacterCard card, Uint8List pixels) _savePortraitSilently;
 
   Directory _mediaDir(String characterName, String sub) => Directory(p.join(_storage.charactersDir.path, mediaFolderName(characterName), sub));
 
@@ -91,7 +91,7 @@ class CharacterMediaStore {
     if (card != null && bootstrapMissingPortrait) {
       final needsPortrait = !hasUsablePortrait(card, _storage) || await isPlaceholderPortrait(card, _storage);
       if (needsPortrait) {
-        final wrote = await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: imageBytes, updateCharacter: _saveCardSilently);
+        final wrote = await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: imageBytes, savePortrait: _savePortraitSilently);
         if (wrote) return '';
       }
     }
