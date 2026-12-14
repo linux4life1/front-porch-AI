@@ -18,15 +18,12 @@
 
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_store.dart';
-import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart' show promoteLookOverPortrait;
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
-import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/utils/utils.dart';
 
@@ -85,6 +82,7 @@ class CharacterRepository extends ChangeNotifier {
     if (card != null && includeAvatars) card.avatarImages = await _media.avatarImages(id);
     return card;
   }
+
   CharacterMediaStore get batchMedia => _media;
 
   CharacterRepository(this._db, this._storage) {
@@ -99,7 +97,12 @@ class CharacterRepository extends ChangeNotifier {
     cardById: getCharacterCardById,
     saveCardSilently: (card) => updateCharacter(card, notify: false),
   );
-  late final _writer = CharacterCardWriter(db: () => _db, media: _media, resolveImagePath: _loader.resolveImagePath);
+  late final _writer = CharacterCardWriter(
+    db: () => _db,
+    media: _media,
+    charactersDirectory: () => _storage.charactersDir,
+    resolveImagePath: _loader.resolveImagePath,
+  );
   late final _importer = CharacterImporter(
     db: () => _db,
     storage: _storage,
@@ -146,6 +149,7 @@ class CharacterRepository extends ChangeNotifier {
     final traceStart = DateTime.now();
 
     try {
+      if (_storage.rootPath != null) await _writer.recoverRevisions();
       _libraryLoaded = await _loader.loadInto(_db, _characters);
     } catch (e) {
       _libraryLoaded = false;
@@ -201,20 +205,9 @@ class CharacterRepository extends ChangeNotifier {
   }
 
   Future<void> saveNewCharacter(CharacterCard character, String? portraitPath) async {
-    if (CharacterVoiceSave.current == null) {
-      await V2CardService().saveCardAsPng(character, character.imagePath!, portraitPath);
-      await addCharacter(character);
-      return;
-    }
-    final originalPath = character.imagePath;
-    character.imagePath = await _writer.stageCardRevision(character, portraitPath);
-    try {
-      await addCharacter(character);
-    } catch (_) {
-      await _writer.discardUncommittedRevision(character.imagePath!);
-      character.imagePath = originalPath;
-      rethrow;
-    }
+    await _writer.saveNew(character, portraitPath);
+    _characters.add(character);
+    notifyListeners();
   }
 
   Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) =>
@@ -281,18 +274,11 @@ class CharacterRepository extends ChangeNotifier {
 
     _clearCoverCache();
     _bumpCoverEpoch();
-    var fsPath = _writer.absoluteImagePath(imagePath);
     final current = await getActiveCharacterCardById(id);
     if (current == null) return;
-    final currentPath = current.imagePath;
-    if (currentPath != null && storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') && currentPath != fsPath) {
-      // A portrait operation can finish against a path it captured before
-      // voice Save. Keep the committed card metadata and apply only its pixels.
-      fsPath = await _writer.stageCardRevision(current, fsPath);
-    }
+    final fsPath = await _writer.updatePortrait(current, _writer.absoluteImagePath(imagePath));
     card.imagePath = fsPath;
     await evictPortraitImage(File(fsPath));
-    await _db.updateCharacterImagePath(id, storedCharacterImagePath(fsPath));
 
     final index = _characters.indexWhere((candidate) => candidate.dbId == id);
     if (index != -1) {

@@ -1,0 +1,244 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
+import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/services/character_repository.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
+import 'package:front_porch_ai/services/character_store/character_image_path.dart';
+import 'package:front_porch_ai/services/group_member_card_save.dart';
+import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
+import 'package:front_porch_ai/services/v2_card_service.dart';
+import 'package:path/path.dart' as p;
+
+const _operation = 'abrupt-voice-save';
+const _orphanId = '00000000-0000-4000-8000-000000000001';
+const _voiceName = 'Harbor voice';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory root;
+  late StorageService storage;
+  late AppDatabase db;
+  late CharacterRepository repo;
+
+  final rootOverride = Platform.environment['FPAI_SHUTDOWN_TEST_ROOT'];
+  final phase = Platform.environment['FPAI_SHUTDOWN_TEST_PHASE'];
+  final member = Platform.environment['FPAI_SHUTDOWN_TEST_TARGET'] == 'member';
+
+  Future<void> open({QueryInterceptor? interceptor}) async {
+    final file = File(p.join(root.path, 'library.sqlite'));
+    db = interceptor == null
+        ? AppDatabase.forReunification(file)
+        : AppDatabase.forTesting(
+            executor: NativeDatabase.createInBackground(file, setup: (db) => db.execute('PRAGMA synchronous = FULL')).interceptWith(interceptor),
+          );
+    repo = CharacterRepository(db, storage);
+    await repo.whenLoaded;
+  }
+
+  Future<void> close() async {
+    repo.dispose();
+    await db.close();
+  }
+
+  Future<void> original() async {
+    if (member) {
+      await db.into(db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
+      await db
+          .into(db.groupMembers)
+          .insert(GroupMembersCompanion.insert(id: 'member', groupId: 'group', name: 'Harbor Keeper', ttsVoice: const Value('savannah')));
+      return;
+    }
+    await repo.saveNewCharacter(
+      CharacterCard(name: 'Harbor Keeper', title: 'Before', imagePath: p.join(storage.charactersDir.path, 'keeper.png'), ttsVoice: 'savannah'),
+      null,
+    );
+  }
+
+  ZonosVoiceCatalog catalog() => ZonosVoiceCatalog(storage.modelsDir, isReferenced: db.hasCommittedCharacterVoice, isCommitted: db.hasCommittedCharacterVoice);
+
+  Future<void> saveVoice() async {
+    final edit = member ? (CharacterCard(name: 'Harbor Keeper')..dbId = 'member') : detachedCharacterForEditorSave(repo.characters.single);
+    edit.title = 'After';
+    await catalog().publishPrepared(
+      name: _voiceName,
+      reference: _reference(),
+      embedding: Uint8List(192 * 4),
+      owned: () => true,
+      save: (voice) async {
+        edit.ttsVoice = voice.id;
+        await CharacterVoiceSave(db, _operation, voice.id, expectedVoice: 'savannah').run(() async {
+          if (member) {
+            await saveGroupMemberCard(db, edit);
+          } else {
+            await repo.updateCharacter(edit);
+          }
+        });
+        if (member && phase == 'after-commit') await _waitForKill(root);
+        return true;
+      },
+    );
+  }
+
+  Directory revisions() => Directory(p.join(storage.charactersDir.path, characterVoiceRevisionDirectory));
+
+  setUp(() async {
+    root = rootOverride == null ? await Directory.systemTemp.createTemp('fpai-voice-shutdown-') : Directory(rootOverride);
+    storage = StorageService.sandbox(root.path);
+    await storage.initialized;
+    await open(interceptor: phase == 'before-commit' || phase == 'after-commit' ? _ShutdownBarrier(root, phase!, member: member) : null);
+  });
+
+  tearDown(() async {
+    await close();
+    storage.dispose();
+    if (rootOverride == null) await root.delete(recursive: true);
+  });
+
+  if (rootOverride != null) {
+    if (phase == 'before-commit' || phase == 'after-commit') {
+      test('publish a card and wait at the requested shutdown boundary', () async {
+        await original();
+        if (member) {
+          expect((await db.getGroupMembers('group')).single.ttsVoice, 'savannah');
+        } else {
+          expect(repo.characters.single.title, 'Before');
+        }
+        expect(await db.characterVoiceReceipt(_operation), isNull);
+        await saveVoice();
+        fail('The external driver must kill this process while publication is suspended.');
+      });
+    } else {
+      test('reopen the killed writer library and verify or retry its Save', () async {
+        final committed = phase == 'verify-after';
+        if (member) {
+          expect((await db.getGroupMembers('group')).single.ttsVoice, committed ? startsWith('zonos-ref-') : 'savannah');
+          expect(repo.characters, isEmpty);
+        } else {
+          expect(repo.characters.single.title, committed ? 'After' : 'Before');
+          expect(await revisions().list().length, committed ? 1 : 0);
+        }
+        final before = await db.characterVoiceReceipt(_operation);
+        final restarted = catalog();
+        await restarted.recoverPrepared();
+        if (committed) {
+          expect(before?.id, member ? 'member' : repo.characters.single.dbId);
+          expect((await restarted.list()).single.id, before?.voice);
+        } else {
+          expect(before, isNull);
+          expect(await restarted.list(), isEmpty);
+          await saveVoice();
+        }
+        final receipt = (await db.characterVoiceReceipt(_operation))!;
+        if (member) {
+          expect(receipt.id, 'member');
+          expect((await db.getGroupMembers('group')).single.ttsVoice, receipt.voice);
+          expect(await db.getAllCharacters(), isEmpty);
+        } else {
+          final saved = (await repo.getActiveCharacterCardById(receipt.id))!;
+          expect(saved.ttsVoice, receipt.voice);
+          expect((await V2CardService().readCard(saved.imagePath!))?.ttsVoice, receipt.voice);
+          expect((await db.getAllCharacters()).single.id, receipt.id);
+        }
+        expect((await restarted.list()).single.id, receipt.voice);
+      });
+    }
+    return;
+  }
+
+  test('reopen removes abandoned card and catalog staging while preserving published and legacy PNGs', () async {
+    await original();
+    await saveVoice();
+    final first = repo.characters.single;
+    final published = File(first.imagePath!);
+    final bytes = await published.readAsBytes();
+    final supersedingEdit = detachedCharacterForEditorSave(first)..title = 'Newer';
+    await repo.updateCharacter(supersedingEdit);
+
+    // A stale pending marker must not delete an image that was ever committed,
+    // even when readers have since acquired different revisions.
+    final marker = await File(p.join(published.parent.path, '.pending')).create();
+    final abandoned = await Directory(p.join(revisions().path, _orphanId)).create();
+    await File(p.join(abandoned.path, '.pending')).create();
+    await File(p.join(abandoned.path, 'keeper.png')).writeAsBytes(bytes);
+    final partial = await Directory(p.join(revisions().path, '.writing-$_orphanId')).create();
+    final legacy = await revisions().createTemp('unrelated-');
+    final voicePartial = await catalog().directory.createTemp('.voice-');
+    await File(p.join(voicePartial.path, 'reference.wav')).writeAsBytes([1, 2, 3]);
+
+    await close();
+    await open();
+    await catalog().recoverPrepared();
+    expect(await published.readAsBytes(), bytes);
+    expect(await marker.exists(), isFalse);
+    expect(await abandoned.exists(), isFalse);
+    expect(await partial.exists(), isFalse);
+    expect(await legacy.exists(), isTrue);
+    expect(await voicePartial.exists(), isFalse);
+    expect(repo.characters.single.title, 'Newer');
+    expect((await catalog().list()).single.id, first.ttsVoice);
+  });
+
+  test('upgrading a v77 library adds revision receipts and preserves the existing saved card', () async {
+    await original();
+    await saveVoice();
+    final before = repo.characters.single;
+    await db.customStatement('DROP TABLE character_image_revision_receipts');
+    await db.customStatement('PRAGMA user_version = 77');
+
+    await close();
+    await open();
+    expect(repo.characters.single.imagePath, before.imagePath);
+    expect((await db.characterVoiceReceipt(_operation))?.voice, before.ttsVoice);
+    final edit = detachedCharacterForEditorSave(before)..title = 'After migration';
+    await repo.updateCharacter(edit);
+    expect(edit.imagePath, isNot(before.imagePath));
+    expect((await V2CardService().readCard(edit.imagePath!))?.title, 'After migration');
+  });
+}
+
+class _ShutdownBarrier extends QueryInterceptor {
+  _ShutdownBarrier(this.root, this.phase, {required this.member});
+
+  final Directory root;
+  final String phase;
+  final bool member;
+
+  @override
+  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) async {
+    await super.runCustom(executor, statement, args);
+    final table = member ? 'character_voice_receipts' : 'character_image_revision_receipts';
+    if (phase == 'before-commit' && statement.startsWith('INSERT INTO $table')) await _waitForKill(root);
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    final rows = await super.runSelect(executor, statement, args);
+    if (!member && phase == 'after-commit' && statement.startsWith('SELECT 1 FROM character_image_revision_receipts')) await _waitForKill(root);
+    return rows;
+  }
+}
+
+Future<void> _waitForKill(Directory root) async {
+  await File(p.join(root.path, 'shutdown-ready')).writeAsString('$pid', flush: true);
+  await Completer<void>().future;
+}
+
+ZonosReference _reference() {
+  const rate = 24000;
+  final wave = zonosWavHeader(rate * 2, rate, dataSize: rate * 2);
+  for (var at = 44; at < wave.lengthInBytes; at += 2) {
+    wave.setInt16(at, at % 4 == 0 ? 500 : -500, Endian.little);
+  }
+  return readZonosReference(wave.buffer.asUint8List());
+}

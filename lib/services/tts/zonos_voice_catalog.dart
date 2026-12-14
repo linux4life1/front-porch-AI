@@ -1,7 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -11,10 +10,12 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../storage/file_publication_lock.dart';
 import '../tts_voice_info.dart';
 
 const zonosReferenceMaxBytes = 6 * 1024 * 1024;
 final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
+final _stagedReference = RegExp(r'^\.voice-[A-Za-z0-9]+$');
 const _embeddingSize = 192 * 4;
 
 typedef ZonosReference = ({Float32List samples, ByteData wave, int rate});
@@ -99,7 +100,6 @@ class ZonosVoiceCatalog {
   final Future<bool> Function(String id)? isReferenced;
   final Future<bool> Function(String id)? isCommitted;
   static const _pendingMetadata = 'metadata.pending.json';
-  Future<void> _published = Future<void>.value();
   static const maxVoices = 64;
 
   Future<List<TtsVoiceInfo>> list() async => (await _entries()).map((entry) => entry.voice).toList();
@@ -113,9 +113,7 @@ class ZonosVoiceCatalog {
       final embedding = File(p.join(child.path, 'embedding.bin'));
       final reference = File(p.join(child.path, 'reference.wav'));
       try {
-        if (!await embedding.exists() ||
-            await embedding.length() != _embeddingSize ||
-            !await reference.exists()) {
+        if (!await embedding.exists() || await embedding.length() != _embeddingSize || !await reference.exists()) {
           continue;
         }
         final metadata = await _readMetadata(child, id);
@@ -170,24 +168,8 @@ class ZonosVoiceCatalog {
   }
 
   Future<T> _serialize<T>(Future<T> Function() action) async {
-    final previous = _published;
-    final publication = Completer<void>();
-    _published = publication.future;
-    await previous;
-    try {
-      await directory.create(recursive: true);
-      final lock = await File(p.join(directory.path, '.publication.lock')).open(mode: FileMode.append);
-      try {
-        // Another app process on the same library must not reclaim a
-        // reservation while its owner is still writing the card.
-        await lock.lock(FileLock.blockingExclusive);
-        return await action();
-      } finally {
-        await lock.close();
-      }
-    } finally {
-      publication.complete();
-    }
+    await directory.create(recursive: true);
+    return withFilePublicationLock(File(p.join(directory.path, '.publication.lock')), action);
   }
 
   Future<void> recoverPrepared() async {
@@ -221,12 +203,18 @@ class ZonosVoiceCatalog {
 
   Future<void> _reconcile() async {
     final referenced = isReferenced;
-    if (referenced == null || !await directory.exists()) return;
     await for (final item in directory.list(followLinks: false)) {
-      if (item is! Directory || !_referenceId.hasMatch(p.basename(item.path))) continue;
+      if (item is! Directory) continue;
+      final id = p.basename(item.path);
+      if (_stagedReference.hasMatch(id)) {
+        // The catalog lock excludes the writer. A directory left before the
+        // final rename has no ID that could have been committed to a card.
+        await item.delete(recursive: true);
+        continue;
+      }
+      if (referenced == null || !_referenceId.hasMatch(id)) continue;
       final marker = File(p.join(item.path, _pendingMetadata));
       if (!await marker.exists()) continue;
-      final id = p.basename(item.path);
       if (await referenced(id)) {
         await _activate(marker, id);
       } else {
@@ -279,7 +267,6 @@ class ZonosVoiceCatalog {
       final existing = await _findExisting(digest);
       if (!owned()) return null;
       if (existing != null) return save == null || await save(existing) ? existing : null;
-      await directory.create(recursive: true);
       final id = 'zonos-ref-${const Uuid().v4()}';
       final stage = await directory.createTemp('.voice-');
       try {

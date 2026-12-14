@@ -6,33 +6,40 @@
 // disk, and the per-character memorySources column. The in-memory list and
 // change notification stay on the repository.
 
-import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
-import 'package:uuid/uuid.dart';
 
+import 'package:front_porch_ai/database/character_image_revision_receipts.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_media_store.dart';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
+import 'package:front_porch_ai/services/character_store/character_image_revisions.dart' show CharacterImageRevisions;
+import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/utils/utils.dart' show stableGroupIdFrom;
 
 class CharacterCardWriter {
-  CharacterCardWriter({required AppDatabase Function() db, required CharacterMediaStore media, required String Function(String stored) resolveImagePath})
-    : _db = db,
-      _media = media,
-      _resolveImagePath = resolveImagePath;
+  CharacterCardWriter({
+    required AppDatabase Function() db,
+    required CharacterMediaStore media,
+    required Directory Function() charactersDirectory,
+    required String Function(String stored) resolveImagePath,
+  }) : _db = db,
+       _media = media,
+       _charactersDirectory = charactersDirectory,
+       _resolveImagePath = resolveImagePath;
 
   final AppDatabase Function() _db;
   final CharacterMediaStore _media;
+  final Directory Function() _charactersDirectory;
   final String Function(String stored) _resolveImagePath;
 
   Future<CharacterCard?> activeCardById(String id, List<CharacterCard> knownCards) async {
@@ -69,30 +76,69 @@ class CharacterCardWriter {
     });
   }
 
-  Future<String> stageCardRevision(CharacterCard card, String? sourcePath) async {
-    final relative = p.posix.join(characterVoiceRevisionDirectory, const Uuid().v4(), toBasename(card.imagePath!));
-    final output = File(_resolveImagePath(relative));
-    await output.parent.create(recursive: true);
-    final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, sourcePath);
-    await output.writeAsBytes(bytes, flush: true);
-    return output.path;
+  Future<void> saveNew(CharacterCard card, String? portraitPath) async {
+    final save = CharacterVoiceSave.current;
+    if (save == null) {
+      await V2CardService().saveCardAsPng(card, card.imagePath!, portraitPath);
+      card.dbId = await insert(card);
+      return;
+    }
+    final db = _db();
+    final id = await _publishRevision(db, card, portraitPath, (path) async {
+      final row = characterCompanion(card, dbImagePath: storedCharacterImagePath(path));
+      final id = await db.insertCharacterReturningId(row);
+      await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
+      return id;
+    });
+    card.dbId = id;
   }
 
-  Future<void> discardUncommittedRevision(String path) async {
+  CharacterImageRevisions _revisions(AppDatabase db) => CharacterImageRevisions(
+    Directory(p.join(_charactersDirectory().path, characterVoiceRevisionDirectory)),
+    isCommitted: db.hasCommittedCharacterImageRevision,
+    onCleanupError: (error) => debugPrint('[CharacterRepository] Card revision cleanup deferred: $error'),
+  );
+
+  Future<void> recoverRevisions() => _revisions(_db()).recover();
+
+  Future<T> _publishRevision<T>(AppDatabase db, CharacterCard card, String? sourcePath, Future<T> Function(String path) publish) async {
+    final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, sourcePath);
+    return _revisions(db).publish(toBasename(card.imagePath!), bytes, (path, revision) async {
+      final result = await db.transaction(() async {
+        final result = await publish(path);
+        // The receipt records that this PNG was ever visible. The current
+        // row can already point to a later revision when a restart repairs it.
+        await db.recordCharacterImageRevision(revision);
+        return result;
+      });
+      card.imagePath = path;
+      return result;
+    });
+  }
+
+  Future<String> updatePortrait(CharacterCard current, String sourcePath) async {
     final db = _db();
-    final stored = storedCharacterImagePath(path);
-    if (!stored.startsWith('$characterVoiceRevisionDirectory/')) return;
-    try {
-      final row = await (db.select(db.characters)..where((row) => row.imagePath.equals(stored))..limit(1)).getSingleOrNull();
-      if (row == null) await File(_resolveImagePath(stored)).parent.delete(recursive: true);
-    } catch (error) {
-      debugPrint('[CharacterRepository] Uncommitted card revision cleanup deferred: $error');
+    final expected = current.imagePath;
+    final expectedStored = expected == null ? null : storedCharacterImagePath(expected);
+    final id = current.dbId!;
+    Future<void> publish(String path) async {
+      final row = await db.getCharacterById(id);
+      if (row.deletedAt != null || row.imagePath != expectedStored) {
+        throw StateError('The character changed while saving the portrait. Reopen the editor before saving.');
+      }
+      await db.updateCharacterImagePath(id, storedCharacterImagePath(path));
     }
+
+    if (expectedStored?.startsWith('$characterVoiceRevisionDirectory/') == true && expected != sourcePath) {
+      // Keep the latest card metadata and apply only the replacement pixels.
+      await _publishRevision(db, current, sourcePath, publish);
+      return current.imagePath!;
+    }
+    await db.transaction(() => publish(sourcePath));
+    return sourcePath;
   }
 
   Future<void> persistUpdate(CharacterCard card, {String? expectedImagePath}) async {
-    final v2Service = V2CardService();
-
     final db = _db();
     final id = card.dbId;
     final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
@@ -116,41 +162,34 @@ class CharacterCardWriter {
     card.frontPorchExtensions?.ensureStableId();
 
     final staged = save != null || (id != null && previousPath?.startsWith('$characterVoiceRevisionDirectory/') == true);
-    if (staged) {
-      card.imagePath = await stageCardRevision(card, fsPath);
-    } else {
-      await v2Service.saveCardAsPng(card, fsPath, fsPath);
+    final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
+    Future<void> publish(String path) async {
+      if (id == null) return;
+      final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
+      if (current == null) {
+        if (existing != null || staged) throw StateError('The character being edited does not exist.');
+        return;
+      }
+      if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
+        throw StateError('The character changed while saving. Reopen the editor before saving.');
+      }
+      save?.verifyPreviousVoice(current.ttsVoice);
+      final dbImagePath = storedCharacterImagePath(path);
+      final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
+      if (save != null && !updated) throw StateError('The character being edited does not exist.');
+      final toId = stableGroupIdFrom(dbImagePath, card.name);
+      if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
+        await db.rekeyStableCharacterId(fromId, toId);
+      }
+      if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
     }
 
-    if (id == null) return;
-
-    final dbImagePath = storedCharacterImagePath(card.imagePath!);
-    final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
-    final toId = stableGroupIdFrom(dbImagePath, card.name);
-    try {
-      await db.transaction(() async {
-        final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
-        if (current == null) {
-          if (existing != null || staged) throw StateError('The character being edited does not exist.');
-          return;
-        }
-        if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
-          throw StateError('The character changed while saving. Reopen the editor before saving.');
-        }
-        save?.verifyPreviousVoice(current.ttsVoice);
-        final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
-        if (save != null && !updated) throw StateError('The character being edited does not exist.');
-        if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
-          await db.rekeyStableCharacterId(fromId, toId);
-        }
-        if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
-      });
-    } catch (_) {
-      if (staged) {
-        await discardUncommittedRevision(card.imagePath!);
-        card.imagePath = fsPath;
-      }
-      rethrow;
+    if (staged) {
+      await _publishRevision(db, card, fsPath, publish);
+    } else {
+      await V2CardService().saveCardAsPng(card, fsPath, fsPath);
+      if (id == null) return;
+      await db.transaction(() => publish(fsPath));
     }
 
     final oldNameForMove = existing?.name;
