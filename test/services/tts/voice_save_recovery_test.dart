@@ -235,8 +235,11 @@ void main() {
 
     final fresh = CharacterVoiceSave(db, 'member-once', _voice, expectedVoice: 'savannah');
     await fresh.run(() => saveGroupMemberCard(db, member));
+    final staleTextEdit = CharacterCard(name: 'Keeper', description: 'Updated notes', ttsVoice: 'savannah')..dbId = 'member';
+    await saveGroupMemberCard(db, staleTextEdit, preserveVoice: true);
     await reopen();
     expect((await db.getGroupMembers('group')).single.ttsVoice, _voice);
+    expect((await db.getGroupMembers('group')).single.description, 'Updated notes');
     expect((await db.characterVoiceReceipt('member-once'))?.id, 'member');
     expect(await db.getAllCharacters(), isEmpty);
   });

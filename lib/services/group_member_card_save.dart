@@ -102,7 +102,7 @@ Future<bool> groupMemberExtensionsUnreadable(AppDatabase db, String id) async {
   }
 }
 
-Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card) async {
+Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool preserveVoice = false}) async {
   final id = card.dbId;
   if (id == null || id.isEmpty) {
     throw ArgumentError.value(card.name, 'card', 'a group member is saved by its row id, and this card has none');
@@ -115,15 +115,16 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card) async {
     card.frontPorchExtensions = null;
   }
   final save = CharacterVoiceSave.current;
+  final columns = groupMemberCardColumns(card);
   if (save == null) {
-    await db.updateGroupMember(groupMemberCardColumns(card));
+    await db.updateGroupMember(preserveVoice ? columns.copyWith(ttsVoice: const Value.absent()) : columns);
     return;
   }
   await db.transaction(() async {
     final member = await (db.select(db.groupMembers)..where((row) => row.id.equals(id))).getSingleOrNull();
     if (member == null) throw StateError('The group member being edited does not exist.');
     save.verifyPreviousVoice(member.ttsVoice);
-    await db.updateGroupMember(groupMemberCardColumns(card));
+    await db.updateGroupMember(columns);
     await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
   });
 }

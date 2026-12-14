@@ -168,6 +168,12 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
 
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
+          final currentPath = fresh?.imagePath;
+          if (currentPath != null && path != null &&
+              storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
+              storedCharacterImagePath(currentPath) != storedCharacterImagePath(path)) {
+            throw StateError('This character changed while the editor was open. Reopen the editor before saving.');
+          }
           if (generated != null && (currentVoice ?? '') != _draft.initialVoice) {
             throw StateError('The saved voice changed. Reopen the editor before saving.');
           }
