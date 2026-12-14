@@ -22,6 +22,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
@@ -189,7 +190,7 @@ extension CreatorEngine on CreatorState {
         card.imagePath = imagePath;
         await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        await repo.updateCharacter(card);
+        await repo.updateCharacter(card, voiceEdit: CharacterVoiceSave.current == null ? (baseline: previousVoice, useCurrent: voiceOverride == null) : null);
       }
       await clearSavedFormPrefsAfterSave();
       return true;
@@ -213,6 +214,7 @@ extension CreatorEngine on CreatorState {
         draft
           ..dbId = card.dbId
           ..imagePath = card.imagePath
+          ..ttsVoice = card.ttsVoice
           ..frontPorchExtensions = card.frontPorchExtensions;
         return card;
       });

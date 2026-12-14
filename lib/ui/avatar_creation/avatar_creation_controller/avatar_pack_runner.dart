@@ -101,9 +101,10 @@ class AvatarPackRunner {
       fail(imageGen.statusMessage.isNotEmpty ? imageGen.statusMessage : 'Portrait generation returned no image.');
       return false;
     }
-    await applyPortrait(bytes);
+    final applied = await applyPortrait(bytes);
     if (isDisposed()) return false;
-    return true;
+    if (!applied) fail('The portrait could not be saved. Try generating it again.');
+    return applied;
   }
 
   Future<void> runPack(Uint8List? base) async {

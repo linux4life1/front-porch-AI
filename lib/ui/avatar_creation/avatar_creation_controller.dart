@@ -244,7 +244,12 @@ class AvatarCreationController extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> addExtraUpload(Uint8List bytes, String? emotion) async {
+  Future<bool> addExtraUpload(Uint8List bytes, String? emotion) {
+    final serialize = serializePortraitWrite;
+    return serialize == null ? _addExtraUpload(bytes, emotion) : serialize(() => _addExtraUpload(bytes, emotion));
+  }
+
+  Future<bool> _addExtraUpload(Uint8List bytes, String? emotion) async {
     if (!await _anchor.ensure()) return false;
     final card = _anchor.card!;
     if (emotion == null) {

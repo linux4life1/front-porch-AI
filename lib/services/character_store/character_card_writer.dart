@@ -148,6 +148,7 @@ class CharacterCardWriter {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
+    ({String? baseline, bool useCurrent})? voiceEdit,
   }) async {
     final db = _db();
     final id = card.dbId;
@@ -157,6 +158,13 @@ class CharacterCardWriter {
     if (expectedImagePath != null && existing?.imagePath != storedCharacterImagePath(expectedImagePath)) {
       throw StateError('The saved revision changed. Try saving the description again.');
     }
+    if (voiceEdit != null) {
+      if (voiceEdit.useCurrent) {
+        card.ttsVoice = existing?.ttsVoice;
+      } else if ((voiceEdit.baseline ?? '') != (existing?.ttsVoice ?? '')) {
+        throw StateError('The saved voice changed. Reopen the editor before saving.');
+      }
+    }
 
     var fsPath = card.imagePath == null ? portraitWriteTarget(card: card, storage: _storage).path : absoluteImagePath(card.imagePath!);
     final previousPath = existing?.imagePath;
@@ -165,7 +173,7 @@ class CharacterCardWriter {
         toBasename(previousPath) == toBasename(fsPath) &&
         previousPath != storedCharacterImagePath(fsPath)) {
       fsPath = absoluteImagePath(previousPath);
-      if (save == null) card.ttsVoice = existing!.ttsVoice;
+      if (save == null && (voiceEdit?.useCurrent ?? true)) card.ttsVoice = existing!.ttsVoice;
     }
     card.imagePath = fsPath;
 
@@ -184,6 +192,9 @@ class CharacterCardWriter {
       }
       if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
         throw StateError('The character changed while saving. Reopen the editor before saving.');
+      }
+      if (voiceEdit != null && current.ttsVoice != existing?.ttsVoice) {
+        throw StateError('The saved voice changed while saving. Reopen the editor before saving.');
       }
       save?.verifyPreviousVoice(current.ttsVoice);
       if (writePng != null) await File(path).writeAsBytes(writePng);

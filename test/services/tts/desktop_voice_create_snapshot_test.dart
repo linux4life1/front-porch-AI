@@ -177,4 +177,26 @@ void main() {
     expect(await image.readAsBytes(), previous);
     expect((await repo.getActiveCharacterCardById(card.dbId!))?.ttsVoice, 'savannah');
   });
+
+  test('AI Review preserves a newer voice unless the author changes it, then rejects a stale override', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Harbor Keeper', ttsVoice: 'savannah');
+    final anchored = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    final otherEditor = detachedCharacterForEditorSave(anchored)..ttsVoice = 'wyatt';
+    await repo.updateCharacter(otherEditor);
+    final image = File(anchored.imagePath!);
+    final beforeRejectedSave = await image.readAsBytes();
+
+    expect(await state.saveCharacter(repo: repo, storage: storage, voiceOverride: 'other-voice'), isFalse);
+    expect(await image.readAsBytes(), beforeRejectedSave);
+
+    state.descController.text = 'A voice-independent edit.';
+    expect(await state.saveCharacter(repo: repo, storage: storage), isTrue);
+    final saved = (await repo.getActiveCharacterCardById(anchored.dbId!))!;
+    final png = (await V2CardService().readCard(saved.imagePath!))!;
+    expect(saved.ttsVoice, 'wyatt');
+    expect(png.ttsVoice, 'wyatt');
+    expect(png.description, 'A voice-independent edit.');
+  });
 }
