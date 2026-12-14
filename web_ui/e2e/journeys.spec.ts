@@ -432,6 +432,23 @@ test('both trust bars follow the character in the sidebar', { tag: SERIAL }, asy
     page.request.post('/api/settings', { data: { themeId, darkMode } });
   const width = isWide() ? 1440 : 400;
   await page.setViewportSize({ width, height: 950 });
+  const showLadder = async (state: Locator, label: string, expected: string, capture?: string) => {
+    const bar = state.locator('.stat').filter({ has: page.getByText(label, { exact: true }) });
+    await bar.scrollIntoViewIfNeeded();
+    if (isWide()) {
+      await bar.hover();
+    } else {
+      await bar.dispatchEvent('pointerdown', { pointerType: 'touch' });
+    }
+    const tip = page.getByRole('tooltip');
+    await expect(tip).toContainText(expected);
+    await expect(tip).toBeInViewport();
+    if (!isWide()) await bar.dispatchEvent('pointerup', { pointerType: 'touch' });
+    if (capture) await page.screenshot({ path: info.outputPath(capture), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    if (isWide()) await page.mouse.move(0, 0);
+  };
   const library = await (await page.request.get('/api/characters')).json() as { id: string; name: string }[];
   const cast = library.filter((card) => card.name === 'Porch Tester' || card.name === 'Second Guest');
   const groupResponse = await page.request.post('/api/groups', {
@@ -458,6 +475,10 @@ test('both trust bars follow the character in the sidebar', { tag: SERIAL }, asy
         path: info.outputPath(`trust-solo-${width}-${dark ? 'dark' : 'light'}.png`),
         animations: 'disabled',
       });
+      await showLadder(state, 'Short-Term Bond', 'Highest rung · Devoted');
+      await showLadder(state, 'Long-Term Bond', 'Highest rung · Soulmate / Devoted');
+      await showLadder(state, 'Long-Term Trust', 'points to Familiar');
+      await showLadder(state, 'Short-Term Trust', 'Highest rung · Blind Trust', `ladder-solo-${width}-${dark ? 'dark' : 'light'}.png`);
       expect((await page.request.post('/api/chat/select-group', { data: { groupId } })).ok()).toBe(true);
       await openRoute(page, '/chat');
       await waitIdle(page);
@@ -472,6 +493,7 @@ test('both trust bars follow the character in the sidebar', { tag: SERIAL }, asy
         path: info.outputPath(`trust-group-${width}-${dark ? 'dark' : 'light'}.png`),
         animations: 'disabled',
       });
+      await showLadder(groupState, 'Short-Term Trust', 'Highest rung · Blind Trust', `ladder-group-${width}-${dark ? 'dark' : 'light'}.png`);
     }
   } finally {
     expect((await page.request.post(`/api/groups/${groupId}/delete`)).ok()).toBe(true);

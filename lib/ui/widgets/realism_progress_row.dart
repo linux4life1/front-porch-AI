@@ -63,29 +63,19 @@ class RealismProgressRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Tooltip(
-          message:
-              tooltip ??
-              (label.toLowerCase().contains('bond')
-                  ? 'Bond: Current relationship strength.'
-                  : (label.toLowerCase().contains('trust')
-                        ? 'Trust: How much the character believes and relies on you.'
-                        : 'Arousal: Physical/sexual tension level.')),
-          preferBelow: false,
-          child: Row(
-            children: [
-              Icon(icon, size: compact ? 11 : 13, color: displayColor),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  '$label: $tierName',
-                  style: TextStyle(fontSize: compact ? 10 : 12, fontWeight: FontWeight.w600, color: displayColor),
-                  overflow: TextOverflow.ellipsis,
-                ),
+        Row(
+          children: [
+            Icon(icon, size: compact ? 11 : 13, color: displayColor),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                '$label: $tierName',
+                style: TextStyle(fontSize: compact ? 10 : 12, fontWeight: FontWeight.w600, color: displayColor),
+                overflow: TextOverflow.ellipsis,
               ),
-              if (!compact) ...[const SizedBox(width: 6), Text(valueLabel ?? '$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)))],
-            ],
-          ),
+            ),
+            if (!compact) ...[const SizedBox(width: 6), Text(valueLabel ?? '$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)))],
+          ],
         ),
         const SizedBox(height: 3),
         ClipRRect(
@@ -113,10 +103,27 @@ class RealismProgressRow extends StatelessWidget {
       ],
     );
 
-    if (compact) {
-      return content;
-    }
-
-    return Padding(padding: const EdgeInsets.only(bottom: 2), child: content);
+    final hinted = Tooltip(
+      message: tooltip ??
+          (label.toLowerCase().contains('bond')
+              ? 'Bond: Current relationship strength.'
+              : (label.toLowerCase().contains('trust')
+                    ? 'Trust: How much the character believes and relies on you.'
+                    : 'Arousal: Physical/sexual tension level.')),
+      preferBelow: false,
+      constraints: const BoxConstraints(maxWidth: 260),
+      textAlign: TextAlign.start,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        border: Border.all(color: AppColors.borderOf(context)),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      textStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+        color: AppColors.textPrimary(context), fontSize: 12, height: 1.4,
+      ),
+      child: content,
+    );
+    return compact ? hinted : Padding(padding: const EdgeInsets.only(bottom: 2), child: hinted);
   }
 }

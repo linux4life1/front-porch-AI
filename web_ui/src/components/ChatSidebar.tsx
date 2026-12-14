@@ -556,11 +556,13 @@ export function ChatSidebar({
                     label="Short-Term Bond"
                     value={`${realism.bond.tier} · ${realism.bond.score}`}
                     percent={realism.bond.percent}
+                    details={realism.bond.details}
                   />
                   <StatBar
                     label="Long-Term Bond"
                     value={`${realism.longTerm.tier} · ${realism.longTerm.score}`}
                     percent={realism.longTerm.percent}
+                    details={realism.longTerm.details}
                   />
                   <TrustBars trust={realism.trust} longTermTrust={realism.longTermTrust} classicTrustEnabled={realism.classicTrustEnabled} />
                   {t && t.realismEnabled && (t.nsfw.afterglowAllowed || t.nsfw.cooldownEnabled) && (

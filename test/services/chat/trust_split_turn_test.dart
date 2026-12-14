@@ -288,10 +288,17 @@ void main() {
     await chat.loadSession(id);
     expect(rel.captureTrustState(), before);
     final web = ChatRealismRead(chat).snapshot();
-    expect(web['longTermTrust'], {'score': 421, 'level': 3, 'label': 'Trusted', 'percent': 0.12});
+    expect(web['longTermTrust'], {
+      'score': 421,
+      'level': 3,
+      'label': 'Trusted',
+      'percent': 0.12,
+      'details': 'Trusted · Rung 3 of 7\n154 points to Confidant\nHighest rung · Blind Trust',
+    });
     final trust = web['trust'] as Map;
     expect(trust['level'], 109);
     expect(trust['rung'], {'points': 29, 'target': 30});
+    expect(trust['details'], 'Deeply Trusting · Rung 5 of 7\n1 point to Implicit Trust\nHighest rung · Blind Trust');
     rel.setTrustLevelForRevert(110);
     final nextRung = ChatRealismRead(chat).snapshot()['trust'] as Map;
     expect(nextRung['rung'], {'points': 0, 'target': 35});

@@ -54,11 +54,13 @@ class ChatRealismRead {
           'score': bondScore,
           'tier': rel.bondTierNameForScore(bondScore),
           'percent': rel.bondPercentForScore(bondScore),
+          'details': RelationshipTiers.bondDetails(bondScore),
         },
         'longTerm': {
           'score': longTermScore,
           'tier': rel.longTermTierNameForScore(longTermScore),
           'percent': rel.bondPercentForScore(longTermScore),
+          'details': RelationshipTiers.bondDetails(longTermScore, longTerm: true),
         },
         'trust': _shortTermTrustJson(rel, trustLevel),
         'classicTrustEnabled': !rel.trustSplitEnabled,
@@ -96,11 +98,13 @@ class ChatRealismRead {
         'score': rel.affectionScore,
         'tier': rel.shortTermTierName,
         'percent': rel.shortTermProgressPercent,
+        'details': RelationshipTiers.bondDetails(rel.affectionScore),
       },
       'longTerm': {
         'score': rel.longTermScore,
         'tier': rel.longTermTierName,
         'percent': rel.longTermProgressPercent,
+        'details': RelationshipTiers.bondDetails(rel.longTermScore, longTerm: true),
       },
       'trust': _shortTermTrustJson(rel, rel.trustLevel),
       'classicTrustEnabled': !rel.trustSplitEnabled,
@@ -130,6 +134,7 @@ class ChatRealismRead {
       'level': rel.trustLevelForMode(score),
       'tier': rel.trustTierNameForLevel(score),
       'percent': rel.trustPercentForLevel(score),
+      'details': RelationshipTiers.trustDetails(score, classic: !rel.trustSplitEnabled),
       if (rung != null) 'rung': {'points': rung.points, 'target': rung.target},
     };
   }
@@ -141,6 +146,7 @@ class ChatRealismRead {
       'level': level,
       'label': longTermTrustLevelLabel(level),
       'percent': longTermTrustProgress(score),
+      'details': RelationshipTiers.longTermTrustDetails(score),
     };
   }
 

@@ -168,6 +168,30 @@
 
 .realism-panel { display: flex; flex-direction: column; gap: 12px; }
 .stat { display: flex; flex-direction: column; gap: 4px; }
+.stat[aria-description] { -webkit-touch-callout: none; }
+.stat-details-tip {
+  /* safe-area: use the shared side insets and place vertically against the visible meter. */
+  --stat-tip-width: min(260px, calc(100vw - var(--fp-safe-left, 0px) - var(--fp-safe-right, 0px) - 16px));
+  position: fixed;
+  z-index: 90;
+  left: clamp(
+    calc(var(--fp-safe-left, 0px) + 8px),
+    var(--stat-anchor-left),
+    calc(100vw - var(--fp-safe-right, 0px) - var(--stat-tip-width) - 8px)
+  );
+  width: max-content;
+  max-width: var(--stat-tip-width);
+  box-sizing: border-box;
+  pointer-events: none;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-line;
+}
 .stat-head { display: flex; justify-content: space-between; font-size: 0.8rem; }
 .stat-track { height: 7px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
 .stat-fill { height: 100%; background: var(--accent); border-radius: 999px; }
