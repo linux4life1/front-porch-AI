@@ -423,8 +423,9 @@ class ZonosVoiceCatalog {
       await _reconcile();
       for (final entry in _reservations.values) {
         final resume = entry.resume;
-        if (resume != null && resume.owner == owner && entry.target == target && entry.operation == operation)
+        if (resume != null && resume.owner == owner && entry.target == target && entry.operation == operation) {
           return (draft: resume.draft, take: resume.take, name: entry.name);
+        }
       }
       return null;
     });
