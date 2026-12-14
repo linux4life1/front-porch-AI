@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -32,11 +33,7 @@ class DesktopVoiceSelection {
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
     String? expectedVoice,
     String? target,
-  }) async {
-    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
-    if (saved(result)) await tts.refreshAvailableVoices();
-    return result;
-  }
+  }) => tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
 
   void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
 }
@@ -321,7 +318,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   void _use() {
     final take = _selected;
     final name = _name.text.trim();
-    if (take == null || name.isEmpty || !_auditioned.contains(take) || _operation != null) return;
+    if (take == null || name.isEmpty || name.runes.length > 80 || !_auditioned.contains(take) || _operation != null) return;
     _closedWithSelection = true;
     Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name)));
   }
@@ -425,8 +422,8 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
         const SizedBox(height: 8),
         TextField(
           controller: _name,
-          maxLength: 80,
-          decoration: const InputDecoration(labelText: 'Voice name'),
+          inputFormatters: [TextInputFormatter.withFunction((old, next) => next.text.runes.length > 80 && next.composing.isCollapsed ? old : next)],
+          decoration: const InputDecoration(labelText: 'Voice name', helperText: 'Use up to 80 characters.'),
           onChanged: (_) => setState(() {}),
         ),
       ] else ...[

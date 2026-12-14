@@ -103,15 +103,11 @@ class CharacterAuthoringFacade {
     } on SpritePackTooLarge {
       return (added: 0, unrecognized: 0, tooLarge: true);
     }
-    var added = 0;
-    for (final e in result.entries) {
-      await _repo.addAvatar(id, card.name, e.bytes, e.emotion);
-      added++;
+    if (result.entries.isNotEmpty) {
+      await _repo.batchMedia.addExpressionAvatars(id, card.name, result.entries.map((entry) => (bytes: entry.bytes, label: entry.emotion)));
+      if (!_storage.expressionSettings.expressionEnabled) await _storage.expressionSettings.setExpressionEnabled(true);
     }
-    if (added > 0 && !_storage.expressionSettings.expressionEnabled) {
-      await _storage.expressionSettings.setExpressionEnabled(true);
-    }
-    return (added: added, unrecognized: result.unrecognized, tooLarge: false);
+    return (added: result.entries.length, unrecognized: result.unrecognized, tooLarge: false);
   }
 
   Future<bool> deletePortrait(String id) async {

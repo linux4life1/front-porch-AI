@@ -278,6 +278,7 @@ class TtsService extends ChangeNotifier {
   String _voicesCacheEngine = '';
 
   List<TtsVoiceInfo> get activeVoices {
+    if (usesZonos && supportsZonos) return _zonos.availableVoices;
     if (_voicesCacheEngine != _storageService.ttsSettings.ttsEngine) {
       unawaited(Future(refreshAvailableVoices));
       return _piperSafeFallback;
@@ -302,7 +303,6 @@ class TtsService extends ChangeNotifier {
       } on FileSystemException catch (error) {
         debugPrint('ZONOS3 voice catalog unavailable: $error');
       }
-      if (usesZonos) _currentAvailableVoices = _zonos.availableVoices;
     } else {
       _currentAvailableVoices = activeEngine.availableVoices;
     }

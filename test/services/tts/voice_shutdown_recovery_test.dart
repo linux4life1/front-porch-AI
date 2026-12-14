@@ -203,6 +203,10 @@ void main() {
             await expectLater(repo.setPrimeAvatar(current.dbId!, 2), throwsA(isA<CharacterVoiceActivationConflict>()));
             final pixels = Uint8List.fromList(img.encodePng(img.Image(width: 11, height: 13)));
             await expectLater(repo.addAvatar(current.dbId!, current.name, pixels, 'test'), throwsA(isA<CharacterVoiceActivationConflict>()));
+            await expectLater(
+              repo.batchMedia.addExpressionAvatars(current.dbId!, current.name, [(bytes: pixels, label: 'neutral'), (bytes: pixels, label: 'joy')]),
+              throwsA(isA<CharacterVoiceActivationConflict>()),
+            );
             expect(await repo.getAvatarImages(current.dbId!), isEmpty);
             expect(await File(current.imagePath!).readAsBytes(), previousBytes);
           }

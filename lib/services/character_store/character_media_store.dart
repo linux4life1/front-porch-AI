@@ -62,7 +62,21 @@ class CharacterMediaStore {
   Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) =>
       _mutate(characterId, () => _writeAvatar(characterId, characterName, imageBytes, label, mediaId));
 
-  Future<String> _writeAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, String? mediaId) async {
+  Future<void> addExpressionAvatars(String characterId, String characterName, Iterable<({Uint8List bytes, String label})> entries) =>
+      _mutate(characterId, () async {
+        for (final entry in entries) {
+          await _writeAvatar(characterId, characterName, entry.bytes, entry.label, null, uniqueFileName: true);
+        }
+      });
+
+  Future<String> _writeAvatar(
+    String characterId,
+    String characterName,
+    Uint8List imageBytes,
+    String? label,
+    String? mediaId, {
+    bool uniqueFileName = false,
+  }) async {
     try {
       if (mediaId != null && await _db().getAvatarById(mediaId) != null) {
         return mediaId;
@@ -72,7 +86,8 @@ class CharacterMediaStore {
       if (!await avatarDir.exists()) {
         await avatarDir.create(recursive: true);
       }
-      final filename = 'avatar_${DateTime.now().millisecondsSinceEpoch}.png';
+      final suffix = uniqueFileName ? const Uuid().v4() : DateTime.now().millisecondsSinceEpoch.toString();
+      final filename = 'avatar_$suffix.png';
       final filePath = p.join(avatarDir.path, filename);
       debugPrint('[CharacterRepository] addAvatar: writing file=$filePath');
       await File(filePath).writeAsBytes(imageBytes);
