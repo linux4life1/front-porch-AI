@@ -154,9 +154,20 @@ function conversionHelp(from: CardType, to: CardType) {
 }
 
 export function CharacterEditPage() {
+  const params = useParams<{ id: string; groupId: string; memberId: string }>();
+  const target = params.groupId !== undefined && params.memberId !== undefined
+    ? `member:${params.groupId}:${params.memberId}`
+    : `character:${params.id}`;
+  // Changing targets tears down the old editor and releases its voice draft.
+  return <CharacterEditor key={target} params={params} voiceTarget={target} />;
+}
+
+function CharacterEditor({ params, voiceTarget }: {
+  params: { id?: string; groupId?: string; memberId?: string };
+  voiceTarget: string;
+}) {
   const { adult: adultThemes, afterglow, planner } = useAdultFlags();
   const clockOn = usePassageOfTime();
-  const params = useParams<{ id: string; groupId: string; memberId: string }>();
   const member = params.groupId !== undefined && params.memberId !== undefined;
   const id = member ? params.memberId : params.id;
   const base = member
@@ -179,7 +190,6 @@ export function CharacterEditPage() {
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
   const pendingVoice = usePendingVoice();
-  const voiceTarget = member ? `member:${params.groupId}:${params.memberId}` : `character:${params.id}`;
   const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
@@ -529,8 +539,8 @@ export function CharacterEditPage() {
               setTtsVoice(id);
               setVoiceStatus(status);
             }} />}
-          <CreateVoiceButton key={voiceTarget} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
-            pending={pendingVoice.pending?.target === voiceTarget ? pendingVoice.pending : null} onChange={pendingVoice.select} />
+          <CreateVoiceButton target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
+            pending={pendingVoice.pending} onChange={pendingVoice.select} />
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
             <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
               steeringReady={voiceStatus?.zonosSteeringReady}

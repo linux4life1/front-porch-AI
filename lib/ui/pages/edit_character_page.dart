@@ -145,7 +145,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final character = explicitVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final memberId = widget.member?.memberId;
-      final memberDb = memberId == null ? null : liveDatabase(context);
+      final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final target = memberId == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:$memberId';
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
