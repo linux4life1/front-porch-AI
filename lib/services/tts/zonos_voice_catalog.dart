@@ -113,16 +113,12 @@ class ZonosVoiceCatalog {
       final embedding = File(p.join(child.path, 'embedding.bin'));
       final reference = File(p.join(child.path, 'reference.wav'));
       try {
-        final marker = File(p.join(child.path, _pendingMetadata));
-        final label = await marker.exists() && await isCommitted?.call(id) == true ? marker : File(p.join(child.path, 'metadata.json'));
         if (!await embedding.exists() ||
             await embedding.length() != _embeddingSize ||
-            !await reference.exists() ||
-            !await label.exists() ||
-            await label.length() > 1024) {
+            !await reference.exists()) {
           continue;
         }
-        final metadata = jsonDecode(await label.readAsString());
+        final metadata = await _readMetadata(child, id);
         if (metadata is Map && metadata['name'] is String && metadata['digest'] is String) {
           voices.add((voice: _voice(id, metadata['name'] as String), digest: metadata['digest'] as String));
         }
@@ -134,6 +130,34 @@ class ZonosVoiceCatalog {
     }
     voices.sort((a, b) => a.voice.name.compareTo(b.voice.name));
     return voices;
+  }
+
+  Future<Object?> _readMetadata(Directory entry, String id) async {
+    final canonical = File(p.join(entry.path, 'metadata.json'));
+    final pending = File(p.join(entry.path, _pendingMetadata));
+    if (await pending.exists() && await isCommitted?.call(id) == true) {
+      try {
+        return await _decodeMetadata(pending);
+      } on PathNotFoundException {
+        // The writer can rename between checking its receipt and opening
+        // the pending file. Both names refer to the same committed metadata.
+      }
+    }
+    try {
+      return await _decodeMetadata(canonical);
+    } on PathNotFoundException {
+      return null;
+    }
+  }
+
+  Future<Object?> _decodeMetadata(File file) async {
+    final handle = await file.open();
+    try {
+      final bytes = await handle.read(1025);
+      return bytes.length > 1024 ? null : jsonDecode(utf8.decode(bytes));
+    } finally {
+      await handle.close();
+    }
   }
 
   Future<TtsVoiceInfo?> _findExisting(String digest) async {

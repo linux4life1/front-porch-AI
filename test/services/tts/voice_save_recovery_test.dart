@@ -208,4 +208,20 @@ void main() {
     expect((await restarted.list()).single.id, voice.id);
     expect(await restarted.committedEmbedding(voice.id), bytes);
   });
+
+  test('catalog enumeration survives promotion between reading the receipt and opening the metadata', () async {
+    final initial = ZonosVoiceCatalog(storage.modelsDir);
+    final voice = (await initial.publishPrepared(name: 'Promoted Voice', reference: _reference(), embedding: Uint8List(192 * 4), owned: () => true))!;
+    final entry = p.join(initial.directory.path, voice.id);
+    final canonical = File(p.join(entry, 'metadata.json'));
+    final pending = await canonical.rename(p.join(entry, 'metadata.pending.json'));
+    final reading = ZonosVoiceCatalog(storage.modelsDir, isCommitted: (id) async {
+      expect(id, voice.id);
+      await pending.rename(canonical.path);
+      return true;
+    });
+    final voices = await reading.list();
+    expect(voices.single.id, voice.id);
+    expect(voices.single.name, 'Promoted Voice');
+  });
 }

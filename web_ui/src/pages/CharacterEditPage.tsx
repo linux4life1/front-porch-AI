@@ -16,7 +16,7 @@
 
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { AltGreetingsEditor } from '../components/AltGreetingsEditor';
@@ -197,6 +197,11 @@ function CharacterEditor({ params, voiceTarget }: {
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const savingNow = useRef(false);
+  const editorMounted = useRef(false);
+  useLayoutEffect(() => {
+    editorMounted.current = true;
+    return () => { editorMounted.current = false; };
+  }, []);
   const [error, setError] = useState('');
   const [loaded, setLoaded] = useState<string | null>(null);
   const editable =
@@ -326,11 +331,13 @@ function CharacterEditor({ params, voiceTarget }: {
           };
         })(),
       });
+      if (!editorMounted.current) return;
       pendingVoice.select(null);
       setLoaded(editable);
       leaveWithoutAsking();
       leave();
     } catch (e) {
+      if (!editorMounted.current) return;
       setError(e instanceof ApiError ? e.message : 'Could not save');
       savingNow.current = false;
       setSaving(false);
