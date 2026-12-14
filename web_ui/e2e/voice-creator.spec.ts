@@ -31,3 +31,35 @@ test('the character voice creator returns keyboard focus without changing the ca
   const result = await page.request.get(`/api/characters/${encodeURIComponent(id)}/detail`);
   expect((await result.json() as { ttsVoice?: string | null }).ttsVoice ?? '').toBe('');
 });
+
+test('stopping voice generation restores focus and ignores its late result', async ({ page }) => {
+  const ready = { phase: 'ready', totalBytes: 1000, progress: null, error: null };
+  let finishGeneration!: () => void;
+  const generation = new Promise<void>((resolve) => { finishGeneration = resolve; });
+  await page.route('**/api/voice/creator/status', (route) => route.fulfill({
+    json: { supported: true, canDownload: true, renderer: ready, providers: { qwen: ready } },
+  }));
+  await page.route('**/api/voice/creator/generate', async (route) => {
+    await generation;
+    await route.fulfill({ json: { status: 'ready' } });
+  });
+  await page.route('**/api/voice/creator/cancel', async (route) => {
+    finishGeneration();
+    await route.fulfill({ json: { status: 'stopped' } });
+  });
+  const created = await page.request.post('/api/characters/create', { data: { name: 'Cancelled Voice Proof' } });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json() as { id: string };
+  await page.goto(`/#/edit/${encodeURIComponent(id)}`);
+  await page.getByRole('button', { name: 'Create voice', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create voice' });
+  await dialog.getByLabel('Voice description').fill('A gentle alto with careful diction.');
+  const start = dialog.getByRole('button', { name: 'Generate voice', exact: true });
+  await start.click();
+  const late = page.waitForResponse((response) => response.url().endsWith('/creator/generate'));
+  await dialog.getByRole('button', { name: 'Stop', exact: true }).click();
+  expect((await late).ok()).toBeTruthy();
+  await expect(dialog.getByText('Voice creation stopped.')).toBeVisible();
+  await expect(start).toBeFocused();
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+});

@@ -42,6 +42,9 @@ function CreateVoiceDialog({ target, accent, close }: {
   const audio = useRef<HTMLAudioElement>(null);
   const playbackStart = useRef<HTMLButtonElement | null>(null);
   const playbackStop = useRef<HTMLButtonElement>(null);
+  const operationStart = useRef<HTMLButtonElement | null>(null);
+  const operationStatus = useRef<HTMLDivElement>(null);
+  const restoreAfterCancel = useRef(false);
   const objectUrl = useRef<string | null>(null);
   const prepared = useRef<{ take: string; dialogue: boolean } | null>(null);
   const [id] = useState(voiceDraftId);
@@ -62,6 +65,13 @@ function CreateVoiceDialog({ target, accent, close }: {
   const active = provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready');
   const activeModel = active ? models?.providers[active] : undefined;
   const rendererReady = models?.renderer.phase === 'ready' || models?.renderer.phase === 'repair';
+
+  useEffect(() => {
+    if (operation || !restoreAfterCancel.current) return;
+    restoreAfterCancel.current = false;
+    const start = operationStart.current;
+    (start?.isConnected && !start.disabled ? start : title.current)?.focus();
+  }, [operation]);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -120,6 +130,7 @@ function CreateVoiceDialog({ target, accent, close }: {
 
   const run = async (take: string, label: string, action: (current: () => boolean) => Promise<void>) => {
     if (operation) return;
+    operationStatus.current?.focus();
     const revision = ++lifetime.current.epoch;
     const current = () => lifetime.current.epoch === revision;
     setOperation(take);
@@ -134,8 +145,9 @@ function CreateVoiceDialog({ target, accent, close }: {
     }
   };
 
-  const generate = async () => {
+  const generate = async (control: HTMLButtonElement) => {
     if (!active) return;
+    operationStart.current = control;
     stop();
     const take = voiceDraftId();
     await run(take, 'Generating voice…', async (current) => {
@@ -153,6 +165,7 @@ function CreateVoiceDialog({ target, accent, close }: {
     if (!selected || !player) return;
     const cached = prepared.current?.take === selected && prepared.current.dialogue === dialogue;
     playbackStart.current = control;
+    operationStart.current = control;
     if (!cached) stop();
     await run(selected, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', async (current) => {
       if (!cached) {
@@ -185,6 +198,8 @@ function CreateVoiceDialog({ target, accent, close }: {
   const cancel = async () => {
     const take = operation;
     if (!take) return;
+    restoreAfterCancel.current = true;
+    operationStatus.current?.focus();
     const revision = ++lifetime.current.epoch;
     setStatus('Stopping…');
     setError('');
@@ -257,7 +272,7 @@ function CreateVoiceDialog({ target, accent, close }: {
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
               <button type="button" className="settings-btn" disabled={!!operation || activeModel?.phase !== 'ready' ||
-                !description.trim() || new TextEncoder().encode(description.trim()).length > 1024} onClick={() => void generate()}>
+                !description.trim() || new TextEncoder().encode(description.trim()).length > 1024} onClick={(event) => void generate(event.currentTarget)}>
                 {takes.length === 0 ? 'Generate voice' : 'Generate another'}
               </button>
               {operation && <button type="button" className="settings-btn" disabled={status === 'Stopping…'} onClick={() => void cancel()}>Stop</button>}
@@ -296,7 +311,9 @@ function CreateVoiceDialog({ target, accent, close }: {
             </section>
             </div>
             {!models.canDownload && <p>Ask the host owner to download missing voice models.</p>}
-            <div role="status">{operation && queuedTake === operation && status !== 'Stopping…' ? 'Waiting for the current voice request…' : status}</div>
+            <div ref={operationStatus} tabIndex={-1} role="status">
+              {operation && queuedTake === operation && status !== 'Stopping…' ? 'Waiting for the current voice request…' : status}
+            </div>
             {(error || downloadError) && <p className="error" role="alert">{error || downloadError}</p>}
           </>
         )}

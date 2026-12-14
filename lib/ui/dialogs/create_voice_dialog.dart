@@ -116,9 +116,12 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   final _description = TextEditingController();
   final _name = TextEditingController();
   final _audio = AudioPlayer();
+  final _generateControl = FocusNode();
   final _sampleControl = FocusNode();
   final _dialogueControl = FocusNode();
   final _playbackStop = FocusNode();
+  final _statusControl = FocusNode(skipTraversal: true);
+  FocusNode? _operationStart;
   final _takes = <String, VoiceDesigner>{};
   final _auditioned = <String>{};
   late final StreamSubscription<void> _completion;
@@ -171,9 +174,11 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     if (!_closedWithSelection) unawaited(_creator.discard('desktop', _id));
     _description.dispose();
     _name.dispose();
+    _generateControl.dispose();
     _sampleControl.dispose();
     _dialogueControl.dispose();
     _playbackStop.dispose();
+    _statusControl.dispose();
     super.dispose();
   }
 
@@ -193,6 +198,9 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       _operation = take;
       _status = status;
       _error = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (current() && _operation != null) _statusControl.requestFocus();
     });
     try {
       await action(current);
@@ -219,6 +227,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     final id = const Uuid().v4();
     await _stop();
     if (!mounted) return;
+    _operationStart = _generateControl;
     await _run(id, 'Generating voice…', (current) async {
       final retained = _selected;
       await _creator.generate('desktop', _id, id, provider, _description.text, retain: retained);
@@ -241,6 +250,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     if (currentTake == null) return;
     await _stop();
     if (!mounted || currentTake != _selected) return;
+    _operationStart = dialogue ? _dialogueControl : _sampleControl;
     await _run(currentTake, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', (current) async {
       final Uint8List wav = dialogue ? await _creator.audition('desktop', _id, currentTake, widget.accent) : _creator.sample('desktop', _id, currentTake);
       if (!current()) return;
@@ -277,14 +287,21 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     final operation = _operation;
     if (operation == null) return;
     _epoch++;
+    _statusControl.requestFocus();
     setState(() => _status = 'Stopping…');
-    await _creator.cancel('desktop', _id, operation);
-    await _stop();
-    if (mounted) {
-      setState(() {
-        _operation = null;
-        _status = 'Voice creation stopped.';
-      });
+    try {
+      await _creator.cancel('desktop', _id, operation);
+      await _stop();
+      if (mounted) setState(() => _status = 'Voice creation stopped.');
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not stop this voice request.');
+    } finally {
+      if (mounted) {
+        setState(() => _operation = null);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _operationStart?.requestFocus();
+        });
+      }
     }
   }
 
@@ -351,6 +368,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
         runSpacing: 8,
         children: [
           FilledButton(
+            focusNode: _generateControl,
             onPressed: ready && !busy && _description.text.trim().isNotEmpty && utf8.encode(_description.text.trim()).length <= 1024 ? _generate : null,
             child: Text(_takes.isEmpty ? 'Generate voice' : 'Generate another'),
           ),
@@ -437,12 +455,15 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
                     audition,
                   ],
                   if (_status case final status?)
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _operation != null && _creator.operationStatus('desktop', _id, _operation!) == 'queued'
-                            ? 'Waiting for the current voice request…'
-                            : status,
+                    Focus(
+                      focusNode: _statusControl,
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _operation != null && _creator.operationStatus('desktop', _id, _operation!) == 'queued'
+                              ? 'Waiting for the current voice request…'
+                              : status,
+                        ),
                       ),
                     ),
                   if (_error case final error?)
