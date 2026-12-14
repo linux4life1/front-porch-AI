@@ -88,6 +88,7 @@ void main() {
     await press('Play sample');
     await pumpUntilFound(tester, find.text('Playing sample.'), timeout: const Duration(seconds: 12));
     await press('Stop');
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Play sample')).focusNode?.hasFocus, isTrue);
     await press('Hear in dialogue');
     await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
     await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Lantern Voice');

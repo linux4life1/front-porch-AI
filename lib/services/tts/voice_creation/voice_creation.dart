@@ -28,6 +28,7 @@ const _idleExpiry = Duration(minutes: 30);
 const _maxDrafts = 8;
 const _maxTakes = 2;
 const _maxDraftBytes = 32 * 1024 * 1024;
+const _drainBudget = Duration(milliseconds: 500);
 
 typedef PendingVoice = ({String draft, String take, String name});
 
@@ -65,6 +66,8 @@ class VoiceCreation {
   bool _hasWorker = false;
   bool _supportChecked = false;
   bool _disposed = false;
+  bool _generationDrainMissed = false;
+  bool _auditionDrainMissed = false;
 
   void _revoke(String owner, String draft, String? take) {
     final now = DateTime.now();
@@ -173,9 +176,9 @@ class VoiceCreation {
     if (!supported) throw StateError('Voice creation is unavailable on this host.');
     final pack = _packs[provider]!;
     if (pack.status.phase != ZonosModelPhase.ready) throw StateError('Download ${provider.label} before generating a voice.');
-    await _operate(draft, takeId, (owned) async {
-      if (!await pack.verify() || !owned()) throw const VoiceGenerationInterrupted();
-      final capacity = await _worker.capacity(pack.directory);
+    await _operate(draft, takeId, audition: false, (operation, owned) async {
+      if (!await operation.waitForSetup(pack.verify()) || !owned()) throw const VoiceGenerationInterrupted();
+      final capacity = await operation.waitForSetup(_worker.capacity(pack.directory));
       if (capacity.memory < provider.memoryGiB * (1 << 30)) {
         throw StateError('Free at least ${provider.memoryGiB} GiB of memory for ${provider.label}.');
       }
@@ -183,7 +186,7 @@ class VoiceCreation {
       // MOSS parses the request's seed with std::stoi.
       final seed = _random.nextInt(1 << 31);
       final audio = await _worker.generate(provider, provider.modelFile(pack), descriptionBytes, seed);
-      final reference = await parseZonosReference(audio);
+      final reference = await operation.waitForSetup(parseZonosReference(audio));
       if (!owned()) throw const VoiceGenerationInterrupted();
       final replaced = draft.takes.length == _maxTakes ? draft.takes.keys.firstWhere((id) => id != retain) : null;
       final bytes = _drafts.values.fold<int>(0, (sum, item) => sum + item.memoryBytes);
@@ -210,8 +213,8 @@ class VoiceCreation {
     final take = _take(draft, takeId);
     // A stopped audition can be retried for an existing take.
     _revoked.remove((owner, draftId, takeId));
-    return _operate(draft, takeId, (owned) async {
-      if (!await _renderer.isAvailable) throw StateError('Download ZONOS3 before auditioning in dialogue.');
+    return _operate(draft, takeId, audition: true, (operation, owned) async {
+      if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');
       final embedding = take.embedding ?? await _renderer.prepareDraftVoice(take.reference, owned);
       if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();
       final wav = await _renderer.auditionDraftVoice(voiceCreationDialogue, embedding, accent, owned);
@@ -308,15 +311,13 @@ class VoiceCreation {
     if (waiting != null && identical(waiting.draft, draft) && (take == null || waiting.take == take)) waiting.cancel();
     final active = _active;
     if (active == null || !identical(active.draft, draft) || (take != null && active.take != take)) return;
-    active.cancel();
-    await _worker.cancel();
-    await active.done.future;
+    await _drain(active);
   }
 
-  Future<T> _operate<T>(_VoiceDraft draft, String take, Future<T> Function(bool Function()) run) async {
+  Future<T> _operate<T>(_VoiceDraft draft, String take, Future<T> Function(_Operation, bool Function()) run, {required bool audition}) async {
     if (_waiting != null) throw StateError('Another voice request is waiting. Try again shortly.');
     if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
-    final operation = _Operation(draft, take);
+    final operation = _Operation(draft, take, audition: audition);
     final previous = _active;
     if (previous != null) {
       _waiting = operation;
@@ -331,11 +332,14 @@ class VoiceCreation {
       }
       if (operation.cancelled || _liveSpeech() || _disposed) throw const VoiceGenerationInterrupted();
     }
+    if (audition ? _auditionDrainMissed : _generationDrainMissed) {
+      throw StateError('Restart Front Porch AI before using this voice action again. The previous request did not stop promptly.');
+    }
     _active = operation;
     _onChanged();
     bool owned() => !operation.cancelled && !_disposed && _path == _directory().absolute.path && !_liveSpeech();
     try {
-      return await run(owned);
+      return await run(operation, owned);
     } finally {
       _active = null;
       operation.done.complete();
@@ -347,11 +351,28 @@ class VoiceCreation {
     _waiting?.cancel();
     final active = _active;
     if (active == null) return;
-    active.cancel();
-    await _worker.cancel();
-    // Draft embedding and rendering cooperatively drain before live speech
-    // can enter the same native runtime.
-    await active.done.future;
+    await _drain(active);
+  }
+
+  Future<void> _drain(_Operation operation) => operation.drain ??= _drainOnce(operation);
+
+  Future<void> _drainOnce(_Operation operation) async {
+    operation.cancel();
+    final settled = Future.wait<void>([if (!operation.audition) _worker.cancel(), operation.done.future]);
+    await settled.timeout(
+      _drainBudget,
+      onTimeout: () {
+        if (operation.audition) {
+          _auditionDrainMissed = true;
+        } else {
+          _generationDrainMissed = true;
+        }
+        debugPrint('[Voice creation] Authoring stopped accepting requests after a missed cancellation deadline.');
+        _onChanged();
+        // Let active native work settle before live speech can use the runtime.
+        return settled;
+      },
+    );
   }
 
   void dispose() {
@@ -362,12 +383,16 @@ class VoiceCreation {
 }
 
 class _Operation {
-  _Operation(this.draft, this.take);
+  _Operation(this.draft, this.take, {required this.audition});
   final _VoiceDraft draft;
   final String take;
+  final bool audition;
   final done = Completer<void>();
   final interrupted = Completer<void>();
+  Future<void>? drain;
   bool get cancelled => interrupted.isCompleted;
+
+  Future<T> waitForSetup<T>(Future<T> setup) => Future.any([interrupted.future.then<T>((_) => throw const VoiceGenerationInterrupted()), setup]);
 
   void cancel() {
     if (!cancelled) interrupted.complete();

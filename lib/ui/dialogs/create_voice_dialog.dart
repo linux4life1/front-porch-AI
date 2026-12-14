@@ -26,7 +26,8 @@ class DesktopVoiceSelection {
 
   String get name => choice.name;
 
-  Future<T> save<T>(Future<T> Function(String id) write, {
+  Future<T> save<T>(
+    Future<T> Function(String id) write, {
     required bool Function(T) saved,
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
     String? expectedVoice,
@@ -87,7 +88,13 @@ class VoiceDesignerDownloads extends StatelessWidget {
             if (creation.modelStatus(designer) case final status?)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: VoiceModelDownload(model: status, label: designer.label, bytes: designer.bytes, download: () => creation.install(designer)),
+                child: VoiceModelDownload(
+                  model: status,
+                  label: designer.label,
+                  bytes: designer.bytes,
+                  download: () => creation.install(designer),
+                  cancel: () => creation.cancelInstall(designer),
+                ),
               ),
         ],
       );
@@ -109,6 +116,9 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   final _description = TextEditingController();
   final _name = TextEditingController();
   final _audio = AudioPlayer();
+  final _sampleControl = FocusNode();
+  final _dialogueControl = FocusNode();
+  final _playbackStop = FocusNode();
   final _takes = <String, VoiceDesigner>{};
   final _auditioned = <String>{};
   late final StreamSubscription<void> _completion;
@@ -118,6 +128,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   String? _status;
   String? _error;
   bool _playing = false;
+  bool _dialoguePlaying = false;
   bool _closedWithSelection = false;
   int _epoch = 0;
   bool _loading = true;
@@ -128,7 +139,9 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   void initState() {
     super.initState();
     _completion = _audio.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _playing = false);
+      if (!mounted) return;
+      if (_playbackStop.hasFocus) _playbackStart.requestFocus();
+      setState(() => _playing = false);
     });
     widget.tts.addListener(_ttsChanged);
     unawaited(_load());
@@ -158,6 +171,9 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     if (!_closedWithSelection) unawaited(_creator.discard('desktop', _id));
     _description.dispose();
     _name.dispose();
+    _sampleControl.dispose();
+    _dialogueControl.dispose();
+    _playbackStop.dispose();
     super.dispose();
   }
 
@@ -238,6 +254,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       setState(() {
         if (dialogue) _auditioned.add(currentTake);
         _playing = true;
+        _dialoguePlaying = dialogue;
         _status = dialogue ? 'Playing dialogue.' : 'Playing sample.';
       });
     });
@@ -246,6 +263,14 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   Future<void> _stop() async {
     await _audio.stop();
     if (mounted && _playing) setState(() => _playing = false);
+  }
+
+  FocusNode get _playbackStart => _dialoguePlaying ? _dialogueControl : _sampleControl;
+
+  Future<void> _stopPlayback() async {
+    _playbackStart.requestFocus();
+    await _stop();
+    if (mounted) setState(() => _status = 'Playback stopped.');
   }
 
   Future<void> _cancel() async {
@@ -334,7 +359,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       ),
     ]);
     final audition = _panel(context, 'Audition takes', [
-      if (renderer == ZonosModelPhase.ready) const Text('ZONOS3 model ready') else ZonosModelDownload(tts: widget.tts, allowCancel: true),
+      if (renderer == ZonosModelPhase.ready) const Text('ZONOS3 model ready') else ZonosModelDownload(tts: widget.tts),
       if (_takes.isNotEmpty) ...[
         const SizedBox(height: 8),
         const Text('Takes'),
@@ -357,9 +382,8 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
         Wrap(
           spacing: 8,
           children: [
-            OutlinedButton(onPressed: busy ? null : () => _play(false), child: const Text('Play sample')),
-            OutlinedButton(onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
-            if (_playing && !busy) OutlinedButton(onPressed: _stop, child: const Text('Stop')),
+            OutlinedButton(focusNode: _sampleControl, onPressed: busy ? null : () => _play(false), child: const Text('Play sample')),
+            OutlinedButton(focusNode: _dialogueControl, onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
           ],
         ),
         Text(
@@ -383,7 +407,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       backgroundColor: AppColors.cardOf(context),
       title: Row(
         children: [
-          const Expanded(child: Text('Create voice')),
+          const Expanded(child: Focus(autofocus: true, skipTraversal: true, child: Text('Create voice'))),
           IconButton(tooltip: 'Close', onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
         ],
       ),
@@ -431,6 +455,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       ),
       actions: [
         if (_creator.supported) const Text('Applies when you save the character.'),
+        if (_playing && !busy) OutlinedButton(focusNode: _playbackStop, onPressed: _stopPlayback, child: const Text('Stop')),
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
         FilledButton(onPressed: !busy && _auditioned.contains(_selected) && _name.text.trim().isNotEmpty ? _use : null, child: const Text('Use this voice')),
       ],

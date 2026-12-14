@@ -16,9 +16,11 @@ import { VoiceDesignerDownloads } from './voiceMedia/CreateVoice';
 import { SttCard } from './voiceMedia/SttCard';
 import { TtsCard } from './voiceMedia/TtsCard';
 import { useVoiceMediaWire } from './voiceMedia/useVoiceMediaWire';
+import { useVoiceCreationStatus } from './voiceMedia/voiceCreationApi';
 
 export function VoiceMediaSettings() {
   const { status, error, write, act } = useVoiceMediaWire();
+  const creatorDownloads = useVoiceCreationStatus();
   if (!status) return null;
   return (
     <div className="vm-settings" data-testid="voice-media-card">
@@ -27,8 +29,8 @@ export function VoiceMediaSettings() {
           {error}
         </p>
       )}
-      <TtsCard status={status} write={write} act={act} />
-      <VoiceDesignerDownloads />
+      <TtsCard status={status} write={write} act={act} creatorDownloads={creatorDownloads} />
+      <VoiceDesignerDownloads downloads={creatorDownloads} />
       <SttCard status={status} write={write} />
       <PhotoUnderstandingCard photo={status.photoHelper} act={act} />
       <ExpressionImagesCard status={status} write={write} act={act} />

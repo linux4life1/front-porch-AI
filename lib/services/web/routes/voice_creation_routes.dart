@@ -38,6 +38,8 @@ bool voiceCreatorSameOrigin(shelf.Request request) {
   return (origin == null || wsOriginAllowed(request, origin)) && (site == null || site == 'same-origin' || site == 'none');
 }
 
+bool canManageVoiceDownloads(shelf.Request request) => request.context[kAuthUserIdContextKey] == 'local';
+
 Future<void> checkExpectedVoice(VoiceCreation? creator, Map<String, dynamic> body, Object? current, {required bool generated}) async {
   if (!generated && !body.containsKey('expectedVoice')) {
     if (current is String && body['ttsVoice'] != current && await creator?.hasCommittedVoice(current) == true) {
@@ -64,11 +66,17 @@ Future<T> saveWithVoiceCreation<T>(
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
-  return creator.save(voiceCreatorOwner(request, target), (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String), (id) {
-    body['ttsVoice'] = id;
-    return write();
-  }, saved: saved, replay: replay,
-     expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString());
+  return creator.save(
+    voiceCreatorOwner(request, target),
+    (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String),
+    (id) {
+      body['ttsVoice'] = id;
+      return write();
+    },
+    saved: saved,
+    replay: replay,
+    expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString(),
+  );
 }
 
 class WebVoiceCreationRoutes {
@@ -86,10 +94,8 @@ class WebVoiceCreationRoutes {
 
   final VoiceCreation _creator;
 
-  bool _canDownload(shelf.Request r) => r.context[kAuthUserIdContextKey] == 'local';
-
   Map<String, Object?> _models(shelf.Request r) => {
-    'canDownload': _canDownload(r),
+    'canDownload': canManageVoiceDownloads(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
     'renderer': {...voiceModelStatusJson(_creator.rendererStatus), 'totalBytes': ZonosModelPack.totalBytes},
     'providers': {
@@ -135,7 +141,7 @@ class WebVoiceCreationRoutes {
   };
 
   Future<shelf.Response> _install(shelf.Request request) => _action(request, (body) async {
-    if (!_canDownload(request)) return JsonResponse.error(403, 'Only the host owner can download models.');
+    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can download models.');
     if (!await _creator.checkSupport()) return JsonResponse.error(503, 'Voice creation is unavailable on this host.');
     final provider = body['provider'];
     if (provider == 'zonos3') {
@@ -147,7 +153,7 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _cancelInstall(shelf.Request request) => _action(request, (body) {
-    if (!_canDownload(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
+    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
     final provider = body['provider'];
     if (provider == 'zonos3') {
       _creator.cancelRendererInstall();

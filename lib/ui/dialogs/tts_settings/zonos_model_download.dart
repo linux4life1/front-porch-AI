@@ -7,10 +7,9 @@ import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class ZonosModelDownload extends StatelessWidget {
-  const ZonosModelDownload({super.key, required this.tts, this.allowCancel = false});
+  const ZonosModelDownload({super.key, required this.tts});
 
   final TtsService tts;
-  final bool allowCancel;
 
   @override
   Widget build(BuildContext context) => VoiceModelDownload(
@@ -18,7 +17,7 @@ class ZonosModelDownload extends StatelessWidget {
     label: 'ZONOS3',
     bytes: ZonosModelPack.totalBytes,
     download: tts.downloadZonosModels,
-    cancel: allowCancel ? tts.cancelZonosModelDownload : null,
+    cancel: tts.cancelZonosModelDownload,
   );
 }
 
@@ -95,7 +94,13 @@ class _VoiceModelDownloadState extends State<VoiceModelDownload> {
           if (widget.cancel case final cancel? when model.phase == ZonosModelPhase.downloading || model.phase == ZonosModelPhase.verifying)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(onPressed: cancel, child: const Text('Cancel download')),
+              child: TextButton(
+                onPressed: () {
+                  _statusFocus.requestFocus();
+                  cancel();
+                },
+                child: const Text('Cancel download'),
+              ),
             ),
           if (model.error case final error?) Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText(error)),
           if (action != null) ...[

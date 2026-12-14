@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/tts/zonos_engine.dart' show ZonosSpeechCancelled;
 import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
+import 'package:front_porch_ai/services/web/routes/voice_creation_routes.dart' show canManageVoiceDownloads, voiceCreatorSameOrigin;
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebVoiceRoutes {
@@ -81,11 +82,12 @@ class WebVoiceRoutes {
     return JsonResponse.ok(_facade.status());
   }
 
-  shelf.Response _installZonos(shelf.Request r) {
-    final origin = r.headers['origin'];
-    final site = r.headers['sec-fetch-site'];
-    if ((origin != null && !wsOriginAllowed(r, origin)) || (site != null && site != 'same-origin' && site != 'none')) {
+  Future<shelf.Response> _installZonos(shelf.Request r) async {
+    if (!voiceCreatorSameOrigin(r)) {
       return JsonResponse.error(403, 'Download models from this host’s settings.');
+    }
+    if (!canManageVoiceDownloads(r) && await _facade.voiceCreation.checkSupport()) {
+      return JsonResponse.error(403, 'Only the host owner can download models.');
     }
     return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
   }

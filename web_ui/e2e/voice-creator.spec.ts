@@ -15,6 +15,15 @@ test('the character voice creator returns keyboard focus without changing the ca
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Create voice', exact: true })).toBeFocused();
+  const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+  const close = dialog.getByRole('button', { name: 'Close', exact: true });
+  await page.keyboard.press('Shift+Tab');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(cancel).toBeFocused();
   await expect(dialog.getByRole('button', { name: 'Use this voice' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

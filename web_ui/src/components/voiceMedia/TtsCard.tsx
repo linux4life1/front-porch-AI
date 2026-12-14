@@ -11,6 +11,7 @@ import { useRef } from 'react';
 import type { VoiceMediaPatch, VoiceMediaStatus, ZonosModel } from './useVoiceMediaWire';
 import { VoiceMediaCard, VoiceMediaSubRow } from './VoiceMediaCard';
 import { IconVolume } from './voiceMediaIcons';
+import type { useVoiceCreationStatus } from './voiceCreationApi';
 
 /** `_TtsSection._engineDisplayName`. */
 export function ttsEngineName(engine: string | undefined): string {
@@ -40,11 +41,14 @@ export function TtsCard({
   status,
   write,
   act,
+  creatorDownloads,
 }: {
   status: VoiceMediaStatus;
   write: (p: VoiceMediaPatch) => void;
   act: (path: string, failure: string) => void;
+  creatorDownloads: ReturnType<typeof useVoiceCreationStatus>;
 }) {
+  const creator = creatorDownloads.models;
   return (
     <VoiceMediaCard
       heading="Text-to-Speech"
@@ -69,7 +73,11 @@ export function TtsCard({
             onChange={(event) => write({ useZonos: event.target.checked })} />
         </VoiceMediaSubRow>
       )}
-      {status.zonosSupported && status.zonosModel && (
+      {creator?.supported ? (
+        <ZonosModelDownload model={creator.renderer}
+          onDownload={creator.canDownload ? () => void creatorDownloads.download('zonos3') : undefined}
+          onCancel={creator.canDownload ? () => void creatorDownloads.cancelDownload('zonos3') : undefined} />
+      ) : status.zonosSupported && status.zonosModel && (
         <ZonosModelDownload model={status.zonosModel} onDownload={() => act('/api/voice/zonos/install', 'Could not start the ZONOS3 download.')} />
       )}
       {status.ttsEngine === 'zonos3' && (status.zonosSupported ? (
@@ -108,7 +116,7 @@ export function ZonosModelDownload({ model, onDownload, onCancel, label = 'ZONOS
         <p ref={status} tabIndex={-1} role="status">{descriptions[model.phase]}</p>
         {action && onDownload && <button type="button" className="settings-btn" onClick={() => { status.current?.focus(); onDownload(); }}>{action}</button>}
         {onCancel && (model.phase === 'downloading' || model.phase === 'verifying') &&
-          <button type="button" className="settings-btn" onClick={onCancel}>Cancel download</button>}
+          <button type="button" className="settings-btn" onClick={() => { status.current?.focus(); onCancel(); }}>Cancel download</button>}
       </div>
       {busy && (
         <progress max={1} value={model.phase === 'downloading' ? model.progress ?? undefined : undefined} aria-label={descriptions[model.phase]} />

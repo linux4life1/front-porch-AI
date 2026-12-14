@@ -38,7 +38,10 @@ function CreateVoiceDialog({ target, accent, close }: {
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
+  const playbackStart = useRef<HTMLButtonElement | null>(null);
+  const playbackStop = useRef<HTMLButtonElement>(null);
   const objectUrl = useRef<string | null>(null);
   const prepared = useRef<{ take: string; dialogue: boolean } | null>(null);
   const [id] = useState(voiceDraftId);
@@ -62,6 +65,7 @@ function CreateVoiceDialog({ target, accent, close }: {
 
   useEffect(() => {
     dialog.current?.showModal();
+    title.current?.focus();
     const player = audio.current;
     const request = lifetime.current;
     return () => {
@@ -103,6 +107,17 @@ function CreateVoiceDialog({ target, accent, close }: {
     setPlaying(false);
   };
 
+  const finishPlayback = () => {
+    if (document.activeElement === playbackStop.current) playbackStart.current?.focus();
+    setPlaying(false);
+  };
+
+  const stopPlayback = () => {
+    playbackStart.current?.focus();
+    stop();
+    setStatus('Playback stopped.');
+  };
+
   const run = async (take: string, label: string, action: (current: () => boolean) => Promise<void>) => {
     if (operation) return;
     const revision = ++lifetime.current.epoch;
@@ -133,10 +148,11 @@ function CreateVoiceDialog({ target, accent, close }: {
     });
   };
 
-  const play = async (dialogue: boolean) => {
+  const play = async (dialogue: boolean, control: HTMLButtonElement) => {
     const player = audio.current;
     if (!selected || !player) return;
     const cached = prepared.current?.take === selected && prepared.current.dialogue === dialogue;
+    playbackStart.current = control;
     if (!cached) stop();
     await run(selected, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', async (current) => {
       if (!cached) {
@@ -189,16 +205,33 @@ function CreateVoiceDialog({ target, accent, close }: {
   };
   const canUse = !operation && name.trim().length > 0 && auditioned.includes(selected);
   return (
-    <dialog ref={dialog} className="voice-creator-dialog" aria-labelledby={titleId} onCancel={(event) => {
-      event.preventDefault();
-      finish();
-    }}>
+    <dialog ref={dialog} className="voice-creator-dialog" aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        finish();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+          'button:enabled, input:enabled, select:enabled, textarea:enabled, summary, a[href]',
+        )).filter((control) => control.tabIndex >= 0 && control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        const focused = document.activeElement;
+        if (event.shiftKey && (focused === first || focused === title.current)) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && focused === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}>
       <header className="voice-creator-heading">
-        <h2 id={titleId}>Create voice</h2>
+        <h2 id={titleId} ref={title} tabIndex={-1}>Create voice</h2>
         <button className="settings-btn" type="button" aria-label="Close" onClick={() => finish()}>×</button>
       </header>
       <div className="voice-creator-body">
-        <audio ref={audio} onEnded={() => setPlaying(false)} onError={() => setPlaying(false)} />
+        <audio ref={audio} onEnded={finishPlayback} onError={finishPlayback} />
         {models?.supported == null ? (
           <p role="status">Checking voice creation on this host…</p>
         ) : !models.supported ? (
@@ -250,9 +283,9 @@ function CreateVoiceDialog({ target, accent, close }: {
                   ))}
                 </fieldset>
                 <div className="voice-creator-actions">
-                  <button type="button" className="settings-btn" disabled={!!operation} onClick={() => void play(false)}>Play sample</button>
-                  <button type="button" className="settings-btn" disabled={!!operation || !rendererReady} onClick={() => void play(true)}>Hear in dialogue</button>
-                  {playing && !operation && <button type="button" className="settings-btn" onClick={stop}>Stop</button>}
+                  <button type="button" className="settings-btn" disabled={!!operation} onClick={(event) => void play(false, event.currentTarget)}>Play sample</button>
+                  <button type="button" className="settings-btn" disabled={!!operation || !rendererReady}
+                    onClick={(event) => void play(true, event.currentTarget)}>Hear in dialogue</button>
                 </div>
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
@@ -270,6 +303,7 @@ function CreateVoiceDialog({ target, accent, close }: {
       </div>
       <footer className="voice-creator-actions">
         {models?.supported && <span className="voice-creator-save-note">Applies when you save the character.</span>}
+        {playing && !operation && <button ref={playbackStop} type="button" className="settings-btn" onClick={stopPlayback}>Stop</button>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
         <button type="button" className="settings-btn" disabled={!canUse} onClick={() => {
           accepted.current = true;
@@ -280,8 +314,8 @@ function CreateVoiceDialog({ target, accent, close }: {
   );
 }
 
-export function VoiceDesignerDownloads() {
-  const { models, download, cancelDownload, error } = useVoiceCreationStatus();
+export function VoiceDesignerDownloads({ downloads }: { downloads: ReturnType<typeof useVoiceCreationStatus> }) {
+  const { models, download, cancelDownload, error } = downloads;
   if (!models?.supported) return null;
   return (
     <section aria-label="Voice generators">
