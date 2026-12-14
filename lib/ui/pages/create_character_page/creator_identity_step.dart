@@ -109,9 +109,21 @@ class CreatorIdentityStep extends StatelessWidget {
           if (draft.pendingVoice case final pending?)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('${pending.name} · Pending save'),
+              title: Text('${pending.name} · ${draft.voiceForSave == null ? 'Recovered voice' : 'Pending save'}'),
               subtitle: draft.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : null,
-              trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
+              trailing: Wrap(
+                children: [
+                  if (draft.voiceForSave == null)
+                    TextButton(
+                      onPressed: () {
+                        draft.useRecoveredVoice = true;
+                        onChanged();
+                      },
+                      child: const Text('Use recovered voice'),
+                    ),
+                  TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
+                ],
+              ),
             ),
           if (tts.supportsZonos || draft.zonosAccent != null)
             ZonosAccentFields(

@@ -41,11 +41,15 @@ class CreateCharacterDraft {
   String ttsVoice = '';
   DesktopVoiceSelection? pendingVoice;
   bool pendingVoiceRestored = false;
+  bool useRecoveredVoice = false;
+
+  DesktopVoiceSelection? get voiceForSave => pendingVoiceRestored && !useRecoveredVoice ? null : pendingVoice;
 
   void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
     if (!alreadyReleased) pendingVoice?.discard();
     pendingVoice = selection;
     pendingVoiceRestored = restored;
+    useRecoveredVoice = false;
   }
 
   ZonosAccent? zonosAccent;
@@ -58,7 +62,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
-    if (!pendingVoiceRestored && pendingVoice != null) [pendingVoice!.choice.draft, pendingVoice!.choice.take, pendingVoice!.name] else null,
+    if (voiceForSave?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],

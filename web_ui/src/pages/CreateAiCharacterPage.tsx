@@ -106,7 +106,7 @@ export function CreateAiCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    pendingVoice.pending !== null || (!createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM))),
+    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || (!createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM))),
   );
 
   useEffect(() => {

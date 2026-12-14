@@ -433,6 +433,50 @@ void main() {
     expect((await repo.getActiveCharacterCardById(previous.dbId!))?.ttsVoice, 'savannah');
   });
 
+  test('a writer paused after activation cannot commit once another process clears its lease', () async {
+    final previous = await createCard('paused.png', voice: 'savannah');
+    final original = await File(previous.imagePath!).readAsBytes();
+    final target = 'character:${previous.dbId}';
+    const operation = 'cleared-between-activation-and-save';
+    final catalog = ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      currentActivation: db.pendingCharacterVoiceOperation,
+      releaseActivation: db.releaseCharacterVoiceActivation,
+      renamePreparedMetadata: (file, destination) async {
+        await file.rename(destination);
+        expect(await db.pendingCharacterVoiceOperation(target), operation);
+        await db.releaseCharacterVoiceActivation(operation);
+      },
+    );
+    await expectLater(
+      catalog.publishPrepared(
+        name: 'Paused voice',
+        reference: _reference(),
+        embedding: Uint8List(192 * 4),
+        owned: () => true,
+        operation: operation,
+        target: target,
+        save: (voice) async {
+          final edited = detachedCharacterForEditorSave(previous)
+            ..title = 'This must not be written'
+            ..ttsVoice = voice.id;
+          await CharacterVoiceSave(db, operation, voice.id, expectedVoice: 'savannah', activationTarget: target).run(() => repo.updateCharacter(edited));
+          return true;
+        },
+      ),
+      throwsA(predicate((Object error) => error.toString().contains('was cleared or expired'))),
+    );
+    final saved = await repo.getActiveCharacterCardById(previous.dbId!);
+    expect(saved?.title, previous.title);
+    expect(saved?.ttsVoice, 'savannah');
+    expect(await File(saved!.imagePath!).readAsBytes(), original);
+    expect(await db.characterVoiceReceipt(operation), isNull);
+    expect(await catalog.list(), isEmpty);
+  });
+
   test('catalog enumeration survives promotion between reading the receipt and opening the metadata', () async {
     final initial = ZonosVoiceCatalog(storage.modelsDir);
     final voice = (await initial.publishPrepared(name: 'Promoted Voice', reference: _reference(), embedding: Uint8List(192 * 4), owned: () => true))!;

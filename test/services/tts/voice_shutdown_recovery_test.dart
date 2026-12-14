@@ -233,9 +233,11 @@ void main() {
           expect(await creator.pendingSave(editor, 'character:another'), isNull);
           final restored = await creator.pendingSave(editor, activationTarget());
           expect(restored, choice);
+          await creator.cancel(editor, restored!.draft, restored.take);
+          expect(await creator.pendingSave(editor, activationTarget()), restored);
           final voice = await creator.save(
             editor,
-            restored!,
+            restored,
             (voice) async {
               if (member) {
                 final edit = CharacterCard(name: 'Keeper', ttsVoice: voice)..dbId = 'member';

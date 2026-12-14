@@ -78,7 +78,7 @@ class VoiceCreation {
     _revoked[(owner, draft, take)] = now.add(const Duration(minutes: 2));
   }
 
-  bool _wasRevoked(String owner, String draft, String take) =>
+  bool _wasRevoked(String owner, String draft, String? take) =>
       [_revoked[(owner, draft, null)], _revoked[(owner, draft, take)]].any((expiry) => expiry?.isAfter(DateTime.now()) ?? false);
 
   bool get supportChecked => _supportChecked;
@@ -253,10 +253,10 @@ class VoiceCreation {
     late T result;
     var attempted = false;
     bool owned() =>
-        !_disposed && !_discarding.contains((owner, chosen.draft)) && !_wasRevoked(owner, chosen.draft, chosen.take) && _directory().absolute.path == modelPath;
+        !_disposed && !_discarding.contains((owner, chosen.draft)) && !_wasRevoked(owner, chosen.draft, null) && _directory().absolute.path == modelPath;
     Future<bool> writeVoice(TtsVoiceInfo id) async {
       if (await db.characterVoiceReceipt(key) != null) return true;
-      final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice);
+      final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice, activationTarget: editor);
       result = await save.run(() => write(id.id));
       attempted = true;
       if (await db.characterVoiceReceipt(key) != null) return true;

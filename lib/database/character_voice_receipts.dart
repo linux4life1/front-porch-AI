@@ -90,12 +90,13 @@ extension CharacterVoiceReceipts on AppDatabase {
 /// The authoring call follows several existing writers. Bind the receipt to
 /// the same Drift transaction as the writer that actually stores the voice.
 class CharacterVoiceSave {
-  const CharacterVoiceSave(this.database, this.operation, this.voice, {this.expectedVoice});
+  const CharacterVoiceSave(this.database, this.operation, this.voice, {this.expectedVoice, this.activationTarget});
 
   final AppDatabase database;
   final String operation;
   final String voice;
   final String? expectedVoice;
+  final String? activationTarget;
   static final _scope = Object();
 
   static CharacterVoiceSave? get current => Zone.current[_scope] as CharacterVoiceSave?;
@@ -110,6 +111,11 @@ class CharacterVoiceSave {
 
   Future<void> record(AppDatabase db, {required String id, required String name, required String? assignedVoice}) async {
     if (!identical(database, db) || assignedVoice != voice) throw StateError('The voice save target changed.');
+    if (activationTarget case final target?) {
+      if (await db.pendingCharacterVoiceOperation(target) != operation) {
+        throw StateError('The voice Save was cleared or expired. Reopen the editor before saving.');
+      }
+    }
     await db.customStatement('INSERT INTO character_voice_receipts (operation, target_id, name, voice_id) VALUES (?, ?, ?, ?)', [operation, id, name, voice]);
     await db.releaseCharacterVoiceActivation(operation);
   }

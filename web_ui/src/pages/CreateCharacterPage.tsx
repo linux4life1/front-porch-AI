@@ -79,6 +79,9 @@ export function CreateCharacterPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const pendingVoice = usePendingVoice('create');
+  const [adoptedTake, setAdoptedTake] = useState<string | null>(null);
+  const recovery = pendingVoice.pending?.restored && adoptedTake !== pendingVoice.pending.take ? pendingVoice.pending : null;
+  const voiceForSave = recovery ? null : pendingVoice.pending;
   const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
@@ -108,7 +111,7 @@ export function CreateCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
+    voiceForSave !== null || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -123,13 +126,13 @@ export function CreateCharacterPage() {
       const paired = compactGreetingPairs(d.alternateGreetings, d.greetingSeeds);
       const res = await api.post<{ id: string; name: string }>('/api/characters/create', withBoonsBogiesWire({
         ...d,
-        ...(pendingVoice.pending ? { voiceCreation: pendingVoice.pending } : {}),
+        ...(voiceForSave ? { voiceCreation: voiceForSave } : {}),
         tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
         alternateGreetings: paired.greetings,
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
       }));
-      pendingVoice.select(null);
+      if (voiceForSave) void pendingVoice.select(null);
       leaveWithoutAsking();
       try {
         navigate('/chat?opening=1');
@@ -178,7 +181,7 @@ export function CreateCharacterPage() {
                 }} />}
               {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
               <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
-                saveAction="Create character" />
+                onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
               {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
                 steeringReady={voiceStatus.zonosSteeringReady}
                 previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}

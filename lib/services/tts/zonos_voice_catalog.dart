@@ -368,7 +368,15 @@ class ZonosVoiceCatalog {
       await _reconcile();
       final existing = await _findExisting(digest, operation: operation);
       if (!owned()) return null;
-      if (existing != null) return save == null || await save(existing) ? existing : null;
+      if (existing != null) {
+        if (save == null) return existing;
+        if (target != null) await reserveActivation!.call(target, operation!, DateTime.now().add(const Duration(minutes: 30)));
+        try {
+          return owned() && await save(existing) ? existing : null;
+        } finally {
+          if (target != null) await releaseActivation?.call(operation!);
+        }
+      }
       for (final entry in _reservations.entries) {
         if (entry.value.operation == operation && entry.value.target == target && entry.value.digest == digest) {
           return _publishCardVoice(entry.key, entry.value, save!, owned);
@@ -450,6 +458,7 @@ class ZonosVoiceCatalog {
   }
 
   Future<TtsVoiceInfo?> _publishCardVoice(String id, _Reservation reservation, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
+    if (!owned()) return null;
     final target = Directory(p.join(directory.path, id));
     final marker = File(p.join(target.path, _pendingMetadata));
     final prepared = File(p.join(target.path, _activationMetadata));
@@ -480,10 +489,11 @@ class ZonosVoiceCatalog {
     // The file rename must succeed before the writer can expose the voice.
     // Until its transaction commits, Dart uses the receipt and the raw
     // renderer uses the pending marker to keep the new assets private.
+    if (!owned()) return null;
     _reservations.remove(id);
     try {
       final voice = _voice(id, reservation.name);
-      return owned() && await save(voice) ? voice : null;
+      return await save(voice) ? voice : null;
     } finally {
       if (await isCommitted?.call(id) == true) {
         await _removePublicationGuard(marker);

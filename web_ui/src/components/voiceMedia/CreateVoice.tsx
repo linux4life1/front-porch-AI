@@ -11,10 +11,10 @@ import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
 type Take = { id: string; provider: VoiceDesigner };
 
 export function CreateVoiceButton({
-  target, accent, pending, onChange, saveAction = 'Save', voiceFor,
+  target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', voiceFor,
 }: {
   target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
-  onChange: (value: PendingVoice | null, alreadyReleased?: boolean) => void; saveAction?: string; voiceFor?: string;
+  onChange: (value: PendingVoice | null, alreadyReleased?: boolean) => void; onUseRecovered?: () => void; saveAction?: string; voiceFor?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -25,6 +25,7 @@ export function CreateVoiceButton({
     try {
       await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft, take: voice.take });
       onChange(null, true);
+      button.current?.focus();
     } catch (error) {
       setClearError(error instanceof Error ? error.message : 'Could not clear the voice. Try again.');
     } finally {
@@ -38,9 +39,10 @@ export function CreateVoiceButton({
       {pending && (
         <div className="voice-creator-pending">
           <div role="status">
-            <div>{pending.name} · Pending save</div>
+            <div>{pending.name} · {onUseRecovered ? 'Recovered voice' : 'Pending save'}</div>
             {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
+          {onUseRecovered && <button type="button" className="settings-btn" disabled={clearing} onClick={onUseRecovered}>Use recovered voice</button>}
           <button type="button" className="settings-btn" disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
           {clearError && <p role="alert">{clearError}</p>}
         </div>
@@ -76,6 +78,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
   const [selected, setSelected] = useState('');
   const [description, setDescription] = useState('');
   const [name, setName] = useState('');
+  const [nameTooLong, setNameTooLong] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [auditioned, setAuditioned] = useState<string[]>([]);
   const [status, setStatus] = useState('');
@@ -335,7 +338,13 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
                   : 'Dialogue uses this card’s ZONOS3 accent setting.'}</div>
-                <label>Voice name<input value={name} onChange={(event) => Array.from(event.target.value).length <= 80 && setName(event.target.value)} /></label>
+                <label>Voice name<input value={name} onChange={(event) => {
+                  const value = event.target.value;
+                  const tooLong = Array.from(value).length > 80;
+                  setNameTooLong(tooLong);
+                  if (!tooLong) setName(value);
+                }} /></label>
+                <p className="muted small" role={nameTooLong ? 'alert' : undefined}>Use up to 80 characters.</p>
               </>
             ) : <p>Generate a take to hear it here.</p>}
             </section>

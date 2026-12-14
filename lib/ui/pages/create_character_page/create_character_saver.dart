@@ -85,15 +85,19 @@ class CreateCharacterSaver {
   final StorageService storage;
 
   Future<CharacterCard> save(CreateCharacterDraft draft, String name) async {
-    final pending = draft.pendingVoice;
+    final pending = draft.voiceForSave;
     final card = pending == null
         ? await _save(draft, name, draft.ttsVoice)
-        : await pending.save((voice) => _save(draft, name, voice), saved: (_) => true, replay: (receipt) async {
-            final card = await repo.getActiveCharacterCardById(receipt.id);
-            if (card == null) throw StateError('The saved character no longer exists.');
-            return card;
-          });
-    draft.replacePendingVoice(null);
+        : await pending.save(
+            (voice) => _save(draft, name, voice),
+            saved: (_) => true,
+            replay: (receipt) async {
+              final card = await repo.getActiveCharacterCardById(receipt.id);
+              if (card == null) throw StateError('The saved character no longer exists.');
+              return card;
+            },
+          );
+    if (pending != null) draft.replacePendingVoice(null);
     return card;
   }
 
