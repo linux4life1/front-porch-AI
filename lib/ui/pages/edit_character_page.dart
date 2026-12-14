@@ -152,6 +152,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final target = memberId == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:$memberId';
       CharacterCard? replayedCard;
+      CharacterCard? mergedDescription;
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
         final id = character.dbId;
@@ -172,6 +173,12 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           if (currentPath != null && path != null &&
               storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
               storedCharacterImagePath(currentPath) != storedCharacterImagePath(path)) {
+            if (!explicitVoice && _draft.onlyDescriptionChanged && repo != null && fresh != null) {
+              final merged = detachedCharacterForEditorSave(fresh)..description = _draft.descriptionController.text;
+              await repo.updateCharacter(merged);
+              mergedDescription = merged;
+              return true;
+            }
             throw StateError('This character changed while the editor was open. Reopen the editor before saving.');
           }
           if (generated != null && (currentVoice ?? '') != _draft.initialVoice) {
@@ -205,21 +212,22 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       });
       if (!accepted) return;
 
-      final savedCard = replayedCard ?? character;
+      final savedCard = replayedCard ?? mergedDescription ?? character;
+      final fullEdit = replayedCard == null && mergedDescription == null;
       if ((repo != null || replayedCard != null) && mounted) {
         final chatService = context.read<ChatService?>();
         chatService?.refreshActiveCharacterCard(savedCard);
         chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
-        if (replayedCard == null) await _backfillAddedWorlds(writer.addedWorlds);
+        if (fullEdit) await _backfillAddedWorlds(writer.addedWorlds);
       }
 
       _draft.replacePendingVoice(null);
       final values = _values;
-      if (replayedCard == null && _valuesMoved && values != null) {
+      if (fullEdit && _valuesMoved && values != null) {
         await widget.member!.saveValues(values);
       }
 
-      if (replayedCard == null && (widget.onSaveOverride == null || widget.member != null)) {
+      if (fullEdit && (widget.onSaveOverride == null || widget.member != null)) {
         await spreadNewKitEntries(chat, savedCard, kitBefore, groupMemberId: widget.member?.memberId);
       }
 

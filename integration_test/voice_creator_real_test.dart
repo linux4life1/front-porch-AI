@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:front_porch_ai/main.dart' as app;
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
@@ -99,5 +100,22 @@ void main() {
     final reopened = await repo.getActiveCharacterCardById(character.dbId!);
     expect(reopened?.ttsVoice, startsWith('zonos-ref-'));
     expect(await File(p.join(storage.modelsDir.path, 'zonos3-voices-v1', reopened!.ttsVoice!, 'metadata.json')).exists(), isTrue);
+
+    final latest = reopened
+      ..title = 'Saved newer title'
+      ..zonosAccent = (kind: ZonosAccentKind.irish, strength: 2.0);
+    await repo.updateCharacter(latest);
+    navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: character)));
+    await pumpUntilFound(tester, find.byType(EditCharacterPage));
+    final descriptionField = find.byWidgetPredicate((widget) => widget is TextField && widget.controller?.text == character.description);
+    await tester.ensureVisible(descriptionField);
+    await tester.enterText(descriptionField, 'A later note from the older editor.');
+    await press('Save');
+    await pumpUntilGone(tester, find.byType(EditCharacterPage));
+    final finalCard = await repo.getActiveCharacterCardById(character.dbId!);
+    expect(finalCard?.description, 'A later note from the older editor.');
+    expect(finalCard?.title, 'Saved newer title');
+    expect(finalCard?.ttsVoice, latest.ttsVoice);
+    expect(finalCard?.zonosAccent, latest.zonosAccent);
   }, skip: models == null);
 }

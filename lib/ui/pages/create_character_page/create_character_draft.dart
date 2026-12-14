@@ -56,7 +56,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
-    pendingVoice?.choice,
+    if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],

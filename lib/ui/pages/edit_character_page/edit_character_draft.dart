@@ -196,13 +196,16 @@ class EditCharacterDraft {
     }
     updateTokenCount();
     _start = fingerprint();
+    _startWithoutDescription = fingerprint(includeDescription: false);
   }
 
   late final String _start;
+  late final String _startWithoutDescription;
 
   bool get isDirty => fingerprint() != _start;
+  bool get onlyDescriptionChanged => isDirty && fingerprint(includeDescription: false) == _startWithoutDescription;
 
-  String fingerprint() => jsonEncode([
+  String fingerprint({bool includeDescription = true}) => jsonEncode([
     cardMode.name,
     keepBot,
     keepScenario,
@@ -221,14 +224,14 @@ class EditCharacterDraft {
       postHistoryController,
       ...altGreetingControllers,
     ])
-      c.text,
+      if (includeDescription || !identical(c, descriptionController)) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
     [for (final e in loreEntries) e.toJson()],
     worldChoice.settingId,
     worldChoice.loreIds,
     tags,
     ttsVoice,
-    pendingVoice?.choice,
+    if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
     encodeZonosAccent(zonosAccent),
     ambitions,
     [for (final e in traitKit) e.toJson()],
