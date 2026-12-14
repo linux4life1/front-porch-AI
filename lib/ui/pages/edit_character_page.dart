@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../services/character_store/character_editor_write.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -128,8 +130,6 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     if (_saving) return;
     setState(() => _saving = true);
     var left = false;
-    var saved = false;
-    final previousVoice = widget.character.ttsVoice;
     final kitBefore = List<TraitKitEntry>.of(widget.character.frontPorchExtensions?.traitKit ?? const []);
     ChatService? chat;
     try {
@@ -138,31 +138,44 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       /* no-op */
     }
     try {
-      final writer = EditCharacterCardWriter(character: widget.character, draft: _draft);
       final storage = Provider.of<StorageService>(context, listen: false);
       final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
-      Future<bool> persist(String? generated) async {
-        if (!mounted) return false;
-        writer.writeFields();
-        if (generated != null) widget.character.ttsVoice = generated;
-        if (repo == null) {
-          await writer.embedPng(storage);
-          writer.writeLorebook();
-          await widget.onSaveOverride!(widget.character);
-        } else {
-          writer.writeLorebook();
-          await repo.updateCharacter(widget.character);
-        }
-        saved = true;
-        return true;
-      }
-
       final pending = _draft.pendingVoice;
-      final accepted = pending == null ? await persist(null) : await pending.save(persist, saved: (ok) => ok);
+      final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
+      final character = explicitVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
+      final writer = EditCharacterCardWriter(character: character, draft: _draft);
+      final target = widget.member == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:${widget.member!.memberId}';
+      final accepted = await serializeCharacterEditorWrite(target, () async {
+        if (!mounted) return false;
+        final id = character.dbId;
+        final fresh = id == null || repo == null ? null : await repo.getActiveCharacterCardById(id);
+        final currentVoice = fresh == null ? widget.character.ttsVoice : fresh.ttsVoice;
+        if (explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
+          throw StateError('The saved voice changed. Reopen the editor before saving.');
+        }
+
+        Future<bool> persist(String? generated) async {
+          if (!mounted) return false;
+          writer.writeFields();
+          if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
+          if (repo == null) {
+            await writer.embedPng(storage);
+            writer.writeLorebook();
+            await widget.onSaveOverride!(character);
+          } else {
+            writer.writeLorebook();
+            await repo.updateCharacter(character);
+          }
+          return true;
+        }
+
+        return pending == null ? persist(null) : pending.save(persist, saved: (ok) => ok);
+      });
       if (!accepted) return;
 
       if (repo != null && mounted) {
         final chatService = context.read<ChatService?>();
+        chatService?.refreshActiveCharacterCard(character);
         chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
         await _backfillAddedWorlds(writer.addedWorlds);
       }
@@ -174,24 +187,23 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       }
 
       if (widget.onSaveOverride == null || widget.member != null) {
-        await spreadNewKitEntries(chat, widget.character, kitBefore, groupMemberId: widget.member?.memberId);
+        await spreadNewKitEntries(chat, character, kitBefore, groupMemberId: widget.member?.memberId);
       }
 
       if (widget.onSaved != null) {
-        await widget.onSaved!(widget.character);
+        await widget.onSaved!(character);
       }
 
       if (mounted) {
         left = true;
         if (widget.popWithCardOnSave) {
-          Navigator.pop(context, widget.character);
+          Navigator.pop(context, character);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(porchSnackBar(context, 'Character updated successfully!'));
           Navigator.pop(context);
         }
       }
     } catch (e) {
-      if (!saved && _draft.pendingVoice != null) widget.character.ttsVoice = previousVoice;
       debugPrint('[EditCharacter] save failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

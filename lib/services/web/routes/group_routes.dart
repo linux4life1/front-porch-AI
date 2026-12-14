@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import 'voice_creation_routes.dart';
 
@@ -155,19 +156,19 @@ class WebGroupRoutes {
       return JsonResponse.badRequest('Invalid JSON body');
     }
     final edit = _facade.memberEdit;
+    if (edit == null) return JsonResponse.error(404, 'Member not found');
     try {
-      if (body['voiceCreation'] != null) {
-        final existing = await edit?.detail(id, memberId);
-        if (existing == null) return JsonResponse.error(404, 'Member not found');
-        if ((existing['ttsVoice'] ?? '') != (body['expectedVoice'] ?? '')) {
-          return JsonResponse.error(409, 'The saved voice changed. Reopen the editor before saving.');
+      return await serializeCharacterEditorWrite('member:$memberId', () async {
+        if (body['voiceCreation'] != null || body.containsKey('expectedVoice')) {
+          final existing = await edit.detail(id, memberId);
+          if (existing == null) return JsonResponse.error(404, 'Member not found');
+          checkExpectedVoice(body, existing['ttsVoice']);
         }
-      }
-      if (edit == null ||
-          !await saveWithVoiceCreation(_voiceCreation, request, body, 'member:$id:$memberId', () => edit.update(id, memberId, body), saved: (ok) => ok)) {
-        return JsonResponse.error(404, 'Member not found');
-      }
-      return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});
+        if (!await saveWithVoiceCreation(_voiceCreation, request, body, 'member:$id:$memberId', () => edit.update(id, memberId, body), saved: (ok) => ok)) {
+          return JsonResponse.error(404, 'Member not found');
+        }
+        return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});
+      });
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {

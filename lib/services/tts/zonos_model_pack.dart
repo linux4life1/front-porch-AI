@@ -92,6 +92,8 @@ class ZonosModelPack {
   Future<bool>? _verification;
   String? _verifiedFiles;
   Future<bool>? _installing;
+  HttpClient? _downloadClient;
+  bool _installCancelled = false;
   bool hasFiles = false;
   bool? steeringReady;
 
@@ -143,20 +145,37 @@ class ZonosModelPack {
   Future<bool> install(void Function(double)? progress) {
     final active = _installing;
     if (active != null) return active;
+    _installCancelled = false;
     final job = Future.microtask(() => _install(progress)).whenComplete(() => _installing = null);
     _installing = job;
     _update(ZonosModelPhase.verifying);
     return job;
   }
 
+  bool cancelInstall() {
+    if (_installing == null) return false;
+    _installCancelled = true;
+    _downloadClient?.close(force: true);
+    return true;
+  }
+
+  void _requireInstall() {
+    if (_installCancelled) throw StateError('The model download was stopped');
+  }
+
   Future<bool> _install(void Function(double)? progress) async {
     try {
       await _inspecting;
+      _requireInstall();
       final ready = await _installFiles(progress);
       _update(ready ? ZonosModelPhase.ready : ZonosModelPhase.failed);
       return ready;
     } catch (error) {
-      _update(ZonosModelPhase.failed, error: error.toString());
+      if (_installCancelled) {
+        _update(hasFiles && steeringReady != true ? ZonosModelPhase.repair : ZonosModelPhase.missing);
+      } else {
+        _update(ZonosModelPhase.failed, error: error.toString());
+      }
       return false;
     }
   }
@@ -167,15 +186,18 @@ class ZonosModelPack {
       progress?.call(1);
       return true;
     }
+    _requireInstall();
     _update(ZonosModelPhase.downloading);
     final parent = await directory.parent.create(recursive: true);
     final stage = await parent.createTemp('.voice-model-download-');
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
+    final client = _downloadClient = HttpClient()..connectionTimeout = const Duration(seconds: 30);
     try {
+      _requireInstall();
       var completed = 0;
       var reported = 0.0;
       final size = _files.values.fold(0, (int total, asset) => total + asset.bytes);
       for (final entry in _files.entries) {
+        _requireInstall();
         final source = entry.value.source ?? entry.key;
         final request = await client.getUrl(_source.resolve(source));
         final response = await request.close().timeout(const Duration(seconds: 45));
@@ -211,6 +233,7 @@ class ZonosModelPack {
         }
         completed += entry.value.bytes;
       }
+      _requireInstall();
       await _activate(stage);
       hasFiles = true;
       steeringReady = true;
@@ -218,6 +241,7 @@ class ZonosModelPack {
       _verification = null;
       return true;
     } finally {
+      _downloadClient = null;
       client.close(force: true);
       if (await stage.exists()) await stage.delete(recursive: true);
     }

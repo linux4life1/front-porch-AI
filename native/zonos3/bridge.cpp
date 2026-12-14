@@ -110,8 +110,11 @@ bool catalog_id(std::string_view voice) {
 
 Embedding voice_for(Runtime &runtime, const std::string &voice) {
     if (!catalog_id(voice)) return read_voice(runtime.pack / (voice + ".embedding.npy"));
-    const auto path = runtime.pack.parent_path() / "zonos3-voices-v1" / voice / "embedding.bin";
-    std::ifstream file(path, std::ios::binary);
+    const auto entry = runtime.pack.parent_path() / "zonos3-voices-v1" / voice;
+    if (std::filesystem::exists(entry / "metadata.pending.json")) {
+        throw std::runtime_error("The selected ZONOS3 reference is not active");
+    }
+    std::ifstream file(entry / "embedding.bin", std::ios::binary);
     Embedding result{};
     if (!file.read(reinterpret_cast<char *>(result.data()), sizeof(result)) || file.peek() != EOF ||
         !std::all_of(result.begin(), result.end(), [](float sample) { return std::isfinite(sample); })) {

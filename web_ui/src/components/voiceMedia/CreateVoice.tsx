@@ -40,6 +40,7 @@ function CreateVoiceDialog({ target, accent, close }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const objectUrl = useRef<string | null>(null);
+  const prepared = useRef<{ take: string; dialogue: boolean } | null>(null);
   const [id] = useState(voiceDraftId);
   const lifetime = useRef({ epoch: 0 });
   const accepted = useRef(false);
@@ -53,7 +54,8 @@ function CreateVoiceDialog({ target, accent, close }: {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [operation, setOperation] = useState<string | null>(null);
-  const { models, download, error: downloadError } = useVoiceCreationStatus();
+  const [queuedTake, setQueuedTake] = useState<string | null>(null);
+  const { models, download, cancelDownload, error: downloadError } = useVoiceCreationStatus();
   const active = provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready');
   const activeModel = active ? models?.providers[active] : undefined;
   const rendererReady = models?.renderer.phase === 'ready' || models?.renderer.phase === 'repair';
@@ -70,6 +72,24 @@ function CreateVoiceDialog({ target, accent, close }: {
     };
   }, [id, target]);
 
+  useEffect(() => {
+    if (!operation) return;
+    let active = true;
+    let timer: number | undefined;
+    const poll = async () => {
+      try {
+        const state = await api.post<{ phase: string | null }>(`${voiceCreationUrl}/operation`, { target, draft: id, take: operation });
+        if (active) setQueuedTake(state.phase === 'queued' ? operation : null);
+      } catch {
+        if (active) setQueuedTake(null);
+      } finally {
+        if (active) timer = window.setTimeout(poll, 800);
+      }
+    };
+    timer = window.setTimeout(poll, 300);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [id, operation, target]);
+
   const stop = () => {
     const player = audio.current;
     if (player) {
@@ -79,6 +99,7 @@ function CreateVoiceDialog({ target, accent, close }: {
     }
     if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
     objectUrl.current = null;
+    prepared.current = null;
     setPlaying(false);
   };
 
@@ -103,29 +124,43 @@ function CreateVoiceDialog({ target, accent, close }: {
     stop();
     const take = voiceDraftId();
     await run(take, 'Generating voice…', async (current) => {
-      await api.post(`${voiceCreationUrl}/generate`, { target, draft: id, take, description, provider: active }, { timeoutMs: 70_000 });
+      await api.post(`${voiceCreationUrl}/generate`, { target, draft: id, take, description, provider: active, retain: selected || null }, { timeoutMs: 70_000 });
       if (!current()) return;
-      setTakes((previous) => [...previous.slice(-1), { id: take, provider: active }]);
+      const retained = takes.find((old) => old.id === selected) ?? takes[takes.length - 1];
+      setTakes(retained ? [retained, { id: take, provider: active }] : [{ id: take, provider: active }]);
       setSelected(take);
       setStatus('Take ready.');
     });
   };
 
   const play = async (dialogue: boolean) => {
-    if (!selected) return;
-    stop();
+    const player = audio.current;
+    if (!selected || !player) return;
+    const cached = prepared.current?.take === selected && prepared.current.dialogue === dialogue;
+    if (!cached) stop();
     await run(selected, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', async (current) => {
-      const blob = await api.postForBlob(`${voiceCreationUrl}/${dialogue ? 'dialogue' : 'sample'}`, {
-        target, draft: id, take: selected, ...(dialogue ? { zonosAccent: accent } : {}),
-      });
-      const player = audio.current;
-      if (!current() || !player) return;
-      const url = URL.createObjectURL(blob);
-      objectUrl.current = url;
-      player.src = url;
-      await player.play();
+      if (!cached) {
+        const blob = await api.postForBlob(`${voiceCreationUrl}/${dialogue ? 'dialogue' : 'sample'}`, {
+          target, draft: id, take: selected, ...(dialogue ? { zonosAccent: accent } : {}),
+        });
+        if (!current()) return;
+        const url = URL.createObjectURL(blob);
+        objectUrl.current = url;
+        prepared.current = { take: selected, dialogue };
+        player.src = url;
+      }
+      try {
+        await player.play();
+      } catch (reason) {
+        if (!current()) return;
+        if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+          setStatus(dialogue ? 'Dialogue ready. Tap Hear in dialogue again to play.' : 'Sample ready. Tap Play sample again to play.');
+          return;
+        }
+        throw reason;
+      }
       if (!current()) return;
-      if (dialogue) setAuditioned((ids) => [...ids, selected]);
+      if (dialogue) setAuditioned((ids) => ids.includes(selected) ? ids : [...ids, selected]);
       setPlaying(true);
       setStatus(dialogue ? 'Playing dialogue.' : 'Playing sample.');
     });
@@ -179,7 +214,9 @@ function CreateVoiceDialog({ target, accent, close }: {
                 {Object.entries(voiceDesigners).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
               </select>
             </label>
-            {active && activeModel && <ZonosModelDownload model={activeModel} label={voiceDesigners[active]} onDownload={() => void download(active)} />}
+            {active && activeModel && <ZonosModelDownload model={activeModel} label={voiceDesigners[active]}
+              onDownload={models.canDownload ? () => void download(active) : undefined}
+              onCancel={models.canDownload ? () => void cancelDownload(active) : undefined} />}
             <label>Voice description
               <textarea value={description} rows={3} onChange={(event) => setDescription(event.target.value)}
                 placeholder="A soft alto with clear diction and a measured pace" />
@@ -197,7 +234,9 @@ function CreateVoiceDialog({ target, accent, close }: {
             <h3>Audition takes</h3>
             {models.renderer.phase === 'ready'
               ? <div>ZONOS3 model ready</div>
-              : <ZonosModelDownload model={models.renderer} onDownload={() => void download('zonos3')} />}
+              : <ZonosModelDownload model={models.renderer}
+                onDownload={models.canDownload ? () => void download('zonos3') : undefined}
+                onCancel={models.canDownload ? () => void cancelDownload('zonos3') : undefined} />}
             {takes.length > 0 ? (
               <>
                 <fieldset>
@@ -221,7 +260,8 @@ function CreateVoiceDialog({ target, accent, close }: {
             ) : <p>Generate a take to hear it here.</p>}
             </section>
             </div>
-            <div role="status">{status}</div>
+            {!models.canDownload && <p>Ask the host owner to download missing voice models.</p>}
+            <div role="status">{operation && queuedTake === operation && status !== 'Stopping…' ? 'Waiting for the current voice request…' : status}</div>
             {(error || downloadError) && <p className="error" role="alert">{error || downloadError}</p>}
           </>
         )}
@@ -239,14 +279,16 @@ function CreateVoiceDialog({ target, accent, close }: {
 }
 
 export function VoiceDesignerDownloads() {
-  const { models, download, error } = useVoiceCreationStatus();
+  const { models, download, cancelDownload, error } = useVoiceCreationStatus();
   if (!models?.supported) return null;
   return (
     <section aria-label="Voice generators">
       <h3>Voice generators</h3>
       {(Object.keys(voiceDesigners) as VoiceDesigner[]).map((provider) => {
         const model = models.providers[provider];
-        return model && <ZonosModelDownload key={provider} label={voiceDesigners[provider]} model={model} onDownload={() => void download(provider)} />;
+        return model && <ZonosModelDownload key={provider} label={voiceDesigners[provider]} model={model}
+          onDownload={models.canDownload ? () => void download(provider) : undefined}
+          onCancel={models.canDownload ? () => void cancelDownload(provider) : undefined} />;
       })}
       {error && <p className="error" role="alert">{error}</p>}
     </section>

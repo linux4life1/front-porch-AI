@@ -133,7 +133,9 @@ void generate(std::string_view provider, const char *model_path) {
     const bool moss = provider == "moss";
     if (!moss && provider != "qwen") throw std::runtime_error("Unknown voice creator provider");
     if (read_u32() != protocol) throw std::runtime_error("Voice creator request version mismatch");
-    const auto seed = std::to_string(read_u32());
+    const auto seed_value = read_u32();
+    if (seed_value > INT32_MAX) throw std::runtime_error("Invalid voice creation seed");
+    const auto seed = std::to_string(seed_value);
     const auto length = read_u32();
     if (length < 1 || length > max_description) throw std::runtime_error("Invalid voice description size");
     std::string description(length, '\0');
@@ -161,12 +163,14 @@ void generate(std::string_view provider, const char *model_path) {
     check(audiocpp_request_set_text(request.get(), transcript, "English"));
     set("instruct", description.c_str());
     set("seed", seed.c_str());
-    set("temperature", moss ? "1.5" : "0.9");
+    set("temperature", moss ? "1.3" : "0.9");
     set("top_k", "50");
     set("top_p", moss ? "0.6" : "1.0");
     set("repetition_penalty", moss ? "1.1" : "1.05");
     if (moss) {
         set("text_temperature", "1.5");
+        // Give an unhurried take time to finish the calibration sentence.
+        set("min_frames", "52");
         set("max_frames", "375");
     } else {
         set("max_tokens", "375");

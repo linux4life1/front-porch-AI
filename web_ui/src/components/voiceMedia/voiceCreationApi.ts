@@ -18,6 +18,7 @@ export type CreatorModel = {
 
 export type CreatorStatus = {
   supported: boolean | null;
+  canDownload: boolean;
   renderer: CreatorModel;
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;
 };
@@ -81,14 +82,19 @@ export function useVoiceCreationStatus() {
     };
   }, []);
 
-  const download = async (provider: VoiceDesigner | 'zonos3') => {
+  const updateDownload = async (provider: VoiceDesigner | 'zonos3', action: 'install' | 'cancel-install') => {
     setError('');
     try {
-      setModels(await api.post<CreatorStatus>(`${voiceCreationUrl}/install`, { provider }));
+      setModels(await api.post<CreatorStatus>(`${voiceCreationUrl}/${action}`, { provider }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start the download.');
+      setError(e instanceof Error ? e.message : 'Could not update the download.');
     }
   };
 
-  return { models, download, error };
+  return {
+    models,
+    download: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'install'),
+    cancelDownload: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'cancel-install'),
+    error,
+  };
 }

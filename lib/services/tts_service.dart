@@ -103,6 +103,7 @@ class TtsService extends ChangeNotifier {
   ZonosModelStatus get zonosModelStatus => _zonos.modelStatus;
   Future<void> checkZonosModels() => _zonos.checkModelPack();
   Future<bool> downloadZonosModels() => _zonos.ensureModelReady();
+  bool cancelZonosModelDownload() => _zonos.cancelModelDownload();
   bool get canStreamZonos => _settingsChangesPending == 0 && usesZonos && supportsZonos && _storageService.ttsSettings.ttsEnabled;
   bool _ownsZonos(int epoch) => !_disposed && epoch == _speechEpoch && canStreamZonos;
   Future<bool> get zonosReady => _zonos.isAvailable;

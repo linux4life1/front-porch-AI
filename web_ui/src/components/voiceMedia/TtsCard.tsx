@@ -86,7 +86,9 @@ export function TtsCard({
 }
 
 
-export function ZonosModelDownload({ model, onDownload, label = 'ZONOS3' }: { model: ZonosModel; onDownload: () => void; label?: string }) {
+export function ZonosModelDownload({ model, onDownload, onCancel, label = 'ZONOS3' }: {
+  model: ZonosModel; onDownload?: () => void; onCancel?: () => void; label?: string;
+}) {
   const status = useRef<HTMLParagraphElement>(null);
   const percent = model.progress == null ? null : Math.floor(model.progress * 100);
   const busy = ['checking', 'downloading', 'verifying'].includes(model.phase);
@@ -104,7 +106,9 @@ export function ZonosModelDownload({ model, onDownload, label = 'ZONOS3' }: { mo
     <div className="vm-model-download">
       <div className="vm-model-download-header">
         <p ref={status} tabIndex={-1} role="status">{descriptions[model.phase]}</p>
-        {action && <button type="button" className="settings-btn" onClick={() => { status.current?.focus(); onDownload(); }}>{action}</button>}
+        {action && onDownload && <button type="button" className="settings-btn" onClick={() => { status.current?.focus(); onDownload(); }}>{action}</button>}
+        {onCancel && (model.phase === 'downloading' || model.phase === 'verifying') &&
+          <button type="button" className="settings-btn" onClick={onCancel}>Cancel download</button>}
       </div>
       {busy && (
         <progress max={1} value={model.phase === 'downloading' ? model.progress ?? undefined : undefined} aria-label={descriptions[model.phase]} />

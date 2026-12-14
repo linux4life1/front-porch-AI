@@ -52,6 +52,7 @@ class VoiceCreation {
   String? _path;
   Future<void>? _checking;
   _Operation? _active;
+  _Operation? _waiting;
   bool _hasWorker = false;
   bool _supportChecked = false;
   bool _disposed = false;
@@ -73,7 +74,8 @@ class VoiceCreation {
     if (_installErrors[provider] case final error?) return (phase: ZonosModelPhase.failed, progress: null, error: error);
     return _packs[provider]?.status;
   }
-  bool get active => _active != null;
+
+  bool get active => _active != null || _waiting != null;
 
   Future<bool> checkSupport() async => _renderer.supportsDraftPreview && await _worker.supported();
 
@@ -95,8 +97,7 @@ class VoiceCreation {
     await Future.wait(pending);
   }
 
-  Future<bool> install(VoiceDesigner provider) =>
-      _installJobs[provider] ??= _install(provider).whenComplete(() => _installJobs.remove(provider));
+  Future<bool> install(VoiceDesigner provider) => _installJobs[provider] ??= _install(provider).whenComplete(() => _installJobs.remove(provider));
 
   Future<bool> _install(VoiceDesigner provider) async {
     await refresh();
@@ -122,6 +123,10 @@ class VoiceCreation {
     }
   }
 
+  bool cancelInstall(VoiceDesigner provider) => _packs[provider]?.cancelInstall() ?? false;
+
+  bool cancelRendererInstall() => _renderer.cancelModelDownload();
+
   Future<bool> installRenderer() async {
     await refresh();
     return supported && await _renderer.ensureModelReady();
@@ -133,7 +138,9 @@ class VoiceCreation {
 
   _VoiceDraft _draft(String owner, String id, {bool create = false}) {
     _checkPath();
-    _drafts.removeWhere((_, draft) => !identical(draft, _active?.draft) && draft.touched.add(_idleExpiry).isBefore(DateTime.now()));
+    _drafts.removeWhere(
+      (_, draft) => !identical(draft, _active?.draft) && !identical(draft, _waiting?.draft) && draft.touched.add(_idleExpiry).isBefore(DateTime.now()),
+    );
     final current = _drafts[id];
     if (current != null && current.owner == owner) {
       current.touched = DateTime.now();
@@ -146,7 +153,7 @@ class VoiceCreation {
     return draft;
   }
 
-  Future<void> generate(String owner, String draftId, String takeId, VoiceDesigner provider, String description) async {
+  Future<void> generate(String owner, String draftId, String takeId, VoiceDesigner provider, String description, {String? retain}) async {
     final descriptionBytes = VoiceCreationWorker.descriptionBytes(description);
     await refresh();
     if (_wasRevoked(owner, draftId, takeId)) throw const VoiceGenerationInterrupted();
@@ -162,11 +169,12 @@ class VoiceCreation {
         throw StateError('Free at least ${provider.memoryGiB} GiB of memory for ${provider.label}.');
       }
       if (!owned()) throw const VoiceGenerationInterrupted();
-      final seed = _random.nextInt(1 << 32);
+      // MOSS parses the request's seed with std::stoi.
+      final seed = _random.nextInt(1 << 31);
       final audio = await _worker.generate(provider, provider.modelFile(pack), descriptionBytes, seed);
       final reference = await parseZonosReference(audio);
       if (!owned()) throw const VoiceGenerationInterrupted();
-      final replaced = draft.takes.length == _maxTakes ? draft.takes.keys.first : null;
+      final replaced = draft.takes.length == _maxTakes ? draft.takes.keys.firstWhere((id) => id != retain) : null;
       final bytes = _drafts.values.fold<int>(0, (sum, item) => sum + item.memoryBytes);
       final newTake = _VoiceTake(provider, reference, seed);
       if (bytes + newTake.memoryBytes - (draft.takes[replaced]?.memoryBytes ?? 0) > _maxDraftBytes) {
@@ -224,11 +232,19 @@ class VoiceCreation {
     return result;
   }
 
+  String? operationStatus(String owner, String draft, String take) {
+    final current = _drafts[draft];
+    if (current == null || current.owner != owner) return null;
+    if (identical(current, _waiting?.draft) && _waiting?.take == take) return 'queued';
+    if (identical(current, _active?.draft) && _active?.take == take) return 'running';
+    return null;
+  }
+
   Future<void> cancel(String owner, String draft, String take) async {
     _revoke(owner, draft, take);
-    final active = _active;
-    if (active == null || !identical(_drafts[draft], active.draft) || active.draft.owner != owner || active.take != take) return;
-    await preempt();
+    final current = _drafts[draft];
+    if (current == null || current.owner != owner) return;
+    await _stopDraft(current, take);
   }
 
   Future<void> discard(String owner, String draft) async {
@@ -236,29 +252,57 @@ class VoiceCreation {
     final current = _drafts[draft];
     if (current == null || current.owner != owner) return;
     _drafts.remove(draft);
-    if (identical(_active?.draft, current)) await preempt();
+    await _stopDraft(current, null);
+  }
+
+  Future<void> _stopDraft(_VoiceDraft draft, String? take) async {
+    final waiting = _waiting;
+    if (waiting != null && identical(waiting.draft, draft) && (take == null || waiting.take == take)) waiting.cancel();
+    final active = _active;
+    if (active == null || !identical(active.draft, draft) || (take != null && active.take != take)) return;
+    active.cancel();
+    await _worker.cancel();
+    await active.done.future;
   }
 
   Future<T> _operate<T>(_VoiceDraft draft, String take, Future<T> Function(bool Function()) run) async {
-    if (_active != null) throw StateError('Another voice creation request is running. Try again shortly.');
+    if (_waiting != null) throw StateError('Another voice request is waiting. Try again shortly.');
     if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
-    final operation = _active = _Operation(draft, take);
+    final operation = _Operation(draft, take);
+    final previous = _active;
+    if (previous != null) {
+      _waiting = operation;
+      _onChanged();
+      try {
+        await Future.any([
+          previous.done.future,
+          operation.interrupted.future,
+        ]).timeout(const Duration(seconds: 30), onTimeout: () => throw StateError('This voice request timed out while waiting. Try again.'));
+      } finally {
+        _waiting = null;
+      }
+      if (operation.cancelled || _liveSpeech() || _disposed) throw const VoiceGenerationInterrupted();
+    }
+    _active = operation;
+    _onChanged();
     bool owned() => !operation.cancelled && !_disposed && _path == _directory().absolute.path && !_liveSpeech();
     try {
       return await run(owned);
     } finally {
       _active = null;
       operation.done.complete();
+      _onChanged();
     }
   }
 
   Future<void> preempt() async {
+    _waiting?.cancel();
     final active = _active;
     if (active == null) return;
-    active.cancelled = true;
+    active.cancel();
     await _worker.cancel();
-    // A native audition checks ownership while preparing and draining PCM. It
-    // must finish draining before the next live job can enter the runtime.
+    // Draft embedding and rendering cooperatively drain before live speech
+    // can enter the same native runtime.
     await active.done.future;
   }
 
@@ -274,7 +318,12 @@ class _Operation {
   final _VoiceDraft draft;
   final String take;
   final done = Completer<void>();
-  bool cancelled = false;
+  final interrupted = Completer<void>();
+  bool get cancelled => interrupted.isCompleted;
+
+  void cancel() {
+    if (!cancelled) interrupted.complete();
+  }
 }
 
 class _VoiceDraft {

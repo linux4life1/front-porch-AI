@@ -199,12 +199,14 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     await _stop();
     if (!mounted) return;
     await _run(id, 'Generating voice…', (current) async {
-      await _creator.generate('desktop', _id, id, provider, _description.text);
+      final retained = _selected;
+      await _creator.generate('desktop', _id, id, provider, _description.text, retain: retained);
       if (!current()) return;
       setState(() {
         if (_takes.length == 2) {
-          _auditioned.remove(_takes.keys.first);
-          _takes.remove(_takes.keys.first);
+          final expired = _takes.keys.firstWhere((id) => id != retained);
+          _auditioned.remove(expired);
+          _takes.remove(expired);
         }
         _takes[id] = provider;
         _selected = id;
@@ -327,7 +329,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       ),
     ]);
     final audition = _panel(context, 'Audition takes', [
-      if (renderer == ZonosModelPhase.ready) const Text('ZONOS3 model ready') else ZonosModelDownload(tts: widget.tts),
+      if (renderer == ZonosModelPhase.ready) const Text('ZONOS3 model ready') else ZonosModelDownload(tts: widget.tts, allowCancel: true),
       if (_takes.isNotEmpty) ...[
         const SizedBox(height: 8),
         const Text('Takes'),
@@ -400,7 +402,15 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
                     const SizedBox(height: 10),
                     audition,
                   ],
-                  if (_status case final status?) Semantics(liveRegion: true, child: Text(status)),
+                  if (_status case final status?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _operation != null && _creator.operationStatus('desktop', _id, _operation!) == 'queued'
+                            ? 'Waiting for the current voice request…'
+                            : status,
+                      ),
+                    ),
                   if (_error case final error?)
                     Semantics(
                       liveRegion: true,

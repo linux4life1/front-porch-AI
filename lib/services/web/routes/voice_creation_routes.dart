@@ -37,6 +37,13 @@ bool voiceCreatorSameOrigin(shelf.Request request) {
   return (origin == null || wsOriginAllowed(request, origin)) && (site == null || site == 'same-origin' || site == 'none');
 }
 
+void checkExpectedVoice(Map<String, dynamic> body, Object? current) {
+  if (body['voiceCreation'] == null && !body.containsKey('expectedVoice')) return;
+  if ((current ?? '') != (body['expectedVoice'] ?? '')) {
+    throw StateError('The saved voice changed. Reopen the editor before saving.');
+  }
+}
+
 Future<T> saveWithVoiceCreation<T>(
   VoiceCreation? creator,
   shelf.Request request,
@@ -60,16 +67,21 @@ class WebVoiceCreationRoutes {
   WebVoiceCreationRoutes(this._creator, Router router) {
     router.get('/api/voice/creator/status', _status);
     router.post('/api/voice/creator/install', _install);
+    router.post('/api/voice/creator/cancel-install', _cancelInstall);
     router.post('/api/voice/creator/generate', _generate);
     router.post('/api/voice/creator/sample', _sample);
     router.post('/api/voice/creator/dialogue', _audition);
     router.post('/api/voice/creator/cancel', _cancel);
+    router.post('/api/voice/creator/operation', _operation);
     router.post('/api/voice/creator/discard', _discard);
   }
 
   final VoiceCreation _creator;
 
-  Map<String, Object?> _models() => {
+  bool _canDownload(shelf.Request r) => r.context[kAuthUserIdContextKey] == 'local';
+
+  Map<String, Object?> _models(shelf.Request r) => {
+    'canDownload': _canDownload(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
     'renderer': {...voiceModelStatusJson(_creator.rendererStatus), 'totalBytes': ZonosModelPack.totalBytes},
     'providers': {
@@ -80,7 +92,7 @@ class WebVoiceCreationRoutes {
 
   Future<shelf.Response> _status(shelf.Request request) async {
     unawaited(_creator.refresh());
-    return JsonResponse.ok(_models());
+    return JsonResponse.ok(_models(request));
   }
 
   Future<shelf.Response> _action(shelf.Request request, FutureOr<shelf.Response> Function(Map<String, dynamic>) action) async {
@@ -115,7 +127,7 @@ class WebVoiceCreationRoutes {
   };
 
   Future<shelf.Response> _install(shelf.Request request) => _action(request, (body) async {
-    if (request.context[kAuthUserIdContextKey] != 'local') return JsonResponse.error(403, 'Only the host owner can download models.');
+    if (!_canDownload(request)) return JsonResponse.error(403, 'Only the host owner can download models.');
     if (!await _creator.checkSupport()) return JsonResponse.error(503, 'Voice creation is unavailable on this host.');
     final provider = body['provider'];
     if (provider == 'zonos3') {
@@ -123,13 +135,31 @@ class WebVoiceCreationRoutes {
     } else {
       unawaited(_creator.install(_provider(provider)));
     }
-    return JsonResponse.ok(_models());
+    return JsonResponse.ok(_models(request));
+  });
+
+  Future<shelf.Response> _cancelInstall(shelf.Request request) => _action(request, (body) {
+    if (!_canDownload(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
+    final provider = body['provider'];
+    if (provider == 'zonos3') {
+      _creator.cancelRendererInstall();
+    } else {
+      _creator.cancelInstall(_provider(provider));
+    }
+    return JsonResponse.ok(_models(request));
   });
 
   Future<shelf.Response> _generate(shelf.Request request) => _action(request, (body) async {
     final description = body['description'];
     if (description is! String) throw const FormatException('Describe the voice first.');
-    await _creator.generate(_owner(request, body), _identifier(body['draft']), _identifier(body['take']), _provider(body['provider']), description);
+    await _creator.generate(
+      _owner(request, body),
+      _identifier(body['draft']),
+      _identifier(body['take']),
+      _provider(body['provider']),
+      description,
+      retain: body['retain'] == null ? null : _identifier(body['retain']),
+    );
     return JsonResponse.ok({'status': 'ready'});
   });
 
@@ -140,6 +170,11 @@ class WebVoiceCreationRoutes {
     request,
     (body) async => _wav(await _creator.audition(_owner(request, body), _identifier(body['draft']), _identifier(body['take']), validateZonosAccent(body))),
   );
+
+  Future<shelf.Response> _operation(shelf.Request request) => _action(request, (body) {
+    final status = _creator.operationStatus(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
+    return JsonResponse.ok({'phase': status});
+  });
 
   Future<shelf.Response> _cancel(shelf.Request request) => _action(request, (body) async {
     await _creator.cancel(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));

@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import '../../character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -44,11 +45,7 @@ class CharacterFacade {
   UserPersonaService? importPersonas;
 
   String openingPreview(String text, String character) =>
-      MacroResolver().resolveOpening(
-        text,
-        character: character.trim(),
-        user: importPersonas?.persona.name ?? 'User',
-      );
+      MacroResolver().resolveOpening(text, character: character.trim(), user: importPersonas?.persona.name ?? 'User');
 
   WorldRepository? worlds;
 
@@ -170,8 +167,9 @@ class CharacterFacade {
   Future<bool> update(String id, Map<String, dynamic> fields) async {
     final repo = _repo;
     if (repo == null) return false;
-    final card = cardByDbId(id) ?? await repo.getActiveCharacterCardById(id);
-    if (card == null) return false;
+    final original = cardByDbId(id) ?? await repo.getActiveCharacterCardById(id);
+    if (original == null) return false;
+    final card = fields.containsKey('ttsVoice') ? detachedCharacterForEditorSave(original) : original;
     final kitBefore = [...?card.frontPorchExtensions?.traitKit];
     applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(card, fields['worlds'], worlds);

@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import 'voice_creation_routes.dart';
 
@@ -300,23 +301,22 @@ class WebCharacterRoutes {
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON body');
     }
-    final bool ok;
     try {
-      if (body['voiceCreation'] != null) {
-        final existing = await _facade.detail(id);
-        if (existing == null) return JsonResponse.error(404, 'Character not found');
-        if ((existing['ttsVoice'] ?? '') != (body['expectedVoice'] ?? '')) {
-          return JsonResponse.error(409, 'The saved voice changed. Reopen the editor before saving.');
+      return await serializeCharacterEditorWrite('character:$id', () async {
+        if (body['voiceCreation'] != null || body.containsKey('expectedVoice')) {
+          final existing = await _facade.detail(id);
+          if (existing == null) return JsonResponse.error(404, 'Character not found');
+          checkExpectedVoice(body, existing['ttsVoice']);
         }
-      }
-      ok = await saveWithVoiceCreation(_voiceCreation, request, body, 'character:$id', () => _facade.update(id, body), saved: (ok) => ok);
+        final ok = await saveWithVoiceCreation(_voiceCreation, request, body, 'character:$id', () => _facade.update(id, body), saved: (ok) => ok);
+        if (!ok) return JsonResponse.error(404, 'Character not found');
+        return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
+      });
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }
-    if (!ok) return JsonResponse.error(404, 'Character not found');
-    return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});
   }
 
   Future<shelf.Response> _delete(shelf.Request request, String id) async {

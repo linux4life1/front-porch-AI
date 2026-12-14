@@ -63,6 +63,7 @@ class ZonosEngine extends TtsEngine {
   bool get hasFiles => supported && _pack.hasFiles;
   bool? get steeringReady => _pack.steeringReady;
   ZonosModelStatus get modelStatus => _pack.status;
+  bool cancelModelDownload() => _pack.cancelInstall();
 
   Future<void> checkModelPack() async {
     await _syncModelsPath();

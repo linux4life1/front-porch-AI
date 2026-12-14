@@ -7,22 +7,29 @@ import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class ZonosModelDownload extends StatelessWidget {
-  const ZonosModelDownload({super.key, required this.tts});
+  const ZonosModelDownload({super.key, required this.tts, this.allowCancel = false});
 
   final TtsService tts;
+  final bool allowCancel;
 
   @override
-  Widget build(BuildContext context) =>
-      VoiceModelDownload(model: tts.zonosModelStatus, label: 'ZONOS3', bytes: ZonosModelPack.totalBytes, download: tts.downloadZonosModels);
+  Widget build(BuildContext context) => VoiceModelDownload(
+    model: tts.zonosModelStatus,
+    label: 'ZONOS3',
+    bytes: ZonosModelPack.totalBytes,
+    download: tts.downloadZonosModels,
+    cancel: allowCancel ? tts.cancelZonosModelDownload : null,
+  );
 }
 
 class VoiceModelDownload extends StatefulWidget {
-  const VoiceModelDownload({super.key, required this.model, required this.label, required this.bytes, required this.download});
+  const VoiceModelDownload({super.key, required this.model, required this.label, required this.bytes, required this.download, this.cancel});
 
   final ZonosModelStatus model;
   final String label;
   final int bytes;
   final Future<bool> Function() download;
+  final bool Function()? cancel;
 
   @override
   State<VoiceModelDownload> createState() => _VoiceModelDownloadState();
@@ -85,6 +92,11 @@ class _VoiceModelDownloadState extends State<VoiceModelDownload> {
             const SizedBox(height: 6),
             LinearProgressIndicator(value: model.phase == ZonosModelPhase.downloading ? model.progress : null, semanticsLabel: text),
           ],
+          if (widget.cancel case final cancel? when model.phase == ZonosModelPhase.downloading || model.phase == ZonosModelPhase.verifying)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(onPressed: cancel, child: const Text('Cancel download')),
+            ),
           if (model.error case final error?) Padding(padding: const EdgeInsets.only(top: 6), child: SelectableText(error)),
           if (action != null) ...[
             const SizedBox(height: 6),

@@ -307,7 +307,7 @@ export function CharacterEditPage() {
             ...(c.worlds ? { worlds: worldChoice } : {}),
             ...(pendingVoice.pending
               ? { voiceCreation: pendingVoice.pending, expectedVoice: c.ttsVoice ?? '' }
-              : ttsVoice !== (c.ttsVoice ?? '') ? { ttsVoice } : {}),
+              : ttsVoice !== (c.ttsVoice ?? '') ? { ttsVoice, expectedVoice: c.ttsVoice ?? '' } : {}),
             ...(accent !== undefined ? { zonosAccent: accent } : {}),
             lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
             ...withBoonsBogiesWire(rv),

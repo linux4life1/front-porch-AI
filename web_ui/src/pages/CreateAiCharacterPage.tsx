@@ -251,7 +251,7 @@ export function CreateAiCharacterPage() {
       if (createdId && pendingVoice.pending?.target === `character:${createdId}`) {
         await saveFields(createdId, { voiceCreation: pendingVoice.pending, expectedVoice: voiceOverride?.expected ?? review.current?.savedVoice() ?? '' });
       } else if (createdId && voiceOverride?.id === createdId) {
-        await saveFields(createdId, { ttsVoice: voiceOverride.voice });
+        await saveFields(createdId, { ttsVoice: voiceOverride.voice, expectedVoice: voiceOverride.expected });
       }
       pendingVoice.select(null);
       setStartedFrom(null);

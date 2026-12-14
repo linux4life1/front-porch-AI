@@ -59,6 +59,7 @@ class EditCharacterDraft {
   List<String> tags = [];
 
   String ttsVoice = '';
+  late final String initialVoice;
   DesktopVoiceSelection? pendingVoice;
 
   void replacePendingVoice(DesktopVoiceSelection? selection) {
@@ -164,7 +165,7 @@ class EditCharacterDraft {
     altGreetingSeeds = alignGreetingSeeds(character.frontPorchExtensions?.greetingSeeds ?? const [], altGreetingControllers.length);
 
     tags = List.from(character.tags);
-    ttsVoice = character.ttsVoice ?? '';
+    initialVoice = ttsVoice = character.ttsVoice ?? '';
     zonosAccent = character.zonosAccent;
     zonosAccentChanged = false;
 
