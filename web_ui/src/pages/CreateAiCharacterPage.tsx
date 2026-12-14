@@ -82,7 +82,7 @@ export function CreateAiCharacterPage() {
   const realism = useRef<RealismStepHandle>(null);
   const profile = useRef<ProfileStepHandle>(null);
   const review = useRef<ReviewStepHandle>(null);
-  const pendingVoice = usePendingVoice();
+  const pendingVoice = usePendingVoice(createdId ? `character:${createdId}` : undefined);
   const [voiceOverride, setVoiceOverride] = useState<{ id: string; voice: string; expected: string } | null>(null);
   const [savingVoice, setSavingVoice] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);

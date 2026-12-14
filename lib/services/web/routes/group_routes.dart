@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../../database/character_voice_receipts.dart' show CharacterVoiceActivationConflict;
+
 import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import 'voice_creation_routes.dart';
@@ -99,9 +101,13 @@ class WebGroupRoutes {
   }
 
   Future<shelf.Response> _delete(shelf.Request request, String id) async {
-    final ok = await _facade.delete(id);
-    if (!ok) return JsonResponse.error(404, 'Group not found');
-    return JsonResponse.ok({'status': 'deleted'});
+    try {
+      final ok = await _facade.delete(id);
+      if (!ok) return JsonResponse.error(404, 'Group not found');
+      return JsonResponse.ok({'status': 'deleted'});
+    } on CharacterVoiceActivationConflict catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
   }
 
   Future<shelf.Response> _detail(shelf.Request request, String id) async {
@@ -123,11 +129,13 @@ class WebGroupRoutes {
     } catch (_) {
       return JsonResponse.badRequest('Invalid JSON body');
     }
-    final d = await _facade.editor.cast(id, body);
-    if (d == null) {
-      return JsonResponse.badRequest('That cast change could not be made');
+    try {
+      final d = await _facade.editor.cast(id, body);
+      if (d == null) return JsonResponse.badRequest('That cast change could not be made');
+      return JsonResponse.ok(d);
+    } on CharacterVoiceActivationConflict catch (error) {
+      return JsonResponse.error(409, error.message);
     }
-    return JsonResponse.ok(d);
   }
 
   Future<shelf.Response> _settings(shelf.Request request, String id) async {
@@ -161,14 +169,20 @@ class WebGroupRoutes {
       return await serializeCharacterEditorWrite('member:$memberId', () async {
         final generated = body['voiceCreation'] != null;
         final ok = await saveWithVoiceCreation<bool>(
-          _voiceCreation, request, body, 'member:$id:$memberId', () async {
+          _voiceCreation,
+          request,
+          body,
+          'member:$id:$memberId',
+          () async {
             if (generated || body.containsKey('ttsVoice')) {
               final existing = await edit.detail(id, memberId);
               if (existing == null) return false;
               await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
             }
             return edit.update(id, memberId, body);
-          }, saved: (ok) => ok, replay: (_) => true,
+          },
+          saved: (ok) => ok,
+          replay: (_) => true,
         );
         if (!ok) {
           return JsonResponse.error(404, 'Member not found');

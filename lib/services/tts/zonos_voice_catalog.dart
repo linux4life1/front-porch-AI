@@ -97,7 +97,8 @@ class VoiceActivationPending extends StateError {
   VoiceActivationPending() : super('Voice activation is pending. Try Save again.');
 }
 
-typedef _Reservation = ({String operation, String scope, String name, String digest, String? target, DateTime expiry});
+typedef VoiceDraftResume = ({String owner, String draft, String take});
+typedef _Reservation = ({String operation, String scope, String name, String digest, String? target, DateTime expiry, VoiceDraftResume? resume});
 
 class ZonosVoiceCatalog {
   ZonosVoiceCatalog(Directory models, {this.isReferenced, this.isCommitted, this.renamePreparedMetadata, this.reserveActivation, this.releaseActivation})
@@ -269,10 +270,6 @@ class ZonosVoiceCatalog {
   }
 
   Future<_Reservation?> _interruptedActivation(Directory entry, Map<dynamic, dynamic>? metadata) async {
-    // A remaining prepared metadata file means promotion did not finish.
-    // Preserve its reservation for the originating Save, including when a
-    // second app process performs catalog recovery between retry attempts.
-    if (!await File(p.join(entry.path, _activationMetadata)).exists()) return null;
     if (metadata == null ||
         metadata['operation'] is! String ||
         metadata['name'] is! String ||
@@ -280,6 +277,13 @@ class ZonosVoiceCatalog {
         metadata['reservationUntil'] is! int) {
       return null;
     }
+    final resume = switch (metadata['resume']) {
+      {'owner': final String owner, 'draft': final String draft, 'take': final String take} => (owner: owner, draft: draft, take: take),
+      _ => null,
+    };
+    // The manifest precedes the activation write. A recoverable Save still
+    // owns its reservation if the filesystem refused to create the scratch file.
+    if (resume == null && !await File(p.join(entry.path, _activationMetadata)).exists()) return null;
     final until = metadata['reservationUntil'] as int;
     final now = DateTime.now();
     if (until <= now.millisecondsSinceEpoch || until > now.add(const Duration(minutes: 30)).millisecondsSinceEpoch) return null;
@@ -293,6 +297,7 @@ class ZonosVoiceCatalog {
       digest: metadata['digest'] as String,
       target: target is String ? target : null,
       expiry: DateTime.fromMillisecondsSinceEpoch(until),
+      resume: resume,
     );
   }
 
@@ -354,6 +359,7 @@ class ZonosVoiceCatalog {
     String? operation,
     String? scope,
     String? target,
+    VoiceDraftResume? resume,
     Future<bool> Function(TtsVoiceInfo voice)? save,
     Map<String, Object?> provenance = const {},
   }) async {
@@ -392,6 +398,7 @@ class ZonosVoiceCatalog {
                 'operation': operation,
                 'scope': scope ?? operation,
                 'target': ?target,
+                if (resume != null) 'resume': {'owner': resume.owner, 'draft': resume.draft, 'take': resume.take},
                 'reservationUntil': expiry.millisecondsSinceEpoch,
               },
             }),
@@ -401,12 +408,25 @@ class ZonosVoiceCatalog {
         if (!owned()) return null;
         await stage.rename(p.join(directory.path, id));
         if (save == null) return _voice(id, name);
-        final reservation = (operation: operation!, scope: scope ?? operation, name: name, digest: digest, target: target, expiry: expiry);
+        final reservation = (operation: operation!, scope: scope ?? operation, name: name, digest: digest, target: target, expiry: expiry, resume: resume);
         _reservations[id] = reservation;
         return await _publishCardVoice(id, reservation, save, owned);
       } finally {
         if (await stage.exists()) await stage.delete(recursive: true);
       }
+    });
+  }
+
+  Future<({String draft, String take, String name})?> pendingFor(String owner, String target, String operation) async {
+    if (!await directory.exists()) return null;
+    return _serialize(() async {
+      await _reconcile();
+      for (final entry in _reservations.values) {
+        final resume = entry.resume;
+        if (resume != null && resume.owner == owner && entry.target == target && entry.operation == operation)
+          return (draft: resume.draft, take: resume.take, name: entry.name);
+      }
+      return null;
     });
   }
 

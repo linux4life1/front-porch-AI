@@ -231,7 +231,7 @@ class ZonosEngine extends TtsEngine {
     ZonosReference reference,
     Uint8List embedding,
     bool Function() owned,
-    ({String operation, String scope, String? target}) publication,
+    ({String operation, String scope, String? target, VoiceDraftResume? resume}) publication,
     Future<bool> Function(TtsVoiceInfo) save,
     Map<String, Object?> provenance,
   ) async {
@@ -245,9 +245,15 @@ class ZonosEngine extends TtsEngine {
       operation: publication.operation,
       scope: publication.scope,
       target: publication.target,
+      resume: publication.resume,
       save: save,
       provenance: provenance,
     );
+  }
+
+  Future<({String draft, String take, String name})?> pendingDraftVoice(String owner, String target, String operation) async {
+    await _syncModelsPath();
+    return _catalog.pendingFor(owner, target, operation);
   }
 
   Future<TtsVoiceInfo?> retryDraftPublication(String operation, String? target, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {

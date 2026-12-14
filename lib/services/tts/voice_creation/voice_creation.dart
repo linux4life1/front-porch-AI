@@ -268,7 +268,12 @@ class VoiceCreation {
           take.reference,
           embedding,
           owned,
-          (operation: key, scope: _activationScope(owner, chosen.draft), target: target),
+          (
+            operation: key,
+            scope: _activationScope(owner, chosen.draft),
+            target: target,
+            resume: target == null ? null : (owner: _ownerKey(owner), draft: chosen.draft, take: chosen.take),
+          ),
           writeVoice,
           {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript},
         );
@@ -326,6 +331,13 @@ class VoiceCreation {
     }
     await _abandonActivation(owner, draft);
   }
+
+  Future<PendingVoice?> pendingSave(String owner, String target) async {
+    final pending = await _saveDatabase?.call()?.pendingCharacterVoiceOperation(target);
+    return pending == null ? null : _renderer.pendingDraftVoice(_ownerKey(owner), target, pending);
+  }
+
+  String _ownerKey(String owner) => sha256.convert(utf8.encode(owner)).toString();
 
   String _activationScope(String owner, String draft) => sha256.convert(utf8.encode(jsonEncode([owner, draft]))).toString();
 

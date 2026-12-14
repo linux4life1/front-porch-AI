@@ -39,13 +39,25 @@ export function discardVoiceDraft(draft: Pick<PendingVoice, 'target' | 'draft'>)
   return api.post(`${voiceCreationUrl}/discard`, draft).catch(() => {});
 }
 
-export function usePendingVoice() {
+export function usePendingVoice(recoverTarget?: string) {
   const [pending, setPending] = useState<PendingVoice | null>(null);
   const owned = useRef<PendingVoice | null>(null);
+  const editedTarget = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!recoverTarget) return;
+    let current = true;
+    void api.post<{ pending: PendingVoice | null }>(`${voiceCreationUrl}/pending`, { target: recoverTarget }).then(({ pending: restored }) => {
+      if (!current || editedTarget.current === recoverTarget || !restored) return;
+      owned.current = restored;
+      setPending(restored);
+    }).catch(() => {});
+    return () => { current = false; };
+  }, [recoverTarget]);
   useEffect(() => () => {
     if (owned.current) void discardVoiceDraft(owned.current);
   }, []);
   const select = (value: PendingVoice | null) => {
+    editedTarget.current = recoverTarget;
     if (owned.current && owned.current.draft !== value?.draft) void discardVoiceDraft(owned.current);
     owned.current = value;
     setPending(value);

@@ -41,6 +41,7 @@ void main() {
   final rootOverride = Platform.environment['FPAI_SHUTDOWN_TEST_ROOT'];
   final phase = Platform.environment['FPAI_SHUTDOWN_TEST_PHASE'];
   final target = Platform.environment['FPAI_SHUTDOWN_TEST_TARGET'];
+  final blockScratch = Platform.environment['FPAI_ACTIVATION_FAULT'] == 'scratch';
   final member = target == 'member';
   final media = target == 'portrait' || target == 'import';
   _ShutdownBarrier? barrier;
@@ -48,6 +49,7 @@ void main() {
   const choice = (draft: '00000000-0000-4000-8000-000000000003', take: '00000000-0000-4000-8000-000000000004', name: _voiceName);
   final retryKey = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft, choice.take]))).toString();
   final retryScope = sha256.convert(utf8.encode(jsonEncode([editor, choice.draft]))).toString();
+  final ownerKey = sha256.convert(utf8.encode(editor)).toString();
 
   String activationTarget() => member ? 'member:member' : 'character:${repo.characters.single.dbId}';
 
@@ -142,15 +144,26 @@ void main() {
         Future<String?> savedVoice() async => member ? (await db.getGroupMembers('group')).single.ttsVoice : repo.characters.single.ttsVoice;
         if (phase == 'durable-prepare') {
           await original();
+          Future<void> block(String path) async {
+            await Directory(path).create();
+            await File(p.join(root.path, 'activation-path')).writeAsString(path, flush: true);
+          }
+
           final blocked = ZonosVoiceCatalog(
             storage.modelsDir,
             isReferenced: db.hasCommittedCharacterVoice,
             isCommitted: db.hasCommittedCharacterVoice,
-            reserveActivation: db.reserveCharacterVoiceActivation,
+            reserveActivation: (target, operation, expiry) async {
+              await db.reserveCharacterVoiceActivation(target, operation, expiry);
+              if (blockScratch) {
+                final catalog = Directory(p.join(storage.modelsDir.path, 'zonos3-voices-v1'));
+                final stage = await catalog.list().where((child) => child is Directory && p.basename(child.path).startsWith('zonos-ref-')).single;
+                await block(p.join(stage.path, 'metadata.activation.json'));
+              }
+            },
             releaseActivation: db.releaseCharacterVoiceActivation,
             renamePreparedMetadata: (source, path) async {
-              await Directory(path).create();
-              await File(p.join(root.path, 'activation-path')).writeAsString(path, flush: true);
+              if (!blockScratch) await block(path);
               await source.rename(path);
             },
           );
@@ -163,6 +176,7 @@ void main() {
               operation: retryKey,
               scope: retryScope,
               target: activationTarget(),
+              resume: (owner: ownerKey, draft: choice.draft, take: choice.take),
               save: (_) async => fail('A blocked rename must never start the writer.'),
             ),
             throwsA(isA<VoiceActivationPending>()),
@@ -177,6 +191,7 @@ void main() {
             final editor = CharacterCard(name: 'Keeper', description: 'Competing edit')..dbId = 'member';
             await expectLater(saveGroupMemberCard(db, editor, preserveVoice: true), throwsA(isA<CharacterVoiceActivationConflict>()));
             await expectLater(db.deleteGroupMember('member'), throwsA(isA<CharacterVoiceActivationConflict>()));
+            await expectLater(db.deleteGroupById('group'), throwsA(isA<CharacterVoiceActivationConflict>()));
           } else {
             final current = repo.characters.single;
             final stale = detachedCharacterForEditorSave(current)..title = 'Competing edit';
@@ -208,9 +223,13 @@ void main() {
             saveDatabase: () => db,
           );
           addTearDown(creator.dispose);
+          expect(await creator.pendingSave('other editor', activationTarget()), isNull);
+          expect(await creator.pendingSave(editor, 'character:another'), isNull);
+          final restored = await creator.pendingSave(editor, activationTarget());
+          expect(restored, choice);
           final voice = await creator.save(
             editor,
-            choice,
+            restored!,
             (voice) async {
               if (member) {
                 final edit = CharacterCard(name: 'Keeper', ttsVoice: voice)..dbId = 'member';
@@ -230,6 +249,7 @@ void main() {
           expect(await db.characterVoiceReceipt(retryKey), isNotNull);
           expect(await savedVoice(), expected);
           await db.checkCharacterVoiceActivation(activationTarget(), null);
+          expect(await creator.pendingSave(editor, activationTarget()), isNull);
         }
       });
       return;

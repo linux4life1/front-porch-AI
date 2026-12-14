@@ -76,12 +76,14 @@ Future<T> saveWithVoiceCreation<T>(
     saved: saved,
     replay: replay,
     expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString(),
-    target: target == 'create'
-        ? null
-        : target.startsWith('member:')
-        ? 'member:${target.split(':').last}'
-        : target,
+    target: _activationTarget(target),
   );
+}
+
+String? _activationTarget(String target) {
+  if (target.startsWith('character:')) return target;
+  if (target.startsWith('member:')) return 'member:${target.split(':').last}';
+  return null;
 }
 
 class WebVoiceCreationRoutes {
@@ -95,6 +97,7 @@ class WebVoiceCreationRoutes {
     router.post('/api/voice/creator/cancel', _cancel);
     router.post('/api/voice/creator/operation', _operation);
     router.post('/api/voice/creator/discard', _discard);
+    router.post('/api/voice/creator/pending', _pending);
   }
 
   final VoiceCreation _creator;
@@ -198,6 +201,16 @@ class WebVoiceCreationRoutes {
   Future<shelf.Response> _cancel(shelf.Request request) => _action(request, (body) async {
     await _creator.cancel(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
     return JsonResponse.ok({'status': 'stopped'});
+  });
+
+  Future<shelf.Response> _pending(shelf.Request request) => _action(request, (body) async {
+    final owner = _owner(request, body);
+    final target = body['target'] as String;
+    final key = _activationTarget(target);
+    final pending = key == null ? null : await _creator.pendingSave(owner, key);
+    return JsonResponse.ok({
+      'pending': pending == null ? null : {'target': target, 'draft': pending.draft, 'take': pending.take, 'name': pending.name},
+    });
   });
 
   Future<shelf.Response> _discard(shelf.Request request) => _action(request, (body) async {

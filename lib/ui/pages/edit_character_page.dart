@@ -23,7 +23,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabase;
+import 'package:front_porch_ai/ui/dialogs/create_voice_dialog.dart' show DesktopVoiceSelection;
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
@@ -76,6 +78,24 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     _draft = EditCharacterDraft(widget.character, porchLifeNeedsDefault: _porchLifeNeedsDefault, worlds: _worldsOrNull());
     _tabController = TabController(length: 4, vsync: this);
     if (widget.member == null) unawaited(_loadGroups());
+    unawaited(_restorePendingVoice());
+  }
+
+  String get _voiceTarget {
+    final memberId = widget.member?.memberId;
+    return memberId == null ? 'character:${widget.character.dbId ?? widget.character.imagePath}' : 'member:$memberId';
+  }
+
+  Future<void> _restorePendingVoice() async {
+    final tts = context.read<TtsService?>();
+    if (tts == null || (widget.member == null && widget.character.dbId == null)) return;
+    try {
+      final pending = await tts.voiceCreation.pendingSave('desktop', _voiceTarget);
+      if (pending == null || !mounted || _draft.pendingVoice != null || _draft.ttsVoice != _draft.initialVoice) return;
+      setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending)));
+    } on Exception catch (error) {
+      debugPrint('[CharacterEditor] Could not read the pending voice Save: $error');
+    }
   }
 
   Future<void> _loadGroups() async {
@@ -145,12 +165,11 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
       final path = widget.character.imagePath;
       final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
-      final privateVoice = widget.member != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
-      final character = explicitVoice || privateRevision || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
+      final character = explicitVoice || privateRevision || widget.member != null ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
-      final target = memberId == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:$memberId';
+      final target = _voiceTarget;
       CharacterCard? replayedCard;
       CharacterCard? mergedDescription;
       final accepted = await serializeCharacterEditorWrite(target, () async {
@@ -170,7 +189,8 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
           final currentPath = fresh?.imagePath;
-          if (currentPath != null && path != null &&
+          if (currentPath != null &&
+              path != null &&
               storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
               storedCharacterImagePath(currentPath) != storedCharacterImagePath(path)) {
             if (!explicitVoice && _draft.onlyDescriptionChanged && repo != null && fresh != null) {
@@ -187,9 +207,20 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           writer.writeFields();
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
           if (repo == null) {
-            if (generated == null) await writer.embedPng(storage);
-            writer.writeLorebook();
-            await widget.onSaveOverride!(character);
+            Future<void> saveMember() async {
+              if (generated == null) await writer.embedPng(storage);
+              writer.writeLorebook();
+              await widget.onSaveOverride!(character);
+            }
+
+            if (memberDb == null || generated != null) {
+              await saveMember();
+            } else {
+              await memberDb.transaction(() async {
+                await memberDb.checkCharacterVoiceActivation(target, null, lockWriter: true);
+                await saveMember();
+              });
+            }
           } else {
             writer.writeLorebook();
             await repo.updateCharacter(character);
@@ -197,18 +228,24 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           return true;
         }
 
-        return pending == null ? persist(null) : pending.save(
-          persist, saved: (ok) => ok, expectedVoice: _draft.initialVoice, target: target, replay: (receipt) async {
-            if (memberDb == null) {
-              replayedCard = await repo?.getActiveCharacterCardById(receipt.id);
-            } else {
-              final stored = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(receipt.id))).getSingleOrNull();
-              if (stored != null) replayedCard = GroupMember.fromRow(stored).toCharacterCard(resolvedImagePath: character.imagePath ?? '');
-            }
-            if (replayedCard == null) throw StateError('The saved character no longer exists.');
-            return true;
-          },
-        );
+        return pending == null
+            ? persist(null)
+            : pending.save(
+                persist,
+                saved: (ok) => ok,
+                expectedVoice: _draft.initialVoice,
+                target: target,
+                replay: (receipt) async {
+                  if (memberDb == null) {
+                    replayedCard = await repo?.getActiveCharacterCardById(receipt.id);
+                  } else {
+                    final stored = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(receipt.id))).getSingleOrNull();
+                    if (stored != null) replayedCard = GroupMember.fromRow(stored).toCharacterCard(resolvedImagePath: character.imagePath ?? '');
+                  }
+                  if (replayedCard == null) throw StateError('The saved character no longer exists.');
+                  return true;
+                },
+              );
       });
       if (!accepted) return;
 

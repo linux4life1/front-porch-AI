@@ -45,13 +45,27 @@ extension CharacterVoiceReceipts on AppDatabase {
       // card, so a second app cannot reserve activation between those steps.
       await customStatement('DELETE FROM character_voice_activations WHERE target = ? AND expires_at <= ?', [target, now]);
     }
-    final pending = await customSelect(
+    final pending = await pendingCharacterVoiceOperation(target, now: now);
+    if (pending != null && pending != operation) throw CharacterVoiceActivationConflict();
+  }
+
+  Future<String?> pendingCharacterVoiceOperation(String target, {int? now}) async {
+    final row = await customSelect(
       'SELECT operation FROM character_voice_activations WHERE target = ? AND expires_at > ?',
-      variables: [Variable(target), Variable(now)],
+      variables: [Variable(target), Variable(now ?? DateTime.now().millisecondsSinceEpoch)],
     ).getSingleOrNull();
-    if (pending != null && pending.read<String>('operation') != operation) {
-      throw CharacterVoiceActivationConflict();
-    }
+    return row?.read<String>('operation');
+  }
+
+  Future<void> checkGroupVoiceActivations(String groupId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const targets = "SELECT 'member:' || id FROM group_members WHERE group_id = ?";
+    await customStatement('DELETE FROM character_voice_activations WHERE target IN ($targets) AND expires_at <= ?', [groupId, now]);
+    final pending = await customSelect(
+      'SELECT 1 FROM character_voice_activations WHERE target IN ($targets) LIMIT 1',
+      variables: [Variable(groupId)],
+    ).getSingleOrNull();
+    if (pending != null) throw CharacterVoiceActivationConflict();
   }
 
   Future<void> releaseCharacterVoiceActivation(String operation) => customStatement('DELETE FROM character_voice_activations WHERE operation = ?', [operation]);

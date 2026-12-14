@@ -107,7 +107,7 @@ class CharacterMediaStore {
         if (wrote) return '';
       }
     }
-    return _writeLook(characterId, characterName, imageBytes, mediaId: mediaId);
+    return _mutate(characterId, () => _writeLook(characterId, characterName, imageBytes, mediaId: mediaId));
   }
 
   Future<String> _writeLook(String characterId, String characterName, Uint8List imageBytes, {String? mediaId}) async {
@@ -168,7 +168,8 @@ class CharacterMediaStore {
 
   Future<void> updateAvatarLabel(String avatarId, String label) async {
     try {
-      await _db().updateAvatarLabel(avatarId, label);
+      final avatar = await _db().getAvatarById(avatarId);
+      if (avatar != null) await _mutate(avatar.characterId, () => _db().updateAvatarLabel(avatarId, label));
     } catch (e) {
       debugPrint('[CharacterRepository] Failed to update avatar label: $e');
       rethrow;

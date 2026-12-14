@@ -189,7 +189,7 @@ function CharacterEditor({ params, voiceTarget }: {
   const [worldChoice, setWorldChoice] = useState<WorldChoice>(NO_WORLD);
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
-  const pendingVoice = usePendingVoice();
+  const pendingVoice = usePendingVoice(voiceTarget);
   const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
