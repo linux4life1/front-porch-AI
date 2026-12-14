@@ -243,7 +243,7 @@ class CharacterRepository extends ChangeNotifier {
     return done;
   }
 
-  Future<void> _updateCharacter(CharacterCard card, {required bool notify}) async {
+  Future<void> _updateCharacter(CharacterCard card, {required bool notify, String? expectedImagePath}) async {
     _clearCoverCache(); // avatar files may have changed under a stable key
     _bumpCoverEpoch();
 
@@ -253,7 +253,7 @@ class CharacterRepository extends ChangeNotifier {
     }
 
     try {
-      await _writer.persistUpdate(card);
+      await _writer.persistUpdate(card, expectedImagePath: expectedImagePath);
 
       final index = _characters.indexWhere((c) => (card.dbId != null && c.dbId == card.dbId) || (card.imagePath != null && c.imagePath == card.imagePath));
       if (index != -1) {
@@ -376,8 +376,11 @@ class CharacterRepository extends ChangeNotifier {
 }
 
 extension CharacterRepositoryUpdate on CharacterRepository {
-  Future<void> updateCharacter(CharacterCard card, {bool notify = true}) async {
+  Future<void> updateCharacter(CharacterCard card, {bool notify = true, String? expectedImagePath}) async {
     if (card.imagePath == null) return;
-    await serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () => _updateCharacter(card, notify: notify));
+    await serializeCharacterEditorWrite(
+      'character:${card.dbId ?? card.imagePath}',
+      () => _updateCharacter(card, notify: notify, expectedImagePath: expectedImagePath),
+    );
   }
 }

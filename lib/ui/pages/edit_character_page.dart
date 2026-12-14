@@ -156,7 +156,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
         final id = character.dbId;
-        final fresh = id == null || repo == null ? null : await repo.getActiveCharacterCardById(id);
+        final fresh = id == null || repo == null ? null : await repo.getActiveCharacterCardById(id, includeAvatars: true);
         final member = memberDb == null ? null : await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(memberId!))).getSingleOrNull();
         final currentVoice = member != null
             ? member.ttsVoice
@@ -175,7 +175,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               storedCharacterImagePath(currentPath) != storedCharacterImagePath(path)) {
             if (!explicitVoice && _draft.onlyDescriptionChanged && repo != null && fresh != null) {
               final merged = detachedCharacterForEditorSave(fresh)..description = _draft.descriptionController.text;
-              await repo.updateCharacter(merged);
+              await repo.updateCharacter(merged, expectedImagePath: currentPath);
               mergedDescription = merged;
               return true;
             }

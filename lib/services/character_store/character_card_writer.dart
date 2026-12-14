@@ -90,7 +90,7 @@ class CharacterCardWriter {
     }
   }
 
-  Future<void> persistUpdate(CharacterCard card) async {
+  Future<void> persistUpdate(CharacterCard card, {String? expectedImagePath}) async {
     final v2Service = V2CardService();
 
     final db = _db();
@@ -98,6 +98,9 @@ class CharacterCardWriter {
     final existing = id == null ? null : await (db.select(db.characters)..where((row) => row.id.equals(id))).getSingleOrNull();
     final save = CharacterVoiceSave.current;
     if (existing?.deletedAt != null || (save != null && existing == null)) throw StateError('The character being edited does not exist.');
+    if (expectedImagePath != null && existing?.imagePath != storedCharacterImagePath(expectedImagePath)) {
+      throw StateError('The saved revision changed. Try saving the description again.');
+    }
 
     var fsPath = absoluteImagePath(card.imagePath!);
     final previousPath = existing?.imagePath;

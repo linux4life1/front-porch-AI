@@ -104,6 +104,8 @@ void main() {
     final latest = reopened
       ..title = 'Saved newer title'
       ..zonosAccent = (kind: ZonosAccentKind.irish, strength: 2.0);
+    final avatar = await repo.addAvatar(latest.dbId!, latest.name, await File(latest.imagePath!).readAsBytes(), 'Favorite picture');
+    (latest.frontPorchExtensions ??= FrontPorchExtensions()).favoriteAvatarId = avatar;
     await repo.updateCharacter(latest);
     navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: character)));
     await pumpUntilFound(tester, find.byType(EditCharacterPage));
@@ -117,5 +119,7 @@ void main() {
     expect(finalCard?.title, 'Saved newer title');
     expect(finalCard?.ttsVoice, latest.ttsVoice);
     expect(finalCard?.zonosAccent, latest.zonosAccent);
+    final cached = repo.characters.singleWhere((card) => card.dbId == character.dbId);
+    expect(cached.avatarImages?.any((image) => image.id == avatar), isTrue);
   }, skip: models == null);
 }

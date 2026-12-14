@@ -172,6 +172,9 @@ void main() {
     expect(reopened?['ttsVoice'], _voice);
     expect(reopened?['description'], 'An unrelated draft edit.');
     expect(reopened?['imagePath'], isNot(detail?['imagePath']));
+    final stale = detachedCharacterForEditorSave(updated)..description = 'A superseded description.';
+    await expectLater(otherReader.updateCharacter(stale, expectedImagePath: updated.imagePath), throwsStateError);
+    expect((await facade.detail(original.dbId!))?['description'], 'An unrelated draft edit.');
   });
 
   test('catalog activation can be repaired after the committed voice has been changed on the card', () async {
