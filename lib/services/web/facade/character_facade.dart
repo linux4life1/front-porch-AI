@@ -178,7 +178,8 @@ class CharacterFacade {
     final row = await (_db.select(_db.characters)..where((card) => card.id.equals(id) & card.deletedAt.isNull())).getSingleOrNull();
     if (row == null) return false;
     final original = await _readCardSnapshot(row);
-    final card = fields.containsKey('ttsVoice') ? detachedCharacterForEditorSave(original) : original;
+    final privateRevision = row.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true;
+    final card = fields.containsKey('ttsVoice') || privateRevision ? detachedCharacterForEditorSave(original) : original;
     final kitBefore = [...?card.frontPorchExtensions?.traitKit];
     applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(card, fields['worlds'], worlds);

@@ -205,6 +205,25 @@ void main() {
     expect((await db.getAllCharacters()).single.ttsVoice, 'savannah');
   });
 
+  test('a failed partial save cannot leak its draft title into the matching hosted cache', () async {
+    final original = await createCard('cache-hit.png', voice: 'savannah');
+    final candidate = detachedCharacterForEditorSave(original)
+      ..title = 'Committed title'
+      ..ttsVoice = _voice;
+    await CharacterVoiceSave(db, 'cache-hit-once', _voice, expectedVoice: 'savannah').run(() => repo.updateCharacter(candidate));
+    await db.customStatement('''
+      CREATE TRIGGER interrupt_cached_patch BEFORE UPDATE ON characters
+      BEGIN SELECT RAISE(ABORT, 'interrupted while editing the committed revision'); END
+    ''');
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    await expectLater(facade.update(original.dbId!, {'title': 'Unsaved title'}), throwsA(isA<Exception>()));
+    final detail = await facade.detail(original.dbId!);
+    expect(repo.characters.single.title, 'Committed title');
+    expect(detail?['title'], 'Committed title');
+    expect(detail?['ttsVoice'], _voice);
+    expect((await V2CardService().readCard(candidate.imagePath!))?.title, 'Committed title');
+  });
+
   test('private member save and its receipt roll back together and reject a stale voice pick', () async {
     await db.into(db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
     await db.into(db.groupMembers).insert(GroupMembersCompanion.insert(id: 'member', groupId: 'group', name: 'Keeper', ttsVoice: const Value('savannah')));

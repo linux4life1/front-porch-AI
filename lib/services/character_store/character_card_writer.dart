@@ -126,11 +126,15 @@ class CharacterCardWriter {
     final toId = stableGroupIdFrom(dbImagePath, card.name);
     try {
       await db.transaction(() async {
-        if (save != null) {
-          final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
-          if (current == null) throw StateError('The character being edited does not exist.');
-          save.verifyPreviousVoice(current.ttsVoice);
+        final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
+        if (current == null) {
+          if (existing != null || staged) throw StateError('The character being edited does not exist.');
+          return;
         }
+        if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
+          throw StateError('The character changed while saving. Reopen the editor before saving.');
+        }
+        save?.verifyPreviousVoice(current.ttsVoice);
         final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
         if (save != null && !updated) throw StateError('The character being edited does not exist.');
         if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {

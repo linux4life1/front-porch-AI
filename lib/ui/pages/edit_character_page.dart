@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import '../../services/character_store/character_editor_write.dart';
+import '../../services/character_store/character_image_path.dart';
 
 import 'dart:async';
 
@@ -142,7 +143,10 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
       final pending = _draft.pendingVoice;
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
-      final character = explicitVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
+      final path = widget.character.imagePath;
+      final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
+      final privateVoice = widget.member != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
+      final character = explicitVoice || privateRevision || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());

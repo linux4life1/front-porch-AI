@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -153,8 +154,10 @@ class GroupMemberEdit {
   }
 
   Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields) async {
-    final c = await _card(groupId, memberId, forEdit: true);
-    if (c == null) return false;
+    final original = await _card(groupId, memberId, forEdit: true);
+    if (original == null) return false;
+    final c = fields.containsKey('ttsVoice') || original.ttsVoice?.startsWith('zonos-ref-') == true
+        ? detachedCharacterForEditorSave(original) : original;
     final afterglowBefore = c.frontPorchExtensions?.afterglowEnabled ?? true;
     final kitBefore = [...?c.frontPorchExtensions?.traitKit];
     applyCharacterFields(c, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
