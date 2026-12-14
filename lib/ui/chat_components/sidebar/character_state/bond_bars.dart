@@ -19,7 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter;
+import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter, RelationshipTiers;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/tier_colors.dart';
@@ -137,6 +137,7 @@ class TrustBars extends StatelessWidget {
         tooltip: 'Trust: Paranoia vs absolute faith. Dictates whether the character questions your motives or readily believes you.',
       );
     }
+    final rung = RelationshipTiers.trustRungProgress(shortTerm.score);
     final accent = AppColors.porchAmberOf(context);
     final negative = AppColors.negativeAccentOf(context);
     return Column(
@@ -148,9 +149,10 @@ class TrustBars extends StatelessWidget {
           tierName: shortTerm.tierName,
           color: shortTerm.score < 0 ? negative : accent,
           icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
-          valueLabel: '${shortTerm.score}',
+          valueLabel: '${rung.points}/${rung.target}',
           progress: shortTerm.progress,
-          tooltip: 'How readily the character believes you in the moment.',
+          tooltip: 'How readily the character believes you in the moment. '
+              'The count shows points earned in the current rung.',
         ),
         const SizedBox(height: 8),
         RealismProgressRow(

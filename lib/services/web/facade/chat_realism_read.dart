@@ -18,7 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart' show CharacterCard;
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show HeatMeter, NeedsSimulation, moodDisplayLine, visibleNeedsFor;
+    show HeatMeter, NeedsSimulation, RelationshipService, RelationshipTiers, moodDisplayLine, visibleNeedsFor;
 import 'package:front_porch_ai/services/avatar_gallery.dart'
     show expressionsFrom;
 import 'package:front_porch_ai/services/chat/relationship_service/trust_ladder.dart';
@@ -60,11 +60,7 @@ class ChatRealismRead {
           'tier': rel.longTermTierNameForScore(longTermScore),
           'percent': rel.bondPercentForScore(longTermScore),
         },
-        'trust': {
-          'level': trustLevel,
-          'tier': rel.trustTierNameForLevel(trustLevel),
-          'percent': rel.trustPercentForLevel(trustLevel),
-        },
+        'trust': _shortTermTrustJson(rel, trustLevel),
         'classicTrustEnabled': !rel.trustSplitEnabled,
         if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrustForMember(memberId)),
         'emotion': emotion,
@@ -106,11 +102,7 @@ class ChatRealismRead {
         'tier': rel.longTermTierName,
         'percent': rel.longTermProgressPercent,
       },
-      'trust': {
-        'level': rel.trustLevel,
-        'tier': rel.trustTierName,
-        'percent': rel.trustProgressPercent,
-      },
+      'trust': _shortTermTrustJson(rel, rel.trustLevel),
       'classicTrustEnabled': !rel.trustSplitEnabled,
       if (rel.trustSplitEnabled) 'longTermTrust': _longTermTrustJson(rel.longTermTrust),
       'emotion': _chat.characterEmotion,
@@ -129,6 +121,16 @@ class ChatRealismRead {
       'needsUrgentAt': NeedsSimulation.needUrgentThreshold,
       'needsCriticalAt': NeedsSimulation.needCriticalThreshold,
       'enjoysLowHygiene': _chat.activeCharacter?.frontPorchExtensions?.enjoysLowHygiene ?? false,
+    };
+  }
+
+  static Map<String, Object> _shortTermTrustJson(RelationshipService rel, int score) {
+    final rung = rel.trustSplitEnabled ? RelationshipTiers.trustRungProgress(score) : null;
+    return {
+      'level': rel.trustLevelForMode(score),
+      'tier': rel.trustTierNameForLevel(score),
+      'percent': rel.trustPercentForLevel(score),
+      if (rung != null) 'rung': {'points': rung.points, 'target': rung.target},
     };
   }
 

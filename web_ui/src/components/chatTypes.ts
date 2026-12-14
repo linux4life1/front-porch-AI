@@ -104,7 +104,7 @@ export interface Realism {
   realismSwitch?: boolean;
   bond: { score: number; tier: string; percent: number };
   longTerm: { score: number; tier: string; percent: number };
-  trust: { level: number; tier: string; percent: number };
+  trust: { level: number; tier: string; percent: number; rung?: { points: number; target: number } };
   classicTrustEnabled?: boolean;
   longTermTrust?: { score: number; level: number; label: string; percent: number };
   emotion: string;

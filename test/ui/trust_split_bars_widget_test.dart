@@ -191,6 +191,7 @@ void main() {
         final longRow = tester.widget<RealismProgressRow>(long);
         expect(tester.getTopLeft(short).dy, lessThan(tester.getTopLeft(long).dy));
         expect(shortRow.value, -20);
+        expect(shortRow.valueLabel, '5/15');
         expect(shortRow.progress, closeTo(1 / 3, 0.0001));
         expect(longRow.value, 450);
         expect(longRow.tierName, 'Trusted');

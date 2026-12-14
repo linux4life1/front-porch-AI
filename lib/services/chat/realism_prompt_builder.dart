@@ -73,6 +73,7 @@ class RealismPromptBuilder {
     required String longTermTier,
     required String trustTier,
     required int trustLevel,
+    int trustLimit = 100,
     String emotion = '',
     String emotionIntensity = '',
     String posture = '',
@@ -92,7 +93,7 @@ class RealismPromptBuilder {
         : '';
     final pos = posture.isNotEmpty ? ' Position: "$posture".' : '';
     return 'Where things stand between $charName and $userName: short-term tension "$shortTermTier", '
-        'long-term bond "$longTermTier", trust "$trustTier" ($trustLevel/100).$emo$pos\n'
+        'long-term bond "$longTermTier", trust "$trustTier" ($trustLevel/$trustLimit).$emo$pos\n'
         'Weigh this turn against that standing — intimacy that fits a devoted bond is overstepping '
         'from a near-stranger, and a guarded character thaws in inches, not leaps.\n\n';
   }

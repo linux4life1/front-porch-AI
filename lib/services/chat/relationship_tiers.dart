@@ -51,19 +51,25 @@ class RelationshipTiers {
   }
 
   static double trustScalePercent(int level, {bool classic = false}) {
-    final abs = level.abs();
-    final base = trustScaleBase(abs, classic: classic);
-    final total = trustScaleTarget(abs, classic: classic) - base;
-    return total <= 0 ? 1.0 : ((abs - base) / total).clamp(0.0, 1.0);
+    final rung = trustRungProgress(level, classic: classic);
+    return rung.target == 0 ? 1.0 : rung.points / rung.target;
   }
 
-  static const _classicTrustBounds = [10, 25, 45, 70, 100];
+  /// The points earned and needed inside the current rung, independent of sign.
+  static ({int points, int target}) trustRungProgress(int level, {bool classic = false}) {
+    final magnitude = level.abs();
+    final base = trustScaleBase(magnitude, classic: classic);
+    final target = trustScaleTarget(magnitude, classic: classic) - base;
+    return (points: (magnitude - base).clamp(0, target), target: target);
+  }
+
+  static const _classicTrustBounds = [10, 25, 45, 70, kClassicTrustMax];
 
   static int trustScaleBase(int abs, {bool classic = false}) =>
       classic ? _classicTrustBounds.lastWhere((bound) => bound <= abs, orElse: () => 0) : trustTierSegmentBase(abs);
 
   static int trustScaleTarget(int abs, {bool classic = false}) =>
-      classic ? _classicTrustBounds.firstWhere((bound) => bound > abs, orElse: () => 100) : trustTierSegmentTarget(abs);
+      classic ? _classicTrustBounds.firstWhere((bound) => bound > abs, orElse: () => kClassicTrustMax) : trustTierSegmentTarget(abs);
 
   static String bondTierLabel(int tier) {
     switch (tier) {

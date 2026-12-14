@@ -86,14 +86,15 @@ class RelationshipDynamics {
     if (delta == 0) return;
     final oldTier = _h.trustTier;
     final oldLabel = RelationshipTiers.trustTierLabel(oldTier);
-    // The latch arms on the REQUESTED delta (judge clamp applied, ±100 clamp
-    // not yet), so a -20 at trust -95 still arms even though trust moves 10.
-    // A breach for the cap is exactly this arming from a not-armed state.
+    // A requested drop can arm repair even when the score has reached its floor.
     final wasArmed = _s.pendingTrustRepair;
-    final oldValue = _s.trustLevel;
-    _s.trustLevel = (oldValue + delta).clamp(-100, 100);
+    final oldValue = _h.activeTrustLevel;
+    final newValue = _h.trustLevelForMode(oldValue + delta);
+    // Classic uses its own range. Leave any expanded score intact until a
+    // delta actually changes the Classic score.
+    if (newValue != oldValue) _s.trustLevel = newValue;
     final newTier = _h.trustTier;
-    if (_h.trustSplitEnabled && _s.trustLevel != oldValue) {
+    if (_h.trustSplitEnabled && newValue != oldValue) {
       // Trust actually moved: the two-speed drift window re-opens (spec 4.5).
       _s.turnsSinceTrustChange = 0;
     }

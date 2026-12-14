@@ -47,7 +47,7 @@ class BondReads {
   static BondRead shortTermTrustOf(RelationshipService relationship, int score) {
     final tier = relationship.trustTierForLevel(score);
     return (
-      score: score,
+      score: relationship.trustLevelForMode(score),
       tier: tier,
       tierName: RelationshipService.trustTierLabel(tier),
       target: relationship.trustTargetForLevel(score),

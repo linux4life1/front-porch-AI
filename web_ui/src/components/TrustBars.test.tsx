@@ -19,6 +19,16 @@ describe('TrustBars', () => {
     expect(view).toContain('width:25%');
   });
 
+  it('counts only points in the current short-term rung', () => {
+    const longTermTrust = { score: 450, level: 3, label: 'Trusted', percent: 0.25 };
+    const before = { level: 109, tier: 'Deeply Trusting', percent: 29 / 30, rung: { points: 29, target: 30 } };
+    const after = { level: 110, tier: 'Implicit Trust', percent: 0, rung: { points: 0, target: 35 } };
+    expect(renderToStaticMarkup(<TrustBars trust={before} longTermTrust={longTermTrust} />)).toContain('Deeply Trusting · 29/30');
+    const view = renderToStaticMarkup(<TrustBars trust={after} longTermTrust={longTermTrust} />);
+    expect(view).toContain('Implicit Trust · 0/35');
+    expect(view).toContain('width:0%');
+  });
+
   it('uses the classic label and only one bar with the preference on', () => {
     const view = renderToStaticMarkup(
       <TrustBars trust={shortTerm} classicTrustEnabled longTermTrust={{ score: 450, level: 3, label: 'Trusted', percent: 0.25 }} />,

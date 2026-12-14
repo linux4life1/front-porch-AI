@@ -448,6 +448,7 @@ test('both trust bars follow the character in the sidebar', { tag: SERIAL }, asy
       const names = state.locator('.stat-head > span:first-child');
       await expect(names.nth(2)).toHaveText('Short-Term Trust');
       await expect(names.nth(3)).toHaveText('Long-Term Trust');
+      await expect(state.locator('.stat').filter({ hasText: 'Short-Term Trust' }).locator('.muted')).toHaveText(/\d+\/\d+$/);
       const longTrust = state.locator('.stat').filter({ hasText: 'Long-Term Trust' });
       await expect(longTrust).toContainText('Neutral');
       await longTrust.scrollIntoViewIfNeeded();
@@ -462,6 +463,7 @@ test('both trust bars follow the character in the sidebar', { tag: SERIAL }, asy
       await waitIdle(page);
       await openSidebar(page);
       const groupState = sidebarPanel(page).locator('.state-card');
+      await expect(groupState.locator('.stat').filter({ hasText: 'Short-Term Trust' }).locator('.muted')).toHaveText(/\d+\/\d+$/);
       const groupLongTrust = groupState.getByText('Long-Term Trust', { exact: true });
       await groupLongTrust.scrollIntoViewIfNeeded();
       await expect(groupLongTrust).toBeInViewport();
