@@ -13,10 +13,12 @@ import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/group_member_card_save.dart';
+import 'package:front_porch_ai/services/folder_service.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
 import 'package:front_porch_ai/services/v2_card_service.dart';
 import 'package:front_porch_ai/services/web/facade/character_facade.dart';
+import 'package:front_porch_ai/services/web/facade/character_library_facade.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -137,7 +139,7 @@ void main() {
     expect((await V2CardService().readCard(current.imagePath!))?.ttsVoice, _voice);
   });
 
-  test('hosted detail and portrait select one saved revision while the cached card is still old', () async {
+  test('hosted readers and a partial edit follow the saved revision despite an older cache', () async {
     final original = await createCard('reader.png', voice: 'savannah');
     final otherReader = CharacterRepository(db, storage);
     addTearDown(otherReader.dispose);
@@ -153,6 +155,23 @@ void main() {
     expect(detail?['title'], 'New PNG title');
     expect(detail?['ttsVoice'], _voice);
     expect((await facade.avatarFile(original.dbId!))?.path, updated.imagePath);
+    final listed = (await facade.list(scope: 'allCharacters')).single;
+    expect(listed['title'], 'New PNG title');
+    expect(listed['ttsVoice'], _voice);
+    final folders = FolderService(db);
+    addTearDown(folders.dispose);
+    final library = CharacterLibraryFacade(otherReader, folders, storage);
+    final json = await library.exportJson(original.dbId!);
+    expect(V2CardService().parseCardJson(json!.json)?.ttsVoice, _voice);
+    final png = await library.exportPng(original.dbId!);
+    final exported = await File(p.join(work.path, 'exported.png')).writeAsBytes(png!.bytes);
+    expect((await V2CardService().readCard(exported.path))?.ttsVoice, _voice);
+    expect(await facade.update(original.dbId!, {'description': 'An unrelated draft edit.'}), isTrue);
+    final reopened = await facade.detail(original.dbId!);
+    expect(reopened?['title'], 'New PNG title');
+    expect(reopened?['ttsVoice'], _voice);
+    expect(reopened?['description'], 'An unrelated draft edit.');
+    expect(reopened?['imagePath'], isNot(detail?['imagePath']));
   });
 
   test('catalog activation can be repaired after the committed voice has been changed on the card', () async {

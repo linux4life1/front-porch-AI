@@ -69,7 +69,7 @@ class CharacterCardWriter {
     });
   }
 
-  Future<String> stageVoiceCard(CharacterCard card, String? sourcePath) async {
+  Future<String> stageCardRevision(CharacterCard card, String? sourcePath) async {
     final relative = p.posix.join(characterVoiceRevisionDirectory, const Uuid().v4(), toBasename(card.imagePath!));
     final output = File(_resolveImagePath(relative));
     await output.parent.create(recursive: true);
@@ -112,10 +112,11 @@ class CharacterCardWriter {
 
     card.frontPorchExtensions?.ensureStableId();
 
-    if (save == null) {
-      await v2Service.saveCardAsPng(card, fsPath, fsPath);
+    final staged = save != null || (id != null && previousPath?.startsWith('$characterVoiceRevisionDirectory/') == true);
+    if (staged) {
+      card.imagePath = await stageCardRevision(card, fsPath);
     } else {
-      card.imagePath = await stageVoiceCard(card, fsPath);
+      await v2Service.saveCardAsPng(card, fsPath, fsPath);
     }
 
     if (id == null) return;
@@ -138,7 +139,7 @@ class CharacterCardWriter {
         if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
       });
     } catch (_) {
-      if (save != null) {
+      if (staged) {
         await discardUncommittedRevision(card.imagePath!);
         card.imagePath = fsPath;
       }

@@ -80,7 +80,11 @@ class CharacterRepository extends ChangeNotifier {
     }
   }
 
-  Future<CharacterCard?> getActiveCharacterCardById(String id) => _writer.activeCardById(id, _characters);
+  Future<CharacterCard?> getActiveCharacterCardById(String id, {bool includeAvatars = false}) async {
+    final card = await _writer.activeCardById(id, _characters);
+    if (card != null && includeAvatars) card.avatarImages = await _media.avatarImages(id);
+    return card;
+  }
   CharacterMediaStore get batchMedia => _media;
 
   CharacterRepository(this._db, this._storage) {
@@ -203,7 +207,7 @@ class CharacterRepository extends ChangeNotifier {
       return;
     }
     final originalPath = character.imagePath;
-    character.imagePath = await _writer.stageVoiceCard(character, portraitPath);
+    character.imagePath = await _writer.stageCardRevision(character, portraitPath);
     try {
       await addCharacter(character);
     } catch (_) {
@@ -284,7 +288,7 @@ class CharacterRepository extends ChangeNotifier {
     if (currentPath != null && storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') && currentPath != fsPath) {
       // A portrait operation can finish against a path it captured before
       // voice Save. Keep the committed card metadata and apply only its pixels.
-      fsPath = await _writer.stageVoiceCard(current, fsPath);
+      fsPath = await _writer.stageCardRevision(current, fsPath);
     }
     card.imagePath = fsPath;
     await evictPortraitImage(File(fsPath));

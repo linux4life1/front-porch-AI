@@ -22,6 +22,7 @@ import 'package:front_porch_ai/services/character_store/character_image_path.dar
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
 
+import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/database/database.dart';
@@ -73,6 +74,10 @@ class CharacterFacade {
     for (final card in _repo?.characters ?? const <CharacterCard>[]) {
       final id = card.dbId;
       if (id != null) byDbId[id] = card;
+    }
+    for (final row in characters) {
+      if (row.imagePath?.startsWith('$characterVoiceRevisionDirectory/') != true) continue;
+      if (!_matchesSnapshot(byDbId[row.id], row)) byDbId[row.id] = await _readCardSnapshot(row);
     }
 
     if (term != null && term.isNotEmpty) {
@@ -167,11 +172,12 @@ class CharacterFacade {
     return folderListPayload(svc, characters, cards, _placeholderPortraitIds, _avatarVersion);
   }
 
-  Future<bool> update(String id, Map<String, dynamic> fields) async {
+  Future<bool> update(String id, Map<String, dynamic> fields) => serializeCharacterEditorWrite('character:$id', () async {
     final repo = _repo;
     if (repo == null) return false;
-    final original = cardByDbId(id) ?? await repo.getActiveCharacterCardById(id);
-    if (original == null) return false;
+    final row = await (_db.select(_db.characters)..where((card) => card.id.equals(id) & card.deletedAt.isNull())).getSingleOrNull();
+    if (row == null) return false;
+    final original = await _readCardSnapshot(row);
     final card = fields.containsKey('ttsVoice') ? detachedCharacterForEditorSave(original) : original;
     final kitBefore = [...?card.frontPorchExtensions?.traitKit];
     applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
@@ -179,7 +185,7 @@ class CharacterFacade {
     await repo.updateCharacter(card);
     await spreadNewKitEntries(_chat, card, kitBefore);
     return true;
-  }
+  });
 
   CharacterCard? cardByDbId(String id) {
     final repo = _repo;
@@ -235,11 +241,9 @@ class CharacterFacade {
   Future<File?> avatarFile(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      final hydrated = _matchingCachedCard(c);
-      if (hydrated != null) {
-        final cover = _repo?.coverImageFileFor(hydrated);
-        if (cover != null && cover.existsSync()) return cover;
-      }
+      final hydrated = _matchingCachedCard(c) ?? await _readCardSnapshot(c);
+      final cover = _repo?.coverImageFileFor(hydrated);
+      if (cover != null && cover.existsSync()) return cover;
       if (c.imagePath == null || c.imagePath!.isEmpty) return null;
       final file = File(resolveStoredCharacterImage(_storage.charactersDir.path, c.imagePath!));
       return file.existsSync() ? file : null;
@@ -248,12 +252,15 @@ class CharacterFacade {
     }
   }
 
-  CharacterCard? _matchingCachedCard(Character row) {
-    final card = cardByDbId(row.id);
+  bool _matchesSnapshot(CharacterCard? card, Character row) {
     final image = card?.imagePath;
     final stored = row.imagePath;
-    return (image == null ? null : storedCharacterImagePath(image)) == (stored == null ? null : storedCharacterImagePath(stored))
-        ? card : null;
+    return (image == null ? null : storedCharacterImagePath(image)) == (stored == null ? null : storedCharacterImagePath(stored));
+  }
+
+  CharacterCard? _matchingCachedCard(Character row) {
+    final card = cardByDbId(row.id);
+    return _matchesSnapshot(card, row) ? card : null;
   }
 
   Future<CharacterCard> _readCardSnapshot(Character row) async {
@@ -268,6 +275,7 @@ class CharacterFacade {
         // A missing portrait still leaves the row-backed fields readable.
       }
     }
+    card.avatarImages = await _repo?.getAvatarImages(row.id);
     return card;
   }
 
