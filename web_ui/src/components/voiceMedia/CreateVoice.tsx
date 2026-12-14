@@ -23,7 +23,7 @@ export function CreateVoiceButton({
     setClearing(true);
     setClearError('');
     try {
-      await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft });
+      await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft, take: voice.take });
       onChange(null, true);
     } catch (error) {
       setClearError(error instanceof Error ? error.message : 'Could not clear the voice. Try again.');
@@ -39,7 +39,7 @@ export function CreateVoiceButton({
         <div className="voice-creator-pending">
           <div role="status">
             <div>{pending.name} · Pending save</div>
-            {pending.restored && <div>Save to apply it. Re-enter any unsaved card edits first.</div>}
+            {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
           <button type="button" className="settings-btn" disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
           {clearError && <p role="alert">{clearError}</p>}
@@ -335,7 +335,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
                   : 'Dialogue uses this card’s ZONOS3 accent setting.'}</div>
-                <label>Voice name<input value={name} onChange={(event) => setName(Array.from(event.target.value).slice(0, 80).join(''))} /></label>
+                <label>Voice name<input value={name} onChange={(event) => Array.from(event.target.value).length <= 80 && setName(event.target.value)} /></label>
               </>
             ) : <p>Generate a take to hear it here.</p>}
             </section>

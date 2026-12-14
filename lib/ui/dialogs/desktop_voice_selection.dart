@@ -1,0 +1,39 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../database/character_voice_receipts.dart';
+import '../../services/tts/voice_creation/voice_creation.dart';
+import '../../services/tts_service.dart';
+
+class DesktopVoiceSelection {
+  const DesktopVoiceSelection(this.tts, this.choice);
+  final TtsService tts;
+  final PendingVoice choice;
+
+  String get name => choice.name;
+
+  Future<T> save<T>(
+    Future<T> Function(String id) write, {
+    required bool Function(T) saved,
+    required FutureOr<T> Function(CharacterVoiceReceipt) replay,
+    String? expectedVoice,
+    String? target,
+  }) => tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
+
+  Future<void> clear() => tts.voiceCreation.discard('desktop', choice.draft, confirmRelease: true, selectedTake: choice.take);
+  void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
+}
+
+Future<bool> confirmPendingVoiceRelease(BuildContext context, DesktopVoiceSelection pending) async {
+  try {
+    await pending.clear();
+    return true;
+  } on StateError catch (error) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+    return false;
+  }
+}

@@ -78,7 +78,7 @@ export function CreateCharacterPage() {
   const clockOn = usePassageOfTime();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
-  const pendingVoice = usePendingVoice();
+  const pendingVoice = usePendingVoice('create');
   const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
@@ -108,7 +108,7 @@ export function CreateCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    pendingVoice.pending !== null || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
+    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -166,17 +166,17 @@ export function CreateCharacterPage() {
             {voiceStatus && <>
               <label>
                 Text-to-speech voice
-                <select className="voice-select" value={d.ttsVoice} onChange={(event) => { pendingVoice.select(null); set('ttsVoice', event.target.value); }}>
+                <select className="voice-select" value={d.ttsVoice} onChange={async (event) => { const voice = event.target.value; if (await pendingVoice.select(null)) set('ttsVoice', voice); }}>
                   <option value="">Use the global voice</option>
                   {voiceStatus.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
               {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
-                <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={(id, status) => {
-                  pendingVoice.select(null);
-                  set('ttsVoice', id);
+                <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={async (id, status) => {
+                  if (await pendingVoice.select(null)) set('ttsVoice', id);
                   setVoiceStatus(status);
                 }} />}
+              {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
               <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
                 saveAction="Create character" />
               {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}

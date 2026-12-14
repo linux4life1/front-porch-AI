@@ -55,6 +55,7 @@ class VoiceCreation {
   final VoiceCreationWorker _worker;
   final AppDatabase? Function()? _saveDatabase;
   final _drafts = <String, _VoiceDraft>{};
+  final _discarding = <(String, String)>{};
   final _revoked = <(String, String, String?), DateTime>{};
   final _installJobs = <VoiceDesigner, Future<bool>>{};
   final _installErrors = <VoiceDesigner, String>{};
@@ -236,13 +237,14 @@ class VoiceCreation {
   }) async {
     final db = _saveDatabase?.call();
     if (db == null) throw StateError('The character database is unavailable.');
-    final key = sha256.convert(utf8.encode(jsonEncode([owner, chosen.draft, chosen.take]))).toString();
+    final key = _operationKey(owner, chosen.draft, chosen.take);
     final receipt = await db.characterVoiceReceipt(key);
     if (receipt != null) {
       await _refreshSavedVoice();
       return replay(receipt);
     }
-    if (target != null) await db.checkCharacterVoiceActivation(target, key);
+    final editor = _editorTarget(owner, target);
+    await db.checkCharacterVoiceActivation(editor, key);
     final modelPath = _directory().absolute.path;
     final draft = _drafts[chosen.draft];
     final take = draft?.owner == owner && _path == modelPath ? _draft(owner, chosen.draft).takes[chosen.take] : null;
@@ -250,7 +252,8 @@ class VoiceCreation {
     if (take != null && embedding == null) throw StateError('Hear the take in dialogue before using it.');
     late T result;
     var attempted = false;
-    bool owned() => !_disposed && _directory().absolute.path == modelPath;
+    bool owned() =>
+        !_disposed && !_discarding.contains((owner, chosen.draft)) && !_wasRevoked(owner, chosen.draft, chosen.take) && _directory().absolute.path == modelPath;
     Future<bool> writeVoice(TtsVoiceInfo id) async {
       if (await db.characterVoiceReceipt(key) != null) return true;
       final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice);
@@ -271,14 +274,14 @@ class VoiceCreation {
           (
             operation: key,
             scope: _activationScope(owner, chosen.draft),
-            target: target,
-            resume: target == null ? null : (owner: _ownerKey(owner), draft: chosen.draft, take: chosen.take),
+            target: editor,
+            resume: (owner: _ownerKey(owner), draft: chosen.draft, take: chosen.take),
           ),
           writeVoice,
           {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript},
         );
       } else {
-        await _renderer.retryDraftPublication(key, target, writeVoice, owned);
+        await _renderer.retryDraftPublication(key, editor, writeVoice, owned);
       }
     } catch (error) {
       final committed = await db.characterVoiceReceipt(key);
@@ -322,20 +325,39 @@ class VoiceCreation {
     await _stopDraft(current, take);
   }
 
-  Future<void> discard(String owner, String draft, {bool confirmRelease = false}) async {
-    _revoke(owner, draft, null);
-    final current = _drafts[draft];
-    if (current != null && current.owner == owner) {
-      _drafts.remove(draft);
-      await _stopDraft(current, null);
+  Future<void> discard(String owner, String draft, {bool confirmRelease = false, String? selectedTake}) async {
+    final identity = (owner, draft);
+    if (!_discarding.add(identity)) {
+      if (confirmRelease) throw StateError('Wait for the pending voice to clear.');
+      return;
     }
-    await _abandonActivation(owner, draft, confirmRelease: confirmRelease);
+    try {
+      await _abandonActivation(owner, draft, confirmRelease: confirmRelease);
+      // An explicit Clear also releases the matching lease when the model
+      // directory has moved. A stale copy of the catalog cannot claim it again.
+      if (confirmRelease && selectedTake != null) {
+        await _saveDatabase?.call()?.releaseCharacterVoiceActivation(_operationKey(owner, draft, selectedTake));
+      }
+      _revoke(owner, draft, null);
+      final current = _drafts[draft];
+      if (current != null && current.owner == owner) {
+        _drafts.remove(draft);
+        await _stopDraft(current, null);
+      }
+    } finally {
+      _discarding.remove(identity);
+    }
   }
 
-  Future<PendingVoice?> pendingSave(String owner, String target) async {
-    final pending = await _saveDatabase?.call()?.pendingCharacterVoiceOperation(target);
-    return pending == null ? null : _renderer.pendingDraftVoice(_ownerKey(owner), target, pending);
+  Future<PendingVoice?> pendingSave(String owner, String? target) async {
+    final editor = _editorTarget(owner, target);
+    final pending = await _saveDatabase?.call()?.pendingCharacterVoiceOperation(editor);
+    return pending == null ? null : _renderer.pendingDraftVoice(_ownerKey(owner), editor, pending);
   }
+
+  String _editorTarget(String owner, String? target) => target ?? 'create:${_ownerKey(owner)}';
+
+  String _operationKey(String owner, String draft, String take) => sha256.convert(utf8.encode(jsonEncode([owner, draft, take]))).toString();
 
   String _ownerKey(String owner) => sha256.convert(utf8.encode(owner)).toString();
 

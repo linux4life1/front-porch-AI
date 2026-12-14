@@ -73,6 +73,7 @@ class TtsService extends ChangeNotifier {
       await db.reserveCharacterVoiceActivation(target, operation, expiry);
     },
     releaseVoiceActivation: (operation) async => await _voiceSaveDatabase?.call()?.releaseCharacterVoiceActivation(operation),
+    currentVoiceActivation: (target) async => await _voiceSaveDatabase?.call()?.pendingCharacterVoiceOperation(target),
   );
   late final VoiceCreation voiceCreation = VoiceCreation(
     modelDirectory: () => _storageService.modelsDir,

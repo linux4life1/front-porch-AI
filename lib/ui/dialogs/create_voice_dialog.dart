@@ -14,30 +14,13 @@ import 'package:uuid/uuid.dart';
 import '../../models/zonos_accent.dart';
 import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts/zonos_model_pack.dart';
-import '../../database/character_voice_receipts.dart';
 import '../../services/tts_service.dart';
 import '../theme/app_colors.dart';
 import '../widgets/warm_dialog.dart';
+import 'desktop_voice_selection.dart';
 import 'tts_settings/zonos_model_download.dart';
 
-class DesktopVoiceSelection {
-  const DesktopVoiceSelection(this.tts, this.choice);
-  final TtsService tts;
-  final PendingVoice choice;
-
-  String get name => choice.name;
-
-  Future<T> save<T>(
-    Future<T> Function(String id) write, {
-    required bool Function(T) saved,
-    required FutureOr<T> Function(CharacterVoiceReceipt) replay,
-    String? expectedVoice,
-    String? target,
-  }) => tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
-
-  Future<void> clear() => tts.voiceCreation.discard('desktop', choice.draft, confirmRelease: true);
-  void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
-}
+export 'desktop_voice_selection.dart';
 
 class CreateVoiceButton extends StatelessWidget {
   const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor});

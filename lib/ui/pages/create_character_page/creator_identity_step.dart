@@ -49,6 +49,21 @@ class CreatorIdentityStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> changeVoice({DesktopVoiceSelection? selection, String? voice}) async {
+      final previous = draft.pendingVoice;
+      if (previous != null && !await confirmPendingVoiceRelease(context, previous)) {
+        selection?.discard();
+        return;
+      }
+      if (!context.mounted || !identical(previous, draft.pendingVoice)) {
+        selection?.discard();
+        return;
+      }
+      draft.replacePendingVoice(selection, alreadyReleased: true);
+      if (voice != null) draft.ttsVoice = voice;
+      onChanged();
+    }
+
     return CreatorStepFrame(
       children: [
         const CreatorStepTitle('Character Identity'),
@@ -82,39 +97,21 @@ class CreatorIdentityStep extends StatelessWidget {
           const SizedBox(height: 8),
           CharacterVoicePicker(
             value: draft.ttsVoice,
-            onChanged: (voice) {
-              draft.replacePendingVoice(null);
-              draft.ttsVoice = voice;
-              onChanged();
-            },
+            onChanged: (voice) => changeVoice(voice: voice),
           ),
           const SizedBox(height: 8),
-          ZonosVoiceImportButton(
-            onVoiceSelected: (id) {
-              draft.replacePendingVoice(null);
-              draft.ttsVoice = id;
-              onChanged();
-            },
-          ),
+          ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
           CreateVoiceButton(
             accent: draft.zonosAccent,
             saveAction: 'Create Character',
-            onSelected: (voice) {
-              draft.replacePendingVoice(voice);
-              onChanged();
-            },
+            onSelected: (voice) => changeVoice(selection: voice),
           ),
           if (draft.pendingVoice case final pending?)
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${pending.name} · Pending save'),
-              trailing: TextButton(
-                onPressed: () {
-                  draft.replacePendingVoice(null);
-                  onChanged();
-                },
-                child: const Text('Clear'),
-              ),
+              subtitle: draft.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : null,
+              trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
             ),
           if (tts.supportsZonos || draft.zonosAccent != null)
             ZonosAccentFields(

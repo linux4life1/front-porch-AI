@@ -16,11 +16,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_page.dart';
+import 'package:front_porch_ai/ui/dialogs/create_voice_dialog.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
@@ -50,6 +53,20 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
     super.initState();
     final seed = widget.seed;
     if (seed != null) _draft.applyPersonaSeed(seed);
+    unawaited(_restorePendingVoice());
+  }
+
+  Future<void> _restorePendingVoice() async {
+    final tts = context.read<TtsService?>();
+    if (tts == null) return;
+    try {
+      final pending = await tts.voiceCreation.pendingSave('desktop', null);
+      if (pending != null && mounted && _draft.pendingVoice == null && _draft.ttsVoice.isEmpty) {
+        setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending), restored: true));
+      }
+    } on Exception catch (error) {
+      debugPrint('[CreateCharacter] Could not read the pending voice: $error');
+    }
   }
 
   @override
@@ -122,8 +139,8 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       case 0:
         return FocusTraversalGroup(
           policy: WidgetOrderTraversalPolicy(),
-          child: CreatorIdentityStep(key: const ValueKey('identity'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep,
-          ));
+          child: CreatorIdentityStep(key: const ValueKey('identity'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep),
+        );
       case 1:
         return CreatorPersonalityStep(key: const ValueKey('personality'), draft: _draft, onGoToStep: _goToStep);
       case 2:

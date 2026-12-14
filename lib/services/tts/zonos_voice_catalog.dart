@@ -3,7 +3,6 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -12,98 +11,42 @@ import 'package:uuid/uuid.dart';
 
 import '../storage/file_publication_lock.dart';
 import '../tts_voice_info.dart';
+import 'zonos_reference.dart';
 
-const zonosReferenceMaxBytes = 6 * 1024 * 1024;
+export 'zonos_reference.dart';
+
 final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 final _stagedReference = RegExp(r'^\.voice-[A-Za-z0-9]+$');
+const _discardedPrefix = '.discarded-';
 const _embeddingSize = 192 * 4;
 const _metadataMaxBytes = 4096;
-
-typedef ZonosReference = ({Float32List samples, ByteData wave, int rate});
-
-Future<ZonosReference> parseZonosReference(Uint8List bytes) => Isolate.run(() => readZonosReference(bytes));
-
-ZonosReference readZonosReference(Uint8List bytes) {
-  if (bytes.length < 44 || bytes.length > zonosReferenceMaxBytes) throw const FormatException('Invalid WAV file size');
-  final wave = ByteData.sublistView(bytes);
-  int u16(int offset) => wave.getUint16(offset, Endian.little);
-  int u32(int offset) => wave.getUint32(offset, Endian.little);
-  if (wave.getUint32(0) != 0x52494646 || wave.getUint32(8) != 0x57415645 || u32(4) != bytes.length - 8) {
-    throw const FormatException('Choose a RIFF WAV reference');
-  }
-
-  int? format;
-  int? audio;
-  int? audioBytes;
-  for (var at = 12; at + 8 <= bytes.length;) {
-    final id = wave.getUint32(at);
-    final size = u32(at + 4);
-    final start = at + 8;
-    at = start + size + (size.isOdd ? 1 : 0);
-    if (at > bytes.length) throw const FormatException('The WAV reference has an incomplete chunk');
-    if (id == 0x666d7420 && size >= 16) format ??= start;
-    if (id == 0x64617461 && audio == null) {
-      audio = start;
-      audioBytes = size;
-    }
-  }
-  if (format == null || audio == null || audioBytes == null) throw const FormatException('The WAV reference is missing audio data');
-  final channels = u16(format + 2);
-  final rate = u32(format + 4);
-  final stride = channels * 2;
-  if (u16(format) != 1 ||
-      u16(format + 14) != 16 ||
-      (channels != 1 && channels != 2) ||
-      u16(format + 12) != stride ||
-      rate < 8000 ||
-      rate > 48000 ||
-      audioBytes % stride != 0) {
-    throw const FormatException('Choose a 16-bit PCM WAV at 8–48 kHz with one or two channels');
-  }
-
-  final frames = audioBytes ~/ stride;
-  if (frames < rate || frames > rate * 30) throw const FormatException('Choose a recording between 1 and 30 seconds');
-  final samples = Float32List(frames);
-  final canonical = zonosWavHeader(frames * 2, rate, dataSize: frames * 2);
-  var peak = 0;
-  for (var frame = 0; frame < frames; frame++) {
-    final at = audio + frame * stride;
-    var sample = wave.getInt16(at, Endian.little);
-    if (channels == 2) sample = (sample + wave.getInt16(at + 2, Endian.little)) ~/ 2;
-    final amplitude = sample.abs();
-    if (amplitude > peak) peak = amplitude;
-    samples[frame] = sample / 32768;
-    canonical.setInt16(44 + frame * 2, sample, Endian.little);
-  }
-  if (peak < 256) throw const FormatException('The WAV reference is too quiet');
-  return (samples: samples, wave: canonical, rate: rate);
-}
-
-ByteData zonosWavHeader(int bytes, int rate, {int dataSize = 0}) => ByteData(44 + dataSize)
-  ..setUint32(0, 0x52494646)
-  ..setUint32(4, bytes + 36, Endian.little)
-  ..setUint32(8, 0x57415645)
-  ..setUint32(12, 0x666d7420)
-  ..setUint32(16, 16, Endian.little)
-  ..setUint16(20, 1, Endian.little)
-  ..setUint16(22, 1, Endian.little)
-  ..setUint32(24, rate, Endian.little)
-  ..setUint32(28, rate * 2, Endian.little)
-  ..setUint16(32, 2, Endian.little)
-  ..setUint16(34, 16, Endian.little)
-  ..setUint32(36, 0x64617461)
-  ..setUint32(40, bytes, Endian.little);
 
 class VoiceActivationPending extends StateError {
   VoiceActivationPending() : super('Voice activation is pending. Try Save again.');
 }
 
 typedef VoiceDraftResume = ({String owner, String draft, String take});
-typedef _Reservation = ({String operation, String scope, String name, String digest, String? target, DateTime expiry, VoiceDraftResume? resume});
+typedef _Reservation = ({
+  String operation,
+  String scope,
+  String name,
+  String digest,
+  String? embeddingDigest,
+  String? target,
+  DateTime expiry,
+  VoiceDraftResume? resume,
+});
 
 class ZonosVoiceCatalog {
-  ZonosVoiceCatalog(Directory models, {this.isReferenced, this.isCommitted, this.renamePreparedMetadata, this.reserveActivation, this.releaseActivation})
-    : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
+  ZonosVoiceCatalog(
+    Directory models, {
+    this.isReferenced,
+    this.isCommitted,
+    this.renamePreparedMetadata,
+    this.reserveActivation,
+    this.releaseActivation,
+    this.currentActivation,
+  }) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
   final Future<bool> Function(String id)? isReferenced;
@@ -111,6 +54,7 @@ class ZonosVoiceCatalog {
   final Future<void> Function(File source, String path)? renamePreparedMetadata;
   final Future<void> Function(String target, String operation, DateTime expiry)? reserveActivation;
   final Future<void> Function(String operation)? releaseActivation;
+  final Future<String?> Function(String target)? currentActivation;
   static const _pendingMetadata = 'metadata.pending.json';
   static const _activationMetadata = 'metadata.activation.json';
   static const maxVoices = 64;
@@ -230,6 +174,13 @@ class ZonosVoiceCatalog {
     await for (final item in directory.list(followLinks: false)) {
       if (item is! Directory) continue;
       final id = p.basename(item.path);
+      if (id.startsWith(_discardedPrefix) && _referenceId.hasMatch(id.substring(_discardedPrefix.length))) {
+        final marker = File(p.join(item.path, _pendingMetadata));
+        final metadata = await marker.exists() ? await _reservationMetadata(marker) : null;
+        final operation = metadata?['operation'];
+        await _finishDiscard(item, operation is String ? operation : null);
+        continue;
+      }
       if (_stagedReference.hasMatch(id)) {
         // The catalog lock excludes the writer. A directory left before the
         // final rename has no ID that could have been committed to a card.
@@ -248,7 +199,7 @@ class ZonosVoiceCatalog {
       } else {
         final metadata = await _reservationMetadata(marker);
         final reservation = _reservations[id] ?? await _interruptedActivation(item, metadata);
-        if (reservation == null) {
+        if (reservation == null || !await _ownsFence(reservation)) {
           final operation = metadata?['operation'];
           await _discardEntry(item, operation is String ? operation : null);
         } else {
@@ -291,20 +242,61 @@ class ZonosVoiceCatalog {
     final operation = metadata['operation'] as String;
     final scope = metadata['scope'];
     final target = metadata['target'];
+    final embeddingDigest = metadata['embeddingDigest'];
     return (
       operation: operation,
       scope: scope is String ? scope : operation,
       name: metadata['name'] as String,
       digest: metadata['digest'] as String,
+      embeddingDigest: embeddingDigest is String ? embeddingDigest : null,
       target: target is String ? target : null,
       expiry: DateTime.fromMillisecondsSinceEpoch(until),
       resume: resume,
     );
   }
 
+  Future<bool> _ownsFence(_Reservation reservation) async {
+    final read = currentActivation;
+    final target = reservation.target;
+    return target == null || read == null || await read(target) == reservation.operation;
+  }
+
   Future<void> _discardEntry(Directory entry, String? operation) async {
+    // Atomically hide the take under the publication lock before unlocking the
+    // card. A late Save can never resume the hidden directory.
+    final discarded = await entry.rename(p.join(directory.path, '$_discardedPrefix${p.basename(entry.path)}'));
+    await _finishDiscard(discarded, operation);
+  }
+
+  Future<void> _finishDiscard(Directory discarded, String? operation) async {
     if (operation != null) await releaseActivation?.call(operation);
-    await entry.delete(recursive: true);
+    try {
+      await discarded.delete(recursive: true);
+    } on FileSystemException catch (error) {
+      // The discard already took effect. Leave hidden files for a later pass.
+      print('[ZONOS3] Discarded voice cleanup deferred: $error');
+    }
+  }
+
+  Future<void> _checkPreparedAssets(Directory entry, _Reservation reservation) async {
+    final reference = await _readAsset(File(p.join(entry.path, 'reference.wav')), zonosReferenceMaxBytes);
+    final embedding = await _readAsset(File(p.join(entry.path, 'embedding.bin')), _embeddingSize);
+    final embeddingDigest = reservation.embeddingDigest;
+    if (reference.length > zonosReferenceMaxBytes ||
+        sha256.convert(reference).toString() != reservation.digest ||
+        embedding.length != _embeddingSize ||
+        (embeddingDigest != null && sha256.convert(embedding).toString() != embeddingDigest)) {
+      throw StateError('The pending voice files are invalid. Clear the take and generate a new voice.');
+    }
+  }
+
+  Future<Uint8List> _readAsset(File file, int maximumBytes) async {
+    final handle = await file.open();
+    try {
+      return await handle.read(maximumBytes + 1);
+    } finally {
+      await handle.close();
+    }
   }
 
   Future<void> abandonPrepared(String scope) async {
@@ -384,6 +376,7 @@ class ZonosVoiceCatalog {
       }
       final id = 'zonos-ref-${const Uuid().v4()}';
       final expiry = DateTime.now().add(const Duration(minutes: 30));
+      final embeddingDigest = save == null ? null : sha256.convert(embedding).toString();
       final metadata = utf8.encode(
         jsonEncode({
           'name': name,
@@ -391,6 +384,7 @@ class ZonosVoiceCatalog {
           ...provenance,
           if (save != null) ...{
             'requiresReceipt': true,
+            'embeddingDigest': embeddingDigest,
             'operation': operation,
             'scope': scope ?? operation,
             'target': ?target,
@@ -410,7 +404,16 @@ class ZonosVoiceCatalog {
         if (!owned()) return null;
         await stage.rename(p.join(directory.path, id));
         if (save == null) return _voice(id, name);
-        final reservation = (operation: operation!, scope: scope ?? operation, name: name, digest: digest, target: target, expiry: expiry, resume: resume);
+        final reservation = (
+          operation: operation!,
+          scope: scope ?? operation,
+          name: name,
+          digest: digest,
+          embeddingDigest: embeddingDigest,
+          target: target,
+          expiry: expiry,
+          resume: resume,
+        );
         _reservations[id] = reservation;
         return await _publishCardVoice(id, reservation, save, owned);
       } finally {
@@ -461,6 +464,7 @@ class ZonosVoiceCatalog {
       rethrow;
     }
     try {
+      await _checkPreparedAssets(target, reservation);
       await prepared.writeAsBytes(await marker.readAsBytes(), flush: true);
       final rename = renamePreparedMetadata;
       if (rename == null) {

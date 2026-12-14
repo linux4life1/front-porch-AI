@@ -427,15 +427,14 @@ export function CreateAiCharacterPage() {
                 pendingVoice={pendingVoice.pending?.target === `character:${createdId}` ? pendingVoice.pending : null}
                 onCreatedVoice={pendingVoice.select}
                 voiceOverride={voiceOverride?.id === createdId ? voiceOverride.voice : undefined}
-                onVoiceSelected={(voice, expected) => {
-                  pendingVoice.select(null);
-                  setVoiceOverride({ id: createdId, voice, expected });
+                onVoiceSelected={async (voice, expected) => {
+                  if (await pendingVoice.select(null)) setVoiceOverride({ id: createdId, voice, expected });
                 }} />
             )}
             {step === REVIEW && !createdId && (
               <p className="muted">Generate a character first; its review opens here.</p>
             )}
-            {step === REVIEW && error && <p className="error">{error}</p>}
+            {step === REVIEW && (pendingVoice.error || error) && <p className="error" role="alert">{pendingVoice.error || error}</p>}
           </div>
         </div>
       </div>

@@ -38,13 +38,22 @@ int zonosOutputRate(double speed) => (zonosSampleRate * (speed.isFinite ? speed.
 }
 
 class ZonosEngine extends TtsEngine {
-  ZonosEngine(this._storage, {this.onModelChanged, this.isVoiceReferenced, this.isVoiceCommitted, this.reserveVoiceActivation, this.releaseVoiceActivation});
+  ZonosEngine(
+    this._storage, {
+    this.onModelChanged,
+    this.isVoiceReferenced,
+    this.isVoiceCommitted,
+    this.reserveVoiceActivation,
+    this.releaseVoiceActivation,
+    this.currentVoiceActivation,
+  });
 
   final void Function()? onModelChanged;
   final Future<bool> Function(String id)? isVoiceReferenced;
   final Future<bool> Function(String id)? isVoiceCommitted;
   final Future<void> Function(String target, String operation, DateTime expiry)? reserveVoiceActivation;
   final Future<void> Function(String operation)? releaseVoiceActivation;
+  final Future<String?> Function(String target)? currentVoiceActivation;
 
   final StorageService _storage;
   late final _native = ZonosBindings.load();
@@ -63,6 +72,7 @@ class ZonosEngine extends TtsEngine {
     isCommitted: isVoiceCommitted,
     reserveActivation: reserveVoiceActivation,
     releaseActivation: releaseVoiceActivation,
+    currentActivation: currentVoiceActivation,
   );
 
   @override

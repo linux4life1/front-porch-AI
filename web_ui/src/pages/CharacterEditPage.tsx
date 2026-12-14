@@ -210,7 +210,7 @@ function CharacterEditor({ params, voiceTarget }: {
     if (loaded === null && editable !== null) setLoaded(editable);
   }, [loaded, editable]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    pendingVoice.pending !== null || (loaded !== null && editable !== loaded),
+    (pendingVoice.pending !== null && !pendingVoice.pending.restored) || (loaded !== null && editable !== loaded),
   );
 
   useEffect(() => {
@@ -505,6 +505,7 @@ function CharacterEditor({ params, voiceTarget }: {
               arrive without the user picking it (imported cards carry tts_voice).
               Desktop parity: visible AND clearable here. */}
           <h3 className="section-label">Voice</h3>
+          {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
           {voiceStatus === null || (voiceStatus.voices ?? []).length === 0 ? (
             <p className="muted small">
               Enable text-to-speech on the desktop app to assign this character a voice.
@@ -515,7 +516,7 @@ function CharacterEditor({ params, voiceTarget }: {
                 className="voice-select"
                 aria-label="Text-to-speech voice"
                 value={ttsVoice}
-                onChange={(e) => { pendingVoice.select(null); setTtsVoice(e.target.value); }}
+                onChange={async (e) => { const voice = e.target.value; if (await pendingVoice.select(null)) setTtsVoice(voice); }}
               >
                 <option value="">
                   Use the global voice
@@ -542,9 +543,8 @@ function CharacterEditor({ params, voiceTarget }: {
           )}
 
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
-            <ZonosVoiceImport<VoiceStatus> onImport={(id, status) => {
-              pendingVoice.select(null);
-              setTtsVoice(id);
+            <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
+              if (await pendingVoice.select(null)) setTtsVoice(id);
               setVoiceStatus(status);
             }} />}
           <CreateVoiceButton target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}

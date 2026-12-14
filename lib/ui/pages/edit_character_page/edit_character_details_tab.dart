@@ -94,6 +94,22 @@ class EditCharacterDetailsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Future<void> changeVoice({DesktopVoiceSelection? selection, String? voice}) async {
+      final previous = draft.pendingVoice;
+      if (previous != null && !await confirmPendingVoiceRelease(context, previous)) {
+        selection?.discard();
+        return;
+      }
+      if (!context.mounted || !identical(previous, draft.pendingVoice)) {
+        selection?.discard();
+        return;
+      }
+      _edit(() {
+        draft.replacePendingVoice(selection, alreadyReleased: true);
+        if (voice != null) draft.ttsVoice = voice;
+      });
+    }
+
     final d = draft;
     final labels = _labels(d.cardMode);
     final kit = EditCharacterFormKit(context);
@@ -193,17 +209,9 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   const SizedBox(height: 8),
                   CharacterVoicePicker(
                     value: d.ttsVoice,
-                    onChanged: (v) => _edit(() {
-                      d.replacePendingVoice(null);
-                      d.ttsVoice = v;
-                    }),
+                    onChanged: (voice) => changeVoice(voice: voice),
                   ),
-                  ZonosVoiceImportButton(
-                    onVoiceSelected: (id) => _edit(() {
-                      d.replacePendingVoice(null);
-                      d.ttsVoice = id;
-                    }),
-                  ),
+                  ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
                   CreateVoiceButton(
                     accent: d.zonosAccent,
                     saveAction: saveAction,
@@ -212,26 +220,14 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : d.isScenario
                         ? '$_memberName (Scenario)'
                         : null,
-                    onSelected: (voice) => _edit(() => d.replacePendingVoice(voice)),
+                    onSelected: (voice) => changeVoice(selection: voice),
                   ),
                   if (d.pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      subtitle: d.pendingVoiceRestored ? const Text('Save to apply it. Re-enter any unsaved card edits first.') : null,
-                      trailing: TextButton(
-                        onPressed: () async {
-                          try {
-                            await pending.clear();
-                            if (context.mounted && identical(d.pendingVoice, pending)) {
-                              _edit(() => d.replacePendingVoice(null, alreadyReleased: true));
-                            }
-                          } on StateError catch (error) {
-                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
-                          }
-                        },
-                        child: const Text('Clear'),
-                      ),
+                      subtitle: d.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : null,
+                      trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
                     ),
                   if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
                     const SizedBox(height: 8),

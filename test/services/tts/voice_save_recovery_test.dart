@@ -326,6 +326,113 @@ void main() {
     expect((await repo.getActiveCharacterCardById(previous.dbId!))?.ttsVoice, reserved);
   });
 
+  test('Clear hides a take before releasing the editor fence and remains hidden across restart', () async {
+    final previous = await createCard('clear.png', voice: 'savannah');
+    final target = 'character:${previous.dbId}';
+    const operation = 'clear-once';
+    const scope = 'origin-scope';
+    late String id;
+    var interruptRelease = true;
+
+    Future<void> release(String key) async {
+      expect(await Directory(p.join(storage.modelsDir.path, 'zonos3-voices-v1', id)).exists(), isFalse);
+      await db.releaseCharacterVoiceActivation(key);
+      if (interruptRelease) throw const FileSystemException('injected interruption after database release');
+    }
+
+    ZonosVoiceCatalog open({bool block = false}) => ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      currentActivation: db.pendingCharacterVoiceOperation,
+      releaseActivation: release,
+      renamePreparedMetadata: block
+          ? (file, destination) async {
+              id = p.basename(file.parent.path);
+              throw const FileSystemException('injected activation denial');
+            }
+          : null,
+    );
+
+    final catalog = open(block: true);
+    await expectLater(
+      catalog.publishPrepared(
+        name: 'Lantern voice',
+        reference: _reference(),
+        embedding: Uint8List(192 * 4),
+        owned: () => true,
+        operation: operation,
+        scope: scope,
+        target: target,
+        resume: (owner: 'owner', draft: 'draft', take: 'take'),
+        save: (_) async => fail('The blocked voice must not be written.'),
+      ),
+      throwsA(isA<VoiceActivationPending>()),
+    );
+    expect(await db.pendingCharacterVoiceOperation(target), operation);
+    expect((await catalog.pendingFor('owner', target, operation))?.take, 'take');
+
+    await expectLater(catalog.abandonPrepared(scope), throwsA(isA<FileSystemException>()));
+    expect(await db.pendingCharacterVoiceOperation(target), isNull);
+    final discarded = Directory(p.join(catalog.directory.path, '.discarded-$id'));
+    expect(await discarded.exists(), isTrue);
+    expect(await catalog.list(), isEmpty);
+
+    interruptRelease = false;
+    await reopen();
+    final restarted = open();
+    expect(await restarted.pendingFor('owner', target, operation), isNull);
+    expect(await restarted.retryPrepared(operation, target, (_) async => fail('A late retry must never restore a cleared voice.'), () => true), isNull);
+    expect(await discarded.exists(), isFalse);
+    expect((await repo.getActiveCharacterCardById(previous.dbId!))?.ttsVoice, 'savannah');
+  });
+
+  test('a retry checks the staged WAV before changing the saved voice', () async {
+    const operation = 'incomplete-voice';
+    final previous = await createCard('intact.png', voice: 'savannah');
+    final target = 'character:${previous.dbId}';
+    late File reference;
+    ZonosVoiceCatalog open({bool block = false}) => ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      currentActivation: db.pendingCharacterVoiceOperation,
+      releaseActivation: db.releaseCharacterVoiceActivation,
+      renamePreparedMetadata: block
+          ? (file, _) async {
+              reference = File(p.join(file.parent.path, 'reference.wav'));
+              throw const FileSystemException('injected activation denial');
+            }
+          : null,
+    );
+    final catalog = open(block: true);
+    await expectLater(
+      catalog.publishPrepared(
+        name: 'Lantern voice',
+        reference: _reference(),
+        embedding: Uint8List(192 * 4),
+        owned: () => true,
+        operation: operation,
+        target: target,
+        resume: (owner: 'owner', draft: 'draft', take: 'take'),
+        save: (_) async => fail('The blocked voice must not be written.'),
+      ),
+      throwsA(isA<VoiceActivationPending>()),
+    );
+
+    await reference.writeAsBytes([1, 2, 3]);
+    final restarted = open();
+    await expectLater(
+      restarted.retryPrepared(operation, target, (_) async => fail('Damaged voice assets must not be activated.'), () => true),
+      throwsStateError,
+    );
+    expect(await db.pendingCharacterVoiceOperation(target), operation);
+    expect(await db.characterVoiceReceipt(operation), isNull);
+    expect((await repo.getActiveCharacterCardById(previous.dbId!))?.ttsVoice, 'savannah');
+  });
+
   test('catalog enumeration survives promotion between reading the receipt and opening the metadata', () async {
     final initial = ZonosVoiceCatalog(storage.modelsDir);
     final voice = (await initial.publishPrepared(name: 'Promoted Voice', reference: _reference(), embedding: Uint8List(192 * 4), owned: () => true))!;

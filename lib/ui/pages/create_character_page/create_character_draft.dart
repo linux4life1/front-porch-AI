@@ -40,10 +40,12 @@ class CreateCharacterDraft {
   final behaviorController = TextEditingController();
   String ttsVoice = '';
   DesktopVoiceSelection? pendingVoice;
+  bool pendingVoiceRestored = false;
 
-  void replacePendingVoice(DesktopVoiceSelection? selection) {
-    pendingVoice?.discard();
+  void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    if (!alreadyReleased) pendingVoice?.discard();
     pendingVoice = selection;
+    pendingVoiceRestored = restored;
   }
 
   ZonosAccent? zonosAccent;
@@ -56,7 +58,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
-    if (pendingVoice?.choice case final choice?) [choice.draft, choice.take, choice.name] else null,
+    if (!pendingVoiceRestored && pendingVoice != null) [pendingVoice!.choice.draft, pendingVoice!.choice.take, pendingVoice!.name] else null,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
@@ -323,7 +325,8 @@ class CreateCharacterDraft {
   }
 
   void dispose() {
-    replacePendingVoice(null);
+    if (!pendingVoiceRestored) pendingVoice?.discard();
+    pendingVoice = null;
     _disposed = true;
     nameController.dispose();
     tagController.dispose();

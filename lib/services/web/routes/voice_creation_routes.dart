@@ -210,14 +210,19 @@ class WebVoiceCreationRoutes {
     final owner = _owner(request, body);
     final target = body['target'] as String;
     final key = _activationTarget(target);
-    final pending = key == null ? null : await _creator.pendingSave(owner, key);
+    final pending = key == null && target != 'create' ? null : await _creator.pendingSave(owner, key);
     return _ok({
       'pending': pending == null ? null : {'target': target, 'draft': pending.draft, 'take': pending.take, 'name': pending.name},
     });
   });
 
   Future<shelf.Response> _discard(shelf.Request request) => _action(request, (body) async {
-    await _creator.discard(_owner(request, body), _identifier(body['draft']), confirmRelease: true);
+    await _creator.discard(
+      _owner(request, body),
+      _identifier(body['draft']),
+      confirmRelease: true,
+      selectedTake: body['take'] == null ? null : _identifier(body['take']),
+    );
     return _ok({'status': 'discarded'});
   });
 

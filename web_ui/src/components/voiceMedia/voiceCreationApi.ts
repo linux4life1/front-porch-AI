@@ -41,6 +41,8 @@ export function discardVoiceDraft(draft: Pick<PendingVoice, 'target' | 'draft'>)
 
 export function usePendingVoice(recoverTarget?: string) {
   const [pending, setPending] = useState<PendingVoice | null>(null);
+  const [error, setError] = useState('');
+  const changing = useRef(false);
   const owned = useRef<PendingVoice | null>(null);
   const editedTarget = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -57,13 +59,28 @@ export function usePendingVoice(recoverTarget?: string) {
   useEffect(() => () => {
     if (owned.current && !owned.current.restored) void discardVoiceDraft(owned.current);
   }, []);
-  const select = (value: PendingVoice | null, alreadyReleased = false) => {
+  const select = async (value: PendingVoice | null, alreadyReleased = false) => {
     editedTarget.current = recoverTarget;
-    if (!alreadyReleased && owned.current && owned.current.draft !== value?.draft) void discardVoiceDraft(owned.current);
+    if (changing.current) return false;
+    const previous = owned.current;
+    setError('');
+    if (!alreadyReleased && previous && previous.draft !== value?.draft) {
+      changing.current = true;
+      try {
+        await api.post(`${voiceCreationUrl}/discard`, { target: previous.target, draft: previous.draft, take: previous.take });
+      } catch (e) {
+        if (value) void discardVoiceDraft(value);
+        setError(e instanceof Error ? e.message : 'Could not clear the previous voice. Try again.');
+        return false;
+      } finally {
+        changing.current = false;
+      }
+    }
     owned.current = value;
     setPending(value);
+    return true;
   };
-  return { pending, select };
+  return { pending, select, error };
 }
 
 export function useVoiceCreationStatus() {
