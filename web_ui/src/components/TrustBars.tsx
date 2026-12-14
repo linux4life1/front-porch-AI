@@ -10,12 +10,15 @@ function trustFill(score: number) {
 
 export function TrustBars({ trust, longTermTrust, classicTrustEnabled }: Pick<Realism, 'trust' | 'longTermTrust' | 'classicTrustEnabled'>) {
   const classic = classicTrustEnabled ?? longTermTrust === undefined;
+  const rung = classic ? undefined : trust.rung;
+  const value = rung ? `${rung.points}/${rung.target}` : trust.level;
   return (
     <>
       <StatBar
         label={classic ? 'Trust' : 'Short-Term Trust'}
-        value={`${trust.tier} · ${trust.level}`}
+        value={`${trust.tier} · ${value}`}
         percent={trust.percent}
+        details={trust.details}
         fill={classic ? (trust.level < 0 ? 'var(--danger)' : 'var(--accent-amber)') : trustFill(trust.level)}
       />
       {!classic && longTermTrust && (
@@ -23,6 +26,7 @@ export function TrustBars({ trust, longTermTrust, classicTrustEnabled }: Pick<Re
           label="Long-Term Trust"
           value={`${longTermTrust.label} · ${longTermTrust.score}`}
           percent={longTermTrust.percent}
+          details={longTermTrust.details}
           fill={trustFill(longTermTrust.score)}
         />
       )}

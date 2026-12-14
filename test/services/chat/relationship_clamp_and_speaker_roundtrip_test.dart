@@ -18,7 +18,7 @@
 
 // Phase 2 test gate, items 2 and 3 of the Realism engine audit.
 //
-// ITEM 2 — the clamps. Bond is ±300 and trust is ±100, and those bounds are
+// ITEM 2 — the clamps. Bond is ±300 and split trust is ±185, and those bounds are
 // load-bearing: the tier ladder, the progress bars and the group blob all
 // assume them. But the only place they were asserted was the card-SEED path.
 // On the DELTA path — the one that actually runs every turn — the largest
@@ -144,14 +144,14 @@ void main() {
       expect(svc.affectionScore, 300);
     });
 
-    test('trust cannot be pushed past +100 or below -100', () {
+    test('split trust cannot be pushed past +185 or below -185', () {
       final up = _svc()..seedFromCardV2OrExt(
         shortTermBond: 0,
         longTermBond: 0,
         trustLevel: 0,
       );
       up.applyTrustDelta(9999);
-      expect(up.trustLevel, 100, reason: 'trust ceiling is +100');
+      expect(up.trustLevel, 185, reason: 'the split trust ceiling is +185');
 
       final down = _svc()..seedFromCardV2OrExt(
         shortTermBond: 0,
@@ -159,12 +159,12 @@ void main() {
         trustLevel: 0,
       );
       down.applyTrustDelta(-9999);
-      expect(down.trustLevel, -100, reason: 'trust floor is -100');
+      expect(down.trustLevel, -185, reason: 'the split trust floor is -185');
     });
 
     test('trust and bond do NOT share a scale', () {
       // Guards against a refactor that "unifies" the two clamps. A +200 trust
-      // delta must stop at 100 even though the same delta on bond would not.
+      // delta must stop at 185 even though the same delta on bond would not.
       final svc = _svc()..seedFromCardV2OrExt(
         shortTermBond: 0,
         longTermBond: 0,
@@ -173,12 +173,12 @@ void main() {
       svc.applyScoreDelta(200);
       svc.applyTrustDelta(200);
       expect(svc.affectionScore, 200, reason: 'bond has room at 200');
-      expect(svc.trustLevel, 100, reason: 'trust does not');
+      expect(svc.trustLevel, 185, reason: 'trust does not');
     });
 
     // Long-term bond has no public per-turn delta mutator (it grows inside the
     // relationship pass), so its bound is only reachable through the seed path.
-    test('the seed path clamps to the same bounds', () {
+    test('card seeds still clamp trust to the editor range', () {
       final svc = _svc()..seedFromCardV2OrExt(
         shortTermBond: 9999,
         longTermBond: -9999,
@@ -196,7 +196,7 @@ void main() {
       svc.loadScalars(
         affectionScore: 123,
         longTermScore: 45,
-        trustLevel: -67,
+        trustLevel: -161,
         activeFixation: 'her laugh',
         fixationLifespan: 5,
         spatialStance: 'close',
@@ -222,7 +222,7 @@ void main() {
 
       expect(svc.affectionScore, 123);
       expect(svc.longTermScore, 45);
-      expect(svc.trustLevel, -67);
+      expect(svc.trustLevel, -161);
       expect(svc.activeFixation, 'her laugh');
       expect(svc.fixationLifespan, 5);
       expect(svc.spatialStance, 'close');

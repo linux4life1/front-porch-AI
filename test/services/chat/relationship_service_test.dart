@@ -114,7 +114,7 @@ void main() {
     test('short-term trust reaches both end tiers and restarts progress at each boundary', () {
       final svc = createTestRelationship();
       for (final sign in [-1, 1]) {
-        final boundaries = [5, 15, 30, 50, 80, 90, 97];
+        final boundaries = [5, 15, 30, 50, 80, 110, 145];
         for (var tier = 0; tier < boundaries.length; tier++) {
           final boundary = boundaries[tier];
           svc.setTrustLevelForRevert(sign * (boundary - 1));
@@ -123,9 +123,23 @@ void main() {
           expect(svc.trustTier, sign * (tier + 1));
           expect(svc.trustProgressPercent, 0);
         }
-        svc.setTrustLevelForRevert(sign * 100);
+        svc.setTrustLevelForRevert(sign * 185);
         expect(svc.trustProgressPercent, 1);
       }
+    });
+
+    test('small trust gains climb the wider upper rungs without the old ceiling', () {
+      final svc = createTestRelationship();
+      svc.loadScalars(affectionScore: 0, longTermScore: 0, trustLevel: 108);
+      expect(svc.trustTierName, 'Deeply Trusting');
+      expect(svc.trustProgressPercent, closeTo(28 / 30, 0.0001));
+
+      svc.applyTrustDelta(2);
+      expect(svc.trustLevel, 110);
+      expect(svc.trustTierName, 'Implicit Trust');
+      expect(svc.trustProgressPercent, 0);
+      svc.applyTrustDelta(5);
+      expect(svc.trustProgressPercent, closeTo(5 / 35, 0.0001));
     });
 
     test('long-term trust checks the short-term tier every third judged turn', () {
@@ -154,7 +168,7 @@ void main() {
         svc.applyTrustDelta(-200);
         expect(svc.trustCapLevel, 5);
         svc.applyShortTermTrustDrift();
-        expect(svc.trustLevel, -100);
+        expect(svc.trustLevel, -110);
         expect(svc.turnsSinceTrustBreach, 1);
         svc.consumePendingTrustRepair();
         svc.applyTrustDelta(recovery);

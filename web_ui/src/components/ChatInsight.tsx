@@ -271,8 +271,8 @@ export function ChatInsight({
                         <span className="fixation-label">Current fixation</span> {realism.fixation}
                       </div>
                     )}
-                    <StatBar label="Bond" value={`${realism.bond.tier} · ${realism.bond.score}`} percent={realism.bond.percent} />
-                    <StatBar label="Long-term" value={`${realism.longTerm.tier} · ${realism.longTerm.score}`} percent={realism.longTerm.percent} />
+                    <StatBar label="Short-Term Bond" value={`${realism.bond.tier} · ${realism.bond.score}`} percent={realism.bond.percent} details={realism.bond.details} />
+                    <StatBar label="Long-Term Bond" value={`${realism.longTerm.tier} · ${realism.longTerm.score}`} percent={realism.longTerm.percent} details={realism.longTerm.details} />
                     <TrustBars trust={realism.trust} longTermTrust={realism.longTermTrust} classicTrustEnabled={realism.classicTrustEnabled} />
                     {realism.lustOn === true && (
                       <div className="stat-line"><span>Lust</span><span className="muted">{realism.arousal.tier} · {realism.arousal.level}</span></div>

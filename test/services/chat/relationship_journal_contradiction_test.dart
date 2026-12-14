@@ -99,7 +99,7 @@ void main() {
       ).buildTrustBehaviorInjection();
 
       expect(trust, contains('benefit of the doubt'));
-      expect(trust, contains('never the baseline temperament')); // tail intact
+      expect(trust, contains('Keep their usual temperament')); // tail intact
       // "is beginning to trust" is a claim about WHERE the relationship has
       // got to, which a diary of earned closeness contradicts outright.
       expect(trust, isNot(contains('beginning to trust')));

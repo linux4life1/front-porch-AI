@@ -19,6 +19,7 @@
 import 'relationship_service/trust_ladder.dart';
 
 class RelationshipTiers {
+  static const _bondTierBounds = [5, 15, 30, 50, 80, 120, 160, 200, 250, 300];
   static double bondScalePercent(int score) {
     final abs = score.abs();
     final base = bondScaleBase(abs);
@@ -51,19 +52,26 @@ class RelationshipTiers {
   }
 
   static double trustScalePercent(int level, {bool classic = false}) {
-    final abs = level.abs();
-    final base = trustScaleBase(abs, classic: classic);
-    final total = trustScaleTarget(abs, classic: classic) - base;
-    return total <= 0 ? 1.0 : ((abs - base) / total).clamp(0.0, 1.0);
+    final rung = trustRungProgress(level, classic: classic);
+    return rung.target == 0 ? 1.0 : rung.points / rung.target;
   }
 
-  static const _classicTrustBounds = [10, 25, 45, 70, 100];
+  /// The points earned and needed inside the current rung, independent of sign.
+  static ({int points, int target}) trustRungProgress(int level, {bool classic = false}) {
+    final magnitude = level.abs();
+    final base = trustScaleBase(magnitude, classic: classic);
+    final target = trustScaleTarget(magnitude, classic: classic) - base;
+    return (points: (magnitude - base).clamp(0, target), target: target);
+  }
+
+  static final _classicTrustTierBounds = _bondTierBounds.where((bound) => bound <= kClassicTrustMax).toList();
+  static const _classicTrustBounds = [10, 25, 45, 70, kClassicTrustMax];
 
   static int trustScaleBase(int abs, {bool classic = false}) =>
       classic ? _classicTrustBounds.lastWhere((bound) => bound <= abs, orElse: () => 0) : trustTierSegmentBase(abs);
 
   static int trustScaleTarget(int abs, {bool classic = false}) =>
-      classic ? _classicTrustBounds.firstWhere((bound) => bound > abs, orElse: () => 100) : trustTierSegmentTarget(abs);
+      classic ? _classicTrustBounds.firstWhere((bound) => bound > abs, orElse: () => kClassicTrustMax) : trustTierSegmentTarget(abs);
 
   static String bondTierLabel(int tier) {
     switch (tier) {
@@ -201,17 +209,42 @@ class RelationshipTiers {
   }
 
   static int bondTierFor(int score) {
-    final absScore = score.abs();
-    if (absScore < 5) return 0;
-    if (absScore < 15) return score > 0 ? 1 : -1;
-    if (absScore < 30) return score > 0 ? 2 : -2;
-    if (absScore < 50) return score > 0 ? 3 : -3;
-    if (absScore < 80) return score > 0 ? 4 : -4;
-    if (absScore < 120) return score > 0 ? 5 : -5;
-    if (absScore < 160) return score > 0 ? 6 : -6;
-    if (absScore < 200) return score > 0 ? 7 : -7;
-    if (absScore < 250) return score > 0 ? 8 : -8;
-    if (absScore < 300) return score > 0 ? 9 : -9;
-    return score > 0 ? 10 : -10;
+    final magnitude = score.abs();
+    final next = _bondTierBounds.indexWhere((bound) => bound > magnitude);
+    return (next < 0 ? _bondTierBounds.length : next) * score.sign;
+  }
+
+  static String bondDetails(int score, {bool longTerm = false}) => _ladderDetails(
+    score, bondTierFor(score), _bondTierBounds, longTerm ? longTermTierLabel : bondTierLabel,
+  );
+
+  static String trustDetails(int score, {bool classic = false}) {
+    if (classic) {
+      final active = score.clamp(-kClassicTrustMax, kClassicTrustMax);
+      return _ladderDetails(active, bondTierFor(active), _classicTrustTierBounds, trustTierLabel);
+    }
+    return _ladderDetails(score, trustTierFor(score), kTrustTierBounds, trustTierLabel);
+  }
+
+  static String longTermTrustDetails(int score) => _ladderDetails(
+    score, longTermTrustLevelFor(score), kLongTermTrustFloors, longTermTrustLevelLabel,
+  );
+
+  static String _ladderDetails(int score, int tier, List<int> bounds, String Function(int) label) {
+    final current = label(tier);
+    final highest = bounds.length;
+    if (tier == highest) return '$current · Rung $tier of $highest\nHighest rung reached';
+    final position = tier < 0
+        ? '${tier.abs()} ${tier == -1 ? 'rung' : 'rungs'} below Neutral'
+        : tier == 0
+        ? 'Starting rung'
+        : 'Rung $tier of $highest';
+    // Negative tiers end one point closer to zero than their starting magnitude.
+    final nextScore = tier < 0 ? 1 - bounds[tier.abs() - 1] : bounds[tier];
+    final points = nextScore - score;
+    final direction = tier < 0 ? 'toward' : 'to';
+    return '$current · $position\n'
+        '$points ${points == 1 ? 'point' : 'points'} $direction ${label(tier + 1)}\n'
+        'Highest rung · ${label(highest)}';
   }
 }

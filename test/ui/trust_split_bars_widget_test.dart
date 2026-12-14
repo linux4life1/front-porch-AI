@@ -91,6 +91,7 @@ void main() {
       expect(trust.tierName, 'Deeply Trusting');
       expect(trust.maxValue, 100);
       expect(trust.progress, closeTo(25 / 30, 0.0001));
+      expect(trust.tooltip, 'Deeply Trusting · Rung 5 of 5\nHighest rung reached');
 
       final output = Platform.environment['FPAI_CLASSIC_TRUST_SCREENSHOTS'];
       if (output != null) {
@@ -191,10 +192,37 @@ void main() {
         final longRow = tester.widget<RealismProgressRow>(long);
         expect(tester.getTopLeft(short).dy, lessThan(tester.getTopLeft(long).dy));
         expect(shortRow.value, -20);
+        expect(shortRow.valueLabel, '5/15');
         expect(shortRow.progress, closeTo(1 / 3, 0.0001));
         expect(longRow.value, 450);
         expect(longRow.tierName, 'Trusted');
         expect(longRow.progress, closeTo(2 / 7, 0.0001));
+        expect(shortRow.tooltip, contains('Guarded · 2 rungs below Neutral'));
+        expect(shortRow.tooltip, contains('6 points toward Cautious'));
+        expect(longRow.tooltip, contains('125 points to Confidant'));
+        final bond = find.byWidgetPredicate((widget) => widget is RealismProgressRow && widget.label == 'Short-Term Bond');
+        expect(tester.widget<RealismProgressRow>(bond).tooltip, contains('5 points to Cordial'));
+
+        final mouse = await tester.createGesture(kind: ui.PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getBottomLeft(short) + const Offset(30, -4));
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pump(const Duration(milliseconds: 180));
+        expect(find.text(shortRow.tooltip!), findsOneWidget);
+        final detailsOutput = Platform.environment['FPAI_LADDER_SCREENSHOTS'];
+        if (detailsOutput != null) {
+          final panel = tester.getRect(find.byKey(boundary));
+          final layer = tester.binding.renderViews.single.debugLayer! as OffsetLayer;
+          await tester.runAsync(() async {
+            final image = await layer.toImage(panel);
+            final bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!;
+            await File(p.join(detailsOutput, 'ladder-desktop-$mode-${brightness.name}.png'))
+                .writeAsBytes(bytes.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+        await mouse.removePointer();
+        await tester.pumpAndSettle();
 
         final output = Platform.environment['FPAI_TRUST_SCREENSHOTS'];
         if (output != null) {

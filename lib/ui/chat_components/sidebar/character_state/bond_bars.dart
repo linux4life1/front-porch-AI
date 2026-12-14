@@ -19,7 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter;
+import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter, RelationshipTiers;
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/tier_colors.dart';
@@ -58,10 +58,7 @@ class BondBars extends StatelessWidget {
           icon: reads.shortTerm.tier < 0 ? Icons.heart_broken : Icons.favorite,
           maxValue: reads.shortTerm.target,
           progress: reads.shortTerm.progress,
-          tooltip:
-              'Short-term Dynamic: The immediate "tension in the room" or how '
-              'they feel about you right now. Evolves quickly based on recent '
-              'events.',
+          tooltip: RelationshipTiers.bondDetails(reads.shortTerm.score),
         ),
         const SizedBox(height: 8),
         RealismProgressRow(
@@ -73,10 +70,7 @@ class BondBars extends StatelessWidget {
           icon: reads.longTerm.tier < 0 ? Icons.heart_broken_sharp : Icons.monitor_heart,
           maxValue: reads.longTerm.target,
           progress: reads.longTerm.progress,
-          tooltip:
-              'Long-term Relationship: Your deep, overarching history '
-              'together. Evolves slowly and sets the foundation for your '
-              'interactions.',
+          tooltip: RelationshipTiers.bondDetails(reads.longTerm.score, longTerm: true),
         ),
         const SizedBox(height: 8),
         TrustBars(shortTerm: reads.trust, longTerm: reads.longTermTrust),
@@ -134,9 +128,10 @@ class TrustBars extends StatelessWidget {
         icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
         maxValue: shortTerm.target,
         progress: shortTerm.progress,
-        tooltip: 'Trust: Paranoia vs absolute faith. Dictates whether the character questions your motives or readily believes you.',
+        tooltip: RelationshipTiers.trustDetails(shortTerm.score, classic: true),
       );
     }
+    final rung = RelationshipTiers.trustRungProgress(shortTerm.score);
     final accent = AppColors.porchAmberOf(context);
     final negative = AppColors.negativeAccentOf(context);
     return Column(
@@ -148,9 +143,9 @@ class TrustBars extends StatelessWidget {
           tierName: shortTerm.tierName,
           color: shortTerm.score < 0 ? negative : accent,
           icon: shortTerm.score < 0 ? Icons.vpn_key_off : Icons.vpn_key,
-          valueLabel: '${shortTerm.score}',
+          valueLabel: '${rung.points}/${rung.target}',
           progress: shortTerm.progress,
-          tooltip: 'How readily the character believes you in the moment.',
+          tooltip: RelationshipTiers.trustDetails(shortTerm.score),
         ),
         const SizedBox(height: 8),
         RealismProgressRow(
@@ -164,7 +159,7 @@ class TrustBars extends StatelessWidget {
               : Icons.verified_user_outlined,
           valueLabel: '${longTerm.score}',
           progress: longTerm.progress,
-          tooltip: 'How much trust the character has built over time.',
+          tooltip: RelationshipTiers.longTermTrustDetails(longTerm.score),
         ),
       ],
     );

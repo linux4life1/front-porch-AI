@@ -119,7 +119,7 @@ class RegenBaseline {
         }
         if (!hasTrustBaseline && trustDelta != 0) {
           _relationshipService.setTrustLevelForRevert(
-            (_relationshipService.trustLevel - trustDelta).clamp(-100, 100),
+            _relationshipService.activeTrustLevel - trustDelta,
           );
         }
 

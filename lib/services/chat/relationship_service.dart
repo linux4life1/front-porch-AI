@@ -137,12 +137,19 @@ class RelationshipService {
   int get longTermTier => _s.longTermTier;
   int get trustLevel => _s.trustLevel;
 
-  // Trust split: the short-term tier now comes from its own bounds
-  // (kTrustTierBounds), so tiers ±6/±7 are reachable and the bar segments
-  // agree with the tier name. Bond keeps bondTierFor everywhere.
+  int get trustLimit => trustSplitEnabled ? kShortTermTrustMax : kClassicTrustMax;
+
+  /// Project the stored score onto the active mode without discarding it on toggle.
+  int trustLevelForMode(int score) {
+    final limit = trustLimit;
+    return score.clamp(-limit, limit);
+  }
+
+  int get activeTrustLevel => trustLevelForMode(_s.trustLevel);
+
   int get trustTier => trustTierForLevel(_s.trustLevel);
 
-  int trustTierForLevel(int score) => trustSplitEnabled ? trustTierFor(score) : bondTierFor(score);
+  int trustTierForLevel(int score) => trustSplitEnabled ? trustTierFor(score) : bondTierFor(trustLevelForMode(score));
 
   int trustTargetForLevel(int score) => RelationshipTiers.trustScaleTarget(score.abs(), classic: !trustSplitEnabled);
 
@@ -331,7 +338,7 @@ class RelationshipService {
 
   void consumePendingTrustRepair() => _s.pendingTrustRepair = false;
 
-  void setTrustLevelForRevert(int v) => _s.setTrustLevelForRevert(v);
+  void setTrustLevelForRevert(int score) => _s.trustLevel = trustLevelForMode(score);
 
   Map<String, dynamic> captureCadenceAndFeelings() => _rewinder.captureCadenceAndFeelings();
 

@@ -216,7 +216,7 @@ void main() {
     await chat.sendMessage('You can no longer count on me.');
     await settle();
     final original = stampedTrust();
-    expect(original['trustLevel'], -100);
+    expect(original['trustLevel'], -185);
     expect(original['pendingTrustRepair'], true);
     for (var i = 0; i < 5; i++) {
       await chat.regenerateLastMessage();
@@ -265,7 +265,7 @@ void main() {
     rel.loadScalars(
       affectionScore: 0,
       longTermScore: 0,
-      trustLevel: 80,
+      trustLevel: 110,
       longTermTrust: 400,
       turnsSinceTrustCheck: 2,
       turnsSinceTrustDecayCheck: 2,
@@ -288,8 +288,22 @@ void main() {
     await chat.loadSession(id);
     expect(rel.captureTrustState(), before);
     final web = ChatRealismRead(chat).snapshot();
-    expect(web['longTermTrust'], {'score': 414, 'level': 3, 'label': 'Trusted', 'percent': 0.08});
-    expect((web['trust'] as Map)['level'], 79);
+    expect(web['longTermTrust'], {
+      'score': 421,
+      'level': 3,
+      'label': 'Trusted',
+      'percent': 0.12,
+      'details': 'Trusted · Rung 3 of 7\n154 points to Confidant\nHighest rung · Blind Trust',
+    });
+    final trust = web['trust'] as Map;
+    expect(trust['level'], 109);
+    expect(trust['rung'], {'points': 29, 'target': 30});
+    expect(trust['details'], 'Deeply Trusting · Rung 5 of 7\n1 point to Implicit Trust\nHighest rung · Blind Trust');
+    rel.setTrustLevelForRevert(110);
+    final nextRung = ChatRealismRead(chat).snapshot()['trust'] as Map;
+    expect(nextRung['rung'], {'points': 0, 'target': 35});
+    expect(nextRung['percent'], 0);
+    rel.setTrustLevelForRevert(109);
 
     final package = await chat.exportToFpchat();
     expect(package, isNotNull);
@@ -419,8 +433,49 @@ void main() {
     final shakenButOpen = injection.buildTrustBehaviorInjection();
     expect(shakenButOpen, contains('Ada genuinely trusts {{user}}'));
     expect(shakenButOpen, contains('has just been badly shaken'));
+    expect(shakenButOpen, contains('put a new condition on relying on {{user}}'));
     expect(shakenButOpen, isNot(contains('They keep private details and deeper feelings to themselves.')));
   });
+
+  test(
+    'each upper trust rung guides what the character shares and risks',
+    () async {
+      await enterSolo();
+      final rel = chat.relationshipService;
+      final injection = chat.realism.relationshipInjection;
+      const guidance = {
+        80: (
+          'name what they feel about the moment',
+          'accept practical help while keeping responsibility',
+        ),
+        110: (
+          'offer one private detail when it matters',
+          'carry out something that matters to them, and make the final decision themselves',
+        ),
+        145: (
+          'share something they have never told anyone',
+          'invite {{user}} into a decision that leaves them vulnerable',
+        ),
+        -80: (
+          'keep personal details close',
+          'keep important decisions in their own hands',
+        ),
+        -110: ('withhold confidences', 'make their own plan'),
+        -145: ('share only what is needed', 'limiting access or stepping away'),
+      };
+      for (final entry in guidance.entries) {
+        rel.loadScalars(
+          affectionScore: 0,
+          longTermScore: 0,
+          trustLevel: entry.key,
+        );
+        final (openness, reliance) = entry.value;
+        final prompt = injection.buildTrustBehaviorInjection();
+        expect(prompt, contains(openness), reason: 'raw trust ${entry.key}');
+        expect(prompt, contains(reliance), reason: 'raw trust ${entry.key}');
+      }
+    },
+  );
 
   test('Classic Trust matches Rawhide tiers, fill, and reply text', () async {
     await enterSolo();
@@ -457,6 +512,29 @@ void main() {
     expect(rel.longTermTrust, 800);
     expect(injection.buildTrustBehaviorInjection(), startsWith('Deep down, Ada'));
     expect(ChatRealismRead(chat).snapshot()['longTermTrust'], isA<Map>());
+  });
+
+  test('switching to Classic Trust projects a wider score without truncating it on a no-op', () async {
+    await enterSolo();
+    final rel = chat.relationshipService;
+    rel.setTrustLevelForRevert(151);
+    await storage.realismSettings.setClassicTrustEnabled(true);
+
+    final classic = ChatRealismRead(chat).snapshot()['trust'] as Map;
+    expect(classic['level'], 100);
+    expect(classic['tier'], 'Deeply Trusting');
+    expect(classic.containsKey('rung'), false);
+    rel.applyTrustDelta(5);
+    expect(rel.trustLevel, 151);
+
+    await storage.realismSettings.setClassicTrustEnabled(false);
+    final split = ChatRealismRead(chat).snapshot()['trust'] as Map;
+    expect(split['level'], 151);
+    expect(split['rung'], {'points': 6, 'target': 40});
+
+    await storage.realismSettings.setClassicTrustEnabled(true);
+    rel.applyTrustDelta(-5);
+    expect(rel.trustLevel, 95);
   });
 
   for (final group in [false, true]) {
@@ -535,7 +613,7 @@ void main() {
     final aid = chat.characterIdFor(ada);
     final bid = chat.characterIdFor(ben);
     final adaSlot = chat.realism.groups.memberForWrite(aid)
-      ..trust = 30
+      ..trust = 112
       ..turnsSinceTrustChange = 10;
     final benSlot = chat.realism.groups.memberForWrite(bid)
       ..trust = 30
@@ -547,8 +625,12 @@ void main() {
       await chat.sendMessage('The sea is calm.');
       await settle();
     }
-    expect(adaSlot.trust, 29);
+    expect(adaSlot.trust, 111);
     expect(adaSlot.turnsSinceTrustChange, 13);
+    final adaParticipantId = chat.cast.firstWhere((participant) => participant.card.name == 'Ada').id;
+    final adaTrust = ChatRealismRead(chat).participantRealism(adaParticipantId)!['trust'] as Map;
+    expect(adaTrust['level'], 111);
+    expect(adaTrust['rung'], {'points': 1, 'target': 35});
     expect(benSlot.trust, 30);
     expect(benSlot.turnsSinceTrustChange, 10);
     chat.setNextCharacter(ben);

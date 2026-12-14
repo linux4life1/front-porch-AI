@@ -32,7 +32,7 @@ class RelationshipScalars {
   int shortTermDeltasSummary = 0;
   int turnsSinceDecayCheck = 0; // counter for short-term relationship decay (every 10 turns)
 
-  int trustLevel = 0; // -100 to 100 (short-term trust)
+  int trustLevel = 0; // Stored short-term trust, up to ±kShortTermTrustMax.
   String activeFixation = '';
   int fixationLifespan = 0; // turns until fixation naturally clears
   String spatialStance = '';
@@ -85,7 +85,7 @@ class RelationshipScalars {
   void seedFromCard({required int shortTermBond, required int longTermBond, required int trustLevel}) {
     affectionScore = shortTermBond.clamp(-300, 300);
     longTermScore = longTermBond.clamp(-300, 300);
-    this.trustLevel = trustLevel.clamp(-100, 100);
+    this.trustLevel = trustLevel.clamp(-kClassicTrustMax, kClassicTrustMax);
     relationshipTier = RelationshipTiers.bondTierFor(affectionScore);
     longTermTier = RelationshipTiers.bondTierFor(longTermScore);
   }
@@ -232,9 +232,5 @@ class RelationshipScalars {
 
   void applyWithUserVerdict(bool? v) {
     if (v != null) withUser = v;
-  }
-
-  void setTrustLevelForRevert(int v) {
-    trustLevel = v.clamp(-100, 100);
   }
 }

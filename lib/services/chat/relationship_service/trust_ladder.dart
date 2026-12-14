@@ -27,9 +27,11 @@ const int kTrustDriftIdleEvery = 3;
 const int kTrustDriftActiveEvery = 10;
 const int kTrustActiveWindow = 10;
 
-/// |trust| at which short-term tiers 1..7 begin. Tiers 0-5 keep today's
-/// bond boundaries exactly, so no chat with |trust| <= 89 changes tier name.
-const List<int> kTrustTierBounds = [5, 15, 30, 50, 80, 90, 97];
+/// Short-term tiers 1..7 retain their early floors and take increasingly
+/// sustained trust at the top. The last rung runs from 145 to 185.
+const List<int> kTrustTierBounds = [5, 15, 30, 50, 80, 110, 145];
+const int kShortTermTrustMax = 185;
+const int kClassicTrustMax = 100;
 
 /// A derived swing: measured movement >= kTrustSwingMeasured in one turn;
 /// fresh at age 0..kTrustSwingFreshMax, fading through kTrustSwingWindow-1,
@@ -49,8 +51,7 @@ const int kTrustCapHostility = 15;
 const int kTrustBreachClockMax = 999;
 const int kTrustChangeCounterMax = 99;
 
-/// Short-term trust tier of a -100..+100 level. Equals `bondTierFor` for
-/// |v| <= 89 at tiers 0..±5; tiers ±6/±7 become reachable (bounds 90 and 97).
+/// Signed tier on the expanded short-term ladder.
 int trustTierFor(int s) {
   final a = s.abs();
   var t = 0;
@@ -145,7 +146,7 @@ String longTermTrustLevelLabel(int level) {
 }
 
 /// Bar segment for |s| on the short-term trust bar: base = greatest tier
-/// bound <= |s| (0 if none), target = least bound > |s| (100 if none). The
+/// bound <= |s| (0 if none), target = least bound > |s| (the cap if none). The
 /// fill and the tier name agree because both come from kTrustTierBounds.
 int trustTierSegmentBase(int abs) {
   var base = 0;
@@ -159,5 +160,5 @@ int trustTierSegmentTarget(int abs) {
   for (final b in kTrustTierBounds) {
     if (abs < b) return b;
   }
-  return 100;
+  return kShortTermTrustMax;
 }

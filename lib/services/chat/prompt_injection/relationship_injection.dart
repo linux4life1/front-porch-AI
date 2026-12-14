@@ -223,11 +223,15 @@ class RelationshipInjection {
     TrustSwing? swing,
   ) {
     if (swing != null && swing.fresh) {
-      return swing.down && tier < 0
-          ? 'When asked something personal, $name answers briefly in their usual voice. '
-              'They can set a firm boundary and stay engaged with the practical conversation. '
-              'They keep private details and deeper feelings to themselves.'
-          : '';
+      if (!swing.down) return '';
+      final consequence =
+          'If the breach puts something $name values at risk, they can take back '
+          'responsibility or put a new condition on relying on {{user}}.';
+      return tier < 0
+          ? '$consequence When asked something personal, $name answers briefly in their usual voice. '
+                'They can set a firm boundary and stay engaged with the practical conversation. '
+                'They keep private details and deeper feelings to themselves.'
+          : consequence;
     }
     if (swing?.down == true && tier >= -2 && tier < 0) {
       return 'If the conversation turns personal, $name names one small feeling plainly. '
@@ -270,33 +274,54 @@ class RelationshipInjection {
   }
 
   String _shortTermTrustSentence(String name, int tier) {
-    String frame;
-    if (tier <= -5) {
-      frame =
-          '$name is deeply distrustful of {{user}} specifically — guarded, '
-          'evasive, questioning every motive, reading even kind gestures as '
-          'an angle being worked.';
-    } else if (tier <= -3) {
-      frame =
-          '$name is slow to open up with {{user}}: surface-level answers, '
-          'real vulnerability held back, quiet tests of {{user}}\'s '
-          'intentions.';
-    } else if (tier <= -1) {
-      frame =
-          '$name keeps {{user}} slightly at arm\'s length, holding deeper '
-          'feelings and secrets in reserve for now.';
-    } else if (tier <= 2) {
-      frame =
-          '$name gives {{user}} the benefit of the doubt, and lets them a '
-          'little further past the usual guard than a stranger would get.';
-    } else if (tier <= 4) {
-      frame =
-          '$name genuinely trusts {{user}} — the social mask is down, and '
-          'real feelings are spoken more candidly than with most people.';
-    } else {
-      frame =
-          '$name trusts {{user}} at a rarely-given level — fully authentic, '
-          'no performance, no guard; even never-told things may surface.';
+    final frame = switch ((relationshipService.trustSplitEnabled, tier)) {
+      (true, -7) =>
+        '$name expects {{user}} to exploit an opening. They share only what is needed '
+            'and take precautions when the stakes call for them, such as limiting access or stepping away.',
+      (true, -6) =>
+        '$name is distrustful of {{user}}. They keep the exchange practical, withhold confidences, '
+            'and check important claims independently. If a decision matters, they make their own plan.',
+      (true, -5) =>
+        '$name is deeply distrustful of {{user}}. They keep personal details close and weigh reassurances '
+            'against what has happened. They wait for actions to back them up and keep important decisions in their own hands.',
+      (_, <= -5) =>
+        '$name is deeply distrustful of {{user}} specifically — guarded, '
+            'evasive, questioning every motive, reading even kind gestures as '
+            'an angle being worked.',
+      (_, <= -3) =>
+        '$name is slow to open up with {{user}}: surface-level answers, '
+            'real vulnerability held back, quiet tests of {{user}}\'s '
+            'intentions.',
+      (_, <= -1) =>
+        '$name keeps {{user}} slightly at arm\'s length, holding deeper '
+            'feelings and secrets in reserve for now.',
+      (_, <= 2) =>
+        '$name gives {{user}} the benefit of the doubt, and lets them a '
+            'little further past the usual guard than a stranger would get.',
+      (_, <= 4) =>
+        '$name genuinely trusts {{user}} — the social mask is down, and '
+            'real feelings are spoken more candidly than with most people.',
+      (true, 5) =>
+        '$name trusts {{user}} deeply. If the conversation turns personal, they can '
+            'name what they feel about the moment and keep old confidences private. '
+            'They can accept practical help while keeping responsibility. When a choice could cost them '
+            'something important, they make that decision themselves and ask {{user}} for help they can oversee.',
+      (true, 6) =>
+        '$name takes {{user}}\'s goodwill for granted. They can offer one private detail when it matters '
+            'while keeping long-held secrets private. When it fits the scene, they can depend on {{user}} to '
+            'carry out something that matters to them, and make the final decision themselves.',
+      (true, 7) =>
+        '$name feels safe being fully candid with {{user}}. When the scene calls for it, they can '
+            'share something they have never told anyone or invite {{user}} into a decision that leaves them vulnerable. '
+            'Let their own readiness guide what they choose to share or entrust.',
+      _ =>
+        '$name trusts {{user}} at a rarely-given level — fully authentic, '
+            'no performance, no guard; even never-told things may surface.',
+    };
+    if (relationshipService.trustSplitEnabled) {
+      return '$frame Let trust show in what $name shares, what they rely on {{user}} to do, '
+          'and what they keep in their own hands. Keep their usual temperament and let the stakes '
+          'of the current scene guide what they are willing to risk.';
     }
     return '$frame Trust governs only how much depth and vulnerability '
         '$name risks with {{user}} — never the baseline temperament: a warm '
