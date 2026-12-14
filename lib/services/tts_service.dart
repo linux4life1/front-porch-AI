@@ -139,10 +139,11 @@ class TtsService extends ChangeNotifier {
   int _speechEpoch = 0;
   StreamIterator<String>? _sentences;
 
-  ({String voice, ZonosAccent? accent}) _zonosVoice(String? voiceKey, ZonosAccent? accent) {
-    final voices = _zonos.availableVoices;
+  Future<({String voice, ZonosAccent? accent})> _zonosVoice(String? voiceKey, ZonosAccent? accent) async {
     final global = _storageService.ttsSettings.ttsVoiceModel;
-    return resolveZonosVoice(voices, voiceKey: voiceKey, globalVoice: global, accent: accent);
+    await _zonos.recoverVoice(voiceKey);
+    if (global != voiceKey) await _zonos.recoverVoice(global);
+    return resolveZonosVoice(_zonos.availableVoices, voiceKey: voiceKey, globalVoice: global, accent: accent);
   }
 
   Future<int?> _claimZonosSpeech() async {
@@ -158,7 +159,7 @@ class TtsService extends ChangeNotifier {
       if (voiceCreation.active) await voiceCreation.preempt();
       final epoch = await _claimZonosSpeech();
       if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
-      final voice = _zonosVoice(voiceKey, accent);
+      final voice = await _zonosVoice(voiceKey, accent);
       yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch) && isCurrent?.call() != false);
       if (!_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
     } finally {
@@ -175,7 +176,7 @@ class TtsService extends ChangeNotifier {
     _state.isSpeaking = true;
     _notify();
     try {
-      final voice = _zonosVoice(voiceKey, accent);
+      final voice = await _zonosVoice(voiceKey, accent);
       final rate = zonosRate;
       while (await input.moveNext()) {
         if (!_ownsZonos(epoch)) break;
@@ -221,7 +222,7 @@ class TtsService extends ChangeNotifier {
     final epoch = await _claimZonosSpeech();
     if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) return null;
     try {
-      final voice = _zonosVoice(voiceKey, accent);
+      final voice = await _zonosVoice(voiceKey, accent);
       final file = await _zonos.generateWav(
         _context.sanitize(text),
         voice.voice,

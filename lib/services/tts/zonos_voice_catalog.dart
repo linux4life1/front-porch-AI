@@ -170,17 +170,6 @@ class ZonosVoiceCatalog {
     if (await directory.exists()) await _serialize(_reconcile);
   }
 
-  Future<void> activateReferenced(String id) async {
-    if (!_referenceId.hasMatch(id)) return;
-    final marker = File(p.join(directory.path, id, _pendingMetadata));
-    if (!await marker.exists()) return;
-    await _serialize(() async {
-      if (await marker.exists() && await isReferenced?.call(id) == true) {
-        await _activate(marker, id);
-      }
-    });
-  }
-
   Future<void> _activate(File marker, String id) async {
     try {
       await marker.rename(p.join(marker.parent.path, 'metadata.json'));

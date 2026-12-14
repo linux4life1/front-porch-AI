@@ -78,6 +78,18 @@ class CharacterCardWriter {
     return output.path;
   }
 
+  Future<void> discardUncommittedRevision(String path) async {
+    final db = _db();
+    final stored = storedCharacterImagePath(path);
+    if (!stored.startsWith('$characterVoiceRevisionDirectory/')) return;
+    try {
+      final row = await (db.select(db.characters)..where((row) => row.imagePath.equals(stored))..limit(1)).getSingleOrNull();
+      if (row == null) await File(_resolveImagePath(stored)).parent.delete(recursive: true);
+    } catch (error) {
+      debugPrint('[CharacterRepository] Uncommitted card revision cleanup deferred: $error');
+    }
+  }
+
   Future<void> persistUpdate(CharacterCard card) async {
     final v2Service = V2CardService();
 
@@ -111,19 +123,27 @@ class CharacterCardWriter {
     final dbImagePath = storedCharacterImagePath(card.imagePath!);
     final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
     final toId = stableGroupIdFrom(dbImagePath, card.name);
-    await db.transaction(() async {
+    try {
+      await db.transaction(() async {
+        if (save != null) {
+          final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
+          if (current == null) throw StateError('The character being edited does not exist.');
+          save.verifyPreviousVoice(current.ttsVoice);
+        }
+        final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
+        if (save != null && !updated) throw StateError('The character being edited does not exist.');
+        if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
+          await db.rekeyStableCharacterId(fromId, toId);
+        }
+        if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
+      });
+    } catch (_) {
       if (save != null) {
-        final current = await (db.select(db.characters)..where((row) => row.id.equals(id) & row.deletedAt.isNull())).getSingleOrNull();
-        if (current == null) throw StateError('The character being edited does not exist.');
-        save.verifyPreviousVoice(current.ttsVoice);
+        await discardUncommittedRevision(card.imagePath!);
+        card.imagePath = fsPath;
       }
-      final updated = await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(id), updatedAt: Value(DateTime.now())));
-      if (save != null && !updated) throw StateError('The character being edited does not exist.');
-      if (existing != null && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
-        await db.rekeyStableCharacterId(fromId, toId);
-      }
-      if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
-    });
+      rethrow;
+    }
 
     final oldNameForMove = existing?.name;
     if (oldNameForMove != null) {

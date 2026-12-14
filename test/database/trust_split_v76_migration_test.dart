@@ -35,7 +35,7 @@ class _Open implements QueryExecutorUser {
 }
 
 /// Builds a minimal schema-75 file DB: one sessions table with trust_level
-/// rows, nothing else. Drift opens it and runs only the `from < 76` block.
+/// rows, nothing else. Drift opens it and runs the v76 migration and later additions.
 Future<File> _writeV75Fixture(String path) async {
   final file = File(path);
   if (file.existsSync()) file.deleteSync();
@@ -76,13 +76,14 @@ Future<int> _userVersion(AppDatabase db) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('a v75 library migrates to 76 with the eight columns and a one-time seed', () async {
+  test('a v75 library gains the v76 columns and their one-time seed', () async {
     final dir = Directory.systemTemp.createTempSync('fpai_v76_');
     final work = '${dir.path}/library.db';
     await _writeV75Fixture(work);
 
     var db = AppDatabase.forReunification(File(work));
-    expect(await _userVersion(db), 76, reason: 'schemaVersion bump drives onUpgrade');
+    expect(db.schemaVersion, greaterThanOrEqualTo(76));
+    expect(await _userVersion(db), db.schemaVersion, reason: 'schemaVersion bump drives onUpgrade');
 
     final cols = await _sessionColumns(db);
     for (final c in _v76Columns) {
@@ -111,7 +112,7 @@ void main() {
       expect(r.data['turns_since_trust_breach'], 999);
     }
 
-    // An edited value survives reopen (migration does not run at v76).
+    // An edited value survives reopen because the schema is already current.
     await db.customStatement("UPDATE sessions SET long_term_trust_score = 700 WHERE id = 'chat-0'");
     await db.close();
 
@@ -124,7 +125,7 @@ void main() {
     await db.close();
 
     db = AppDatabase.forReunification(File(work));
-    expect(await _userVersion(db), 76, reason: 're-upgrade lands on 76 again');
+    expect(await _userVersion(db), db.schemaVersion, reason: 're-upgrade reaches the current schema again');
     expect((await _readTrustRows(db))['chat-0'], 700, reason: 'migration run twice does not reseed');
 
     await db.close();
@@ -137,14 +138,14 @@ void main() {
     await _writeV75Fixture(work);
 
     final first = AppDatabase.forReunification(File(work));
-    expect(await _userVersion(first), 76);
+    expect(await _userVersion(first), first.schemaVersion);
     await first.close();
 
     // Force the ladder to run again from 75 on an already-migrated file.
     await _resetUserVersion(work, 75);
 
     final second = AppDatabase.forReunification(File(work));
-    expect(await _userVersion(second), 76);
+    expect(await _userVersion(second), second.schemaVersion);
     final seeds = await _readTrustRows(second);
     for (var i = 0; i < _trustValues.length; i++) {
       expect(seeds['chat-$i'], _expectedSeeds[i], reason: 'second pass reseeds nothing and errors nowhere');

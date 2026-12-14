@@ -67,7 +67,7 @@ Future<T> saveWithVoiceCreation<T>(
   return creator.save(voiceCreatorOwner(request, target), (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String), (id) {
     body['ttsVoice'] = id;
     return write();
-  }, saved: saved, replay: replay, receiptOwner: '${request.context[kAuthUserIdContextKey]}:$target',
+  }, saved: saved, replay: replay,
      expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString());
 }
 

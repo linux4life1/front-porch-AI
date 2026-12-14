@@ -127,6 +127,18 @@ class ZonosEngine extends TtsEngine {
     if (identical(catalog, _catalog)) _localVoices = voices;
   }
 
+  Future<void> recoverVoice(String? id) async {
+    if (id == null || !id.startsWith('zonos-ref-') || availableVoices.any((voice) => voice.id == id)) return;
+    await _syncModelsPath();
+    final catalog = _catalog;
+    try {
+      final voices = await catalog.list();
+      if (identical(catalog, _catalog)) _localVoices = voices;
+    } on FileSystemException catch (error) {
+      print('[ZONOS3] Could not read the saved voice catalog: $error');
+    }
+  }
+
   Future<TtsVoiceInfo?> importVoice(String name, Uint8List bytes, bool Function() stillOwnsSpeech) async {
     final reference = await parseZonosReference(bytes);
     await _syncModelsPath();
@@ -166,17 +178,8 @@ class ZonosEngine extends TtsEngine {
     }
     await _syncModelsPath();
     if (!owned()) return null;
-    var knownVoice = availableVoices.any((v) => v.id == voice);
-    if (!knownVoice && voice.startsWith('zonos-ref-')) {
-      try {
-        await _catalog.activateReferenced(voice);
-        final voices = await _catalog.list();
-        knownVoice = voices.any((v) => v.id == voice);
-        if (knownVoice) _localVoices = voices;
-      } on FileSystemException catch (error) {
-        print('[ZONOS3] Could not recover the saved voice: $error');
-      }
-    }
+    await recoverVoice(voice);
+    final knownVoice = availableVoices.any((v) => v.id == voice);
     final speaker = knownVoice ? voice : availableVoices.first.id;
     final pending = _native?.playEmbedding == null ? null : await _catalog.committedEmbedding(speaker);
     final steering = accent != null && (knownVoice || voice.isEmpty) && await _pack.verifySteering() ? accent : null;

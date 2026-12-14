@@ -147,6 +147,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final target = memberId == null ? 'character:${character.dbId ?? character.imagePath}' : 'member:$memberId';
+      CharacterCard? replayedCard;
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
         final id = character.dbId;
@@ -179,35 +180,47 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           return true;
         }
 
-        return pending == null ? persist(null) : pending.save(persist, saved: (ok) => ok, replay: (_) => true, expectedVoice: _draft.initialVoice);
+        return pending == null ? persist(null) : pending.save(
+          persist, saved: (ok) => ok, expectedVoice: _draft.initialVoice, replay: (receipt) async {
+            if (memberDb == null) {
+              replayedCard = await repo?.getActiveCharacterCardById(receipt.id);
+            } else {
+              final stored = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(receipt.id))).getSingleOrNull();
+              if (stored != null) replayedCard = GroupMember.fromRow(stored).toCharacterCard(resolvedImagePath: character.imagePath ?? '');
+            }
+            if (replayedCard == null) throw StateError('The saved character no longer exists.');
+            return true;
+          },
+        );
       });
       if (!accepted) return;
 
-      if (repo != null && mounted) {
+      final savedCard = replayedCard ?? character;
+      if ((repo != null || replayedCard != null) && mounted) {
         final chatService = context.read<ChatService?>();
-        chatService?.refreshActiveCharacterCard(character);
+        chatService?.refreshActiveCharacterCard(savedCard);
         chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
-        await _backfillAddedWorlds(writer.addedWorlds);
+        if (replayedCard == null) await _backfillAddedWorlds(writer.addedWorlds);
       }
 
       _draft.replacePendingVoice(null);
       final values = _values;
-      if (_valuesMoved && values != null) {
+      if (replayedCard == null && _valuesMoved && values != null) {
         await widget.member!.saveValues(values);
       }
 
-      if (widget.onSaveOverride == null || widget.member != null) {
-        await spreadNewKitEntries(chat, character, kitBefore, groupMemberId: widget.member?.memberId);
+      if (replayedCard == null && (widget.onSaveOverride == null || widget.member != null)) {
+        await spreadNewKitEntries(chat, savedCard, kitBefore, groupMemberId: widget.member?.memberId);
       }
 
       if (widget.onSaved != null) {
-        await widget.onSaved!(character);
+        await widget.onSaved!(savedCard);
       }
 
       if (mounted) {
         left = true;
         if (widget.popWithCardOnSave) {
-          Navigator.pop(context, character);
+          Navigator.pop(context, savedCard);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(porchSnackBar(context, 'Character updated successfully!'));
           Navigator.pop(context);

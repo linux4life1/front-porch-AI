@@ -90,7 +90,9 @@ void main() {
     expect(await db.characterVoiceReceipt('edit-once'), isNull);
     expect((await db.getCharacterById(id)).ttsVoice, 'savannah');
     expect(await File(oldPath).readAsBytes(), previousBytes);
-    expect(await File(edit.imagePath!).exists(), isTrue);
+    expect(edit.imagePath, oldPath);
+    final revisions = Directory(p.join(storage.charactersDir.path, '.voice-cards'));
+    expect(await revisions.list().isEmpty, isTrue);
 
     await reopen();
     expect((await repo.getActiveCharacterCardById(id))?.title, 'Original title');
@@ -117,6 +119,21 @@ void main() {
     await expectLater(CharacterVoiceSave(db, 'create-once', _voice).run(() => createCard('repeated.png', voice: _voice)), throwsA(isA<Exception>()));
     expect((await db.getAllCharacters()).single.id, card.dbId);
     expect(await db.characterVoiceReceipt('create-once'), receipt);
+  });
+
+  test('a portrait operation that captured the old path retains the committed voice and card metadata', () async {
+    final original = await createCard('portrait.png', voice: 'savannah');
+    final updated = detachedCharacterForEditorSave(original)
+      ..title = 'After voice Save'
+      ..ttsVoice = _voice;
+    await CharacterVoiceSave(db, 'portrait-race', _voice, expectedVoice: 'savannah').run(() => repo.updateCharacter(updated));
+    final voicePath = updated.imagePath;
+    await repo.updateCharacterImagePathOnly(original);
+    final current = (await repo.getActiveCharacterCardById(original.dbId!))!;
+    expect(current.imagePath, isNot(voicePath));
+    expect(current.title, 'After voice Save');
+    expect(current.ttsVoice, _voice);
+    expect((await V2CardService().readCard(current.imagePath!))?.ttsVoice, _voice);
   });
 
   test('catalog activation can be repaired after the committed voice has been changed on the card', () async {

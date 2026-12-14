@@ -199,10 +199,18 @@ class CharacterRepository extends ChangeNotifier {
   Future<void> saveNewCharacter(CharacterCard character, String? portraitPath) async {
     if (CharacterVoiceSave.current == null) {
       await V2CardService().saveCardAsPng(character, character.imagePath!, portraitPath);
-    } else {
-      character.imagePath = await _writer.stageVoiceCard(character, portraitPath);
+      await addCharacter(character);
+      return;
     }
-    await addCharacter(character);
+    final originalPath = character.imagePath;
+    character.imagePath = await _writer.stageVoiceCard(character, portraitPath);
+    try {
+      await addCharacter(character);
+    } catch (_) {
+      await _writer.discardUncommittedRevision(character.imagePath!);
+      character.imagePath = originalPath;
+      rethrow;
+    }
   }
 
   Future<void> deleteCharacter(CharacterCard character, {WorldRepository? worldRepo, Directory? chatsDir}) =>
@@ -269,7 +277,15 @@ class CharacterRepository extends ChangeNotifier {
 
     _clearCoverCache();
     _bumpCoverEpoch();
-    final fsPath = _writer.absoluteImagePath(imagePath);
+    var fsPath = _writer.absoluteImagePath(imagePath);
+    final current = await getActiveCharacterCardById(id);
+    if (current == null) return;
+    final currentPath = current.imagePath;
+    if (currentPath != null && storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') && currentPath != fsPath) {
+      // A portrait operation can finish against a path it captured before
+      // voice Save. Keep the committed card metadata and apply only its pixels.
+      fsPath = await _writer.stageVoiceCard(current, fsPath);
+    }
     card.imagePath = fsPath;
     await evictPortraitImage(File(fsPath));
     await _db.updateCharacterImagePath(id, storedCharacterImagePath(fsPath));

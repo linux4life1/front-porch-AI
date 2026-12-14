@@ -227,12 +227,11 @@ class VoiceCreation {
     Future<T> Function(String voice) write, {
     required bool Function(T) saved,
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
-    String? receiptOwner,
     String? expectedVoice,
   }) async {
     final db = _saveDatabase?.call();
     if (db == null) throw StateError('The character database is unavailable.');
-    final key = sha256.convert(utf8.encode(jsonEncode([receiptOwner ?? owner, chosen.draft, chosen.take]))).toString();
+    final key = sha256.convert(utf8.encode(jsonEncode([owner, chosen.draft, chosen.take]))).toString();
     final receipt = await db.characterVoiceReceipt(key);
     if (receipt != null) {
       await _refreshSavedVoice();
