@@ -10,7 +10,7 @@ Last shipped nightly: `nightly-rawhide.20261213.b1d2f4ee1`
 
 ## Unreleased
 
-- **Short-Term Trust rungs** — The counter now shows how many points you’ve earned in the current rung and resets when you reach the next one. The highest rungs now take more sustained trust to fill.
+- **Short-Term Trust rungs** — The counter now shows how many points you’ve earned in the current rung and resets when you reach the next one. The highest rungs take more sustained trust to fill, and each changes what a character is willing to share or entrust to you.
 
 
 

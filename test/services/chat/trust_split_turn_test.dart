@@ -426,8 +426,49 @@ void main() {
     final shakenButOpen = injection.buildTrustBehaviorInjection();
     expect(shakenButOpen, contains('Ada genuinely trusts {{user}}'));
     expect(shakenButOpen, contains('has just been badly shaken'));
+    expect(shakenButOpen, contains('put a new condition on relying on {{user}}'));
     expect(shakenButOpen, isNot(contains('They keep private details and deeper feelings to themselves.')));
   });
+
+  test(
+    'each upper trust rung guides what the character shares and risks',
+    () async {
+      await enterSolo();
+      final rel = chat.relationshipService;
+      final injection = chat.realism.relationshipInjection;
+      const guidance = {
+        80: (
+          'name what they feel about the moment',
+          'accept practical help while keeping responsibility',
+        ),
+        110: (
+          'offer one private detail when it matters',
+          'carry out something that matters to them, and make the final decision themselves',
+        ),
+        145: (
+          'share something they have never told anyone',
+          'invite {{user}} into a decision that leaves them vulnerable',
+        ),
+        -80: (
+          'keep personal details close',
+          'keep important decisions in their own hands',
+        ),
+        -110: ('withhold confidences', 'make their own plan'),
+        -145: ('share only what is needed', 'limiting access or stepping away'),
+      };
+      for (final entry in guidance.entries) {
+        rel.loadScalars(
+          affectionScore: 0,
+          longTermScore: 0,
+          trustLevel: entry.key,
+        );
+        final (openness, reliance) = entry.value;
+        final prompt = injection.buildTrustBehaviorInjection();
+        expect(prompt, contains(openness), reason: 'raw trust ${entry.key}');
+        expect(prompt, contains(reliance), reason: 'raw trust ${entry.key}');
+      }
+    },
+  );
 
   test('Classic Trust matches Rawhide tiers, fill, and reply text', () async {
     await enterSolo();
