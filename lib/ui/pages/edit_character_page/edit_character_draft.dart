@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/create_voice_dialog.dart';
+
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'dart:convert';
 
@@ -57,6 +59,13 @@ class EditCharacterDraft {
   List<String> tags = [];
 
   String ttsVoice = '';
+  DesktopVoiceSelection? pendingVoice;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection) {
+    pendingVoice?.discard();
+    pendingVoice = selection;
+  }
+
   ZonosAccent? zonosAccent;
   bool zonosAccentChanged = false;
   final tagController = TextEditingController();
@@ -218,6 +227,7 @@ class EditCharacterDraft {
     worldChoice.loreIds,
     tags,
     ttsVoice,
+    pendingVoice?.choice,
     encodeZonosAccent(zonosAccent),
     ambitions,
     [for (final e in traitKit) e.toJson()],
@@ -374,6 +384,7 @@ class EditCharacterDraft {
   }
 
   void dispose() {
+    replacePendingVoice(null);
     nameController.dispose();
     titleController.dispose();
     descriptionController.dispose();

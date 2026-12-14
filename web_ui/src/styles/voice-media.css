@@ -134,3 +134,66 @@ button.ghost.vm-text-btn {
   width: 100%;
   accent-color: var(--accent);
 }
+
+.voice-creator-dialog {
+  width: min(42rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.voice-creator-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.voice-creator-dialog::backdrop {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.voice-creator-dialog h2,
+.voice-creator-dialog footer {
+  margin: 0;
+  padding: 14px 18px;
+}
+.voice-creator-dialog footer {
+  border-top: 1px solid var(--border);
+  justify-content: flex-end;
+}
+.voice-creator-body {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 4px 18px 14px;
+}
+.voice-creator-body label:not(.voice-creator-take) {
+  display: grid;
+  gap: 4px;
+}
+.voice-creator-body fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+}
+.voice-creator-actions, .voice-creator-pending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.voice-creator-pending, .voice-creator-action {
+  margin-block: 4px;
+}
+.voice-creator-dialog .settings-btn, .voice-creator-action {
+  min-height: 44px;
+}
+.voice-creator-dialog :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.voice-creator-take {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}

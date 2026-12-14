@@ -14,6 +14,8 @@
 // (Time & Day, Chaos Mode, Realism Verification, the Worlds tab). A 1:1
 // editor says when its character is also in groups.
 
+import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
@@ -176,6 +178,8 @@ export function CharacterEditPage() {
   const [worldChoice, setWorldChoice] = useState<WorldChoice>(NO_WORLD);
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
+  const pendingVoice = usePendingVoice();
+  const voiceTarget = member ? `member:${params.groupId}:${params.memberId}` : `character:${params.id}`;
   const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
@@ -191,7 +195,7 @@ export function CharacterEditPage() {
     if (loaded === null && editable !== null) setLoaded(editable);
   }, [loaded, editable]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    loaded !== null && editable !== loaded,
+    pendingVoice.pending !== null || (loaded !== null && editable !== loaded),
   );
 
   useEffect(() => {
@@ -301,7 +305,9 @@ export function CharacterEditPage() {
           return {
             alternateGreetings: paired.greetings,
             ...(c.worlds ? { worlds: worldChoice } : {}),
-            ttsVoice,
+            ...(pendingVoice.pending
+              ? { voiceCreation: pendingVoice.pending, expectedVoice: c.ttsVoice ?? '' }
+              : ttsVoice !== (c.ttsVoice ?? '') ? { ttsVoice } : {}),
             ...(accent !== undefined ? { zonosAccent: accent } : {}),
             lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
             ...withBoonsBogiesWire(rv),
@@ -310,6 +316,7 @@ export function CharacterEditPage() {
           };
         })(),
       });
+      pendingVoice.select(null);
       setLoaded(editable);
       leaveWithoutAsking();
       leave();
@@ -490,7 +497,7 @@ export function CharacterEditPage() {
               <select
                 className="voice-select"
                 value={ttsVoice}
-                onChange={(e) => setTtsVoice(e.target.value)}
+                onChange={(e) => { pendingVoice.select(null); setTtsVoice(e.target.value); }}
               >
                 <option value="">
                   Use the global voice
@@ -518,9 +525,12 @@ export function CharacterEditPage() {
 
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
             <ZonosVoiceImport<VoiceStatus> onImport={(id, status) => {
+              pendingVoice.select(null);
               setTtsVoice(id);
               setVoiceStatus(status);
             }} />}
+          <CreateVoiceButton key={voiceTarget} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
+            pending={pendingVoice.pending?.target === voiceTarget ? pendingVoice.pending : null} onChange={pendingVoice.select} />
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
             <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice}
               steeringReady={voiceStatus?.zonosSteeringReady}

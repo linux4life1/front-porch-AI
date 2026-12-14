@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'dart:async';
+
+import '../../dialogs/create_voice_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -138,6 +142,37 @@ class _TtsSection extends StatelessWidget {
           ),
         ),
         const AudioMissingNotice(),
+        if (context.watch<TtsService?>() case final tts?) _VoiceCreationDownloads(tts: tts),
+      ],
+    );
+  }
+}
+
+class _VoiceCreationDownloads extends StatefulWidget {
+  const _VoiceCreationDownloads({required this.tts});
+  final TtsService tts;
+
+  @override
+  State<_VoiceCreationDownloads> createState() => _VoiceCreationDownloadsState();
+}
+
+class _VoiceCreationDownloadsState extends State<_VoiceCreationDownloads> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(Future<void>.microtask(widget.tts.voiceCreation.refresh));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!context.watch<TtsService>().voiceCreation.supported) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        const SectionHeader('Voice generators'),
+        const SizedBox(height: 8),
+        VoiceDesignerDownloads(tts: widget.tts),
       ],
     );
   }

@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'routes/voice_creation_routes.dart';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -50,6 +52,7 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
       deps.characterFacade!,
       router,
       thumbnails: thumbnails,
+      voiceCreation: deps.voiceFacade?.voiceCreation,
       authoring: deps.characterAuthoringFacade,
       library: deps.characterLibraryFacade,
     );
@@ -76,7 +79,7 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
     WebChatToolsRoutes(deps.chatToolsFacade!, router);
   }
   if (deps.groupFacade != null) {
-    WebGroupRoutes(deps.groupFacade!, router, thumbnails: thumbnails);
+    WebGroupRoutes(deps.groupFacade!, router, thumbnails: thumbnails, voiceCreation: deps.voiceFacade?.voiceCreation);
   }
   if (deps.settingsFacade != null) {
     WebSettingsRoutes(deps, router);
@@ -109,7 +112,10 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
       superGrok: deps.backendFacade!.superGrok,
     );
   }
-  if (deps.voiceFacade != null) WebVoiceRoutes(deps.voiceFacade!, router);
+  if (deps.voiceFacade case final voice?) {
+    WebVoiceRoutes(voice, router);
+    WebVoiceCreationRoutes(voice.voiceCreation, router);
+  }
   if (deps.storyFacade != null) {
     WebStoryStudioRoutes(deps.storyFacade!, router);
     WebStoryRoutes(deps.storyFacade!, router);

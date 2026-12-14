@@ -1,0 +1,370 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../models/zonos_accent.dart';
+import '../../services/tts/voice_creation/voice_creation.dart';
+import '../../services/tts/zonos_model_pack.dart';
+import '../../services/tts_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/warm_dialog.dart';
+import 'tts_settings/zonos_model_download.dart';
+
+class DesktopVoiceSelection {
+  const DesktopVoiceSelection(this.tts, this.choice);
+  final TtsService tts;
+  final PendingVoice choice;
+
+  String get name => choice.name;
+
+  Future<T> save<T>(Future<T> Function(String id) write, {required bool Function(T) saved}) async {
+    final result = await tts.voiceCreation.save('desktop', choice, write, saved: saved);
+    if (saved(result)) await tts.refreshAvailableVoices();
+    return result;
+  }
+
+  void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));
+}
+
+class CreateVoiceButton extends StatelessWidget {
+  const CreateVoiceButton({super.key, required this.accent, required this.onSelected});
+  final ZonosAccent? accent;
+  final ValueChanged<DesktopVoiceSelection> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final tts = context.watch<TtsService?>();
+    if (tts == null) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        icon: const Icon(Icons.record_voice_over_outlined, size: 18),
+        label: const Text('Create voice'),
+        onPressed: () async {
+          final selected = await showWarmDialogOf<DesktopVoiceSelection>(
+            context,
+            builder: (_) => _CreateVoiceDialog(tts: tts, accent: accent),
+          );
+          if (selected == null) return;
+          if (context.mounted) {
+            onSelected(selected);
+          } else {
+            selected.discard();
+          }
+        },
+      ),
+    );
+  }
+}
+
+class VoiceDesignerDownloads extends StatelessWidget {
+  const VoiceDesignerDownloads({super.key, required this.tts, this.provider});
+  final TtsService tts;
+  final VoiceDesigner? provider;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: tts,
+    builder: (context, _) {
+      final creation = tts.voiceCreation;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final designer in provider == null ? VoiceDesigner.values : [provider!])
+            if (creation.modelStatus(designer) case final status?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: VoiceModelDownload(model: status, label: designer.label, bytes: designer.bytes, download: () => creation.install(designer)),
+              ),
+        ],
+      );
+    },
+  );
+}
+
+class _CreateVoiceDialog extends StatefulWidget {
+  const _CreateVoiceDialog({required this.tts, this.accent});
+  final TtsService tts;
+  final ZonosAccent? accent;
+
+  @override
+  State<_CreateVoiceDialog> createState() => _CreateVoiceDialogState();
+}
+
+class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
+  final _id = const Uuid().v4();
+  final _description = TextEditingController();
+  final _name = TextEditingController();
+  final _audio = AudioPlayer();
+  final _takes = <String, VoiceDesigner>{};
+  final _auditioned = <String>{};
+  late final StreamSubscription<void> _completion;
+  VoiceDesigner? _selectedProvider;
+  String? _selected;
+  String? _operation;
+  String? _status;
+  String? _error;
+  bool _playing = false;
+  bool _closedWithSelection = false;
+  int _epoch = 0;
+  bool _loading = true;
+
+  VoiceCreation get _creator => widget.tts.voiceCreation;
+
+  @override
+  void initState() {
+    super.initState();
+    _completion = _audio.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+    widget.tts.addListener(_ttsChanged);
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    try {
+      await _creator.refresh();
+    } catch (error) {
+      if (mounted) setState(() => _error = 'Could not check the voice models.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _ttsChanged() {
+    if (widget.tts.isSpeaking && _playing) unawaited(_stop());
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _epoch++;
+    widget.tts.removeListener(_ttsChanged);
+    unawaited(_completion.cancel());
+    unawaited(_audio.dispose());
+    if (!_closedWithSelection) unawaited(_creator.discard('desktop', _id));
+    _description.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  VoiceDesigner? get _provider {
+    if (_selectedProvider case final selected?) return selected;
+    for (final designer in VoiceDesigner.values) {
+      if (_creator.modelStatus(designer)?.phase == ZonosModelPhase.ready) return designer;
+    }
+    return null;
+  }
+
+  Future<void> _run(String take, String status, Future<void> Function(bool Function()) action) async {
+    if (_operation != null) return;
+    final epoch = ++_epoch;
+    bool current() => mounted && epoch == _epoch;
+    setState(() {
+      _operation = take;
+      _status = status;
+      _error = null;
+    });
+    try {
+      await action(current);
+    } on VoiceGenerationInterrupted {
+      if (current()) setState(() => _status = 'Voice creation stopped.');
+    } catch (error) {
+      if (current()) {
+        setState(() {
+          _error = switch (error) {
+            StateError(:final message) => message,
+            FormatException(:final message) => message,
+            _ => 'Could not finish this voice request. Try again.',
+          };
+        });
+      }
+    } finally {
+      if (current()) setState(() => _operation = null);
+    }
+  }
+
+  Future<void> _generate() async {
+    final provider = _provider;
+    if (provider == null) return;
+    final id = const Uuid().v4();
+    await _stop();
+    if (!mounted) return;
+    await _run(id, 'Generating voice…', (current) async {
+      await _creator.generate('desktop', _id, id, provider, _description.text);
+      if (!current()) return;
+      setState(() {
+        if (_takes.length == 2) {
+          _auditioned.remove(_takes.keys.first);
+          _takes.remove(_takes.keys.first);
+        }
+        _takes[id] = provider;
+        _selected = id;
+        _status = 'Take ready.';
+      });
+    });
+  }
+
+  Future<void> _play(bool dialogue) async {
+    final currentTake = _selected;
+    if (currentTake == null) return;
+    await _stop();
+    if (!mounted || currentTake != _selected) return;
+    await _run(currentTake, dialogue ? 'Preparing dialogue…' : 'Preparing sample…', (current) async {
+      final Uint8List wav = dialogue ? await _creator.audition('desktop', _id, currentTake, widget.accent) : _creator.sample('desktop', _id, currentTake);
+      if (!current()) return;
+      await _audio.setSource(BytesSource(wav, mimeType: 'audio/wav'));
+      if (!current()) return;
+      await _audio.resume();
+      if (!current()) {
+        await _audio.stop();
+        return;
+      }
+      setState(() {
+        if (dialogue) _auditioned.add(currentTake);
+        _playing = true;
+        _status = dialogue ? 'Playing dialogue.' : 'Playing sample.';
+      });
+    });
+  }
+
+  Future<void> _stop() async {
+    await _audio.stop();
+    if (mounted && _playing) setState(() => _playing = false);
+  }
+
+  Future<void> _cancel() async {
+    final operation = _operation;
+    if (operation == null) return;
+    _epoch++;
+    setState(() => _status = 'Stopping…');
+    await _creator.cancel('desktop', _id, operation);
+    await _stop();
+    if (mounted) {
+      setState(() {
+        _operation = null;
+        _status = 'Voice creation stopped.';
+      });
+    }
+  }
+
+  void _use() {
+    final take = _selected;
+    final name = _name.text.trim();
+    if (take == null || name.isEmpty || !_auditioned.contains(take) || _operation != null) return;
+    _closedWithSelection = true;
+    Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = _provider;
+    final renderer = _creator.rendererStatus.phase;
+    final rendererReady = renderer == ZonosModelPhase.ready || renderer == ZonosModelPhase.repair;
+    final ready = provider != null && _creator.modelStatus(provider)?.phase == ZonosModelPhase.ready;
+    final busy = _operation != null;
+    return AlertDialog(
+      title: const Text('Create voice'),
+      scrollable: true,
+      content: SizedBox(
+        width: 610,
+        child: _loading
+            ? Semantics(liveRegion: true, child: const Text('Checking voice creation on this host…'))
+            : !_creator.supported
+            ? const Text('Voice creation is unavailable on this host.')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  DropdownButtonFormField<VoiceDesigner>(
+                    initialValue: provider,
+                    decoration: const InputDecoration(labelText: 'Voice generator'),
+                    hint: const Text('Select a voice generator'),
+                    items: [for (final designer in VoiceDesigner.values) DropdownMenuItem(value: designer, child: Text(designer.label))],
+                    onChanged: busy ? null : (value) => setState(() => _selectedProvider = value),
+                  ),
+                  if (provider != null) VoiceDesignerDownloads(tts: widget.tts, provider: provider),
+                  if (!rendererReady) ZonosModelDownload(tts: widget.tts),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _description,
+                    decoration: const InputDecoration(labelText: 'Voice description', hintText: 'A soft alto with clear diction and a measured pace'),
+                    minLines: 2,
+                    maxLines: 4,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('Sample script'),
+                  const Text(voiceCreationScript),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton(
+                        onPressed: ready && !busy && _description.text.trim().isNotEmpty && utf8.encode(_description.text.trim()).length <= 1024
+                            ? _generate
+                            : null,
+                        child: Text(_takes.isEmpty ? 'Generate voice' : 'Generate another'),
+                      ),
+                      if (busy) OutlinedButton(onPressed: _cancel, child: const Text('Stop')),
+                    ],
+                  ),
+                  if (_takes.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    const Text('Takes'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final (index, entry) in _takes.entries.indexed)
+                          ChoiceChip(
+                            label: Text('Take ${index + 1} · ${entry.value.label}'),
+                            selected: _selected == entry.key,
+                            onSelected: busy
+                                ? null
+                                : (_) async {
+                                    await _stop();
+                                    if (mounted) setState(() => _selected = entry.key);
+                                  },
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        OutlinedButton(onPressed: busy ? null : () => _play(false), child: const Text('Play sample')),
+                        OutlinedButton(onPressed: busy || !rendererReady ? null : () => _play(true), child: const Text('Hear in dialogue')),
+                        if (_playing) OutlinedButton(onPressed: _stop, child: const Text('Stop')),
+                      ],
+                    ),
+                    TextField(
+                      controller: _name,
+                      maxLength: 80,
+                      decoration: const InputDecoration(labelText: 'Voice name'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                  if (_status case final status?) Semantics(liveRegion: true, child: Text(status)),
+                  if (_error case final error?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(error, style: TextStyle(color: AppColors.negativeAccentOf(context))),
+                    ),
+                ],
+              ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: !busy && _auditioned.contains(_selected) && _name.text.trim().isNotEmpty ? _use : null, child: const Text('Use this voice')),
+      ],
+    );
+  }
+}

@@ -1,0 +1,155 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:shelf_router/shelf_router.dart';
+
+import '../../tts/voice_creation/voice_creation.dart';
+import '../../tts/voice_creation/voice_creation_models.dart' show voiceModelStatusJson;
+import '../../tts/zonos_engine.dart';
+import '../../tts/zonos_model_pack.dart';
+import '../facade/character/character_card_edits.dart';
+import '../middleware/auth_middleware.dart';
+import '../util/util.dart';
+
+final _uuid = RegExp(r'^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$');
+
+String _identifier(Object? value) {
+  if (value is! String || !_uuid.hasMatch(value)) throw const FormatException('Invalid voice draft or take.');
+  return value;
+}
+
+String voiceCreatorOwner(shelf.Request request, String target) {
+  final session = Cookies.sessionToken(request);
+  final user = request.context[kAuthUserIdContextKey];
+  if (user is! String || session == null) throw StateError('A signed-in owner is required.');
+  return '$user:${sha256.convert(utf8.encode(session))}:$target';
+}
+
+bool voiceCreatorSameOrigin(shelf.Request request) {
+  final origin = request.headers['origin'];
+  final site = request.headers['sec-fetch-site'];
+  return (origin == null || wsOriginAllowed(request, origin)) && (site == null || site == 'same-origin' || site == 'none');
+}
+
+Future<T> saveWithVoiceCreation<T>(
+  VoiceCreation? creator,
+  shelf.Request request,
+  Map<String, dynamic> body,
+  String target,
+  Future<T> Function() write, {
+  required bool Function(T) saved,
+}) async {
+  final choice = body.remove('voiceCreation');
+  if (choice == null) return write();
+  if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
+  if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
+  final draft = _identifier(choice['draft']);
+  return creator.save(voiceCreatorOwner(request, target), (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String), (id) {
+    body['ttsVoice'] = id;
+    return write();
+  }, saved: saved);
+}
+
+class WebVoiceCreationRoutes {
+  WebVoiceCreationRoutes(this._creator, Router router) {
+    router.get('/api/voice/creator/status', _status);
+    router.post('/api/voice/creator/install', _install);
+    router.post('/api/voice/creator/generate', _generate);
+    router.post('/api/voice/creator/sample', _sample);
+    router.post('/api/voice/creator/dialogue', _audition);
+    router.post('/api/voice/creator/cancel', _cancel);
+    router.post('/api/voice/creator/discard', _discard);
+  }
+
+  final VoiceCreation _creator;
+
+  Map<String, Object?> _models() => {
+    'supported': _creator.supportChecked ? _creator.supported : null,
+    'renderer': {...voiceModelStatusJson(_creator.rendererStatus), 'totalBytes': ZonosModelPack.totalBytes},
+    'providers': {
+      for (final provider in VoiceDesigner.values)
+        if (_creator.modelStatus(provider) case final status?) provider.name: {...voiceModelStatusJson(status), 'totalBytes': provider.bytes},
+    },
+  };
+
+  Future<shelf.Response> _status(shelf.Request request) async {
+    unawaited(_creator.refresh());
+    return JsonResponse.ok(_models());
+  }
+
+  Future<shelf.Response> _action(shelf.Request request, FutureOr<shelf.Response> Function(Map<String, dynamic>) action) async {
+    if (!voiceCreatorSameOrigin(request)) return JsonResponse.error(403, 'Open the voice creator on this host.');
+    try {
+      return await action(await RequestBody.readJsonMap(request, maxBytes: 4096));
+    } on BodyTooLarge {
+      return JsonResponse.error(413, 'The voice creation request is too large.');
+    } on FormatException catch (error) {
+      return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
+    } on VoiceGenerationInterrupted {
+      return JsonResponse.error(409, 'Voice generation was interrupted.');
+    } on ZonosSpeechCancelled {
+      return JsonResponse.error(409, 'The dialogue audition was interrupted.');
+    }
+  }
+
+  String _owner(shelf.Request request, Map<String, dynamic> body) {
+    final target = body['target'];
+    if (target is! String || target.isEmpty || target.length > 150 || target.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+      throw const FormatException('Invalid voice editor target.');
+    }
+    return voiceCreatorOwner(request, target);
+  }
+
+  VoiceDesigner _provider(Object? name) => switch (name) {
+    'moss' => VoiceDesigner.moss,
+    'qwen' => VoiceDesigner.qwen,
+    _ => throw const FormatException('Select MOSS or Qwen VoiceDesign.'),
+  };
+
+  Future<shelf.Response> _install(shelf.Request request) => _action(request, (body) async {
+    if (request.context[kAuthUserIdContextKey] != 'local') return JsonResponse.error(403, 'Only the host owner can download models.');
+    if (!await _creator.checkSupport()) return JsonResponse.error(503, 'Voice creation is unavailable on this host.');
+    final provider = body['provider'];
+    if (provider == 'zonos3') {
+      unawaited(_creator.installRenderer());
+    } else {
+      unawaited(_creator.install(_provider(provider)));
+    }
+    return JsonResponse.ok(_models());
+  });
+
+  Future<shelf.Response> _generate(shelf.Request request) => _action(request, (body) async {
+    final description = body['description'];
+    if (description is! String) throw const FormatException('Describe the voice first.');
+    await _creator.generate(_owner(request, body), _identifier(body['draft']), _identifier(body['take']), _provider(body['provider']), description);
+    return JsonResponse.ok({'status': 'ready'});
+  });
+
+  Future<shelf.Response> _sample(shelf.Request request) =>
+      _action(request, (body) => _wav(_creator.sample(_owner(request, body), _identifier(body['draft']), _identifier(body['take']))));
+
+  Future<shelf.Response> _audition(shelf.Request request) => _action(
+    request,
+    (body) async => _wav(await _creator.audition(_owner(request, body), _identifier(body['draft']), _identifier(body['take']), validateZonosAccent(body))),
+  );
+
+  Future<shelf.Response> _cancel(shelf.Request request) => _action(request, (body) async {
+    await _creator.cancel(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
+    return JsonResponse.ok({'status': 'stopped'});
+  });
+
+  Future<shelf.Response> _discard(shelf.Request request) => _action(request, (body) async {
+    await _creator.discard(_owner(request, body), _identifier(body['draft']));
+    return JsonResponse.ok({'status': 'discarded'});
+  });
+
+  shelf.Response _wav(Uint8List wav) => shelf.Response.ok(wav, headers: {'Content-Type': 'audio/wav', 'Cache-Control': 'no-store'});
+}

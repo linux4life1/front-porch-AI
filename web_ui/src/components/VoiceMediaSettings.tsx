@@ -12,6 +12,7 @@
 import { ExpressionImagesCard } from './voiceMedia/ExpressionImagesCard';
 import { ImageGenCard } from './voiceMedia/ImageGenCard';
 import { PhotoUnderstandingCard } from './voiceMedia/PhotoUnderstandingCard';
+import { VoiceDesignerDownloads } from './voiceMedia/CreateVoice';
 import { SttCard } from './voiceMedia/SttCard';
 import { TtsCard } from './voiceMedia/TtsCard';
 import { useVoiceMediaWire } from './voiceMedia/useVoiceMediaWire';
@@ -27,6 +28,7 @@ export function VoiceMediaSettings() {
         </p>
       )}
       <TtsCard status={status} write={write} act={act} />
+      <VoiceDesignerDownloads />
       <SttCard status={status} write={write} />
       <PhotoUnderstandingCard photo={status.photoHelper} act={act} />
       <ExpressionImagesCard status={status} write={write} act={act} />

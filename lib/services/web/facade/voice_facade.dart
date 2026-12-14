@@ -30,6 +30,7 @@ import 'package:front_porch_ai/services/caption/local_caption_service.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 
 typedef AudioPayload = ({Uint8List bytes, String contentType});
@@ -45,6 +46,7 @@ class VoiceFacade {
   final ChatService? _chat;
 
   final VoiceMediaWire media;
+  VoiceCreation get voiceCreation => _tts.voiceCreation;
 
   Map<String, dynamic> status() {
     if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());

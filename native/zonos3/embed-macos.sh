@@ -36,3 +36,23 @@ lipo "$runtime" -verify_arch "${architectures[@]}"
 # Xcode seals the app after this phase. Release and nightly re-sign nested
 # dylibs with their existing Developer ID pass before notarizing the app.
 codesign --force --sign - "$runtime"
+
+if [[ "${FPAI_BUILD_VOICE_CREATOR:-}" == OFF ]]; then
+    exit 0
+fi
+creator_source="$here/../voice_creator"
+creator_work="$TARGET_TEMP_DIR/voice-creator"
+creator="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/fpai_voice_creator"
+workers=()
+for arch in "${architectures[@]}"; do
+    cmake -S "$creator_source" -B "$creator_work/$arch" -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release \
+        "-DCMAKE_OSX_ARCHITECTURES=$arch" \
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+    cmake --build "$creator_work/$arch" --target fpai_voice_creator --parallel "${ZONOS3_BUILD_JOBS:-3}"
+    workers+=("$creator_work/$arch/bin/fpai_voice_creator")
+done
+mkdir -p "$(dirname "$creator")" "$resources/voice-creator-notices"
+lipo -create "${workers[@]}" -output "$creator"
+cp "$creator_work/${architectures[0]}/bin/voice-creator-notices/"*.txt "$resources/voice-creator-notices/"
+lipo "$creator" -verify_arch "${architectures[@]}"
+codesign --force --sign - "$creator"

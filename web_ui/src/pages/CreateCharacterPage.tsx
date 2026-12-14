@@ -8,6 +8,8 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
+import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
 import { useEffect, useId, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
@@ -76,6 +78,7 @@ export function CreateCharacterPage() {
   const clockOn = usePassageOfTime();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
+  const pendingVoice = usePendingVoice();
   const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
   useEffect(() => {
     let active = true;
@@ -105,7 +108,7 @@ export function CreateCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
+    pendingVoice.pending !== null || JSON.stringify(d) !== JSON.stringify(withSeed(EMPTY)),
   );
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
@@ -120,11 +123,13 @@ export function CreateCharacterPage() {
       const paired = compactGreetingPairs(d.alternateGreetings, d.greetingSeeds);
       const res = await api.post<{ id: string; name: string }>('/api/characters/create', withBoonsBogiesWire({
         ...d,
+        ...(pendingVoice.pending ? { voiceCreation: pendingVoice.pending } : {}),
         tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
         alternateGreetings: paired.greetings,
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
       }));
+      pendingVoice.select(null);
       leaveWithoutAsking();
       try {
         navigate('/chat?opening=1');
@@ -161,20 +166,25 @@ export function CreateCharacterPage() {
             {voiceStatus?.zonosSupported && <>
               <label>
                 Text-to-speech voice
-                <select className="voice-select" value={d.ttsVoice} onChange={(event) => set('ttsVoice', event.target.value)}>
+                <select className="voice-select" value={d.ttsVoice} onChange={(event) => { pendingVoice.select(null); set('ttsVoice', event.target.value); }}>
                   <option value="">Use the global voice</option>
                   {voiceStatus.voices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
               {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
                 <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={(id, status) => {
+                  pendingVoice.select(null);
                   set('ttsVoice', id);
                   setVoiceStatus(status);
                 }} />}
+              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select} />
               <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice}
                 steeringReady={voiceStatus.zonosSteeringReady}
                 previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />
             </>}
+            {voiceStatus && !voiceStatus.zonosSupported && (
+              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select} />
+            )}
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />

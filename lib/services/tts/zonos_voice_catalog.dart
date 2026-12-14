@@ -93,9 +93,11 @@ ByteData zonosWavHeader(int bytes, int rate, {int dataSize = 0}) => ByteData(44 
   ..setUint32(40, bytes, Endian.little);
 
 class ZonosVoiceCatalog {
-  ZonosVoiceCatalog(Directory models) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
+  ZonosVoiceCatalog(Directory models, {this.isReferenced}) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
+  final Future<bool> Function(String id)? isReferenced;
+  static const _pendingMetadata = 'metadata.pending.json';
   Future<void> _published = Future<void>.value();
   static const maxVoices = 64;
 
@@ -141,50 +143,111 @@ class ZonosVoiceCatalog {
     return null;
   }
 
+  Future<T> _serialize<T>(Future<T> Function() action) async {
+    final previous = _published;
+    final publication = Completer<void>();
+    _published = publication.future;
+    await previous;
+    try {
+      return await action();
+    } finally {
+      publication.complete();
+    }
+  }
+
+  Future<void> recoverPrepared() => _serialize(_reconcile);
+
+  Future<void> _reconcile() async {
+    final referenced = isReferenced;
+    if (referenced == null || !await directory.exists()) return;
+    await for (final item in directory.list(followLinks: false)) {
+      if (item is! Directory || !_referenceId.hasMatch(p.basename(item.path))) continue;
+      final marker = File(p.join(item.path, _pendingMetadata));
+      if (!await marker.exists()) continue;
+      if (await referenced(p.basename(item.path))) {
+        await marker.rename(p.join(item.path, 'metadata.json'));
+      } else {
+        await item.delete(recursive: true);
+      }
+    }
+  }
+
   Future<TtsVoiceInfo?> import({
     required String name,
     required ZonosReference reference,
     required bool Function() owned,
     required Future<Uint8List?> Function(Float32List samples, int rate) prepare,
   }) async {
-    name = name.trim();
-    if (name.isEmpty || name.runes.length > 80 || name.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
-      throw const FormatException('Use a voice name between 1 and 80 characters');
-    }
-    final bytes = reference.wave.buffer.asUint8List();
-    final id = 'zonos-ref-${const Uuid().v4()}';
-    final digest = sha256.convert(bytes).toString();
-    final existing = await _findExisting(digest);
+    validateVoiceName(name);
+    final existing = await _findExisting(sha256.convert(reference.wave.buffer.asUint8List()).toString());
     if (!owned()) return null;
     if (existing != null) return existing;
     final embedding = await prepare(reference.samples, reference.rate);
     if (embedding == null || !owned()) return null;
-    if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
-    await directory.create(recursive: true);
-    final stage = await directory.createTemp('.voice-');
-    try {
-      await Future.wait([
-        File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
-        File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
-        File(p.join(stage.path, 'metadata.json')).writeAsString(jsonEncode({'name': name, 'digest': digest}), flush: true),
-      ]);
-      final previous = _published;
-      final publication = Completer<void>();
-      _published = publication.future;
-      await previous;
-      try {
-        if (!owned()) return null;
-        final existing = await _findExisting(digest);
-        if (!owned()) return null;
-        if (existing != null) return existing;
-        await stage.rename(p.join(directory.path, id));
-        return _voice(id, name);
-      } finally {
-        publication.complete();
-      }
-    } finally {
-      if (await stage.exists()) await stage.delete(recursive: true);
+    return publishPrepared(name: name, reference: reference, embedding: embedding, owned: owned);
+  }
+
+  static String validateVoiceName(String name) {
+    name = name.trim();
+    if (name.isEmpty || name.runes.length > 80 || name.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
+      throw const FormatException('Use a voice name between 1 and 80 characters');
     }
+    return name;
+  }
+
+  Future<TtsVoiceInfo?> publishPrepared({
+    required String name,
+    required ZonosReference reference,
+    required Uint8List embedding,
+    required bool Function() owned,
+    Future<bool> Function(TtsVoiceInfo voice)? save,
+    Map<String, Object?> provenance = const {},
+  }) async {
+    name = validateVoiceName(name);
+    final bytes = reference.wave.buffer.asUint8List();
+    final digest = sha256.convert(bytes).toString();
+    if (!owned()) return null;
+    if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
+    // A draft stays undiscoverable in the catalog until its card/member
+    // writer succeeds. The marker lets startup recover after the card row
+    // commits but before the catalog's visibility changes.
+    return _serialize(() async {
+      await _reconcile();
+      final existing = await _findExisting(digest);
+      if (!owned()) return null;
+      if (existing != null) return save == null || await save(existing) ? existing : null;
+      await directory.create(recursive: true);
+      final id = 'zonos-ref-${const Uuid().v4()}';
+      final stage = await directory.createTemp('.voice-');
+      try {
+        await Future.wait([
+          File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
+          File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
+          File(
+            p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata),
+          ).writeAsString(jsonEncode({'name': name, 'digest': digest, ...provenance}), flush: true),
+        ]);
+        if (!owned()) return null;
+        final target = await stage.rename(p.join(directory.path, id));
+        final voice = _voice(id, name);
+        if (save == null) return voice;
+
+        final marker = File(p.join(target.path, _pendingMetadata));
+        var stored = false;
+        try {
+          stored = await save(voice);
+        } finally {
+          if (stored || await isReferenced?.call(id) == true) {
+            await marker.rename(p.join(target.path, 'metadata.json'));
+          } else {
+            await target.delete(recursive: true);
+          }
+        }
+        return stored ? voice : null;
+      } finally {
+        if (await stage.exists()) await stage.delete(recursive: true);
+      }
+    });
   }
 
   static TtsVoiceInfo _voice(String id, String name) => TtsVoiceInfo(id: id, name: name, gender: '', language: '', engine: 'zonos3');

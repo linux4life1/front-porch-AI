@@ -48,3 +48,5 @@ if(zonos3_bin)
   install(FILES "${zonos3_bin}/${zonos3_name}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
   install(DIRECTORY "${zonos3_bin}/zonos3-notices" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/../voice_creator/install.cmake")

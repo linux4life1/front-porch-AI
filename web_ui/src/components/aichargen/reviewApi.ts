@@ -7,12 +7,15 @@
 // (they were already the Greetings step's).
 
 import { api } from '../../api/client';
+import type { ZonosAccent } from '../ZonosAccentFields';
 import type { LoreEntry } from '../LoreEntriesEditor';
 import { traitKitFromDetail, type GreetingSeed, type TraitKitEntry } from '../realism/realismTypes';
 import { alignSeeds } from './greetingsApi';
 
 export type ReviewDetail = {
   name: string;
+  ttsVoice: string;
+  zonosAccent: ZonosAccent | null;
   description: string;
   personality: string;
   scenario: string;
@@ -54,6 +57,8 @@ export async function loadReviewDetail(id: string): Promise<ReviewDetail> {
     );
   return {
     name: str(d.name),
+    ttsVoice: str(d.ttsVoice),
+    zonosAccent: d.zonosAccent ?? null,
     description: str(d.description),
     personality: str(d.personality),
     scenario: str(d.scenario),

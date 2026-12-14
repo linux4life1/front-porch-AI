@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'tts/voice_creation/voice_creation.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -57,7 +59,25 @@ class TtsService extends ChangeNotifier {
   late final TtsHeadlessGenerator _headless = TtsHeadlessGenerator(_context);
 
   late final KokoroEngine _kokoroEngine = KokoroEngine(_storageService);
-  late final ZonosEngine _zonos = ZonosEngine(_storageService, onModelChanged: _notify);
+  late final ZonosEngine _zonos = ZonosEngine(_storageService, onModelChanged: _notify, isVoiceReferenced: _isVoiceReferenced);
+  late final VoiceCreation voiceCreation = VoiceCreation(
+    modelDirectory: () => _storageService.modelsDir,
+    renderer: _zonos,
+    liveSpeech: () => _liveSpeechRequests != 0 || isSpeaking || isGenerating,
+    onChanged: _notify,
+  );
+  int _liveSpeechRequests = 0;
+
+  Future<T> _withLiveSpeech<T>(Future<T> Function() play) async {
+    _liveSpeechRequests++;
+    try {
+      if (voiceCreation.active) await voiceCreation.preempt();
+      return await play();
+    } finally {
+      _liveSpeechRequests--;
+    }
+  }
+
   final OpenAiTtsEngine _openaiEngine = OpenAiTtsEngine();
   final ElevenLabsTtsEngine _elevenlabsEngine = ElevenLabsTtsEngine();
 
@@ -88,21 +108,23 @@ class TtsService extends ChangeNotifier {
   Future<bool> get zonosReady => _zonos.isAvailable;
   int get zonosRate => zonosOutputRate(_storageService.ttsSettings.ttsSpeechRate);
 
-  Future<void> speak(String text, {String? voiceKey, String? messageId}) =>
-      usesZonos ? _speakZonos(Stream.value(text), voiceKey: voiceKey, messageId: messageId) : _speaker.speak(text, voiceKey: voiceKey, messageId: messageId);
+  Future<void> speak(String text, {String? voiceKey, String? messageId}) => _withLiveSpeech(
+    () =>
+        usesZonos ? _speakZonos(Stream.value(text), voiceKey: voiceKey, messageId: messageId) : _speaker.speak(text, voiceKey: voiceKey, messageId: messageId),
+  );
 
   Future<void> speakCharacter(String text, {String? voiceKey, String? messageId, ZonosAccent? accent}) => usesZonos
-      ? _speakZonos(Stream.value(text), voiceKey: voiceKey, messageId: messageId, accent: accent)
+      ? _withLiveSpeech(() => _speakZonos(Stream.value(text), voiceKey: voiceKey, messageId: messageId, accent: accent))
       : speak(text, voiceKey: voiceKey, messageId: messageId);
 
   Future<void> previewZonosVoice(String? voiceKey, ZonosAccent? accent, {required String messageId, required bool Function() isOpen}) =>
-      _speakZonos(Stream.value(zonosPreviewLine), voiceKey: voiceKey, accent: accent, messageId: messageId, isOpen: isOpen);
+      _withLiveSpeech(() => _speakZonos(Stream.value(zonosPreviewLine), voiceKey: voiceKey, accent: accent, messageId: messageId, isOpen: isOpen));
 
   Future<void> speakStreaming(Stream<String> sentenceStream, {String? voiceKey}) =>
-      usesZonos ? _speakZonos(sentenceStream, voiceKey: voiceKey) : _streamer.speakStreaming(sentenceStream, voiceKey: voiceKey);
+      _withLiveSpeech(() => usesZonos ? _speakZonos(sentenceStream, voiceKey: voiceKey) : _streamer.speakStreaming(sentenceStream, voiceKey: voiceKey));
 
   Future<void> speakCharacterStreaming(Stream<String> sentences, {String? voiceKey, ZonosAccent? accent}) =>
-      usesZonos ? _speakZonos(sentences, voiceKey: voiceKey, accent: accent) : speakStreaming(sentences, voiceKey: voiceKey);
+      usesZonos ? _withLiveSpeech(() => _speakZonos(sentences, voiceKey: voiceKey, accent: accent)) : speakStreaming(sentences, voiceKey: voiceKey);
 
   int _speechEpoch = 0;
   StreamIterator<String>? _sentences;
@@ -121,11 +143,17 @@ class TtsService extends ChangeNotifier {
   }
 
   Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate, bool Function()? isCurrent}) async* {
-    final epoch = await _claimZonosSpeech();
-    if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
-    final voice = _zonosVoice(voiceKey, accent);
-    yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch) && isCurrent?.call() != false);
-    if (!_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
+    _liveSpeechRequests++;
+    try {
+      if (voiceCreation.active) await voiceCreation.preempt();
+      final epoch = await _claimZonosSpeech();
+      if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
+      final voice = _zonosVoice(voiceKey, accent);
+      yield* _zonos.pcm(_context.sanitize(text), voice.voice, accent: voice.accent, rate: rate, owned: () => _ownsZonos(epoch) && isCurrent?.call() != false);
+      if (!_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
+    } finally {
+      _liveSpeechRequests--;
+    }
   }
 
   Future<void> _speakZonos(Stream<String> sentences, {String? voiceKey, String? messageId, ZonosAccent? accent, bool Function()? isOpen}) async {
@@ -163,7 +191,9 @@ class TtsService extends ChangeNotifier {
     }
   }
 
-  Future<TtsVoiceInfo?> importZonosVoice(String name, Uint8List wave) async {
+  Future<TtsVoiceInfo?> importZonosVoice(String name, Uint8List wave) => _withLiveSpeech(() => _importZonosVoice(name, wave));
+
+  Future<TtsVoiceInfo?> _importZonosVoice(String name, Uint8List wave) async {
     final epoch = await _claimZonosSpeech();
     if (epoch == null || !_ownsZonos(epoch)) return null;
     final voice = await _zonos.importVoice(name, wave, () => _ownsZonos(epoch));
@@ -172,9 +202,12 @@ class TtsService extends ChangeNotifier {
   }
 
   Future<File?> generateAudioFile(String text, {String? voiceKey}) =>
-      usesZonos ? generateZonosAudioFile(text, voiceKey: voiceKey) : _headless.generateAudioFile(text, voiceKey: voiceKey);
+      usesZonos ? generateZonosAudioFile(text, voiceKey: voiceKey) : _withLiveSpeech(() => _headless.generateAudioFile(text, voiceKey: voiceKey));
 
-  Future<File?> generateZonosAudioFile(String text, {String? voiceKey, ZonosAccent? accent, bool Function()? isCurrent}) async {
+  Future<File?> generateZonosAudioFile(String text, {String? voiceKey, ZonosAccent? accent, bool Function()? isCurrent}) =>
+      _withLiveSpeech(() => _generateZonosAudioFile(text, voiceKey, accent, isCurrent));
+
+  Future<File?> _generateZonosAudioFile(String text, String? voiceKey, ZonosAccent? accent, bool Function()? isCurrent) async {
     final epoch = await _claimZonosSpeech();
     if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) return null;
     try {
@@ -287,7 +320,9 @@ class TtsService extends ChangeNotifier {
 
   Future<bool> isModelDownloaded() => activeEngine.isAvailable;
 
-  TtsService(this._storageService, this._voiceManager) {
+  final Future<bool> Function(String id)? _isVoiceReferenced;
+
+  TtsService(this._storageService, this._voiceManager, {Future<bool> Function(String id)? isVoiceReferenced}) : _isVoiceReferenced = isVoiceReferenced {
     unawaited(refreshAvailableVoices());
     if (usesZonos && supportsZonos) unawaited(_warmZonosPack());
   }
@@ -347,6 +382,7 @@ class TtsService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    voiceCreation.dispose();
     stop();
     _cache.clear();
     releaseLocalEngine();

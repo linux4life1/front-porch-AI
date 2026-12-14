@@ -466,6 +466,10 @@ jobs:
                 rm -f "/tmp/cs.$$.log"
               ' _ {}
 
+          if [[ -f "$APP_NAME/Contents/MacOS/fpai_voice_creator" ]]; then
+            codesign --force --sign "$MACOS_CERTIFICATE_NAME" --timestamp --options runtime "$APP_NAME/Contents/MacOS/fpai_voice_creator"
+          fi
+
           # Sign the main app bundle last (outermost)
           i=0
           until codesign --force --sign "$MACOS_CERTIFICATE_NAME" --timestamp --options runtime --entitlements "$ENTITLEMENTS" "$APP_NAME" >/tmp/cs_app.log 2>&1; do

@@ -32,15 +32,23 @@ enum ZonosModelPhase { checking, missing, downloading, verifying, ready, repair,
 typedef ZonosModelStatus = ({ZonosModelPhase phase, double? progress, String? error});
 
 class ZonosModelPack {
-  ZonosModelPack(Directory models, {void Function()? onChanged, Map<String, ZonosModelAsset> assets = _assets, Uri? source})
-    : directory = Directory(p.join(models.path, 'zonos3-mini-$_revision')),
-      _onChanged = onChanged,
-      _files = Map.unmodifiable(assets),
-      _source = source ?? Uri.parse('https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/$_revision/gguf/');
+  ZonosModelPack(
+    Directory models, {
+    void Function()? onChanged,
+    Map<String, ZonosModelAsset> assets = _assets,
+    Uri? source,
+    String packDirectory = 'zonos3-mini-$_revision',
+    String label = 'ZONOS3',
+  }) : directory = Directory(p.join(models.path, packDirectory)),
+       _label = label,
+       _onChanged = onChanged,
+       _files = Map.unmodifiable(assets),
+       _source = source ?? Uri.parse('https://huggingface.co/Zyphra/ZONOS3-Mini/resolve/$_revision/gguf/');
 
   final void Function()? _onChanged;
   final Map<String, ZonosModelAsset> _files;
   final Uri _source;
+  final String _label;
   static final totalBytes = _assets.values.fold(0, (int total, asset) => total + asset.bytes);
   ZonosModelStatus _status = (phase: ZonosModelPhase.checking, progress: null, error: null);
   ZonosModelStatus get status => _status;
@@ -102,7 +110,8 @@ class ZonosModelPack {
 
   Future<bool> verifySteering() async {
     final file = File(p.join(directory.path, 'steer.gguf'));
-    final expected = _files['steer.gguf']!;
+    final expected = _files['steer.gguf'];
+    if (expected == null) return steeringReady = true;
     try {
       return steeringReady = await _matches(file, expected.bytes, expected.sha);
     } on FileSystemException {
@@ -160,7 +169,7 @@ class ZonosModelPack {
     }
     _update(ZonosModelPhase.downloading);
     final parent = await directory.parent.create(recursive: true);
-    final stage = await parent.createTemp('.zonos3-download-');
+    final stage = await parent.createTemp('.voice-model-download-');
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
     try {
       var completed = 0;
@@ -169,34 +178,36 @@ class ZonosModelPack {
       for (final entry in _files.entries) {
         final source = entry.value.source ?? entry.key;
         final request = await client.getUrl(_source.resolve(source));
-        final response = await request.close();
+        final response = await request.close().timeout(const Duration(seconds: 45));
         if (response.statusCode != HttpStatus.ok) {
-          throw HttpException('ZONOS3 download returned HTTP ${response.statusCode}');
+          throw HttpException('$_label download returned HTTP ${response.statusCode}');
         }
         if (response.contentLength != -1 && response.contentLength != entry.value.bytes) {
-          throw const FileSystemException('Unexpected ZONOS3 model file size');
+          throw FileSystemException('Unexpected $_label model file size');
         }
         final target = File(p.join(stage.path, entry.key));
         final sink = target.openWrite();
         try {
           var received = 0;
-          await for (final chunk in response.timeout(const Duration(seconds: 45))) {
+          final measured = response.timeout(const Duration(seconds: 45)).map((chunk) {
             received += chunk.length;
-            if (received > entry.value.bytes) throw const FileSystemException('Unexpected ZONOS3 model file size');
-            sink.add(chunk);
+            if (received > entry.value.bytes) throw FileSystemException('Unexpected $_label model file size');
             final fraction = (completed + received) / size;
             if (fraction - reported >= 0.005 || fraction == 1) {
               reported = fraction;
               progress?.call(fraction);
               if (fraction < 1) _update(ZonosModelPhase.downloading, progress: fraction);
             }
-          }
+            return chunk;
+          });
+          await sink.addStream(measured);
+          await sink.flush();
         } finally {
           await sink.close();
         }
         if (completed + entry.value.bytes == size) _update(ZonosModelPhase.verifying);
         if (!await _matches(target, entry.value.bytes, entry.value.sha)) {
-          throw const FileSystemException('ZONOS3 model file failed its integrity check');
+          throw FileSystemException('$_label model file failed its integrity check');
         }
         completed += entry.value.bytes;
       }
@@ -217,7 +228,7 @@ class ZonosModelPack {
       await stage.rename(directory.path);
       return;
     }
-    final holding = await directory.parent.createTemp('.zonos3-replaced-');
+    final holding = await directory.parent.createTemp('.voice-model-replaced-');
     final previous = await directory.rename(p.join(holding.path, 'pack'));
     try {
       await stage.rename(directory.path);

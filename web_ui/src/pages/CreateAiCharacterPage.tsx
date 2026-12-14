@@ -10,6 +10,8 @@
 // (?greetings=<id>, so a reload keeps it), and Save & Finish on the Review
 // step closes the creator at Home.
 
+import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
+import { saveFields } from '../components/aichargen/reviewApi';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PersonaSeedNote, usePersonaSeed } from '../components/library/PersonaConvertDialogs';
@@ -80,6 +82,9 @@ export function CreateAiCharacterPage() {
   const realism = useRef<RealismStepHandle>(null);
   const profile = useRef<ProfileStepHandle>(null);
   const review = useRef<ReviewStepHandle>(null);
+  const pendingVoice = usePendingVoice();
+  const [voiceOverride, setVoiceOverride] = useState<{ id: string; voice: string; expected: string } | null>(null);
+  const [savingVoice, setSavingVoice] = useState(false);
   const [available, setAvailable] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
@@ -101,7 +106,7 @@ export function CreateAiCharacterPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
-    !createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM)),
+    pendingVoice.pending !== null || (!createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM))),
   );
 
   useEffect(() => {
@@ -232,21 +237,31 @@ export function CreateAiCharacterPage() {
       setError(e instanceof ApiError ? e.message : 'The rest could not be started. Try again.');
     }
   };
-  const held = busy || writing;
+  const held = busy || writing || savingVoice;
 
   const toRealism = async () => {
     await greetings.current?.flush();
     setStep(REALISM);
   };
   const saveAndFinish = async () => {
+    if (savingVoice) return;
+    setSavingVoice(true);
     try {
       await review.current?.flush();
-    } catch {
-      setError('Your last edit could not be saved. Try again.');
-      return;
+      if (createdId && pendingVoice.pending?.target === `character:${createdId}`) {
+        await saveFields(createdId, { voiceCreation: pendingVoice.pending, expectedVoice: voiceOverride?.expected ?? review.current?.savedVoice() ?? '' });
+      } else if (createdId && voiceOverride?.id === createdId) {
+        await saveFields(createdId, { ttsVoice: voiceOverride.voice });
+      }
+      pendingVoice.select(null);
+      setStartedFrom(null);
+      leaveWithoutAsking();
+      navigate('/');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Your last edit could not be saved. Try again.');
+    } finally {
+      setSavingVoice(false);
     }
-    setStartedFrom(null);
-    navigate('/');
   };
   const savedStep = step === GREETINGS || step === REALISM || step === REVIEW;
 
@@ -408,7 +423,14 @@ export function CreateAiCharacterPage() {
             )}
 
             {step === REVIEW && createdId && (
-              <ReviewStep ref={review} characterId={createdId} onWritingChange={setWriting} />
+              <ReviewStep ref={review} characterId={createdId} onWritingChange={setWriting}
+                pendingVoice={pendingVoice.pending?.target === `character:${createdId}` ? pendingVoice.pending : null}
+                onCreatedVoice={pendingVoice.select}
+                voiceOverride={voiceOverride?.id === createdId ? voiceOverride.voice : undefined}
+                onVoiceSelected={(voice, expected) => {
+                  pendingVoice.select(null);
+                  setVoiceOverride({ id: createdId, voice, expected });
+                }} />
             )}
             {step === REVIEW && !createdId && (
               <p className="muted">Generate a character first; its review opens here.</p>

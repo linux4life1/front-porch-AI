@@ -85,11 +85,18 @@ class CreateCharacterSaver {
   final StorageService storage;
 
   Future<CharacterCard> save(CreateCharacterDraft draft, String name) async {
+    final pending = draft.pendingVoice;
+    final card = pending == null ? await _save(draft, name, draft.ttsVoice) : await pending.save((voice) => _save(draft, name, voice), saved: (_) => true);
+    draft.replacePendingVoice(null);
+    return card;
+  }
+
+  Future<CharacterCard> _save(CreateCharacterDraft draft, String name, String voice) async {
     final fpExt = extensionsForManualDraft(draft);
 
     final card = CharacterCard(
       name: name,
-      ttsVoice: draft.ttsVoice.isEmpty ? null : draft.ttsVoice,
+      ttsVoice: voice.isEmpty ? null : voice,
       description: draft.descriptionController.text,
       personality: draft.personalityController.text,
       scenario: draft.scenarioController.text,

@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../dialogs/create_voice_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
@@ -40,6 +42,14 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   late final CreatorState creatorState = CreatorState();
 
   bool _saved = false;
+  bool _saving = false;
+  DesktopVoiceSelection? _pendingVoice;
+  String? _voiceOverride;
+
+  void _selectVoice(DesktopVoiceSelection? value) {
+    _pendingVoice?.discard();
+    setState(() => _pendingVoice = value);
+  }
 
   void _onCreatorStateChanged() {
     if (mounted) setState(() {});
@@ -87,6 +97,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   @override
   void dispose() {
+    _pendingVoice?.discard();
     creatorState.removeListener(_onCreatorStateChanged);
     creatorState.disposeControllers();
     super.dispose();
@@ -129,7 +140,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed == true && mounted) {
+      _selectVoice(null);
+      _voiceOverride = null;
       creatorState.resetAllFields();
     }
   }
@@ -142,7 +155,20 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final navigator = Navigator.of(context);
     final name = creatorState.generatedCard?.name ?? 'Character';
 
-    final ok = await creatorState.saveCharacter(repo: repo, storage: storage);
+    if (_saving) return;
+    setState(() => _saving = true);
+    late final bool ok;
+    try {
+      Future<bool> save(String? voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice);
+      final pending = _pendingVoice;
+      ok = pending == null ? await save(_voiceOverride) : await pending.save(save, saved: (ok) => ok);
+      if (ok && mounted) _selectVoice(null);
+    } catch (error) {
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to save voice: $error')));
+      return;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
     if (!mounted) return;
     if (ok) {
       messenger.showSnackBar(characterCreatedSnackBar(context, name));
@@ -212,7 +238,16 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     4 => ProfileStep(state: creatorState),
     5 => GreetingsStep(state: creatorState),
     6 => RealismStep(state: creatorState),
-    _ => ReviewStep(state: creatorState),
+    _ => ReviewStep(
+      state: creatorState,
+      voice: _voiceOverride,
+      pendingVoice: _pendingVoice,
+      onCreatedVoice: _selectVoice,
+      onVoiceSelected: (voice) {
+        _selectVoice(null);
+        _voiceOverride = voice;
+      },
+    ),
   };
 
   @override

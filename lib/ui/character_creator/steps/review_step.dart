@@ -16,6 +16,11 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/create_voice_dialog.dart';
+import '../../../models/zonos_accent.dart';
+import '../../widgets/character_voice_picker.dart';
+import '../../widgets/zonos_voice_import_button.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -30,7 +35,12 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 class ReviewStep extends StatelessWidget {
   final CreatorState state;
 
-  const ReviewStep({super.key, required this.state});
+  const ReviewStep({super.key, required this.state, this.voice, this.pendingVoice, this.onCreatedVoice, this.onVoiceSelected});
+
+  final String? voice;
+  final DesktopVoiceSelection? pendingVoice;
+  final ValueChanged<DesktopVoiceSelection?>? onCreatedVoice;
+  final ValueChanged<String>? onVoiceSelected;
 
   Color _accent(BuildContext context) => StudioColors.amberOf(context);
 
@@ -83,6 +93,19 @@ class ReviewStep extends StatelessWidget {
                   initialPrompt: state.buildPortraitPromptSeed(),
                   existingPortraitPath: state.portraitSourcePath,
                 ),
+                if (onVoiceSelected case final update?) ...[
+                  const SizedBox(height: 12),
+                  const Align(alignment: Alignment.centerLeft, child: Text('Voice')),
+                  CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
+                  ZonosVoiceImportButton(onVoiceSelected: update),
+                  if (onCreatedVoice case final change?) CreateVoiceButton(accent: card.zonosAccent, onSelected: change),
+                  if (pendingVoice case final pending?)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${pending.name} · Pending save'),
+                      trailing: TextButton(onPressed: () => onCreatedVoice?.call(null), child: const Text('Clear')),
+                    ),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   card.name,

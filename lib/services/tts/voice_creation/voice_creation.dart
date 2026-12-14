@@ -1,0 +1,296 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import '../../../models/zonos_accent.dart';
+import '../zonos_engine.dart';
+import '../zonos_model_pack.dart';
+import '../zonos_voice_catalog.dart';
+import 'voice_creation_models.dart';
+import 'voice_creation_worker.dart';
+
+export 'voice_creation_models.dart' show VoiceDesigner;
+export 'voice_creation_worker.dart' show VoiceGenerationInterrupted;
+
+const voiceCreationScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
+const voiceCreationDialogue = "The rain has eased. Put the kettle on, and I'll check the platform.";
+const _idleExpiry = Duration(minutes: 30);
+const _maxDrafts = 8;
+const _maxTakes = 2;
+const _maxDraftBytes = 32 * 1024 * 1024;
+
+typedef PendingVoice = ({String draft, String take, String name});
+
+class VoiceCreation {
+  VoiceCreation({
+    required Directory Function() modelDirectory,
+    required ZonosEngine renderer,
+    required bool Function() liveSpeech,
+    required void Function() onChanged,
+    VoiceCreationWorker? worker,
+  }) : _directory = modelDirectory,
+       _renderer = renderer,
+       _liveSpeech = liveSpeech,
+       _onChanged = onChanged,
+       _worker = worker ?? VoiceCreationWorker();
+
+  final Directory Function() _directory;
+  final ZonosEngine _renderer;
+  final bool Function() _liveSpeech;
+  final void Function() _onChanged;
+  final VoiceCreationWorker _worker;
+  final _drafts = <String, _VoiceDraft>{};
+  final _revoked = <(String, String, String?), DateTime>{};
+  final _installJobs = <VoiceDesigner, Future<bool>>{};
+  final _installErrors = <VoiceDesigner, String>{};
+  final _random = Random.secure();
+  Map<VoiceDesigner, ZonosModelPack> _packs = {};
+  String? _path;
+  Future<void>? _checking;
+  _Operation? _active;
+  bool _hasWorker = false;
+  bool _supportChecked = false;
+  bool _disposed = false;
+
+  void _revoke(String owner, String draft, String? take) {
+    final now = DateTime.now();
+    _revoked.removeWhere((_, expiry) => expiry.isBefore(now));
+    if (_revoked.length >= 128) _revoked.remove(_revoked.keys.first);
+    _revoked[(owner, draft, take)] = now.add(const Duration(minutes: 2));
+  }
+
+  bool _wasRevoked(String owner, String draft, String take) =>
+      [_revoked[(owner, draft, null)], _revoked[(owner, draft, take)]].any((expiry) => expiry?.isAfter(DateTime.now()) ?? false);
+
+  bool get supportChecked => _supportChecked;
+  bool get supported => _renderer.supportsDraftPreview && _hasWorker;
+  ZonosModelStatus get rendererStatus => _renderer.modelStatus;
+  ZonosModelStatus? modelStatus(VoiceDesigner provider) {
+    if (_installErrors[provider] case final error?) return (phase: ZonosModelPhase.failed, progress: null, error: error);
+    return _packs[provider]?.status;
+  }
+  bool get active => _active != null;
+
+  Future<bool> checkSupport() async => _renderer.supportsDraftPreview && await _worker.supported();
+
+  Future<void> refresh() => _checking ??= _refresh().whenComplete(() => _checking = null);
+
+  Future<void> _refresh() async {
+    final root = _directory().absolute;
+    if (_path != root.path) {
+      await preempt();
+      _drafts.clear();
+      _installErrors.clear();
+      _path = root.path;
+      _packs = {for (final provider in VoiceDesigner.values) provider: provider.modelPack(root, _onChanged)};
+    }
+    _hasWorker = _renderer.supportsDraftPreview && await _worker.supported();
+    _supportChecked = true;
+    final pending = supported ? <Future<void>>[_renderer.checkModelPack(), for (final pack in _packs.values) pack.inspect()] : const <Future<void>>[];
+    _onChanged();
+    await Future.wait(pending);
+  }
+
+  Future<bool> install(VoiceDesigner provider) =>
+      _installJobs[provider] ??= _install(provider).whenComplete(() => _installJobs.remove(provider));
+
+  Future<bool> _install(VoiceDesigner provider) async {
+    await refresh();
+    if (!supported) return false;
+    final pack = _packs[provider]!;
+    _installErrors.remove(provider);
+    try {
+      if (await pack.verify()) return true;
+      final parent = await pack.directory.parent.create(recursive: true);
+      final capacity = await _worker.capacity(parent);
+      if (capacity.disk < provider.bytes) {
+        throw StateError('Free ${(provider.bytes / (1 << 30)).toStringAsFixed(1)} GiB for ${provider.label}.');
+      }
+      return await pack.install(null);
+    } on StateError catch (error) {
+      if (identical(pack, _packs[provider])) _installErrors[provider] = error.message;
+      _onChanged();
+      return false;
+    } on FileSystemException {
+      if (identical(pack, _packs[provider])) _installErrors[provider] = 'Could not access the model download directory.';
+      _onChanged();
+      return false;
+    }
+  }
+
+  Future<bool> installRenderer() async {
+    await refresh();
+    return supported && await _renderer.ensureModelReady();
+  }
+
+  void _checkPath() {
+    if (_disposed || _directory().absolute.path != _path) throw StateError('The voice creator’s model directory changed. Reopen the editor.');
+  }
+
+  _VoiceDraft _draft(String owner, String id, {bool create = false}) {
+    _checkPath();
+    _drafts.removeWhere((_, draft) => !identical(draft, _active?.draft) && draft.touched.add(_idleExpiry).isBefore(DateTime.now()));
+    final current = _drafts[id];
+    if (current != null && current.owner == owner) {
+      current.touched = DateTime.now();
+      return current;
+    }
+    if (current != null || !create) throw StateError('This take expired or belongs to another editor.');
+    if (_drafts.length >= _maxDrafts) throw StateError('Too many voice drafts are open.');
+    final draft = _VoiceDraft(owner);
+    _drafts[id] = draft;
+    return draft;
+  }
+
+  Future<void> generate(String owner, String draftId, String takeId, VoiceDesigner provider, String description) async {
+    final descriptionBytes = VoiceCreationWorker.descriptionBytes(description);
+    await refresh();
+    if (_wasRevoked(owner, draftId, takeId)) throw const VoiceGenerationInterrupted();
+    final draft = _draft(owner, draftId, create: true);
+    if (draft.takes.containsKey(takeId)) return;
+    if (!supported) throw StateError('Voice creation is unavailable on this host.');
+    final pack = _packs[provider]!;
+    if (pack.status.phase != ZonosModelPhase.ready) throw StateError('Download ${provider.label} before generating a voice.');
+    await _operate(draft, takeId, (owned) async {
+      if (!await pack.verify() || !owned()) throw const VoiceGenerationInterrupted();
+      final capacity = await _worker.capacity(pack.directory);
+      if (capacity.memory < provider.memoryGiB * (1 << 30)) {
+        throw StateError('Free at least ${provider.memoryGiB} GiB of memory for ${provider.label}.');
+      }
+      if (!owned()) throw const VoiceGenerationInterrupted();
+      final seed = _random.nextInt(1 << 32);
+      final audio = await _worker.generate(provider, provider.modelFile(pack), descriptionBytes, seed);
+      final reference = await parseZonosReference(audio);
+      if (!owned()) throw const VoiceGenerationInterrupted();
+      final replaced = draft.takes.length == _maxTakes ? draft.takes.keys.first : null;
+      final bytes = _drafts.values.fold<int>(0, (sum, item) => sum + item.memoryBytes);
+      final newTake = _VoiceTake(provider, reference, seed);
+      if (bytes + newTake.memoryBytes - (draft.takes[replaced]?.memoryBytes ?? 0) > _maxDraftBytes) {
+        throw StateError('Close an unused voice draft before generating another take.');
+      }
+      if (replaced != null) draft.takes.remove(replaced);
+      draft.takes[takeId] = newTake;
+      draft.touched = DateTime.now();
+    });
+  }
+
+  _VoiceTake _take(_VoiceDraft draft, String id) {
+    final take = draft.takes[id];
+    if (take == null) throw StateError('This take has expired. Generate another take.');
+    return take;
+  }
+
+  Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
+
+  Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent) {
+    final draft = _draft(owner, draftId);
+    final take = _take(draft, takeId);
+    // A stopped audition can be retried for an existing take.
+    _revoked.remove((owner, draftId, takeId));
+    return _operate(draft, takeId, (owned) async {
+      if (!await _renderer.isAvailable) throw StateError('Download ZONOS3 before auditioning in dialogue.');
+      final embedding = take.embedding ?? await _renderer.prepareDraftVoice(take.reference, owned);
+      if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();
+      final wav = await _renderer.auditionDraftVoice(voiceCreationDialogue, embedding, accent, owned);
+      if (!owned()) throw const VoiceGenerationInterrupted();
+      take.embedding = embedding;
+      return wav;
+    });
+  }
+
+  Future<T> save<T>(String owner, PendingVoice chosen, Future<T> Function(String voice) write, {required bool Function(T) saved}) async {
+    final draft = _draft(owner, chosen.draft);
+    final take = _take(draft, chosen.take);
+    final embedding = take.embedding;
+    if (embedding == null) throw StateError('Hear the take in dialogue before using it.');
+    late T result;
+    var attempted = false;
+    final voice = await _renderer.publishDraftVoice(chosen.name, take.reference, embedding, () => !_disposed && _path == _directory().absolute.path, (
+      id,
+    ) async {
+      result = await write(id.id);
+      attempted = true;
+      return saved(result);
+    }, {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript});
+    if (!attempted) throw StateError('The voice was not saved. Try again.');
+    if (voice != null) {
+      await _renderer.refreshVoices();
+      _onChanged();
+    }
+    return result;
+  }
+
+  Future<void> cancel(String owner, String draft, String take) async {
+    _revoke(owner, draft, take);
+    final active = _active;
+    if (active == null || !identical(_drafts[draft], active.draft) || active.draft.owner != owner || active.take != take) return;
+    await preempt();
+  }
+
+  Future<void> discard(String owner, String draft) async {
+    _revoke(owner, draft, null);
+    final current = _drafts[draft];
+    if (current == null || current.owner != owner) return;
+    _drafts.remove(draft);
+    if (identical(_active?.draft, current)) await preempt();
+  }
+
+  Future<T> _operate<T>(_VoiceDraft draft, String take, Future<T> Function(bool Function()) run) async {
+    if (_active != null) throw StateError('Another voice creation request is running. Try again shortly.');
+    if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
+    final operation = _active = _Operation(draft, take);
+    bool owned() => !operation.cancelled && !_disposed && _path == _directory().absolute.path && !_liveSpeech();
+    try {
+      return await run(owned);
+    } finally {
+      _active = null;
+      operation.done.complete();
+    }
+  }
+
+  Future<void> preempt() async {
+    final active = _active;
+    if (active == null) return;
+    active.cancelled = true;
+    await _worker.cancel();
+    // A native audition checks ownership while preparing and draining PCM. It
+    // must finish draining before the next live job can enter the runtime.
+    await active.done.future;
+  }
+
+  void dispose() {
+    _disposed = true;
+    _drafts.clear();
+    unawaited(preempt());
+  }
+}
+
+class _Operation {
+  _Operation(this.draft, this.take);
+  final _VoiceDraft draft;
+  final String take;
+  final done = Completer<void>();
+  bool cancelled = false;
+}
+
+class _VoiceDraft {
+  _VoiceDraft(this.owner);
+  final String owner;
+  final takes = <String, _VoiceTake>{};
+  DateTime touched = DateTime.now();
+
+  int get memoryBytes => takes.values.fold(0, (sum, take) => sum + take.memoryBytes);
+}
+
+class _VoiceTake {
+  _VoiceTake(this.provider, this.reference, this.seed);
+  final VoiceDesigner provider;
+  final ZonosReference reference;
+  final int seed;
+  Uint8List? embedding;
+  int get memoryBytes => reference.wave.lengthInBytes + reference.samples.lengthInBytes + (embedding?.length ?? 0);
+}

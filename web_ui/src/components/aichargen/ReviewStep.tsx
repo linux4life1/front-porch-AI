@@ -9,8 +9,11 @@
 // per-entry editing. It saves as you type; Save & Finish flushes and applies
 // the lorebook keep list. The two rewrites stream over one socket owned here.
 
+import { CreateVoiceButton } from '../voiceMedia/CreateVoice';
+import { ZonosVoiceImport } from '../ZonosVoiceImport';
+import type { PendingVoice } from '../voiceMedia/voiceCreationApi';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { ApiError } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { ChatSocket } from '../../api/ws';
 import { GreetingSeedForm } from '../GreetingSeedForm';
 import { usePassageOfTime } from '../realism/usePassageOfTime';
@@ -31,7 +34,7 @@ import {
 import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
-export type ReviewStepHandle = { flush: () => Promise<void> };
+export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string };
 
 type Field = 'mesExample' | 'lorebook';
 type TextKey = 'description' | 'personality' | 'scenario' | 'firstMessage' | 'systemPrompt';
@@ -64,8 +67,22 @@ export const ReviewStep = forwardRef<
     /** True while a rewrite, a pending save or a rail action runs: the
      *  wizard's Back and Save & Finish wait for it. */
     onWritingChange?: (writing: boolean) => void;
+    pendingVoice: PendingVoice | null;
+    voiceOverride?: string;
+    onCreatedVoice: (voice: PendingVoice | null) => void;
+    onVoiceSelected: (voice: string, expected: string) => void;
   }
->(function ReviewStep({ characterId: id, onWritingChange }, ref) {
+>(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, onCreatedVoice, onVoiceSelected }, ref) {
+  type VoiceStatus = { ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; voices?: { id: string; name: string }[] };
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  useEffect(() => {
+    let active = true;
+    void api.get<VoiceStatus>('/api/voice/status').then((value) => {
+      if (active) setVoiceStatus(value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [writing, setWriting] = useState<{ field: Field; text: string } | null>(null);
@@ -287,7 +304,7 @@ export const ReviewStep = forwardRef<
     return () => socket.close();
   }, [id, refresh]);
 
-  useImperativeHandle(ref, () => ({ flush }), [flush]);
+  useImperativeHandle(ref, () => ({ flush, savedVoice: () => detailRef.current?.ttsVoice ?? '' }), [flush]);
 
   const toggleKeep = (index: number, keep: boolean) => {
     setKept((cur) => {
@@ -339,6 +356,20 @@ export const ReviewStep = forwardRef<
           description={detail.description}
           onBusyChange={setRailBusy}
         />
+        <section aria-label="Voice">
+          <h3>Voice</h3>
+          <label>Text-to-speech voice
+            <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
+              <option value="">Use the global voice</option>
+              {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.voices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
+                <option value={voiceOverride ?? detail.ttsVoice}>Selected voice</option>}
+              {voiceStatus?.voices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
+            </select>
+          </label>
+          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+            <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
+          <CreateVoiceButton target={`character:${id}`} accent={detail.zonosAccent} pending={pendingVoice} onChange={onCreatedVoice} />
+        </section>
         <h2 className="cg-r-name">{detail.name}</h2>
         {detail.tags.length > 0 && (
           <div className="cg-r-tags" aria-label="Tags">

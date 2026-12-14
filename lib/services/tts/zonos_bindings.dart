@@ -23,9 +23,19 @@ typedef _Start =
 typedef _Read = int Function(Pointer<Void>, Pointer<Int16>, int);
 typedef _Error = Pointer<Utf8> Function(Pointer<Void>);
 
+typedef ZonosStartEmbedding = Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Float>, Pointer<Utf8>, double);
+
+ZonosStartEmbedding? _optionalEmbedding(DynamicLibrary library) {
+  if (!library.providesSymbol('fpai_zonos3_start_embedding')) return null;
+  return library.lookupFunction<Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Pointer<Float>, Pointer<Utf8>, Float), ZonosStartEmbedding>(
+    'fpai_zonos3_start_embedding',
+  );
+}
+
 class ZonosBindings {
   ZonosBindings._(DynamicLibrary library)
-    : open = library.lookupFunction<_Open, _Open>('fpai_zonos3_open'),
+    : startEmbedding = _optionalEmbedding(library),
+      open = library.lookupFunction<_Open, _Open>('fpai_zonos3_open'),
       close = library.lookupFunction<Void Function(Pointer<Void>), _Release>(
         'fpai_zonos3_close',
       ),
@@ -65,6 +75,7 @@ class ZonosBindings {
         'fpai_zonos3_job_free',
       );
 
+  final ZonosStartEmbedding? startEmbedding;
   final Pointer<Void> Function(Pointer<Utf8>) open;
   final void Function(Pointer<Void>) close;
   final Pointer<Void> Function(

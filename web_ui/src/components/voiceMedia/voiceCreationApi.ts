@@ -1,0 +1,94 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../../api/client';
+
+export const voiceCreationUrl = '/api/voice/creator';
+export const voiceDesigners = { moss: 'MOSS', qwen: 'Qwen VoiceDesign' } as const;
+export const sampleScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
+export type VoiceDesigner = keyof typeof voiceDesigners;
+
+export type CreatorModel = {
+  phase: 'checking' | 'missing' | 'downloading' | 'verifying' | 'ready' | 'repair' | 'failed';
+  totalBytes: number;
+  progress: number | null;
+  error: string | null;
+};
+
+export type CreatorStatus = {
+  supported: boolean | null;
+  renderer: CreatorModel;
+  providers: Partial<Record<VoiceDesigner, CreatorModel>>;
+};
+
+export type PendingVoice = { target: string; draft: string; take: string; name: string };
+
+export function voiceDraftId() {
+  // A hosted deployment can be served over local HTTP. getRandomValues is
+  // available there, whereas randomUUID requires a secure context.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 15) | 64;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function discardVoiceDraft(draft: Pick<PendingVoice, 'target' | 'draft'>) {
+  return api.post(`${voiceCreationUrl}/discard`, draft).catch(() => {});
+}
+
+export function usePendingVoice() {
+  const [pending, setPending] = useState<PendingVoice | null>(null);
+  const owned = useRef<PendingVoice | null>(null);
+  useEffect(() => () => {
+    if (owned.current) void discardVoiceDraft(owned.current);
+  }, []);
+  const select = (value: PendingVoice | null) => {
+    if (owned.current && owned.current.draft !== value?.draft) void discardVoiceDraft(owned.current);
+    owned.current = value;
+    setPending(value);
+  };
+  return { pending, select };
+}
+
+export function useVoiceCreationStatus() {
+  const [models, setModels] = useState<CreatorStatus | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let timer: number | undefined;
+    let current = true;
+    const refresh = async () => {
+      try {
+        const next = await api.get<CreatorStatus>(`${voiceCreationUrl}/status`);
+        if (current) {
+          setModels(next);
+          // Settings and creator each read the same host job. Continue polling
+          // a ready model occasionally so a download begun elsewhere appears.
+          const busy = [next.renderer, ...Object.values(next.providers)].some((model) =>
+            ['checking', 'downloading', 'verifying'].includes(model.phase),
+          );
+          timer = window.setTimeout(refresh, busy || next.supported === null ? 900 : 2500);
+        }
+      } catch {
+        if (current) timer = window.setTimeout(refresh, 2500);
+      }
+    };
+    void refresh();
+    return () => {
+      current = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  const download = async (provider: VoiceDesigner | 'zonos3') => {
+    setError('');
+    try {
+      setModels(await api.post<CreatorStatus>(`${voiceCreationUrl}/install`, { provider }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the download.');
+    }
+  };
+
+  return { models, download, error };
+}

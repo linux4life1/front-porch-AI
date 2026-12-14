@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../tts/voice_creation/voice_creation.dart';
+import 'voice_creation_routes.dart';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -23,7 +26,9 @@ import 'package:front_porch_ai/services/web/facade/group_facade.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebGroupRoutes {
-  WebGroupRoutes(this._facade, Router router, {required ThumbnailCache thumbnails}) : _thumbs = thumbnails {
+  WebGroupRoutes(this._facade, Router router, {required ThumbnailCache thumbnails, VoiceCreation? voiceCreation})
+    : _thumbs = thumbnails,
+      _voiceCreation = voiceCreation {
     router.get('/api/groups', _list);
     router.post('/api/groups', _create);
     router.get('/api/groups/<id>/members/<memberId>/avatar', _avatar);
@@ -47,6 +52,7 @@ class WebGroupRoutes {
 
   final GroupFacade _facade;
   final ThumbnailCache _thumbs;
+  final VoiceCreation? _voiceCreation;
 
   Future<shelf.Response> _list(shelf.Request request) async => JsonResponse.ok({'groups': await _facade.list()});
 
@@ -150,12 +156,22 @@ class WebGroupRoutes {
     }
     final edit = _facade.memberEdit;
     try {
-      if (edit == null || !await edit.update(id, memberId, body)) {
+      if (body['voiceCreation'] != null) {
+        final existing = await edit?.detail(id, memberId);
+        if (existing == null) return JsonResponse.error(404, 'Member not found');
+        if ((existing['ttsVoice'] ?? '') != (body['expectedVoice'] ?? '')) {
+          return JsonResponse.error(409, 'The saved voice changed. Reopen the editor before saving.');
+        }
+      }
+      if (edit == null ||
+          !await saveWithVoiceCreation(_voiceCreation, request, body, 'member:$id:$memberId', () => edit.update(id, memberId, body), saved: (ok) => ok)) {
         return JsonResponse.error(404, 'Member not found');
       }
       return JsonResponse.ok(await edit.detail(id, memberId) ?? const {});
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     }
   }
 

@@ -85,10 +85,12 @@ extension CreatorEngine on CreatorState {
 
   void keepGreetings() => CreatorGreetingWriter(this).keepGreetings();
 
-  Future<bool> saveCharacter({required CharacterRepository repo, required StorageService storage}) async {
+  Future<bool> saveCharacter({required CharacterRepository repo, required StorageService storage, String? voiceOverride}) async {
     final card = generatedCard;
     if (card == null) return false;
+    final previousVoice = card.ttsVoice;
     try {
+      if (voiceOverride != null) card.ttsVoice = voiceOverride.isEmpty ? null : voiceOverride;
       card.description = descController.text;
       card.personality = personalityController.text;
       card.scenario = scenarioController.text;
@@ -174,11 +176,16 @@ extension CreatorEngine on CreatorState {
         await V2CardService().saveCardAsPng(card, imagePath, portraitSourcePath);
         await repo.addCharacter(card);
       } else {
+        if ((voiceOverride == null ? null : card.imagePath) case final path?) {
+          final absolute = p.isAbsolute(path) ? path : p.join(storage.charactersDir.path, path);
+          await V2CardService().saveCardAsPng(card, absolute, absolute);
+        }
         await repo.updateCharacter(card);
       }
       await clearSavedFormPrefsAfterSave();
       return true;
     } catch (e, st) {
+      card.ttsVoice = previousVoice;
       debugPrint('CharacterCreator: save failed: $e\n$st');
       engineError = 'Failed to save character: $e';
       notify();

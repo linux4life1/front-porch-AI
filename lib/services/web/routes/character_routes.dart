@@ -16,6 +16,9 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../tts/voice_creation/voice_creation.dart';
+import 'voice_creation_routes.dart';
+
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
@@ -25,10 +28,17 @@ import 'package:front_porch_ai/services/web/facade/character_library_facade.dart
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebCharacterRoutes {
-  WebCharacterRoutes(this._facade, Router router, {required ThumbnailCache thumbnails, CharacterAuthoringFacade? authoring, CharacterLibraryFacade? library})
-    : _thumbs = thumbnails,
-      _authoring = authoring,
-      _library = library {
+  WebCharacterRoutes(
+    this._facade,
+    Router router, {
+    required ThumbnailCache thumbnails,
+    CharacterAuthoringFacade? authoring,
+    CharacterLibraryFacade? library,
+    VoiceCreation? voiceCreation,
+  }) : _thumbs = thumbnails,
+       _authoring = authoring,
+       _library = library,
+       _voiceCreation = voiceCreation {
     router.get('/api/characters', _list);
     router.get('/api/folders', _folders);
     router.post('/api/folders', _createFolder);
@@ -64,6 +74,7 @@ class WebCharacterRoutes {
   final ThumbnailCache _thumbs;
   final CharacterAuthoringFacade? _authoring;
   final CharacterLibraryFacade? _library;
+  final VoiceCreation? _voiceCreation;
 
   Future<shelf.Response> _openingPreview(shelf.Request request) async {
     try {
@@ -113,9 +124,11 @@ class WebCharacterRoutes {
     }
     final Map<String, dynamic>? result;
     try {
-      result = await _facade.create(body);
+      result = await saveWithVoiceCreation(_voiceCreation, request, body, 'create', () => _facade.create(body), saved: (result) => result != null);
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     }
     if (result == null) {
       return JsonResponse.error(422, 'Could not create character');
@@ -289,9 +302,18 @@ class WebCharacterRoutes {
     }
     final bool ok;
     try {
-      ok = await _facade.update(id, body);
+      if (body['voiceCreation'] != null) {
+        final existing = await _facade.detail(id);
+        if (existing == null) return JsonResponse.error(404, 'Character not found');
+        if ((existing['ttsVoice'] ?? '') != (body['expectedVoice'] ?? '')) {
+          return JsonResponse.error(409, 'The saved voice changed. Reopen the editor before saving.');
+        }
+      }
+      ok = await saveWithVoiceCreation(_voiceCreation, request, body, 'character:$id', () => _facade.update(id, body), saved: (ok) => ok);
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     }
     if (!ok) return JsonResponse.error(404, 'Character not found');
     return JsonResponse.ok(await _facade.detail(id) ?? {'status': 'ok'});

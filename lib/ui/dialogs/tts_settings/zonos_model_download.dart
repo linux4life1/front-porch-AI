@@ -6,16 +6,29 @@ import 'package:front_porch_ai/services/tts/zonos_model_pack.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-class ZonosModelDownload extends StatefulWidget {
+class ZonosModelDownload extends StatelessWidget {
   const ZonosModelDownload({super.key, required this.tts});
 
   final TtsService tts;
 
   @override
-  State<ZonosModelDownload> createState() => _ZonosModelDownloadState();
+  Widget build(BuildContext context) =>
+      VoiceModelDownload(model: tts.zonosModelStatus, label: 'ZONOS3', bytes: ZonosModelPack.totalBytes, download: tts.downloadZonosModels);
 }
 
-class _ZonosModelDownloadState extends State<ZonosModelDownload> {
+class VoiceModelDownload extends StatefulWidget {
+  const VoiceModelDownload({super.key, required this.model, required this.label, required this.bytes, required this.download});
+
+  final ZonosModelStatus model;
+  final String label;
+  final int bytes;
+  final Future<bool> Function() download;
+
+  @override
+  State<VoiceModelDownload> createState() => _VoiceModelDownloadState();
+}
+
+class _VoiceModelDownloadState extends State<VoiceModelDownload> {
   final _statusFocus = FocusNode(skipTraversal: true);
 
   @override
@@ -26,17 +39,18 @@ class _ZonosModelDownloadState extends State<ZonosModelDownload> {
 
   @override
   Widget build(BuildContext context) {
-    final model = widget.tts.zonosModelStatus;
-    final size = (ZonosModelPack.totalBytes / (1024 * 1024 * 1024)).toStringAsFixed(1);
+    final model = widget.model;
+    final label = widget.label;
+    final size = (widget.bytes / (1024 * 1024 * 1024)).toStringAsFixed(1);
     final percentage = model.progress == null ? null : (model.progress! * 100).floor();
     final text = switch (model.phase) {
-      ZonosModelPhase.checking => 'Checking ZONOS3 model files…',
-      ZonosModelPhase.missing => '$size GiB download required for ZONOS3 voices.',
-      ZonosModelPhase.downloading => 'Downloading ZONOS3 model${percentage == null ? '' : ' ($percentage%)'}…',
-      ZonosModelPhase.verifying => 'Verifying ZONOS3 model files…',
-      ZonosModelPhase.ready => 'ZONOS3 model ready',
-      ZonosModelPhase.repair => 'ZONOS3 model ready. Accent files need repair.',
-      ZonosModelPhase.failed => 'ZONOS3 model download or verification failed.',
+      ZonosModelPhase.checking => 'Checking $label model files…',
+      ZonosModelPhase.missing => '$size GiB download required for $label voices.',
+      ZonosModelPhase.downloading => 'Downloading $label model${percentage == null ? '' : ' ($percentage%)'}…',
+      ZonosModelPhase.verifying => 'Verifying $label model files…',
+      ZonosModelPhase.ready => '$label model ready',
+      ZonosModelPhase.repair => '$label model ready. Accent files need repair.',
+      ZonosModelPhase.failed => '$label model download or verification failed.',
     };
     final busy = switch (model.phase) {
       ZonosModelPhase.checking || ZonosModelPhase.downloading || ZonosModelPhase.verifying => true,
@@ -77,7 +91,7 @@ class _ZonosModelDownloadState extends State<ZonosModelDownload> {
             OutlinedButton.icon(
               onPressed: () {
                 _statusFocus.requestFocus();
-                widget.tts.downloadZonosModels();
+                widget.download();
               },
               icon: const Icon(Icons.download, size: 16),
               label: Text(action),

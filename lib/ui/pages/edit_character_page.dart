@@ -128,6 +128,8 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     if (_saving) return;
     setState(() => _saving = true);
     var left = false;
+    var saved = false;
+    final previousVoice = widget.character.ttsVoice;
     final kitBefore = List<TraitKitEntry>.of(widget.character.frontPorchExtensions?.traitKit ?? const []);
     ChatService? chat;
     try {
@@ -137,28 +139,35 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     }
     try {
       final writer = EditCharacterCardWriter(character: widget.character, draft: _draft);
-      writer.writeFields();
-      await writer.embedPng(Provider.of<StorageService>(context, listen: false));
-      writer.writeLorebook();
-
-      if (widget.onSaveOverride != null) {
-        await widget.onSaveOverride!(widget.character);
-      } else {
-        await Provider.of<CharacterRepository>(context, listen: false).updateCharacter(widget.character);
-
-        ChatService? chatService;
-        if (mounted) {
-          try {
-            chatService = Provider.of<ChatService>(context, listen: false);
-          } catch (_) {
-            /* no-op */
-          }
+      final storage = Provider.of<StorageService>(context, listen: false);
+      final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
+      Future<bool> persist(String? generated) async {
+        if (!mounted) return false;
+        writer.writeFields();
+        if (generated != null) widget.character.ttsVoice = generated;
+        if (repo == null) {
+          await writer.embedPng(storage);
+          writer.writeLorebook();
+          await widget.onSaveOverride!(widget.character);
+        } else {
+          writer.writeLorebook();
+          await repo.updateCharacter(widget.character);
         }
-        chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
+        saved = true;
+        return true;
+      }
 
+      final pending = _draft.pendingVoice;
+      final accepted = pending == null ? await persist(null) : await pending.save(persist, saved: (ok) => ok);
+      if (!accepted) return;
+
+      if (repo != null && mounted) {
+        final chatService = context.read<ChatService?>();
+        chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
         await _backfillAddedWorlds(writer.addedWorlds);
       }
 
+      _draft.replacePendingVoice(null);
       final values = _values;
       if (_valuesMoved && values != null) {
         await widget.member!.saveValues(values);
@@ -182,6 +191,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         }
       }
     } catch (e) {
+      if (!saved && _draft.pendingVoice != null) widget.character.ttsVoice = previousVoice;
       debugPrint('[EditCharacter] save failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

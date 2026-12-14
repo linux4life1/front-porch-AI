@@ -86,18 +86,18 @@ export function TtsCard({
 }
 
 
-export function ZonosModelDownload({ model, onDownload }: { model: ZonosModel; onDownload: () => void }) {
+export function ZonosModelDownload({ model, onDownload, label = 'ZONOS3' }: { model: ZonosModel; onDownload: () => void; label?: string }) {
   const status = useRef<HTMLParagraphElement>(null);
   const percent = model.progress == null ? null : Math.floor(model.progress * 100);
   const busy = ['checking', 'downloading', 'verifying'].includes(model.phase);
   const descriptions = {
-    checking: 'Checking ZONOS3 model files…',
-    missing: `${(model.totalBytes / 1024 ** 3).toFixed(1)} GiB download required for ZONOS3 voices.`,
-    downloading: `Downloading ZONOS3 model${percent == null ? '' : ` (${percent}%)`}…`,
-    verifying: 'Verifying ZONOS3 model files…',
-    ready: 'ZONOS3 model ready',
-    repair: 'ZONOS3 model ready. Accent files need repair.',
-    failed: 'ZONOS3 model download or verification failed.',
+    checking: `Checking ${label} model files…`,
+    missing: `${(model.totalBytes / 1024 ** 3).toFixed(1)} GiB download required for ${label} voices.`,
+    downloading: `Downloading ${label} model${percent == null ? '' : ` (${percent}%)`}…`,
+    verifying: `Verifying ${label} model files…`,
+    ready: `${label} model ready`,
+    repair: `${label} model ready. Accent files need repair.`,
+    failed: `${label} model download or verification failed.`,
   };
   const action = model.phase === 'missing' ? 'Download' : model.phase === 'failed' ? 'Retry download' : model.phase === 'repair' ? 'Repair' : null;
   return (

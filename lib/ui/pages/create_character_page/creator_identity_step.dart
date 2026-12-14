@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/create_voice_dialog.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/tts_service.dart';
@@ -81,6 +83,7 @@ class CreatorIdentityStep extends StatelessWidget {
           CharacterVoicePicker(
             value: draft.ttsVoice,
             onChanged: (voice) {
+              draft.replacePendingVoice(null);
               draft.ttsVoice = voice;
               onChanged();
             },
@@ -88,10 +91,30 @@ class CreatorIdentityStep extends StatelessWidget {
           const SizedBox(height: 8),
           ZonosVoiceImportButton(
             onVoiceSelected: (id) {
+              draft.replacePendingVoice(null);
               draft.ttsVoice = id;
               onChanged();
             },
           ),
+          CreateVoiceButton(
+            accent: draft.zonosAccent,
+            onSelected: (voice) {
+              draft.replacePendingVoice(voice);
+              onChanged();
+            },
+          ),
+          if (draft.pendingVoice case final pending?)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('${pending.name} · Pending save'),
+              trailing: TextButton(
+                onPressed: () {
+                  draft.replacePendingVoice(null);
+                  onChanged();
+                },
+                child: const Text('Clear'),
+              ),
+            ),
           ZonosAccentFields(
             value: draft.zonosAccent,
             voiceKey: draft.ttsVoice,
@@ -102,6 +125,14 @@ class CreatorIdentityStep extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
+        if (context.watch<TtsService?>() case final tts? when !tts.supportsZonos)
+          CreateVoiceButton(
+            accent: draft.zonosAccent,
+            onSelected: (voice) {
+              draft.replacePendingVoice(voice);
+              onChanged();
+            },
+          ),
         const CreatorInputLabel('Tags', required: false),
         const SizedBox(height: 8),
         Wrap(

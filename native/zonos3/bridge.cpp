@@ -134,12 +134,13 @@ void work(Job &job, Function operation) noexcept {
 }
 
 void run(Runtime &runtime, Job &job, const std::string &text, const std::string &voice,
-         const std::string &accent, float dose, int output_rate, bool play) noexcept {
+         const std::string &accent, float dose, int output_rate, bool play,
+         const std::optional<Embedding> &candidate) noexcept {
     work(job, [&] {
         if (dose != 0 && !runtime.bundle) {
             runtime.bundle = std::make_unique<AccentBundle>(utf8_path(runtime.pack / "steer.gguf").c_str());
         }
-        const auto base = voice_for(runtime, voice);
+        const auto base = candidate ? *candidate : voice_for(runtime, voice);
         const auto steered = dose == 0 ? base : runtime.bundle->apply(base, accent, dose);
         if (job.cancel.requested()) return;
         auto &engine = runtime.load();
@@ -219,7 +220,27 @@ API Job *fpai_zonos3_start(Runtime *runtime, const char *text, const char *voice
         if (voice_id != "savannah" && voice_id != "wyatt" && !catalog_id(voice_id)) return nullptr;
         auto job = std::make_unique<Job>();
         job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
-                                  voice_id, std::string(accent), dose, output_rate, play != 0);
+                                  voice_id, std::string(accent), dose, output_rate, play != 0, std::nullopt);
+        return job.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+// Audition a private authoring take without publishing it in the voice catalog.
+API Job *fpai_zonos3_start_embedding(Runtime *runtime, const char *text, const float *samples,
+                                    const char *accent, float dose) noexcept {
+    if (!runtime || !text || !samples || !accent || !std::isfinite(dose)) return nullptr;
+    try {
+        Embedding embedding{};
+        std::copy_n(samples, embedding.size(), embedding.begin());
+        if (!std::all_of(embedding.begin(), embedding.end(), [](float value) { return std::isfinite(value); })) {
+            return nullptr;
+        }
+        auto job = std::make_unique<Job>();
+        job->worker = std::thread(run, std::ref(*runtime), std::ref(*job), std::string(text),
+                                  std::string(), std::string(accent), dose, sample_rate, false,
+                                  std::optional<Embedding>(embedding));
         return job.release();
     } catch (...) {
         return nullptr;

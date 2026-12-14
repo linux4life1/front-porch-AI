@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import '../../dialogs/create_voice_dialog.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -37,10 +39,15 @@ class CreateCharacterDraft {
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
   String ttsVoice = '';
+  DesktopVoiceSelection? pendingVoice;
+
+  void replacePendingVoice(DesktopVoiceSelection? selection) {
+    pendingVoice?.discard();
+    pendingVoice = selection;
+  }
+
   ZonosAccent? zonosAccent;
-  final facilitationController = TextEditingController(
-    text: defaultScenarioFacilitationRules,
-  );
+  final facilitationController = TextEditingController(text: defaultScenarioFacilitationRules);
 
   late String _blank;
 
@@ -49,6 +56,7 @@ class CreateCharacterDraft {
   String fingerprint() => jsonEncode([
     cardMode.name,
     ttsVoice,
+    pendingVoice?.choice,
     encodeZonosAccent(zonosAccent),
     for (final c in allControllers) c.text,
     [for (final s in altGreetingSeeds) s?.toJson()],
@@ -252,6 +260,7 @@ class CreateCharacterDraft {
     facilitationController.text = defaultScenarioFacilitationRules;
     cardMode = CardMode.character;
     ttsVoice = '';
+    replacePendingVoice(null);
     zonosAccent = null;
     firstMessageController.clear();
     exampleDialogueController.clear();
@@ -314,6 +323,7 @@ class CreateCharacterDraft {
   }
 
   void dispose() {
+    replacePendingVoice(null);
     _disposed = true;
     nameController.dispose();
     tagController.dispose();
