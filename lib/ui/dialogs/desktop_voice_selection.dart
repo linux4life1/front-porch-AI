@@ -22,7 +22,9 @@ class DesktopVoiceSelection {
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
     String? expectedVoice,
     String? target,
-  }) => tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target);
+    String? createIntent,
+  }) =>
+      tts.voiceCreation.save('desktop', choice, write, saved: saved, replay: replay, expectedVoice: expectedVoice, target: target, createIntent: createIntent);
 
   Future<void> clear() => tts.voiceCreation.discard('desktop', choice.draft, confirmRelease: true, selectedTake: choice.take);
   void discard() => unawaited(tts.voiceCreation.discard('desktop', choice.draft));

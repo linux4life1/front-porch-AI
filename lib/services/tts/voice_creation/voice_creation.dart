@@ -234,11 +234,13 @@ class VoiceCreation {
     required FutureOr<T> Function(CharacterVoiceReceipt) replay,
     String? expectedVoice,
     String? target,
+    String? createIntent,
   }) async {
+    final createFingerprint = createIntent == null ? null : sha256.convert(utf8.encode(createIntent)).toString();
     final db = _saveDatabase?.call();
     if (db == null) throw StateError('The character database is unavailable.');
     final key = _operationKey(owner, chosen.draft, chosen.take);
-    final receipt = await db.characterVoiceReceipt(key);
+    final receipt = await db.characterVoiceReceipt(key, createFingerprint: createFingerprint);
     if (receipt != null) {
       await _refreshSavedVoice();
       return replay(receipt);
@@ -254,12 +256,20 @@ class VoiceCreation {
     var attempted = false;
     bool owned() =>
         !_disposed && !_discarding.contains((owner, chosen.draft)) && !_wasRevoked(owner, chosen.draft, null) && _directory().absolute.path == modelPath;
-    Future<bool> writeVoice(TtsVoiceInfo id) async {
-      if (await db.characterVoiceReceipt(key) != null) return true;
-      final save = CharacterVoiceSave(db, key, id.id, expectedVoice: expectedVoice, activationTarget: editor);
+    Future<bool> writeVoice(TtsVoiceInfo id, {bool reuse = false}) async {
+      if (await db.characterVoiceReceipt(key, createFingerprint: createFingerprint) != null) return true;
+      final save = CharacterVoiceSave(
+        db,
+        key,
+        id.id,
+        expectedVoice: expectedVoice,
+        activationTarget: editor,
+        reusingCatalogVoice: reuse,
+        createFingerprint: createFingerprint,
+      );
       result = await save.run(() => write(id.id));
       attempted = true;
-      if (await db.characterVoiceReceipt(key) != null) return true;
+      if (await db.characterVoiceReceipt(key, createFingerprint: createFingerprint) != null) return true;
       if (saved(result)) throw StateError('The character save did not record its voice.');
       return false;
     }
@@ -278,20 +288,21 @@ class VoiceCreation {
             resume: (owner: _ownerKey(owner), draft: chosen.draft, take: chosen.take),
           ),
           writeVoice,
+          (voice) => writeVoice(voice, reuse: true),
           {'provider': take.provider.name, 'modelRevision': voiceDesignerModelRevision, 'seed': take.seed, 'script': voiceCreationScript},
         );
       } else {
         await _renderer.retryDraftPublication(key, editor, writeVoice, owned);
       }
     } catch (error) {
-      final committed = await db.characterVoiceReceipt(key);
+      final committed = await db.characterVoiceReceipt(key, createFingerprint: createFingerprint);
       if (committed == null) rethrow;
       // A failed response after commit must never repeat the card write.
       debugPrint('[VoiceCreation] Saved card requires catalog recovery: $error');
       await _refreshSavedVoice();
       return replay(committed);
     }
-    final committed = await db.characterVoiceReceipt(key);
+    final committed = await db.characterVoiceReceipt(key, createFingerprint: createFingerprint);
     if (committed != null) {
       await _refreshSavedVoice();
       return attempted && saved(result) ? result : replay(committed);

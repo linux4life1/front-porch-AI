@@ -66,6 +66,7 @@ Future<T> saveWithVoiceCreation<T>(
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
+  final createIntent = target == 'create' ? jsonEncode(_canonicalCreateIntent(body)) : null;
   return creator.save(
     voiceCreatorOwner(request, target),
     (draft: draft, take: _identifier(choice['take']), name: choice['name'] as String),
@@ -77,8 +78,15 @@ Future<T> saveWithVoiceCreation<T>(
     replay: replay,
     expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString(),
     target: _activationTarget(target),
+    createIntent: createIntent,
   );
 }
+
+Object? _canonicalCreateIntent(Object? value) => switch (value) {
+  final Map<String, dynamic> map => {for (final key in map.keys.toList()..sort()) key: _canonicalCreateIntent(map[key])},
+  final List<dynamic> list => list.map(_canonicalCreateIntent).toList(),
+  _ => value,
+};
 
 String? _activationTarget(String target) {
   if (target.startsWith('character:')) return target;

@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS character_voice_activations (
   expires_at INTEGER NOT NULL
 )''';
 
+const createCharacterVoiceCreateIntents = '''
+CREATE TABLE IF NOT EXISTS character_voice_create_intents (
+  operation TEXT NOT NULL PRIMARY KEY,
+  fingerprint TEXT NOT NULL
+)''';
+
 typedef CharacterVoiceReceipt = ({String id, String name, String voice});
 
 class CharacterVoiceActivationConflict extends StateError {
@@ -70,11 +76,16 @@ extension CharacterVoiceReceipts on AppDatabase {
 
   Future<void> releaseCharacterVoiceActivation(String operation) => customStatement('DELETE FROM character_voice_activations WHERE operation = ?', [operation]);
 
-  Future<CharacterVoiceReceipt?> characterVoiceReceipt(String operation) async {
+  Future<CharacterVoiceReceipt?> characterVoiceReceipt(String operation, {String? createFingerprint}) async {
     final row = await customSelect(
-      'SELECT target_id, name, voice_id FROM character_voice_receipts WHERE operation = ?',
+      'SELECT receipt.target_id, receipt.name, receipt.voice_id, intent.fingerprint '
+      'FROM character_voice_receipts receipt LEFT JOIN character_voice_create_intents intent USING (operation) WHERE receipt.operation = ?',
       variables: [Variable(operation)],
     ).getSingleOrNull();
+    final recordedFingerprint = row?.readNullable<String>('fingerprint');
+    if (createFingerprint != null && recordedFingerprint != null && recordedFingerprint != createFingerprint) {
+      throw StateError('This recovered voice was already used to create a different card. Choose a new voice for this card.');
+    }
     return row == null ? null : (id: row.read<String>('target_id'), name: row.read<String>('name'), voice: row.read<String>('voice_id'));
   }
 
@@ -90,13 +101,23 @@ extension CharacterVoiceReceipts on AppDatabase {
 /// The authoring call follows several existing writers. Bind the receipt to
 /// the same Drift transaction as the writer that actually stores the voice.
 class CharacterVoiceSave {
-  const CharacterVoiceSave(this.database, this.operation, this.voice, {this.expectedVoice, this.activationTarget});
+  const CharacterVoiceSave(
+    this.database,
+    this.operation,
+    this.voice, {
+    this.expectedVoice,
+    this.activationTarget,
+    this.reusingCatalogVoice = false,
+    this.createFingerprint,
+  });
 
   final AppDatabase database;
   final String operation;
   final String voice;
   final String? expectedVoice;
   final String? activationTarget;
+  final bool reusingCatalogVoice;
+  final String? createFingerprint;
   static final _scope = Object();
 
   static CharacterVoiceSave? get current => Zone.current[_scope] as CharacterVoiceSave?;
@@ -112,11 +133,18 @@ class CharacterVoiceSave {
   Future<void> record(AppDatabase db, {required String id, required String name, required String? assignedVoice}) async {
     if (!identical(database, db) || assignedVoice != voice) throw StateError('The voice save target changed.');
     if (activationTarget case final target?) {
-      if (await db.pendingCharacterVoiceOperation(target) != operation) {
+      if (reusingCatalogVoice) {
+        // There is no pending file publication for an existing voice. Keep
+        // admission and receipt in the same writer transaction.
+        await db.checkCharacterVoiceActivation(target, operation, lockWriter: true);
+      } else if (await db.pendingCharacterVoiceOperation(target) != operation) {
         throw StateError('The voice Save was cleared or expired. Reopen the editor before saving.');
       }
     }
     await db.customStatement('INSERT INTO character_voice_receipts (operation, target_id, name, voice_id) VALUES (?, ?, ?, ?)', [operation, id, name, voice]);
+    if (createFingerprint case final fingerprint?) {
+      await db.customStatement('INSERT INTO character_voice_create_intents (operation, fingerprint) VALUES (?, ?)', [operation, fingerprint]);
+    }
     await db.releaseCharacterVoiceActivation(operation);
   }
 }

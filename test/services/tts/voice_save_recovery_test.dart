@@ -477,6 +477,58 @@ void main() {
     expect(await catalog.list(), isEmpty);
   });
 
+  test('a committed matching voice does not keep an editor fenced after an interrupted assignment', () async {
+    final previous = await createCard('dedup.png', voice: 'savannah');
+    final target = 'character:${previous.dbId}';
+    const operation = 'deduplicated-voice';
+    final catalog = ZonosVoiceCatalog(
+      storage.modelsDir,
+      isReferenced: db.hasCommittedCharacterVoice,
+      isCommitted: db.hasCommittedCharacterVoice,
+      reserveActivation: db.reserveCharacterVoiceActivation,
+      currentActivation: db.pendingCharacterVoiceOperation,
+      releaseActivation: db.releaseCharacterVoiceActivation,
+    );
+    final reference = _reference();
+    final embedding = Uint8List(192 * 4);
+    final existing = (await catalog.publishPrepared(name: 'Existing voice', reference: reference, embedding: embedding, owned: () => true))!;
+
+    await expectLater(
+      catalog.publishPrepared(
+        name: 'Matching voice',
+        reference: reference,
+        embedding: embedding,
+        owned: () => true,
+        operation: operation,
+        target: target,
+        save: (_) async => fail('A matching voice requires the reuse writer.'),
+        reuse: (voice) async {
+          expect(voice.id, existing.id);
+          expect(await db.pendingCharacterVoiceOperation(target), isNull);
+          throw const FileSystemException('interrupted before assigning the existing voice');
+        },
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    await reopen();
+    expect(await db.pendingCharacterVoiceOperation(target), isNull);
+    expect(await db.characterVoiceReceipt(operation), isNull);
+    expect((await catalog.list()).single.id, existing.id);
+    final edited = detachedCharacterForEditorSave((await repo.getActiveCharacterCardById(previous.dbId!))!)..title = 'Still editable';
+    await repo.updateCharacter(edited);
+    expect((await repo.getActiveCharacterCardById(previous.dbId!))?.title, 'Still editable');
+  });
+
+  test('a Create receipt replays the same request and rejects a different adopted form', () async {
+    const operation = 'one-create-claim';
+    final save = CharacterVoiceSave(db, operation, _voice, createFingerprint: 'first-intent');
+    final created = await save.run(() => createCard('original-create.png', voice: _voice));
+    await reopen();
+    expect((await db.characterVoiceReceipt(operation, createFingerprint: 'first-intent'))?.id, created.dbId);
+    await expectLater(db.characterVoiceReceipt(operation, createFingerprint: 'different-intent'), throwsStateError);
+    expect((await db.getAllCharacters()).single.id, created.dbId);
+  });
+
   test('catalog enumeration survives promotion between reading the receipt and opening the metadata', () async {
     final initial = ZonosVoiceCatalog(storage.modelsDir);
     final voice = (await initial.publishPrepared(name: 'Promoted Voice', reference: _reference(), embedding: Uint8List(192 * 4), owned: () => true))!;

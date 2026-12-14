@@ -354,6 +354,7 @@ class ZonosVoiceCatalog {
     String? target,
     VoiceDraftResume? resume,
     Future<bool> Function(TtsVoiceInfo voice)? save,
+    Future<bool> Function(TtsVoiceInfo voice)? reuse,
     Map<String, Object?> provenance = const {},
   }) async {
     name = validateVoiceName(name);
@@ -369,13 +370,8 @@ class ZonosVoiceCatalog {
       final existing = await _findExisting(digest, operation: operation);
       if (!owned()) return null;
       if (existing != null) {
-        if (save == null) return existing;
-        if (target != null) await reserveActivation!.call(target, operation!, DateTime.now().add(const Duration(minutes: 30)));
-        try {
-          return owned() && await save(existing) ? existing : null;
-        } finally {
-          if (target != null) await releaseActivation?.call(operation!);
-        }
+        final assign = reuse ?? save;
+        return assign == null || await assign(existing) ? existing : null;
       }
       for (final entry in _reservations.entries) {
         if (entry.value.operation == operation && entry.value.target == target && entry.value.digest == digest) {

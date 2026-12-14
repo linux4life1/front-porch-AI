@@ -243,6 +243,7 @@ class ZonosEngine extends TtsEngine {
     bool Function() owned,
     ({String operation, String scope, String? target, VoiceDraftResume? resume}) publication,
     Future<bool> Function(TtsVoiceInfo) save,
+    Future<bool> Function(TtsVoiceInfo) reuse,
     Map<String, Object?> provenance,
   ) async {
     await _syncModelsPath();
@@ -257,6 +258,7 @@ class ZonosEngine extends TtsEngine {
       target: publication.target,
       resume: publication.resume,
       save: save,
+      reuse: reuse,
       provenance: provenance,
     );
   }

@@ -91,6 +91,7 @@ class CreateCharacterSaver {
         : await pending.save(
             (voice) => _save(draft, name, voice),
             saved: (_) => true,
+            createIntent: draft.fingerprint(),
             replay: (receipt) async {
               final card = await repo.getActiveCharacterCardById(receipt.id);
               if (card == null) throw StateError('The saved character no longer exists.');

@@ -30,7 +30,7 @@ import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart'
-    show CharacterVoiceReceipts, CharacterVoiceSave, createCharacterVoiceActivations, createCharacterVoiceReceipts;
+    show CharacterVoiceReceipts, CharacterVoiceSave, createCharacterVoiceActivations, createCharacterVoiceCreateIntents, createCharacterVoiceReceipts;
 import 'package:front_porch_ai/database/character_image_revision_receipts.dart' show createCharacterImageRevisionReceipts;
 import 'package:front_porch_ai/database/schema_repair_columns.dart';
 import 'package:front_porch_ai/services/group_seed_migration.dart';
@@ -193,7 +193,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 79;
+  int get schemaVersion => 80;
 
   @override
   MigrationStrategy get migration =>
