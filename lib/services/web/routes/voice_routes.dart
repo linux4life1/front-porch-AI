@@ -23,6 +23,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
+import 'package:front_porch_ai/services/tts/zonos_engine.dart' show ZonosSpeechCancelled;
 import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -143,8 +144,21 @@ class WebVoiceRoutes {
 
   bool _wantsPcm(shelf.Request r) => (r.headers['accept'] ?? '').contains('application/x-front-porch-pcm');
 
-  shelf.Response _pcmResponse(Stream<List<int>> pcm, int rate) =>
-      shelf.Response.ok(pcm, headers: {'Content-Type': 'application/x-front-porch-pcm', 'X-Sample-Rate': '$rate', 'Cache-Control': 'no-store'});
+  shelf.Response _pcmResponse(Stream<List<int>> pcm, int rate) => shelf.Response.ok(
+    _pcmUntilStopped(pcm),
+    headers: {'Content-Type': 'application/x-front-porch-pcm', 'X-Sample-Rate': '$rate', 'Cache-Control': 'no-store'},
+  );
+
+  Stream<List<int>> _pcmUntilStopped(Stream<List<int>> pcm) async* {
+    try {
+      await for (final chunk in pcm) {
+        yield chunk;
+      }
+    } on ZonosSpeechCancelled {
+      // The response headers are already sent. A superseded turn ends its
+      // PCM stream normally and the new request owns the renderer.
+    }
+  }
 
   Future<shelf.Response> _speak(shelf.Request r) async {
     Map<String, dynamic> body;
