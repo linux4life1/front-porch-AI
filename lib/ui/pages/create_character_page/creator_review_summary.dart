@@ -25,11 +25,12 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'create_character_draft.dart';
 
 class CreatorReviewSummary extends StatelessWidget {
-  const CreatorReviewSummary({super.key, required this.draft, required this.onCreate, required this.onBackToEdit});
+  const CreatorReviewSummary({super.key, required this.draft, required this.onCreate, required this.onBackToEdit, required this.saving});
 
   final CreateCharacterDraft draft;
   final VoidCallback onCreate;
   final VoidCallback onBackToEdit;
+  final bool saving;
 
   @override
   Widget build(BuildContext context) {
@@ -146,9 +147,9 @@ class CreatorReviewSummary extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: onCreate,
+              onPressed: saving ? null : onCreate,
               icon: const Icon(Icons.check),
-              label: const Text('Create Character'),
+              label: Text(saving ? 'Saving character…' : 'Create Character', semanticsLabel: saving ? 'Saving character' : null),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.formAccentOf(context),
                 foregroundColor: AppColors.onAccentOf(context),
@@ -161,7 +162,7 @@ class CreatorReviewSummary extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: onBackToEdit,
+              onPressed: saving ? null : onBackToEdit,
               icon: const Icon(Icons.arrow_back, size: 18),
               label: const Text('Back to Edit'),
               style: OutlinedButton.styleFrom(

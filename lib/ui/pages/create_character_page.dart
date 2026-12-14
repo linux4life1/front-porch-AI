@@ -163,6 +163,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
           onChanged: _onDraftChanged,
           onCreate: _createAndAdvance,
           onBackToEdit: () => _goToStep(0),
+          saving: _saving,
         );
     }
     final card = _savedCard;

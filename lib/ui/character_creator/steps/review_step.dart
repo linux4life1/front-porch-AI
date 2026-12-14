@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/character/trait_kit.dart';
+import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/avatar_creation/avatar_generation_panel.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
@@ -45,6 +46,7 @@ class ReviewStep extends StatelessWidget {
     this.onClearVoice,
     this.voiceOpenerFocus,
     this.clearVoiceFocus,
+    this.ensurePortraitCardSaved,
   });
 
   final String? voice;
@@ -54,6 +56,7 @@ class ReviewStep extends StatelessWidget {
   final VoidCallback? onClearVoice;
   final FocusNode? voiceOpenerFocus;
   final FocusNode? clearVoiceFocus;
+  final Future<CharacterCard?> Function()? ensurePortraitCardSaved;
 
   Color _accent(BuildContext context) => StudioColors.amberOf(context);
 
@@ -95,14 +98,15 @@ class ReviewStep extends StatelessWidget {
             child: Column(
               children: [
                 AvatarGenerationPanel(
-                  ensureCardSaved: () async {
-                    if (!context.mounted) return null;
-                    final ok = await state.saveCharacter(
-                      repo: Provider.of<CharacterRepository>(context, listen: false),
-                      storage: Provider.of<StorageService>(context, listen: false),
-                    );
-                    return ok ? state.generatedCard : null;
-                  },
+                  ensureCardSaved:
+                      ensurePortraitCardSaved ??
+                      () async {
+                        if (!context.mounted) return null;
+                        return state.saveCharacterForPortrait(
+                          repo: Provider.of<CharacterRepository>(context, listen: false),
+                          storage: Provider.of<StorageService>(context, listen: false),
+                        );
+                      },
                   initialPrompt: state.buildPortraitPromptSeed(),
                   existingPortraitPath: state.portraitSourcePath,
                 ),

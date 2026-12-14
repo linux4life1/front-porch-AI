@@ -31,12 +31,13 @@ import 'creator_form_fields.dart';
 import 'creator_review_summary.dart';
 
 class CreatorReviewStep extends StatelessWidget {
-  const CreatorReviewStep({super.key, required this.draft, required this.onChanged, required this.onCreate, required this.onBackToEdit});
+  const CreatorReviewStep({super.key, required this.draft, required this.onChanged, required this.onCreate, required this.onBackToEdit, this.saving = false});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
   final VoidCallback onCreate;
   final VoidCallback onBackToEdit;
+  final bool saving;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +47,7 @@ class CreatorReviewStep extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CreatorReviewSummary(draft: d, onCreate: onCreate, onBackToEdit: onBackToEdit),
+          CreatorReviewSummary(draft: d, onCreate: onCreate, onBackToEdit: onBackToEdit, saving: saving),
           const SizedBox(width: 32),
 
           Expanded(

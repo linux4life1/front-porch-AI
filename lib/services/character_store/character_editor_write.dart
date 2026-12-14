@@ -9,13 +9,13 @@ import 'dart:typed_data';
 import '../../models/character_card.dart';
 import '../v2_card_service.dart';
 
-final _writes = <String, Future<void>>{};
+final _writes = <Object, Future<void>>{};
 final _heldWrite = Object();
 
-/// Desktop and hosted editors share the same lock per stored card or member.
+/// Desktop and hosted editors share a lock per card, member or unsaved form.
 /// A voice comparison belongs inside the same lease as its write.
-Future<T> serializeCharacterEditorWrite<T>(String target, Future<T> Function() write) async {
-  final held = Zone.current[_heldWrite] as (String, Completer<void>)?;
+Future<T> serializeCharacterEditorWrite<T>(Object target, Future<T> Function() write) async {
+  final held = Zone.current[_heldWrite] as (Object, Completer<void>)?;
   if (held != null && held.$1 == target && !held.$2.isCompleted) return write();
   final previous = _writes[target];
   final finished = Completer<void>();

@@ -24,6 +24,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/providers/app_state.dart';
+import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
@@ -187,29 +188,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     setState(() => _saving = true);
     late final bool ok;
     try {
-      final pending = _pendingVoice;
-      final original = creatorState.generatedCard;
-      if (pending == null || original == null) {
-        ok = await creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride);
-      } else {
-        final card = creatorState.prepareCharacterForSave(original, detach: true);
-        final id = card.dbId;
-        final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
-        final fields = card.toJson();
-        final extensions = fields['extensions'] as Map<String, dynamic>?;
-        final frontPorch = extensions?['front_porch'] as Map<String, dynamic>?;
-        final realism = frontPorch?['realism_engine'] as Map<String, dynamic>?;
-        realism?.remove('stable_id');
-        Future<bool> commit() => pending.save(
-          (voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: card, portraitBytes: portrait),
-          saved: (ok) => ok,
-          replay: (receipt) async => await repo.getActiveCharacterCardById(receipt.id) != null,
-          expectedVoice: id == null ? null : card.ttsVoice ?? '',
-          target: id == null ? null : 'character:$id',
-          createIntent: id == null ? jsonEncode(['ai-creator', fields, portrait == null ? null : sha256.convert(portrait).toString()]) : null,
-        );
-        ok = id == null ? await commit() : await serializeCharacterEditorWrite('character:$id', commit);
-      }
+      ok = await serializeCharacterEditorWrite(creatorState, () => _commitReview(repo, storage));
       if (ok && mounted) setState(() => _pendingVoice = null);
     } catch (error) {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to save voice: $error')));
@@ -234,6 +213,49 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         ),
       );
     }
+  }
+
+  Future<CharacterCard?> _ensurePortraitCardSaved() async {
+    if (!mounted || _saving || _saved) return null;
+    return creatorState.saveCharacterForPortrait(repo: context.read<CharacterRepository>(), storage: context.read<StorageService>());
+  }
+
+  Future<bool> _commitReview(CharacterRepository repo, StorageService storage) async {
+    final pending = _pendingVoice;
+    final original = creatorState.generatedCard;
+    if (pending == null || original == null) {
+      return creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride);
+    }
+    final card = creatorState.prepareCharacterForSave(original, detach: true);
+    final id = card.dbId;
+    final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
+    final fields = card.toJson();
+    final extensions = fields['extensions'] as Map<String, dynamic>?;
+    final frontPorch = extensions?['front_porch'] as Map<String, dynamic>?;
+    final realism = frontPorch?['realism_engine'] as Map<String, dynamic>?;
+    realism?.remove('stable_id');
+    CharacterCard committed = card;
+    Future<bool> commit() => pending.save(
+      (voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: card, portraitBytes: portrait),
+      saved: (ok) => ok,
+      replay: (receipt) async {
+        final replayed = await repo.getActiveCharacterCardById(receipt.id);
+        if (replayed == null) return false;
+        committed = replayed;
+        return true;
+      },
+      expectedVoice: id == null ? null : card.ttsVoice ?? '',
+      target: id == null ? null : 'character:$id',
+      createIntent: id == null ? jsonEncode(['ai-creator', fields, portrait == null ? null : sha256.convert(portrait).toString()]) : null,
+    );
+    final saved = id == null ? await commit() : await serializeCharacterEditorWrite('character:$id', commit);
+    if (saved) {
+      original
+        ..dbId = committed.dbId
+        ..imagePath = committed.imagePath
+        ..ttsVoice = committed.ttsVoice;
+    }
+    return saved;
   }
 
   static const _stepLabels = ['Setup', 'Mode', 'Configure', 'Generate', 'Profile', 'Greetings', 'Realism', 'Review'];
@@ -269,7 +291,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       showBack: step > 0,
       onBack: () => creatorState.currentStep = step - 1,
       onNext: _next,
-      nextLabel: step < _lastStep ? 'Next: ${_stepLabels[step + 1]}' : 'Save & Finish',
+      nextLabel: _saving ? 'Saving character…' : (step < _lastStep ? 'Next: ${_stepLabels[step + 1]}' : 'Save & Finish'),
       isLast: step >= _lastStep,
     );
   }
@@ -295,6 +317,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       onClearVoice: _saving || _changingVoice ? null : () => _selectVoice(fromClear: true),
       voiceOpenerFocus: _voiceOpenerFocus,
       clearVoiceFocus: _clearVoiceFocus,
+      ensurePortraitCardSaved: _ensurePortraitCardSaved,
     ),
   };
 
@@ -323,7 +346,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
                 padding: EdgeInsets.zero,
                 icon: const Icon(Icons.arrow_back),
                 color: StudioColors.proseOf(context),
-                onPressed: creatorState.isGenerating ? null : () => Navigator.of(context).maybePop(),
+                onPressed: creatorState.isGenerating || _saving ? null : () => Navigator.of(context).maybePop(),
               ),
             ),
             Icon(Icons.auto_awesome, color: StudioColors.amberOf(context), size: 22),
@@ -336,7 +359,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
           ],
         ),
         actions: [
-          if (!creatorState.isGenerating)
+          if (!creatorState.isGenerating && !_saving)
             Padding(
               padding: const EdgeInsets.only(left: 10),
               child: Tooltip(
@@ -358,7 +381,13 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       body: Column(
         children: [
           Expanded(
-            child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _stepBody()),
+            child: ExcludeFocus(
+              excluding: _saving,
+              child: AbsorbPointer(
+                absorbing: _saving,
+                child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _stepBody()),
+              ),
+            ),
           ),
           _navBar(),
         ],

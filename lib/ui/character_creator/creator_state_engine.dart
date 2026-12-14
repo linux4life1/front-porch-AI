@@ -208,6 +208,21 @@ extension CreatorEngine on CreatorState {
     }
   }
 
+  Future<CharacterCard?> saveCharacterForPortrait({required CharacterRepository repo, required StorageService storage}) =>
+      serializeCharacterEditorWrite(this, () async {
+        final draft = generatedCard;
+        if (draft == null) return null;
+        final card = prepareCharacterForSave(draft, detach: true);
+        final portrait = card.dbId == null ? await readOptionalEditorPortrait(portraitSourcePath) : null;
+        if (!await saveCharacter(repo: repo, storage: storage, prepared: card, portraitBytes: portrait)) return null;
+        // Keep the authored lorebook and its original entry indices on the draft.
+        draft
+          ..dbId = card.dbId
+          ..imagePath = card.imagePath
+          ..frontPorchExtensions = card.frontPorchExtensions;
+        return card;
+      });
+
   String buildPortraitPromptSeed() {
     final llmPrompt = imagePrompt;
     if (llmPrompt != null && llmPrompt.isNotEmpty) {

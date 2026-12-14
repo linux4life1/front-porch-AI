@@ -10,6 +10,7 @@ import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
 import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_draft.dart';
@@ -45,21 +46,28 @@ class _PausedPublication extends DesktopVoiceSelection {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Desktop Create persists the captured lorebook and falls back when the source portrait cannot be read', () async {
-    final work = await Directory.systemTemp.createTemp('voice-create-snapshot-');
+  late Directory work;
+  late StorageService storage;
+  late AppDatabase db;
+  late CharacterRepository repo;
+
+  setUp(() async {
+    work = await Directory.systemTemp.createTemp('voice-create-snapshot-');
     addTearDown(() => work.delete(recursive: true));
     SharedPreferences.setMockInitialValues({});
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProvider, (_) async => work.path);
-    final storage = StorageService();
+    storage = StorageService();
     addTearDown(storage.dispose);
     await storage.initialized;
-    final db = AppDatabase.forReunification(File('${work.path}/library.sqlite'));
+    db = AppDatabase.forReunification(File('${work.path}/library.sqlite'));
     addTearDown(db.close);
-    final repo = CharacterRepository(db, storage);
+    repo = CharacterRepository(db, storage);
     addTearDown(repo.dispose);
     await repo.whenLoaded;
+  });
 
+  test('Desktop Create persists the captured lorebook and falls back when the source portrait cannot be read', () async {
     final draft = CreateCharacterDraft();
     addTearDown(draft.dispose);
     // Opening an existing directory as a portrait fails as a file read.
@@ -101,5 +109,50 @@ void main() {
     expect(generated.description, isEmpty);
     expect(prepared.description, 'Description at Save');
     expect(prepared.lorebook!.entries.single.enabled, isTrue);
+  });
+
+  test('AI Review follows the existing portrait card ID and applies lore selection once', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(
+      name: 'Harbor Keeper',
+      lorebook: Lorebook(
+        entries: [
+          for (final key in ['first', 'skipped', 'last']) LorebookEntry(key: key, content: key),
+        ],
+      ),
+    );
+    state.lorebookEntryEnabled[1] = false;
+    final portraitStarted = Completer<void>();
+    final finishAttempted = Completer<void>();
+    final resumed = Completer<void>();
+    final portrait = serializeCharacterEditorWrite(state, () async {
+      portraitStarted.complete();
+      await resumed.future;
+      return state.saveCharacterForPortrait(repo: repo, storage: storage);
+    });
+    await portraitStarted.future;
+    const voice = 'zonos-ref-00000000-0000-0000-0000-000000000001';
+    final finish = serializeCharacterEditorWrite(state, () async {
+      finishAttempted.complete();
+      final prepared = state.prepareCharacterForSave(state.generatedCard!, detach: true);
+      final id = prepared.dbId;
+      expect(id, isNotNull);
+      final assignment = CharacterVoiceSave(db, 'review-voice', voice, activationTarget: 'character:$id', expectedVoice: '', reusingCatalogVoice: true);
+      expect(await assignment.run(() => state.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: prepared)), isTrue);
+      return prepared;
+    });
+    await Future<void>.delayed(Duration.zero);
+    expect(finishAttempted.isCompleted, isFalse);
+    resumed.complete();
+
+    final withPortrait = (await portrait)!;
+    final withVoice = await finish;
+    expect((await db.getAllCharacters()).single.id, withPortrait.dbId);
+    expect((await db.characterVoiceReceipt('review-voice'))?.id, withVoice.dbId);
+    final saved = await V2CardService().readCard(withVoice.imagePath!);
+    expect(saved?.ttsVoice, voice);
+    expect(saved?.lorebook?.entries.map((item) => item.content), ['first', 'last']);
+    expect(state.generatedCard?.lorebook?.entries, hasLength(3));
   });
 }
