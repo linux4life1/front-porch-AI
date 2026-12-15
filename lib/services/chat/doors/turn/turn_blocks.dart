@@ -77,7 +77,8 @@ class TurnBlocks {
   BirthdaySync get _birthdaySync => _g.birthdays;
   JournalInjection get _journalInjection => _g.journalInjection;
   bool _isLiteTurn(GenTurn t) => _a.isLiteTurn(t);
-  bool _isGuestAuthoredMessage(ChatMessage m) => _cast.guests.isGuestAuthoredMessage(m);
+  bool _isGuestAuthoredMessage(ChatMessage m) =>
+      _cast.guests.isGuestAuthoredMessage(m);
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
   Future<void> assemble(GenTurn t) async {
@@ -87,19 +88,27 @@ class TurnBlocks {
     final bot = t.botCard;
     final scene = t.scenarioCard;
     if (_activeGroup != null) {
-      t.systemPrompt = _source.resolveGroupBase(bot: bot != null, scenario: scene != null);
+      t.systemPrompt = _source.resolveGroupBase(
+        bot: bot != null,
+        scenario: scene != null,
+      );
     } else {
-      t.systemPrompt = _source.resolveOneToOneBase(t.speakingCharacter,
+      t.systemPrompt = _source.resolveOneToOneBase(
+        t.speakingCharacter,
         bot: bot != null,
         scenario: scene != null,
       );
     }
 
     if (_source.amendmentsAllowed) {
-      t.systemPrompt = _storageService.generationSettings.withSystemPromptAddition(t.systemPrompt);
+      t.systemPrompt = _storageService.generationSettings
+          .withSystemPromptAddition(t.systemPrompt);
     }
     if (scene == null && _activeGroup != null && bot == null) {
-      t.systemPrompt = withGroupSceneRules(t.systemPrompt, directing: _directing);
+      t.systemPrompt = withGroupSceneRules(
+        t.systemPrompt,
+        directing: _directing,
+      );
     }
 
     if (bot != null) {
@@ -107,11 +116,19 @@ class TurnBlocks {
     }
 
     if (_callMode && _storageService.sttSettings.callSystemPrompt.isNotEmpty) {
-      t.systemPrompt += '\n\n[Voice Call Mode] ${_storageService.sttSettings.callSystemPrompt}';
+      t.systemPrompt +=
+          '\n\n[Voice Call Mode] ${_storageService.sttSettings.callSystemPrompt}';
     }
 
-    final forcedLookup = (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) || (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
-    if (scene == null && (forcedLookup || (_mediaDoor.lookupsActive && t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_))) {
+    final forcedLookup =
+        (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) ||
+        (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
+    if (scene == null &&
+        (forcedLookup ||
+            (_mediaDoor.lookupsActive &&
+                t.directUserSend &&
+                !t.autonomous &&
+                t.mode != GenerationMode.continue_))) {
       t.toolRulesBlock += bot == null
           ? '\n$kSearchCharacterLine\n'
           : '\nUse relevant information from any enabled web or wiki lookup. '
@@ -170,25 +187,39 @@ class TurnBlocks {
           ? "${t.speakingCharacter.name}'s Persona: ${_growthDesk.resolvedCardPersonality(t.speakingCharacter, t.userName)}"
           : '';
     }
+    final view = t.speakerHistory;
+    final viewMessages = view?.visibleMessages ?? _session.messages;
     if (scene != null) {
       t.personaBlock = [
         _activeGroup == null ? '' : t.personaBlock,
         scene.guidance,
       ].where((text) => text.isNotEmpty).join("\n");
     } else {
-      t.growthBlock = _growthDesk.resolvedGrowthBlock(t.speakingCharacter, t.userName);
+      t.growthBlock = _growthDesk.resolvedGrowthBlock(
+        t.speakingCharacter,
+        t.userName,
+        citationsVisible: view == null ? null : view.citationsVisible,
+      );
     }
 
     t.userPersonaBlock = _directing
         ? ''
-        : await _blocks.userPersonaBlock(t.userName, guideAddress: scene == null);
+        : await _blocks.userPersonaBlock(
+            t.userName,
+            guideAddress: scene == null,
+          );
 
     final String rawScenario;
     if (_activeGroup != null) {
       final explicit = _activeGroup!.scenario;
-      rawScenario = explicit.isNotEmpty ? explicit : (scene?.setting ?? _source.sharedGroupScenario);
+      rawScenario = explicit.isNotEmpty
+          ? explicit
+          : (scene?.setting ?? _source.sharedGroupScenario);
     } else {
-      rawScenario = bot == null ? (scene?.setting ?? _growthDesk.effectiveScenario(t.speakingCharacter)) : '';
+      rawScenario = bot == null
+          ? (scene?.setting ??
+                _growthDesk.effectiveScenario(t.speakingCharacter))
+          : '';
     }
     t.scenario = rawScenario;
     if (_activeGroup == null && scene == null && _isLiteTurn(t)) {
@@ -219,12 +250,14 @@ class TurnBlocks {
 
     if (_activeGroup != null && bot != null) {
       t.postHistoryBlock = _blocks.botGroupPostHistory(t.speakingCharacter);
-    } else if (_activeGroup == null && t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
+    } else if (_activeGroup == null &&
+        t.speakingCharacter.postHistoryInstructions.isNotEmpty) {
       t.postHistoryBlock = '${t.speakingCharacter.postHistoryInstructions}\n';
     }
 
     if (_source.amendmentsAllowed) {
-      t.postHistoryBlock = _storageService.generationSettings.withPostHistoryAddition(t.postHistoryBlock);
+      t.postHistoryBlock = _storageService.generationSettings
+          .withPostHistoryAddition(t.postHistoryBlock);
     }
 
     if (_authorNote.isNotEmpty) {
@@ -241,7 +274,10 @@ class TurnBlocks {
     }
 
     if (_directing) {
-      t.authorNoteBlock += _directorScene.promptBlock(speakerId: _getCharacterIdFromCard(t.speakingCharacter), speakerName: t.speakingCharacter.name);
+      t.authorNoteBlock += _directorScene.promptBlock(
+        speakerId: _getCharacterIdFromCard(t.speakingCharacter),
+        speakerName: t.speakingCharacter.name,
+      );
     }
 
     if (_activeGroup == null) {
@@ -297,8 +333,11 @@ class TurnBlocks {
 
     if (_activeGroup != null &&
         _awayPulse.consumingReturnSpeak &&
-        AwayPulse.shouldInjectReturnSpeakHint(forcedByAtMention: _awayPulse.pendingReturnForcedByAt)) {
-      t.authorNoteBlock += '${AwayPulse.returnSpeakHint(t.speakingCharacter.name)}\n';
+        AwayPulse.shouldInjectReturnSpeakHint(
+          forcedByAtMention: _awayPulse.pendingReturnForcedByAt,
+        )) {
+      t.authorNoteBlock +=
+          '${AwayPulse.returnSpeakHint(t.speakingCharacter.name)}\n';
     }
 
     if (bot != null) {
@@ -308,42 +347,78 @@ class TurnBlocks {
         t.speakingCharacter,
       );
     } else if (_activeGroup != null) {
-      t.speakerCardBlock = _blocks.groupSpeakerCard(t.speakingCharacter, userName: t.userName);
+      t.speakerCardBlock = _blocks.groupSpeakerCard(
+        t.speakingCharacter,
+        userName: t.userName,
+      );
     }
 
+    // A shared recap can contain facts from any row before its cursor.
+    // Suppress it when the speaker missed a contributing row or the
+    // complete source prefix is unavailable.
+    final recapVisible =
+        view == null ||
+        (_sessions.history.basePosition == 0 &&
+            _summaryLastIndex > 0 &&
+            _summaryLastIndex <= _session.messages.length &&
+            _session.messages.take(_summaryLastIndex).every(view.isVisible));
+
     t.summaryBlock = recapBlockForTurn(
-      recap: _summary,
+      recap: recapVisible ? _summary : '',
       journalEnabled: _storageService.memorySettings.journalEnabled,
       isGuest: t.guestSpeaker != null || t.speakingCharacter.isLite,
       asOf: _clockRunning
-          ? recapAsOf(messages: _session.messages, cursor: _summaryLastIndex, startDate: _timeService.startDate, currentDay: _timeService.dayCount)
+          ? recapAsOf(
+              messages: _session.messages,
+              cursor: _summaryLastIndex,
+              startDate: _timeService.startDate,
+              currentDay: _timeService.dayCount,
+            )
           : null,
     );
 
     if (!_isLiteTurn(t) && _session.currentSessionId != null) {
       final speakerId = _getCharacterIdFromCard(t.speakingCharacter);
-      final cards = speakerId.isEmpty
+      final allCards = speakerId.isEmpty
           ? const <JournalMemoryData>[]
-          : [for (final c in await _journalStore.cardsFor(_session.currentSessionId!, speakerId)) cooledForStoryDay(c, _timeService.dayCount)];
+          : [
+              for (final c in await _journalStore.cardsFor(
+                _session.currentSessionId!,
+                speakerId,
+              ))
+                cooledForStoryDay(c, _timeService.dayCount),
+            ];
+      final cards = view == null
+          ? allCards
+          : [
+              for (final c in allCards)
+                if (view.citationsVisible(c.sourceMessageIds)) c,
+            ];
       t.journalCoverLines = const [];
-      t.ragHotJournalLine = JournalPhysics.topHotJournalLine(cards, _characterEmotion) ?? '';
+      t.ragHotJournalLine =
+          JournalPhysics.topHotJournalLine(cards, _characterEmotion) ?? '';
       t.ragQuery = composeRagQuery(
         emotion: _characterEmotion,
         fixation: _relationshipService.activeFixation,
         hotJournalLine: t.ragHotJournalLine,
-        lastWords: lastWordsFromMessages(_session.messages),
+        lastWords: lastWordsFromMessages(viewMessages),
       );
     }
 
-    if (_storageService.memorySettings.journalEnabled && !_isLiteTurn(t) && _session.currentSessionId != null) {
+    if (_storageService.memorySettings.journalEnabled &&
+        !_isLiteTurn(t) &&
+        _session.currentSessionId != null) {
       await _birthdaySync.ensure();
       final journal = await _journalInjection.buildJournalBlock(
         characterId: _getCharacterIdFromCard(t.speakingCharacter),
         characterName: t.speakingCharacter.name,
         userName: t.userName,
         queryText: t.ragQuery,
-        lastWords: lastSpokenLineFromMessages(_session.messages),
+        lastWords: lastSpokenLineFromMessages(viewMessages),
         messageCount: _session.messages.length,
+        cardVisible: view == null
+            ? null
+            : (c) => view.citationsVisible(c.sourceMessageIds),
       );
       t.journalBlock = journal.text;
       t.expandedJournalPositions = journal.expandedPositions;

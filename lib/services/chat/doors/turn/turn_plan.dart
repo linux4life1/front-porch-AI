@@ -159,6 +159,7 @@ class TurnPlan {
       final history = t.scenarioContinueHistory;
       t.history = _transcript.buildChatHistory(depthLore: t.loreDepth,
         transcript: history,
+        speakerHistory: t.speakerHistory,
       );
 
       final liteTurn = _isLiteTurn(t);
@@ -220,7 +221,7 @@ class TurnPlan {
       final generationReserve = _sessionGenSettings.resolveMaxLength(_storageService) + 50; // +50 safety margin
       if (t.facilitatesScenario && (history ?? _session.messages).isNotEmpty) {
         final latest = _transcript
-            .overflowContinuityHistory(transcript: history)
+            .overflowContinuityHistory(transcript: history, speakerHistory: t.speakerHistory)
             .history;
         final latestTokens = await _transcript.countTokens(latest);
         final fixedLimit = contextBudget - generationReserve - latestTokens;
@@ -252,7 +253,7 @@ class TurnPlan {
 
       if (t.historyBudget > 0) {
         final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true,
-          transcript: history);
+          transcript: history, speakerHistory: t.speakerHistory);
         t.history = result.history;
         t.latestTurn = result.latestTurn;
         t.droppedMessages = result.droppedCount;
@@ -267,6 +268,7 @@ class TurnPlan {
       if (t.historyBudget <= 0 && (history ?? _session.messages).isNotEmpty) {
         final overflow = _transcript.overflowContinuityHistory(
           transcript: history,
+          speakerHistory: t.speakerHistory,
         );
         t.history = '';
         t.latestTurn = overflow.history;

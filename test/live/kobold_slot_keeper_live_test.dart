@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -111,7 +112,7 @@ void main() {
 
   tearDownAll(() async {
     for (final root in roots) {
-      await stopLiveEnginesUnder(root);
+      if (!Platform.isWindows) await stopLiveEnginesUnder(root);
       if (root.existsSync()) await root.delete(recursive: true);
     }
   });
@@ -144,6 +145,11 @@ void main() {
     await b.setBackendType('kobold');
     await b.setContextSize(16384);
     await b.setLastUsedModelPath(model);
+    final gpuLayers = int.tryParse(Platform.environment['KOBOLD_LIVE_GPU_LAYERS'] ?? '');
+    if (gpuLayers != null) {
+      await b.setGpuLayers(gpuLayers);
+      await b.setGpuLayersManual(true);
+    }
     switch (Platform.environment['KOBOLD_LIVE_BACKEND']) {
       case 'vulkan':
         await b.setUseVulkan(true);
@@ -155,11 +161,16 @@ void main() {
     final kobold = KoboldService(storage)
       ..hardwareInfo = (() => hardware.hardwareInfo)
       ..readFreeMemory = (() => hardware.readFreeMemory());
+    addTearDown(() => kobold.stopKobold());
     final exe = await copyEngineInto(storage.binDir);
     final port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
     expect((await kobold.launch(exe, port: port)).started, isTrue);
-    await waitForLiveModel(port);
+    try {
+      await waitForLiveModel(port);
+    } on Object catch (error) {
+      throw StateError('Engine readiness failed: $error\n${kobold.logs.join('\n')}');
+    }
     for (var i = 0; i < 240 && !kobold.modelReady; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
@@ -473,4 +484,103 @@ void main() {
     timeout: _slow,
     skip: liveEngineSkip,
   );
+  test(
+    'group presence context short baseline: repeated and alternating speakers',
+    () async {
+      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      final rig = await startRig(liveEngineModel);
+      final db = AppDatabase.forTesting();
+      final groups = GroupChatRepository(rig.storage, db);
+      final chat =
+          ChatService(
+              rig.kobold,
+              UserPersonaService(db),
+              rig.storage,
+              WorldRepository(rig.storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, rig.storage))
+            ..setGroupChatRepository(groups);
+      addTearDown(() => disposeChatThenCloseDb(chat, db));
+      final rows = <String>[];
+      for (final pattern in ['repeated', 'alternating']) {
+        final groupId = 'bench-$pattern';
+        await db.insertGroup(
+          GroupsCompanion.insert(id: groupId, name: 'Bench'),
+        );
+        for (final name in ['Ada', 'Bea']) {
+          await db.insertGroupMember(
+            GroupMembersCompanion.insert(
+              id: '$groupId-$name',
+              groupId: groupId,
+              name: name,
+            ),
+          );
+        }
+        await chat.setActiveGroup(
+          GroupChat(id: groupId, name: 'Bench'),
+          groupRepo: groups,
+        );
+        chat.sessionGenSettings = ChatGenerationSettings(maxLength: 12, minLength: 0, reasoningEnabled: false);
+        report('group seed start pattern=$pattern flag=$flag max_length=12 min_length=0 reasoning=false');
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+        expect(await chat.setGroupMemberAway(chat.characterIdFor(bea), away: true), isTrue);
+        chat.setNextCharacter(ada);
+        await chat.sendMessage(
+          'The violet turnip code opens the observatory cellar.',
+        );
+        while (chat.isGenerating || chat.isSettlingTurn) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        final secret = chat.messages.lastWhere((m) => m.text.contains('violet turnip code'));
+        expect(secret.activeMetadata?[kMemoryPresentMeta], isNotNull);
+        expect(secret.activeMetadata![kMemoryPresentMeta], isNot(contains(memoryKeyFor(bea, const []))));
+        expect(await chat.setGroupMemberAway(chat.characterIdFor(bea), away: false), isTrue);
+        for (var i = 0; i < 22; i++) {
+          final speaker = pattern == 'alternating' && i.isOdd ? bea : ada;
+          chat.setNextCharacter(speaker);
+          final watch = Stopwatch()..start();
+          int? firstMs;
+          final sub = chat.tokenStream.listen((chunk) {
+            if (chunk.trim().isNotEmpty && chunk != '__DONE__' && chunk != '__ERROR__') firstMs ??= watch.elapsedMilliseconds;
+          });
+          await chat.sendMessage('Please describe the porch, turn $i.');
+          while (chat.isGenerating || chat.isSettlingTurn) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          await sub.cancel();
+          await rig.kobold.waitForIdle();
+          expect(
+            firstMs,
+            isNotNull,
+            reason: 'no reply chunk on $pattern turn $i',
+          );
+          final promptTokens = await rig.kobold.countTokens(
+            chat.lastPromptSections.values.join('\n'),
+          );
+          rows.add(
+            '$pattern turn=$i warmup=${i < 2} speaker=${speaker.name} send_to_first_reply_chunk_ms=$firstMs prompt_section_tokens=$promptTokens',
+          );
+          report(rows.last);
+          expect(chat.messages.last.sender, speaker.name);
+          chat.editMessage(
+            chat.messages.length - 1,
+            'The porch is quiet on turn $i.',
+          );
+        }
+      }
+      final log = rig.kobold.logs.join('\n');
+      report(
+        '\ngroup short baseline flag=$flag engine=${p.basename(liveEngineBin)} model=${p.basename(liveEngineModel)}\n'
+        'Two warmups and 20 measured turns per pattern; prompt section counts are not exact request sizes.\n'
+        '${rows.join('\n')}\n$log\n',
+      );
+      expect(rows, hasLength(44));
+      await stopRig(rig);
+    },
+    timeout: _slow,
+    skip: liveEngineSkip,
+  );
+
 }

@@ -18,6 +18,8 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/cast_deps.dart';
+import 'package:front_porch_ai/services/chat/at_mention_text.dart';
+import 'package:front_porch_ai/services/chat/scene_guest_director.dart';
 import 'package:front_porch_ai/services/chat/doors/cast/away_pulse_runner.dart';
 import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:front_porch_ai/services/chat/presence_derive.dart';
@@ -28,7 +30,8 @@ class MemberMemory {
   final AwayPulseRunner _away;
   final CastDeps _d;
 
-  List<CharacterCard> get _library => _d.characters()?.characters ?? const <CharacterCard>[];
+  List<CharacterCard> get _library =>
+      _d.characters()?.characters ?? const <CharacterCard>[];
 
   String keyFor(CharacterCard card) => memoryKeyFor(card, _library);
 
@@ -51,6 +54,74 @@ class MemberMemory {
     if (_d.session.activeGroup == null) return;
     final meta = msg.activeMetadata ?? <String, dynamic>{};
     meta[kMemoryPresentMeta] = presentKeys(speaker: speaker).toList()..sort();
+    if (groupPresenceContextPoc) {
+      meta[kGroupAudienceMeta] = [
+        for (final c in _d.session.groupCharacters)
+          if (_isPresent(c) ||
+              (speaker != null &&
+                  _d.characterIdFor(c) == _d.characterIdFor(speaker)))
+            _d.characterIdFor(c),
+      ]..sort();
+    }
     msg.activeMetadata = meta;
+  }
+
+  bool _isPresent(CharacterCard card) {
+    final where = _away.groupMemberPresence(_d.characterIdFor(card));
+    return where == null || !groupTurnSkips(where);
+  }
+
+  /// Original transcript positions are retained, including unknown old rows.
+  List<bool> speakerVisibility(CharacterCard speaker) {
+    final id = _d.characterIdFor(speaker);
+    final key = keyFor(speaker);
+    final uniqueKey =
+        _d.session.groupCharacters.where((c) => keyFor(c) == key).length == 1;
+    bool? last;
+    final visible = <bool>[];
+    for (final message in _d.session.messages) {
+      final meta = message.activeMetadata;
+      final audience = meta?[kGroupAudienceMeta];
+      final legacy = meta?[kMemoryPresentMeta];
+      if (audience is List) {
+        last = audience.contains(id);
+      } else if (legacy is List) {
+        last = uniqueKey ? legacy.contains(key) : null;
+      }
+      visible.add(last ?? true);
+    }
+    return visible;
+  }
+
+  /// A direct return grants only its own user line, once the selected speaker
+  /// is known. The receipt survives a failed reply once the return occurred.
+  bool acceptInvitationFor(
+    CharacterCard speaker, {
+    required bool returningByAddress,
+  }) {
+    if (!groupPresenceContextPoc ||
+        _d.session.activeGroup == null ||
+        _d.session.messages.isEmpty) {
+      return false;
+    }
+    final msg = _d.session.messages.last;
+    if (!msg.isUser) return false;
+    final target = SceneGuestDirector.atMentionedCard(
+      _d.session.groupCharacters,
+      AtMentionText.routingText(msg),
+    );
+    final id = _d.characterIdFor(speaker);
+    if (target == null ||
+        _d.characterIdFor(target) != id ||
+        !returningByAddress && !_isPresent(speaker)) {
+      return false;
+    }
+    final meta = msg.activeMetadata;
+    final raw = meta?[kGroupAudienceMeta];
+    if (raw is! List || raw.contains(id)) return false;
+    final next = Map<String, dynamic>.from(meta!);
+    next[kGroupAudienceMeta] = [...raw, id]..sort();
+    msg.activeMetadata = next;
+    return true;
   }
 }

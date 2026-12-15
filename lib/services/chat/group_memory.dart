@@ -22,6 +22,12 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 const String kMemoryPresentMeta = 'memory_present';
 
+/// Development-only experiment; normal releases retain the existing path.
+const groupPresenceContextPoc = bool.fromEnvironment(
+  'GROUP_PRESENCE_CONTEXT_POC',
+);
+const String kGroupAudienceMeta = 'group_audience';
+
 String memoryKeyFor(CharacterCard card, Iterable<CharacterCard> library) {
   final ident = MemberOriginResolver.libraryRagIdentity(
     originStableId: card.originStableId,
@@ -35,9 +41,14 @@ String memoryKeyFor(CharacterCard card, Iterable<CharacterCard> library) {
 
 List<String> legacyGroupMemoryBuckets(String groupId) => ['group_$groupId'];
 
-Map<String, List<bool>> presentLineMasks(List<ChatMessage> messages, Iterable<String> rosterKeys) {
+Map<String, List<bool>> presentLineMasks(
+  List<ChatMessage> messages,
+  Iterable<String> rosterKeys,
+) {
   final roster = rosterKeys.toSet();
-  final masks = {for (final k in roster) k: List<bool>.filled(messages.length, false)};
+  final masks = {
+    for (final k in roster) k: List<bool>.filled(messages.length, false),
+  };
   Set<String>? last;
   for (var i = 0; i < messages.length; i++) {
     final stamp = messages[i].activeMetadata?[kMemoryPresentMeta];
@@ -52,9 +63,17 @@ Map<String, List<bool>> presentLineMasks(List<ChatMessage> messages, Iterable<St
   return masks;
 }
 
-String memoryIdFor(CharacterCard card, Iterable<CharacterCard> library, {required bool inGroup}) => inGroup ? memoryKeyFor(card, library) : card.stableGroupId;
+String memoryIdFor(
+  CharacterCard card,
+  Iterable<CharacterCard> library, {
+  required bool inGroup,
+}) => inGroup ? memoryKeyFor(card, library) : card.stableGroupId;
 
-String? memoryLibraryDbIdFor(CharacterCard card, Iterable<CharacterCard> library, {required bool inGroup}) {
+String? memoryLibraryDbIdFor(
+  CharacterCard card,
+  Iterable<CharacterCard> library, {
+  required bool inGroup,
+}) {
   if (!inGroup) return card.dbId;
   return MemberOriginResolver.libraryRagIdentity(
     originStableId: card.originStableId,

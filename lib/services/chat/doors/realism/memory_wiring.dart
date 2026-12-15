@@ -26,22 +26,28 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 extension RealismMemoryWiring on RealismGraph {
   JournalStore buildJournalStore() {
-    return JournalStore(getDb: deps.services.db, embedText: (text) async => await deps.services.memory()?.embedText(text));
+    return JournalStore(
+      getDb: deps.services.db,
+      embedText: (text) async => await deps.services.memory()?.embedText(text),
+    );
   }
 
   PorchMemoryImportService buildPorchImport() {
     return PorchMemoryImportService(
       journalStore: journalStore,
       getFpaRootPath: () => _storageService.rootPath,
-      isImportEnabled: () => _storageService.memorySettings.importLlmertaPorchMemories,
+      isImportEnabled: () =>
+          _storageService.memorySettings.importLlmertaPorchMemories,
       getMaxCards: () => _storageService.memorySettings.journalMaxCards,
       libraryStableGroupIds: () {
         final repo = deps.services.characters();
         if (repo == null) return <String>{};
         return {for (final c in repo.characters) session.characterIdFor(c)};
       },
-      getConsumedBlockKeys: () => _storageService.memorySettings.porchConsumedBlockKeys,
-      setConsumedBlockKeys: (keys) => _storageService.memorySettings.setPorchConsumedBlockKeys(keys),
+      getConsumedBlockKeys: () =>
+          _storageService.memorySettings.porchConsumedBlockKeys,
+      setConsumedBlockKeys: (keys) =>
+          _storageService.memorySettings.setPorchConsumedBlockKeys(keys),
     );
   }
 
@@ -74,7 +80,7 @@ extension RealismMemoryWiring on RealismGraph {
       getActiveGroup: () => session.activeGroup,
       getGroupCharacters: () => session.groupCharacters,
       getCharacterIdFromCard: session.characterIdFor,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getUserName: () => deps.services.personas.persona.name,
       getCursor: () => _sessions.summaryLastIndex,
       setCursor: (i) => _sessions.summaryLastIndex = i,
@@ -94,7 +100,8 @@ extension RealismMemoryWiring on RealismGraph {
     return JournalInjection(
       store: journalStore,
       getSessionId: () => session.currentSessionId,
-      getMessageAt: (p) => p >= 0 && p < session.messages.length ? session.messages[p] : null,
+      getMessageAt: (p) =>
+          p >= 0 && p < session.messages.length ? session.messages[p] : null,
       getCurrentEmotion: () => controls.realismEnabled ? registers.emotion : '',
       getCurrentStoryDay: () => time.dayCount,
       getStoryStartDate: () => time.startDate,
@@ -103,31 +110,41 @@ extension RealismMemoryWiring on RealismGraph {
 
   GrowthStore buildGrowthStore() {
     return GrowthStore(
-      getDb: deps.services.db,
-      resolveMacros: (charId, text) {
-        String? name;
-        if (session.activeCharacter != null && session.characterIdFor(session.activeCharacter!) == charId) {
-          name = session.activeCharacter!.name;
-        }
-        if (name == null) {
-          for (final c in session.groupCharacters) {
-            if (session.characterIdFor(c) == charId) {
-              name = c.name;
-              break;
+        getDb: deps.services.db,
+        resolveMacros: (charId, text) {
+          String? name;
+          if (session.activeCharacter != null &&
+              session.characterIdFor(session.activeCharacter!) == charId) {
+            name = session.activeCharacter!.name;
+          }
+          if (name == null) {
+            for (final c in session.groupCharacters) {
+              if (session.characterIdFor(c) == charId) {
+                name = c.name;
+                break;
+              }
             }
           }
-        }
-        if (name == null) {
-          for (final g in _guestCards) {
-            if (session.characterIdFor(g) == charId) {
-              name = g.name;
-              break;
+          if (name == null) {
+            for (final g in _guestCards) {
+              if (session.characterIdFor(g) == charId) {
+                name = g.name;
+                break;
+              }
             }
           }
-        }
-        return resolveGrowthMacros(text, charName: name, userName: deps.services.personas.persona.name);
-      },
-    )..bbCapHold = (ring) => GrowthBbExpiry.offer(growthMilestones, ring, reason: GrowthBbExpiry.request);
+          return resolveGrowthMacros(
+            text,
+            charName: name,
+            userName: deps.services.personas.persona.name,
+          );
+        },
+      )
+      ..bbCapHold = (ring) => GrowthBbExpiry.offer(
+        growthMilestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
   }
 
   GrowthReview buildGrowthReview() {
@@ -135,7 +152,8 @@ extension RealismMemoryWiring on RealismGraph {
       store: growthStore,
       getSessionId: () => session.currentSessionId,
       getIsGroup: () => session.activeGroup != null,
-      getBoonsBogiesEnabled: () => _storageService.memorySettings.boonsBogiesEnabled,
+      getBoonsBogiesEnabled: () =>
+          _storageService.memorySettings.boonsBogiesEnabled,
       getMilestones: () => growthMilestones,
       onApplied: () async {
         await growthDesk.refreshCache();
@@ -162,13 +180,18 @@ extension RealismMemoryWiring on RealismGraph {
       getGroupCharacters: () => session.groupCharacters,
       getSceneGuestCards: () => _guestCards,
       getCharacterIdFromCard: session.characterIdFor,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getUserName: () => deps.services.personas.persona.name,
       getRecap: () => _sessions.summary,
-      getJournalCards: (sessionId, charId) async => [for (final c in await journalStore.cardsFor(sessionId, charId)) cooledForStoryDay(c, time.dayCount)],
-      getGrowthEnabled: () => _storageService.memorySettings.characterEvolutionEnabled,
+      getJournalCards: (sessionId, charId) async => [
+        for (final c in await journalStore.cardsFor(sessionId, charId))
+          cooledForStoryDay(c, time.dayCount),
+      ],
+      getGrowthEnabled: () =>
+          _storageService.memorySettings.characterEvolutionEnabled,
       getReviewFirst: () => _storageService.memorySettings.growthReviewFirst,
-      getBoonsBogiesEnabled: () => _storageService.memorySettings.boonsBogiesEnabled,
+      getBoonsBogiesEnabled: () =>
+          _storageService.memorySettings.boonsBogiesEnabled,
       getBbEnabledFor: (id) => controls.bbEnabledFor(id),
       getGrowthInterval: () => _storageService.memorySettings.growthInterval,
       getIsPassRunning: () => growthPassRunning,
@@ -230,14 +253,19 @@ extension RealismMemoryWiring on RealismGraph {
     growth: () => growthDesk,
     itemCards: () => itemCards,
     invalidateMoments: (sessionId, position) async {
-      milestoneSurface.forget(await growthMilestones.invalidatePendingFrom(sessionId, position));
+      milestoneSurface.forget(
+        await growthMilestones.invalidatePendingFrom(sessionId, position),
+      );
     },
     db: deps.services.db,
     disposed: () => deps.life.disposed,
     notify: deps.notify,
   );
 
-  MilestoneFeed buildMilestoneFeed() => MilestoneFeed(getDb: deps.services.db, getMessages: () => session.messages);
+  MilestoneFeed buildMilestoneFeed() => MilestoneFeed(
+    getDb: deps.services.db,
+    getMessages: () => turnTranscript ?? session.messages,
+  );
 
   AmbitionService buildAmbitions() {
     return AmbitionService(
@@ -274,7 +302,11 @@ extension RealismMemoryWiring on RealismGraph {
       },
       getMaxCards: () => _storageService.memorySettings.journalMaxCards,
       applyDeltas: (sessionId, characterId, trustDelta, bondDelta) async {
-        if (deps.life.disposed || session.currentSessionId != sessionId || !controls.realismEnabledFor(characterId)) return;
+        if (deps.life.disposed ||
+            session.currentSessionId != sessionId ||
+            !controls.realismEnabledFor(characterId)) {
+          return;
+        }
 
         void apply() {
           relationship.applyTrustDelta(trustDelta);
@@ -284,7 +316,11 @@ extension RealismMemoryWiring on RealismGraph {
         if (session.activeGroup == null) {
           apply();
         } else {
-          if (!session.groupCharacters.any((card) => session.characterIdFor(card) == characterId)) return;
+          if (!session.groupCharacters.any(
+            (card) => session.characterIdFor(card) == characterId,
+          )) {
+            return;
+          }
           restores.keepingLiveSpeaker(() {
             groups.asSpeaker(characterId, () {
               dance.loadIntoScalars(characterId);
@@ -308,7 +344,10 @@ extension RealismMemoryWiring on RealismGraph {
         final raw = await llmEvalEngine.fireLLMEval(prompt, label: 'dream');
         return raw == null ? null : llmEvalEngine.stripThinkBlocks(raw);
       },
-      isEnabled: () => controls.clockRunning && _storageService.memorySettings.journalEnabled && _storageService.realismSettings.dreamsEnabled,
+      isEnabled: () =>
+          controls.clockRunning &&
+          _storageService.memorySettings.journalEnabled &&
+          _storageService.realismSettings.dreamsEnabled,
     );
   }
 }

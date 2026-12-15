@@ -29,6 +29,7 @@ import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/send_spine.dart';
+import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -42,6 +43,7 @@ import 'post_gen_passes.dart';
 import 'post_gen_side.dart';
 import 'promise_ledger.dart';
 import 'regen_replay.dart';
+import 'speaker_history.dart';
 import 'turn_deps.dart';
 import 'turn_entry.dart';
 import 'turn_progress.dart';
@@ -70,7 +72,10 @@ class TurnEngine {
 
   late final TurnProgress progress = TurnProgress(
     deps.notify,
-    busyElsewhere: () => deps.doors.importer().isImporting || deps.doors.cast().narrating || deps.doors.send().gates.skipAsked,
+    busyElsewhere: () =>
+        deps.doors.importer().isImporting ||
+        deps.doors.cast().narrating ||
+        deps.doors.send().gates.skipAsked,
   );
   late final TurnEntry entry = TurnEntry(this);
   late final TurnStream stream = TurnStream(this);
@@ -88,7 +93,8 @@ class TurnEngine {
   int get memoryPassEpoch => _memoryPassEpoch;
   void bumpMemoryEpoch() => _memoryPassEpoch++;
 
-  Future<void> waitForTurnToSettle() => deps.doors.entry().cover.waitForTurnToSettle();
+  Future<void> waitForTurnToSettle() =>
+      deps.doors.entry().cover.waitForTurnToSettle();
 
   TurnDeps get _d => deps;
   ChatSessionState get _session => _d.session;
@@ -105,7 +111,8 @@ class TurnEngine {
   UserPersonaService get _userPersonaService => _d.services.personas;
   KoboldService get _koboldService => _d.services.kobold;
   LLMProvider? get _llmProvider => _d.services.llmProvider();
-  String _getCharacterIdFromCard(CharacterCard card) => _session.characterIdFor(card);
+  String _getCharacterIdFromCard(CharacterCard card) =>
+      _session.characterIdFor(card);
 
   GroupChat? get _activeGroup => _session.activeGroup;
   AwayPulseState get _awayPulse => _cast.away.state;
@@ -116,13 +123,18 @@ class TurnEngine {
   GroupRealismStore get _groupStore => _g.groups;
   set _isCancellingRealismEval(bool v) => _g.evalStatus.cancelling = v;
   NeedsSimulation get _needsSimulation => _g.needs;
-  set _pendingRealismMetadata(Map<String, dynamic>? v) => _g.registers.pending = v;
+  set _pendingRealismMetadata(Map<String, dynamic>? v) =>
+      _g.registers.pending = v;
   bool get _realismActiveThisMode => _g.realismActiveThisMode;
   RealismDance get _realismDance => _g.dance;
   bool get _realismEvalCancelled => _g.evalStatus.cancelled;
   set _realismEvalCancelled(bool v) => _g.evalStatus.cancelled = v;
-  Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) => _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
-  Future<void> _saveChat({bool replaceAll = false}) => _sessions.save(replaceAll: replaceAll);
+  Future<void> _runAwayPulse({
+    required String userText,
+    required bool fromUserSend,
+  }) => _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
+  Future<void> _saveChat({bool replaceAll = false}) =>
+      _sessions.save(replaceAll: replaceAll);
   ChatGenerationSettings get _sessionGenSettings => _sessions.genSettings;
   TimeService get _timeService => _g.time;
 
@@ -179,13 +191,19 @@ class TurnEngine {
       if (guestSpeaker != null) {
         speakingCharacter = guestSpeaker;
       } else if (_activeGroup != null) {
-        if (mode == GenerationMode.normal && !directUserSend && forceSpeaker == null) {
-          await _runAwayPulse(userText: _awayPulse.lastUserText, fromUserSend: false);
+        if (mode == GenerationMode.normal &&
+            !directUserSend &&
+            forceSpeaker == null) {
+          await _runAwayPulse(
+            userText: _awayPulse.lastUserText,
+            fromUserSend: false,
+          );
         }
         if (forceSpeaker == null) {
           t.rotationBeforePick = _session.groupManager?.rotation;
         }
-        speakingCharacter = forceSpeaker ?? _send.speakers.pickPresentGroupSpeaker();
+        speakingCharacter =
+            forceSpeaker ?? _send.speakers.pickPresentGroupSpeaker();
       } else {
         speakingCharacter = _session.activeCharacter!;
       }
@@ -193,7 +211,9 @@ class TurnEngine {
       _session.turnSpeaker = speakingCharacter;
       if (guestSpeaker == null && mode != GenerationMode.impersonate) {
         t.scenarioCard = _sessions.scenarioFor(speakingCharacter);
-        if (t.scenarioCard == null) t.botCard = _sessions.botFor(speakingCharacter);
+        if (t.scenarioCard == null) {
+          t.botCard = _sessions.botFor(speakingCharacter);
+        }
       }
       if (await entry.refuseScenarioTurn(t, pickedScenarioExplicitly)) return;
 
@@ -207,11 +227,26 @@ class TurnEngine {
             hasUnconsumedReturn: _awayPulse.pendingReturnSpeakId != null,
           )) {
         if (_clockRunning) {
-          await _timeService.applyFailureDrift(minutes: directUserSend ? StoryClock.conversationalFloorMinutes : StoryClock.failureDriftMinutes);
-          _clockWriter.writeSlotClock(_clockReader.visibleTipMessage(), kind: SlotClockWrite.tick);
+          await _timeService.applyFailureDrift(
+            minutes: directUserSend
+                ? StoryClock.conversationalFloorMinutes
+                : StoryClock.failureDriftMinutes,
+          );
+          _clockWriter.writeSlotClock(
+            _clockReader.visibleTipMessage(),
+            kind: SlotClockWrite.tick,
+          );
         }
-        _session.messages.add(ChatMessage(text: _send.speakers.presenceSkipBanner(speakingCharacter), sender: 'System', isUser: false));
-        debugPrint('[Presence] skip-turn ${speakingCharacter.name} — banner, no reply');
+        _session.messages.add(
+          ChatMessage(
+            text: _send.speakers.presenceSkipBanner(speakingCharacter),
+            sender: 'System',
+            isUser: false,
+          ),
+        );
+        debugPrint(
+          '[Presence] skip-turn ${speakingCharacter.name} — banner, no reply',
+        );
         t.rotationBeforePick = null; // the skip is that member's turn
         _p.isGenerating = false;
         _p.generationPhase = GenerationPhase.idle;
@@ -220,9 +255,41 @@ class TurnEngine {
         return;
       }
 
-      _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null) ? _getCharacterIdFromCard(speakingCharacter) : null;
+      if (groupPresenceContextPoc &&
+          _activeGroup != null &&
+          guestSpeaker == null &&
+          !t.facilitatesScenario &&
+          mode != GenerationMode.impersonate) {
+        final speakerId = _getCharacterIdFromCard(speakingCharacter);
+        if (mode == GenerationMode.normal && directUserSend) {
+          final returningByAddress =
+              _awayPulse.consumingReturnSpeak &&
+              _awayPulse.pendingReturnForcedByAt &&
+              _awayPulse.pendingReturnSpeakId == speakerId;
+          if (_cast.memory.acceptInvitationFor(
+            speakingCharacter,
+            returningByAddress: returningByAddress,
+          )) {
+            await _saveChat();
+          }
+        }
+        t.speakerHistory = SpeakerHistory(
+          speakerId: speakerId,
+          messages: _session.messages,
+          visible: _cast.memory.speakerVisibility(speakingCharacter),
+        );
+      }
+      // Realism helper prompts follow the reply's speaker view for this turn.
+      _g.turnTranscript = t.speakerHistory?.visibleMessages;
 
-      if (guestSpeaker == null && _activeGroup != null && !entry.isLiteTurn(t) && _realismActiveThisMode) {
+      _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null)
+          ? _getCharacterIdFromCard(speakingCharacter)
+          : null;
+
+      if (guestSpeaker == null &&
+          _activeGroup != null &&
+          !entry.isLiteTurn(t) &&
+          _realismActiveThisMode) {
         if (mode == GenerationMode.continue_ || skipSpeakerEval) {
           final sid = _getCharacterIdFromCard(speakingCharacter);
           if (sid.isNotEmpty) _realismDance.loadIntoScalars(sid);
@@ -242,11 +309,16 @@ class TurnEngine {
           }
         }
       } else if (guestSpeaker == null && _directing && !entry.isLiteTurn(t)) {
-        _realismDance.prepareDirectedSpeaker(speakingCharacter, stamp: mode != GenerationMode.continue_ && !skipSpeakerEval);
+        _realismDance.prepareDirectedSpeaker(
+          speakingCharacter,
+          stamp: mode != GenerationMode.continue_ && !skipSpeakerEval,
+        );
       }
 
       if (guestSpeaker == null && mode != GenerationMode.continue_) {
-        await _controls.bogeys.settleOwed(_getCharacterIdFromCard(speakingCharacter));
+        await _controls.bogeys.settleOwed(
+          _getCharacterIdFromCard(speakingCharacter),
+        );
       }
 
       await _prompts.assembleBlocks(t);
@@ -277,8 +349,12 @@ class TurnEngine {
       final treatAsCancel = wasCancelled || looksLikeBackendUnreachable(e);
 
       if (treatAsCancel) {
-        await stops.haltStoppedTurn(t,
-          !t.continuesScenario && t.thinkStartedAt != null ? t.streamTarget : null);
+        await stops.haltStoppedTurn(
+          t,
+          !t.continuesScenario && t.thinkStartedAt != null
+              ? t.streamTarget
+              : null,
+        );
         return;
       }
 
@@ -292,7 +368,9 @@ class TurnEngine {
       _p.sentenceBroadcast.add('__DONE__');
 
       if (t.originalModelName != null && _llmProvider != null) {
-        _llmProvider!.openRouterService.configure(modelName: t.originalModelName);
+        _llmProvider!.openRouterService.configure(
+          modelName: t.originalModelName,
+        );
       }
 
       _d.notify();
@@ -321,12 +399,15 @@ class TurnEngine {
     _p.prefillPromptTokens = (prompt.length / 4).ceil(); // Rough placeholder
     _d.notify();
 
-    final isLocalBackend = t.isLocalBackend = _llmProvider == null || _llmProvider!.isLocal;
+    final isLocalBackend = t.isLocalBackend =
+        _llmProvider == null || _llmProvider!.isLocal;
     if (isLocalBackend) {
       _koboldService.countTokens(prompt).then((realCount) {
         if (_p.generationPhase == GenerationPhase.prefilling && realCount > 0) {
           _p.prefillPromptTokens = realCount;
-          debugPrint('[Prefill] Actual token count from tokenizer: $realCount (was ~${(prompt.length / 4).ceil()} est)');
+          debugPrint(
+            '[Prefill] Actual token count from tokenizer: $realCount (was ~${(prompt.length / 4).ceil()} est)',
+          );
           _d.notify();
         }
       });
