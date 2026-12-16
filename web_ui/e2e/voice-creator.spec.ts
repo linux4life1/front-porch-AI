@@ -172,7 +172,7 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
 
 test('Edit preserves independent changes after undoing a voice choice', async ({ page }) => {
   const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Harbor', description: 'Original', ttsVoice: 'savannah' },
+    data: { name: 'Harbor', description: 'Original', ttsVoice: 'af_heart' },
   });
   const { id } = await created.json();
   const path = '/api/characters/' + encodeURIComponent(id);
@@ -181,10 +181,10 @@ test('Edit preserves independent changes after undoing a voice choice', async ({
   const select = page.getByLabel('Text-to-speech voice');
   await select.selectOption('');
   await expect(select).toHaveValue('');
-  await select.selectOption('savannah');
-  await expect(select).toHaveValue('savannah');
+  await select.selectOption('af_heart');
+  await expect(select).toHaveValue('af_heart');
   expect((await page.request.post(path, {
-    data: { ttsVoice: 'wyatt', expectedVoice: 'savannah', description: 'Remote description' },
+    data: { ttsVoice: 'wyatt', expectedVoice: 'af_heart', description: 'Remote description' },
   })).ok()).toBeTruthy();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('tags-field')).toHaveCount(0);
