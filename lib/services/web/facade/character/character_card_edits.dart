@@ -35,13 +35,8 @@ ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
 
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
   final accent = validateZonosAccent(fields);
-  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   String pick(String key, String current) => fields.containsKey(key) ? (fields[key]?.toString() ?? current) : current;
-  card.name = pick('name', card.name);
-  card.title = pick('title', card.title).trim();
-  card.description = pick('description', card.description);
-  card.personality = pick('personality', card.personality);
-  card.scenario = pick('scenario', card.scenario);
+  // A conflicting extension can reject the conversion. Check it before editing shared fields.
   final type = fields['cardType'];
   final selectedMode = switch (type) {
     'bot' => CardMode.bot,
@@ -67,6 +62,12 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     };
     card.setCardMode(mode, guidance);
   }
+  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
+  card.name = pick('name', card.name);
+  card.title = pick('title', card.title).trim();
+  card.description = pick('description', card.description);
+  card.personality = pick('personality', card.personality);
+  card.scenario = pick('scenario', card.scenario);
   card.firstMessage = pick('firstMessage', card.firstMessage);
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);

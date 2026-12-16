@@ -23,6 +23,7 @@ import 'package:front_porch_ai/utils/utils.dart' show PngMetadataUtils;
 
 import '../../../integration_test/support/e2e_sandbox.dart';
 import '../../helpers/chat_db_teardown.dart';
+import '../../helpers/chat_service_harness.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -115,6 +116,135 @@ void main() {
       expect(jsonEncode(copy.toJson()), isNot(contains('🧭')));
     },
   );
+
+  test(
+    'a rejected group portrait write leaves the open member unchanged',
+    () async {
+      final root = await Directory.systemTemp.createTemp('card_group_');
+      final paths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = SandboxPathProvider(root.path);
+      SharedPreferences.setMockInitialValues({'update_auto_check': false});
+      final db = AppDatabase.forTesting(sameIsolate: true);
+      addTearDown(() async {
+        await db.close();
+        PathProviderPlatform.instance = paths;
+        await root.delete(recursive: true);
+      });
+      final storage = StorageService();
+      await storage.initialized;
+      final library = CharacterRepository(db, storage);
+      final groups = GroupChatRepository(storage, db);
+      final group = GroupChat(id: 'station', name: 'Station');
+      await groups.save(group);
+      final original = CharacterCard(name: 'Guide')
+        ..setBotCard(true, 'Library only.');
+      await persistCharacterCard(library, storage, original);
+      final roster = GroupRosterEditor(db: db, groupsDir: storage.groupsDir);
+      final id = await roster.add(
+        characters: library,
+        groupId: group.id,
+        character: original,
+      );
+      final chat = buildTestChatService(db, storage, repository: library);
+      addTearDown(chat.dispose);
+      await chat.setActiveGroup(group, groupRepo: groups);
+      final editor = GroupMemberEdit(db, storage, chat, null, groups);
+      final stored = GroupMemberEdit(db, storage, null, null, groups);
+      final avatar = File(
+        p.join(storage.groupsDir.path, group.id, 'avatars', '$id.png'),
+      );
+      final bytes = await avatar.readAsBytes();
+      final live = chat.groupCharacters.single;
+      final before = jsonEncode(live.toJson());
+      final persisted = await stored.detail(group.id, id);
+      final changes = {
+        'name': 'Updated guide',
+        'cardType': 'scenario',
+        'facilitationRules': 'Introduce the station.',
+        'keepInactiveRules': false,
+      };
+
+      await avatar.writeAsBytes([1, 2, 3]);
+      await expectLater(
+        editor.update(group.id, id, changes),
+        throwsFormatException,
+      );
+      expect(await stored.detail(group.id, id), persisted);
+      expect(jsonEncode(chat.groupCharacters.single.toJson()), before);
+      expect((await editor.detail(group.id, id))!['cardType'], 'bot');
+      expect(await avatar.readAsBytes(), [1, 2, 3]);
+
+      await chat.startNewChat();
+      expect(
+        chat.sessionGenSettings.groupBots[id]?.instructions,
+        'Library only.',
+      );
+      expect(chat.sessionGenSettings.groupScenarios, isEmpty);
+
+      await avatar.writeAsBytes(bytes);
+      expect(await editor.update(group.id, id, changes), isTrue);
+      final updated = chat.groupCharacters.single;
+      expect(updated.name, 'Updated guide');
+      expect(updated.facilitationRules, 'Introduce the station.');
+      expect(updated.imagePath, live.imagePath);
+      expect(updated.originLibraryDbId, live.originLibraryDbId);
+      expect((await stored.detail(group.id, id))!['cardType'], 'scenario');
+      expect(
+        (await editor.detail(group.id, id))!['behaviorInstructions'],
+        isEmpty,
+      );
+      expect(
+        (await V2CardService().readCard(avatar.path))!.cardMode,
+        CardMode.scenario,
+      );
+      expect(original.behaviorInstructions, 'Library only.');
+      expect(
+        chat.sessionGenSettings.groupBots[id]?.instructions,
+        'Library only.',
+      );
+      await chat.startNewChat();
+      expect(chat.sessionGenSettings.groupBots, isEmpty);
+      expect(
+        chat.sessionGenSettings.groupScenarios[id]?.rules,
+        'Introduce the station.',
+      );
+    },
+  );
+
+  test('a rejected desktop conversion leaves shared fields unchanged', () {
+    final card = CharacterCard(
+      name: 'Guide',
+      rawExtensions: {'front_porch_inactive_card_rules': 'opaque'},
+    )..setBotCard(true, 'Library only.');
+    final draft = EditCharacterDraft(card, porchLifeNeedsDefault: () => false);
+    addTearDown(draft.dispose);
+    draft.nameController.text = 'Changed';
+    draft.cardMode = CardMode.character;
+    final before = jsonEncode(card.toJson());
+    expect(
+      EditCharacterCardWriter(character: card, draft: draft).writeFields,
+      throwsFormatException,
+    );
+    expect(jsonEncode(card.toJson()), before);
+  });
+
+  test('a rejected web conversion leaves shared fields unchanged', () {
+    final card = CharacterCard(
+      name: 'Guide',
+      rawExtensions: {'front_porch_inactive_card_rules': 'opaque'},
+    )..setBotCard(true, 'Library only.');
+    final before = jsonEncode(card.toJson());
+    expect(
+      () => applyCharacterFields(card, {
+        'cardType': 'character',
+        'name': 'Changed',
+        'keepInactiveRules': true,
+        'zonosAccent': null,
+      }, needsSimDefault: false),
+      throwsFormatException,
+    );
+    expect(jsonEncode(card.toJson()), before);
+  });
 
   test(
     'a group export uses current rules in both JSON and the embedded portrait',

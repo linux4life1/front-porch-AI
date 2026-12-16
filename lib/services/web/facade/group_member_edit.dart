@@ -38,11 +38,46 @@ class GroupMemberEdit {
   final WorldRepository? _worlds;
   final GroupChatRepository? _groups;
 
-  Future<CharacterCard?> _card(String groupId, String memberId) async {
+  // An open member is also the live chat card. Stage the form on a separate
+  // instance until both the row and portrait have been written successfully.
+  // The field writers replace lists, lorebooks and nested rule blocks.
+  CharacterCard _stageMember(CharacterCard member) =>
+      CharacterCard(
+          dbId: member.dbId,
+          name: member.name,
+          title: member.title,
+          description: member.description,
+          personality: member.personality,
+          scenario: member.scenario,
+          firstMessage: member.firstMessage,
+          mesExample: member.mesExample,
+          systemPrompt: member.systemPrompt,
+          postHistoryInstructions: member.postHistoryInstructions,
+          alternateGreetings: member.alternateGreetings,
+          tags: member.tags,
+          imagePath: member.imagePath,
+          folderId: member.folderId,
+          lorebook: member.lorebook,
+          worldNames: member.worldNames,
+          loreWorldNames: member.loreWorldNames,
+          ttsVoice: member.ttsVoice,
+          creator: member.creator,
+          creatorNotes: member.creatorNotes,
+          characterVersion: member.characterVersion,
+          frontPorchExtensions: member.frontPorchExtensions?.copyWith(),
+          rawExtensions: member.rawExtensions == null ? null : Map.of(member.rawExtensions!),
+          avatarImages: member.avatarImages,
+          primeAvatarIndex: member.primeAvatarIndex,
+        )
+        ..originLibraryDbId = member.originLibraryDbId
+        ..originStableId = member.originStableId
+        ..createdAt = member.createdAt;
+
+  Future<CharacterCard?> _card(String groupId, String memberId, {bool forEdit = false}) async {
     final chat = _chat;
     if (chat != null && chat.isGroupMode && chat.activeGroup?.id == groupId) {
       for (final c in chat.groupCharacters) {
-        if (c.dbId == memberId) return c;
+        if (c.dbId == memberId) return forEdit ? _stageMember(c) : c;
       }
     }
     for (final row in await _db.getGroupMembers(groupId)) {
@@ -118,7 +153,7 @@ class GroupMemberEdit {
   }
 
   Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields) async {
-    final c = await _card(groupId, memberId);
+    final c = await _card(groupId, memberId, forEdit: true);
     if (c == null) return false;
     final afterglowBefore = c.frontPorchExtensions?.afterglowEnabled ?? true;
     final kitBefore = [...?c.frontPorchExtensions?.traitKit];
