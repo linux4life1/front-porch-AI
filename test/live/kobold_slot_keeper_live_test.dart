@@ -4,6 +4,7 @@
 @Tags(['kobold_live'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -808,6 +809,205 @@ void main() {
       await stopRig(rig);
     },
     timeout: _slow,
+    skip: liveEngineSkip,
+  );
+
+  test(
+    'group presence context phase 3 benchmark: matched short and 16K runs',
+    () async {
+      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      final rig = await startRig(liveEngineModel);
+      final db = AppDatabase.forTesting();
+      final groups = GroupChatRepository(rig.storage, db);
+      final chat =
+          ChatService(
+              rig.kobold,
+              UserPersonaService(db),
+              rig.storage,
+              WorldRepository(rig.storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, rig.storage))
+            ..setGroupChatRepository(groups);
+      addTearDown(() => disposeChatThenCloseDb(chat, db));
+
+      // Paired flag runs must swap condition order between them; the second
+      // pair passes the reversed list so cache warmth cannot favor one flag.
+      final order =
+          (Platform.environment['KOBOLD_LIVE_BENCH_ORDER'] ??
+                  'short-repeated,short-alternating,long-repeated,long-alternating')
+              .split(',')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+      final rows = <String>[];
+      final firsts = <String, List<int>>{};
+      final prompts = <String, List<int>>{};
+
+      Future<void> condition(String name) async {
+        final pattern = name.split('-').last;
+        final long = name.startsWith('long');
+        final r = Random(41);
+        final groupId = 'p3-$name';
+        await db.insertGroup(GroupsCompanion.insert(id: groupId, name: 'P3'));
+        for (final m in ['Ada', 'Bea']) {
+          await db.insertGroupMember(
+            GroupMembersCompanion.insert(
+              id: '$groupId-$m',
+              groupId: groupId,
+              name: m,
+              avatarFilename: Value('$m.png'),
+            ),
+          );
+        }
+        await chat.setActiveGroup(
+          GroupChat(id: groupId, name: 'P3'),
+          groupRepo: groups,
+        );
+        chat.sessionGenSettings = ChatGenerationSettings(
+          maxLength: 12,
+          minLength: 0,
+          reasoningEnabled: false,
+        );
+        // Long conditions prepend shared filler with unknown attendance —
+        // readable in both flag modes — so the missed scene sits on a real
+        // shared prefix and alternation exercises genuine prefix loss.
+        if (long) {
+          await db.insertSession(
+            SessionsCompanion.insert(
+              id: '$groupId-live',
+              groupId: Value(groupId),
+            ),
+          );
+          for (var i = 0; i < 10; i++) {
+            for (final isUser in [true, false]) {
+              await db.insertMessage(
+                MessagesCompanion.insert(
+                  id: '$groupId-filler-$i${isUser ? 0 : 1}',
+                  sessionId: '$groupId-live',
+                  position: i * 2 + (isUser ? 0 : 1),
+                  sender: isUser ? 'You' : 'Ada',
+                  isUser: isUser,
+                  swipes: Value(jsonEncode([_text(r, 1000)])),
+                  metadata: const Value('{}'),
+                ),
+              );
+            }
+          }
+          await chat.loadSession('$groupId-live');
+          expect(chat.messages.length, 20);
+        }
+        expect(
+          await chat.setGroupMemberAway(
+            chat.characterIdFor(
+              chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+            ),
+            away: true,
+          ),
+          isTrue,
+        );
+        chat.setNextCharacter(
+          chat.groupCharacters.firstWhere((c) => c.name == 'Ada'),
+        );
+        await chat.sendMessage(
+          'The violet turnip code opens the observatory cellar.',
+        );
+        while (chat.isGenerating || chat.isSettlingTurn) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        // Fix the seed reply so later input lengths are identical between
+        // flag runs regardless of how the model phrased it.
+        chat.editMessage(
+          chat.messages.length - 1,
+          'Ada acknowledges the scene.',
+        );
+        final secret = chat.messages.lastWhere(
+          (m) => m.text.contains('violet turnip code'),
+        );
+        expect(secret.activeMetadata?[kMemoryPresentMeta], isNotNull);
+        expect(
+          await chat.setGroupMemberAway(
+            chat.characterIdFor(
+              chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+            ),
+            away: false,
+          ),
+          isTrue,
+        );
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        for (var i = 0; i < 22; i++) {
+          final speaker = pattern == 'alternating' && i.isOdd ? bea : ada;
+          chat.setNextCharacter(speaker);
+          final watch = Stopwatch()..start();
+          int? firstMs;
+          final sub = chat.tokenStream.listen((chunk) {
+            if (chunk.trim().isNotEmpty &&
+                chunk != '__DONE__' &&
+                chunk != '__ERROR__') {
+              firstMs ??= watch.elapsedMilliseconds;
+            }
+          });
+          await chat.sendMessage('Please describe the porch, turn $i.');
+          while (chat.isGenerating || chat.isSettlingTurn) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          await sub.cancel();
+          await rig.kobold.waitForIdle();
+          expect(firstMs, isNotNull, reason: 'no reply chunk on $name turn $i');
+          expect(chat.messages.last.sender, speaker.name);
+          final promptTokens = await rig.kobold.countTokens(
+            chat.lastPromptSections.values.join('\n'),
+          );
+          final perf = chat.lastPerfData;
+          final states = await livePost(rig.port, '/api/admin/check_state', {
+            'slot': 0,
+          });
+          final slot = ((states as Map)['old_states'] as List).first as Map;
+          if (i >= 2) {
+            (firsts[name] ??= <int>[]).add(firstMs!);
+            (prompts[name] ??= <int>[]).add(promptTokens);
+          }
+          rows.add(
+            '$name turn=$i warmup=${i < 2} speaker=${speaker.name} '
+            'send_to_first_reply_chunk_ms=$firstMs '
+            'prompt_section_tokens=$promptTokens '
+            'slot0_mb=${(slot['size'] as num) ~/ 1000000} '
+            'perf=${perf == null ? 'none' : jsonEncode(perf)} '
+            'rss_mb=${ProcessInfo.currentRss ~/ 1048576}',
+          );
+          report(rows.last);
+          chat.editMessage(
+            chat.messages.length - 1,
+            'The porch is quiet on turn $i.',
+          );
+        }
+      }
+
+      for (final name in order) {
+        await condition(name);
+      }
+      String q(List<int> v, double p) {
+        final s = [...v]..sort();
+        return s[((s.length - 1) * p).round()].toString();
+      }
+
+      final stats = [
+        for (final e in firsts.entries)
+          '${e.key} measured=${e.value.length} median_ms=${q(e.value, 0.5)} '
+              'p90_ms=${q(e.value, 0.9)} prompt_median=${q(prompts[e.key]!, 0.5)} '
+              'prompt_max=${prompts[e.key]!.reduce(max)}',
+      ];
+      report(
+        '\ngroup phase 3 benchmark flag=$flag order=${order.join(',')}\n'
+        'engine=${p.basename(liveEngineBin)} model=${p.basename(liveEngineModel)}\n'
+        '${engineSaid(rig.kobold)}${stats.join('\n')}\n${rows.join('\n')}\n'
+        'keeper:\n${rig.kobold.logs.where((l) => l.contains('keeper') || l.contains('slot')).join('\n')}\n',
+      );
+      expect(firsts.values, everyElement(hasLength(20)));
+      await stopRig(rig);
+    },
+    timeout: const Timeout(Duration(minutes: 150)),
     skip: liveEngineSkip,
   );
 
