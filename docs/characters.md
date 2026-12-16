@@ -213,7 +213,7 @@ Your library is also mirrored in the companion web/mobile UI, folders and all.
 | Personality | Personality | Narration style |
 | Scenario | Scope | Setting |
 
-To switch back, use the same menu. **Keep Bot instructions** and **Keep Scenario rules** let you reuse type-specific text later. Only the selected type uses its instructions. **Kept instructions are included in exported cards.** Uncheck the option before saving to remove the inactive text. Switching back restores the field labels and any kept instructions. Edits to shared text carry across types.
+To switch back, use the same menu. **Keep Bot instructions** and **Keep Scenario rules** let you reuse type-specific text later. Only the selected type uses its instructions. **Kept instructions are included in exported cards.** Uncheck either option before saving to remove that text. Each choice stays in effect as you try different types. The active type always saves its own instructions. Switching back restores the field labels and any kept instructions. Edits to shared text carry across types.
 
 ---
 

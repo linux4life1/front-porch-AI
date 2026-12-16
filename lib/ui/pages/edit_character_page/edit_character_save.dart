@@ -69,9 +69,9 @@ class EditCharacterCardWriter {
     character.scenario = d.scenarioController.text;
     character.saveCardType(
       d.cardMode,
-      behavior: d.behaviorController.text,
-      facilitation: d.facilitationController.text,
-      keepInactiveRules: d.keepInactiveRules,
+      behavior: d.isBot || d.keepBot ? d.behaviorController.text : '',
+      facilitation: d.isScenario || d.keepScenario ? d.facilitationController.text : '',
+      keepInactiveRules: true,
     );
     character.firstMessage = d.firstMessageController.text;
     character.mesExample = d.mesExampleController.text;

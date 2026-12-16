@@ -68,7 +68,8 @@ interface CharDetail {
   personality: string;
   scenario: string;
   cardType?: CardType;
-  keepInactiveRules?: boolean;
+  keepBot?: boolean;
+  keepScenario?: boolean;
   behaviorInstructions?: string;
   facilitationRules?: string;
   firstMessage: string;
@@ -199,7 +200,7 @@ export function CharacterEditPage() {
       .get<CharDetail>(`${base}/detail`)
       .then((d) => {
         setOriginalType(d.cardType ?? 'character');
-        setC({ ...d, keepInactiveRules: true });
+        setC({ ...d, keepBot: true, keepScenario: true });
         setTitle(d.name);
         setTags(d.tags ?? []);
         setGreetings(d.alternateGreetings ?? []);
@@ -249,10 +250,18 @@ export function CharacterEditPage() {
   if (error && !c) return <div className="page"><p className="error" role="alert">{error}</p></div>;
   if (!c || !rv) return <div className="centered"><div className="spinner" /></div>;
 
-  const inactive = [
-    c.cardType !== 'bot' && c.behaviorInstructions?.trim() && 'Bot instructions',
-    c.cardType !== 'scenario' && c.facilitationRules?.trim() && 'Scenario rules',
-  ].filter(Boolean).join(' and ');
+  const keepOption = (key: 'keepBot' | 'keepScenario', label: string) => (
+    <label className="realism-toggle">
+      <span className="realism-toggle-text">
+        <span>{label}</span>
+        <small>{c[key]
+          ? 'Included in exports. Used only when you switch back.'
+          : 'Saving will remove these instructions from the card.'}</small>
+      </span>
+      <input type="checkbox" checked={c[key]}
+        onChange={(event) => setC({ ...c, [key]: event.target.checked })} />
+    </label>
+  );
   const setField = (key: keyof CharDetail, value: string) => setC({ ...c, [key]: value });
   const hiddenNote = !member
     ? undefined
@@ -278,9 +287,9 @@ export function CharacterEditPage() {
         scenario: c.scenario,
         ...(c.cardType && c.cardType !== 'unsupported' ? {
           cardType: c.cardType,
-          keepInactiveRules: c.keepInactiveRules,
-          behaviorInstructions: c.behaviorInstructions ?? '',
-          facilitationRules: c.facilitationRules ?? '',
+          keepInactiveRules: true,
+          behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
+          facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
         } : {}),
         firstMessage: c.firstMessage,
         mesExample: c.mesExample,
@@ -439,19 +448,11 @@ export function CharacterEditPage() {
             <input value={c.name} onChange={(e) => setField('name', e.target.value)} />
           </label>
           <ScenarioCardTypeField value={c.cardType ?? 'character'}
-            onChange={(value) => setC({ ...c, cardType: value, keepInactiveRules: true })} />
+            onChange={(value) => setField('cardType', value)} />
           {originalType !== 'unsupported' && <>
             <p className="muted small" aria-live="polite">{conversionHelp(originalType, c.cardType ?? 'character')}</p>
-            {inactive && <label className="realism-toggle">
-              <span className="realism-toggle-text">
-                <span>Keep {inactive}</span>
-                <small>{c.keepInactiveRules
-                  ? 'Included in exports. Used only when you switch back.'
-                  : 'Saving will remove these instructions from the card.'}</small>
-              </span>
-              <input type="checkbox" checked={c.keepInactiveRules}
-                onChange={(event) => setC({ ...c, keepInactiveRules: event.target.checked })} />
-            </label>}
+            {c.cardType !== 'bot' && c.behaviorInstructions?.trim() && keepOption('keepBot', 'Keep Bot instructions')}
+            {c.cardType !== 'scenario' && c.facilitationRules?.trim() && keepOption('keepScenario', 'Keep Scenario rules')}
           </>}
           {member && <p className="muted small">{scenarioGroupScopeHelp}</p>}
           {!member && (

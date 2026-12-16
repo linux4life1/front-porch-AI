@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,7 +17,9 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
+import 'package:front_porch_ai/services/web/facade/group_member_edit.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart';
+import 'package:front_porch_ai/utils/utils.dart' show PngMetadataUtils;
 
 import '../../../integration_test/support/e2e_sandbox.dart';
 import '../../helpers/chat_db_teardown.dart';
@@ -106,10 +109,173 @@ void main() {
       expect(chat.sessionGenSettings.soloBot, isNull);
 
       draft.cardMode = CardMode.bot;
-      draft.keepInactiveRules = false;
+      draft.keepScenario = false;
       EditCharacterCardWriter(character: copy, draft: draft).writeFields();
       expect(copy.behaviorInstructions, behavior);
       expect(jsonEncode(copy.toJson()), isNot(contains('🧭')));
+    },
+  );
+
+  test(
+    'a group export uses current rules in both JSON and the embedded portrait',
+    () async {
+      final root = await Directory.systemTemp.createTemp('card_group_');
+      final paths = PathProviderPlatform.instance;
+      PathProviderPlatform.instance = SandboxPathProvider(root.path);
+      SharedPreferences.setMockInitialValues({'update_auto_check': false});
+      final db = AppDatabase.forTesting(sameIsolate: true);
+      addTearDown(() async {
+        await db.close();
+        PathProviderPlatform.instance = paths;
+        await root.delete(recursive: true);
+      });
+      final storage = StorageService();
+      await storage.initialized;
+      final library = CharacterRepository(db, storage);
+      final groups = GroupChatRepository(storage, db);
+      final group = GroupChat(id: 'station', name: 'Station');
+      await groups.save(group);
+      final original = CharacterCard(name: 'Guide')
+        ..setBotCard(true, 'Library only.');
+      await persistCharacterCard(library, storage, original);
+      final roster = GroupRosterEditor(db: db, groupsDir: storage.groupsDir);
+      final id = await roster.add(
+        characters: library,
+        groupId: group.id,
+        character: original,
+      );
+      final editor = GroupMemberEdit(db, storage, null, null, groups);
+      final exporter = GroupCardExporter(groups, storage, db);
+      final output = p.join(root.path, 'group.png');
+
+      final avatar = File(
+        p.join(storage.groupsDir.path, group.id, 'avatars', '$id.png'),
+      );
+      final stale = await avatar.readAsBytes();
+      Future<void> checkExport({required bool keep}) async {
+        expect(
+          await editor.update(group.id, id, {
+            'cardType': 'character',
+            'keepInactiveRules': keep,
+            'behaviorInstructions': 'Group only.',
+          }),
+          isTrue,
+        );
+        final current = (await V2CardService().readCard(avatar.path))!;
+        expect(current.cardMode, CardMode.character);
+        expect(current.editorRulesFor(CardMode.bot), keep ? 'Group only.' : '');
+        // Previously saved groups can still carry the original library PNG.
+        await avatar.writeAsBytes(stale);
+        expect(await exporter.exportToFile(group, output), isTrue);
+        final data = PngMetadataUtils.extractTextChunk(
+          await File(output).readAsBytes(),
+          GroupCardService.groupChunkKeyword,
+        )!;
+        final groupJson = jsonDecode(utf8.decode(base64Decode(data)));
+        final raw = groupJson['raw_member_data'].single;
+        final image = base64Decode(raw['avatar_base64']);
+        final payload = PngMetadataUtils.extractTextChunk(image, 'chara')!;
+        final portrait = jsonDecode(utf8.decode(base64Decode(payload)))['data'];
+        for (final member in [groupJson['members'].single, raw, portrait]) {
+          final text = jsonEncode(member);
+          expect(text, isNot(contains('Library only.')));
+          expect(text.contains('Group only.'), keep);
+          expect(text, isNot(contains(cardModeExtension)));
+        }
+        final libraryCopy = await V2CardService().readCard(original.imagePath!);
+        expect(libraryCopy!.behaviorInstructions, 'Library only.');
+      }
+
+      await checkExport(keep: true);
+      await checkExport(keep: false);
+    },
+  );
+
+  test(
+    'legacy promotion retires stale rules and preserves unknown extension data',
+    () {
+      const key = 'front_porch_inactive_card_rules';
+      final card = CharacterCard(
+        name: 'Station',
+        rawExtensions: {
+          key: {
+            'behavior_instructions': 'Previous instructions',
+            'facilitation_rules': 'Scene rules',
+            'future': [42],
+          },
+        },
+      );
+      applyCharacterFields(card, {
+        'cardType': 'bot',
+        'behaviorInstructions': 'Replacement',
+      }, needsSimDefault: false);
+      expect(card.behaviorInstructions, 'Replacement');
+      expect(
+        jsonEncode(card.toJson()),
+        isNot(contains('Previous instructions')),
+      );
+      expect(card.editorRulesFor(CardMode.scenario), 'Scene rules');
+      applyCharacterFields(card, {
+        'cardType': 'scenario',
+        'facilitationRules': '',
+      }, needsSimDefault: false);
+      expect(card.facilitationRules, isEmpty);
+      expect(jsonEncode(card.toJson()), isNot(contains('Scene rules')));
+      applyCharacterFields(card, {
+        'cardType': 'character',
+        'keepInactiveRules': false,
+      }, needsSimDefault: false);
+      expect(card.rawExtensions?[key], {
+        'future': [42],
+      });
+      card.rawExtensions = {key: 'opaque'};
+      applyCharacterFields(card, {
+        'cardType': 'character',
+        'keepInactiveRules': true,
+      }, needsSimDefault: false);
+      expect(card.rawExtensions?[key], 'opaque');
+    },
+  );
+
+  test(
+    'Character to Scenario and back survives JSON with both rule sets',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('card_json_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = p.join(dir.path, 'crossroads.json');
+      final card = CharacterCard(
+        name: 'Crossroads',
+        alternateGreetings: ['Hello', 'Welcome'],
+      );
+      applyCharacterFields(card, {
+        'cardType': 'scenario',
+        'keepInactiveRules': true,
+        'facilitationRules': 'Wait for a choice.',
+        'behaviorInstructions': 'Give directions.',
+      }, needsSimDefault: false);
+      expect(card.isScenarioCard, isTrue);
+      expect(card.behaviorInstructions, isEmpty);
+      applyCharacterFields(card, {
+        'cardType': 'character',
+        'keepInactiveRules': true,
+      }, needsSimDefault: false);
+
+      final service = V2CardService();
+      await service.saveCardAsJson(card, file);
+      final copy = (await service.readCardFromJsonFile(file))!;
+      expect(copy.cardMode, CardMode.character);
+      expect(copy.alternateGreetings, ['Hello', 'Welcome']);
+      expect(copy.editorRulesFor(CardMode.bot), 'Give directions.');
+      expect(copy.editorRulesFor(CardMode.scenario), 'Wait for a choice.');
+      const unknown = {'version': 2, 'kind': 'bot'};
+      copy.rawExtensions![cardModeExtension] = unknown;
+      final before = jsonEncode(copy.rawExtensions);
+      applyCharacterFields(copy, {
+        'cardType': 'bot',
+        'keepInactiveRules': false,
+      }, needsSimDefault: false);
+      expect(copy.hasUnsupportedCardMode, isTrue);
+      expect(jsonEncode(copy.rawExtensions), before);
     },
   );
 

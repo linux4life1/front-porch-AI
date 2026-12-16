@@ -35,7 +35,8 @@ class EditCharacterDraft {
   final TextEditingController behaviorController;
   final TextEditingController facilitationController;
   CardMode cardMode;
-  bool keepInactiveRules = true;
+  bool keepBot = true;
+  bool keepScenario = true;
   bool get isBot => cardMode == CardMode.bot;
   bool get isScenario => cardMode == CardMode.scenario;
   final StyledTextController firstMessageController;
@@ -193,7 +194,8 @@ class EditCharacterDraft {
 
   String fingerprint() => jsonEncode([
     cardMode.name,
-    keepInactiveRules,
+    keepBot,
+    keepScenario,
     behaviorController.text,
     facilitationController.text,
     for (final c in [

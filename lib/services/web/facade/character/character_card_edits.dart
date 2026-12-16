@@ -61,8 +61,8 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   } else if (selectedMode != null || type == null) {
     // Older clients send empty strings for fields they never showed.
     final guidance = switch (mode) {
-      CardMode.bot => pick('behaviorInstructions', card.behaviorInstructions),
-      CardMode.scenario => pick('facilitationRules', card.facilitationRules),
+      CardMode.bot => pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      CardMode.scenario => pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
       _ => '',
     };
     card.setCardMode(mode, guidance);

@@ -155,7 +155,6 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     mode: d.cardMode,
                     onModeChanged: (value) {
                       d.cardMode = value;
-                      d.keepInactiveRules = true;
                       d.updateTokenCount();
                       onChanged();
                     },
@@ -163,16 +162,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   if (!character.hasUnsupportedCardMode) ...[
                     const SizedBox(height: 6),
                     Text(_conversionHelp(character.cardMode, d.cardMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
-                    if (_inactiveLabel(d) case final label?)
-                      CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-                        subtitle: Text(
-                          d.keepInactiveRules ? 'Included in exports. Used only when you switch back.' : 'Saving will remove these instructions from the card.',
-                        ),
-                        value: d.keepInactiveRules,
-                        onChanged: (value) => _edit(() => d.keepInactiveRules = value == true),
-                      ),
+                    if (!d.isBot && d.behaviorController.text.trim().isNotEmpty)
+                      _keepOption(context, 'Keep Bot instructions', d.keepBot, (keep) => d.keepBot = keep),
+                    if (!d.isScenario && d.facilitationController.text.trim().isNotEmpty)
+                      _keepOption(context, 'Keep Scenario rules', d.keepScenario, (keep) => d.keepScenario = keep),
                   ],
                   if (member != null) const Text(botGroupScopeHelp),
                   const SizedBox(height: 16),
@@ -372,14 +365,14 @@ class EditCharacterDetailsTab extends StatelessWidget {
       ),
     );
   }
-}
 
-String? _inactiveLabel(EditCharacterDraft d) {
-  final fields = [
-    if (!d.isBot && d.behaviorController.text.trim().isNotEmpty) 'Bot instructions',
-    if (!d.isScenario && d.facilitationController.text.trim().isNotEmpty) 'Scenario rules',
-  ];
-  return fields.isEmpty ? null : 'Keep ${fields.join(' and ')}';
+  Widget _keepOption(BuildContext context, String label, bool keep, ValueChanged<bool> change) => CheckboxListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+    subtitle: Text(keep ? 'Included in exports. Used only when you switch back.' : 'Saving will remove these instructions from the card.'),
+    value: keep,
+    onChanged: (value) => _edit(() => change(value == true)),
+  );
 }
 
 ({String description, String personality, String scenario}) _labels(CardMode mode) => switch (mode) {

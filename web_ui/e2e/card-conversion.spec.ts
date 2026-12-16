@@ -56,13 +56,30 @@ test('convert an existing Character and recover each type’s instructions', asy
   await expect(rules).toHaveValue('Describe the stalls.');
   await type.selectOption('bot');
   await expect(instructions).toHaveValue('Offer one tip.');
-  await page.getByRole('checkbox', { name: /Keep Scenario rules/ }).uncheck();
+  const keepRules = page.getByRole('checkbox', { name: /Keep Scenario rules/ });
+  const keepBot = page.getByRole('checkbox', { name: /Keep Bot instructions/ });
+  await keepRules.uncheck();
+  await type.selectOption('character');
+  await expect(keepRules).not.toBeChecked();
+  await expect(keepBot).toBeChecked();
+  await type.selectOption('bot');
+  await expect(keepRules).not.toBeChecked();
   await save();
   await edit('bot');
   await type.selectOption('scenario');
   await expect(rules).toHaveValue('');
   await type.selectOption('bot');
   await expect(instructions).toHaveValue('Offer one tip.');
+  await type.selectOption('character');
+  await keepBot.focus();
+  await keepBot.press('Space');
+  await type.selectOption('scenario');
+  await expect(keepBot).not.toBeChecked();
+  await expect(page.getByText('Saving will remove these instructions from the card.')).toBeVisible();
+  await save();
+  await edit('scenario');
+  await type.selectOption('bot');
+  await expect(instructions).toHaveValue('');
 });
 
 test('a group member keeps its private instructions through a conversion', async ({ page, request, card }) => {

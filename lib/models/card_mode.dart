@@ -57,35 +57,27 @@ extension CharacterCardMode on CharacterCard {
     required String facilitation,
     required bool keepInactiveRules,
   }) {
-    if (hasUnsupportedCardMode || type == CardMode.unsupported) return;
-    setCardMode(type, type == CardMode.bot ? behavior : facilitation);
-    final saved = <String, String>{
-      if (keepInactiveRules &&
-          type != CardMode.bot &&
-          behavior.trim().isNotEmpty)
-        CardMode.bot.rulesKey!: behavior.trim(),
-      if (keepInactiveRules &&
-          type != CardMode.scenario &&
-          facilitation.trim().isNotEmpty)
-        CardMode.scenario.rulesKey!: facilitation.trim(),
-    };
-    if (saved.isEmpty && rawExtensions?.containsKey(_inactiveRules) != true) {
-      return;
-    }
-    final extensions = Map<String, dynamic>.of(rawExtensions ?? {});
-    if (saved.isEmpty) {
-      extensions.remove(_inactiveRules);
-    } else {
-      extensions[_inactiveRules] = saved;
-    }
-    rawExtensions = extensions;
+    setCardMode(
+      type,
+      type == CardMode.bot ? behavior : facilitation,
+      inactiveRules: {
+        CardMode.bot: keepInactiveRules ? behavior : '',
+        CardMode.scenario: keepInactiveRules ? facilitation : '',
+      },
+    );
   }
 
-  void setCardMode(CardMode type, String rules) {
+  void setCardMode(
+    CardMode type,
+    String rules, {
+    Map<CardMode, String>? inactiveRules,
+  }) {
     final previousType = cardMode;
     if (previousType == CardMode.unsupported ||
         type == CardMode.unsupported ||
-        (previousType == CardMode.character && type == CardMode.character)) {
+        (previousType == CardMode.character &&
+            type == CardMode.character &&
+            inactiveRules == null)) {
       return;
     }
     final extensions = Map<String, dynamic>.of(rawExtensions ?? {});
@@ -103,6 +95,33 @@ extension CharacterCardMode on CharacterCard {
         'kind': type.name,
         if (value.isNotEmpty) key: value,
       };
+    }
+    // A legacy editor only supplies the active type. Retire its old copy
+    // even on a clear, leaving all other inactive fields alone.
+    final original = extensions[_inactiveRules];
+    final saved = original is Map
+        ? Map<String, dynamic>.from(original)
+        : <String, dynamic>{};
+    for (final mode in [CardMode.bot, CardMode.scenario]) {
+      final field = mode.rulesKey!;
+      final value = mode == type ? '' : inactiveRules?[mode]?.trim();
+      if (value == null) continue;
+      if (value.isEmpty) {
+        if (saved[field] is String) saved.remove(field);
+      } else {
+        if ((original != null && original is! Map) ||
+            (saved.containsKey(field) && saved[field] is! String)) {
+          throw const FormatException(
+            'This card has an unsupported instruction format. Uncheck Keep to leave that data unchanged.',
+          );
+        }
+        saved[field] = value;
+      }
+    }
+    if (saved.isNotEmpty) {
+      extensions[_inactiveRules] = saved;
+    } else if (original is Map && original.isNotEmpty) {
+      extensions.remove(_inactiveRules);
     }
     // Group row saves distinguish an empty map (clear) from null (omit).
     rawExtensions = extensions;
