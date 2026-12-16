@@ -58,6 +58,7 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
     final canPreview = tts?.canStreamZonos == true && tts!.hasZonosPack;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
         DropdownButtonFormField<String>(
           key: ValueKey(current?.kind),
@@ -72,7 +73,9 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
             if (id == null || id.isEmpty) {
               widget.onChanged(null);
             } else {
-              widget.onChanged((kind: ZonosAccentKind.values.byName(id), strength: current?.strength ?? 1.5));
+              final kind = ZonosAccentKind.values.byName(id);
+              final strength = current != null && current.kind.defaultStrength == kind.defaultStrength ? current.strength : kind.defaultStrength;
+              widget.onChanged((kind: kind, strength: strength));
             }
           },
         ),
@@ -84,16 +87,18 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'Accent strength'),
             items: [
-              for (final strength in zonosAccentStrengths.take(2)) DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
+              for (final strength in zonosAccentStrengths.where((s) => s <= 2))
+                DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
               const DropdownMenuItem<double>(enabled: false, child: Text('Advanced')),
-              for (final strength in zonosAccentStrengths.skip(2)) DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
+              for (final strength in zonosAccentStrengths.where((s) => s > 2))
+                DropdownMenuItem(value: strength, child: Text('${strength.toStringAsFixed(1)}×')),
             ],
             onChanged: (strength) {
               if (strength != null) widget.onChanged((kind: current.kind, strength: strength));
             },
           ),
           const SizedBox(height: 6),
-          const Text('Higher strengths can change the voice quality.'),
+          const Text('Accent effects vary by voice. If speech cuts out or sounds distorted, lower the strength or choose Off.'),
         ],
         if (canPreview)
           Align(

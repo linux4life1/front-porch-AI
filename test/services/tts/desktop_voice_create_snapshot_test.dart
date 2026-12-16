@@ -4,8 +4,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show TextEditingController;
+import 'package:front_porch_ai/ui/avatar_creation/avatar_creation_controller.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
+import 'package:flutter/material.dart' show Builder, MaterialApp, Scaffold, Text, TextButton, TextEditingController;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
@@ -25,6 +29,9 @@ class _UnusedTts extends Fake implements TtsService {}
 
 class _FixturePortraitGenerator extends Fake implements ImageGenService {
   _FixturePortraitGenerator(this.bytes);
+
+  @override
+  bool get isConfigured => false;
   final Uint8List bytes;
 
   @override
@@ -88,6 +95,30 @@ void main() {
     repo = CharacterRepository(db, storage);
     addTearDown(repo.dispose);
     await repo.whenLoaded;
+  });
+
+  testWidgets('AI Review requires a deliberate choice before retrying a changed voice', (tester) async {
+    bool? choice;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => choice = await showVoiceConflict(context, saved: 'Wyatt', choice: 'Harbor'),
+              child: const Text('Review'),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final action in {'Cancel': null, 'Use saved voice': false, 'Reapply my choice': true}.entries) {
+      await tester.tap(find.text('Review'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Saved voice: Wyatt. Your choice: Harbor.'), findsOneWidget);
+      await tester.tap(find.text(action.key));
+      await tester.pumpAndSettle();
+      expect(choice, action.value);
+    }
   });
 
   test('Desktop Create persists the captured lorebook and falls back when the source portrait cannot be read', () async {
@@ -225,6 +256,75 @@ void main() {
     expect(saved.ttsVoice, 'wyatt');
     expect(png.ttsVoice, 'wyatt');
     expect(png.description, 'A voice-independent edit.');
+
+    expect(await state.saveCharacter(repo: repo, storage: storage, voiceOverride: 'other-voice', voiceBaseline: saved.ttsVoice), isTrue);
+    expect((await repo.getActiveCharacterCardById(anchored.dbId!))!.ttsVoice, 'other-voice');
+    expect((await V2CardService().readCard(saved.imagePath!))!.ttsVoice, 'other-voice');
+  });
+
+  test('All raw ZONOS3 presets survive hosted edit, desktop reopen and PNG export, then clear', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Accent checks');
+    final card = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    const sets = {
+      'accents_en': ['irish', 'australian', 'british', 'american', 'welsh', 'scottish', 'indian'],
+      'accents_l1': ['hin', 'spa', 'fra', 'por', 'deu', 'vie', 'pol'],
+    };
+    expect(ZonosAccentKind.values, hasLength(14));
+    for (final entry in sets.entries) {
+      for (final id in entry.value) {
+        for (final strength in zonosAccentStrengths) {
+          applyCharacterFields(card, {
+            'zonosAccent': {'id': id, 'strength': strength},
+          }, needsSimDefault: false);
+          expect(card.zonosAccent!.kind.nativeId, '${entry.key}.$id');
+          expect(card.zonosAccent!.strength, strength);
+        }
+        await repo.updateCharacter(card);
+        final saved = (await repo.getActiveCharacterCardById(card.dbId!))!;
+        expect(saved.zonosAccent, card.zonosAccent);
+        expect((await V2CardService().readCard(saved.imagePath!))!.zonosAccent, card.zonosAccent);
+      }
+    }
+    applyCharacterFields(card, {'zonosAccent': null}, needsSimDefault: false);
+    await repo.updateCharacter(card);
+    expect((await repo.getActiveCharacterCardById(card.dbId!))!.zonosAccent, isNull);
+    expect((await V2CardService().readCard(card.imagePath!))!.zonosAccent, isNull);
+  });
+
+  test('AI Review retries an entire expression ZIP after voice activation without partial rows', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Expression checks');
+    final card = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    final id = card.dbId!;
+    final bytes = img.encodePng(img.Image(width: 8, height: 8));
+    final controller = AvatarCreationController(
+      initialPrompt: 'Harbor',
+      storage: storage,
+      repository: repo,
+      card: card,
+      ensureCardSaved: () async => card,
+      imageGen: _FixturePortraitGenerator(bytes),
+      resolveVisionFire: () async => null,
+      peekVisionSupport: () async => null,
+      serializePortraitWrite: (write) => serializeCharacterEditorWrite(state, write),
+    );
+    addTearDown(controller.dispose);
+    final archive = Archive();
+    for (final emotion in ['neutral', 'joy']) {
+      archive.addFile(ArchiveFile('$emotion.png', bytes.length, bytes));
+    }
+    final zip = Uint8List.fromList(ZipEncoder().encode(archive));
+    await db.reserveCharacterVoiceActivation('character:$id', 'hosted-operation', DateTime.now().add(const Duration(minutes: 5)));
+    await expectLater(controller.importExpressionZip(zip), throwsA(isA<CharacterVoiceActivationConflict>()));
+    expect(controller.extraUploads, isEmpty);
+    expect(await repo.getAvatarImages(id), isEmpty);
+    await db.releaseCharacterVoiceActivation('hosted-operation');
+    expect(await controller.importExpressionZip(zip), (2, 0));
+    expect(controller.extraUploads, hasLength(2));
+    expect(await repo.getAvatarImages(id), hasLength(2));
   });
 
   test('A generated portrait reports a held activation conflict and can retry after release', () async {

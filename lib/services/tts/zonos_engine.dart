@@ -204,7 +204,7 @@ class ZonosEngine extends TtsEngine {
     return _newJob(
       (native, runtime) => using((arena) {
         final line = text.toNativeUtf8(allocator: arena);
-        final accentKey = (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena);
+        final accentKey = (steering?.kind.nativeId ?? '').toNativeUtf8(allocator: arena);
         final dose = steering?.strength ?? 0;
         if (pending != null) {
           final embedding = arena<Float>(192);
@@ -292,7 +292,7 @@ class ZonosEngine extends TtsEngine {
           runtime,
           line.toNativeUtf8(allocator: arena),
           input,
-          (steering == null ? '' : 'accents_en.${steering.kind.name}').toNativeUtf8(allocator: arena),
+          (steering?.kind.nativeId ?? '').toNativeUtf8(allocator: arena),
           steering?.strength ?? 0,
         );
       }),

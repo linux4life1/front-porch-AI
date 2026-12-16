@@ -312,3 +312,19 @@
   max-height: 100%;
   border-radius: 0;
 }
+
+.cg-review-voice, .cg-review-voice label, .voice-review-conflict {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.cg-review-voice select { width: 100%; min-width: 0; }
+.cg-review-voice button { min-height: 44px; white-space: normal; }
+.cg-review-voice :is(p, h3) { margin: 0; }
+.voice-review-conflict {
+  border: 1px solid var(--studio-line);
+  border-radius: 12px;
+  padding: 12px;
+}

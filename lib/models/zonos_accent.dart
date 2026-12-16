@@ -4,17 +4,34 @@
 import 'character_card.dart';
 
 enum ZonosAccentKind {
-  irish('Irish'),
-  australian('Australian');
+  irish('Irish', 'accents_en.irish'),
+  australian('Australian', 'accents_en.australian'),
+  american('American', 'accents_en.american'),
+  british('British (England)', 'accents_en.british'),
+  indian('Indian English', 'accents_en.indian'),
+  scottish('Scottish', 'accents_en.scottish'),
+  welsh('Welsh', 'accents_en.welsh'),
+  hin('Hindi-accented English', 'accents_l1.hin'),
+  spa('Spanish-accented English', 'accents_l1.spa'),
+  fra('French-accented English', 'accents_l1.fra'),
+  por('Portuguese-accented English', 'accents_l1.por'),
+  deu('German-accented English', 'accents_l1.deu'),
+  vie('Vietnamese-accented English', 'accents_l1.vie'),
+  pol('Polish-accented English', 'accents_l1.pol');
 
-  const ZonosAccentKind(this.label);
+  const ZonosAccentKind(this.label, this.nativeId);
+  final String nativeId;
+
+  // Start gently with the first-language directions. Larger shifts can cut
+  // a line short on some reference voices.
+  double get defaultStrength => nativeId.startsWith('accents_l1.') ? 0.5 : 1.5;
   final String label;
 }
 
 typedef ZonosAccent = ({ZonosAccentKind kind, double strength});
 
 const zonosEngineId = 'zonos3';
-const zonosAccentStrengths = [1.5, 2.0, 2.5, 3.0];
+const zonosAccentStrengths = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];
 const zonosAccentExtension = 'front_porch_zonos_voice';
 const zonosPreviewLine = 'I left the keys beside the radio, if you need to get back inside.';
 

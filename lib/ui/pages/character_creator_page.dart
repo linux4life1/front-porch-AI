@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import '../dialogs/create_voice_dialog.dart';
+import '../../models/zonos_accent.dart';
 
 import 'dart:convert';
 
@@ -53,6 +54,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   String? _pendingVoiceBaseline;
   String? _voiceOverride;
   String? _voiceOverrideBaseline;
+  ({ZonosAccent? value})? _accentEdit;
   final _voiceOpenerFocus = FocusNode();
   final _clearVoiceFocus = FocusNode();
 
@@ -73,7 +75,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         _pendingVoice = value;
         _pendingVoiceBaseline = value == null ? null : baseline;
         if (existingVoice != null) {
-          _voiceOverrideBaseline ??= baseline;
+          _voiceOverrideBaseline = baseline;
           _voiceOverride = existingVoice;
         }
       }
@@ -180,6 +182,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     if (confirmed == true && mounted && await _selectVoice() && mounted) {
       _voiceOverride = null;
       _voiceOverrideBaseline = null;
+      _accentEdit = null;
       creatorState.resetAllFields();
     }
   }
@@ -198,7 +201,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     try {
       ok = await serializeCharacterEditorWrite(creatorState, () => _commitReview(repo, storage));
       if (ok && mounted) setState(() => _pendingVoice = null);
+      if (!ok && await _resolveVoiceConflict(repo)) return;
     } catch (error) {
+      if (await _resolveVoiceConflict(repo)) return;
       if (mounted) messenger.showSnackBar(SnackBar(content: Text('Failed to save voice: $error')));
       return;
     } finally {
@@ -221,6 +226,37 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         ),
       );
     }
+  }
+
+  Future<bool> _resolveVoiceConflict(CharacterRepository repo) async {
+    final card = creatorState.generatedCard;
+    final id = card?.dbId;
+    final expected = _pendingVoiceBaseline ?? _voiceOverrideBaseline;
+    if (card == null || id == null || expected == null || !mounted) return false;
+    CharacterCard? active;
+    try {
+      active = await repo.getActiveCharacterCardById(id);
+    } catch (_) {
+      return false; // Keep the original Save error if the lookup also failed.
+    }
+    if (!mounted || active == null || (active.ttsVoice ?? '') == expected) return false;
+    final current = active.ttsVoice ?? '';
+    final voices = context.read<TtsService?>()?.activeVoices ?? [];
+    String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
+    final choice = _pendingVoice?.name ?? label(_voiceOverride ?? '');
+    final reapply = await showVoiceConflict(context, saved: label(current), choice: choice);
+    if (!mounted || reapply == null) return true;
+    final pending = _pendingVoice;
+    if (!reapply && pending != null && !await confirmPendingVoiceRelease(context, pending)) return true;
+    if (!mounted) return true;
+    setState(() {
+      card.ttsVoice = current.isEmpty ? null : current;
+      if (!reapply || pending != null) _voiceOverride = null;
+      _voiceOverrideBaseline = _voiceOverride == null ? null : current;
+      if (!reapply) _pendingVoice = null;
+      _pendingVoiceBaseline = _pendingVoice == null ? null : current;
+    });
+    return true;
   }
 
   Future<CharacterCard?> _ensurePortraitCardSaved() async {
@@ -249,12 +285,21 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   Future<bool> _commitReview(CharacterRepository repo, StorageService storage) async {
     final pending = _pendingVoice;
     final original = creatorState.generatedCard;
-    if (pending == null || original == null) {
-      return creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: _voiceOverride, voiceBaseline: _voiceOverrideBaseline);
-    }
+    if (original == null) return false;
     final card = creatorState.prepareCharacterForSave(original, detach: true);
+    if (_accentEdit case final edit?) card.zonosAccent = edit.value;
     final id = card.dbId;
     final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
+    if (pending == null) {
+      return creatorState.saveCharacter(
+        repo: repo,
+        storage: storage,
+        prepared: card,
+        portraitBytes: portrait,
+        voiceOverride: _voiceOverride,
+        voiceBaseline: _voiceOverrideBaseline,
+      );
+    }
     final fields = card.toJson();
     final extensions = fields['extensions'] as Map<String, dynamic>?;
     final frontPorch = extensions?['front_porch'] as Map<String, dynamic>?;
@@ -337,6 +382,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     _ => ReviewStep(
       state: creatorState,
       voice: _voiceOverride,
+      accent: _accentEdit == null ? creatorState.generatedCard?.zonosAccent : _accentEdit!.value,
+      onAccentChanged: (value) => setState(() => _accentEdit = (value: value)),
       pendingVoice: _pendingVoice,
       onCreatedVoice: (value) => _selectVoice(value: value),
       onVoiceSelected: (voice) => _selectVoice(existingVoice: voice),

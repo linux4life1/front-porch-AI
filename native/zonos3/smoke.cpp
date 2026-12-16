@@ -96,6 +96,8 @@ int main(int argc, char **argv) try {
 
     std::cout << "Rendering Irish and Australian speech" << std::endl;
     const auto irish = render(runtime, "savannah", "accents_en.irish", 2.f);
+    const auto spanish = render(runtime, "savannah", "accents_l1.spa", 0.5f);
+    require(!spanish.empty() && spanish != neutral && spanish != irish, "L1 accent did not produce distinct PCM");
     const auto australian = render(runtime, "savannah", "accents_en.australian", 2.f);
     require(!irish.empty() && !australian.empty() && irish != australian &&
             irish != neutral && australian != neutral, "regional accents did not produce distinct PCM");

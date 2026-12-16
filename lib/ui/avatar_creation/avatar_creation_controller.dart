@@ -264,21 +264,31 @@ class AvatarCreationController extends ChangeNotifier {
   }
 
   Future<(int, int)> importExpressionZip(Uint8List zipBytes) async {
-    if (!await _anchor.ensure()) return (0, 0);
-    final card = _anchor.card!;
     final result = decodeSpritePack(zipBytes);
-    var added = 0;
-    for (final e in result.entries) {
-      await repository.addAvatar(card.dbId!, card.name, e.bytes, e.emotion);
-      extraUploads.add((bytes: e.bytes, emotion: e.emotion));
-      _anchor.addEmotions([e.emotion]);
-      added++;
+    final entries = result.entries;
+    if (entries.isEmpty) return (0, result.unrecognized);
+    Future<bool> importBatch() async {
+      if (!await _anchor.ensure()) return false;
+      final card = _anchor.card!;
+      await repository.batchMedia.addExpressionAvatars(card.dbId!, card.name, entries.map((e) => (bytes: e.bytes, label: e.emotion)));
+      extraUploads.addAll(entries.map((e) => (bytes: e.bytes, emotion: e.emotion)));
+      _anchor.addEmotions(entries.map((e) => e.emotion).toList());
+      if (!_disposed) notifyListeners();
+      return true;
     }
-    if (added > 0 && !storage.expressionSettings.expressionEnabled) {
-      await storage.expressionSettings.setExpressionEnabled(true);
+
+    final serialize = serializePortraitWrite;
+    if (!await (serialize == null ? importBatch() : serialize(importBatch))) {
+      throw StateError('Finish saving the character, then retry the ZIP import.');
     }
-    if (!_disposed) notifyListeners();
-    return (added, result.unrecognized);
+    if (!storage.expressionSettings.expressionEnabled) {
+      try {
+        await storage.expressionSettings.setExpressionEnabled(true);
+      } catch (_) {
+        throw StateError('Imported ${entries.length} images. Enable expressions in Settings.');
+      }
+    }
+    return (entries.length, result.unrecognized);
   }
 
   Future<void> run() async {

@@ -32,9 +32,10 @@ import {
   type Review,
 } from './profileApi';
 import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
+import { ZonosAccentFields, type ZonosAccent } from '../ZonosAccentFields';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
-export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string };
+export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string; updateSavedVoice: (voice: string) => void };
 
 type Field = 'mesExample' | 'lorebook';
 type TextKey = 'description' | 'personality' | 'scenario' | 'firstMessage' | 'systemPrompt';
@@ -69,11 +70,20 @@ export const ReviewStep = forwardRef<
     onWritingChange?: (writing: boolean) => void;
     pendingVoice: PendingVoice | null;
     voiceOverride?: string;
-    onCreatedVoice: (voice: PendingVoice | null) => void;
+    accent?: ZonosAccent | null;
+    onAccentChanged: (accent: ZonosAccent | null) => void;
+    conflict?: string;
+    resolveConflict: (reapply: boolean) => void;
+    onCreatedVoice: (voice: PendingVoice | null, released?: boolean) => void;
     onVoiceSelected: (voice: string, expected: string) => void;
   }
->(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, onCreatedVoice, onVoiceSelected }, ref) {
-  type VoiceStatus = { ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; voices?: { id: string; name: string }[] };
+>(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
+  type VoiceStatus = { zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; voices?: { id: string; name: string }[] };
+  const conflictPanel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (conflict !== undefined) conflictPanel.current?.focus();
+  }, [conflict]);
+
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   useEffect(() => {
     let active = true;
@@ -304,7 +314,8 @@ export const ReviewStep = forwardRef<
     return () => socket.close();
   }, [id, refresh]);
 
-  useImperativeHandle(ref, () => ({ flush, savedVoice: () => detailRef.current?.ttsVoice ?? '' }), [flush]);
+  useImperativeHandle(ref, () => ({ flush, savedVoice: () => detailRef.current?.ttsVoice ?? '',
+    updateSavedVoice: (voice) => setDetail((d) => d && { ...d, ttsVoice: voice }) }), [flush]);
 
   const toggleKeep = (index: number, keep: boolean) => {
     setKept((cur) => {
@@ -342,6 +353,8 @@ export const ReviewStep = forwardRef<
   }
 
   const busy = writing !== null;
+  const steering = accent === undefined ? detail.zonosAccent : accent;
+  const label = (key: string) => key ? voiceStatus?.voices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
   const kitLine = kitReviewLine(detail.traitKit);
   const handEdited = review.lorebook.map((r) => r.handEdited);
   const loreEditing =
@@ -356,7 +369,7 @@ export const ReviewStep = forwardRef<
           description={detail.description}
           onBusyChange={setRailBusy}
         />
-        <section aria-label="Voice">
+        <section aria-label="Voice" className="cg-review-voice">
           <h3>Voice</h3>
           <label>Text-to-speech voice
             <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
@@ -368,8 +381,18 @@ export const ReviewStep = forwardRef<
           </label>
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
-          <CreateVoiceButton target={`character:${id}`} accent={detail.zonosAccent} pending={pendingVoice} onChange={onCreatedVoice}
+          <CreateVoiceButton target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
+          {conflict !== undefined && <div role="alert" className="voice-review-conflict" tabIndex={-1} ref={conflictPanel}>
+            <strong>Saved voice changed</strong>
+            <p>Saved voice: {label(conflict)}. Your choice: {pendingVoice?.name ?? label(voiceOverride ?? '')}. Choose a voice, then Save &amp; Finish again.</p>
+            <button type="button" className="settings-btn" onClick={() => resolveConflict(false)}>Use saved voice</button>
+            <button type="button" className="settings-btn" onClick={() => resolveConflict(true)}>Reapply my choice</button>
+          </div>}
+          {(voiceStatus?.zonosSupported || steering) && <ZonosAccentFields value={steering} onChange={onAccentChanged}
+            voiceKey={voiceOverride ?? detail.ttsVoice} hasPendingVoice={pendingVoice !== null}
+            steeringReady={voiceStatus?.zonosSteeringReady}
+            previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
         </section>
         <h2 className="cg-r-name">{detail.name}</h2>
         {detail.tags.length > 0 && (

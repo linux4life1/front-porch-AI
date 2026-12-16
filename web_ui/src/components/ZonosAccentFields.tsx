@@ -4,8 +4,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { previewZonosVoice } from './zonosSpeech';
 
-const accents = { irish: 'Irish', australian: 'Australian' } as const;
+const accents = {
+  irish: 'Irish',
+  australian: 'Australian',
+  american: 'American',
+  british: 'British (England)',
+  indian: 'Indian English',
+  scottish: 'Scottish',
+  welsh: 'Welsh',
+  hin: 'Hindi-accented English',
+  spa: 'Spanish-accented English',
+  fra: 'French-accented English',
+  por: 'Portuguese-accented English',
+  deu: 'German-accented English',
+  vie: 'Vietnamese-accented English',
+  pol: 'Polish-accented English',
+} as const;
 type AccentId = keyof typeof accents;
+const defaultStrength = (id: AccentId) => ['hin', 'spa', 'fra', 'por', 'deu', 'vie', 'pol'].includes(id) ? 0.5 : 1.5;
 export interface ZonosAccent {
   id: AccentId;
   strength: number;
@@ -54,7 +70,9 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
         ZONOS3 accent
         <select aria-label="ZONOS3 accent" className="voice-select" value={value?.id ?? ''} onChange={(event) => {
           const id = event.target.value as AccentId | '';
-          onChange(id ? { id, strength: value?.strength ?? 1.5 } : null);
+          if (!id) return onChange(null);
+          const strength = value && defaultStrength(value.id) === defaultStrength(id) ? value.strength : defaultStrength(id);
+          onChange({ id, strength });
         }}>
           <option value="">Off · use the voice’s own accent</option>
           {Object.entries(accents).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
@@ -64,6 +82,8 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
         <label>
           Accent strength
           <select aria-label="Accent strength" className="voice-select" value={value.strength} onChange={(event) => onChange({ ...value, strength: Number(event.target.value) })}>
+            <option value={0.5}>0.5×</option>
+            <option value={1}>1.0×</option>
             <option value={1.5}>1.5×</option>
             <option value={2}>2.0×</option>
             <optgroup label="Advanced">
@@ -72,7 +92,7 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
             </optgroup>
           </select>
         </label>
-        <p className="muted small">Higher strengths can change the voice quality.</p>
+        <p className="muted small">Accent effects vary by voice. If speech cuts out or sounds distorted, lower the strength or choose Off.</p>
       </>}
       {previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
         {playing ? 'Stop preview' : (hasPendingVoice ? 'Preview current voice' : 'Preview voice')}

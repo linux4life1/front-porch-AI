@@ -239,7 +239,7 @@ int main(int argc, char **argv) {
         assert_same(neutral, neutral_stream);
         write_wav(output / "off.wav", neutral.samples);
         for (const auto &[id, _] : accents.directions()) {
-            const auto voice = accents.apply(base, id, 2);
+            const auto voice = accents.apply(base, id, id.starts_with("accents_l1.") ? 0.5f : 2.f);
             ensure(voice != base && base == saved, "accent did not alter a copied voice embedding");
             const auto name = id.substr(id.find('.') + 1);
             save_embedding(output / (name + ".f32"), voice);

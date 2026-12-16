@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -214,6 +215,8 @@ void main() {
   );
 
   test('A description uses the UTF-8 byte bound and excludes empty and NUL input', () {
+    const prompt = 'Warm, soft-spoken, with a São Paulo accent.  Keep the Dublin lilt. 轻声。';
+    expect(utf8.decode(VoiceCreationWorker.descriptionBytes(prompt)), prompt);
     expect(VoiceCreationWorker.descriptionBytes('  voice  '), [118, 111, 105, 99, 101]);
     expect(VoiceCreationWorker.descriptionBytes('é' * 512), hasLength(1024));
     expect(() => VoiceCreationWorker.descriptionBytes('é' * 513), throwsFormatException);

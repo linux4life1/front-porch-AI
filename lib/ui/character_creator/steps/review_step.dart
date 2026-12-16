@@ -19,6 +19,7 @@
 import '../../dialogs/create_voice_dialog.dart';
 import '../../../models/zonos_accent.dart';
 import '../../widgets/character_voice_picker.dart';
+import '../../widgets/zonos_accent_fields.dart';
 import '../../widgets/zonos_voice_import_button.dart';
 
 import 'package:flutter/material.dart';
@@ -40,6 +41,8 @@ class ReviewStep extends StatelessWidget {
     super.key,
     required this.state,
     this.voice,
+    this.accent,
+    this.onAccentChanged,
     this.pendingVoice,
     this.onCreatedVoice,
     this.onVoiceSelected,
@@ -51,6 +54,8 @@ class ReviewStep extends StatelessWidget {
   });
 
   final String? voice;
+  final ZonosAccent? accent;
+  final ValueChanged<ZonosAccent?>? onAccentChanged;
   final DesktopVoiceSelection? pendingVoice;
   final ValueChanged<DesktopVoiceSelection>? onCreatedVoice;
   final ValueChanged<String>? onVoiceSelected;
@@ -119,13 +124,15 @@ class ReviewStep extends StatelessWidget {
                   CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
                   ZonosVoiceImportButton(onVoiceSelected: update),
                   if (onCreatedVoice case final change?)
-                    CreateVoiceButton(accent: card.zonosAccent, saveAction: 'Save & Finish', onSelected: change, focusNode: voiceOpenerFocus),
+                    CreateVoiceButton(accent: accent, saveAction: 'Save & Finish', onSelected: change, focusNode: voiceOpenerFocus),
                   if (pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
                       trailing: TextButton(focusNode: clearVoiceFocus, onPressed: onClearVoice, child: const Text('Clear')),
                     ),
+                  if (onAccentChanged != null && (context.watch<TtsService?>()?.supportsZonos == true || accent != null))
+                    ZonosAccentFields(value: accent, voiceKey: voice ?? card.ttsVoice, hasPendingVoice: pendingVoice != null, onChanged: onAccentChanged!),
                 ],
                 const SizedBox(height: 16),
                 Text(
