@@ -11,7 +11,7 @@
 // step closes the creator at Home.
 
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
-import type { ZonosAccent } from '../components/ZonosAccentFields';
+import { accentConflict, type ZonosAccent } from '../components/ZonosAccentFields';
 import { loadReviewDetail, saveFields } from '../components/aichargen/reviewApi';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -85,7 +85,7 @@ export function CreateAiCharacterPage() {
   const review = useRef<ReviewStepHandle>(null);
   const pendingVoice = usePendingVoice(createdId ? `character:${createdId}` : undefined);
   const [voiceOverride, setVoiceOverride] = useState<{ id: string; voice: string; expected: string } | null>(null);
-  const [accentEdit, setAccentEdit] = useState<{ id: string; value: ZonosAccent | null }>();
+  const [accentEdit, setAccentEdit] = useState<{ id: string; value: ZonosAccent | null; baseline: ZonosAccent | null }>();
   const [takeBaseline, setTakeBaseline] = useState<{ draft: string; expected: string }>();
   const [conflict, setConflict] = useState<{ id: string; voice: string }>();
   const [savingVoice, setSavingVoice] = useState(false);
@@ -278,7 +278,7 @@ export function CreateAiCharacterPage() {
           : manual?.expected;
         await saveFields(createdId, {
           ...(choice ? { voiceCreation: choice, expectedVoice: expected } : manual ? { ttsVoice: manual.voice, expectedVoice: expected } : {}),
-          ...(accentEdit?.id === createdId ? { zonosAccent: accentEdit.value } : {}),
+          ...(accentEdit?.id === createdId ? { zonosAccent: accentEdit.value, expectedAccent: accentEdit.baseline } : {}),
         });
       }
       pendingVoice.select(null, true);
@@ -286,9 +286,14 @@ export function CreateAiCharacterPage() {
       leaveWithoutAsking();
       navigate('/');
     } catch (e) {
-      if (createdId && expected !== undefined) {
+      if (createdId && (expected !== undefined || accentEdit?.id === createdId)) {
         const fresh = await loadReviewDetail(createdId).catch(() => null);
-        if (fresh && fresh.ttsVoice !== expected) {
+        if (fresh && accentEdit?.id === createdId && accentConflict(accentEdit.baseline, accentEdit.value, fresh.zonosAccent)) {
+          review.current?.updateSavedAccent(fresh.zonosAccent);
+          setAccentEdit(undefined);
+          setError('The saved accent changed. Review it, then choose your accent again.');
+          return;
+        } else if (fresh && expected !== undefined && fresh.ttsVoice !== expected) {
           setConflict({ id: createdId, voice: fresh.ttsVoice });
           setError('');
           return;
@@ -462,7 +467,8 @@ export function CreateAiCharacterPage() {
               <ReviewStep ref={review} characterId={createdId} onWritingChange={setWriting}
                 pendingVoice={choice}
                 accent={accentEdit?.id === createdId ? accentEdit.value : undefined}
-                onAccentChanged={(value) => setAccentEdit({ id: createdId, value })}
+                onAccentChanged={(value) => setAccentEdit({ id: createdId, value,
+                  baseline: accentEdit?.id === createdId ? accentEdit.baseline : review.current?.savedAccent() ?? null })}
                 conflict={conflict?.id === createdId ? conflict.voice : undefined}
                 resolveConflict={resolveConflict}
                 onCreatedVoice={async (value) => {

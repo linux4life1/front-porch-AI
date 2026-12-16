@@ -262,18 +262,65 @@ void main() {
     expect((await V2CardService().readCard(saved.imagePath!))!.ttsVoice, 'other-voice');
   });
 
+  test('Edit rebases a voice decision on current fields and rejects overlapping text edits', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Two editors', ttsVoice: 'savannah');
+    final original = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    final remote = detachedCharacterForEditorSave(original)
+      ..title = 'Remote title'
+      ..ttsVoice = 'wyatt';
+    await repo.updateCharacter(remote);
+    final current = (await repo.getActiveCharacterCardById(original.dbId!))!;
+    final local = detachedCharacterForEditorSave(original)
+      ..description = 'My description'
+      ..ttsVoice = 'scarlett';
+    mergeConcurrentCardEdits(original, local, current);
+    await repo.updateCharacter(local);
+    final saved = (await V2CardService().readCard(local.imagePath!))!;
+    expect(saved.title, 'Remote title');
+    expect(saved.ttsVoice, 'scarlett');
+    expect(saved.description, 'My description');
+    final overlap = detachedCharacterForEditorSave(original)..title = 'Local title';
+    expect(() => mergeConcurrentCardEdits(original, overlap, current), throwsStateError);
+  });
+
+  test('Hosted Edit checks the accent baseline before changing a card or a member', () {
+    const saved = (kind: ZonosAccentKind.welsh, strength: 2.0);
+    final card = CharacterCard(name: 'Harbor')..zonosAccent = saved;
+    void clear(Object? expected) => applyCharacterFields(card, {'expectedAccent': expected, 'zonosAccent': null, 'name': 'Changed'}, needsSimDefault: false);
+    expect(() => clear(null), throwsStateError);
+    expect(() => clear({'id': 'invalid', 'strength': 0.5}), throwsFormatException);
+    expect(
+      () => applyCharacterFields(card, {
+        'name': 'Overwritten',
+        'expectedText': {'name': 'Other'},
+      }, needsSimDefault: false),
+      throwsStateError,
+    );
+    expect(card.name, 'Harbor');
+    expect(card.zonosAccent, saved);
+    clear(encodeZonosAccent(saved));
+    expect(card.zonosAccent, isNull);
+  });
+
   test('AI Review merges an untouched concurrent accent and rejects stale explicit steering', () async {
     final state = CreatorState();
     addTearDown(state.disposeControllers);
     state.generatedCard = CharacterCard(name: 'Accent keeper');
     final anchor = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
     const remote = (kind: ZonosAccentKind.por, strength: 0.5);
-    await repo.updateCharacter(detachedCharacterForEditorSave(anchor)..zonosAccent = remote);
+    await repo.updateCharacter(
+      detachedCharacterForEditorSave(anchor)
+        ..zonosAccent = remote
+        ..title = 'Remote title',
+    );
     final local = state.prepareCharacterForSave(state.generatedCard!, detach: true);
     final stale = detachedCharacterForEditorSave(local)..zonosAccent = (kind: ZonosAccentKind.welsh, strength: 2.0);
     expect(await state.saveCharacter(repo: repo, storage: storage, prepared: stale, accentEdit: (baseline: null)), isFalse);
     expect(await state.saveCharacter(repo: repo, storage: storage, prepared: local), isTrue);
     expect((await repo.getActiveCharacterCardById(anchor.dbId!))!.zonosAccent, remote);
+    expect((await repo.getActiveCharacterCardById(anchor.dbId!))!.title, 'Remote title');
     expect((await V2CardService().readCard(local.imagePath!))!.zonosAccent, remote);
     local.zonosAccent = null;
     expect(await state.saveCharacter(repo: repo, storage: storage, prepared: local, accentEdit: (baseline: remote)), isTrue);

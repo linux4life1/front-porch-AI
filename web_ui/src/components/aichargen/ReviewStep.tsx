@@ -36,7 +36,7 @@ import { VoiceConflict } from '../voiceMedia/VoiceConflict';
 import { ZonosAccentFields, type ZonosAccent } from '../ZonosAccentFields';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
-export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string; updateSavedVoice: (voice: string) => void };
+export type ReviewStepHandle = { flush: () => Promise<void>; savedVoice: () => string; savedAccent: () => ZonosAccent | null; updateSavedAccent: (value: ZonosAccent | null) => void; updateSavedVoice: (voice: string) => void };
 
 type Field = 'mesExample' | 'lorebook';
 type TextKey = 'description' | 'personality' | 'scenario' | 'firstMessage' | 'systemPrompt';
@@ -311,6 +311,8 @@ export const ReviewStep = forwardRef<
   }, [id, refresh]);
 
   useImperativeHandle(ref, () => ({ flush, savedVoice: () => detailRef.current?.ttsVoice ?? '',
+    savedAccent: () => detailRef.current?.zonosAccent ?? null,
+    updateSavedAccent: (zonosAccent) => setDetail((d) => d && { ...d, zonosAccent }),
     updateSavedVoice: (voice) => setDetail((d) => d && { ...d, ttsVoice: voice }) }), [flush]);
 
   const toggleKeep = (index: number, keep: boolean) => {

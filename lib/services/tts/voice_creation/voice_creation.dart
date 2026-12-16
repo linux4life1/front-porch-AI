@@ -19,14 +19,13 @@ import '../zonos_model_pack.dart';
 import '../zonos_voice_catalog.dart';
 import 'voice_creation_models.dart';
 import 'voice_creation_worker.dart';
+import 'voice_draft_pool.dart';
 
 export 'voice_creation_models.dart' show VoiceDesigner;
 export 'voice_creation_worker.dart' show VoiceGenerationInterrupted;
 
 const voiceCreationScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
 const voiceCreationDialogue = "The rain has eased. Put the kettle on, and I'll check the platform.";
-const _idleExpiry = Duration(minutes: 30);
-const _maxDrafts = 8;
 const _maxTakes = 2;
 const _maxDraftBytes = 32 * 1024 * 1024;
 const _drainBudget = Duration(milliseconds: 500);
@@ -41,10 +40,12 @@ class VoiceCreation {
     required void Function() onChanged,
     AppDatabase? Function()? saveDatabase,
     VoiceCreationWorker? worker,
+    VoiceDraftPool? drafts,
   }) : _directory = modelDirectory,
        _renderer = renderer,
        _liveSpeech = liveSpeech,
        _onChanged = onChanged,
+       _drafts = drafts ?? VoiceDraftPool(),
        _worker = worker ?? VoiceCreationWorker(),
        _saveDatabase = saveDatabase;
 
@@ -54,7 +55,7 @@ class VoiceCreation {
   final void Function() _onChanged;
   final VoiceCreationWorker _worker;
   final AppDatabase? Function()? _saveDatabase;
-  final _drafts = <String, _VoiceDraft>{};
+  final VoiceDraftPool _drafts;
   final _discarding = <(String, String)>{};
   final _revoked = <(String, String, String?), DateTime>{};
   final _installJobs = <VoiceDesigner, Future<bool>>{};
@@ -152,21 +153,9 @@ class VoiceCreation {
     if (_disposed || _directory().absolute.path != _path) throw StateError('The voice creator’s model directory changed. Reopen the editor.');
   }
 
-  _VoiceDraft _draft(String owner, String id, {bool create = false}) {
+  VoiceDraft _draft(String owner, String id, {bool create = false}) {
     _checkPath();
-    _drafts.removeWhere(
-      (_, draft) => !identical(draft, _active?.draft) && !identical(draft, _waiting?.draft) && draft.touched.add(_idleExpiry).isBefore(DateTime.now()),
-    );
-    final current = _drafts[id];
-    if (current != null && current.owner == owner) {
-      current.touched = DateTime.now();
-      return current;
-    }
-    if (current != null || !create) throw StateError('This take expired or belongs to another editor.');
-    if (_drafts.length >= _maxDrafts) throw StateError('Too many voice drafts are open.');
-    final draft = _VoiceDraft(owner);
-    _drafts[id] = draft;
-    return draft;
+    return _drafts.open(owner, id, create: create, active: _active?.draft, waiting: _waiting?.draft);
   }
 
   Future<void> generate(String owner, String draftId, String takeId, VoiceDesigner provider, String description, {String? retain}) async {
@@ -191,8 +180,8 @@ class VoiceCreation {
       final reference = await operation.waitForSetup(parseZonosReference(audio));
       if (!owned()) throw const VoiceGenerationInterrupted();
       final replaced = draft.takes.length == _maxTakes ? draft.takes.keys.firstWhere((id) => id != retain) : null;
-      final bytes = _drafts.values.fold<int>(0, (sum, item) => sum + item.memoryBytes);
-      final newTake = _VoiceTake(provider, reference, seed);
+      final bytes = _drafts.memoryBytes;
+      final newTake = VoiceTake(provider, reference, seed);
       if (bytes + newTake.memoryBytes - (draft.takes[replaced]?.memoryBytes ?? 0) > _maxDraftBytes) {
         throw StateError('Close an unused voice draft before generating another take.');
       }
@@ -202,7 +191,7 @@ class VoiceCreation {
     });
   }
 
-  _VoiceTake _take(_VoiceDraft draft, String id) {
+  VoiceTake _take(VoiceDraft draft, String id) {
     final take = draft.takes[id];
     if (take == null) throw StateError('This take has expired. Generate another take.');
     return take;
@@ -242,7 +231,7 @@ class VoiceCreation {
     final key = _operationKey(owner, chosen.draft, chosen.take);
     final receipt = await db.characterVoiceReceipt(key, createFingerprint: createFingerprint);
     if (receipt != null) {
-      await _refreshSavedVoice();
+      await _refreshSavedVoice(owner, chosen);
       return replay(receipt);
     }
     final editor = _editorTarget(owner, target);
@@ -299,19 +288,21 @@ class VoiceCreation {
       if (committed == null) rethrow;
       // A failed response after commit must never repeat the card write.
       debugPrint('[VoiceCreation] Saved card requires catalog recovery: $error');
-      await _refreshSavedVoice();
+      await _refreshSavedVoice(owner, chosen);
       return replay(committed);
     }
     final committed = await db.characterVoiceReceipt(key, createFingerprint: createFingerprint);
     if (committed != null) {
-      await _refreshSavedVoice();
+      await _refreshSavedVoice(owner, chosen);
       return attempted && saved(result) ? result : replay(committed);
     }
     if (!attempted) throw StateError('The voice was not saved. Try again.');
     return result;
   }
 
-  Future<void> _refreshSavedVoice() async {
+  Future<void> _refreshSavedVoice(String owner, PendingVoice chosen) async {
+    // Only reached with a committed receipt. Replay no longer needs the audio.
+    _drafts.committed(owner, chosen.draft, chosen.take);
     try {
       await _renderer.refreshVoices();
       _onChanged();
@@ -386,7 +377,7 @@ class VoiceCreation {
     }
   }
 
-  Future<void> _stopDraft(_VoiceDraft draft, String? take) async {
+  Future<void> _stopDraft(VoiceDraft draft, String? take) async {
     final waiting = _waiting;
     if (waiting != null && identical(waiting.draft, draft) && (take == null || waiting.take == take)) waiting.cancel();
     final active = _active;
@@ -394,7 +385,7 @@ class VoiceCreation {
     await _drain(active);
   }
 
-  Future<T> _operate<T>(_VoiceDraft draft, String take, Future<T> Function(_Operation, bool Function()) run, {required bool audition}) async {
+  Future<T> _operate<T>(VoiceDraft draft, String take, Future<T> Function(_Operation, bool Function()) run, {required bool audition}) async {
     if (_waiting != null) throw StateError('Another voice request is waiting. Try again shortly.');
     if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
     final operation = _Operation(draft, take, audition: audition);
@@ -464,7 +455,7 @@ class VoiceCreation {
 
 class _Operation {
   _Operation(this.draft, this.take, {required this.audition});
-  final _VoiceDraft draft;
+  final VoiceDraft draft;
   final String take;
   final bool audition;
   final done = Completer<void>();
@@ -477,22 +468,4 @@ class _Operation {
   void cancel() {
     if (!cancelled) interrupted.complete();
   }
-}
-
-class _VoiceDraft {
-  _VoiceDraft(this.owner);
-  final String owner;
-  final takes = <String, _VoiceTake>{};
-  DateTime touched = DateTime.now();
-
-  int get memoryBytes => takes.values.fold(0, (sum, take) => sum + take.memoryBytes);
-}
-
-class _VoiceTake {
-  _VoiceTake(this.provider, this.reference, this.seed);
-  final VoiceDesigner provider;
-  final ZonosReference reference;
-  final int seed;
-  Uint8List? embedding;
-  int get memoryBytes => reference.wave.lengthInBytes + reference.samples.lengthInBytes + (embedding?.length ?? 0);
 }

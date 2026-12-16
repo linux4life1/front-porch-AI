@@ -20,6 +20,7 @@ import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart' hide AvatarImage;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/character_store/character_media_store.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_image_revisions.dart' show CharacterImageRevisions;
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
@@ -166,6 +167,7 @@ class CharacterCardWriter {
         saved.imagePath = absoluteImagePath(saved.imagePath!);
         await hydrateCharacterPng(saved);
       }
+      if (voiceEdit.original case final original?) mergeConcurrentCardEdits(original, card, saved);
       final edit = voiceEdit.accentEdit;
       if (edit == null) {
         if (card.zonosAccent != saved.zonosAccent) card.zonosAccent = saved.zonosAccent;

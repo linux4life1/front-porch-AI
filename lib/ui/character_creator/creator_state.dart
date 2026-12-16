@@ -169,6 +169,7 @@ class CreatorState extends ChangeNotifier {
   bool isGenerating = false;
   double progress = 0.0;
   CharacterCard? generatedCard;
+  CharacterCard? reviewBaseline;
   String? imagePrompt;
 
   String? portraitSourcePath;

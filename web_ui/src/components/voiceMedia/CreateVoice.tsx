@@ -49,9 +49,12 @@ export function CreateVoiceButton({
         </div>
       )}
       {open && <CreateVoiceDialog target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {
-        if (value) void onChange(value);
         setOpen(false);
-        button.current?.focus();
+        if (!value) {
+          button.current?.focus();
+          return;
+        }
+        void onChange(value).finally(() => requestAnimationFrame(() => button.current?.focus()));
       }} />}
     </>
   );

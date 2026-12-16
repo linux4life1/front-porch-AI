@@ -56,3 +56,75 @@ test('stopping a real voice generation restores focus', async ({ page, allowHttp
   await expect(start).toBeFocused();
   await expect(dialog.getByRole('radio')).toHaveCount(0);
 });
+
+for (const resolution of ['Reapply my choice', 'Use saved voice']) {
+  test('Edit preserves independent changes after ' + resolution, async ({ page, allowHttp }) => {
+    const created = await page.request.post('/api/characters/create', {
+      data: { name: 'Two editors', description: 'Original', ttsVoice: 'savannah' },
+    });
+    const { id } = await created.json();
+    const path = '/api/characters/' + encodeURIComponent(id);
+    const detail = async () => (await page.request.get(path + '/detail')).json();
+    await page.goto('/#/edit/' + encodeURIComponent(id));
+    await page.getByLabel('Title', { exact: true }).fill('Local title');
+    await page.getByLabel('Text-to-speech voice').selectOption('');
+    expect((await page.request.post(path, {
+      data: { ttsVoice: 'wyatt', expectedVoice: 'savannah', description: 'Remote description' },
+    })).ok()).toBeTruthy();
+    allowHttp((url, code) => code === 409 && url.endsWith(path));
+    const save = page.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await page.getByRole('button', { name: resolution }).click();
+    await expect(save).toBeFocused();
+    expect((await detail()).ttsVoice).toBe('wyatt');
+    await save.click();
+    await expect.poll(async () => (await detail()).title).toBe('Local title');
+    const saved = await detail();
+    expect(saved.description).toBe('Remote description');
+    expect(saved.ttsVoice ?? '').toBe(resolution === 'Use saved voice' ? 'wyatt' : '');
+  });
+}
+
+test('AI Review checks the saved accent before turning steering off', async ({ page, allowHttp }) => {
+  const created = await page.request.post('/api/characters/create', {
+    data: { name: 'Steering', description: 'Independent author', zonosAccent: { id: 'irish', strength: 1.5 } },
+  });
+  const { id } = await created.json();
+  const path = '/api/characters/' + encodeURIComponent(id);
+  const detail = async () => (await page.request.get(path + '/detail')).json();
+  await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Next: Realism' }).click();
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  const accent = page.getByLabel('ZONOS3 accent');
+  await accent.selectOption('');
+  const latest = { id: 'welsh', strength: 2 };
+  expect((await page.request.post(path, { data: { zonosAccent: latest } })).ok()).toBeTruthy();
+  allowHttp((url, code) => code === 409 && url.endsWith(path));
+  const save = page.getByRole('button', { name: 'Save & Finish' });
+  await save.click();
+  await expect(page.getByText(/The saved accent changed/)).toBeVisible();
+  await expect(accent).toHaveValue('welsh');
+  expect((await detail()).zonosAccent).toEqual(latest);
+  await accent.selectOption('');
+  await save.click();
+  await expect.poll(async () => (await detail()).zonosAccent ?? null).toBeNull();
+});
+
+test('Edit preserves independent voice and text if both authors changed the title', async ({ page, allowHttp }) => {
+  const created = await page.request.post('/api/characters/create', {
+    data: { name: 'Shared title', description: 'Author', ttsVoice: 'savannah', title: 'Before' },
+  });
+  const { id } = await created.json();
+  const path = '/api/characters/' + encodeURIComponent(id);
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await page.getByLabel('Title', { exact: true }).fill('Local title');
+  await page.getByLabel('Text-to-speech voice').selectOption('');
+  expect((await page.request.post(path, { data: { title: 'Remote title' } })).ok()).toBeTruthy();
+  allowHttp((url, code) => code === 409 && url.endsWith(path));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/Both editors changed title/)).toBeVisible();
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Local title');
+  const saved = await (await page.request.get(path + '/detail')).json();
+  expect(saved.title).toBe('Remote title');
+  expect(saved.ttsVoice).toBe('savannah');
+});

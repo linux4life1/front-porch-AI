@@ -21,6 +21,7 @@ import 'package:front_porch_ai/services/character_store/character_image_path.dar
 import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_draft_pool.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation_models.dart' show voiceDesignerModelRevision;
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/zonos_voice_catalog.dart';
@@ -392,6 +393,53 @@ void main() {
     expect(await voicePartial.exists(), isFalse);
     expect(repo.characters.single.title, 'Newer');
     expect((await catalog().list()).single.id, first.ttsVoice);
+  });
+
+  test('more than eight committed voices release their editor slots and still replay exactly once', () async {
+    await original();
+    final drafts = VoiceDraftPool();
+    final runtime = ZonosEngine(
+      storage,
+      isVoiceReferenced: db.hasCommittedCharacterVoice,
+      isVoiceCommitted: db.hasCommittedCharacterVoice,
+      reserveVoiceActivation: db.reserveCharacterVoiceActivation,
+      releaseVoiceActivation: db.releaseCharacterVoiceActivation,
+    );
+    final creator = VoiceCreation(
+      modelDirectory: () => storage.modelsDir,
+      renderer: runtime,
+      liveSpeech: () => false,
+      onChanged: () {},
+      saveDatabase: () => db,
+      drafts: drafts,
+    );
+    addTearDown(creator.dispose);
+    await creator.refresh();
+    for (var i = 0; i < 10; i++) {
+      final draft = '00000000-0000-4000-8000-00000000001$i';
+      final selection = (draft: draft, take: choice.take, name: 'Station $i');
+      final take = VoiceTake(VoiceDesigner.moss, _reference(), i)..embedding = Uint8List(192 * 4);
+      drafts.open(editor, draft, create: true).takes[choice.take] = take;
+      int writes = 0;
+      Future<bool> save() => creator.save(
+        editor,
+        selection,
+        (voice) async {
+          writes++;
+          await repo.updateCharacter(detachedCharacterForEditorSave(repo.characters.single)..ttsVoice = voice);
+          return true;
+        },
+        saved: (ok) => ok,
+        replay: (_) => true,
+        expectedVoice: repo.characters.single.ttsVoice,
+        target: activationTarget(),
+      );
+      expect(await save(), isTrue);
+      expect(drafts[draft], isNull);
+      expect(drafts.memoryBytes, 0);
+      expect(await save(), isTrue);
+      expect(writes, 1);
+    }
   });
 
   test('repeated editor saves bound receipted snapshots and delete retires the last pair', () async {

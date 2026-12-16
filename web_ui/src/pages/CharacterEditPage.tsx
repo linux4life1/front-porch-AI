@@ -60,7 +60,7 @@ const CARD_TITLE_HINT = 'Optional: a full name, or what the card is about';
 const CARD_TITLE_HELP = 'Shown under the name in your library. Chats still use the name.';
 
 import { ZonosVoiceImport } from '../components/ZonosVoiceImport';
-import { ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
+import { accentConflict, ZonosAccentFields, type ZonosAccent } from '../components/ZonosAccentFields';
 
 interface CharDetail {
   id: string;
@@ -154,6 +154,18 @@ function conversionHelp(from: CardType, to: CardType) {
   return <>Save to convert {names[from]} to {names[to]} for new chats. Your text stays in place.<br />{changes.join(' · ')}</>;
 }
 
+// A voice decision authorizes only that voice. Send unrelated fields only
+// when edited, keeping each compound field together for the card patcher.
+function changedCardFields(before: Record<string, unknown>, now: Record<string, unknown>) {
+  const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])));
+  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'behaviorInstructions', 'facilitationRules']]) {
+    if (group.some((key) => keys.has(key))) group.forEach((key) => keys.add(key));
+  }
+  const expectedText = Object.fromEntries([...keys].filter((key) => typeof before[key] === 'string')
+    .map((key) => [key, before[key]]));
+  return { ...Object.fromEntries([...keys].map((key) => [key, now[key]])), expectedText };
+}
+
 export function CharacterEditPage() {
   const params = useParams<{ id: string; groupId: string; memberId: string }>();
   const target = params.groupId !== undefined && params.memberId !== undefined
@@ -206,6 +218,37 @@ function CharacterEditor({ params, voiceTarget }: {
     return () => { editorMounted.current = false; };
   }, []);
   const [error, setError] = useState('');
+  const resolvedVoice = useRef(false);
+  const initialFields = useRef<Record<string, unknown> | null>(null);
+  const formFields = useMemo(() => {
+    if (!c || !rv) return null;
+    const paired = compactGreetingPairs(greetings, rv.greetingSeeds);
+    return {
+      name: c.name,
+      ...(member ? {} : { title: (c.title ?? '').trim() }),
+      description: c.description,
+      personality: c.personality,
+      scenario: c.scenario,
+      ...(c.cardType && c.cardType !== 'unsupported' ? {
+        cardType: c.cardType,
+        behaviorInstructions: c.behaviorInstructions ?? '',
+        facilitationRules: c.facilitationRules ?? '',
+      } : {}),
+      firstMessage: c.firstMessage,
+      mesExample: c.mesExample,
+      systemPrompt: c.systemPrompt,
+      postHistoryInstructions: c.postHistoryInstructions,
+      tags,
+      alternateGreetings: paired.greetings,
+      ...(c.worlds ? { worlds: worldChoice } : {}),
+      lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
+      ...withBoonsBogiesWire(rv),
+      greetingSeeds: paired.seeds,
+    };
+  }, [c, member, tags, greetings, rv, worldChoice, lore]);
+  useLayoutEffect(() => {
+    initialFields.current ??= formFields;
+  }, [formFields]);
   const [loaded, setLoaded] = useState<string | null>(null);
   const editable =
     c && rv ? JSON.stringify({ c, tags, greetings, lore, rv, worldChoice, ttsVoice, accent, gv }) : null;
@@ -301,6 +344,7 @@ function CharacterEditor({ params, voiceTarget }: {
     setConflict(undefined);
     try {
       if (reapply === null || (!reapply && !await pendingVoice.select(null))) return;
+      resolvedVoice.current = true;
       setC((cur) => cur && { ...cur, ttsVoice: conflict });
       if (!reapply || pendingVoice.pending) setTtsVoice(conflict);
     } finally {
@@ -314,38 +358,18 @@ function CharacterEditor({ params, voiceTarget }: {
     setSaving(true);
     setError('');
     try {
+      const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
+      const before = initialFields.current;
+      const fields = before && (changingVoice || resolvedVoice.current || accent !== undefined)
+        ? changedCardFields(before, formFields!)
+        : formFields;
       await api.post(base, {
-        name: c.name,
-        ...(member ? {} : { title: (c.title ?? '').trim() }),
-        description: c.description,
-        personality: c.personality,
-        scenario: c.scenario,
-        ...(c.cardType && c.cardType !== 'unsupported' ? {
-          cardType: c.cardType,
-          keepInactiveRules: true,
-          behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
-          facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
-        } : {}),
-        firstMessage: c.firstMessage,
-        mesExample: c.mesExample,
-        systemPrompt: c.systemPrompt,
-        postHistoryInstructions: c.postHistoryInstructions,
-        tags,
-        ...(() => {
-          const paired = compactGreetingPairs(greetings, rv.greetingSeeds);
-          return {
-            alternateGreetings: paired.greetings,
-            ...(c.worlds ? { worlds: worldChoice } : {}),
-            ...(pendingVoice.pending
-              ? { voiceCreation: pendingVoice.pending, expectedVoice: c.ttsVoice ?? '' }
-              : ttsVoice !== (c.ttsVoice ?? '') ? { ttsVoice, expectedVoice: c.ttsVoice ?? '' } : {}),
-            ...(accent !== undefined ? { zonosAccent: accent } : {}),
-            lorebook: lore.filter((e) => e.key.trim() || e.content.trim()),
-            ...withBoonsBogiesWire(rv),
-            greetingSeeds: paired.seeds,
-            ...(gvMoved ? { groupValues: gv } : {}),
-          };
-        })(),
+        ...fields,
+        ...(pendingVoice.pending
+          ? { voiceCreation: pendingVoice.pending, expectedVoice: c.ttsVoice ?? '' }
+          : changingVoice ? { ttsVoice, expectedVoice: c.ttsVoice ?? '' } : {}),
+        ...(accent !== undefined ? { zonosAccent: accent, expectedAccent: c.zonosAccent ?? null } : {}),
+        ...(gvMoved ? { groupValues: gv } : {}),
       });
       if (!editorMounted.current) return;
       void pendingVoice.select(null, true);
@@ -354,10 +378,15 @@ function CharacterEditor({ params, voiceTarget }: {
       leave();
     } catch (e) {
       if (!editorMounted.current) return;
-      const fresh = pendingVoice.pending || ttsVoice !== (c.ttsVoice ?? '')
+      const fresh = pendingVoice.pending || accent !== undefined || ttsVoice !== (c.ttsVoice ?? '')
         ? await api.get<CharDetail>(`${base}/detail`).catch(() => null) : null;
       if (!editorMounted.current) return;
-      if (fresh && (fresh.ttsVoice ?? '') !== (c.ttsVoice ?? '')) setConflict(fresh.ttsVoice ?? '');
+      if (fresh && accent !== undefined && accentConflict(c.zonosAccent, accent, fresh.zonosAccent)) {
+        resolvedVoice.current = true;
+        setC({ ...c, zonosAccent: fresh.zonosAccent });
+        setAccent(undefined);
+        setError('The saved accent changed. Review it, then choose your accent again.');
+      } else if (fresh && (pendingVoice.pending || ttsVoice !== (c.ttsVoice ?? '')) && (fresh.ttsVoice ?? '') !== (c.ttsVoice ?? '')) setConflict(fresh.ttsVoice ?? '');
       else setError(e instanceof ApiError ? e.message : 'Could not save');
       savingNow.current = false;
       setSaving(false);

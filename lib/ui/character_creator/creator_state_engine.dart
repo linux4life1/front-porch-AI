@@ -192,8 +192,17 @@ extension CreatorEngine on CreatorState {
         card.imagePath = imagePath;
         await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        await repo.updateCharacter(card, voiceEdit: (baseline: voiceBaseline ?? previousVoice, useCurrent: voiceOverride == null, accentEdit: accentEdit));
+        await repo.updateCharacter(
+          card,
+          voiceEdit: (
+            original: reviewBaseline?.dbId == card.dbId ? reviewBaseline : null,
+            baseline: voiceBaseline ?? previousVoice,
+            useCurrent: voiceOverride == null,
+            accentEdit: accentEdit,
+          ),
+        );
       }
+      reviewBaseline = detachedCharacterForEditorSave(card);
       await clearSavedFormPrefsAfterSave();
       return true;
     } catch (e, st) {

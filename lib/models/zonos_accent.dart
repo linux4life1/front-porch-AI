@@ -32,7 +32,7 @@ typedef ZonosAccent = ({ZonosAccentKind kind, double strength});
 
 /// A null accent edit preserves the latest value. An explicit Off still
 /// compares the author's baseline before clearing the stored preference.
-typedef ReviewVoiceEdit = ({String? baseline, bool useCurrent, ({ZonosAccent? baseline})? accentEdit});
+typedef ReviewVoiceEdit = ({CharacterCard? original, String? baseline, bool useCurrent, ({ZonosAccent? baseline})? accentEdit});
 
 const zonosEngineId = 'zonos3';
 const zonosAccentStrengths = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0];

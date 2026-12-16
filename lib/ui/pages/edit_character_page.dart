@@ -76,6 +76,8 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
   @override
   void initState() {
     super.initState();
+    _opened = detachedCharacterForEditorSave(widget.character);
+    _expectedAccent = _opened.zonosAccent;
     _draft = EditCharacterDraft(widget.character, porchLifeNeedsDefault: _porchLifeNeedsDefault, worlds: _worldsOrNull());
     _tabController = TabController(length: 4, vsync: this);
     if (widget.member == null) unawaited(_loadGroups());
@@ -148,9 +150,11 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
 
   bool _saving = false;
 
-  String? _acceptedPath;
+  late final CharacterCard _opened;
+  ZonosAccent? _expectedAccent;
+  bool _voiceResolved = false;
 
-  Future<void> _resolveVoice(String current, String? path) async {
+  Future<void> _resolveVoice(String current) async {
     final voices = context.read<TtsService?>()?.activeVoices ?? [];
     String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
     final pending = _draft.pendingVoice;
@@ -159,7 +163,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     if (!reapply && pending != null && !await confirmPendingVoiceRelease(context, pending)) return;
     if (!mounted) return;
     setState(() {
-      _acceptedPath = path;
+      _voiceResolved = true;
       _draft.initialVoice = current;
       if (!reapply || pending != null) _draft.ttsVoice = current;
       if (!reapply) _draft.replacePendingVoice(null, alreadyReleased: true);
@@ -170,7 +174,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     if (_saving || _draft.changingVoice) return;
     setState(() => _saving = true);
     var left = false;
-    ({String voice, String? path})? conflict;
+    String? conflict;
     final kitBefore = List<TraitKitEntry>.of(widget.character.frontPorchExtensions?.traitKit ?? const []);
     ChatService? chat;
     try {
@@ -183,14 +187,13 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
       final pending = _draft.pendingVoice;
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
-      final path = _acceptedPath ?? widget.character.imagePath;
+      final path = widget.character.imagePath;
       final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final privateVoice = memberId != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
-      final character = explicitVoice || privateRevision || memberDb != null || privateVoice
-          ? detachedCharacterForEditorSave(widget.character)
-          : widget.character;
+      final voiceEdit = explicitVoice || _voiceResolved || _draft.zonosAccentChanged;
+      final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
       CharacterCard? replayedCard;
@@ -205,19 +208,27 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
             : fresh == null
             ? widget.character.ttsVoice
             : fresh.ttsVoice;
+        final active = member == null ? fresh : GroupMember.fromRow(member).toCharacterCard(resolvedImagePath: character.imagePath ?? '');
+        if (_draft.zonosAccentChanged && active != null && active.zonosAccent != _expectedAccent && active.zonosAccent != _draft.zonosAccent) {
+          _voiceResolved = true;
+          _expectedAccent = _draft.zonosAccent = active.zonosAccent;
+          _draft.zonosAccentChanged = false;
+          throw StateError('The saved accent changed. Review it, then choose your accent again.');
+        }
         if (explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
-          conflict = (voice: currentVoice ?? '', path: fresh?.imagePath);
+          conflict = currentVoice ?? '';
           if (pending == null) return false;
         }
 
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
           final currentPath = fresh?.imagePath;
-          if (currentPath != null &&
+          if (!voiceEdit &&
+              currentPath != null &&
               path != null &&
               storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
               storedCharacterImagePath(currentPath) != storedCharacterImagePath(path)) {
-            if (!explicitVoice && _draft.onlyDescriptionChanged && repo != null && fresh != null) {
+            if (_draft.onlyDescriptionChanged && repo != null && fresh != null) {
               final merged = detachedCharacterForEditorSave(fresh)..description = _draft.descriptionController.text;
               await repo.updateCharacter(merged, expectedImagePath: currentPath);
               mergedDescription = merged;
@@ -230,14 +241,17 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           }
           if (fresh != null) {
             character.imagePath = fresh.imagePath;
-            if (!_draft.zonosAccentChanged) character.zonosAccent = fresh.zonosAccent;
           }
           writer.writeFields();
+          writer.writeLorebook();
+          if (active != null) {
+            if (voiceEdit) mergeConcurrentCardEdits(_opened, character, active);
+            if (!_draft.zonosAccentChanged && character.zonosAccent != active.zonosAccent) character.zonosAccent = active.zonosAccent;
+          }
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
           if (repo == null) {
             Future<void> saveMember() async {
               if (generated == null) await writer.embedPng(storage);
-              writer.writeLorebook();
               await widget.onSaveOverride!(character);
             }
 
@@ -250,7 +264,6 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               });
             }
           } else {
-            writer.writeLorebook();
             await repo.updateCharacter(character);
           }
           return true;
@@ -276,7 +289,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               );
       });
       if (!accepted) {
-        if (conflict case final change? when mounted) await _resolveVoice(change.voice, change.path);
+        if (conflict case final change? when mounted) await _resolveVoice(change);
         return;
       }
 
@@ -314,7 +327,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       }
     } catch (e) {
       if (conflict case final change? when mounted) {
-        await _resolveVoice(change.voice, change.path);
+        await _resolveVoice(change);
         return;
       }
       debugPrint('[EditCharacter] save failed: $e');

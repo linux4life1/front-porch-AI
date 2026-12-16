@@ -27,6 +27,11 @@ export interface ZonosAccent {
   strength: number;
 }
 
+export function accentConflict(before: ZonosAccent | null | undefined, requested: ZonosAccent | null, current: ZonosAccent | null | undefined) {
+  const matches = (value: ZonosAccent | null | undefined) => value?.id === current?.id && value?.strength === current?.strength;
+  return !matches(before) && !matches(requested);
+}
+
 export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable, steeringReady, hasPendingVoice = false }: {
   value: ZonosAccent | null;
   onChange: (value: ZonosAccent | null) => void;
