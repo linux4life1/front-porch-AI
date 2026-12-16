@@ -16,12 +16,102 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/services/web/facade/character/character_card_edits.dart';
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart';
 
 import '../../../integration_test/support/e2e_sandbox.dart';
 import '../../helpers/chat_db_teardown.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'legacy card conversions keep shared text and isolate saved rules',
+    () async {
+      final (chat, storage, library, _) = await openIsolatedChat();
+      final card = CharacterCard(
+        name: 'Last Train',
+        description: 'Station guide',
+        personality: 'Quiet',
+        scenario: 'At dusk',
+        firstMessage: 'Which way?',
+        mesExample: 'Track two.',
+        rawExtensions: {'foreign': 42},
+      );
+      expect(await persistCharacterCard(library, storage, card), isNotNull);
+      await chat.setActiveCharacter(card);
+      final original = chat.currentSessionId!;
+
+      Future<void> convert(CardMode mode) async {
+        final draft = EditCharacterDraft(
+          card,
+          porchLifeNeedsDefault: () => false,
+        );
+        draft.cardMode = mode;
+        EditCharacterCardWriter(character: card, draft: draft).writeFields();
+        draft.dispose();
+        await library.updateCharacter(card);
+      }
+
+      const behavior = 'Offer one hint.';
+      final rules = '🧭' * 2010;
+      applyCharacterFields(card, {
+        'cardType': 'bot',
+        'behaviorInstructions': behavior,
+        'keepInactiveRules': true,
+      }, needsSimDefault: false);
+      await library.updateCharacter(card);
+      await chat.startNewChat();
+      final botSession = chat.currentSessionId!;
+      expect(chat.sessionGenSettings.soloBot?.instructions, behavior);
+      applyCharacterFields(card, {
+        'cardType': 'scenario',
+        'facilitationRules': rules,
+        'keepInactiveRules': true,
+      }, needsSimDefault: false);
+      expect(card.behaviorInstructions, isEmpty);
+      expect(BotCardSnapshot.fromCard(card), isNull);
+      expect(ScenarioCardSnapshot.fromCard(card)!.rules, '🧭' * 2000);
+
+      await convert(CardMode.character);
+      await chat.startNewChat();
+      expect(chat.sessionGenSettings.soloBot, isNull);
+      expect(chat.sessionGenSettings.soloScenario, isNull);
+      final copy = (await V2CardService().readCard(card.imagePath!))!;
+      expect(copy.cardMode, CardMode.character);
+      expect(copy.rawExtensions, isNot(contains(cardModeExtension)));
+      expect(copy.rawExtensions?['foreign'], 42);
+      expect(copy.behaviorInstructions, isEmpty);
+      expect(copy.facilitationRules, isEmpty);
+      final draft = EditCharacterDraft(
+        copy,
+        porchLifeNeedsDefault: () => false,
+      );
+      addTearDown(draft.dispose);
+      expect(draft.behaviorController.text, behavior);
+      expect(draft.facilitationController.text, rules);
+      expect(copy.description, 'Station guide');
+      expect(copy.personality, 'Quiet');
+      expect(copy.scenario, 'At dusk');
+      expect(copy.firstMessage, 'Which way?');
+      expect(copy.mesExample, 'Track two.');
+
+      await convert(CardMode.scenario);
+      expect(card.facilitationRules, rules);
+      await chat.startNewChat();
+      expect(chat.sessionGenSettings.soloScenario?.rules, '🧭' * 2000);
+      await chat.loadSession(botSession);
+      expect(chat.sessionGenSettings.soloBot?.instructions, behavior);
+      await chat.loadSession(original);
+      expect(chat.sessionGenSettings.soloScenario, isNull);
+      expect(chat.sessionGenSettings.soloBot, isNull);
+
+      draft.cardMode = CardMode.bot;
+      draft.keepInactiveRules = false;
+      EditCharacterCardWriter(character: copy, draft: draft).writeFields();
+      expect(copy.behaviorInstructions, behavior);
+      expect(jsonEncode(copy.toJson()), isNot(contains('🧭')));
+    },
+  );
 
   test('a transcript-only import captures the destination Bot mode', () async {
     final (chat, _, library, _) = await openIsolatedChat();

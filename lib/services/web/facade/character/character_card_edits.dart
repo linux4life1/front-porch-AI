@@ -50,7 +50,16 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     _ => null,
   };
   final mode = selectedMode ?? card.cardMode;
-  if (selectedMode != null || type == null) {
+  final keep = fields['keepInactiveRules'];
+  if (selectedMode != null && keep is bool) {
+    card.saveCardType(
+      mode,
+      behavior: pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      facilitation: pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
+      keepInactiveRules: keep,
+    );
+  } else if (selectedMode != null || type == null) {
+    // Older clients send empty strings for fields they never showed.
     final guidance = switch (mode) {
       CardMode.bot => pick('behaviorInstructions', card.behaviorInstructions),
       CardMode.scenario => pick('facilitationRules', card.facilitationRules),

@@ -35,6 +35,7 @@ class EditCharacterDraft {
   final TextEditingController behaviorController;
   final TextEditingController facilitationController;
   CardMode cardMode;
+  bool keepInactiveRules = true;
   bool get isBot => cardMode == CardMode.bot;
   bool get isScenario => cardMode == CardMode.scenario;
   final StyledTextController firstMessageController;
@@ -125,13 +126,9 @@ class EditCharacterDraft {
 
   EditCharacterDraft(CharacterCard character, {required bool Function() porchLifeNeedsDefault, WorldRepository? worlds})
     : cardMode = character.cardMode,
-       behaviorController = TextEditingController(
-         text: character.behaviorInstructions,
-       ),
-       facilitationController = TextEditingController(
-         text: character.facilitationRules,
-       ),
-       nameController = TextEditingController(text: character.name),
+      behaviorController = TextEditingController(text: character.editorRulesFor(CardMode.bot)),
+      facilitationController = TextEditingController(text: character.editorRulesFor(CardMode.scenario)),
+      nameController = TextEditingController(text: character.name),
       titleController = TextEditingController(text: character.title),
       descriptionController = StyledTextController(text: character.description, preset: StyledTextPreset.macros),
       personalityController = StyledTextController(text: character.personality, preset: StyledTextPreset.macros),
@@ -196,6 +193,7 @@ class EditCharacterDraft {
 
   String fingerprint() => jsonEncode([
     cardMode.name,
+    keepInactiveRules,
     behaviorController.text,
     facilitationController.text,
     for (final c in [

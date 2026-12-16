@@ -67,7 +67,12 @@ class EditCharacterCardWriter {
     character.description = d.descriptionController.text;
     character.personality = d.personalityController.text;
     character.scenario = d.scenarioController.text;
-    character.setCardMode(d.cardMode, d.isBot ? d.behaviorController.text : d.facilitationController.text);
+    character.saveCardType(
+      d.cardMode,
+      behavior: d.behaviorController.text,
+      facilitation: d.facilitationController.text,
+      keepInactiveRules: d.keepInactiveRules,
+    );
     character.firstMessage = d.firstMessageController.text;
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;
