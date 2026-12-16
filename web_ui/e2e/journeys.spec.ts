@@ -3356,3 +3356,36 @@ test('a milestone asks first: Accept on the card keeps the new boon', { tag: SER
     await page.request.post('/api/settings', { data: { realism: restore } });
   }
 });
+
+test('AI Review preserves a concurrent voice until explicit reapply and saves the accent', async ({page, allowHttp}) => {
+  const created = await page.request.post('/api/characters/create', {
+    data: { name: 'Voice Review Journey', description: 'A fictional keeper.', ttsVoice: 'savannah',
+      zonosAccent: { id: 'irish', strength: 1.5 } },
+  });
+  expect(created.ok()).toBeTruthy();
+  const { id } = await created.json();
+  const path = '/api/characters/' + encodeURIComponent(id);
+  const detail = async () => (await page.request.get(path + '/detail')).json();
+  await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Next: Realism' }).click();
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  const voice = page.getByRole('region', {name: 'Voice', exact: true});
+  await voice.getByLabel('Text-to-speech voice').selectOption('');
+  await voice.getByLabel('ZONOS3 accent').selectOption('por');
+  await expect(voice.getByLabel('Accent strength')).toHaveValue('0.5');
+  const concurrent = await page.request.post(path, { data: {ttsVoice: 'wyatt', expectedVoice: 'savannah'} });
+  expect(concurrent.ok()).toBeTruthy();
+  allowHttp((url, code) => code === 409 && url.endsWith(path));
+  const finish = page.getByRole('button', { name: 'Save & Finish' });
+  const conflict = page.getByRole('dialog', {name:'Saved voice changed'});
+  await finish.click();
+  await conflict.getByRole('button', { name: 'Cancel' }).click();
+  await expect(finish).toBeFocused();
+  await finish.click();
+  await conflict.getByRole('button', { name: 'Reapply my choice' }).click();
+  await expect(finish).toBeFocused();
+  expect((await detail()).ttsVoice).toBe('wyatt');
+  await finish.click();
+  await expect.poll(async () => (await detail()).ttsVoice ?? '').toBe('');
+  expect((await detail()).zonosAccent).toEqual({ id: 'por', strength: 0.5 });
+});

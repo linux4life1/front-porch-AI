@@ -82,11 +82,11 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
   }
 
   void _goToStep(int step) {
-    if (!_saving) setState(() => _currentStep = step);
+    if (!_saving && !_draft.changingVoice) setState(() => _currentStep = step);
   }
 
   Future<void> _createAndAdvance() async {
-    if (_saving) return;
+    if (_saving || _draft.changingVoice) return;
     final name = _draft.nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(
@@ -197,7 +197,10 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _saving ? null : (_pushed ? () => Navigator.of(context).maybePop() : _backToHome)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: _saving || _draft.changingVoice ? null : (_pushed ? () => Navigator.of(context).maybePop() : _backToHome),
+        ),
         title: Row(
           children: [
             Icon(Icons.person_add, color: AppColors.formAccentOf(context), size: 22),
@@ -211,9 +214,9 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       body: Stack(
         children: [
           ExcludeFocus(
-            excluding: _saving,
+            excluding: _saving || _draft.changingVoice,
             child: AbsorbPointer(
-              absorbing: _saving,
+              absorbing: _saving || _draft.changingVoice,
               child: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: _buildStep()),
             ),
           ),

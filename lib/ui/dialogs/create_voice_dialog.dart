@@ -330,6 +330,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   Widget build(BuildContext context) {
     final provider = _provider;
     final renderer = _creator.rendererStatus.phase;
+    final tooLong = utf8.encode(_description.text.trim()).length > 1024;
     final rendererReady = renderer == ZonosModelPhase.ready || renderer == ZonosModelPhase.repair;
     final ready = provider != null && _creator.modelStatus(provider)?.phase == ZonosModelPhase.ready;
     final busy = _operation != null;
@@ -349,7 +350,12 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
       const SizedBox(height: 8),
       TextField(
         controller: _description,
-        decoration: const InputDecoration(labelText: 'Voice description', hintText: 'A soft alto with clear diction and a measured pace'),
+        decoration: InputDecoration(
+          labelText: 'Voice description',
+          hintText: 'A soft alto with clear diction and a measured pace',
+          errorMaxLines: 3,
+          errorText: tooLong ? 'Shorten the description to 1,024 UTF-8 bytes or fewer.' : null,
+        ),
         minLines: 2,
         maxLines: 4,
         onChanged: (_) => setState(() {}),
@@ -367,7 +373,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
         children: [
           FilledButton(
             focusNode: _generateControl,
-            onPressed: ready && !busy && _description.text.trim().isNotEmpty && utf8.encode(_description.text.trim()).length <= 1024 ? _generate : null,
+            onPressed: ready && !busy && _description.text.trim().isNotEmpty && !tooLong ? _generate : null,
             child: Text(_takes.isEmpty ? 'Generate voice' : 'Generate another'),
           ),
           if (busy) OutlinedButton(onPressed: _status == 'Stopping…' ? null : _cancel, child: const Text('Stop')),

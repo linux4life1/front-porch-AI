@@ -252,3 +252,9 @@ button.ghost.vm-text-btn {
 .voice-creator-take:has(input:checked) {
   background: var(--surface-2);
 }
+
+.voice-creator-dialog.voice-review-conflict {
+  width: min(28rem, calc(100vw - 24px));
+  overflow-wrap: anywhere;
+}
+.voice-review-conflict footer { display: flex; flex-wrap: wrap; gap: 8px; }

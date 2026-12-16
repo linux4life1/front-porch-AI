@@ -14,11 +14,10 @@ export function CreateVoiceButton({
   target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', voiceFor,
 }: {
   target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
-  onChange: (value: PendingVoice | null, alreadyReleased?: boolean) => void; onUseRecovered?: () => void; saveAction?: string; voiceFor?: string;
+  onChange: (value: PendingVoice | null) => Promise<boolean>; onUseRecovered?: () => void; saveAction?: string; voiceFor?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const [clearError, setClearError] = useState('');
   const button = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const focusAfterClear = useRef<'opener' | 'clear' | null>(null);
@@ -28,16 +27,10 @@ export function CreateVoiceButton({
     focusAfterClear.current = null;
     target?.focus();
   }, [clearing]);
-  const clear = async (voice: PendingVoice) => {
+  const clear = async () => {
     setClearing(true);
-    setClearError('');
     try {
-      await api.post(`${voiceCreationUrl}/discard`, { target: voice.target, draft: voice.draft, take: voice.take });
-      focusAfterClear.current = 'opener';
-      onChange(null, true);
-    } catch (error) {
-      focusAfterClear.current = 'clear';
-      setClearError(error instanceof Error ? error.message : 'Could not clear the voice. Try again.');
+      focusAfterClear.current = await onChange(null) ? 'opener' : 'clear';
     } finally {
       setClearing(false);
     }
@@ -52,12 +45,11 @@ export function CreateVoiceButton({
             {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
           {onUseRecovered && <button type="button" className="settings-btn" disabled={clearing} onClick={() => { button.current?.focus(); onUseRecovered(); }}>Use recovered voice</button>}
-          <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear(pending)}>Clear</button>
-          {clearError && <p role="alert">{clearError}</p>}
+          <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear()}>Clear</button>
         </div>
       )}
       {open && <CreateVoiceDialog target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {
-        if (value) onChange(value);
+        if (value) void onChange(value);
         setOpen(false);
         button.current?.focus();
       }} />}
@@ -86,6 +78,8 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
   const [takes, setTakes] = useState<Take[]>([]);
   const [selected, setSelected] = useState('');
   const [description, setDescription] = useState('');
+  const tooLong = new TextEncoder().encode(description.trim()).length > 1024;
+  const lengthError = useId();
   const [name, setName] = useState('');
   const [nameTooLong, setNameTooLong] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -290,7 +284,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
       <div className="voice-creator-body">
         <audio ref={audio} onEnded={() => finishPlayback(false)} onError={() => finishPlayback(true)} />
         {models?.supported == null ? (
-          <p role="status">Checking voice creation on this host…</p>
+          <p role="status">{downloadError || 'Checking voice creation on this host…'}</p>
         ) : !models.supported ? (
           <p>Voice creation is unavailable on this host.</p>
         ) : (
@@ -308,13 +302,14 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
               onDownload={models.canDownload ? () => void download(active) : undefined}
               onCancel={models.canDownload ? () => void cancelDownload(active) : undefined} />}
             <label>Voice description
-              <textarea value={description} rows={3} onChange={(event) => setDescription(event.target.value)}
+              <textarea aria-invalid={tooLong} aria-describedby={tooLong ? lengthError : undefined} value={description} rows={3} onChange={(event) => setDescription(event.target.value)}
                 placeholder="A soft alto with clear diction and a measured pace" />
             </label>
+            {tooLong && <p id={lengthError} className="error" role="alert">Shorten the description to 1,024 UTF-8 bytes or fewer.</p>}
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
               <button type="button" className="settings-btn" disabled={!!operation || activeModel?.phase !== 'ready' ||
-                !description.trim() || new TextEncoder().encode(description.trim()).length > 1024} onClick={(event) => void generate(event.currentTarget)}>
+                !description.trim() || tooLong} onClick={(event) => void generate(event.currentTarget)}>
                 {takes.length === 0 ? 'Generate voice' : 'Generate another'}
               </button>
               {operation && <button type="button" className="settings-btn" disabled={status === 'Stopping…'} onClick={() => void cancel()}>Stop</button>}
@@ -381,7 +376,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
 
 export function VoiceDesignerDownloads({ downloads }: { downloads: ReturnType<typeof useVoiceCreationStatus> }) {
   const { models, download, cancelDownload, error } = downloads;
-  if (!models?.supported) return null;
+  if (!models?.supported) return error ? <p role="alert">{error}</p> : null;
   return (
     <section aria-label="Voice generators">
       <h3>Voice generators</h3>

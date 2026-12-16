@@ -59,7 +59,8 @@ class EditCharacterDraft {
   List<String> tags = [];
 
   String ttsVoice = '';
-  late final String initialVoice;
+  late String initialVoice;
+  bool changingVoice = false;
   DesktopVoiceSelection? pendingVoice;
   bool pendingVoiceRestored = false;
 

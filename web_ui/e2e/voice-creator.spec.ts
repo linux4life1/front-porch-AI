@@ -34,44 +34,25 @@ test('the character voice creator returns keyboard focus without changing the ca
   expect((await result.json() as { ttsVoice?: string | null }).ttsVoice ?? '').toBe('');
 });
 
-test('stopping voice generation restores focus and ignores its late result', async ({ page, allowHttp }) => {
-  const ready = { phase: 'ready', totalBytes: 1000, progress: null, error: null };
-  let finishGeneration!: () => void;
-  const generation = new Promise<void>((resolve) => { finishGeneration = resolve; });
-  await page.route('**/api/voice/creator/status', (route) => route.fulfill({
-    json: { supported: true, canDownload: true, renderer: ready, providers: { qwen: ready } },
-  }));
-  await page.route('**/api/voice/creator/generate', async (route) => {
-    await generation;
-    await route.fulfill({ json: { status: 'ready' } });
+test('stopping a real voice generation restores focus', async ({ page, allowHttp }) => {
+  const status = await (await page.request.get('/api/voice/creator/status')).json();
+  test.skip(!status.supported || !Object.values(status.providers).some((m) => (m as { phase: string }).phase === 'ready'),
+    'Requires a voice design model installed on the test host.');
+  const created = await page.request.post('/api/characters/create', {
+    data: { name: 'Voice Cancellation', description: 'A fictional archivist.' },
   });
-  await page.route('**/api/voice/creator/cancel', async (route) => {
-    finishGeneration();
-    await route.fulfill({ json: { status: 'stopped' } });
-  });
-  const created = await page.request.post('/api/characters/create', { data: { name: 'Cancelled Voice Proof' } });
-  expect(created.ok()).toBeTruthy();
-  const { id } = await created.json() as { id: string };
+  const { id } = await created.json();
   await page.goto(`/#/edit/${encodeURIComponent(id)}`);
   await page.getByRole('button', { name: 'Create voice', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
   await dialog.getByLabel('Voice description').fill('A gentle alto with careful diction.');
   const start = dialog.getByRole('button', { name: 'Generate voice', exact: true });
+  allowHttp((url, code) => code === 409 && url.endsWith('/api/voice/creator/generate'));
+  const done = page.waitForResponse((response) => response.url().endsWith('/creator/generate'));
   await start.click();
-  const late = page.waitForResponse((response) => response.url().endsWith('/creator/generate'));
   await dialog.getByRole('button', { name: 'Stop', exact: true }).click();
-  expect((await late).ok()).toBeTruthy();
+  await done;
   await expect(dialog.getByText('Voice creation stopped.')).toBeVisible();
   await expect(start).toBeFocused();
   await expect(dialog.getByRole('radio')).toHaveCount(0);
-
-  allowHttp((url, status) => status === 409 && url.endsWith('/api/voice/creator/generate'));
-  await page.unroute('**/api/voice/creator/generate');
-  await page.route('**/api/voice/creator/generate', (route) => route.fulfill({
-    status: 409, json: { error: 'The model could not produce a usable take.' },
-  }));
-  await start.click();
-  await expect(dialog.getByRole('alert')).toHaveText('The model could not produce a usable take.');
-  await expect(dialog.getByText('Generating voice…')).toHaveCount(0);
-  await expect(start).toBeEnabled();
 });

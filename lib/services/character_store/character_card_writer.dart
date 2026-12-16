@@ -6,6 +6,8 @@
 // disk, and the per-character memorySources column. The in-memory list and
 // change notification stay on the repository.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -98,7 +100,7 @@ class CharacterCardWriter {
 
   CharacterImageRevisions _revisions(AppDatabase db) => CharacterImageRevisions(
     Directory(p.join(_storage.charactersDir.path, characterVoiceRevisionDirectory)),
-    isCommitted: db.hasCommittedCharacterImageRevision,
+    db: db,
     onCleanupError: (error) => debugPrint('[CharacterRepository] Card revision cleanup deferred: $error'),
   );
 
@@ -148,7 +150,7 @@ class CharacterCardWriter {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
-    ({String? baseline, bool useCurrent})? voiceEdit,
+    ReviewVoiceEdit? voiceEdit,
   }) async {
     final db = _db();
     final id = card.dbId;
@@ -158,10 +160,21 @@ class CharacterCardWriter {
     if (expectedImagePath != null && existing?.imagePath != storedCharacterImagePath(expectedImagePath)) {
       throw StateError('The saved revision changed. Try saving the description again.');
     }
-    if (voiceEdit != null) {
-      if (voiceEdit.useCurrent) {
-        card.ttsVoice = existing?.ttsVoice;
-      } else if ((voiceEdit.baseline ?? '') != (existing?.ttsVoice ?? '')) {
+    if (voiceEdit != null && existing != null) {
+      final saved = characterFromRow(existing);
+      if (saved.imagePath != null) {
+        saved.imagePath = absoluteImagePath(saved.imagePath!);
+        await hydrateCharacterPng(saved);
+      }
+      final edit = voiceEdit.accentEdit;
+      if (edit == null) {
+        if (card.zonosAccent != saved.zonosAccent) card.zonosAccent = saved.zonosAccent;
+      } else if (edit.baseline != saved.zonosAccent && card.zonosAccent != saved.zonosAccent) {
+        throw StateError('The saved accent changed. Check the current accent before applying your choice again.');
+      }
+      if (save == null && voiceEdit.useCurrent) {
+        card.ttsVoice = existing.ttsVoice;
+      } else if (save == null && (voiceEdit.baseline ?? '') != (existing.ttsVoice ?? '')) {
         throw StateError('The saved voice changed. Reopen the editor before saving.');
       }
     }
@@ -190,7 +203,7 @@ class CharacterCardWriter {
         if (writePng != null) await File(path).writeAsBytes(writePng);
         return;
       }
-      if ((staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
+      if ((voiceEdit != null || staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
         throw StateError('The character changed while saving. Reopen the editor before saving.');
       }
       if (voiceEdit != null && current.ttsVoice != existing?.ttsVoice) {
@@ -245,7 +258,9 @@ class CharacterCardWriter {
     if (character.imagePath != null) {
       try {
         final file = File(character.imagePath!);
-        if (await file.exists()) {
+        if (storedCharacterImagePath(file.path).startsWith('$characterVoiceRevisionDirectory/')) {
+          await _revisions(_db()).pruneDeleted(toBasename(file.path));
+        } else if (await file.exists()) {
           await file.delete();
           print('AG_DEBUG: Deleted character file: ${character.imagePath}');
         }

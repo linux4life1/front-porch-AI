@@ -16,6 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -240,7 +242,7 @@ class CharacterRepository extends ChangeNotifier {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
-    ({String? baseline, bool useCurrent})? voiceEdit,
+    ReviewVoiceEdit? voiceEdit,
   }) async {
     _clearCoverCache(); // avatar files may have changed under a stable key
     _bumpCoverEpoch();
@@ -392,7 +394,7 @@ extension CharacterRepositoryUpdate on CharacterRepository {
     String? expectedImagePath,
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
-    ({String? baseline, bool useCurrent})? voiceEdit,
+    ReviewVoiceEdit? voiceEdit,
   }) async {
     if (card.imagePath == null && portraitBytes == null) return;
     await serializeCharacterEditorWrite(

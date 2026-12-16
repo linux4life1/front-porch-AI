@@ -10,6 +10,7 @@ import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:front_porch_ai/database/character_image_revision_receipts.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/bot_card.dart';
@@ -391,6 +392,33 @@ void main() {
     expect(await voicePartial.exists(), isFalse);
     expect(repo.characters.single.title, 'Newer');
     expect((await catalog().list()).single.id, first.ttsVoice);
+  });
+
+  test('repeated editor saves bound receipted snapshots and delete retires the last pair', () async {
+    await original();
+    await saveVoice();
+    final prior = <File>[];
+    for (var i = 0; i < 5; i++) {
+      final card = detachedCharacterForEditorSave(repo.characters.single)..description = 'Edit $i';
+      prior.add(File(card.imagePath!));
+      await repo.updateCharacter(card);
+      expect(await prior.last.exists(), isTrue);
+      expect(await revisions().list().length, 2);
+    }
+    // Simulate interruption after retiring the PNG but before rmdir.
+    final retired = await Directory(p.join(revisions().path, _orphanId)).create();
+    await db.recordCharacterImageRevision(_orphanId);
+    await close();
+    await open();
+    expect(await retired.exists(), isFalse);
+    expect(await prior.first.exists(), isFalse);
+    expect(await prior.last.exists(), isTrue);
+    expect(await db.customSelect('SELECT * FROM character_image_revision_receipts').get(), hasLength(2));
+    final current = repo.characters.single;
+    expect(current.description, 'Edit 4');
+    await repo.deleteCharacter(current);
+    expect(await revisions().list().isEmpty, isTrue);
+    expect(await db.customSelect('SELECT * FROM character_image_revision_receipts').get(), isEmpty);
   });
 
   test('upgrading a v77 library adds revision receipts and preserves the existing saved card', () async {

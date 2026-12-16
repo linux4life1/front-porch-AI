@@ -22,7 +22,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/database/character_voice_receipts.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/chat/chat.dart' show Pockets;
@@ -173,6 +173,7 @@ extension CreatorEngine on CreatorState {
     required StorageService storage,
     String? voiceOverride,
     String? voiceBaseline,
+    ({ZonosAccent? baseline})? accentEdit,
     CharacterCard? prepared,
     Uint8List? portraitBytes,
   }) async {
@@ -191,10 +192,7 @@ extension CreatorEngine on CreatorState {
         card.imagePath = imagePath;
         await repo.saveNewCharacter(card, prepared == null ? portraitSourcePath : null, portraitBytes: portraitBytes);
       } else {
-        await repo.updateCharacter(
-          card,
-          voiceEdit: CharacterVoiceSave.current == null ? (baseline: voiceBaseline ?? previousVoice, useCurrent: voiceOverride == null) : null,
-        );
+        await repo.updateCharacter(card, voiceEdit: (baseline: voiceBaseline ?? previousVoice, useCurrent: voiceOverride == null, accentEdit: accentEdit));
       }
       await clearSavedFormPrefsAfterSave();
       return true;
@@ -219,6 +217,7 @@ extension CreatorEngine on CreatorState {
           ..dbId = card.dbId
           ..imagePath = card.imagePath
           ..ttsVoice = card.ttsVoice
+          ..rawExtensions = card.rawExtensions
           ..frontPorchExtensions = card.frontPorchExtensions;
         return card;
       });

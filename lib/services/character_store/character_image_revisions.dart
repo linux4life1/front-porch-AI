@@ -6,16 +6,18 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
+import '../../database/database.dart';
+import '../../database/character_image_revision_receipts.dart';
 import '../storage/file_publication_lock.dart';
 
 const characterVoiceRevisionDirectory = '.voice-cards';
 final characterImageRevisionId = RegExp(r'^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$');
 
 class CharacterImageRevisions {
-  CharacterImageRevisions(this.directory, {required this.isCommitted, required this.onCleanupError});
+  CharacterImageRevisions(this.directory, {required this.db, required this.onCleanupError});
 
   final Directory directory;
-  final Future<bool> Function(String revision) isCommitted;
+  final AppDatabase db;
   final void Function(Object error) onCleanupError;
   static const _writing = '.writing-';
   static const _pending = '.pending';
@@ -37,6 +39,7 @@ class CharacterImageRevisions {
         await _clean(() async {
           if (await stage.exists()) await stage.delete(recursive: true);
           await _settle(target);
+          await _prune(only: basename);
         });
       }
     });
@@ -57,14 +60,54 @@ class CharacterImageRevisions {
             }
           });
         }
+        await _prune();
       });
     });
+  }
+
+  Future<void> pruneDeleted(String basename) => _clean(() => withFilePublicationLock(_lock, () => _prune(only: basename)));
+
+  // Keep one superseded snapshot per active filename for readers that acquired
+  // the old path just before publication. Only operate on our receipted UUIDs.
+  // A crash after unlink leaves a receipt that the next startup can retire.
+  Future<void> _prune({String? only}) async {
+    final active = await db.liveCharacterImages();
+    final names = active.map((path) => p.posix.basename(path)).toSet();
+    final retained = <String>{};
+    for (final revision in await db.newestCharacterImageRevisions()) {
+      if (!characterImageRevisionId.hasMatch(revision)) continue;
+      final dir = Directory(p.join(directory.path, revision));
+      final type = await FileSystemEntity.type(dir.path, followLinks: false);
+      if (type == FileSystemEntityType.notFound) {
+        await db.forgetCharacterImageRevision(revision);
+        continue;
+      }
+      if (type != FileSystemEntityType.directory) continue;
+      if (only != null && !await File(p.join(dir.path, only)).exists()) continue;
+      final entries = await dir.list(followLinks: false).take(2).toList();
+      // A shutdown can interrupt pruning between unlinking the PNG and
+      // removing its directory. Startup can finish that operation safely.
+      if (entries.isEmpty) {
+        await dir.delete();
+        await db.forgetCharacterImageRevision(revision);
+        continue;
+      }
+      if (entries.length != 1 || entries.single is! File) continue;
+      final png = entries.single as File;
+      final name = p.basename(png.path);
+      if (!name.toLowerCase().endsWith('.png') || (only != null && only != name)) continue;
+      if (active.contains('$characterVoiceRevisionDirectory/$revision/$name')) continue;
+      if (names.contains(name) && retained.add(name)) continue;
+      await png.delete();
+      await dir.delete();
+      await db.forgetCharacterImageRevision(revision);
+    }
   }
 
   Future<void> _settle(Directory entry) async {
     final marker = File(p.join(entry.path, _pending));
     if (!await marker.exists()) return;
-    if (await isCommitted(p.basename(entry.path))) {
+    if (await db.hasCommittedCharacterImageRevision(p.basename(entry.path))) {
       await marker.delete();
     } else {
       await entry.delete(recursive: true);

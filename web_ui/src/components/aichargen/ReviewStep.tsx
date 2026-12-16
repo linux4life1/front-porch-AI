@@ -32,6 +32,7 @@ import {
   type Review,
 } from './profileApi';
 import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
+import { VoiceConflict } from '../voiceMedia/VoiceConflict';
 import { ZonosAccentFields, type ZonosAccent } from '../ZonosAccentFields';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
@@ -73,17 +74,12 @@ export const ReviewStep = forwardRef<
     accent?: ZonosAccent | null;
     onAccentChanged: (accent: ZonosAccent | null) => void;
     conflict?: string;
-    resolveConflict: (reapply: boolean) => void;
-    onCreatedVoice: (voice: PendingVoice | null, released?: boolean) => void;
+    resolveConflict: (reapply: boolean | null) => void;
+    onCreatedVoice: (voice: PendingVoice | null) => Promise<boolean>;
     onVoiceSelected: (voice: string, expected: string) => void;
   }
 >(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
   type VoiceStatus = { zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; voices?: { id: string; name: string }[] };
-  const conflictPanel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (conflict !== undefined) conflictPanel.current?.focus();
-  }, [conflict]);
-
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   useEffect(() => {
     let active = true;
@@ -383,12 +379,8 @@ export const ReviewStep = forwardRef<
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
           <CreateVoiceButton target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
-          {conflict !== undefined && <div role="alert" className="voice-review-conflict" tabIndex={-1} ref={conflictPanel}>
-            <strong>Saved voice changed</strong>
-            <p>Saved voice: {label(conflict)}. Your choice: {pendingVoice?.name ?? label(voiceOverride ?? '')}. Choose a voice, then Save &amp; Finish again.</p>
-            <button type="button" className="settings-btn" onClick={() => resolveConflict(false)}>Use saved voice</button>
-            <button type="button" className="settings-btn" onClick={() => resolveConflict(true)}>Reapply my choice</button>
-          </div>}
+          {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}
+            saveAction="Save & Finish" resolve={resolveConflict} />}
           {(voiceStatus?.zonosSupported || steering) && <ZonosAccentFields value={steering} onChange={onAccentChanged}
             voiceKey={voiceOverride ?? detail.ttsVoice} hasPendingVoice={pendingVoice !== null}
             steeringReady={voiceStatus?.zonosSteeringReady}

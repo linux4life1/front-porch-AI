@@ -20,6 +20,8 @@ If another editor changes the voice during AI Review, show the current saved voi
 
 ## Providers and runtime
 
+**Maintainer approval required before merge.** The repository’s Engines rule prohibits helper processes. This PR requests an exception for the bundled MOSS and Qwen reference generator only. The pinned generation API cannot abort a stalled call. The short-lived CPU worker lets the host terminate generation and reclaim model memory without ending the app. ZONOS3 synthesis, speaker embedding and live playback stay in-process. This exception is separate from protected-path approval.
+
 Use the [audio.cpp v0.9.7 candidate](https://github.com/0xShug0/audio.cpp/tree/b913f2e4cfc731eb97712af5545d80f3dbd68cad), with its four-thread CPU offline `vdes` path and the exact tested [GGUF snapshot](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/680397a54fcb7164b8bbcbb6c124b15f225f0806). Keep a downloader manifest with URL, immutable revision, size, SHA-256 and upstream model/codec licenses. Validate the complete candidate before activation.
 
 | Provider | Input and initial candidate | Lab baseline |

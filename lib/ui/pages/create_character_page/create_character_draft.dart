@@ -39,6 +39,7 @@ class CreateCharacterDraft {
   bool get isScenario => cardMode == CardMode.scenario;
   final behaviorController = TextEditingController();
   String ttsVoice = '';
+  bool changingVoice = false;
   DesktopVoiceSelection? pendingVoice;
   bool pendingVoiceRestored = false;
   bool useRecoveredVoice = false;

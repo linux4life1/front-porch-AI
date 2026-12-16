@@ -122,7 +122,9 @@ export function CreateCharacterPage() {
   const patch = (p: Partial<RealismValues>) => setD((current) => ({ ...current, ...p }));
   const canAdvance = step > 0 || d.name.trim().length > 0;
 
+  const held = saving || pendingVoice.busy;
   const create = async () => {
+    if (held || pendingVoice.isChanging()) return;
     setSaving(true);
     setError('');
     try {
@@ -135,7 +137,7 @@ export function CreateCharacterPage() {
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
       }));
-      if (voiceForSave) void pendingVoice.select(null);
+      if (voiceForSave) void pendingVoice.select(null, true);
       leaveWithoutAsking();
       try {
         navigate('/chat?opening=1');
@@ -155,13 +157,13 @@ export function CreateCharacterPage() {
       {prompt}
       <div className="page-head">
         <h2>Create character</h2>
-        <button className="ghost" onClick={() => navigate(-1)}>Cancel</button>
+        <button className="ghost" disabled={held} onClick={() => navigate(-1)}>Cancel</button>
       </div>
-      <StepIndicator steps={STEPS} current={step} onJump={setStep} />
+      <StepIndicator steps={STEPS} current={step} onJump={held ? undefined : setStep} />
       {personaSeed && <PersonaSeedNote seed={personaSeed} />}
       {seedError && <p className="error">{seedError}</p>}
 
-      <div className="wizard-body">
+      <div className="wizard-body" ref={(node) => { if (node) node.inert = held; }}>
         {step === 0 && (
           <>
             <label>
@@ -376,11 +378,11 @@ export function CreateCharacterPage() {
       </div>
 
       <div className="wizard-nav">
-        <button disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
+        <button disabled={held || step === 0} onClick={() => setStep(step - 1)}>← Back</button>
         {step < STEPS.length - 1 ? (
-          <button className="primary" disabled={!canAdvance} onClick={() => setStep(step + 1)}>Next →</button>
+          <button className="primary" disabled={held || !canAdvance} onClick={() => setStep(step + 1)}>Next →</button>
         ) : (
-          <button className="primary" disabled={saving || !d.name.trim()} onClick={create}>
+          <button className="primary" disabled={held || !d.name.trim()} onClick={create}>
             {saving ? 'Creating…' : 'Create character'}
           </button>
         )}

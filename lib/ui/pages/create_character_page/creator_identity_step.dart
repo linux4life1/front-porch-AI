@@ -55,10 +55,23 @@ class CreatorIdentityStep extends StatelessWidget {
         onChanged();
         return;
       }
-      final previous = draft.pendingVoice;
-      if (previous != null && !await confirmPendingVoiceRelease(context, previous)) {
+      if (draft.changingVoice) {
         selection?.discard();
         return;
+      }
+      final previous = draft.pendingVoice;
+      if (previous != null) {
+        draft.changingVoice = true;
+        onChanged();
+        try {
+          if (!await confirmPendingVoiceRelease(context, previous)) {
+            selection?.discard();
+            return;
+          }
+        } finally {
+          draft.changingVoice = false;
+          if (context.mounted) onChanged();
+        }
       }
       if (!context.mounted || !identical(previous, draft.pendingVoice)) {
         selection?.discard();

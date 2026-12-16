@@ -43,6 +43,7 @@ export function usePendingVoice(recoverTarget?: string) {
   const [pending, setPending] = useState<PendingVoice | null>(null);
   const [error, setError] = useState('');
   const changing = useRef(false);
+  const [busy, setBusy] = useState(false);
   const owned = useRef<PendingVoice | null>(null);
   const editedTarget = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -61,11 +62,15 @@ export function usePendingVoice(recoverTarget?: string) {
   }, []);
   const select = async (value: PendingVoice | null, alreadyReleased = false) => {
     editedTarget.current = recoverTarget;
-    if (changing.current) return false;
+    if (changing.current) {
+      if (value) void discardVoiceDraft(value);
+      return false;
+    }
     const previous = owned.current;
     setError('');
     if (!alreadyReleased && previous && previous.draft !== value?.draft) {
       changing.current = true;
+      setBusy(true);
       try {
         await api.post(`${voiceCreationUrl}/discard`, { target: previous.target, draft: previous.draft, take: previous.take });
       } catch (e) {
@@ -74,16 +79,18 @@ export function usePendingVoice(recoverTarget?: string) {
         return false;
       } finally {
         changing.current = false;
+        setBusy(false);
       }
     }
     owned.current = value;
     setPending(value);
     return true;
   };
-  return { pending, select, error };
+  return { pending, select, error, busy, isChanging: () => changing.current };
 }
 
 export function useVoiceCreationStatus() {
+  const [connectionError, setConnectionError] = useState('');
   const [models, setModels] = useState<CreatorStatus | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -93,6 +100,7 @@ export function useVoiceCreationStatus() {
       try {
         const next = await api.get<CreatorStatus>(`${voiceCreationUrl}/status`);
         if (current) {
+          setConnectionError('');
           setModels(next);
           // Settings and creator each read the same host job. Continue polling
           // a ready model occasionally so a download begun elsewhere appears.
@@ -102,7 +110,10 @@ export function useVoiceCreationStatus() {
           timer = window.setTimeout(refresh, busy || next.supported === null ? 900 : 2500);
         }
       } catch {
-        if (current) timer = window.setTimeout(refresh, 2500);
+        if (current) {
+          setConnectionError('Could not check voice creation on this host. Retrying…');
+          timer = window.setTimeout(refresh, 2500);
+        }
       }
     };
     void refresh();
@@ -125,6 +136,6 @@ export function useVoiceCreationStatus() {
     models,
     download: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'install'),
     cancelDownload: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'cancel-install'),
-    error,
+    error: connectionError || error,
   };
 }

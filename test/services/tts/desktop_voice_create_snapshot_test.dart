@@ -262,6 +262,24 @@ void main() {
     expect((await V2CardService().readCard(saved.imagePath!))!.ttsVoice, 'other-voice');
   });
 
+  test('AI Review merges an untouched concurrent accent and rejects stale explicit steering', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Accent keeper');
+    final anchor = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    const remote = (kind: ZonosAccentKind.por, strength: 0.5);
+    await repo.updateCharacter(detachedCharacterForEditorSave(anchor)..zonosAccent = remote);
+    final local = state.prepareCharacterForSave(state.generatedCard!, detach: true);
+    final stale = detachedCharacterForEditorSave(local)..zonosAccent = (kind: ZonosAccentKind.welsh, strength: 2.0);
+    expect(await state.saveCharacter(repo: repo, storage: storage, prepared: stale, accentEdit: (baseline: null)), isFalse);
+    expect(await state.saveCharacter(repo: repo, storage: storage, prepared: local), isTrue);
+    expect((await repo.getActiveCharacterCardById(anchor.dbId!))!.zonosAccent, remote);
+    expect((await V2CardService().readCard(local.imagePath!))!.zonosAccent, remote);
+    local.zonosAccent = null;
+    expect(await state.saveCharacter(repo: repo, storage: storage, prepared: local, accentEdit: (baseline: remote)), isTrue);
+    expect((await V2CardService().readCard(local.imagePath!))!.zonosAccent, isNull);
+  });
+
   test('All raw ZONOS3 presets survive hosted edit, desktop reopen and PNG export, then clear', () async {
     final state = CreatorState();
     addTearDown(state.disposeControllers);

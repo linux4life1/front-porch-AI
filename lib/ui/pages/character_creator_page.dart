@@ -54,7 +54,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   String? _pendingVoiceBaseline;
   String? _voiceOverride;
   String? _voiceOverrideBaseline;
-  ({ZonosAccent? value})? _accentEdit;
+  ({ZonosAccent? value, ZonosAccent? baseline})? _accentEdit;
   final _voiceOpenerFocus = FocusNode();
   final _clearVoiceFocus = FocusNode();
 
@@ -232,14 +232,23 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final card = creatorState.generatedCard;
     final id = card?.dbId;
     final expected = _pendingVoiceBaseline ?? _voiceOverrideBaseline;
-    if (card == null || id == null || expected == null || !mounted) return false;
+    if (card == null || id == null || (expected == null && _accentEdit == null) || !mounted) return false;
     CharacterCard? active;
     try {
       active = await repo.getActiveCharacterCardById(id);
     } catch (_) {
       return false; // Keep the original Save error if the lookup also failed.
     }
-    if (!mounted || active == null || (active.ttsVoice ?? '') == expected) return false;
+    if (!mounted || active == null) return false;
+    if (_accentEdit != null && active.zonosAccent != _accentEdit!.baseline && active.zonosAccent != _accentEdit!.value) {
+      setState(() {
+        card.zonosAccent = active!.zonosAccent;
+        _accentEdit = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The saved accent changed. Review it, then choose your accent again.')));
+      return true;
+    }
+    if (expected == null || (active.ttsVoice ?? '') == expected) return false;
     final current = active.ttsVoice ?? '';
     final voices = context.read<TtsService?>()?.activeVoices ?? [];
     String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
@@ -287,7 +296,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final original = creatorState.generatedCard;
     if (original == null) return false;
     final card = creatorState.prepareCharacterForSave(original, detach: true);
-    if (_accentEdit case final edit?) card.zonosAccent = edit.value;
+    final accent = _accentEdit;
+    if (accent != null) card.zonosAccent = accent.value;
+    final accentEdit = accent == null ? null : (baseline: accent.baseline);
     final id = card.dbId;
     final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
     if (pending == null) {
@@ -298,6 +309,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         portraitBytes: portrait,
         voiceOverride: _voiceOverride,
         voiceBaseline: _voiceOverrideBaseline,
+        accentEdit: accentEdit,
       );
     }
     final fields = card.toJson();
@@ -307,7 +319,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     realism?.remove('stable_id');
     CharacterCard committed = card;
     Future<bool> commit() => pending.save(
-      (voice) => creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: card, portraitBytes: portrait),
+      (voice) =>
+          creatorState.saveCharacter(repo: repo, storage: storage, voiceOverride: voice, prepared: card, portraitBytes: portrait, accentEdit: accentEdit),
       saved: (ok) => ok,
       replay: (receipt) async {
         final replayed = await repo.getActiveCharacterCardById(receipt.id);
@@ -383,7 +396,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       state: creatorState,
       voice: _voiceOverride,
       accent: _accentEdit == null ? creatorState.generatedCard?.zonosAccent : _accentEdit!.value,
-      onAccentChanged: (value) => setState(() => _accentEdit = (value: value)),
+      onAccentChanged: (value) => setState(() => _accentEdit = (value: value, baseline: creatorState.generatedCard?.zonosAccent)),
       pendingVoice: _pendingVoice,
       onCreatedVoice: (value) => _selectVoice(value: value),
       onVoiceSelected: (voice) => _selectVoice(existingVoice: voice),

@@ -25,9 +25,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart' show AppDatabase;
-import 'package:front_porch_ai/ui/dialogs/create_voice_dialog.dart' show DesktopVoiceSelection;
+import 'package:front_porch_ai/ui/dialogs/create_voice_dialog.dart' show DesktopVoiceSelection, showVoiceConflict, confirmPendingVoiceRelease;
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/world_store/world_store.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart';
@@ -147,10 +148,29 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
 
   bool _saving = false;
 
+  String? _acceptedPath;
+
+  Future<void> _resolveVoice(String current, String? path) async {
+    final voices = context.read<TtsService?>()?.activeVoices ?? [];
+    String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
+    final pending = _draft.pendingVoice;
+    final reapply = await showVoiceConflict(context, saved: label(current), choice: pending?.name ?? label(_draft.ttsVoice), saveAction: widget.saveLabel);
+    if (!mounted || reapply == null) return;
+    if (!reapply && pending != null && !await confirmPendingVoiceRelease(context, pending)) return;
+    if (!mounted) return;
+    setState(() {
+      _acceptedPath = path;
+      _draft.initialVoice = current;
+      if (!reapply || pending != null) _draft.ttsVoice = current;
+      if (!reapply) _draft.replacePendingVoice(null, alreadyReleased: true);
+    });
+  }
+
   Future<void> _saveCharacter() async {
-    if (_saving) return;
+    if (_saving || _draft.changingVoice) return;
     setState(() => _saving = true);
     var left = false;
+    ({String voice, String? path})? conflict;
     final kitBefore = List<TraitKitEntry>.of(widget.character.frontPorchExtensions?.traitKit ?? const []);
     ChatService? chat;
     try {
@@ -163,7 +183,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
       final pending = _draft.pendingVoice;
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
-      final path = widget.character.imagePath;
+      final path = _acceptedPath ?? widget.character.imagePath;
       final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
@@ -185,8 +205,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
             : fresh == null
             ? widget.character.ttsVoice
             : fresh.ttsVoice;
-        if (pending == null && explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
-          throw StateError('The saved voice changed. Reopen the editor before saving.');
+        if (explicitVoice && (currentVoice ?? '') != _draft.initialVoice) {
+          conflict = (voice: currentVoice ?? '', path: fresh?.imagePath);
+          if (pending == null) return false;
         }
 
         Future<bool> persist(String? generated) async {
@@ -206,6 +227,10 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           }
           if (generated != null && (currentVoice ?? '') != _draft.initialVoice) {
             throw StateError('The saved voice changed. Reopen the editor before saving.');
+          }
+          if (fresh != null) {
+            character.imagePath = fresh.imagePath;
+            if (!_draft.zonosAccentChanged) character.zonosAccent = fresh.zonosAccent;
           }
           writer.writeFields();
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
@@ -250,7 +275,10 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
                 },
               );
       });
-      if (!accepted) return;
+      if (!accepted) {
+        if (conflict case final change? when mounted) await _resolveVoice(change.voice, change.path);
+        return;
+      }
 
       final savedCard = replayedCard ?? mergedDescription ?? character;
       final fullEdit = replayedCard == null && mergedDescription == null;
@@ -285,6 +313,10 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         }
       }
     } catch (e) {
+      if (conflict case final change? when mounted) {
+        await _resolveVoice(change.voice, change.path);
+        return;
+      }
       debugPrint('[EditCharacter] save failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -325,20 +357,23 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       characterName: widget.character.name,
       saveLabel: _saving ? 'Saving…' : widget.saveLabel,
       popWithCardOnSave: widget.popWithCardOnSave,
-      onSave: _saving ? null : _saveCharacter,
+      onSave: _saving || _draft.changingVoice ? null : _saveCharacter,
       tabController: _tabController,
       tokenNotifier: _draft.tokenNotifier,
       worldsLockedTooltip: mode == null ? null : kWorldsLockedTooltip,
       tabs: [
-        EditCharacterDetailsTab(
-          character: widget.character,
-          draft: _draft,
-          saveAction: widget.saveLabel,
-          member: mode,
-          memberValues: _values,
-          onMemberValuesChanged: (v) => setState(() => _values = v),
-          inGroups: _inGroups,
-          onChanged: _rebuild,
+        AbsorbPointer(
+          absorbing: _saving || _draft.changingVoice,
+          child: EditCharacterDetailsTab(
+            character: widget.character,
+            draft: _draft,
+            saveAction: widget.saveLabel,
+            member: mode,
+            memberValues: _values,
+            onMemberValuesChanged: (v) => setState(() => _values = v),
+            inGroups: _inGroups,
+            onChanged: _rebuild,
+          ),
         ),
         EditCharacterDialogueTab(draft: _draft, onChanged: _rebuild),
         EditCharacterLorebookTab(

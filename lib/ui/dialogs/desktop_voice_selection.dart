@@ -40,12 +40,12 @@ Future<bool> confirmPendingVoiceRelease(BuildContext context, DesktopVoiceSelect
   }
 }
 
-Future<bool?> showVoiceConflict(BuildContext context, {required String saved, required String choice}) => showDialog<bool>(
+Future<bool?> showVoiceConflict(BuildContext context, {required String saved, required String choice, String saveAction = 'Save & Finish'}) => showDialog<bool>(
   context: context,
   builder: (ctx) => AlertDialog(
     scrollable: true,
     title: const Text('Saved voice changed'),
-    content: Text('Saved voice: $saved. Your choice: $choice. Choose a voice, then Save & Finish again.'),
+    content: Text('Saved voice: $saved. Your choice: $choice. Choose a voice, then $saveAction again.'),
     actions: [
       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
       TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Use saved voice')),

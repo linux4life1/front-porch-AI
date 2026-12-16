@@ -15,6 +15,7 @@
 // editor says when its character is also in groups.
 
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
+import { VoiceConflict } from '../components/voiceMedia/VoiceConflict';
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -190,6 +191,8 @@ function CharacterEditor({ params, voiceTarget }: {
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
   const pendingVoice = usePendingVoice(voiceTarget);
+  const [conflict, setConflict] = useState<string>();
+  const saveButton = useRef<HTMLButtonElement>(null);
   const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
@@ -292,8 +295,21 @@ function CharacterEditor({ params, voiceTarget }: {
   const gvMoved = member && gv !== null && JSON.stringify(gv) !== gvAsLoaded;
   const patch = (p: Partial<RealismValues>) => setRv({ ...rv, ...p });
 
+  const voiceLabel = (key: string) => key ? voiceStatus?.voices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
+  const resolveConflict = async (reapply: boolean | null) => {
+    if (conflict === undefined) return;
+    setConflict(undefined);
+    try {
+      if (reapply === null || (!reapply && !await pendingVoice.select(null))) return;
+      setC((cur) => cur && { ...cur, ttsVoice: conflict });
+      if (!reapply || pendingVoice.pending) setTtsVoice(conflict);
+    } finally {
+      requestAnimationFrame(() => saveButton.current?.focus());
+    }
+  };
+
   const save = async () => {
-    if (savingNow.current) return;
+    if (savingNow.current || pendingVoice.isChanging()) return;
     savingNow.current = true;
     setSaving(true);
     setError('');
@@ -332,13 +348,17 @@ function CharacterEditor({ params, voiceTarget }: {
         })(),
       });
       if (!editorMounted.current) return;
-      pendingVoice.select(null);
+      void pendingVoice.select(null, true);
       setLoaded(editable);
       leaveWithoutAsking();
       leave();
     } catch (e) {
       if (!editorMounted.current) return;
-      setError(e instanceof ApiError ? e.message : 'Could not save');
+      const fresh = pendingVoice.pending || ttsVoice !== (c.ttsVoice ?? '')
+        ? await api.get<CharDetail>(`${base}/detail`).catch(() => null) : null;
+      if (!editorMounted.current) return;
+      if (fresh && (fresh.ttsVoice ?? '') !== (c.ttsVoice ?? '')) setConflict(fresh.ttsVoice ?? '');
+      else setError(e instanceof ApiError ? e.message : 'Could not save');
       savingNow.current = false;
       setSaving(false);
     }
@@ -416,14 +436,16 @@ function CharacterEditor({ params, voiceTarget }: {
   };
 
   return (
-    <div className="page">
+    <div className="page" ref={(node) => { if (node) node.inert = saving || pendingVoice.busy; }}>
       {prompt}
+      {conflict !== undefined && <VoiceConflict saved={voiceLabel(conflict)} choice={pendingVoice.pending?.name ?? voiceLabel(ttsVoice)}
+        resolve={resolveConflict} />}
       <div className="page-head editor-head">
         <h2>Edit {title || c.name}</h2>
         <div className="row-actions">
           <TokenBadge chars={tokenChars} />
-          <button className="ghost" onClick={leave}>Cancel</button>
-          <button className="primary" onClick={save} disabled={saving}
+          <button className="ghost" disabled={saving || pendingVoice.busy} onClick={leave}>Cancel</button>
+          <button className="primary" ref={saveButton} onClick={save} disabled={saving || pendingVoice.busy}
             aria-busy={saving}
             aria-describedby={error ? 'character-save-error' : undefined}>
             {saving ? 'Saving…' : 'Save'}
