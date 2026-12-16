@@ -174,10 +174,13 @@ class WebGroupRoutes {
           body,
           'member:$id:$memberId',
           () async {
-            if (generated || body.containsKey('ttsVoice')) {
+            if (generated || body.containsKey('ttsVoice') || body.containsKey('expectedFields')) {
               final existing = await edit.detail(id, memberId);
               if (existing == null) return false;
-              await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+              if (generated || body.containsKey('ttsVoice')) {
+                await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+              }
+              checkExpectedCardFields(body, existing);
             }
             return edit.update(id, memberId, body);
           },
@@ -191,6 +194,8 @@ class WebGroupRoutes {
       });
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on CardEditConflict catch (error) {
+      return JsonResponse.error(409, error.message, extra: {'conflictField': error.field});
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }

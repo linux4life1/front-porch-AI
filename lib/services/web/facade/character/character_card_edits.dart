@@ -34,29 +34,6 @@ ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
 }
 
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
-  // Resolving a voice conflict never authorizes overwriting a text field
-  // that both authors changed. Compare before applying any part of the patch.
-  final expected = fields['expectedText'];
-  if (expected is Map) {
-    final saved = {
-      'name': card.name,
-      'title': card.title,
-      'description': card.description,
-      'personality': card.personality,
-      'scenario': card.scenario,
-      'firstMessage': card.firstMessage,
-      'mesExample': card.mesExample,
-      'systemPrompt': card.systemPrompt,
-      'postHistoryInstructions': card.postHistoryInstructions,
-      'behaviorInstructions': card.behaviorInstructions,
-      'facilitationRules': card.facilitationRules,
-    };
-    for (final key in saved.keys) {
-      if (fields.containsKey(key) && expected.containsKey(key) && expected[key] != saved[key] && fields[key] != saved[key]) {
-        throw StateError('Both editors changed $key. Review the saved character before trying again.');
-      }
-    }
-  }
   final accent = validateZonosAccent(fields);
   if (fields.containsKey('zonosAccent')) {
     if (fields.containsKey('expectedAccent')) {

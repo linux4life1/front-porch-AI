@@ -182,6 +182,10 @@ extension CreatorEngine on CreatorState {
     final previousVoice = card.ttsVoice;
     try {
       if (prepared == null) prepareCharacterForSave(card);
+      // Controllers keep the authored values when a portrait write merges
+      // another editor's changes. Compare the next submission with those
+      // controls, never with the merged data that was not shown to the author.
+      final authored = detachedCharacterForEditorSave(card);
       if (voiceOverride != null) card.ttsVoice = voiceOverride.isEmpty ? null : voiceOverride;
       if (card.dbId == null) {
         final charDir = storage.charactersDir;
@@ -202,7 +206,7 @@ extension CreatorEngine on CreatorState {
           ),
         );
       }
-      reviewBaseline = detachedCharacterForEditorSave(card);
+      reviewBaseline = authored..dbId = card.dbId;
       await clearSavedFormPrefsAfterSave();
       return true;
     } catch (e, st) {

@@ -156,14 +156,14 @@ function conversionHelp(from: CardType, to: CardType) {
 
 // A voice decision authorizes only that voice. Send unrelated fields only
 // when edited, keeping each compound field together for the card patcher.
-function changedCardFields(before: Record<string, unknown>, now: Record<string, unknown>) {
+function changedCardFields(detail: CharDetail, before: Record<string, unknown>, now: Record<string, unknown>) {
   const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])));
   for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'behaviorInstructions', 'facilitationRules']]) {
     if (group.some((key) => keys.has(key))) group.forEach((key) => keys.add(key));
   }
-  const expectedText = Object.fromEntries([...keys].filter((key) => typeof before[key] === 'string')
-    .map((key) => [key, before[key]]));
-  return { ...Object.fromEntries([...keys].map((key) => [key, now[key]])), expectedText };
+  const source: Record<string, unknown> = { ...detail.realism, ...detail };
+  const expectedFields = Object.fromEntries([...keys].map((key) => [key, source[key] ?? null]));
+  return { ...Object.fromEntries([...keys].map((key) => [key, now[key]])), expectedFields };
 }
 
 export function CharacterEditPage() {
@@ -203,6 +203,7 @@ function CharacterEditor({ params, voiceTarget }: {
   const [allWorlds, setAllWorlds] = useState<TreeWorld[]>([]);
   const [ttsVoice, setTtsVoice] = useState('');
   const pendingVoice = usePendingVoice(voiceTarget);
+  const [fieldConflict, setFieldConflict] = useState<{ key: keyof CharDetail; saved: string | string[] }>();
   const [conflict, setConflict] = useState<string>();
   const saveButton = useRef<HTMLButtonElement>(null);
   const [accent, setAccent] = useState<ZonosAccent | null | undefined>();
@@ -218,6 +219,7 @@ function CharacterEditor({ params, voiceTarget }: {
     return () => { editorMounted.current = false; };
   }, []);
   const [error, setError] = useState('');
+  const opened = useRef<CharDetail | null>(null);
   const resolvedVoice = useRef(false);
   const initialFields = useRef<Record<string, unknown> | null>(null);
   const formFields = useMemo(() => {
@@ -264,6 +266,7 @@ function CharacterEditor({ params, voiceTarget }: {
     api
       .get<CharDetail>(`${base}/detail`)
       .then((d) => {
+        opened.current = d;
         setOriginalType(d.cardType ?? 'character');
         setC({ ...d, keepBot: true, keepScenario: true });
         setTitle(d.name);
@@ -352,6 +355,22 @@ function CharacterEditor({ params, voiceTarget }: {
     }
   };
 
+  const resolveField = (reapply: boolean | null) => {
+    if (!fieldConflict) return;
+    const { key, saved } = fieldConflict;
+    setFieldConflict(undefined);
+    if (reapply !== null && opened.current && initialFields.current) {
+      resolvedVoice.current = true;
+      opened.current = { ...opened.current, [key]: saved };
+      initialFields.current = { ...initialFields.current, [key]: saved };
+      if (!reapply) {
+        if (Array.isArray(saved)) setTags(saved);
+        else setField(key, saved);
+      }
+    }
+    requestAnimationFrame(() => saveButton.current?.focus());
+  };
+
   const save = async () => {
     if (savingNow.current || pendingVoice.isChanging()) return;
     savingNow.current = true;
@@ -360,8 +379,8 @@ function CharacterEditor({ params, voiceTarget }: {
     try {
       const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
       const before = initialFields.current;
-      const fields = before && (changingVoice || resolvedVoice.current || accent !== undefined)
-        ? changedCardFields(before, formFields!)
+      const fields = before && opened.current && (changingVoice || resolvedVoice.current || accent !== undefined)
+        ? changedCardFields(opened.current, before, { ...formFields, ...(gvMoved ? {groupValues: gv} : {}) })
         : formFields;
       await api.post(base, {
         ...fields,
@@ -378,10 +397,16 @@ function CharacterEditor({ params, voiceTarget }: {
       leave();
     } catch (e) {
       if (!editorMounted.current) return;
-      const fresh = pendingVoice.pending || accent !== undefined || ttsVoice !== (c.ttsVoice ?? '')
+      const field = e instanceof ApiError ? e.payload.conflictField : null;
+      const fresh = field || pendingVoice.pending || accent !== undefined || ttsVoice !== (c.ttsVoice ?? '')
         ? await api.get<CharDetail>(`${base}/detail`).catch(() => null) : null;
       if (!editorMounted.current) return;
-      if (fresh && accent !== undefined && accentConflict(c.zonosAccent, accent, fresh.zonosAccent)) {
+      const key = typeof field === 'string' ? field as keyof CharDetail : null;
+      if (fresh && key && (key === 'name' || key === 'title' || FIELDS.some((f) => f.key === key))) {
+        setFieldConflict({ key, saved: String(fresh[key] ?? '') });
+      } else if (fresh && key === 'tags') {
+        setFieldConflict({ key, saved: fresh.tags ?? [] });
+      } else if (fresh && accent !== undefined && accentConflict(c.zonosAccent, accent, fresh.zonosAccent)) {
         resolvedVoice.current = true;
         setC({ ...c, zonosAccent: fresh.zonosAccent });
         setAccent(undefined);
@@ -467,6 +492,9 @@ function CharacterEditor({ params, voiceTarget }: {
   return (
     <div className="page" ref={(node) => { if (node) node.inert = saving || pendingVoice.busy; }}>
       {prompt}
+      {fieldConflict && <VoiceConflict field={FIELDS.find((f) => f.key === fieldConflict.key)?.label.toLowerCase() ?? fieldConflict.key}
+        saved={String(fieldConflict.saved)} choice={String(fieldConflict.key === 'tags' ? tags : c[fieldConflict.key] ?? '')}
+        resolve={resolveField} />}
       {conflict !== undefined && <VoiceConflict saved={voiceLabel(conflict)} choice={pendingVoice.pending?.name ?? voiceLabel(ttsVoice)}
         resolve={resolveConflict} />}
       <div className="page-head editor-head">

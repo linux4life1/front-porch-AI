@@ -319,10 +319,13 @@ class WebCharacterRoutes {
           body,
           'character:$id',
           () async {
-            if (generated || body.containsKey('ttsVoice')) {
+            if (generated || body.containsKey('ttsVoice') || body.containsKey('expectedFields')) {
               final existing = await _facade.detail(id);
               if (existing == null) return false;
-              await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+              if (generated || body.containsKey('ttsVoice')) {
+                await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
+              }
+              checkExpectedCardFields(body, existing);
             }
             return _facade.update(id, body);
           },
@@ -334,6 +337,8 @@ class WebCharacterRoutes {
       });
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
+    } on CardEditConflict catch (error) {
+      return JsonResponse.error(409, error.message, extra: {'conflictField': error.field});
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }

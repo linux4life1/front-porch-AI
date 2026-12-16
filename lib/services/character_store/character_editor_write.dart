@@ -58,6 +58,12 @@ Future<Uint8List?> readOptionalEditorPortrait(String? path) async {
   }
 }
 
+class CardEditConflict extends StateError {
+  CardEditConflict(this.field, this.saved) : super('Both editors changed ${field.replaceAll('_', ' ')}. Review the saved character before trying again.');
+  final String field;
+  final Object? saved;
+}
+
 /// Only fields edited since opening the form may replace saved data. Voice
 /// and steering are checked separately, including a deliberate switch to Off.
 /// The caller holds the card's write lease and supplies a detached draft.
@@ -66,14 +72,20 @@ void mergeConcurrentCardEdits(CharacterCard before, CharacterCard draft, Charact
   final current = saved.toJson();
   final proposed = draft.toJson();
   T field<T>(String key, T local, T remote) {
-    final previous = jsonEncode(original[key]);
-    final latest = jsonEncode(current[key]);
-    if (latest == previous) return local;
-    final edited = jsonEncode(proposed[key]);
-    if (edited == previous || edited == latest) return remote;
-    throw StateError('Both editors changed ${key.replaceAll('_', ' ')}. Review the saved character before trying again.');
+    if (sameCardValue(current[key], original[key])) return local;
+    if (sameCardValue(proposed[key], original[key]) || sameCardValue(proposed[key], current[key])) return remote;
+    throw CardEditConflict(key, remote);
   }
 
+  // Opening seeds refer to positions. Reordering the greetings and editing
+  // their seeds independently would assign a seed to the wrong greeting.
+  Object openings(CharacterCard card) => [card.alternateGreetings, for (final seed in card.frontPorchExtensions?.greetingSeeds ?? const []) seed?.toJson()];
+  final baseOpenings = openings(before);
+  final localOpenings = openings(draft);
+  final savedOpenings = openings(saved);
+  if (!sameCardValue(baseOpenings, savedOpenings) && !sameCardValue(baseOpenings, localOpenings) && !sameCardValue(localOpenings, savedOpenings)) {
+    throw StateError('Both editors changed alternate greetings or their settings. Review the saved character before trying again.');
+  }
   draft
     ..name = field('name', draft.name, saved.name)
     ..title = field('title', draft.title, saved.title)
@@ -96,7 +108,7 @@ void mergeConcurrentCardEdits(CharacterCard before, CharacterCard draft, Charact
 
   // Editor controls can change independent keys of the same extension.
   // Treat arrays as units so a stale form cannot combine mismatched entries.
-  if (jsonEncode(original['extensions']) == jsonEncode(current['extensions'])) return;
+  if (sameCardValue(original['extensions'], current['extensions'])) return;
   final accent = draft.zonosAccent;
   final merged = _mergeExtensions(original['extensions'], proposed['extensions'], current['extensions']);
   final porch = merged.remove('front_porch');
@@ -112,8 +124,8 @@ void mergeConcurrentCardEdits(CharacterCard before, CharacterCard draft, Charact
 Map<String, dynamic> _mergeExtensions(Map? original, Map? local, Map? remote) {
   final merged = Map<String, dynamic>.of((local ?? const {}).cast<String, dynamic>());
   for (final key in {...?original?.keys, ...?remote?.keys}) {
-    if (key == zonosAccentExtension || jsonEncode(original?[key]) == jsonEncode(remote?[key])) continue;
-    if (jsonEncode(original?[key]) == jsonEncode(local?[key])) {
+    if (key == zonosAccentExtension || sameCardValue(original?[key], remote?[key])) continue;
+    if (sameCardValue(original?[key], local?[key])) {
       if (remote?.containsKey(key) ?? false) {
         merged[key] = remote![key];
       } else {
@@ -121,9 +133,25 @@ Map<String, dynamic> _mergeExtensions(Map? original, Map? local, Map? remote) {
       }
     } else if (local?[key] is Map && remote?[key] is Map && (original?[key] == null || original?[key] is Map)) {
       merged[key] = _mergeExtensions(original?[key], local![key], remote![key]);
-    } else if (jsonEncode(local?[key]) != jsonEncode(remote?[key])) {
+    } else if (!sameCardValue(local?[key], remote?[key])) {
       throw StateError('Both editors changed the same character setting. Review the saved character before trying again.');
     }
   }
   return merged;
+}
+
+/// Structural equality for serialized editor values. JSON object key order
+/// and numeric representation (e.g. 2 vs 2.0) do not affect a conflict.
+bool sameCardValue(Object? a, Object? b) {
+  if (a == b) return true;
+  if (a is List && b is List && a.length == b.length) {
+    for (var i = 0; i < a.length; i++) {
+      if (!sameCardValue(a[i], b[i])) return false;
+    }
+    return true;
+  }
+  if (a is Map && b is Map && a.length == b.length) {
+    return a.keys.every((key) => b.containsKey(key) && sameCardValue(a[key], b[key]));
+  }
+  return false;
 }

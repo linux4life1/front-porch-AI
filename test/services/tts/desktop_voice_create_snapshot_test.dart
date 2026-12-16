@@ -13,6 +13,7 @@ import 'package:flutter/material.dart' show Builder, MaterialApp, Scaffold, Text
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/services/web/routes/voice_creation_routes.dart' show checkExpectedCardFields;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/capability/image_reference_role.dart';
@@ -285,19 +286,91 @@ void main() {
     expect(() => mergeConcurrentCardEdits(original, overlap, current), throwsStateError);
   });
 
+  test('AI Review keeps remote edits through repeated portrait writes and a final voice save', () async {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    state.generatedCard = CharacterCard(name: 'Harbor', ttsVoice: 'savannah');
+    state.descController.text = 'Original';
+    final anchor = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    await repo.updateCharacter(detachedCharacterForEditorSave(anchor)..description = 'Remote');
+    state.scenarioController.text = 'Local scene';
+    final second = (await state.saveCharacterForPortrait(repo: repo, storage: storage))!;
+    expect(second.description, 'Remote');
+    expect(state.descController.text, 'Original');
+    state.scenarioController.text = 'Revised scene';
+    final finalCard = state.prepareCharacterForSave(state.generatedCard!, detach: true);
+    expect(await state.saveCharacter(repo: repo, storage: storage, prepared: finalCard, voiceOverride: 'wyatt'), isTrue);
+    final current = (await repo.getActiveCharacterCardById(anchor.dbId!))!;
+    for (final card in [current, (await V2CardService().readCard(current.imagePath!))!]) {
+      expect(card.description, 'Remote');
+      expect(card.scenario, 'Revised scene');
+      expect(card.ttsVoice, 'wyatt');
+    }
+  });
+
+  test('Both editors reject reordering greetings underneath a positional seed and conflicting list replacements', () {
+    final base = CharacterCard(name: 'Harbor', alternateGreetings: ['First', 'Second']);
+    final remote = detachedCharacterForEditorSave(base)..alternateGreetings = ['Second', 'First'];
+    final local = detachedCharacterForEditorSave(base)
+      ..frontPorchExtensions = FrontPorchExtensions(greetingSeeds: [GreetingRealismSeed(characterEmotion: 'furious')]);
+    expect(() => mergeConcurrentCardEdits(base, local, remote), throwsStateError);
+    final selected = {
+      'alternateGreetings': base.alternateGreetings,
+      'greetingSeeds': [
+        {'characterEmotion': 'furious'},
+      ],
+      'expectedFields': {'alternateGreetings': base.alternateGreetings, 'greetingSeeds': null},
+    };
+    expect(() => checkExpectedCardFields(selected, {'alternateGreetings': remote.alternateGreetings}), throwsStateError);
+    checkExpectedCardFields(selected, {'alternateGreetings': base.alternateGreetings});
+    final saved = {
+      'tags': ['initial', 'remote'],
+      'realism': {'trustLevel': 2.0},
+    };
+    expect(
+      () => checkExpectedCardFields({
+        'tags': ['local'],
+        'expectedFields': {
+          'tags': ['initial'],
+        },
+      }, saved),
+      throwsStateError,
+    );
+    checkExpectedCardFields({
+      'trustLevel': 3,
+      'expectedFields': {'trustLevel': 2},
+    }, saved);
+    expect(
+      () => checkExpectedCardFields({
+        'trustLevel': 3,
+        'expectedFields': {'trustLevel': 1},
+      }, saved),
+      throwsStateError,
+    );
+    expect(
+      () => checkExpectedCardFields(
+        {
+          'lorebook': [],
+          'expectedFields': {'lorebook': null},
+        },
+        {
+          'lorebook': {
+            'entries': [
+              {'key': 'keeper'},
+            ],
+          },
+        },
+      ),
+      throwsStateError,
+    );
+  });
+
   test('Hosted Edit checks the accent baseline before changing a card or a member', () {
     const saved = (kind: ZonosAccentKind.welsh, strength: 2.0);
     final card = CharacterCard(name: 'Harbor')..zonosAccent = saved;
     void clear(Object? expected) => applyCharacterFields(card, {'expectedAccent': expected, 'zonosAccent': null, 'name': 'Changed'}, needsSimDefault: false);
     expect(() => clear(null), throwsStateError);
     expect(() => clear({'id': 'invalid', 'strength': 0.5}), throwsFormatException);
-    expect(
-      () => applyCharacterFields(card, {
-        'name': 'Overwritten',
-        'expectedText': {'name': 'Other'},
-      }, needsSimDefault: false),
-      throwsStateError,
-    );
     expect(card.name, 'Harbor');
     expect(card.zonosAccent, saved);
     clear(encodeZonosAccent(saved));

@@ -40,15 +40,25 @@ Future<bool> confirmPendingVoiceRelease(BuildContext context, DesktopVoiceSelect
   }
 }
 
-Future<bool?> showVoiceConflict(BuildContext context, {required String saved, required String choice, String saveAction = 'Save & Finish'}) => showDialog<bool>(
+Future<bool?> showVoiceConflict(
+  BuildContext context, {
+  required String saved,
+  required String choice,
+  String saveAction = 'Save & Finish',
+  String field = 'voice',
+}) => showDialog<bool>(
   context: context,
   builder: (ctx) => AlertDialog(
     scrollable: true,
-    title: const Text('Saved voice changed'),
-    content: Text('Saved voice: $saved. Your choice: $choice. Choose a voice, then $saveAction again.'),
+    title: Text('Saved $field changed'),
+    content: field == 'voice'
+        ? Text('Saved voice: $saved. Your choice: $choice. Choose a voice, then $saveAction again.')
+        : Text(
+            'Saved $field: ${saved.isEmpty ? "(empty)" : saved}\n\nYour choice: ${choice.isEmpty ? "(empty)" : choice}\n\nChoose which to keep, then $saveAction again.',
+          ),
     actions: [
       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Use saved voice')),
+      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Use saved $field')),
       FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reapply my choice')),
     ],
   ),

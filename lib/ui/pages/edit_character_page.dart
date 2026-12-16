@@ -170,6 +170,49 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     });
   }
 
+  Future<bool> _resolveField(CardEditConflict conflict) async {
+    // Review one collision at a time. Only that field's baseline advances.
+    final text = <String, (TextEditingController, void Function(String))>{
+      'name': (_draft.nameController, (v) => _opened.name = v),
+      'title': (_draft.titleController, (v) => _opened.title = v),
+      'description': (_draft.descriptionController, (v) => _opened.description = v),
+      'personality': (_draft.personalityController, (v) => _opened.personality = v),
+      'scenario': (_draft.scenarioController, (v) => _opened.scenario = v),
+      'first_mes': (_draft.firstMessageController, (v) => _opened.firstMessage = v),
+      'mes_example': (_draft.mesExampleController, (v) => _opened.mesExample = v),
+      'system_prompt': (_draft.systemPromptController, (v) => _opened.systemPrompt = v),
+      'post_history_instructions': (_draft.postHistoryController, (v) => _opened.postHistoryInstructions = v),
+    }[conflict.field];
+    final tags = conflict.field == 'tags';
+    if (text == null && !tags) return false;
+    final label = switch (conflict.field) {
+      'first_mes' => 'opening message',
+      'mes_example' => 'example conversations',
+      'post_history_instructions' => 'post-history instructions',
+      _ => conflict.field.replaceAll('_', ' '),
+    };
+    final reapply = await showVoiceConflict(
+      context,
+      field: label,
+      saved: tags ? (conflict.saved as List<String>).join(', ') : conflict.saved as String,
+      choice: tags ? _draft.tags.join(', ') : text!.$1.text,
+      saveAction: widget.saveLabel,
+    );
+    if (!mounted || reapply == null) return true;
+    setState(() {
+      _voiceResolved = true;
+      if (tags) {
+        _opened.tags = List.of(conflict.saved as List<String>);
+        if (!reapply) _draft.tags = List.of(_opened.tags);
+      } else {
+        final value = conflict.saved as String;
+        text!.$2(value);
+        if (!reapply) text.$1.text = value;
+      }
+    });
+    return true;
+  }
+
   Future<void> _saveCharacter() async {
     if (_saving || _draft.changingVoice) return;
     setState(() => _saving = true);
@@ -330,6 +373,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         await _resolveVoice(change);
         return;
       }
+      if (e is CardEditConflict && mounted && await _resolveField(e)) return;
       debugPrint('[EditCharacter] save failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

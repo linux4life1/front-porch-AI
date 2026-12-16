@@ -10,6 +10,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../../database/character_voice_receipts.dart';
+import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import '../../tts/voice_creation/voice_creation_models.dart' show voiceModelStatusJson;
 import '../../tts/zonos_engine.dart';
@@ -39,6 +40,22 @@ bool voiceCreatorSameOrigin(shelf.Request request) {
 }
 
 bool canManageVoiceDownloads(shelf.Request request) => request.context[kAuthUserIdContextKey] == 'local';
+
+/// Compare only the fields the author edited, against the same detail
+/// representation that was used to initialize the form. Lists stay atomic.
+void checkExpectedCardFields(Map<String, dynamic> patch, Map<String, dynamic> current) {
+  final expected = patch['expectedFields'];
+  if (expected == null) return;
+  if (expected is! Map) throw const FormatException('Invalid character edit baseline.');
+  final realism = current['realism'];
+  for (final key in expected.keys) {
+    if (!patch.containsKey(key)) continue;
+    final saved = current.containsKey(key) ? current[key] : (realism is Map ? realism[key] : null);
+    if (!sameCardValue(expected[key], saved) && !sameCardValue(patch[key], saved)) {
+      throw CardEditConflict(key, saved);
+    }
+  }
+}
 
 Future<void> checkExpectedVoice(VoiceCreation? creator, Map<String, dynamic> body, Object? current, {required bool generated}) async {
   if (!generated && !body.containsKey('expectedVoice')) {
