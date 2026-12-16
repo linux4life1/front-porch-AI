@@ -241,7 +241,14 @@ class CharacterCardWriter {
         final latest = characterFromRow(current);
         if (latest.imagePath case final path?) {
           latest.imagePath = absoluteImagePath(path);
-          if (legacySource == null || snapshot != null) await hydrateCharacterPng(latest);
+          try {
+            await hydrateCharacterPng(latest);
+          } on PathNotFoundException {
+            // A missing optional image can be recreated with new pixels or
+            // the default avatar. Still compare all row-backed fields below.
+            final missingLegacyPortrait = legacySource != null && snapshot == null;
+            if (portraitBytes == null && !missingLegacyPortrait) rethrow;
+          }
         }
         if (!sameCardValue(latest.toJson(), expected.toJson())) {
           throw StateError('This character changed during Save. Review the changes and try again.');

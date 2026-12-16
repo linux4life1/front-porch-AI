@@ -183,6 +183,16 @@ void main() {
     expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
   });
 
+  test('supplied pixels restore a missing optional portrait without losing the saved voice', () async {
+    final original = await createCard('Missing.png', voice: 'savannah');
+    final file = File(original.imagePath!);
+    await file.delete();
+    await repo.replacePortrait(original, pixels(31));
+    expect(img.decodePng(await file.readAsBytes())!.width, 31);
+    expect((await V2CardService().readCard(file.path))!.ttsVoice, 'savannah');
+    expect((await repo.getActiveCharacterCardById(original.dbId!))!.ttsVoice, 'savannah');
+  });
+
   Future<(_PortraitChange, CharacterRepository)> openCompetingWriter() async {
     repo.dispose();
     await db.close();
