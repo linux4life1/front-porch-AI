@@ -318,17 +318,7 @@ class WebCharacterRoutes {
           request,
           body,
           'character:$id',
-          () async {
-            if (generated || body.containsKey('ttsVoice') || body.containsKey('expectedFields')) {
-              final existing = await _facade.detail(id);
-              if (existing == null) return false;
-              if (generated || body.containsKey('ttsVoice')) {
-                await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
-              }
-              checkExpectedCardFields(body, existing);
-            }
-            return _facade.update(id, body);
-          },
+          () => _facade.update(id, body, verify: voiceEditVerifier(_voiceCreation, body, generated: generated)),
           saved: (ok) => ok,
           replay: (_) => true,
         );

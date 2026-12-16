@@ -41,6 +41,16 @@ bool voiceCreatorSameOrigin(shelf.Request request) {
 
 bool canManageVoiceDownloads(shelf.Request request) => request.context[kAuthUserIdContextKey] == 'local';
 
+// Verify against the same hydrated snapshot the facade will patch.
+Future<void> Function(Map<String, dynamic>)? voiceEditVerifier(VoiceCreation? creator, Map<String, dynamic> body, {required bool generated}) {
+  final voice = generated || body.containsKey('ttsVoice');
+  if (!voice && !body.containsKey('expectedFields')) return null;
+  return (existing) async {
+    if (voice) await checkExpectedVoice(creator, body, existing['ttsVoice'], generated: generated);
+    checkExpectedCardFields(body, existing);
+  };
+}
+
 /// Compare only the fields the author edited, against the same detail
 /// representation that was used to initialize the form. Lists stay atomic.
 void checkExpectedCardFields(Map<String, dynamic> patch, Map<String, dynamic> current) {

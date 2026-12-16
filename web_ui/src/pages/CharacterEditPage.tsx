@@ -220,7 +220,11 @@ function CharacterEditor({ params, voiceTarget }: {
   }, []);
   const [error, setError] = useState('');
   const opened = useRef<CharDetail | null>(null);
-  const resolvedVoice = useRef(false);
+  // Clearing a staged take must not bring back an old full-card snapshot.
+  const guardedEdit = useRef(false);
+  useLayoutEffect(() => {
+    if (pendingVoice.pending || (c && (c.ttsVoice ?? '') !== ttsVoice)) guardedEdit.current = true;
+  }, [pendingVoice.pending, c, ttsVoice]);
   const initialFields = useRef<Record<string, unknown> | null>(null);
   const formFields = useMemo(() => {
     if (!c || !rv) return null;
@@ -347,7 +351,7 @@ function CharacterEditor({ params, voiceTarget }: {
     setConflict(undefined);
     try {
       if (reapply === null || (!reapply && !await pendingVoice.select(null))) return;
-      resolvedVoice.current = true;
+      guardedEdit.current = true;
       setC((cur) => cur && { ...cur, ttsVoice: conflict });
       if (!reapply || pendingVoice.pending) setTtsVoice(conflict);
     } finally {
@@ -360,7 +364,7 @@ function CharacterEditor({ params, voiceTarget }: {
     const { key, saved } = fieldConflict;
     setFieldConflict(undefined);
     if (reapply !== null && opened.current && initialFields.current) {
-      resolvedVoice.current = true;
+      guardedEdit.current = true;
       opened.current = { ...opened.current, [key]: saved };
       initialFields.current = { ...initialFields.current, [key]: saved };
       if (!reapply) {
@@ -379,7 +383,7 @@ function CharacterEditor({ params, voiceTarget }: {
     try {
       const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
       const before = initialFields.current;
-      const fields = before && opened.current && (changingVoice || resolvedVoice.current || accent !== undefined)
+      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined)
         ? changedCardFields(opened.current, before, { ...formFields, ...(gvMoved ? {groupValues: gv} : {}) })
         : formFields;
       await api.post(base, {
@@ -407,7 +411,7 @@ function CharacterEditor({ params, voiceTarget }: {
       } else if (fresh && key === 'tags') {
         setFieldConflict({ key, saved: fresh.tags ?? [] });
       } else if (fresh && accent !== undefined && accentConflict(c.zonosAccent, accent, fresh.zonosAccent)) {
-        resolvedVoice.current = true;
+        guardedEdit.current = true;
         setC({ ...c, zonosAccent: fresh.zonosAccent });
         setAccent(undefined);
         setError('The saved accent changed. Review it, then choose your accent again.');
@@ -493,7 +497,7 @@ function CharacterEditor({ params, voiceTarget }: {
     <div className="page" ref={(node) => { if (node) node.inert = saving || pendingVoice.busy; }}>
       {prompt}
       {fieldConflict && <VoiceConflict field={FIELDS.find((f) => f.key === fieldConflict.key)?.label.toLowerCase() ?? fieldConflict.key}
-        saved={String(fieldConflict.saved)} choice={String(fieldConflict.key === 'tags' ? tags : c[fieldConflict.key] ?? '')}
+        saved={fieldConflict.saved} choice={fieldConflict.key === 'tags' ? tags : String(c[fieldConflict.key] ?? '')}
         resolve={resolveField} />}
       {conflict !== undefined && <VoiceConflict saved={voiceLabel(conflict)} choice={pendingVoice.pending?.name ?? voiceLabel(ttsVoice)}
         resolve={resolveConflict} />}

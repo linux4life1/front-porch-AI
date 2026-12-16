@@ -172,21 +172,22 @@ class CharacterFacade {
     return folderListPayload(svc, characters, cards, _placeholderPortraitIds, _avatarVersion);
   }
 
-  Future<bool> update(String id, Map<String, dynamic> fields) => serializeCharacterEditorWrite('character:$id', () async {
-    final repo = _repo;
-    if (repo == null) return false;
-    final row = await (_db.select(_db.characters)..where((card) => card.id.equals(id) & card.deletedAt.isNull())).getSingleOrNull();
-    if (row == null) return false;
-    final original = await _readCardSnapshot(row);
-    final privateRevision = row.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true;
-    final card = fields.containsKey('ttsVoice') || privateRevision ? detachedCharacterForEditorSave(original) : original;
-    final kitBefore = [...?card.frontPorchExtensions?.traitKit];
-    applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
-    applyCharacterWorlds(card, fields['worlds'], worlds);
-    await repo.updateCharacter(card);
-    await spreadNewKitEntries(_chat, card, kitBefore);
-    return true;
-  });
+  Future<bool> update(String id, Map<String, dynamic> fields, {Future<void> Function(Map<String, dynamic>)? verify}) =>
+      serializeCharacterEditorWrite('character:$id', () async {
+        final repo = _repo;
+        if (repo == null) return false;
+        final row = await (_db.select(_db.characters)..where((card) => card.id.equals(id) & card.deletedAt.isNull())).getSingleOrNull();
+        if (row == null) return false;
+        final original = await _readCardSnapshot(row);
+        if (verify != null) await verify(await _detailFor(row, original));
+        final card = detachedCharacterForEditorSave(original);
+        final kitBefore = [...?card.frontPorchExtensions?.traitKit];
+        applyCharacterFields(card, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
+        applyCharacterWorlds(card, fields['worlds'], worlds);
+        await repo.updateCharacter(card, expectedCard: original);
+        await spreadNewKitEntries(_chat, card, kitBefore);
+        return true;
+      });
 
   CharacterCard? cardByDbId(String id) {
     final repo = _repo;
@@ -265,8 +266,7 @@ class CharacterFacade {
   }
 
   Future<CharacterCard> _readCardSnapshot(Character row) async {
-    final cached = _matchingCachedCard(row);
-    if (cached != null) return cached;
+    // A legacy card can have newer fields and PNG metadata at the same path.
     final card = characterFromRow(row);
     if (card.imagePath case final image?) {
       card.imagePath = resolveStoredCharacterImage(_storage.charactersDir.path, image);
@@ -283,40 +283,43 @@ class CharacterFacade {
   Future<Map<String, dynamic>?> detail(String id) async {
     try {
       final c = await _db.getCharacterById(id);
-      final inMemory = await _readCardSnapshot(c);
-      final ext = inMemory.frontPorchExtensions;
-      final voice = readNarrativeVoice(inMemory);
-      return {
-        'id': c.id,
-        'name': c.name,
-        'title': inMemory.title,
-        'description': c.description,
-        'personality': c.personality,
-        'scenario': c.scenario,
-        'cardType': inMemory.cardTypeLabel,
-        'behaviorInstructions': inMemory.editorRulesFor(CardMode.bot),
-        'facilitationRules': inMemory.editorRulesFor(CardMode.scenario),
-        'firstMessage': c.firstMessage,
-        'mesExample': c.mesExample,
-        'systemPrompt': c.systemPrompt,
-        'postHistoryInstructions': c.postHistoryInstructions,
-        'alternateGreetings': decodeJsonList(c.alternateGreetings),
-        'tags': decodeJsonList(c.tags),
-        'worldNames': decodeJsonList(c.worldNames),
-        'worlds': ?characterWorldsJson(inMemory, worlds),
-        'lorebook': normalizeLorebookJson(c.lorebook),
-        'ttsVoice': c.ttsVoice,
-        'zonosAccent': encodeZonosAccent(inMemory.zonosAccent),
-        'imagePath': c.imagePath,
-        'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
-        'narrativePerspective': voice.perspective,
-        'narrativeTense': voice.tense,
-        'sex': voice.sex,
-        'inGroups': await groupNamesOfCharacter(_db, inMemory),
-      };
+      return await _detailFor(c, await _readCardSnapshot(c));
     } catch (_) {
       return null;
     }
+  }
+
+  Future<Map<String, dynamic>> _detailFor(Character c, CharacterCard inMemory) async {
+    final ext = inMemory.frontPorchExtensions;
+    final voice = readNarrativeVoice(inMemory);
+    return {
+      'id': c.id,
+      'name': c.name,
+      'title': inMemory.title,
+      'description': c.description,
+      'personality': c.personality,
+      'scenario': c.scenario,
+      'cardType': inMemory.cardTypeLabel,
+      'behaviorInstructions': inMemory.behaviorInstructions,
+      'facilitationRules': inMemory.facilitationRules,
+      'firstMessage': c.firstMessage,
+      'mesExample': c.mesExample,
+      'systemPrompt': c.systemPrompt,
+      'postHistoryInstructions': c.postHistoryInstructions,
+      'alternateGreetings': decodeJsonList(c.alternateGreetings),
+      'tags': decodeJsonList(c.tags),
+      'worldNames': decodeJsonList(c.worldNames),
+      'worlds': ?characterWorldsJson(inMemory, worlds),
+      'lorebook': normalizeLorebookJson(c.lorebook),
+      'ttsVoice': c.ttsVoice,
+      'zonosAccent': encodeZonosAccent(inMemory.zonosAccent),
+      'imagePath': c.imagePath,
+      'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
+      'narrativePerspective': voice.perspective,
+      'narrativeTense': voice.tense,
+      'sex': voice.sex,
+      'inGroups': await groupNamesOfCharacter(_db, inMemory),
+    };
   }
 
   Future<Map<String, dynamic>?> stats(String id) => characterStatsJson(_db, id);

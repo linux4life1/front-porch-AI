@@ -242,6 +242,7 @@ class CharacterRepository extends ChangeNotifier {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
+    CharacterCard? expectedCard,
     ReviewVoiceEdit? voiceEdit,
   }) async {
     _clearCoverCache(); // avatar files may have changed under a stable key
@@ -259,6 +260,7 @@ class CharacterRepository extends ChangeNotifier {
         portraitBytes: portraitBytes,
         importPortrait: importPortrait,
         retainPortraitMetadata: retainPortraitMetadata,
+        expectedCard: expectedCard,
         voiceEdit: voiceEdit,
       );
       if (portraitBytes != null) await evictPortraitImage(File(card.imagePath!));
@@ -394,6 +396,7 @@ extension CharacterRepositoryUpdate on CharacterRepository {
     String? expectedImagePath,
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
+    CharacterCard? expectedCard,
     ReviewVoiceEdit? voiceEdit,
   }) async {
     if (card.imagePath == null && portraitBytes == null) return;
@@ -405,6 +408,7 @@ extension CharacterRepositoryUpdate on CharacterRepository {
         expectedImagePath: expectedImagePath,
         portraitBytes: portraitBytes,
         importPortrait: importPortrait,
+        expectedCard: expectedCard,
         voiceEdit: voiceEdit,
       ),
     );

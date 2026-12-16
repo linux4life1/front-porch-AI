@@ -61,10 +61,12 @@ class EditCharacterDraft {
   String ttsVoice = '';
   late String initialVoice;
   bool changingVoice = false;
+  bool touchedVoice = false;
   DesktopVoiceSelection? pendingVoice;
   bool pendingVoiceRestored = false;
 
   void replacePendingVoice(DesktopVoiceSelection? selection, {bool restored = false, bool alreadyReleased = false}) {
+    touchedVoice = true;
     if (!alreadyReleased) pendingVoice?.discard();
     pendingVoice = selection;
     pendingVoiceRestored = restored;

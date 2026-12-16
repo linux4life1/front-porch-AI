@@ -173,17 +173,7 @@ class WebGroupRoutes {
           request,
           body,
           'member:$id:$memberId',
-          () async {
-            if (generated || body.containsKey('ttsVoice') || body.containsKey('expectedFields')) {
-              final existing = await edit.detail(id, memberId);
-              if (existing == null) return false;
-              if (generated || body.containsKey('ttsVoice')) {
-                await checkExpectedVoice(_voiceCreation, body, existing['ttsVoice'], generated: generated);
-              }
-              checkExpectedCardFields(body, existing);
-            }
-            return edit.update(id, memberId, body);
-          },
+          () => edit.update(id, memberId, body, verify: voiceEditVerifier(_voiceCreation, body, generated: generated)),
           saved: (ok) => ok,
           replay: (_) => true,
         );

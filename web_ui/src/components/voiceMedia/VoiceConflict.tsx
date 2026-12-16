@@ -3,8 +3,15 @@
 
 import { useEffect, useId, useRef } from 'react';
 
+function display(value: string | string[]) {
+  if (Array.isArray(value)) return value.length
+    ? <ul>{value.map((tag, i) => <li key={i}>{tag}</li>)}</ul>
+    : '(no tags)';
+  return value || '(empty)';
+}
+
 export function VoiceConflict({ saved, choice, resolve, field = 'voice', saveAction = 'Save' }: {
-  saved: string; choice: string; field?: string; saveAction?: string; resolve: (reapply: boolean | null) => void;
+  saved: string | string[]; choice: string | string[]; field?: string; saveAction?: string; resolve: (reapply: boolean | null) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
@@ -19,9 +26,9 @@ export function VoiceConflict({ saved, choice, resolve, field = 'voice', saveAct
       <h3 className="voice-creator-heading" id={title}>Saved {field} changed</h3>
       <div className="voice-creator-body">
         {field === 'voice' ? <>Saved voice: {saved}. Your choice: {choice}. Choose a voice, then {saveAction} again.</> : <>
-        <p>Saved {field}: {saved || '(empty)'}</p>
-        <p>Your choice: {choice || '(empty)'}</p>
-        Choose which to keep, then {saveAction} again.
+          <div style={{ whiteSpace: 'pre-wrap' }}>Saved {field}: {display(saved)}</div>
+          <div style={{ whiteSpace: 'pre-wrap' }}>Your choice: {display(choice)}</div>
+          Choose which to keep, then {saveAction} again.
         </>}
       </div>
       <footer>

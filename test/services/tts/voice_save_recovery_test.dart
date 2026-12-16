@@ -141,6 +141,43 @@ void main() {
     expect((await V2CardService().readCard(current.imagePath!))?.ttsVoice, _voice);
   });
 
+  test('hosted voice Save reads a same-path legacy card from a second connection and guards its commit', () async {
+    final original = await createCard('Legacy.png', voice: 'savannah');
+    final id = original.dbId!;
+    final second = AppDatabase.forReunification(databaseFile);
+    final other = CharacterRepository(second, storage);
+    addTearDown(() async {
+      other.dispose();
+      await second.close();
+    });
+    await other.whenLoaded;
+    final remote = detachedCharacterForEditorSave(other.characters.single)
+      ..description = 'Remote description'
+      ..title = 'Remote title';
+    await other.updateCharacter(remote);
+    expect(remote.imagePath, original.imagePath);
+    expect(repo.characters.single.title, 'Original title');
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    expect((await facade.detail(id))!['title'], 'Remote title');
+    // A second write can change PNG metadata without changing the row's
+    // description, voice or path. It must invalidate the checked input.
+    final stale = (await repo.getActiveCharacterCardById(id))!;
+    final competing = detachedCharacterForEditorSave(remote)..title = 'Newer title';
+    await other.updateCharacter(competing);
+    await expectLater(repo.updateCharacter(detachedCharacterForEditorSave(stale)..ttsVoice = 'wyatt', expectedCard: stale), throwsStateError);
+    expect((await facade.detail(id))!['ttsVoice'], 'savannah');
+    expect((await facade.detail(id))!['title'], 'Newer title');
+
+    final save = CharacterVoiceSave(db, 'same-path', _voice, expectedVoice: 'savannah');
+    expect(await save.run(() => facade.update(id, {'ttsVoice': _voice})), isTrue);
+    final latest = (await other.getActiveCharacterCardById(id))!;
+    for (final card in [latest, (await V2CardService().readCard(latest.imagePath!))!]) {
+      expect(card.title, 'Newer title');
+      expect(card.description, 'Remote description');
+      expect(card.ttsVoice, _voice);
+    }
+  });
+
   test('hosted readers and a partial edit follow the saved revision despite an older cache', () async {
     final original = await createCard('reader.png', voice: 'savannah');
     final otherReader = CharacterRepository(db, storage);

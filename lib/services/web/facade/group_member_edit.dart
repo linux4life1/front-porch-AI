@@ -64,6 +64,10 @@ class GroupMemberEdit {
   Future<Map<String, dynamic>?> detail(String groupId, String memberId) async {
     final c = await _card(groupId, memberId);
     if (c == null) return null;
+    return _detailFor(groupId, memberId, c);
+  }
+
+  Future<Map<String, dynamic>> _detailFor(String groupId, String memberId, CharacterCard c) async {
     final group = await _db.getGroupById(groupId);
     final definition = _definition(groupId);
     final ext = c.frontPorchExtensions;
@@ -115,16 +119,18 @@ class GroupMemberEdit {
     };
   }
 
-  Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields) async {
+  Future<bool> update(String groupId, String memberId, Map<String, dynamic> fields, {Future<void> Function(Map<String, dynamic>)? verify}) async {
     final c = await _card(groupId, memberId);
     if (c == null) return false;
+    final before = c.toJson();
+    if (verify != null) await verify(await _detailFor(groupId, memberId, c));
     final afterglowBefore = c.frontPorchExtensions?.afterglowEnabled ?? true;
     final kitBefore = [...?c.frontPorchExtensions?.traitKit];
     applyCharacterFields(c, fields, needsSimDefault: _storage.realismSettings.needsSimDefault);
     applyCharacterWorlds(c, fields['worlds'], _worlds);
     final preserveVoice = !fields.containsKey('ttsVoice');
     await _db.transaction(() async {
-      await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice);
+      await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
       if (fields.containsKey('cardType')) await _refreshPortrait(groupId, memberId, c);
     });
     final chat = _chat;

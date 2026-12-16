@@ -145,7 +145,7 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
     const path = '/api/characters/' + encodeURIComponent(id);
     const detail = async () => (await page.request.get(path + '/detail')).json();
     await page.goto('/#/edit/' + encodeURIComponent(id));
-    await page.getByPlaceholder('Add a tag...').fill('local');
+    await page.getByPlaceholder('Add a tag...').fill('local,guest');
     await page.getByRole('button', { name: 'Add tag' }).click();
     await page.getByLabel('Text-to-speech voice').selectOption('');
     expect((await page.request.post(path, {
@@ -157,7 +157,8 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
     await page.getByRole('button', { name: resolution }).click();
     await save.click();
     const dialog = page.getByRole('dialog', { name: 'Saved tags changed' });
-    await expect(dialog.getByText(/Saved tags: initial,remote/)).toBeVisible();
+    await expect(dialog.getByRole('list').first().getByRole('listitem')).toHaveText(['initial', 'remote']);
+    await expect(dialog.getByRole('list').last().getByRole('listitem')).toHaveText(['initial', 'local,guest']);
     expect((await detail()).tags).toEqual(['initial', 'remote']);
     const keepLocal = resolution === 'Reapply my choice';
     await dialog.getByRole('button', { name: keepLocal ? 'Reapply my choice' : 'Use saved tags' }).click();
@@ -165,6 +166,30 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
     expect((await detail()).tags).toEqual(['initial', 'remote']);
     await save.click();
     await expect(page.getByTestId('tags-field')).toHaveCount(0);
-    expect((await detail()).tags).toEqual(['initial', keepLocal ? 'local' : 'remote']);
+    expect((await detail()).tags).toEqual(['initial', keepLocal ? 'local,guest' : 'remote']);
   });
 }
+
+test('Edit preserves independent changes after undoing a voice choice', async ({ page }) => {
+  const created = await page.request.post('/api/characters/create', {
+    data: { name: 'Harbor', description: 'Original', ttsVoice: 'savannah' },
+  });
+  const { id } = await created.json();
+  const path = '/api/characters/' + encodeURIComponent(id);
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await page.getByLabel('Title', { exact: true }).fill('Local title');
+  const select = page.getByLabel('Text-to-speech voice');
+  await select.selectOption('');
+  await expect(select).toHaveValue('');
+  await select.selectOption('savannah');
+  await expect(select).toHaveValue('savannah');
+  expect((await page.request.post(path, {
+    data: { ttsVoice: 'wyatt', expectedVoice: 'savannah', description: 'Remote description' },
+  })).ok()).toBeTruthy();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByTestId('tags-field')).toHaveCount(0);
+  const saved = await (await page.request.get(path + '/detail')).json();
+  expect(saved.description).toBe('Remote description');
+  expect(saved.title).toBe('Local title');
+  expect(saved.ttsVoice).toBe('wyatt');
+});

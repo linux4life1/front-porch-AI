@@ -194,8 +194,8 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     final reapply = await showVoiceConflict(
       context,
       field: label,
-      saved: tags ? (conflict.saved as List<String>).join(', ') : conflict.saved as String,
-      choice: tags ? _draft.tags.join(', ') : text!.$1.text,
+      saved: tags ? (conflict.saved as List<String>).map((tag) => '• $tag').join('\n') : conflict.saved as String,
+      choice: tags ? _draft.tags.map((tag) => '• $tag').join('\n') : text!.$1.text,
       saveAction: widget.saveLabel,
     );
     if (!mounted || reapply == null) return true;
@@ -235,7 +235,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final memberId = widget.member?.memberId;
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final privateVoice = memberId != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
-      final voiceEdit = explicitVoice || _voiceResolved || _draft.zonosAccentChanged;
+      final voiceEdit = explicitVoice || _draft.touchedVoice || _voiceResolved || _draft.zonosAccentChanged;
       final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
@@ -298,16 +298,18 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               await widget.onSaveOverride!(character);
             }
 
-            if (memberDb == null || generated != null) {
+            if (memberDb == null) {
               await saveMember();
             } else {
               await memberDb.transaction(() async {
-                await memberDb.checkCharacterVoiceActivation(target, null, lockWriter: true);
+                await memberDb.checkCharacterVoiceActivation(target, CharacterVoiceSave.current?.operation, lockWriter: true);
+                final latest = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(memberId!))).getSingleOrNull();
+                if (member == null || member != latest) throw StateError('This group member changed during Save. Review the changes and try again.');
                 await saveMember();
               });
             }
           } else {
-            await repo.updateCharacter(character);
+            await repo.updateCharacter(character, expectedCard: voiceEdit ? fresh : null);
           }
           return true;
         }

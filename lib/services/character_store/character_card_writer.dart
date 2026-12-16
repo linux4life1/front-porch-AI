@@ -151,6 +151,7 @@ class CharacterCardWriter {
     Uint8List? portraitBytes,
     ({String? path})? importPortrait,
     bool retainPortraitMetadata = false,
+    CharacterCard? expectedCard,
     ReviewVoiceEdit? voiceEdit,
   }) async {
     final db = _db();
@@ -167,6 +168,7 @@ class CharacterCardWriter {
         saved.imagePath = absoluteImagePath(saved.imagePath!);
         await hydrateCharacterPng(saved);
       }
+      expectedCard = saved;
       if (voiceEdit.original case final original?) mergeConcurrentCardEdits(original, card, saved);
       final edit = voiceEdit.accentEdit;
       if (edit == null) {
@@ -210,6 +212,19 @@ class CharacterCardWriter {
       }
       if (voiceEdit != null && current.ttsVoice != existing?.ttsVoice) {
         throw StateError('The saved voice changed while saving. Reopen the editor before saving.');
+      }
+      // Legacy PNGs can change without changing path or even timestamp.
+      // A cooperating writer now holds SQLite's write lock. Check the exact
+      // saved inputs used to prepare this edit before publishing any bytes.
+      if (expectedCard case final expected?) {
+        final latest = characterFromRow(current);
+        if (latest.imagePath case final path?) {
+          latest.imagePath = absoluteImagePath(path);
+          await hydrateCharacterPng(latest);
+        }
+        if (!sameCardValue(latest.toJson(), expected.toJson())) {
+          throw StateError('This character changed during Save. Review the changes and try again.');
+        }
       }
       save?.verifyPreviousVoice(current.ttsVoice);
       if (writePng != null) await File(path).writeAsBytes(writePng);
