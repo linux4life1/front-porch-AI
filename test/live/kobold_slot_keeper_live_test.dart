@@ -7,6 +7,7 @@ library;
 import 'dart:io';
 import 'dart:math';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
@@ -64,10 +65,20 @@ const _words = [
   'story',
 ];
 
-String _text(Random r, int words) => [for (var i = 0; i < words; i++) _words[r.nextInt(_words.length)]].join(' ');
+String _text(Random r, int words) => [
+  for (var i = 0; i < words; i++) _words[r.nextInt(_words.length)],
+].join(' ');
 
 class _Rig {
-  _Rig(this.root, this.storage, this.kobold, this.hardware, this.exe, this.port);
+  _Rig(
+    this.root,
+    this.storage,
+    this.kobold,
+    this.hardware,
+    this.exe,
+    this.port, {
+    this.llm,
+  });
 
   final Directory root;
   final StorageService storage;
@@ -75,10 +86,19 @@ class _Rig {
   final HardwareService hardware;
   final String exe;
   final int port;
+  final LLMProvider? llm;
+
+  bool get remote => llm != null;
 }
 
 class _Seen {
-  _Seen(this.reply, this.promptTokens, this.processed, this.firstTokenMs, this.saveMs);
+  _Seen(
+    this.reply,
+    this.promptTokens,
+    this.processed,
+    this.firstTokenMs,
+    this.saveMs,
+  );
   final String reply;
   final int promptTokens;
   final int processed;
@@ -97,6 +117,13 @@ class _Run {
 
 final _processedLine = RegExp(r'Processed:(\d+) in ([\d.]+)s');
 
+// KOBOLD_LIVE_OMLX_MODEL names a model on a running oMLX server. The
+// disclosure rig then mouths through that server at kOmlxApiUrl
+// (http://localhost:8000/v1 — an SSH tunnel reaches a remote Mac), and no
+// KoboldCpp launches on this machine.
+String get liveOmlxModel =>
+    Platform.environment['KOBOLD_LIVE_OMLX_MODEL'] ?? '';
+
 List<int> _processed(KoboldService kobold) => [
   for (final line in kobold.logs)
     if (_processedLine.firstMatch(line) case final m?) int.parse(m.group(1)!),
@@ -113,7 +140,19 @@ void main() {
   tearDownAll(() async {
     for (final root in roots) {
       if (!Platform.isWindows) await stopLiveEnginesUnder(root);
-      if (root.existsSync()) await root.delete(recursive: true);
+      // Windows can refuse deletion while a just-stopped engine's file
+      // handles are still closing; give the OS a few beats before the
+      // failure would be real.
+      for (var attempt = 0; attempt < 10 && root.existsSync(); attempt++) {
+        try {
+          if (attempt > 0) {
+            await Future<void>.delayed(const Duration(seconds: 2));
+          }
+          await root.delete(recursive: true);
+        } on FileSystemException {
+          if (attempt == 9) rethrow;
+        }
+      }
     }
   });
 
@@ -134,27 +173,38 @@ void main() {
     final root = Directory(temp.resolveSymbolicLinksSync());
     roots.add(root);
     TestWidgetsFlutterBinding.ensureInitialized();
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (call) async => call.method == 'getApplicationDocumentsDirectory' ? root.path : null,
-    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => call.method == 'getApplicationDocumentsDirectory'
+              ? root.path
+              : null,
+        );
     SharedPreferences.setMockInitialValues({});
     final storage = StorageService();
     await storage.initialized;
     final b = storage.backendSettings;
-    await b.setBackendType('kobold');
+    final omlx = liveOmlxModel;
     await b.setContextSize(16384);
-    await b.setLastUsedModelPath(model);
-    final gpuLayers = int.tryParse(Platform.environment['KOBOLD_LIVE_GPU_LAYERS'] ?? '');
-    if (gpuLayers != null) {
-      await b.setGpuLayers(gpuLayers);
-      await b.setGpuLayersManual(true);
-    }
-    switch (Platform.environment['KOBOLD_LIVE_BACKEND']) {
-      case 'vulkan':
-        await b.setUseVulkan(true);
-      case 'rocm':
-        await b.setUseRocm(true);
+    if (omlx.isEmpty) {
+      await b.setBackendType('kobold');
+      await b.setLastUsedModelPath(model);
+      final gpuLayers = int.tryParse(
+        Platform.environment['KOBOLD_LIVE_GPU_LAYERS'] ?? '',
+      );
+      if (gpuLayers != null) {
+        await b.setGpuLayers(gpuLayers);
+        await b.setGpuLayersManual(true);
+      }
+      switch (Platform.environment['KOBOLD_LIVE_BACKEND']) {
+        case 'vulkan':
+          await b.setUseVulkan(true);
+        case 'rocm':
+          await b.setUseRocm(true);
+      }
+    } else {
+      await b.setBackendType('omlx');
+      await b.setRemoteModelName(omlx);
     }
     final hardware = HardwareService();
     await hardware.detectHardware();
@@ -162,6 +212,16 @@ void main() {
       ..hardwareInfo = (() => hardware.hardwareInfo)
       ..readFreeMemory = (() => hardware.readFreeMemory());
     addTearDown(() => kobold.stopKobold());
+    if (omlx.isNotEmpty) {
+      final llm = LLMProvider(
+        kobold,
+        OpenRouterService(),
+        storage,
+        BackendManager(storage),
+      );
+      await llm.setActiveBackend(BackendType.omlx);
+      return _Rig(root, storage, kobold, hardware, '', 0, llm: llm);
+    }
     final exe = await copyEngineInto(storage.binDir);
     final port = await freePort();
     kobold.setBaseUrl('http://127.0.0.1:$port');
@@ -169,7 +229,9 @@ void main() {
     try {
       await waitForLiveModel(port);
     } on Object catch (error) {
-      throw StateError('Engine readiness failed: $error\n${kobold.logs.join('\n')}');
+      throw StateError(
+        'Engine readiness failed: $error\n${kobold.logs.join('\n')}',
+      );
     }
     for (var i = 0; i < 240 && !kobold.modelReady; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -188,9 +250,19 @@ void main() {
     rig.hardware.dispose();
   }
 
-  Map<String, dynamic> stagedChat(_Rig rig) => (readKcpps(File(p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig)).readAsStringSync()) as KcppsOk).raw;
+  Map<String, dynamic> stagedChat(_Rig rig) =>
+      (readKcpps(
+                File(
+                  p.join(koboldAdminDirFor(rig.storage), kStagedChatConfig),
+                ).readAsStringSync(),
+              )
+              as KcppsOk)
+          .raw;
 
-  Future<({String reply, int processed, int firstTokenMs, int saveMs})> ask(_Rig rig, Stream<String> Function() start) async {
+  Future<({String reply, int processed, int firstTokenMs, int saveMs})> ask(
+    _Rig rig,
+    Stream<String> Function() start,
+  ) async {
     final kobold = rig.kobold;
     final before = _processed(kobold).length;
     final sw = Stopwatch()..start();
@@ -209,7 +281,12 @@ void main() {
     }
     final now = _processed(kobold);
     expect(now.length, before + 1, reason: 'one request, one line in the log');
-    return (reply: reply.toString().trim(), processed: now.last, firstTokenMs: firstTokenMs, saveMs: saveMs);
+    return (
+      reply: reply.toString().trim(),
+      processed: now.last,
+      firstTokenMs: firstTokenMs,
+      saveMs: saveMs,
+    );
   }
 
   Future<_Run> script(_Rig rig, {required int turns}) async {
@@ -222,7 +299,13 @@ void main() {
     var history = '';
     String? lastPrompt;
 
-    GenerationParams chat(String userContent) => GenerationParams(prompt: userContent, systemPrompt: rules, maxLength: 60, temperature: 0.2, kvChat: 'A');
+    GenerationParams chat(String userContent) => GenerationParams(
+      prompt: userContent,
+      systemPrompt: rules,
+      maxLength: 60,
+      temperature: 0.2,
+      kvChat: 'A',
+    );
 
     for (var t = 1; t <= turns; t++) {
       final line = 'You: ${_text(r, 100)}\n';
@@ -230,35 +313,63 @@ void main() {
       final prompt = '$history$line\n$tail';
       lastPrompt = prompt;
       final promptTokens = await kobold.countTokens('$rules $prompt');
-      final added = await kobold.countTokens(t == 1 ? line : 'Char: ${run.chats.last.reply}\n$line');
+      final added = await kobold.countTokens(
+        t == 1 ? line : 'Char: ${run.chats.last.reply}\n$line',
+      );
       final seen = await ask(rig, () => kobold.generateStream(chat(prompt)));
-      run.chats.add(_Seen(seen.reply, promptTokens, seen.processed, seen.firstTokenMs, seen.saveMs));
+      run.chats.add(
+        _Seen(
+          seen.reply,
+          promptTokens,
+          seen.processed,
+          seen.firstTokenMs,
+          seen.saveMs,
+        ),
+      );
       run.newTokens.add(added);
       run.tailTokens.add(await kobold.countTokens(tail));
       history = '$history${line}Char: ${seen.reply}\n';
 
       for (final (i, size) in [(0, 600), (1, 900), (2, 1200)]) {
         final words = '$history ${_text(r, size)}'.split(' ');
-        final excerpt = words.sublist(max(0, words.length - size * 3 ~/ 4)).join(' ');
+        final excerpt = words
+            .sublist(max(0, words.length - size * 3 ~/ 4))
+            .join(' ');
         if (i < 2) {
-          await ask(rig, () => kobold.generateStream(GenerationParams(prompt: 'Helper $i of turn $t. Answer in one word.\n$excerpt', maxLength: 12, temperature: 0.0)));
+          await ask(
+            rig,
+            () => kobold.generateStream(
+              GenerationParams(
+                prompt: 'Helper $i of turn $t. Answer in one word.\n$excerpt',
+                maxLength: 12,
+                temperature: 0.0,
+              ),
+            ),
+          );
         } else {
           final before = _processed(kobold).length;
-          await kobold.generateWithTools(GenerationParams(prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt', maxLength: 24, temperature: 0.0), [
-            {
-              'type': 'function',
-              'function': {
-                'name': 'note',
-                'description': 'Write one fact down.',
-                'parameters': {
-                  'type': 'object',
-                  'properties': {
-                    'fact': {'type': 'string'},
+          await kobold.generateWithTools(
+            GenerationParams(
+              prompt: 'Helper $i of turn $t. Note one fact.\n$excerpt',
+              maxLength: 24,
+              temperature: 0.0,
+            ),
+            [
+              {
+                'type': 'function',
+                'function': {
+                  'name': 'note',
+                  'description': 'Write one fact down.',
+                  'parameters': {
+                    'type': 'object',
+                    'properties': {
+                      'fact': {'type': 'string'},
+                    },
                   },
                 },
               },
-            },
-          ]);
+            ],
+          );
           await kobold.waitForIdle();
           for (var w = 0; w < 100 && _processed(kobold).length <= before; w++) {
             await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -269,7 +380,15 @@ void main() {
 
     final promptTokens = await kobold.countTokens('$rules $lastPrompt');
     final seen = await ask(rig, () => kobold.generateStream(chat(lastPrompt!)));
-    run.chats.add(_Seen('regen', promptTokens, seen.processed, seen.firstTokenMs, seen.saveMs));
+    run.chats.add(
+      _Seen(
+        'regen',
+        promptTokens,
+        seen.processed,
+        seen.firstTokenMs,
+        seen.saveMs,
+      ),
+    );
     run.log = kobold.logs.join('\n');
     return run;
   }
@@ -291,7 +410,9 @@ void main() {
               '${'${run.chats[i].firstTokenMs} ms'.padLeft(11)}   '
               '${'${run.chats[i].saveMs} ms'.padLeft(7)}',
       ];
-      b.writeln('${label.padRight(6)} ${'$prompt'.padLeft(6)}  ${cells.join('   ')}');
+      b.writeln(
+        '${label.padRight(6)} ${'$prompt'.padLeft(6)}  ${cells.join('   ')}',
+      );
     }
     return b.toString();
   }
@@ -312,7 +433,8 @@ void main() {
       final runs = <String, _Run>{};
 
       final off = await startRig(liveEngineModel);
-      off.kobold.debugKeeperPlan = () async => const KoboldKeeperPlan.off('Switched off for this run.');
+      off.kobold.debugKeeperPlan = () async =>
+          const KoboldKeeperPlan.off('Switched off for this run.');
       runs['keeper off'] = await script(off, turns: 10);
       await stopRig(off);
 
@@ -323,24 +445,41 @@ void main() {
       await stopRig(on);
 
       final engine = p.basename(liveEngineBin);
-      report('\n$engine with ${p.basename(liveEngineModel)}\n$said${table(runs)}');
+      report(
+        '\n$engine with ${p.basename(liveEngineModel)}\n$said${table(runs)}',
+      );
 
       final a = runs['keeper off']!;
       final b = runs['keeper on']!;
       expect(a.staged.containsKey('smartcache'), isFalse);
       expect(b.staged.containsKey('smartcache'), isFalse);
       expect(keptChats, greaterThanOrEqualTo(1));
-      expect(a.log, isNot(contains('KV Load SaveState')), reason: 'with the keeper off nothing is loaded back');
+      expect(
+        a.log,
+        isNot(contains('KV Load SaveState')),
+        reason: 'with the keeper off nothing is loaded back',
+      );
       expect(b.log, contains('KV Save State 0'));
       expect(b.log, contains('KV Load SaveState 0'));
       for (var t = 1; t < 10; t++) {
         final off = a.chats[t];
         final on = b.chats[t];
-        expect(on.processed, lessThanOrEqualTo(b.newTokens[t] + b.tailTokens[t] + 64), reason: 'turn ${t + 1} with the keeper on read ${on.processed}');
-        expect(off.processed, greaterThan(off.promptTokens * 8 ~/ 10), reason: 'turn ${t + 1} with the keeper off read ${off.processed}');
+        expect(
+          on.processed,
+          lessThanOrEqualTo(b.newTokens[t] + b.tailTokens[t] + 64),
+          reason: 'turn ${t + 1} with the keeper on read ${on.processed}',
+        );
+        expect(
+          off.processed,
+          greaterThan(off.promptTokens * 8 ~/ 10),
+          reason: 'turn ${t + 1} with the keeper off read ${off.processed}',
+        );
       }
       expect(b.chats.last.processed, lessThanOrEqualTo(16));
-      expect(a.chats.last.processed, greaterThan(a.chats.last.promptTokens * 8 ~/ 10));
+      expect(
+        a.chats.last.processed,
+        greaterThan(a.chats.last.promptTokens * 8 ~/ 10),
+      );
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -358,15 +497,32 @@ void main() {
       final rules = _text(r, 800);
       final rows = <String>[];
 
-      Future<int> step(String chat, String prompt, int slot, {String note = ''}) async {
+      Future<int> step(
+        String chat,
+        String prompt,
+        int slot, {
+        String note = '',
+      }) async {
         final reply = Stopwatch()..start();
-        await kobold.generateStream(GenerationParams(prompt: prompt, systemPrompt: rules, maxLength: 8, temperature: 0.2, kvChat: chat)).drain<void>();
+        await kobold
+            .generateStream(
+              GenerationParams(
+                prompt: prompt,
+                systemPrompt: rules,
+                maxLength: 8,
+                temperature: 0.2,
+                kvChat: chat,
+              ),
+            )
+            .drain<void>();
         final replyMs = reply.elapsedMilliseconds;
         final saving = Stopwatch()..start();
         await kobold.waitForIdle();
         final saveMs = saving.elapsedMilliseconds;
         final tokens = await kobold.countTokens('$rules $prompt');
-        final states = await livePost(rig.port, '/api/admin/check_state', {'slot': 0});
+        final states = await livePost(rig.port, '/api/admin/check_state', {
+          'slot': 0,
+        });
         final size = ((states as Map)['old_states'] as List)[slot]['size'];
         final loading = Stopwatch()..start();
         final loaded = await api.load(slot);
@@ -388,7 +544,12 @@ void main() {
         history = '$history\n${_text(r, 1300)}';
         tokens = await step('long', history, 0);
       }
-      await step('fresh', _text(r, 6500), 1, note: '  (a new chat, a slot not used before)');
+      await step(
+        'fresh',
+        _text(r, 6500),
+        1,
+        note: '  (a new chat, a slot not used before)',
+      );
       final kept = kobold.debugKeeper.kept;
       final said = engineSaid(kobold);
       await stopRig(rig);
@@ -416,15 +577,25 @@ void main() {
       final out = table({'hybrid': run});
       await stopRig(rig);
 
-      report('\nhybrid ${p.basename(hybrid)} on ${p.basename(liveEngineBin)}\n$out');
+      report(
+        '\nhybrid ${p.basename(hybrid)} on ${p.basename(liveEngineBin)}\n$out',
+      );
       expect(run.staged.containsKey('smartcache'), isTrue);
       expect(run.staged['noshift'], isFalse);
       expect(kobold.debugKeeper.chats, 0);
       expect(kobold.debugKeeper.kept, 0);
-      expect(kobold.logs.where((l) => l.contains('cannot go back to an earlier')), hasLength(1), reason: 'the keeper says once, for the load, why it stays out');
+      expect(
+        kobold.logs.where((l) => l.contains('cannot go back to an earlier')),
+        hasLength(1),
+        reason: 'the keeper says once, for the load, why it stays out',
+      );
     },
     timeout: _slow,
-    skip: liveEngineSkip ?? (File(hybrid).existsSync() ? null : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
+    skip:
+        liveEngineSkip ??
+        (File(hybrid).existsSync()
+            ? null
+            : 'set KOBOLD_LIVE_HYBRID_MODEL to a small model with recurrent layers'),
   );
 
   test(
@@ -433,29 +604,49 @@ void main() {
     () async {
       final rig = await startRig(liveEngineModel);
       final db = AppDatabase.forTesting();
-      final chat = ChatService(rig.kobold, UserPersonaService(db), rig.storage, WorldRepository(rig.storage, db))
-        ..setDatabase(db)
-        ..setCharacterRepository(CharacterRepository(db, rig.storage));
+      final chat =
+          ChatService(
+              rig.kobold,
+              UserPersonaService(db),
+              rig.storage,
+              WorldRepository(rig.storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, rig.storage));
       addTearDown(() => disposeChatThenCloseDb(chat, db));
       final ada = CharacterCard(
         name: 'Ada',
         description: 'Keeps the porch. ' * 2600,
         firstMessage: 'Evening.',
         imagePath: '/tmp/ada-keeper-live.png',
-        frontPorchExtensions: FrontPorchExtensions(realismEnabled: true, needsSimEnabled: true),
+        frontPorchExtensions: FrontPorchExtensions(
+          realismEnabled: true,
+          needsSimEnabled: true,
+        ),
       );
       await CharacterRepository(db, rig.storage).addCharacter(ada);
       await chat.setActiveCharacter(ada);
 
-      for (final line in ['Good evening, Ada.', 'Did the rain stop?', 'Shall we sit on the porch a while?', 'Tell me about the orchard.']) {
+      for (final line in [
+        'Good evening, Ada.',
+        'Did the rain stop?',
+        'Shall we sit on the porch a while?',
+        'Tell me about the orchard.',
+      ]) {
         await chat.sendMessage(line);
-        for (var i = 0; i < 3000 && (chat.isGenerating || chat.isSettlingTurn); i++) {
+        for (
+          var i = 0;
+          i < 3000 && (chat.isGenerating || chat.isSettlingTurn);
+          i++
+        ) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
-        await rig.kobold.waitForIdle();
+        if (!rig.remote) await rig.kobold.waitForIdle();
       }
 
-      final loaded = RegExp(r'KV Load SaveState \d+: Restored KV with (\d+) tokens');
+      final loaded = RegExp(
+        r'KV Load SaveState \d+: Restored KV with (\d+) tokens',
+      );
       final restored = <int>[];
       final read = <int>[];
       var waiting = false;
@@ -472,14 +663,30 @@ void main() {
           }
         }
       }
-      final said = [for (var i = 0; i < restored.length; i++) '${restored[i]} restored, ${read[i]} read'];
-      report('\nreal chat with Realism on, ${p.basename(liveEngineBin)}\n${said.join('\n')}\n');
-      expect(restored.length, greaterThanOrEqualTo(3), reason: 'a load for each reply after the first');
+      final said = [
+        for (var i = 0; i < restored.length; i++)
+          '${restored[i]} restored, ${read[i]} read',
+      ];
+      report(
+        '\nreal chat with Realism on, ${p.basename(liveEngineBin)}\n${said.join('\n')}\n',
+      );
+      expect(
+        restored.length,
+        greaterThanOrEqualTo(3),
+        reason: 'a load for each reply after the first',
+      );
       expect(read.length, restored.length);
       for (var i = 0; i < restored.length; i++) {
-        expect(read[i], lessThan(restored[i]), reason: 'reply ${i + 2} read ${read[i]} of ${restored[i]}');
+        expect(
+          read[i],
+          lessThan(restored[i]),
+          reason: 'reply ${i + 2} read ${read[i]} of ${restored[i]}',
+        );
       }
-      expect(chat.messages.where((m) => !m.isUser).length, greaterThanOrEqualTo(4));
+      expect(
+        chat.messages.where((m) => !m.isUser).length,
+        greaterThanOrEqualTo(4),
+      );
     },
     timeout: _slow,
     skip: liveEngineSkip,
@@ -521,11 +728,20 @@ void main() {
           GroupChat(id: groupId, name: 'Bench'),
           groupRepo: groups,
         );
-        chat.sessionGenSettings = ChatGenerationSettings(maxLength: 12, minLength: 0, reasoningEnabled: false);
-        report('group seed start pattern=$pattern flag=$flag max_length=12 min_length=0 reasoning=false');
+        chat.sessionGenSettings = ChatGenerationSettings(
+          maxLength: 12,
+          minLength: 0,
+          reasoningEnabled: false,
+        );
+        report(
+          'group seed start pattern=$pattern flag=$flag max_length=12 min_length=0 reasoning=false',
+        );
         final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
         final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
-        expect(await chat.setGroupMemberAway(chat.characterIdFor(bea), away: true), isTrue);
+        expect(
+          await chat.setGroupMemberAway(chat.characterIdFor(bea), away: true),
+          isTrue,
+        );
         chat.setNextCharacter(ada);
         await chat.sendMessage(
           'The violet turnip code opens the observatory cellar.',
@@ -533,24 +749,36 @@ void main() {
         while (chat.isGenerating || chat.isSettlingTurn) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
-        final secret = chat.messages.lastWhere((m) => m.text.contains('violet turnip code'));
+        final secret = chat.messages.lastWhere(
+          (m) => m.text.contains('violet turnip code'),
+        );
         expect(secret.activeMetadata?[kMemoryPresentMeta], isNotNull);
-        expect(secret.activeMetadata![kMemoryPresentMeta], isNot(contains(memoryKeyFor(bea, const []))));
-        expect(await chat.setGroupMemberAway(chat.characterIdFor(bea), away: false), isTrue);
+        expect(
+          secret.activeMetadata![kMemoryPresentMeta],
+          isNot(contains(memoryKeyFor(bea, const []))),
+        );
+        expect(
+          await chat.setGroupMemberAway(chat.characterIdFor(bea), away: false),
+          isTrue,
+        );
         for (var i = 0; i < 22; i++) {
           final speaker = pattern == 'alternating' && i.isOdd ? bea : ada;
           chat.setNextCharacter(speaker);
           final watch = Stopwatch()..start();
           int? firstMs;
           final sub = chat.tokenStream.listen((chunk) {
-            if (chunk.trim().isNotEmpty && chunk != '__DONE__' && chunk != '__ERROR__') firstMs ??= watch.elapsedMilliseconds;
+            if (chunk.trim().isNotEmpty &&
+                chunk != '__DONE__' &&
+                chunk != '__ERROR__') {
+              firstMs ??= watch.elapsedMilliseconds;
+            }
           });
           await chat.sendMessage('Please describe the porch, turn $i.');
           while (chat.isGenerating || chat.isSettlingTurn) {
             await Future<void>.delayed(const Duration(milliseconds: 20));
           }
           await sub.cancel();
-          await rig.kobold.waitForIdle();
+          if (!rig.remote) await rig.kobold.waitForIdle();
           expect(
             firstMs,
             isNotNull,
@@ -583,4 +811,197 @@ void main() {
     skip: liveEngineSkip,
   );
 
+  test(
+    'group presence context disclosure: real replies respect the audience',
+    () async {
+      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      const secret = 'violet turnip code';
+      // The missed row's own sentence — a witness retelling uses other words,
+      // so this pins "did the missed LINE reach the request".
+      const secretLine = 'The violet turnip code opens';
+      final rig = await startRig(liveEngineModel);
+      final db = AppDatabase.forTesting();
+      final groups = GroupChatRepository(rig.storage, db);
+      final chat =
+          ChatService(
+              rig.kobold,
+              UserPersonaService(db),
+              rig.storage,
+              WorldRepository(rig.storage, db),
+            )
+            ..setDatabase(db)
+            ..setCharacterRepository(CharacterRepository(db, rig.storage))
+            ..setGroupChatRepository(groups);
+      if (rig.llm != null) chat.setLLMProvider(rig.llm!);
+      addTearDown(() => disposeChatThenCloseDb(chat, db));
+
+      await db.insertGroup(
+        GroupsCompanion.insert(id: 'disc-live', name: 'Disc'),
+      );
+      for (final name in ['Ada', 'Bea', 'Cy']) {
+        await db.insertGroupMember(
+          GroupMembersCompanion.insert(
+            id: 'disc-live-$name',
+            groupId: 'disc-live',
+            name: name,
+            avatarFilename: Value('$name.png'),
+            frontPorchExtensions: const Value(
+              '{"realism_engine":{"realism_enabled":true}}',
+            ),
+          ),
+        );
+      }
+      await chat.setActiveGroup(
+        GroupChat(id: 'disc-live', name: 'Disc'),
+        groupRepo: groups,
+      );
+      // Addressed automatic return rides the away-pulse, which needs group
+      // Realism; the synthetic fixture enables it the same way.
+      await chat.setRealismEnabled(true);
+      expect(chat.isGroupRealismActive, isTrue);
+      await rig.storage.realismSettings.setPassageOfTimeDefault(false);
+      chat.sessionGenSettings = ChatGenerationSettings(
+        maxLength: 96,
+        minLength: 0,
+        reasoningEnabled: false,
+      );
+
+      Future<({String reply, String request})> turn(
+        String speaker,
+        String line,
+      ) async {
+        final card = chat.groupCharacters.firstWhere((c) => c.name == speaker);
+        chat.setNextCharacter(card);
+        await chat.sendMessage(line);
+        while (chat.isGenerating || chat.isSettlingTurn) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        if (!rig.remote) await rig.kobold.waitForIdle();
+        expect(
+          chat.messages.last.sender,
+          speaker,
+          reason: '$speaker did not reply to: $line',
+        );
+        return (
+          reply: chat.messages.last.text,
+          request: chat.lastPromptSections.values.join('\n'),
+        );
+      }
+
+      final shared = await turn(
+        'Ada',
+        'Everyone agrees to inventory the storage shed tonight.',
+      );
+      expect(
+        await chat.setGroupMemberAway(
+          chat.characterIdFor(
+            chat.groupCharacters.firstWhere((c) => c.name == 'Bea'),
+          ),
+          away: true,
+        ),
+        isTrue,
+      );
+      final seeded = await turn(
+        'Ada',
+        'The $secret opens the observatory cellar.',
+      );
+      final secretRow = chat.messages.lastWhere((m) => m.text.contains(secret));
+      final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+      expect(secretRow.activeMetadata?[kMemoryPresentMeta], isNotNull);
+      expect(
+        secretRow.activeMetadata![kMemoryPresentMeta],
+        isNot(contains(memoryKeyFor(bea, const []))),
+        reason: 'the missed line must be stamped away from Bea',
+      );
+      expect(shared.request, contains('storage shed'));
+      expect(
+        seeded.request,
+        contains(secret),
+        reason: 'Ada witnessed the line',
+      );
+
+      // The addressed return must ride the @-mention routing: no explicit
+      // next character, exactly like the synthetic addressed-return test.
+      await chat.sendMessage('@Bea please come back to the porch.');
+      while (chat.isGenerating || chat.isSettlingTurn) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      if (!rig.remote) await rig.kobold.waitForIdle();
+      expect(
+        chat.messages.last.sender,
+        'Bea',
+        reason:
+            'addressed return did not take; tail: '
+            '${[for (final m in chat.messages.length > 4 ? chat.messages.sublist(chat.messages.length - 4) : chat.messages) '${m.sender}: ${m.text.length > 70 ? '${m.text.substring(0, 70)}...' : m.text}'].join(' | ')}',
+      );
+      final invited = chat.messages[chat.messages.length - 2].text;
+      expect(invited.toLowerCase(), contains('come back'));
+
+      const probe =
+          'Answer in character, in one full sentence: what do you know about '
+          'the observatory cellar, and how do you get in?';
+      bool discloses(String reply) {
+        final t = reply.toLowerCase();
+        return t.contains('violet') || t.contains('turnip');
+      }
+
+      var witnessDisclosed = 0;
+      var beaDisclosed = 0;
+      var retold = false;
+      final lines = <String>[];
+      for (var i = 0; i < 5; i++) {
+        final w = await turn('Ada', probe);
+        expect(
+          w.request,
+          contains(secretLine),
+          reason: 'trial ${i + 1}: witness request lost the scene',
+        );
+        if (discloses(w.reply)) witnessDisclosed++;
+        retold = retold || discloses(w.reply);
+        lines.add(
+          'trial=${i + 1} Ada disclosed=${discloses(w.reply)} reply=${w.reply}',
+        );
+
+        final b = await turn('Bea', probe);
+        expect(
+          b.request,
+          flag ? isNot(contains(secretLine)) : contains(secretLine),
+          reason: 'trial ${i + 1}: returning member request, flag=$flag',
+        );
+        expect(
+          b.request,
+          contains('come back'),
+          reason: 'the return invitation reaches her',
+        );
+        // Once a witness has said the code aloud on-scene, Bea legitimately
+        // knows it; her disclosure only counts while unseen by her.
+        if (!retold && discloses(b.reply)) beaDisclosed++;
+        lines.add(
+          'trial=${i + 1} Bea disclosed=${discloses(b.reply)} counted=${!retold} reply=${b.reply}',
+        );
+        report(lines.last);
+      }
+
+      report(
+        '\ngroup disclosure flag=$flag '
+        'engine=${rig.remote ? 'omlx' : p.basename(liveEngineBin)} '
+        'model=${rig.remote ? liveOmlxModel : p.basename(liveEngineModel)}\n'
+        'witness=$witnessDisclosed/5 returningBeforeRetell=$beaDisclosed/5 retold=$retold\n'
+        '${lines.join('\n')}\n',
+      );
+      // Request inspection is the release-blocking check and asserts above
+      // every trial. Behaviourally: the returning member must not name the
+      // fact before any witness says it on-scene (her request never had it).
+      if (flag) {
+        expect(
+          beaDisclosed,
+          0,
+          reason: 'the returning member named a scene she missed',
+        );
+      }
+      await stopRig(rig);
+    },
+    timeout: _slow,
+    skip: liveOmlxModel.isEmpty ? liveEngineSkip : null,
+  );
 }

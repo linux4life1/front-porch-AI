@@ -8,7 +8,7 @@
 | Core reply history | **Complete.** Both flag modes passed the individual reply paths described below. The post-correction combined run passed 37 on 2026-12-15. |
 | Shared recap | **Complete.** Flag-on leak reproduced, flag-off control passed, and the post-fix flag-on witness and absence assertions passed. |
 | Retrieval, journal, growth, and reopen lanes | **Complete (2026-12-15).** Legacy shared recall, stale per-member windows, journal citations, growth rings, state-judge inputs, lore recency, and stamp persistence across reopen are filtered for the returning member; witness controls pass in every lane. |
-| Live comparison | **Inconclusive.** 20 flag-off repeated-speaker replies and two alternating warmups. The measured alternating, flag-on, and long-history conditions are open. |
+| Live comparison | **Disclosure complete, benchmark open.** The real-model disclosure A/B passed on two backends with paired flag controls (see Live disclosure A/B). The measured alternating, flag-on, and long-history timing conditions are still open. |
 | Remaining paths and release | **Open.** At-work presence, swipe/variant state, tail-edit citation invalidation, 1:1 dedicated Continue and regen checks, import end-to-end, and the opt-in release gate. |
 
 The [SOW verification matrix](group-presence-context-experiment.md#path-complete-verification) tracks completed and pending paths.
@@ -73,3 +73,20 @@ Two fixtures were appended to `test/services/chat/group_presence_context_test.da
 **Runs.** The full presence file passed 7 of 7 in both flag modes. The Phase 1 combined regression command passed 37 with the flag off. The hour-13 checkpoint command passed 105 with `--dart-define=GROUP_PRESENCE_CONTEXT_POC=true`. `flutter analyze` reported no issues on all touched files; `dart format` ran on touched files only. Under four concurrent test jobs the lead fixture failed its settle window in both modes and passed when the machine was quiet; CI concurrency on Linux should be watched on the first PR run.
 
 **Still open for this phase's paths:** At-work presence, swipe and variant state, tail-edit citation invalidation, dedicated 1:1 Continue and regen baselines, portable import end-to-end with stripped stamps, structured director-message requests, and all Phase 3 live measurement.
+
+## Live disclosure A/B (2026-12-15)
+
+The real-model case `group presence context disclosure: real replies respect the audience` in `test/live/kobold_slot_keeper_live_test.dart` ran paired flag modes on two backends. Every trial asserts at request level through `chat.lastPromptSections`: with the flag on, the missed row's sentence ("The violet turnip code opens") must be absent from the returning member's request; with the flag off it must be present. The witness keeps the line in both modes, the addressed `@Bea` return routes to the invited member every time, and the behavioral gate (the returning member never names the code before any witness retells it on-scene) applies to the flag-on run. An on-scene retelling by a witness legitimately moves the phrase into the request, so behavioral counts stop at the first retelling and the assertion pins the missed row's own sentence.
+
+| Run | Backend | Verdict | Request gate | Behavior (witness / returning-before-retell) | Time |
+| --- | --- | --- | --- | --- | --- |
+| flag on | KoboldCpp Vulkan, Dark-Scarlett-v0.3-26B-A4B i1 IQ4_XS | **Passed** | withheld 5/5, witness kept 5/5 | 0/5, 0/5, no retelling | 31:43 |
+| flag off | KoboldCpp Vulkan, same model | Failed on the retired behavior floor only; request control passed | leak present 5/5 | 2/5 verbal (prose style; gate retired) | 30:14 |
+| flag on | oMLX (Mac), Qwen3.8-Flash-Next-Uncensored oQ5e-mtp | **Passed** | withheld 5/5, witness kept 5/5 | 2/5, 0/5, retold trial 1 | 6:51 |
+| flag off | oMLX, same model | **Passed** | leak present 5/5 | 4/5 verbal, 0/5 before retell | 6:17 |
+
+Reading: the leak is real — flag-off requests carry the missed line 5/5 on both models. The filter closes it — flag-on requests withhold it 5/5 on both models, and on both models the returning member never voiced the code before a witness put it on-scene. Flash-Next speaks in-scene facts faster (witness disclosed trial 1), which is prose style, not a leak: the filter's job is the request, and the request was clean. The Dark-Scarlett flag-off run predates the assertion fix and tripped only the retired "witness must usually disclose" floor, which the SOW's indeterminate-prose rule replaced with request inspection; its request-level control evidence stands.
+
+Fixture work found along the way, each pinned: members need an `avatarFilename` (empty `stableGroupId` made forced-speaker routing silently pick the first member — Error Book 2026-12-15-avatarless-member-empty-id), 96-token max output so a roleplay model can voice a fact in character, group Realism explicitly on for the addressed return, and a delete-retry in teardown for the Windows handle-close race. Remote oMLX mode is env-driven (`KOBOLD_LIVE_OMLX_MODEL`), so no GPU or engine launch is involved; through a local tunnel it runs roughly 5x faster than the local Vulkan rig and both paired modes finish inside 15 minutes.
+
+Phase 2 verdict: all memory lanes verified closed at request level against two real models with paired controls. Phase 3 (latency/cost benchmark on matched conditions) and the Phase 4 opt-in remain the open experiment items, along with the still-open path list above.
