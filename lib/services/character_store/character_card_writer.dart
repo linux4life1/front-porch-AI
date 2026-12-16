@@ -145,6 +145,16 @@ class CharacterCardWriter {
     return sourcePath;
   }
 
+  // A library can contain a row with a missing optional portrait. Preserve
+  // the normal default-avatar fallback, but never hide other read failures.
+  Future<Uint8List?> _readPortrait(File file) async {
+    try {
+      return await file.readAsBytes();
+    } on PathNotFoundException {
+      return null;
+    }
+  }
+
   Future<void> persistUpdate(
     CharacterCard card, {
     String? expectedImagePath,
@@ -166,7 +176,7 @@ class CharacterCardWriter {
       final saved = characterFromRow(existing);
       if (saved.imagePath != null) {
         saved.imagePath = absoluteImagePath(saved.imagePath!);
-        await hydrateCharacterPng(saved);
+        if (await File(saved.imagePath!).exists()) await hydrateCharacterPng(saved);
       }
       expectedCard = saved;
       if (voiceEdit.original case final original?) mergeConcurrentCardEdits(original, card, saved);
@@ -185,18 +195,27 @@ class CharacterCardWriter {
 
     var fsPath = card.imagePath == null ? portraitWriteTarget(card: card, storage: _storage).path : absoluteImagePath(card.imagePath!);
     final previousPath = existing?.imagePath;
-    if (previousPath != null &&
+    // Keep an explicit voice selection while following the latest portrait,
+    // even if another editor changed the filename.
+    final keepPortrait = (expectedCard != null || save != null) && portraitBytes == null && importPortrait == null && previousPath != null;
+    if (keepPortrait) {
+      fsPath = absoluteImagePath(previousPath);
+    } else if (previousPath != null &&
         previousPath.startsWith('$characterVoiceRevisionDirectory/') &&
         toBasename(previousPath) == toBasename(fsPath) &&
         previousPath != storedCharacterImagePath(fsPath)) {
       fsPath = absoluteImagePath(previousPath);
-      if (save == null && (voiceEdit?.useCurrent ?? true)) card.ttsVoice = existing!.ttsVoice;
+      if (save == null && expectedCard == null) card.ttsVoice = existing!.ttsVoice;
     }
     card.imagePath = fsPath;
 
     card.frontPorchExtensions?.ensureStableId();
 
     final staged = save != null || (id != null && previousPath?.startsWith('$characterVoiceRevisionDirectory/') == true);
+    // Published revisions are immutable. Legacy portraits can be overwritten
+    // in place, so encode the exact bytes we will compare under the write lock.
+    final legacySource = keepPortrait && !previousPath.startsWith('$characterVoiceRevisionDirectory/') ? File(fsPath) : null;
+    final snapshot = legacySource == null ? null : await _readPortrait(legacySource);
     final fromId = stableGroupIdFrom(previousPath, existing?.name ?? card.name);
     Future<void> publish(String path, {List<int>? writePng}) async {
       if (id == null) return;
@@ -207,11 +226,11 @@ class CharacterCardWriter {
         if (writePng != null) await File(path).writeAsBytes(writePng);
         return;
       }
-      if ((voiceEdit != null || staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
+      if ((expectedCard != null || staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
         throw StateError('The character changed while saving. Reopen the editor before saving.');
       }
-      if (voiceEdit != null && current.ttsVoice != existing?.ttsVoice) {
-        throw StateError('The saved voice changed while saving. Reopen the editor before saving.');
+      if (legacySource != null && !listEquals(snapshot, await _readPortrait(legacySource))) {
+        throw StateError('The portrait changed during Save. Save again to keep the latest portrait.');
       }
       // Legacy PNGs can change without changing path or even timestamp.
       // A cooperating writer now holds SQLite's write lock. Check the exact
@@ -220,7 +239,7 @@ class CharacterCardWriter {
         final latest = characterFromRow(current);
         if (latest.imagePath case final path?) {
           latest.imagePath = absoluteImagePath(path);
-          await hydrateCharacterPng(latest);
+          if (legacySource == null || snapshot != null) await hydrateCharacterPng(latest);
         }
         if (!sameCardValue(latest.toJson(), expected.toJson())) {
           throw StateError('This character changed during Save. Review the changes and try again.');
@@ -238,10 +257,11 @@ class CharacterCardWriter {
       if (save != null) await save.record(db, id: id, name: card.name, assignedVoice: card.ttsVoice);
     }
 
+    final sourcePath = importPortrait == null ? fsPath : importPortrait.path;
     final bytes = await V2CardService().encodeCharacterCardToPngBytes(
       card,
-      importPortrait == null ? fsPath : importPortrait.path,
-      portraitBytes: portraitBytes,
+      legacySource == null ? sourcePath : null,
+      portraitBytes: snapshot ?? portraitBytes,
       retainMetadata: retainPortraitMetadata,
     );
     if (staged) {

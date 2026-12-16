@@ -5,7 +5,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryExecutorUser, TransactionExecutor, QueryInterceptor, Value;
+import 'package:drift/native.dart';
+import 'package:image/image.dart' as img;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
@@ -139,6 +141,79 @@ void main() {
     expect(current.title, 'After voice Save');
     expect(current.ttsVoice, _voice);
     expect((await V2CardService().readCard(current.imagePath!))?.ttsVoice, _voice);
+  });
+
+  Uint8List pixels(int width) => Uint8List.fromList(img.encodePng(img.Image(width: width, height: 13)));
+
+  for (final staged in [false, true]) {
+    test('a named voice follows a newer portrait path without losing the selection (staged $staged)', () async {
+      final card = await createCard('Before.png', voice: 'savannah');
+      final id = card.dbId!;
+      if (staged) {
+        final save = CharacterVoiceSave(db, 'initial', _voice, expectedVoice: 'savannah');
+        await save.run(() => repo.updateCharacter(detachedCharacterForEditorSave(card)..ttsVoice = _voice));
+      }
+      final expected = (await repo.getActiveCharacterCardById(id))!;
+      final local = detachedCharacterForEditorSave(expected)..ttsVoice = 'wyatt';
+      final remote = detachedCharacterForEditorSave(expected);
+      if (staged) {
+        await repo.replacePortrait(remote, pixels(19));
+      } else {
+        remote.imagePath = p.join(storage.charactersDir.path, 'Changed.png');
+        await File(remote.imagePath!).writeAsBytes(await V2CardService().encodeCharacterCardToPngBytes(remote, null, portraitBytes: pixels(19)));
+        await repo.updateCharacterImagePathOnly(remote);
+      }
+      final updated = (await repo.getActiveCharacterCardById(id))!;
+      expect(updated.imagePath, isNot(expected.imagePath));
+      expect(sameCardValue(updated.toJson(), expected.toJson()), isTrue);
+      await repo.updateCharacter(local, expectedCard: expected);
+      final result = (await repo.getActiveCharacterCardById(id))!;
+      expect(result.ttsVoice, 'wyatt');
+      expect((await V2CardService().readCard(result.imagePath!))!.ttsVoice, 'wyatt');
+      expect(img.decodePng(await File(result.imagePath!).readAsBytes())!.width, 19);
+    });
+  }
+
+  test('a guarded voice edit still recreates a missing optional legacy portrait', () async {
+    final original = await createCard('Missing.png', voice: 'savannah');
+    final file = File(original.imagePath!);
+    await file.delete();
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    expect(await facade.update(original.dbId!, {'ttsVoice': 'wyatt'}), isTrue);
+    expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
+  });
+
+  test('a pixel-only edit between encoding and the writer lock rejects stale bytes and can retry', () async {
+    final original = await createCard('Legacy.png', voice: 'savannah');
+    final id = original.dbId!;
+    final file = File(original.imagePath!);
+    late Uint8List newer;
+    repo.dispose();
+    await db.close();
+    final barrier = _PortraitChange();
+    db = AppDatabase.forTesting(executor: NativeDatabase.createInBackground(databaseFile).interceptWith(barrier));
+    repo = CharacterRepository(db, storage);
+    await repo.whenLoaded;
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    final second = AppDatabase.forReunification(databaseFile);
+    final other = CharacterRepository(second, storage);
+    addTearDown(() async {
+      other.dispose();
+      await second.close();
+    });
+    await other.whenLoaded;
+    barrier.replace = () async {
+      await other.replacePortrait(other.characters.single, pixels(23));
+      newer = await file.readAsBytes();
+      expect(img.decodePng(newer)!.width, 23);
+    };
+    await expectLater(facade.update(id, {'ttsVoice': 'wyatt'}), throwsStateError);
+    expect(barrier.replace, isNull);
+    expect(await file.readAsBytes(), newer);
+    expect((await facade.detail(id))!['ttsVoice'], 'savannah');
+    expect(await facade.update(id, {'ttsVoice': 'wyatt'}), isTrue);
+    expect((await facade.detail(id))!['ttsVoice'], 'wyatt');
+    expect(img.decodePng(await file.readAsBytes())!.width, 23);
   });
 
   test('hosted voice Save reads a same-path legacy card from a second connection and guards its commit', () async {
@@ -635,4 +710,19 @@ void main() {
     expect((await db.characterVoiceReceipt(operation))?.voice, id);
     expect(await db.getAllCharacters(), isEmpty);
   });
+}
+
+class _PortraitChange extends QueryInterceptor {
+  Future<void> Function()? replace;
+
+  @override
+  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) async {
+    // The card writer prepared its PNG but has not acquired the SQLite lock.
+    if (executor is TransactionExecutor) {
+      final change = replace;
+      replace = null;
+      await change?.call();
+    }
+    return super.ensureOpen(executor, user);
+  }
 }
