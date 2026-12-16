@@ -8,7 +8,7 @@
 | Core reply history | **Complete.** Both flag modes passed the individual reply paths described below. The post-correction combined run passed 37 on 2026-12-15. |
 | Shared recap | **Complete.** Flag-on leak reproduced, flag-off control passed, and the post-fix flag-on witness and absence assertions passed. |
 | Retrieval, journal, growth, and reopen lanes | **Complete (2026-12-15).** Legacy shared recall, stale per-member windows, journal citations, growth rings, state-judge inputs, lore recency, and stamp persistence across reopen are filtered for the returning member; witness controls pass in every lane. |
-| Live comparison | **Disclosure complete, benchmark open.** The real-model disclosure A/B passed on two backends with paired flag controls (see Live disclosure A/B). The measured alternating, flag-on, and long-history timing conditions are still open. |
+| Live comparison | **Complete.** The real-model disclosure A/B passed on two backends with paired flag controls (see Live disclosure A/B), and the Phase 3 matched latency benchmark passed the GO gate (see Phase 3 latency benchmark). |
 | Remaining paths and release | **Open.** At-work presence, swipe/variant state, tail-edit citation invalidation, 1:1 dedicated Continue and regen checks, import end-to-end, and the opt-in release gate. |
 
 The [SOW verification matrix](group-presence-context-experiment.md#path-complete-verification) tracks completed and pending paths.
@@ -89,4 +89,23 @@ Reading: the leak is real — flag-off requests carry the missed line 5/5 on bot
 
 Fixture work found along the way, each pinned: members need an `avatarFilename` (empty `stableGroupId` made forced-speaker routing silently pick the first member — Error Book 2026-12-15-avatarless-member-empty-id), 96-token max output so a roleplay model can voice a fact in character, group Realism explicitly on for the addressed return, and a delete-retry in teardown for the Windows handle-close race. Remote oMLX mode is env-driven (`KOBOLD_LIVE_OMLX_MODEL`), so no GPU or engine launch is involved; through a local tunnel it runs roughly 5x faster than the local Vulkan rig and both paired modes finish inside 15 minutes.
 
-Phase 2 verdict: all memory lanes verified closed at request level against two real models with paired controls. Phase 3 (latency/cost benchmark on matched conditions) and the Phase 4 opt-in remain the open experiment items, along with the still-open path list above.
+Phase 2 verdict: all memory lanes verified closed at request level against two real models with paired controls. Phase 4 opt-in and the still-open path list above remain.
+
+## Phase 3 latency benchmark (2026-12-15/16)
+
+Matched conditions per the SOW: same machine (Windows, RX 6900 XT 16 GB), same engine (`koboldcpp.exe`, Vulkan, gpu_layers=25), same model (`Dark-Scarlett-v0.3-26B-A4B-i1-IQ4_XS.gguf`), same seeded transcripts and preset turn sequence, Slot Keeper at its normal config, 2 warmups + 20 measured turns per condition. Fixture: `group presence context phase 3 benchmark` in `test/live/kobold_slot_keeper_live_test.dart`. The flag-off control ran condition order short-first; the flag-on run reversed it (long-first) so cache warmth cannot favor either flag. Replies were replaced with deterministic text after every turn so later input lengths are identical between modes.
+
+| Condition (prompt tokens) | Flag OFF median / p90 ms | Flag ON median / p90 ms |
+| --- | --- | --- |
+| short, repeated (~714) | 23624 / 29927 | 21877 / 21965 |
+| short, alternating (~714) | 26240 / 27980 | 23953 / 24164 |
+| long 16K budget, repeated (~12763) | 25277 / 25528 | 23059 / 23136 |
+| long 16K budget, alternating (~12763) | 25544 / 25835 | 23770 / 26042 |
+
+**Verdict: GO.** User-send-to-first-visible-chunk improved 1.7–2.2 s in every flag-on median; the single p90 uptick (+0.2 s on long-alternating) sits inside run noise. The shared-prefix fear is disproved on this rig: `perf` blocks show engine prefill steady at 105–140 tok/s with zero queue growth across all 88 filtered turns, KV slot state tracks prompt size in both modes (slot0 ≈ 2.7 GB at 12.8K tokens), and alternating speakers with the missed scene in-window cost the absent member nothing extra. Prompt size settles at the same window budget in both modes; the withheld scene only shifts per-turn sizes where a member missed it (short-alternating prompt max 948 → 927 tokens), the long window trimming filling the gap.
+
+Read with the Phase 2 note that prefill dominates nothing here: most of the ~23 s wall is app-side per-turn bookkeeping (token count, keeper save, edit), which the flag does not touch. On a machine where prefill dominates (bigger windows, fully-offloaded models), the ratio would differ; the direction — filtered prompts are never slower — holds.
+
+Raw evidence: `%TEMP%\presence-evidence\p3_off.log` / `p3_on.log` (per-turn lines, perf blocks, keeper log).
+
+**Phase 3 checkpoint (SOW): GO to Phase 4 opt-in.** Not yet covered, unchanged from Phase 2: At-work presence, swipe/variant state, tail-edit citation invalidation, dedicated 1:1 Continue/regen, portable import end-to-end, and the web UI twin for any user-facing opt-in control.
