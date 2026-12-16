@@ -226,7 +226,9 @@ class CharacterCardWriter {
         if (writePng != null) await File(path).writeAsBytes(writePng);
         return;
       }
-      if ((expectedCard != null || staged || current.imagePath?.startsWith('$characterVoiceRevisionDirectory/') == true) && current != existing) {
+      // Even a portrait-only update rewrites the voice in both the PNG and
+      // the row. Never publish it over a competing commit made during encoding.
+      if (current != existing) {
         throw StateError('The character changed while saving. Reopen the editor before saving.');
       }
       if (legacySource != null && !listEquals(snapshot, await _readPortrait(legacySource))) {

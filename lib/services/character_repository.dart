@@ -418,7 +418,17 @@ extension CharacterRepositoryUpdate on CharacterRepository {
       serializeCharacterEditorWrite('character:${card.dbId ?? card.imagePath}', () async {
         final current = card.dbId == null ? card : await getActiveCharacterCardById(card.dbId!, includeAvatars: true);
         if (current == null) throw StateError('The character being edited does not exist.');
-        await _updateCharacter(current, notify: notify, expectedImagePath: current.imagePath, portraitBytes: pixels, retainPortraitMetadata: true);
-        card.imagePath = current.imagePath;
+        // Portrait encoding may assign a stable ID. Keep the saved input
+        // separate so a competing same-path voice edit invalidates this write.
+        final edit = current.dbId == null ? current : detachedCharacterForEditorSave(current);
+        await _updateCharacter(
+          edit,
+          notify: notify,
+          expectedImagePath: current.imagePath,
+          expectedCard: current.dbId == null ? null : current,
+          portraitBytes: pixels,
+          retainPortraitMetadata: true,
+        );
+        card.imagePath = edit.imagePath;
       });
 }

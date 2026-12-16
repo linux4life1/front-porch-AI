@@ -183,18 +183,13 @@ void main() {
     expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
   });
 
-  test('a pixel-only edit between encoding and the writer lock rejects stale bytes and can retry', () async {
-    final original = await createCard('Legacy.png', voice: 'savannah');
-    final id = original.dbId!;
-    final file = File(original.imagePath!);
-    late Uint8List newer;
+  Future<(_PortraitChange, CharacterRepository)> openCompetingWriter() async {
     repo.dispose();
     await db.close();
     final barrier = _PortraitChange();
     db = AppDatabase.forTesting(executor: NativeDatabase.createInBackground(databaseFile).interceptWith(barrier));
     repo = CharacterRepository(db, storage);
     await repo.whenLoaded;
-    final facade = CharacterFacade(db, storage, null, null, repo);
     final second = AppDatabase.forReunification(databaseFile);
     final other = CharacterRepository(second, storage);
     addTearDown(() async {
@@ -202,6 +197,36 @@ void main() {
       await second.close();
     });
     await other.whenLoaded;
+    return (barrier, other);
+  }
+
+  test('a portrait cannot roll back a voice saved after encoding and can retry', () async {
+    final original = await createCard('Legacy.png', voice: 'savannah');
+    final id = original.dbId!;
+    final file = File(original.imagePath!);
+    final (barrier, other) = await openCompetingWriter();
+    final facade = CharacterFacade(db, storage, null, null, repo);
+    barrier.replace = () async {
+      await other.updateCharacter(detachedCharacterForEditorSave(other.characters.single)..ttsVoice = 'wyatt');
+      expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
+    };
+    await expectLater(repo.replacePortrait(original, pixels(29)), throwsStateError);
+    expect(barrier.replace, isNull);
+    expect((await facade.detail(id))!['ttsVoice'], 'wyatt');
+    expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
+    await repo.replacePortrait(original, pixels(29));
+    expect(img.decodePng(await file.readAsBytes())!.width, 29);
+    expect((await facade.detail(id))!['ttsVoice'], 'wyatt');
+    expect((await V2CardService().readCard(file.path))!.ttsVoice, 'wyatt');
+  });
+
+  test('a pixel-only edit between encoding and the writer lock rejects stale bytes and can retry', () async {
+    final original = await createCard('Legacy.png', voice: 'savannah');
+    final id = original.dbId!;
+    final file = File(original.imagePath!);
+    late Uint8List newer;
+    final (barrier, other) = await openCompetingWriter();
+    final facade = CharacterFacade(db, storage, null, null, repo);
     barrier.replace = () async {
       await other.replacePortrait(other.characters.single, pixels(23));
       newer = await file.readAsBytes();
