@@ -278,6 +278,70 @@
 .macro-modal .macro-area .macro-input { min-height: 50vh; }
 .lore-edit .macro-field { margin: 0; }
 
+/* ── Shared expandable field + full-page draft editor ───────────────────── */
+.field-expand-field { gap: 4px; }
+.field-expand-head { gap: 8px; }
+.field-expand-head > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.field-expand-btn { position: relative; flex-shrink: 0; }
+.field-expand-btn::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: max(100%, 44px); height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.field-expand-input {
+  display: block; width: 100%; box-sizing: border-box;
+  margin: 0; padding: 10px 12px;
+  font: inherit; font-size: 16px; line-height: 1.5;
+  color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 10px;
+  resize: vertical;
+}
+.field-expand-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field-expand-input:disabled { opacity: 0.6; cursor: not-allowed; }
+.expanded-field-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  background: var(--bg); color: var(--text);
+}
+.expanded-field-page {
+  width: 100%; height: 100vh; height: 100dvh;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+}
+.expanded-field-head {
+  display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0;
+  padding: 12px 16px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.expanded-field-head h2 {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: 1.1rem; font-weight: 600; line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.expanded-field-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.expanded-field-body {
+  flex: 1; min-height: 0; overflow: hidden;
+  padding: 16px;
+}
+.expanded-field-column { width: 100%; max-width: 900px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.expanded-field-help { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+.expanded-field-area { flex: 1; min-height: 0; }
+.expanded-field-area .macro-area { height: 100%; }
+.expanded-field-area .macro-area .macro-input { height: 100%; resize: none; }
+.expanded-field-textarea {
+  flex: 1; min-height: 0; width: 100%; box-sizing: border-box;
+  display: block; resize: none;
+  padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: 16px; line-height: 1.5;
+}
+.expanded-field-textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 560px) {
+  .expanded-field-head { flex-wrap: wrap; row-gap: 8px; }
+  .expanded-field-head h2 { flex: 1 0 100%; }
+  .expanded-field-actions { width: 100%; justify-content: flex-end; }
+}
+
 
 /* ── Character editor: "Your chats together" ─────────────────── */
 .char-stats-grid { display: flex; flex-wrap: wrap; gap: 10px; }

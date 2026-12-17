@@ -101,7 +101,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (member != null) groupMemberNotice(_memberName, member!.groupName) else characterInGroupsNote(_memberName, inGroups),
+              if (member != null)
+                groupMemberNotice(_memberName, member!.groupName)
+              else
+                characterInGroupsNote(_memberName, inGroups),
               Builder(
                 builder: (context) {
                   final cover = editCharacterAvatarFile(context, character);
@@ -112,16 +115,35 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
                         color: AppColors.cardOf(context),
-                        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.45)),
-                        image: cover != null ? DecorationImage(image: FileImage(cover), fit: BoxFit.cover) : null,
+                        border: Border.all(
+                          color: AppColors.borderOf(
+                            context,
+                          ).withValues(alpha: 0.45),
+                        ),
+                        image: cover != null
+                            ? DecorationImage(
+                                image: FileImage(cover),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
                       ),
                       child: cover == null
                           ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.person, size: 56, color: InkColors.washOf(context, 0.15, 0.15)),
+                                Icon(
+                                  Icons.person,
+                                  size: 56,
+                                  color: InkColors.washOf(context, 0.15, 0.15),
+                                ),
                                 const SizedBox(height: 4),
-                                Text('No avatar', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                                Text(
+                                  'No avatar',
+                                  style: TextStyle(
+                                    color: AppColors.textTertiary(context),
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             )
                           : null,
@@ -161,21 +183,52 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   ),
                   if (!character.hasUnsupportedCardMode) ...[
                     const SizedBox(height: 6),
-                    Text(_conversionHelp(character.cardMode, d.cardMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
+                    Text(
+                      _conversionHelp(character.cardMode, d.cardMode),
+                      style: TextStyle(
+                        color: AppColors.textSecondary(context),
+                        fontSize: 13,
+                      ),
+                    ),
                     if (!d.isBot && d.behaviorController.text.trim().isNotEmpty)
-                      _keepOption(context, 'Keep Bot instructions', d.keepBot, (keep) => d.keepBot = keep),
-                    if (!d.isScenario && d.facilitationController.text.trim().isNotEmpty)
-                      _keepOption(context, 'Keep Scenario rules', d.keepScenario, (keep) => d.keepScenario = keep),
+                      _keepOption(
+                        context,
+                        'Keep Bot instructions',
+                        d.keepBot,
+                        (keep) => d.keepBot = keep,
+                      ),
+                    if (!d.isScenario &&
+                        d.facilitationController.text.trim().isNotEmpty)
+                      _keepOption(
+                        context,
+                        'Keep Scenario rules',
+                        d.keepScenario,
+                        (keep) => d.keepScenario = keep,
+                      ),
                   ],
                   if (member != null) const Text(botGroupScopeHelp),
                   const SizedBox(height: 16),
                   if (member == null) ...[
-                    kit.styledField(controller: d.titleController, label: 'Title', hint: kCardTitleHint),
+                    kit.styledField(
+                      controller: d.titleController,
+                      label: 'Title',
+                      hint: kCardTitleHint,
+                    ),
                     const SizedBox(height: 6),
-                    Text(kCardTitleHelp, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                    Text(
+                      kCardTitleHelp,
+                      style: TextStyle(
+                        color: AppColors.textTertiary(context),
+                        fontSize: 11,
+                      ),
+                    ),
                     const SizedBox(height: 16),
                   ],
-                  EditorTagsField(tags: d.tags, controller: d.tagController, onChanged: onChanged),
+                  EditorTagsField(
+                    tags: d.tags,
+                    controller: d.tagController,
+                    onChanged: onChanged,
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
@@ -187,9 +240,15 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.fieldLabel('Text-to-speech voice'),
                   const SizedBox(height: 8),
-                  CharacterVoicePicker(value: d.ttsVoice, onChanged: (v) => _edit(() => d.ttsVoice = v)),
-                  ZonosVoiceImportButton(onVoiceSelected: (id) => _edit(() => d.ttsVoice = id)),
-                  if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
+                  CharacterVoicePicker(
+                    value: d.ttsVoice,
+                    onChanged: (v) => _edit(() => d.ttsVoice = v),
+                  ),
+                  ZonosVoiceImportButton(
+                    onVoiceSelected: (id) => _edit(() => d.ttsVoice = id),
+                  ),
+                  if (d.zonosAccent != null ||
+                      context.watch<TtsService?>()?.supportsZonos == true) ...[
                     const SizedBox(height: 8),
                     ZonosAccentFields(
                       value: d.zonosAccent,
@@ -210,7 +269,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : 'This character speaks in their own voice — the '
                               'Settings voice does not apply to them. Choose '
                               '"Use the global voice" to follow Settings again.',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
+                    style: TextStyle(
+                      color: AppColors.textTertiary(context),
+                      fontSize: 11,
+                    ),
                   ),
                 ],
               ),
@@ -221,11 +283,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 title: 'Personality & World',
                 color: AppColors.porchHoneyOf(context),
                 children: [
-                  kit.styledField(
+                  kit.expandableField(
                     controller: d.descriptionController,
                     label: labels.description,
                     maxLines: 4,
-                    expandable: true,
                     hint: d.isBot
                         ? 'For example, a study coach who helps plan practice.'
                         : d.isScenario
@@ -233,11 +294,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : 'Physical appearance, backstory, key traits...',
                   ),
                   const SizedBox(height: 16),
-                  kit.styledField(
+                  kit.expandableField(
                     controller: d.personalityController,
                     label: labels.personality,
                     maxLines: 3,
-                    expandable: true,
                     hint: d.isBot
                         ? 'Tone, habits, and speaking style...'
                         : d.isScenario
@@ -245,11 +305,10 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : 'How they act, speak, think...',
                   ),
                   const SizedBox(height: 16),
-                  kit.styledField(
+                  kit.expandableField(
                     controller: d.scenarioController,
                     label: labels.scenario,
                     maxLines: 3,
-                    expandable: true,
                     hint: 'The setting, situation, or context...',
                     help: d.isBot
                         ? botScopeHelp
@@ -284,19 +343,17 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 color: AppColors.textTertiary(context),
                 collapsed: true,
                 children: [
-                  kit.styledField(
+                  kit.expandableField(
                     controller: d.systemPromptController,
                     label: 'System Prompt',
                     maxLines: 4,
-                    expandable: true,
                     hint: 'Custom system prompt for this character...',
                   ),
                   const SizedBox(height: 16),
-                  kit.styledField(
+                  kit.expandableField(
                     controller: d.postHistoryController,
                     label: 'Post-History Instructions',
                     maxLines: 3,
-                    expandable: true,
                     hint: 'Injected after chat history (jailbreak/reminder)...',
                   ),
                 ],
@@ -310,21 +367,25 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   values: d.traitKit,
                   onChanged: (v) => _edit(() => d.traitKit = v),
                   newChatEnabled: d.boonsBogiesChoice ?? true,
-                  onNewChatEnabledChanged: (on) => _edit(() => d.boonsBogiesChoice = on),
+                  onNewChatEnabledChanged: (on) =>
+                      _edit(() => d.boonsBogiesChoice = on),
                 ),
                 planLines: d.planLines,
                 onPlanLinesChanged: (v) => _edit(() => d.planLines = v),
                 occupation: d.occupation,
                 onOccupationChanged: (v) => _edit(() => d.occupation = v),
                 occupationBrief: d.occupationBrief,
-                onOccupationBriefChanged: (v) => _edit(() => d.occupationBrief = v),
+                onOccupationBriefChanged: (v) =>
+                    _edit(() => d.occupationBrief = v),
                 hours: d.hours,
                 onHoursChanged: (v) => _edit(() => d.hours = v),
                 workDays: d.workDays,
                 onWorkDaysChanged: (v) => _edit(() => d.workDays = v),
                 birthday: d.birthday,
                 onBirthdayChanged: (v) => _edit(() => d.birthday = v),
-                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(d.realismStoryStartDate),
+                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(
+                  d.realismStoryStartDate,
+                ),
                 likes: d.likes,
                 onLikesChanged: (v) => _edit(() => d.likes = v),
                 dislikes: d.dislikes,
@@ -332,7 +393,8 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 intimateInto: d.intimateInto,
                 onIntimateIntoChanged: (v) => _edit(() => d.intimateInto = v),
                 intimateNotInto: d.intimateNotInto,
-                onIntimateNotIntoChanged: (v) => _edit(() => d.intimateNotInto = v),
+                onIntimateNotIntoChanged: (v) =>
+                    _edit(() => d.intimateNotInto = v),
                 showIntimate: adultThemesEnabledOf(context),
                 worn: d.worn,
                 onWornChanged: (v) => _edit(() => d.worn = v),
@@ -353,9 +415,16 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 lite: member != null && character.isLite,
               ),
 
-              if (member != null && memberValues != null && onMemberValuesChanged != null) ...[
+              if (member != null &&
+                  memberValues != null &&
+                  onMemberValuesChanged != null) ...[
                 const SizedBox(height: 20),
-                GroupMemberSection(mode: member!, memberName: _memberName, values: memberValues!, onChanged: onMemberValuesChanged!),
+                GroupMemberSection(
+                  mode: member!,
+                  memberName: _memberName,
+                  values: memberValues!,
+                  onChanged: onMemberValuesChanged!,
+                ),
               ],
 
               const SizedBox(height: 80), // Space for token badge
@@ -366,19 +435,42 @@ class EditCharacterDetailsTab extends StatelessWidget {
     );
   }
 
-  Widget _keepOption(BuildContext context, String label, bool keep, ValueChanged<bool> change) => CheckboxListTile(
+  Widget _keepOption(
+    BuildContext context,
+    String label,
+    bool keep,
+    ValueChanged<bool> change,
+  ) => CheckboxListTile(
     contentPadding: EdgeInsets.zero,
     title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-    subtitle: Text(keep ? 'Included in exports. Used only when you switch back.' : 'Saving will remove these instructions from the card.'),
+    subtitle: Text(
+      keep
+          ? 'Included in exports. Used only when you switch back.'
+          : 'Saving will remove these instructions from the card.',
+    ),
     value: keep,
     onChanged: (value) => _edit(() => change(value == true)),
   );
 }
 
-({String description, String personality, String scenario}) _labels(CardMode mode) => switch (mode) {
-  CardMode.bot => (description: 'Role', personality: 'Personality', scenario: 'Scope'),
-  CardMode.scenario => (description: 'Scene notes', personality: 'Narration style', scenario: 'Setting'),
-  _ => (description: 'Description', personality: 'Personality', scenario: 'Scenario'),
+({String description, String personality, String scenario}) _labels(
+  CardMode mode,
+) => switch (mode) {
+  CardMode.bot => (
+    description: 'Role',
+    personality: 'Personality',
+    scenario: 'Scope',
+  ),
+  CardMode.scenario => (
+    description: 'Scene notes',
+    personality: 'Narration style',
+    scenario: 'Setting',
+  ),
+  _ => (
+    description: 'Description',
+    personality: 'Personality',
+    scenario: 'Scenario',
+  ),
 };
 
 String _conversionHelp(CardMode from, CardMode to) {
@@ -386,14 +478,16 @@ String _conversionHelp(CardMode from, CardMode to) {
     return switch (from) {
       CardMode.scenario => scenarioNewChatHelp,
       CardMode.bot => botNewChatHelp,
-      _ => 'Choose Bot or Scenario to convert this card for new chats. You can switch back here.',
+      _ =>
+        'Choose Bot or Scenario to convert this card for new chats. You can switch back here.',
     };
   }
   final before = _labels(from);
   final after = _labels(to);
   final changes = [
     '${before.description} → ${after.description}',
-    if (before.personality != after.personality) '${before.personality} → ${after.personality}',
+    if (before.personality != after.personality)
+      '${before.personality} → ${after.personality}',
     '${before.scenario} → ${after.scenario}',
   ];
   return 'Save to convert ${from.label} to ${to.label} for new chats. '

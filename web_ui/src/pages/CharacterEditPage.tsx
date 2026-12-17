@@ -24,7 +24,7 @@ import {
 import { TagsField } from '../components/TagsField';
 import { CharacterStatsCard } from '../components/CharacterStatsCard';
 import { scenarioGroupScopeHelp, scenarioNewChatHelp, scenarioOpeningHelp, scenarioRulesHelp, scenarioSettingHelp, ScenarioCardTypeField, type CardType } from "../components/ScenarioCardTypeField";
-import { MacroField } from '../components/MacroField';
+import { ExpandableTextField } from '../components/ExpandableTextField';
 import { LoreEntriesEditor, type LoreEntry } from '../components/LoreEntriesEditor';
 import { IdentitySections, RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
@@ -369,17 +369,24 @@ export function CharacterEditPage() {
   const field = (key: keyof CharDetail) => {
     const f = FIELDS.find((x) => x.key === key)!;
     const label = cardLabel(c.cardType ?? 'character', key);
+    const helpText = key === 'scenario'
+      ? (c.cardType === 'bot' ? botScopeHelp : c.cardType === 'scenario' ? scenarioSettingHelp : undefined)
+      : key === 'firstMessage'
+        ? (c.cardType === 'bot' ? botOpeningHelp : c.cardType === 'scenario' ? scenarioOpeningHelp : undefined)
+        : undefined;
     return (
-      <MacroField
+      <ExpandableTextField
         label={label}
         ariaLabel={label}
         describedBy={c.cardType === 'bot' || c.cardType === 'scenario' ? {
           scenario: `edit-${c.cardType}-setting-help`,
           firstMessage: `edit-${c.cardType}-opening-help`,
         }[key as 'scenario' | 'firstMessage'] : undefined}
+        helpText={helpText}
         rows={f.rows}
         value={(c[f.key] as string) ?? ''}
         onChange={(val) => setField(f.key, val)}
+        highlighted
       />
     );
   };
