@@ -68,9 +68,9 @@ test(
       // Apply only returned the draft to the form. Nothing is persisted yet.
       expect(await description()).toBe('Original prose.');
 
-      await worldEditor.getByRole('button', { name: 'Save Changes', exact: true }).click();
+      await worldEditor.getByRole('button', { name: 'Save place', exact: true }).click();
       await expect(worldEditor).toHaveCount(0);
-      await expect.poll(description, { message: 'Save Changes persists the applied prose' }).toBe(
+      await expect.poll(description, { message: 'Save place persists the applied prose' }).toBe(
         'First paragraph.\n\nSecond paragraph.',
       );
 
