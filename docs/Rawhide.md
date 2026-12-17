@@ -6,11 +6,10 @@ published Rawhide nightly. The follow-up action removes previously published
 bullets from this file and records the most recently published tag. Write one
 bullet per change, on one line, with a bold title.
 
-Last shipped nightly: `nightly-rawhide.20261215.522b16f16`
+Last shipped nightly: `nightly-rawhide.20261217.1d6a39051`
 
 ## Unreleased
 
-- **Switch card types** — Edit Character → Details now shows how your text carries over between Character, Bot and Scenario. You can keep Bot instructions and Scenario rules for when you switch back.
 
 
 
