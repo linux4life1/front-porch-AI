@@ -54,7 +54,7 @@ class MemberMemory {
     if (_d.session.activeGroup == null) return;
     final meta = msg.activeMetadata ?? <String, dynamic>{};
     meta[kMemoryPresentMeta] = presentKeys(speaker: speaker).toList()..sort();
-    if (groupPresenceContextPoc) {
+    if (_d.storage.memorySettings.groupPresenceContextEnabled) {
       meta[kGroupAudienceMeta] = [
         for (final c in _d.session.groupCharacters)
           if (_isPresent(c) ||
@@ -98,8 +98,9 @@ class MemberMemory {
   bool acceptInvitationFor(
     CharacterCard speaker, {
     required bool returningByAddress,
+    required bool enabled,
   }) {
-    if (!groupPresenceContextPoc ||
+    if (!enabled ||
         _d.session.activeGroup == null ||
         _d.session.messages.isEmpty) {
       return false;

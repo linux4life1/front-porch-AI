@@ -22,10 +22,6 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 const String kMemoryPresentMeta = 'memory_present';
 
-/// Development-only experiment; normal releases retain the existing path.
-const groupPresenceContextPoc = bool.fromEnvironment(
-  'GROUP_PRESENCE_CONTEXT_POC',
-);
 const String kGroupAudienceMeta = 'group_audience';
 
 String memoryKeyFor(CharacterCard card, Iterable<CharacterCard> library) {

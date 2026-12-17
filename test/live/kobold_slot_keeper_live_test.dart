@@ -125,6 +125,12 @@ final _processedLine = RegExp(r'Processed:(\d+) in ([\d.]+)s');
 String get liveOmlxModel =>
     Platform.environment['KOBOLD_LIVE_OMLX_MODEL'] ?? '';
 
+// Presence runs on the shipped preference. KOBOLD_LIVE_PRESENCE=off gives the
+// paired control; anything else (including unset) runs with it on.
+bool get livePresenceOn =>
+    (Platform.environment['KOBOLD_LIVE_PRESENCE'] ?? 'on').toLowerCase() !=
+    'off';
+
 List<int> _processed(KoboldService kobold) => [
   for (final line in kobold.logs)
     if (_processedLine.firstMatch(line) case final m?) int.parse(m.group(1)!),
@@ -695,8 +701,9 @@ void main() {
   test(
     'group presence context short baseline: repeated and alternating speakers',
     () async {
-      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      final flag = livePresenceOn;
       final rig = await startRig(liveEngineModel);
+      await rig.storage.memorySettings.setGroupPresenceContextEnabled(flag);
       final db = AppDatabase.forTesting();
       final groups = GroupChatRepository(rig.storage, db);
       final chat =
@@ -815,8 +822,9 @@ void main() {
   test(
     'group presence context phase 3 benchmark: matched short and 16K runs',
     () async {
-      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      final flag = livePresenceOn;
       final rig = await startRig(liveEngineModel);
+      await rig.storage.memorySettings.setGroupPresenceContextEnabled(flag);
       final db = AppDatabase.forTesting();
       final groups = GroupChatRepository(rig.storage, db);
       final chat =
@@ -1014,12 +1022,13 @@ void main() {
   test(
     'group presence context disclosure: real replies respect the audience',
     () async {
-      const flag = bool.fromEnvironment('GROUP_PRESENCE_CONTEXT_POC');
+      final flag = livePresenceOn;
       const secret = 'violet turnip code';
       // The missed row's own sentence — a witness retelling uses other words,
       // so this pins "did the missed LINE reach the request".
       const secretLine = 'The violet turnip code opens';
       final rig = await startRig(liveEngineModel);
+      await rig.storage.memorySettings.setGroupPresenceContextEnabled(flag);
       final db = AppDatabase.forTesting();
       final groups = GroupChatRepository(rig.storage, db);
       final chat =

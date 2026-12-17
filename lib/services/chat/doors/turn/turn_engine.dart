@@ -29,7 +29,6 @@ import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/prompt_assembler.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/send_spine.dart';
-import 'package:front_porch_ai/services/chat/group_memory.dart';
 import 'package:front_porch_ai/services/kobold_service.dart';
 import 'package:front_porch_ai/services/llm_provider.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -255,7 +254,9 @@ class TurnEngine {
         return;
       }
 
-      if (groupPresenceContextPoc &&
+      final presenceContextOn =
+          _storageService.memorySettings.groupPresenceContextEnabled;
+      if (presenceContextOn &&
           _activeGroup != null &&
           guestSpeaker == null &&
           !t.facilitatesScenario &&
@@ -269,6 +270,7 @@ class TurnEngine {
           if (_cast.memory.acceptInvitationFor(
             speakingCharacter,
             returningByAddress: returningByAddress,
+            enabled: presenceContextOn,
           )) {
             await _saveChat();
           }
