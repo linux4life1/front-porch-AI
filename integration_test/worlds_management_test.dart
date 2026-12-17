@@ -101,7 +101,10 @@ void main() {
       'The Cindershore',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description (place prose)').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'Black sand beaches under a warm ash-grey sky.',
     );
     // A new world names where its chats start (required).

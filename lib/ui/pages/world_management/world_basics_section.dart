@@ -203,6 +203,7 @@ class WorldBasicsSection extends StatelessWidget {
           ),
           SizedBox(height: gap),
           ExpandableTextField(
+            key: const Key('world-description'),
             controller: draft.descController,
             label: wording.descriptionLabel,
             hint: wording.descriptionHint,
