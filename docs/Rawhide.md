@@ -10,6 +10,7 @@ Last shipped nightly: `nightly-rawhide.20261215.522b16f16`
 
 ## Unreleased
 
+- **Switch card types** — Edit Character → Details now shows how your text carries over between Character, Bot and Scenario. You can keep Bot instructions and Scenario rules for when you switch back.
 
 
 

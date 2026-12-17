@@ -35,13 +35,8 @@ ZonosAccent? validateZonosAccent(Map<String, dynamic> fields) {
 
 void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {required bool needsSimDefault}) {
   final accent = validateZonosAccent(fields);
-  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
   String pick(String key, String current) => fields.containsKey(key) ? (fields[key]?.toString() ?? current) : current;
-  card.name = pick('name', card.name);
-  card.title = pick('title', card.title).trim();
-  card.description = pick('description', card.description);
-  card.personality = pick('personality', card.personality);
-  card.scenario = pick('scenario', card.scenario);
+  // A conflicting extension can reject the conversion. Check it before editing shared fields.
   final type = fields['cardType'];
   final selectedMode = switch (type) {
     'bot' => CardMode.bot,
@@ -50,14 +45,29 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     _ => null,
   };
   final mode = selectedMode ?? card.cardMode;
-  if (selectedMode != null || type == null) {
+  final keep = fields['keepInactiveRules'];
+  if (selectedMode != null && keep is bool) {
+    card.saveCardType(
+      mode,
+      behavior: pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      facilitation: pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
+      keepInactiveRules: keep,
+    );
+  } else if (selectedMode != null || type == null) {
+    // Older clients send empty strings for fields they never showed.
     final guidance = switch (mode) {
-      CardMode.bot => pick('behaviorInstructions', card.behaviorInstructions),
-      CardMode.scenario => pick('facilitationRules', card.facilitationRules),
+      CardMode.bot => pick('behaviorInstructions', card.editorRulesFor(CardMode.bot)),
+      CardMode.scenario => pick('facilitationRules', card.editorRulesFor(CardMode.scenario)),
       _ => '',
     };
     card.setCardMode(mode, guidance);
   }
+  if (fields.containsKey('zonosAccent')) card.zonosAccent = accent;
+  card.name = pick('name', card.name);
+  card.title = pick('title', card.title).trim();
+  card.description = pick('description', card.description);
+  card.personality = pick('personality', card.personality);
+  card.scenario = pick('scenario', card.scenario);
   card.firstMessage = pick('firstMessage', card.firstMessage);
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);

@@ -98,6 +98,17 @@ class V2CardService {
     return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', _encodeCharaData(card));
   }
 
+  /// A group avatar can predate the private member edits. Prefer replacing
+  /// its card chunk without resizing or recompressing the portrait.
+  Future<List<int>> memberPortrait(CharacterCard card, File source) async {
+    final bytes = await source.readAsBytes();
+    final data = _encodeCharaData(card);
+    final patched = PngMetadataUtils.replaceTextChunk(bytes, 'chara', data);
+    if (patched != null) return patched;
+    final avatar = await _resolveOrCreateAvatar(card, null, sourceImageBytes: bytes, requireSource: true);
+    return PngMetadataUtils.encodeWithTextChunk(avatar, 'chara', data);
+  }
+
   Future<String?> _readCharaData(String path) async {
     String? charaData = await PngMetadataUtils.extractTextChunkFromFile(path, 'chara');
     if (charaData != null) return charaData;

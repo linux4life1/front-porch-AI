@@ -68,6 +68,8 @@ interface CharDetail {
   personality: string;
   scenario: string;
   cardType?: CardType;
+  keepBot?: boolean;
+  keepScenario?: boolean;
   behaviorInstructions?: string;
   facilitationRules?: string;
   firstMessage: string;
@@ -118,6 +120,37 @@ const FIELDS: { key: keyof CharDetail; label: string; rows: number }[] = [
   { key: 'postHistoryInstructions', label: 'Post-History Instructions', rows: 3 },
 ];
 
+const botLabels: Partial<Record<keyof CharDetail, string>> = {
+  description: 'Role',
+  scenario: 'Scope', firstMessage: 'Opening message', mesExample: 'Reply examples',
+};
+const scenarioLabels: Partial<Record<keyof CharDetail, string>> = {
+  description: 'Scene notes', personality: 'Narration style',
+  scenario: 'Setting', firstMessage: 'Opening message', mesExample: 'Reply examples',
+};
+
+function cardLabel(type: CardType, key: keyof CharDetail) {
+  const overrides = type === 'scenario' ? scenarioLabels : type === 'bot' ? botLabels : undefined;
+  return overrides?.[key] ?? FIELDS.find((field) => field.key === key)!.label;
+}
+
+function conversionHelp(from: CardType, to: CardType) {
+  if (from === 'unsupported' || to === 'unsupported') return '';
+  if (from === to) {
+    if (from === 'scenario') return scenarioNewChatHelp;
+    if (from === 'bot') return botNewChatHelp;
+    return 'Choose Bot or Scenario to convert this card for new chats. You can switch back here.';
+  }
+  const names = { character: 'Character', bot: 'Bot', scenario: 'Scenario' };
+  const shared = ['description', 'personality', 'scenario'] as const;
+  const changes = shared.flatMap((key) => {
+    const before = cardLabel(from, key);
+    const after = cardLabel(to, key);
+    return before === after ? [] : [`${before} → ${after}`];
+  });
+  return <>Save to convert {names[from]} to {names[to]} for new chats. Your text stays in place.<br />{changes.join(' · ')}</>;
+}
+
 export function CharacterEditPage() {
   const { adult: adultThemes, afterglow, planner } = useAdultFlags();
   const clockOn = usePassageOfTime();
@@ -134,6 +167,7 @@ export function CharacterEditPage() {
     else navigate(-1);
   };
   const [c, setC] = useState<CharDetail | null>(null);
+  const [originalType, setOriginalType] = useState<CardType>('character');
   const [title, setTitle] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [greetings, setGreetings] = useState<string[]>([]);
@@ -165,7 +199,8 @@ export function CharacterEditPage() {
     api
       .get<CharDetail>(`${base}/detail`)
       .then((d) => {
-        setC(d);
+        setOriginalType(d.cardType ?? 'character');
+        setC({ ...d, keepBot: true, keepScenario: true });
         setTitle(d.name);
         setTags(d.tags ?? []);
         setGreetings(d.alternateGreetings ?? []);
@@ -215,6 +250,18 @@ export function CharacterEditPage() {
   if (error && !c) return <div className="page"><p className="error" role="alert">{error}</p></div>;
   if (!c || !rv) return <div className="centered"><div className="spinner" /></div>;
 
+  const keepOption = (key: 'keepBot' | 'keepScenario', label: string) => (
+    <label className="realism-toggle">
+      <span className="realism-toggle-text">
+        <span>{label}</span>
+        <small>{c[key]
+          ? 'Included in exports. Used only when you switch back.'
+          : 'Saving will remove these instructions from the card.'}</small>
+      </span>
+      <input type="checkbox" checked={c[key]}
+        onChange={(event) => setC({ ...c, [key]: event.target.checked })} />
+    </label>
+  );
   const setField = (key: keyof CharDetail, value: string) => setC({ ...c, [key]: value });
   const hiddenNote = !member
     ? undefined
@@ -240,8 +287,9 @@ export function CharacterEditPage() {
         scenario: c.scenario,
         ...(c.cardType && c.cardType !== 'unsupported' ? {
           cardType: c.cardType,
-          behaviorInstructions: c.behaviorInstructions ?? '',
-          facilitationRules: c.facilitationRules ?? '',
+          keepInactiveRules: true,
+          behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
+          facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
         } : {}),
         firstMessage: c.firstMessage,
         mesExample: c.mesExample,
@@ -320,15 +368,7 @@ export function CharacterEditPage() {
 
   const field = (key: keyof CharDetail) => {
     const f = FIELDS.find((x) => x.key === key)!;
-    const botLabels: Partial<Record<keyof CharDetail, string>> = {
-      description: 'Role',
-      scenario: 'Scope', firstMessage: 'Opening message', mesExample: 'Reply examples',
-    };
-    const scenarioLabels: Partial<Record<keyof CharDetail, string>> = {
-      description: 'Scene notes', personality: 'Narration style',
-      scenario: 'Setting', firstMessage: 'Opening message', mesExample: 'Reply examples',
-    };
-    const label = (c.cardType === 'scenario' ? scenarioLabels[key] : c.cardType === 'bot' ? botLabels[key] : undefined) ?? f.label;
+    const label = cardLabel(c.cardType ?? 'character', key);
     return (
       <MacroField
         label={label}
@@ -409,7 +449,11 @@ export function CharacterEditPage() {
           </label>
           <ScenarioCardTypeField value={c.cardType ?? 'character'}
             onChange={(value) => setField('cardType', value)} />
-          <p className="muted small">{c.cardType === 'scenario' ? scenarioNewChatHelp : botNewChatHelp}</p>
+          {originalType !== 'unsupported' && <>
+            <p className="muted small" aria-live="polite">{conversionHelp(originalType, c.cardType ?? 'character')}</p>
+            {c.cardType !== 'bot' && c.behaviorInstructions?.trim() && keepOption('keepBot', 'Keep Bot instructions')}
+            {c.cardType !== 'scenario' && c.facilitationRules?.trim() && keepOption('keepScenario', 'Keep Scenario rules')}
+          </>}
           {member && <p className="muted small">{scenarioGroupScopeHelp}</p>}
           {!member && (
             <>

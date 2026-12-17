@@ -12,6 +12,7 @@ Characters are the heart of Front Porch AI. This guide covers everything about t
    - [Scenario cards](#scenario-cards)
 4. [What's Inside a Card](#whats-inside-a-card)
 5. [Editing & Managing Your Library](#editing--managing-your-library)
+   - [Changing a card’s type](#changing-a-cards-type)
 6. [Expression Images](#expression-images)
 7. [Group Cards — Sharing a Whole Cast](#group-cards--sharing-a-whole-cast)
 8. [Compatibility With Other Apps](#compatibility-with-other-apps)
@@ -199,6 +200,20 @@ And across the whole library:
 - **Per-character chat colors** — each character can have their own bubble colors and font, set from **UI Settings** inside their chat. They're stored in the card, so they survive export and import. (A per-chat theme, if you've picked one, wins over them.)
 
 Your library is also mirrored in the companion web/mobile UI, folders and all.
+
+### Changing a card’s type
+
+1. Open **Edit Character → Details**. Under **Identity**, choose **Character**, **Bot** or **Scenario** in **Card type**. Older cards start as Character.
+2. Review the existing text under its new labels. A Bot speaks directly to you. A Scenario runs a scene without a primary character. The editor keeps your wording, including greetings and examples, so you can adjust it for the new role.
+3. Choose **Save**, then start a new chat. Existing chats keep their original type. Editing a group member changes only that group's copy.
+
+| Character | Bot | Scenario |
+| --- | --- | --- |
+| Description | Role | Scene notes |
+| Personality | Personality | Narration style |
+| Scenario | Scope | Setting |
+
+To switch back, use the same menu. **Keep Bot instructions** and **Keep Scenario rules** let you reuse type-specific text later. Only the selected type uses its instructions. **Kept instructions are included in exported cards.** Uncheck either option before saving to remove that text. Each choice stays in effect as you try different types. The active type always saves its own instructions. Switching back restores the field labels and any kept instructions. Edits to shared text carry across types.
 
 ---
 

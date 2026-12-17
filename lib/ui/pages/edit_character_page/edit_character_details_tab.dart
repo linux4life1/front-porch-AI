@@ -91,6 +91,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = draft;
+    final labels = _labels(d.cardMode);
     final kit = EditCharacterFormKit(context);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -158,7 +159,14 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       onChanged();
                     },
                   ),
-                  Text(d.isScenario ? scenarioNewChatHelp : botNewChatHelp),
+                  if (!character.hasUnsupportedCardMode) ...[
+                    const SizedBox(height: 6),
+                    Text(_conversionHelp(character.cardMode, d.cardMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
+                    if (!d.isBot && d.behaviorController.text.trim().isNotEmpty)
+                      _keepOption(context, 'Keep Bot instructions', d.keepBot, (keep) => d.keepBot = keep),
+                    if (!d.isScenario && d.facilitationController.text.trim().isNotEmpty)
+                      _keepOption(context, 'Keep Scenario rules', d.keepScenario, (keep) => d.keepScenario = keep),
+                  ],
                   if (member != null) const Text(botGroupScopeHelp),
                   const SizedBox(height: 16),
                   if (member == null) ...[
@@ -215,7 +223,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.styledField(
                     controller: d.descriptionController,
-                    label: d.isBot ? 'Role' : d.isScenario ? 'Scene notes' : 'Description',
+                    label: labels.description,
                     maxLines: 4,
                     expandable: true,
                     hint: d.isBot
@@ -227,23 +235,27 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.personalityController,
-                    label: d.isScenario ? 'Narration style' : 'Personality',
+                    label: labels.personality,
                     maxLines: 3,
                     expandable: true,
                     hint: d.isBot
                         ? 'Tone, habits, and speaking style...'
-                    : d.isScenario
+                        : d.isScenario
                         ? 'Voice, tense, and text format...'
                         : 'How they act, speak, think...',
                   ),
                   const SizedBox(height: 16),
                   kit.styledField(
                     controller: d.scenarioController,
-                    label: d.isBot ? 'Scope' : d.isScenario ? 'Setting' : 'Scenario',
+                    label: labels.scenario,
                     maxLines: 3,
                     expandable: true,
                     hint: 'The setting, situation, or context...',
-                    help: d.isBot ? botScopeHelp : d.isScenario ? scenarioSettingHelp : null,
+                    help: d.isBot
+                        ? botScopeHelp
+                        : d.isScenario
+                        ? scenarioSettingHelp
+                        : null,
                   ),
                 ],
               ),
@@ -353,4 +365,37 @@ class EditCharacterDetailsTab extends StatelessWidget {
       ),
     );
   }
+
+  Widget _keepOption(BuildContext context, String label, bool keep, ValueChanged<bool> change) => CheckboxListTile(
+    contentPadding: EdgeInsets.zero,
+    title: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+    subtitle: Text(keep ? 'Included in exports. Used only when you switch back.' : 'Saving will remove these instructions from the card.'),
+    value: keep,
+    onChanged: (value) => _edit(() => change(value == true)),
+  );
+}
+
+({String description, String personality, String scenario}) _labels(CardMode mode) => switch (mode) {
+  CardMode.bot => (description: 'Role', personality: 'Personality', scenario: 'Scope'),
+  CardMode.scenario => (description: 'Scene notes', personality: 'Narration style', scenario: 'Setting'),
+  _ => (description: 'Description', personality: 'Personality', scenario: 'Scenario'),
+};
+
+String _conversionHelp(CardMode from, CardMode to) {
+  if (from == to) {
+    return switch (from) {
+      CardMode.scenario => scenarioNewChatHelp,
+      CardMode.bot => botNewChatHelp,
+      _ => 'Choose Bot or Scenario to convert this card for new chats. You can switch back here.',
+    };
+  }
+  final before = _labels(from);
+  final after = _labels(to);
+  final changes = [
+    '${before.description} → ${after.description}',
+    if (before.personality != after.personality) '${before.personality} → ${after.personality}',
+    '${before.scenario} → ${after.scenario}',
+  ];
+  return 'Save to convert ${from.label} to ${to.label} for new chats. '
+      'Your text stays in place.\n${changes.join(' · ')}';
 }

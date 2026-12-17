@@ -62,12 +62,18 @@ class EditCharacterCardWriter {
 
   void writeFields() {
     final d = draft;
+    // A conflicting extension can reject the conversion. Check it before editing shared fields.
+    character.saveCardType(
+      d.cardMode,
+      behavior: d.isBot || d.keepBot ? d.behaviorController.text : '',
+      facilitation: d.isScenario || d.keepScenario ? d.facilitationController.text : '',
+      keepInactiveRules: true,
+    );
     character.name = d.nameController.text;
     character.title = d.titleController.text.trim();
     character.description = d.descriptionController.text;
     character.personality = d.personalityController.text;
     character.scenario = d.scenarioController.text;
-    character.setCardMode(d.cardMode, d.isBot ? d.behaviorController.text : d.facilitationController.text);
     character.firstMessage = d.firstMessageController.text;
     character.mesExample = d.mesExampleController.text;
     character.systemPrompt = d.systemPromptController.text;
