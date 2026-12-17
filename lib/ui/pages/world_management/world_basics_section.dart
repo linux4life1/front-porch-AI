@@ -203,6 +203,7 @@ class WorldBasicsSection extends StatelessWidget {
           ),
           SizedBox(height: gap),
           ExpandableTextField(
+            // Stable hook for the World smoke suites that type into this field.
             key: const Key('world-description'),
             controller: draft.descController,
             label: wording.descriptionLabel,
