@@ -55,7 +55,11 @@ class RealismPromptFragments {
     return '${cut.trimRight()} …';
   }
 
-  static String subjectivityFrame(String charName, String userName, String preferences) =>
+  static String subjectivityFrame(
+    String charName,
+    String userName,
+    String preferences,
+  ) =>
       'Score this exchange as $charName would privately feel it — through their personality, values, '
       'boundaries, and history — never by generic politeness.\n'
       'The same gesture lands differently on different people: affection, gifts, praise, or closeness '
@@ -110,7 +114,12 @@ class RealismPromptFragments {
       '- "trust_reason": one brief in-character thought from $charName about why (e.g. "They kept their '
       'word." or "Nobody is this generous without wanting something."), or "none" if the delta is 0.\n';
 
-  static String emotionSection(String charName, List<String> allowedLabels, {String userName = 'them', bool pcdActive = false}) =>
+  static String emotionSection(
+    String charName,
+    List<String> allowedLabels, {
+    String userName = 'them',
+    bool pcdActive = false,
+  }) =>
       '- "emotion": $charName\'s dominant emotional state right now (one nuanced word).\n'
       '  Not generic — find the texture: wistful not sad, flustered not happy, prickly not angry. Filter '
       'it through who $charName is: a stoic in deep pain reads "guarded", not "devastated"; a harsh '
@@ -144,16 +153,18 @@ class RealismPromptFragments {
     bool bondScoredHere = false,
 
     bool heatOn = true,
+    bool directorScene = false,
   }) =>
       '- "arousal_delta": physical desire shift this turn ($kMinArousalDelta to +$kMaxArousalDelta). '
       'Current arousal: $currentArousal/100.\n'
       '  Desire is as subjective as everything else — it rises only if what happened would genuinely stir '
-      '$charName, given their tastes, appetites, and how they feel about $userName right now. The same '
+      '$charName, given their tastes, appetites, and '
+      '${directorScene ? 'their history with the people in the scene' : 'how they feel about $userName'} right now. The same '
       'kiss can be +15 for a smitten character, +3 for a shy conflicted one, 0 for an indifferent one, and '
       'negative for one who feels intruded on.\n'
       '  Wanted intimacy: +3 (a charged look, a whispered word) up to +25 (explicit contact $charName '
-      'craves). Unwanted or badly-timed advances: 0 to -10 (and let the bond/trust fields carry the '
-      'violation). Rejection or humiliation: -15 to -25.\n'
+      'craves). Unwanted or badly-timed advances: 0 to -10'
+      '${directorScene ? '.' : ' (and let the bond/trust fields carry the violation).'} Rejection or humiliation: -15 to -25.\n'
       '  These bands are the default. Authored "drawn to" / "warms to" tastes outrank the '
       'Rejection band: a matching turn is wanted intimacy, not humiliation. A genuine '
       'out-of-play stop is still Rejection.\n'
@@ -165,14 +176,18 @@ class RealismPromptFragments {
       'current arousal is above 0 on such a turn, return roughly -5 to -10 so it cools back toward neutral.\n'
       '- "arousal_reason": one brief in-character thought from $charName explaining the desire shift '
       '(e.g. "The way they said my name." or "Not now, not like this."), or "none" if the delta is 0.\n'
-      '${heatOn ? HeatMeter.contactRubric(charName, userName) : ''}'
+      '${heatOn ? HeatMeter.contactRubric(charName, userName, offStage: directorScene) : ''}'
       '${refractoryMinutesLeft > 0
-          ? _refractoryNote(charName, userName, refractoryMinutesLeft, clockRunning, refractorySoft, mutualOpening: mutualOpening, surge: bondScoredHere)
+          ? _refractoryNote(charName, userName, refractoryMinutesLeft, clockRunning, refractorySoft, mutualOpening: mutualOpening && !directorScene, surge: bondScoredHere && !directorScene)
           : warmthTailMinutes > 0
-          ? _warmthTailNote(charName, userName, surge: bondScoredHere)
+          ? _warmthTailNote(charName, userName, surge: bondScoredHere && !directorScene)
           : ''}';
 
-  static String _warmthTailNote(String charName, String userName, {bool surge = false}) =>
+  static String _warmthTailNote(
+    String charName,
+    String userName, {
+    bool surge = false,
+  }) =>
       '  NOTE: $charName is still riding a warm afterglow after climax. '
       'Small kindnesses land a little deeper than usual today, and desire '
       'that has come back cools slowly: on a non-romantic turn with '
@@ -189,7 +204,11 @@ class RealismPromptFragments {
     bool mutualOpening = false,
     bool surge = false,
   }) {
-    final left = describeRefractory(minutesLeft, clockRunning: clockRunning, soft: soft).prompt;
+    final left = describeRefractory(
+      minutesLeft,
+      clockRunning: clockRunning,
+      soft: soft,
+    ).prompt;
     final shared = mutualOpening
         ? ' $charName and $userName came undone together, so the quiet '
               'after is shared recovery, not distance.'
@@ -215,7 +234,8 @@ class RealismPromptFragments {
         '${[for (var i = 0; i < open.length; i++) '${i + 1}. ${open[i].text} (${AmbitionService.stageWord(open[i].progress)})'].join('\n')}\n\n';
   }
 
-  static String ambitionSteer(String charName, bool hasAmbitions) => hasAmbitions
+  static String ambitionSteer(String charName, bool hasAmbitions) =>
+      hasAmbitions
       ? '  PREFER a concrete next step toward one of the ambitions listed above — the one that is least '
             'far along and most relevant to what just happened. A goal that serves no ambition is still '
             'allowed when life genuinely pulls $charName that way, but when both fit, the ambition-serving '
@@ -258,7 +278,9 @@ class RealismPromptFragments {
     if (openGoals.isEmpty && recentEnded.isEmpty) return '';
     final sb = StringBuffer();
     if (openGoals.isNotEmpty) {
-      sb.write('  Already wants: ${openGoals.map((g) => '"$g"').join('; ')}.\n');
+      sb.write(
+        '  Already wants: ${openGoals.map((g) => '"$g"').join('; ')}.\n',
+      );
     }
     if (recentEnded.isNotEmpty) {
       sb.write('  Lately ${recentEnded.join('; ')}.\n');
@@ -278,9 +300,11 @@ class RealismPromptFragments {
       'returning to it — a fixation growing out of a known taste is the most believable kind. It still has '
       'to have been earned by what actually happened, not proposed because the taste exists.\n';
 
-  static String reasonSection() => '- "reason": one brief sentence naming the key relationship change this turn, or "none".\n';
+  static String reasonSection() =>
+      '- "reason": one brief sentence naming the key relationship change this turn, or "none".\n';
 
-  static String recentBlock(String recent) => 'Recent conversation:\n$recent\n\n';
+  static String recentBlock(String recent) =>
+      'Recent conversation:\n$recent\n\n';
 
   static String jsonInstruction(List<String> keys) =>
       'Respond with ONLY a flat JSON object containing ${keys.map((k) => '"$k"').join(', ')}. '

@@ -25,6 +25,7 @@ const String kSceneTimeTool = 'report_scene_time';
 const String kExpressionTool = 'report_expression_label';
 const String kCastDetectTool = 'report_detected_character';
 const String kClimaxToolName = 'report_climax';
+const String kDesireToolName = 'report_desire';
 const String kPocketsToolName = 'report_inventory';
 const String kReplyFactsToolName = 'report_reply_facts';
 const String kWithUserToolName = 'report_with_user';

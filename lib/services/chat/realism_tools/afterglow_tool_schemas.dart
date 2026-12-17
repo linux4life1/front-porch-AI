@@ -19,29 +19,51 @@
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_names.dart';
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_schemas.dart';
 
-Map<String, dynamic> _intField(String description) => {'type': 'integer', 'description': description};
-Map<String, dynamic> _strField(String description) => {'type': 'string', 'description': description};
+Map<String, dynamic> _intField(String description) => {
+  'type': 'integer',
+  'description': description,
+};
+Map<String, dynamic> _strField(String description) => {
+  'type': 'string',
+  'description': description,
+};
 
 final Map<String, Map<String, dynamic>> kDesireToolFields = {
-  'arousal_delta': _intField('Physical desire shift this turn (only when asked for in the prompt).'),
-  'arousal_reason': _strField('One brief in-character thought explaining the desire shift, or "none".'),
+  'arousal_delta': _intField(
+    'Physical desire shift this turn (only when asked for in the prompt).',
+  ),
+  'arousal_reason': _strField(
+    'One brief in-character thought explaining the desire shift, or "none".',
+  ),
   'contact': _strField(
     'Sexual contact the character receives this turn: none, teasing, '
     'intimate or intense (only when asked for in the prompt).',
   ),
 };
 
-Map<String, dynamic> _tool(String name, String description, Map<String, Map<String, dynamic>> fields, List<String> required) => {
+Map<String, dynamic> _tool(
+  String name,
+  String description,
+  Map<String, Map<String, dynamic>> fields,
+  List<String> required,
+) => {
   'type': 'function',
   'function': {
     'name': name,
     'description': description,
-    'parameters': {'type': 'object', 'properties': fields, 'required': required},
+    'parameters': {
+      'type': 'object',
+      'properties': fields,
+      'required': required,
+    },
   },
 };
 
 final Map<String, Map<String, dynamic>> kClimaxFields = {
-  'is_climax': {'type': 'boolean', 'description': 'True ONLY when the character themselves reached climax.'},
+  'is_climax': {
+    'type': 'boolean',
+    'description': 'True ONLY when the character themselves reached climax.',
+  },
   'refractory_turns': _intField(
     'Cooldown turns (0-12, 0 = no cooldown needed) when is_climax is '
     'true, else 0.',
@@ -55,16 +77,36 @@ final Map<String, Map<String, dynamic>> kClimaxFields = {
 };
 
 final List<Map<String, dynamic>> kClimaxEvalTools = [
-  _tool(kClimaxToolName, 'Report whether the character reached climax.', kClimaxFields, const ['is_climax', 'refractory_turns', 'user_climaxed']),
+  _tool(
+    kClimaxToolName,
+    'Report whether the character reached climax.',
+    kClimaxFields,
+    const ['is_climax', 'refractory_turns', 'user_climaxed'],
+  ),
+];
+
+final List<Map<String, dynamic>> kDesireEvalTools = [
+  _tool(
+    kDesireToolName,
+    'Report how the scene shifted the character\'s physical desire this turn.',
+    kDesireToolFields,
+    const ['arousal_delta'],
+  ),
 ];
 
 final Map<String, Map<String, dynamic>> kReplyFactsFields = {
   ...kClimaxFields,
   ...kPocketsFields,
-  'posture': _strField('Current physical position and location (brief phrase), or "none".'),
+  'posture': _strField(
+    'Current physical position and location (brief phrase), or "none".',
+  ),
 };
 
-List<Map<String, dynamic>> kReplyFactsToolsFor({required bool askClimax, required bool askPockets, required bool askPosture}) => [
+List<Map<String, dynamic>> kReplyFactsToolsFor({
+  required bool askClimax,
+  required bool askPockets,
+  required bool askPosture,
+}) => [
   _tool(
     kReplyFactsToolName,
     'Report the scene facts this reply changed (climax / inventory / '

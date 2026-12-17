@@ -118,6 +118,7 @@ class RealismGraph {
   late final ItemCardJournal itemCards = buildItemCards();
   late final ReplyFacts replyFacts = buildReplyFacts();
   late final AfterglowPass afterglow = buildAfterglow();
+  late final AfterglowDesireJudge afterglowDesire = buildAfterglowDesire();
 
   late final JournalStore journalStore = buildJournalStore();
   late final PorchMemoryImportService porchImport = buildPorchImport();
@@ -126,7 +127,10 @@ class RealismGraph {
   late final MilestoneFeed milestoneFeed = buildMilestoneFeed();
   late final GrowthStore growthStore = buildGrowthStore();
   late final GrowthReview growthReview = buildGrowthReview();
-  late final GrowthMilestones growthMilestones = GrowthMilestones(store: growthStore, getDb: deps.services.db);
+  late final GrowthMilestones growthMilestones = GrowthMilestones(
+    store: growthStore,
+    getDb: deps.services.db,
+  );
   late final MilestoneSurface milestoneSurface = MilestoneSurface(
     milestones: growthMilestones,
     sessionId: () => session.currentSessionId,
@@ -162,22 +166,27 @@ class RealismGraph {
   late final DreamService dreams = buildDreams();
 
   late final AuthorNoteBuilder authorNotes = buildAuthorNotes();
-  late final RelationshipInjection relationshipInjection = buildRelationshipInjection();
+  late final RelationshipInjection relationshipInjection =
+      buildRelationshipInjection();
   late final EmotionInjection emotionInjection = buildEmotionInjection();
-  late final BehavioralInjection behavioralInjection = buildBehavioralInjection();
+  late final BehavioralInjection behavioralInjection =
+      buildBehavioralInjection();
   late final TimeInjection timeInjection = TimeInjection(timeService: time);
   late final WeatherInjection weatherInjection = buildWeatherInjection();
   late final AmbitionInjection ambitionInjection = buildAmbitionInjection();
   late final PlanInjection planInjection = buildPlanInjection();
 
-  late final PreferencesInjection preferencesInjection = buildPreferencesInjection();
+  late final PreferencesInjection preferencesInjection =
+      buildPreferencesInjection();
 
   late final InventoryInjection inventoryInjection = buildInventoryInjection();
-  late final PromiseDebtInjection promiseDebtInjection = buildPromiseDebtInjection();
+  late final PromiseDebtInjection promiseDebtInjection =
+      buildPromiseDebtInjection();
   late final NsfwInjection nsfwInjection = buildNsfwInjection();
   late final ChaosInjection chaosInjection = buildChaosInjection();
   late final NeedsInjection needsInjection = buildNeedsInjection();
-  late final RealismStateInjection realismStateInjection = buildRealismStateInjection();
+  late final RealismStateInjection realismStateInjection =
+      buildRealismStateInjection();
   late final JournalInjection journalInjection = buildJournalInjection();
 
   late final ChatLore lore = ChatLore(this);
@@ -197,18 +206,27 @@ class RealismGraph {
   late final TodayPlanner planner = TodayPlanner(this);
 
   bool get realismActiveThisMode =>
-      controls.realismEnabled && !deps.doors.cast().idle.autoResponseInProgress && (session.activeGroup == null || !deps.doors.entry().director.observerMode);
+      controls.realismEnabled &&
+      !deps.doors.cast().idle.autoResponseInProgress &&
+      (session.activeGroup == null ||
+          !deps.doors.entry().director.observerMode);
 
-  bool get _seededPassageOfTime => derivedPassageOfTimeEnabled(porchLifeDefault: deps.services.storage.realismSettings.passageOfTimeDefault);
+  bool get _seededPassageOfTime => derivedPassageOfTimeEnabled(
+    porchLifeDefault:
+        deps.services.storage.realismSettings.passageOfTimeDefault,
+  );
 
   void applySeededPassageOfTime() {
     time.setPassageOfTimeEnabled(_seededPassageOfTime);
     time.markClockGateSource('porch_life');
   }
 
-  bool pocketsEnabledFor(String characterId) => deps.services.storage.realismSettings.pocketsEnabled && pocketsLedger.pocketsEnabledFor(characterId);
+  bool pocketsEnabledFor(String characterId) =>
+      deps.services.storage.realismSettings.pocketsEnabled &&
+      pocketsLedger.pocketsEnabledFor(characterId);
 
-  void setPocketsFor(String characterId, Pockets p) => pocketsLedger.setPocketsFor(characterId, p);
+  void setPocketsFor(String characterId, Pockets p) =>
+      pocketsLedger.setPocketsFor(characterId, p);
 
   void seedPocketsFromCards() {
     if (!deps.services.storage.realismSettings.pocketsEnabled) return;
@@ -218,11 +236,15 @@ class RealismGraph {
   void seedGroupPocketsSwitches() {
     final group = session.activeGroup;
     if (group == null) return;
-    pocketsLedger.seedMemberSwitchDefaults(groupDefault: groupPocketsIn(group.defaultMemberRealismState));
+    pocketsLedger.seedMemberSwitchDefaults(
+      groupDefault: groupPocketsIn(group.defaultMemberRealismState),
+    );
     seedGroupMemberSwitches();
   }
 
   void seedGroupMemberSwitches() => controls.memberSwitches.seedMissing();
 
-  Iterable<CharacterCard> clockCast() => session.activeGroup != null ? session.groupCharacters : [session.activeCharacter].whereType<CharacterCard>();
+  Iterable<CharacterCard> clockCast() => session.activeGroup != null
+      ? session.groupCharacters
+      : [session.activeCharacter].whereType<CharacterCard>();
 }

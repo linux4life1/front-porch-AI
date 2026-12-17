@@ -33,7 +33,8 @@ extension RealismEvalWiring on RealismGraph {
       fireToolEval: transport.fireToolEval,
       probe: transport.probe,
       getBackendIdentity: () => transport.backendIdentity,
-      getPreferTextEvals: () => deps.services.storage.realismSettings.preferTextEvals,
+      getPreferTextEvals: () =>
+          deps.services.storage.realismSettings.preferTextEvals,
       getLlmService: () => lanes.sideLane,
       getIsLocal: () => lanes.sideLaneIsKobold,
       getKoboldService: () {
@@ -49,7 +50,8 @@ extension RealismEvalWiring on RealismGraph {
         if (s is KoboldService) await s.ensureServerIdle();
       },
       getIsCancellingRealismEval: () => evalStatus.cancelling,
-      getRealismEvalCancelled: () => evalStatus.cancelled || _doors.turn().greetingEval.isStale(),
+      getRealismEvalCancelled: () =>
+          evalStatus.cancelled || _doors.turn().greetingEval.isStale(),
       getPendingRealismMetadata: () => registers.pending ?? {},
       setPendingRealismMetadata: growthDesk.writePendingRealismMetadata,
       captureRealismState: snapshot.capture,
@@ -61,13 +63,15 @@ extension RealismEvalWiring on RealismGraph {
     );
   }
 
-  CharacterCard? speakerFor(ChatMessage msg) => resolveGroupSpeakerForMessage(session.groupCharacters, msg);
+  CharacterCard? speakerFor(ChatMessage msg) =>
+      resolveGroupSpeakerForMessage(session.groupCharacters, msg);
 
   PocketsLedger buildPocketsLedger() => PocketsLedger(
     scope,
     hostRecord: () => hostPockets,
     setHostRecord: (p) => hostPockets = p,
-    originLibraryCardFor: (member) => _doors.entry().roster.originLibraryCardFor(member),
+    originLibraryCardFor: (member) =>
+        _doors.entry().roster.originLibraryCardFor(member),
     currentSessionId: () => session.currentSessionId,
     storyDayCount: () => time.morningAnchoredDayCount,
     memorySettings: () => deps.services.storage.memorySettings,
@@ -75,12 +79,18 @@ extension RealismEvalWiring on RealismGraph {
     chatSwitch: () => controls.pocketsChatSwitch,
   );
 
-  PocketsRewinds buildPocketsRewinds() => PocketsRewinds(session.messages, pocketsLedger, itemCards: () => itemCards);
+  PocketsRewinds buildPocketsRewinds() => PocketsRewinds(
+    session.messages,
+    pocketsLedger,
+    itemCards: () => itemCards,
+  );
 
   PocketsPass buildPocketsPass() => PocketsPass(
     scope,
     pocketsLedger,
-    PocketsEval(fire: transport.structured(PocketsEval.kPocketsTool, 'pockets')),
+    PocketsEval(
+      fire: transport.structured(PocketsEval.kPocketsTool, 'pockets'),
+    ),
     fusedReply: () => replyFacts.raw,
     itemCards: () => itemCards,
     currentSessionId: () => session.currentSessionId,
@@ -93,22 +103,69 @@ extension RealismEvalWiring on RealismGraph {
     pocketsLedger,
     afterglowActive: () => afterglow.active,
     storyDayCount: () => time.morningAnchoredDayCount,
-    buildEval: () => ReplyFactsEval(fire: transport.structured(ReplyFactsEval.kReplyFactsTool, 'reply_facts')),
+    buildEval: () => ReplyFactsEval(
+      fire: transport.structured(ReplyFactsEval.kReplyFactsTool, 'reply_facts'),
+    ),
   );
 
   AfterglowPass buildAfterglow() => AfterglowPass(
     scope,
     ClimaxEval(fire: transport.structured(ClimaxEval.kClimaxTool, 'climax')),
     fusedReply: () => replyFacts.raw,
-    isGuestAuthoredMessage: (m) => _doors.cast().guests.isGuestAuthoredMessage(m),
+    isGuestAuthoredMessage: (m) =>
+        _doors.cast().guests.isGuestAuthoredMessage(m),
     resolveGroupSpeakerForMessage: speakerFor,
   );
 
-  CastFeelingsJudge buildCastFeelingsJudge() => CastFeelingsJudge(fire: transport.structured(kCastFeelingsToolName, 'cast_feelings'));
+  AfterglowDesireJudge buildAfterglowDesire() => AfterglowDesireJudge(
+    scope,
+    eval: DesireEval(
+      fire: transport.structured(DesireEval.kDesireTool, 'desire'),
+    ),
+    stripThinkBlocks: stripEvalThinkBlocks,
+    extractJsonInt: evalJsonInt,
+    extractJsonString: evalJsonString,
+    isCancelled: () =>
+        evalStatus.cancelling ||
+        evalStatus.cancelled ||
+        _doors.turn().greetingEval.isStale(),
+    getUserName: () => deps.services.personas.persona.name,
+    getDossier: (card) => RealismPromptBuilder.characterDossier(
+      name: card.name,
+      personality: card.personality,
+      description: card.description,
+      growth: growthService.growthLinesFor(card),
+    ),
+    getPreferences: (card) {
+      final ext = card.frontPorchExtensions;
+      if (ext == null) return '';
+      final adult = deps.services.storage.realismSettings.adultThemesEnabled;
+      return RealismPromptBuilder.preferencesBlock(
+        charName: card.name,
+        likes: ext.likes,
+        dislikes: ext.dislikes,
+        intimateInto: adult ? ext.intimateInto : const [],
+        intimateNotInto: adult ? ext.intimateNotInto : const [],
+        intimateAgency:
+            deps.services.storage.realismSettings.intimateAgencyEnabled &&
+            controls.realismEnabled,
+      );
+    },
+    captureState: () => snapshot.capture(),
+  );
+
+  CastFeelingsJudge buildCastFeelingsJudge() => CastFeelingsJudge(
+    fire: transport.structured(kCastFeelingsToolName, 'cast_feelings'),
+  );
 
   RealismVerification buildVerifier() {
     return RealismVerification(
-      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'director'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(
+        p,
+        onChunk: onChunk,
+        repeatPenalty: kScalarEvalRepeatPenalty,
+        label: 'director',
+      ),
       stripThinkBlocks: stripEvalThinkBlocks,
       extractJsonInt: evalJsonInt,
       extractJsonBool: evalJsonBool,
@@ -118,13 +175,29 @@ extension RealismEvalWiring on RealismGraph {
       getUserName: () => deps.services.personas.persona.name,
       getMessages: () => session.messages,
       getRealismVerificationEnabled: () =>
-          (session.activeGroup?.realismVerificationEnabled ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationEnabled ?? false) &&
+          (session.activeGroup?.realismVerificationEnabled ??
+              session
+                  .activeCharacter
+                  ?.frontPorchExtensions
+                  ?.realismVerificationEnabled ??
+              false) &&
           controls.realismEnabled &&
-          (session.activeGroup == null || !_doors.entry().director.observerMode),
+          (session.activeGroup == null ||
+              !_doors.entry().director.observerMode),
       getVerificationMaxReprocesses: () =>
-          session.activeGroup?.realismVerificationMaxReprocesses ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationMaxReprocesses ?? 1,
+          session.activeGroup?.realismVerificationMaxReprocesses ??
+          session
+              .activeCharacter
+              ?.frontPorchExtensions
+              ?.realismVerificationMaxReprocesses ??
+          1,
       getVerificationStrictness: () =>
-          session.activeGroup?.realismVerificationStrictness ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationStrictness ?? 3,
+          session.activeGroup?.realismVerificationStrictness ??
+          session
+              .activeCharacter
+              ?.frontPorchExtensions
+              ?.realismVerificationStrictness ??
+          3,
       captureRealismState: snapshot.capture,
       getPreTurnNeedsVector: () => needs.vector,
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
@@ -143,7 +216,12 @@ extension RealismEvalWiring on RealismGraph {
     return NeedsImpactEvaluator(
       evaluateNeedsImpactCall: llmEvalEngine.evaluateNeedsImpactCall,
       verifyRealismOutput: verifier.verify,
-      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(
+        p,
+        onChunk: onChunk,
+        repeatPenalty: kScalarEvalRepeatPenalty,
+        label: 'needs',
+      ),
       getPendingRealismMetadata: () => registers.pending ?? {},
       setPendingRealismMetadata: growthDesk.writePendingRealismMetadata,
       getActiveCharacter: () => session.activeCharacter,
@@ -160,7 +238,12 @@ extension RealismEvalWiring on RealismGraph {
       getNeedsSimEnabled: () => needsPass.active,
       getRealismEnabled: () => controls.realismEnabled,
       getNeedsModelAuthorityEnabled: () =>
-          session.activeGroup?.needsDirectorAuthority ?? (session.activeCharacter?.frontPorchExtensions?.realismNeedsDirectorAuthority ?? false),
+          session.activeGroup?.needsDirectorAuthority ??
+          (session
+                  .activeCharacter
+                  ?.frontPorchExtensions
+                  ?.realismNeedsDirectorAuthority ??
+              false),
     );
   }
 
@@ -189,7 +272,8 @@ extension RealismEvalWiring on RealismGraph {
     speakerIsSoft: (speaker) => _doors.cast().roster.speakerIsSoft(speaker),
     withWorkerLane: (work) => lanes.withWorkerLane(work),
     tickRefractoryPerReply: afterglow.tickPerReply,
-    stampGroupUserTurnBaseline: (charId) => _doors.send().handoff.stampGroupUserTurnBaseline(charId),
+    stampGroupUserTurnBaseline: (charId) =>
+        _doors.send().handoff.stampGroupUserTurnBaseline(charId),
     applyMoodDecay: restores.applyMoodDecay,
     seedOpeningPosture: () => _doors.cast().baseline.seedOpeningPosture(),
     objectives: () => _doors.objectives().activeObjectives,
@@ -219,7 +303,8 @@ extension RealismEvalWiring on RealismGraph {
     needsActive: () => needsPass.active,
     isTurnBusy: () => _doors.turn().isTurnBusy,
     speakerForMessage: speakerFor,
-    targetFor: (index) => _doors.edits().reprocess.targets.reprocessNeedsTargetFor(index),
+    targetFor: (index) =>
+        _doors.edits().reprocess.targets.reprocessNeedsTargetFor(index),
     loadIntoScalars: (id) => dance.loadIntoScalars(id),
     saveScalarsIntoGroup: (id) => dance.saveScalarsIntoGroup(id),
     evaluator: () => needsImpact,

@@ -35,7 +35,8 @@ class RealismRestores {
   NeedsSimulation get _needsSimulation => _g.needs;
   TimeService get _timeService => _g.time;
   RealismDance get _realismDance => _g.dance;
-  String _getCharacterIdFromCard(CharacterCard card) => _g.session.characterIdFor(card);
+  String _getCharacterIdFromCard(CharacterCard card) =>
+      _g.session.characterIdFor(card);
 
   bool get _needsSimEnabled => _g.controls.needsSimEnabled;
 
@@ -55,7 +56,8 @@ class RealismRestores {
           'affection': (data['affection'] as num?)?.toInt() ?? 50,
           'trust': (data['trust'] as num?)?.toInt() ?? 50,
           'emotion': (data['emotion'] as String?) ?? 'neutral',
-          'emotionIntensity': (data['emotionIntensity'] as String?) ?? 'moderate',
+          'emotionIntensity':
+              (data['emotionIntensity'] as String?) ?? 'moderate',
           'timeOfDay': (data['timeOfDay'] as String?) ?? 'morning',
           'dayCount': (data['dayCount'] as num?)?.toInt() ?? 1,
         };
@@ -63,12 +65,21 @@ class RealismRestores {
     } catch (_) {
       /* no-op */
     }
-    return {'affection': 50, 'trust': 50, 'emotion': 'neutral', 'emotionIntensity': 'moderate', 'timeOfDay': 'morning', 'dayCount': 1};
+    return {
+      'affection': 50,
+      'trust': 50,
+      'emotion': 'neutral',
+      'emotionIntensity': 'moderate',
+      'timeOfDay': 'morning',
+      'dayCount': 1,
+    };
   }
 
   void keepingLiveSpeaker(void Function() body) {
     final live = _session.activeCharacter;
-    if (_activeGroup == null || !_g.deps.doors.turn().isTurnBusy || live == null) {
+    if (_activeGroup == null ||
+        !_g.deps.doors.turn().isTurnBusy ||
+        live == null) {
       body();
       return;
     }
@@ -105,7 +116,12 @@ class RealismRestores {
     _realismDance.saveScalarsIntoGroup(sid);
   }
 
-  void fromMessage(ChatMessage? msg, {String? groupSpeakerId, bool restoreClock = false, bool restoreParkedTrust = false}) {
+  void fromMessage(
+    ChatMessage? msg, {
+    String? groupSpeakerId,
+    bool restoreClock = false,
+    bool restoreParkedTrust = false,
+  }) {
     if (msg == null) return;
 
     final meta = msg.activeMetadata;
@@ -117,16 +133,29 @@ class RealismRestores {
     }
 
     if (state == null) {
-      debugPrint('[Realism] No time-travel snapshot found in message. Legacy state kept.');
+      debugPrint(
+        '[Realism] No time-travel snapshot found in message. Legacy state kept.',
+      );
       return;
     }
 
-    _g.relationship.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId, restoreParkedTrust: restoreParkedTrust);
-    _g.mood.restoreFromStamp(state);
+    // Directing holds bond, trust, mood and fixation; only the body and Needs
+    // rewind from a directed reply's stamp.
+    final directing = _activeGroup != null && _g.scope.observerMode();
+    if (!directing) {
+      _g.relationship.restoreFromMessageState(
+        state,
+        groupSpeakerId: groupSpeakerId,
+        restoreParkedTrust: restoreParkedTrust,
+      );
+      _g.mood.restoreFromStamp(state);
+    }
 
     _g.nsfw.restoreNsfwFromRealismState(state);
 
-    if (state.containsKey('needs') && state['needs'] is Map && _storedNeedsOn(groupSpeakerId)) {
+    if (state.containsKey('needs') &&
+        state['needs'] is Map &&
+        _storedNeedsOn(groupSpeakerId)) {
       final needsData = state['needs'] as Map;
       _needsSimulation.restoreFromSnapshot(needsData);
     }
@@ -135,13 +164,17 @@ class RealismRestores {
     if (pocketsSnap is Map) {
       final ownerId = (groupSpeakerId != null && groupSpeakerId.isNotEmpty)
           ? groupSpeakerId
-          : (_session.activeCharacter != null ? _getCharacterIdFromCard(_session.activeCharacter!) : '');
+          : (_session.activeCharacter != null
+                ? _getCharacterIdFromCard(_session.activeCharacter!)
+                : '');
       if (ownerId.isNotEmpty && _g.pocketsLedger.pocketsWriteAllowed(ownerId)) {
         _g.setPocketsFor(ownerId, Pockets.fromJson(pocketsSnap));
       }
     }
 
-    debugPrint('[Realism] Engine state successfully rolled back to match timeline.');
+    debugPrint(
+      '[Realism] Engine state successfully rolled back to match timeline.',
+    );
   }
 
   Future<void> runPostGenNeedsChecks(String responseText) async {
@@ -149,9 +182,15 @@ class RealismRestores {
     final registers = _g.registers;
     if (wasAfk) {
       registers.pending ??= {};
-      registers.pending!['_afk_needs_vector'] = Map<String, int>.from(_needsSimulation.vector);
+      registers.pending!['_afk_needs_vector'] = Map<String, int>.from(
+        _needsSimulation.vector,
+      );
     }
-    _g.needsImpact.beatNote = needsBeatNote(_timeService.needsSpanLabel, longSkip: _timeService.bodyBeatLongSkip, rested: _timeService.bodyBeatSlept);
+    _g.needsImpact.beatNote = needsBeatNote(
+      _timeService.needsSpanLabel,
+      longSkip: _timeService.bodyBeatLongSkip,
+      rested: _timeService.bodyBeatSlept,
+    );
     await _g.needsImpact.evaluateAndApply(responseText, isAfk: wasAfk);
     if (wasAfk) {
       _needsSimulation.clearLastSceneReason();
