@@ -248,9 +248,13 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(async () => (await detail()).ttsVoice).toMatch(/^zonos-ref-/);
   expect((await detail()).zonosAccent.id).toBe('irish');
+  // A hash transition can precede React unmounting the inert saving form.
+  // Reopen only once the editor has actually left, then verify the saved ID.
   await expect(page).not.toHaveURL(/#\/edit\//);
+  await expect(page.getByRole('heading', { name: 'Edit Lantern Archivist' })).toHaveCount(0);
   await page.goto('/#/edit/' + encodeURIComponent(id));
-  await page.getByRole('button', { name: 'Manage voices' }).click({ timeout: 15000 });
+  await expect(page.getByLabel('Text-to-speech voice')).toHaveValue((await detail()).ttsVoice);
+  await page.getByRole('button', { name: 'Manage voices' }).click();
   const manager = page.getByRole('dialog', { name: 'Manage voices' });
   await expect(manager.getByText('1 character', { exact: true })).toBeVisible();
   await expect(manager.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
