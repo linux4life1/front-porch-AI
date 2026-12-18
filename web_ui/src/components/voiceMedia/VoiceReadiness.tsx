@@ -20,7 +20,7 @@ function SpeechSettings({ close }: { close: () => void }) {
     <header className="voice-creator-heading"><h2 id={heading}>Voice &amp; Media settings</h2></header>
     <div className="voice-creator-body">
       <p>To hear this voice in chat, enable speech and use ZONOS3. Changes apply to all characters on this host. Your card stays unsaved.</p>
-      {settings.status ? <TtsCard status={settings.status} write={settings.write} act={settings.act} creatorDownloads={downloads} /> :
+      {settings.status ? <TtsCard status={settings.status} refresh={settings.read} write={settings.write} act={settings.act} creatorDownloads={downloads} /> :
         !settings.error && <p role="status">Checking speech settings…</p>}
       {(settings.error || downloads.error) && <p role="alert">{settings.error || downloads.error}</p>}
     </div>

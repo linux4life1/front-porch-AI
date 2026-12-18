@@ -8,7 +8,6 @@ import 'dart:typed_data';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show TextInputFormatter;
-import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../models/zonos_accent.dart';
@@ -16,18 +15,13 @@ import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts/zonos_model_pack.dart';
 import '../../services/tts_service.dart';
 import '../theme/app_colors.dart';
-import '../widgets/warm_dialog.dart';
 import 'desktop_voice_selection.dart';
 import 'voice_setup_panel.dart';
-import 'manage_voices_dialog.dart';
-import 'tts_settings/zonos_model_download.dart';
 
 export 'desktop_voice_selection.dart';
 
-part 'create_voice_button.dart';
-
-class _CreateVoiceDialog extends StatefulWidget {
-  const _CreateVoiceDialog({this.previous, required this.tts, required this.accent, required this.saveAction, this.voiceFor});
+class CreateVoiceDialog extends StatefulWidget {
+  const CreateVoiceDialog({super.key, this.previous, required this.tts, required this.accent, required this.saveAction, this.voiceFor});
   final DesktopVoiceSelection? previous;
   final TtsService tts;
   final ZonosAccent? accent;
@@ -35,10 +29,10 @@ class _CreateVoiceDialog extends StatefulWidget {
   final String? voiceFor;
 
   @override
-  State<_CreateVoiceDialog> createState() => _CreateVoiceDialogState();
+  State<CreateVoiceDialog> createState() => _CreateVoiceDialogState();
 }
 
-class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
+class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
   final _id = const Uuid().v4();
   final _description = TextEditingController();
   final _name = TextEditingController();
@@ -51,7 +45,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   FocusNode? _operationStart;
   final _numbers = <String, int>{};
   int _serial = 0;
-  final _takes = <String, VoiceDesigner>{};
+  final _takes = <String, ({VoiceDesigner provider, String description})>{};
   final _auditioned = <String>{};
   late final StreamSubscription<void> _completion;
   VoiceDesigner? _selectedProvider;
@@ -167,6 +161,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   Future<void> _generate() async {
     final provider = _provider;
     if (provider == null) return;
+    final description = _description.text;
     final id = const Uuid().v4();
     await _stop();
     if (!mounted) return;
@@ -174,7 +169,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     await _run(id, 'Generating voice…', (current) async {
       final retained = _selected;
       _requestedTake = true;
-      await _creator.generate('desktop', _id, id, provider, _description.text, retain: retained);
+      await _creator.generate('desktop', _id, id, provider, description, retain: retained);
       if (!current()) return;
       setState(() {
         if (_takes.length == 2) {
@@ -183,7 +178,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
           _takes.remove(expired);
           _numbers.remove(expired);
         }
-        _takes[id] = provider;
+        _takes[id] = (provider: provider, description: description);
         _selected = id;
         _numbers[id] = ++_serial;
         _status = 'Take $_serial selected.';
@@ -261,7 +256,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     final name = _name.text.trim();
     if (take == null || name.isEmpty || name.runes.length > 80 || !_auditioned.contains(take) || _operation != null) return;
     _closedWithSelection = true;
-    Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name), description: _description.text));
+    Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name), description: _takes[take]!.description));
   }
 
   Widget _panel(BuildContext context, String heading, List<Widget> controls) => Container(
@@ -352,7 +347,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
           children: [
             for (final entry in _takes.entries)
               ChoiceChip(
-                label: Text('Take ${_numbers[entry.key]} · ${entry.value.label}'),
+                label: Text('Take ${_numbers[entry.key]} · ${entry.value.provider.label}'),
                 selected: _selected == entry.key,
                 onSelected: busy
                     ? null

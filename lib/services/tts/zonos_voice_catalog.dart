@@ -12,16 +12,14 @@ import 'package:uuid/uuid.dart';
 import '../storage/file_publication_lock.dart';
 import '../tts_voice_info.dart';
 import 'zonos_reference.dart';
+import 'zonos_voice_management.dart';
 
 export 'zonos_reference.dart';
 
-part 'zonos_voice_management.dart';
+export 'zonos_voice_management.dart' show VoiceActivationPending, VoiceDraftResume;
 
-final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 final _stagedReference = RegExp(r'^\.voice-[A-Za-z0-9]+$');
 const _discardedPrefix = '.discarded-';
-const _embeddingSize = 192 * 4;
-const _metadataMaxBytes = 4096;
 
 class ZonosVoiceCatalog {
   ZonosVoiceCatalog(
@@ -35,80 +33,56 @@ class ZonosVoiceCatalog {
   }) : directory = Directory(p.join(models.path, 'zonos3-voices-v1'));
 
   final Directory directory;
+  late final _files = ZonosVoiceFiles(directory, isCommitted);
   final Future<bool> Function(String id)? isReferenced;
   final Future<bool> Function(String id)? isCommitted;
   final Future<void> Function(File source, String path)? renamePreparedMetadata;
   final Future<void> Function(String target, String operation, DateTime expiry)? reserveActivation;
   final Future<void> Function(String operation)? releaseActivation;
   final Future<String?> Function(String target)? currentActivation;
-  static const _pendingMetadata = 'metadata.pending.json';
   static const _activationMetadata = 'metadata.activation.json';
   static const maxVoices = 64;
-  final _reservations = <String, _Reservation>{};
+  final _reservations = <String, VoiceReservation>{};
 
-  Future<List<TtsVoiceInfo>> list() async => _displayVoices(await _entries());
+  Future<List<TtsVoiceInfo>> list() async => displayVoices(await _files.entries());
 
-  Future<List<({TtsVoiceInfo voice, String digest})>> _entries() async {
-    if (!await directory.exists()) return const [];
-    final voices = <({TtsVoiceInfo voice, String digest})>[];
-    await for (final child in directory.list(followLinks: false)) {
-      final id = p.basename(child.path);
-      if (child is! Directory || !_referenceId.hasMatch(id)) continue;
-      final embedding = File(p.join(child.path, 'embedding.bin'));
-      final reference = File(p.join(child.path, 'reference.wav'));
-      try {
-        if (!await embedding.exists() || await embedding.length() != _embeddingSize || !await reference.exists()) {
-          continue;
-        }
-        final metadata = await _readMetadata(child, id);
-        if (metadata is Map && metadata['name'] is String && metadata['digest'] is String) {
-          voices.add((voice: _voice(id, metadata['name'] as String), digest: metadata['digest'] as String));
-        }
-      } on FileSystemException {
-        // A manually removed voice is unavailable on this host.
-      } on FormatException {
-        // Corrupt catalog metadata goes unused.
-      }
+  Future<void> requireInstalled(Set<String> ids) => _serialize(() async {
+    final installed = (await _files.entries()).map((entry) => entry.voice.id).toSet();
+    if (!installed.containsAll(ids)) {
+      throw StateError('The selected voice is no longer on this computer. Choose a different voice or the global voice before saving.');
     }
-    voices.sort((a, b) {
-      final order = a.voice.name.compareTo(b.voice.name);
-      return order == 0 ? a.voice.id.compareTo(b.voice.id) : order;
-    });
-    return voices;
+  });
+
+  Future<int> get occupiedSlots => _serialize(() async {
+    await _reconcile();
+    return (await _files.entries()).length + _reservations.length;
+  });
+
+  Future<Directory> _managedEntry(String id) async {
+    if (!ZonosVoiceFiles.referenceId.hasMatch(id)) throw const FormatException('Select a saved local voice.');
+    await _reconcile();
+    final entry = Directory(p.join(directory.path, id));
+    if (_reservations.containsKey(id) || await File(p.join(entry.path, ZonosVoiceFiles.pendingMetadata)).exists()) {
+      throw StateError('Finish saving this voice before changing it.');
+    }
+    if (!(await _files.entries()).any((e) => e.voice.id == id)) throw StateError('This voice is no longer installed. Refresh the library.');
+    return entry;
   }
 
-  Future<Object?> _readMetadata(Directory entry, String id) async {
-    final canonical = File(p.join(entry.path, 'metadata.json'));
-    final pending = File(p.join(entry.path, _pendingMetadata));
-    if (await pending.exists() && await isCommitted?.call(id) == true) {
-      try {
-        return await _decodeMetadata(pending);
-      } on PathNotFoundException {
-        // The writer can rename between checking its receipt and opening
-        // the pending file. Both names refer to the same committed metadata.
-      }
-    }
-    try {
-      final metadata = await _decodeMetadata(canonical);
-      if (metadata is Map && metadata['requiresReceipt'] == true && await isCommitted?.call(id) != true) return null;
-      return metadata;
-    } on PathNotFoundException {
-      return null;
-    }
-  }
+  Future<void> renameVoice(String id, String name) => _serialize(() async {
+    final entry = await _managedEntry(id);
+    await _files.rename(entry, validateVoiceName(name));
+  });
 
-  Future<Object?> _decodeMetadata(File file) async {
-    final handle = await file.open();
-    try {
-      final bytes = await handle.read(_metadataMaxBytes + 1);
-      return bytes.length > _metadataMaxBytes ? null : jsonDecode(utf8.decode(bytes));
-    } finally {
-      await handle.close();
-    }
-  }
+  Future<Uint8List> originalSample(String id) => _serialize(() async => _files.originalSample(await _managedEntry(id)));
+
+  Future<void> deleteVoice(String id, Future<void> Function(Future<void> Function() remove) checkUsage) => _serialize(() async {
+    final entry = await _managedEntry(id);
+    await checkUsage(() => _discardEntry(entry, null));
+  });
 
   Future<TtsVoiceInfo?> _findExisting(String digest, {String? operation}) async {
-    final voices = await _entries();
+    final voices = await _files.entries();
     for (final existing in voices) {
       if (existing.digest == digest) return existing.voice;
     }
@@ -143,13 +117,13 @@ class ZonosVoiceCatalog {
   }
 
   Future<Uint8List?> committedEmbedding(String id) async {
-    if (!_referenceId.hasMatch(id)) return null;
+    if (!ZonosVoiceFiles.referenceId.hasMatch(id)) return null;
     final dir = p.join(directory.path, id);
-    if (!await File(p.join(dir, _pendingMetadata)).exists() || await isCommitted?.call(id) != true) return null;
+    if (!await File(p.join(dir, ZonosVoiceFiles.pendingMetadata)).exists() || await isCommitted?.call(id) != true) return null;
     final file = await File(p.join(dir, 'embedding.bin')).open();
     try {
-      final bytes = await file.read(_embeddingSize + 1);
-      if (bytes.length != _embeddingSize) throw const FormatException('The saved voice embedding is invalid.');
+      final bytes = await file.read(ZonosVoiceFiles.embeddingSize + 1);
+      if (bytes.length != ZonosVoiceFiles.embeddingSize) throw const FormatException('The saved voice embedding is invalid.');
       return bytes;
     } finally {
       await file.close();
@@ -159,12 +133,12 @@ class ZonosVoiceCatalog {
   Future<void> _reconcile() async {
     final referenced = isReferenced;
     _reservations.removeWhere((_, entry) => !entry.expiry.isAfter(DateTime.now()));
-    final reservations = <String, _Reservation>{};
+    final reservations = <String, VoiceReservation>{};
     await for (final item in directory.list(followLinks: false)) {
       if (item is! Directory) continue;
       final id = p.basename(item.path);
-      if (id.startsWith(_discardedPrefix) && _referenceId.hasMatch(id.substring(_discardedPrefix.length))) {
-        final marker = File(p.join(item.path, _pendingMetadata));
+      if (id.startsWith(_discardedPrefix) && ZonosVoiceFiles.referenceId.hasMatch(id.substring(_discardedPrefix.length))) {
+        final marker = File(p.join(item.path, ZonosVoiceFiles.pendingMetadata));
         final metadata = await marker.exists() ? await _reservationMetadata(marker) : null;
         final operation = metadata?['operation'];
         await _finishDiscard(item, operation is String ? operation : null);
@@ -176,8 +150,8 @@ class ZonosVoiceCatalog {
         await item.delete(recursive: true);
         continue;
       }
-      if (referenced == null || !_referenceId.hasMatch(id)) continue;
-      final marker = File(p.join(item.path, _pendingMetadata));
+      if (referenced == null || !ZonosVoiceFiles.referenceId.hasMatch(id)) continue;
+      final marker = File(p.join(item.path, ZonosVoiceFiles.pendingMetadata));
       if (!await marker.exists()) continue;
       if (await referenced(id)) {
         if (await File(p.join(item.path, 'metadata.json')).exists()) {
@@ -203,14 +177,14 @@ class ZonosVoiceCatalog {
 
   Future<Map<dynamic, dynamic>?> _reservationMetadata(File marker) async {
     try {
-      final metadata = await _decodeMetadata(marker);
+      final metadata = await _files.decodeMetadata(marker);
       return metadata is Map ? metadata : null;
     } on FormatException {
       return null;
     }
   }
 
-  Future<_Reservation?> _interruptedActivation(Directory entry, Map<dynamic, dynamic>? metadata) async {
+  Future<VoiceReservation?> _interruptedActivation(Directory entry, Map<dynamic, dynamic>? metadata) async {
     if (metadata == null ||
         metadata['operation'] is! String ||
         metadata['name'] is! String ||
@@ -244,7 +218,7 @@ class ZonosVoiceCatalog {
     );
   }
 
-  Future<bool> _ownsFence(_Reservation reservation) async {
+  Future<bool> _ownsFence(VoiceReservation reservation) async {
     final read = currentActivation;
     final target = reservation.target;
     return target == null || read == null || await read(target) == reservation.operation;
@@ -267,13 +241,13 @@ class ZonosVoiceCatalog {
     }
   }
 
-  Future<void> _checkPreparedAssets(Directory entry, _Reservation reservation) async {
+  Future<void> _checkPreparedAssets(Directory entry, VoiceReservation reservation) async {
     final reference = await _readAsset(File(p.join(entry.path, 'reference.wav')), zonosReferenceMaxBytes);
-    final embedding = await _readAsset(File(p.join(entry.path, 'embedding.bin')), _embeddingSize);
+    final embedding = await _readAsset(File(p.join(entry.path, 'embedding.bin')), ZonosVoiceFiles.embeddingSize);
     final embeddingDigest = reservation.embeddingDigest;
     if (reference.length > zonosReferenceMaxBytes ||
         sha256.convert(reference).toString() != reservation.digest ||
-        embedding.length != _embeddingSize ||
+        embedding.length != ZonosVoiceFiles.embeddingSize ||
         (embeddingDigest != null && sha256.convert(embedding).toString() != embeddingDigest)) {
       throw StateError('The pending voice files are invalid. Clear the take and generate a new voice.');
     }
@@ -350,7 +324,7 @@ class ZonosVoiceCatalog {
     final bytes = reference.wave.buffer.asUint8List();
     final digest = sha256.convert(bytes).toString();
     if (!owned()) return null;
-    if (embedding.length != _embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
+    if (embedding.length != ZonosVoiceFiles.embeddingSize) throw StateError('The native voice preparation returned an invalid embedding');
     if (save != null && (operation == null || isCommitted == null || isReferenced == null || (target != null && reserveActivation == null))) {
       throw ArgumentError('A character voice publication requires an operation and durable receipt checks.');
     }
@@ -386,17 +360,17 @@ class ZonosVoiceCatalog {
           },
         }),
       );
-      if (metadata.length > _metadataMaxBytes) throw const FormatException('The voice metadata exceeds the catalog size limit.');
+      if (metadata.length > ZonosVoiceFiles.metadataMaxBytes) throw const FormatException('The voice metadata exceeds the catalog size limit.');
       final stage = await directory.createTemp('.voice-');
       try {
         await Future.wait([
           File(p.join(stage.path, 'reference.wav')).writeAsBytes(bytes, flush: true),
           File(p.join(stage.path, 'embedding.bin')).writeAsBytes(embedding, flush: true),
-          File(p.join(stage.path, save == null ? 'metadata.json' : _pendingMetadata)).writeAsBytes(metadata, flush: true),
+          File(p.join(stage.path, save == null ? 'metadata.json' : ZonosVoiceFiles.pendingMetadata)).writeAsBytes(metadata, flush: true),
         ]);
         if (!owned()) return null;
         await stage.rename(p.join(directory.path, id));
-        if (save == null) return _voice(id, name);
+        if (save == null) return ZonosVoiceFiles.voice(id, name);
         final reservation = (
           operation: operation!,
           scope: scope ?? operation,
@@ -442,10 +416,10 @@ class ZonosVoiceCatalog {
     });
   }
 
-  Future<TtsVoiceInfo?> _publishCardVoice(String id, _Reservation reservation, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
+  Future<TtsVoiceInfo?> _publishCardVoice(String id, VoiceReservation reservation, Future<bool> Function(TtsVoiceInfo) save, bool Function() owned) async {
     if (!owned()) return null;
     final target = Directory(p.join(directory.path, id));
-    final marker = File(p.join(target.path, _pendingMetadata));
+    final marker = File(p.join(target.path, ZonosVoiceFiles.pendingMetadata));
     final prepared = File(p.join(target.path, _activationMetadata));
     final canonical = p.join(target.path, 'metadata.json');
     try {
@@ -477,7 +451,7 @@ class ZonosVoiceCatalog {
     if (!owned()) return null;
     _reservations.remove(id);
     try {
-      final voice = _voice(id, reservation.name);
+      final voice = ZonosVoiceFiles.voice(id, reservation.name);
       return await save(voice) ? voice : null;
     } finally {
       if (await isCommitted?.call(id) == true) {
@@ -487,6 +461,4 @@ class ZonosVoiceCatalog {
       }
     }
   }
-
-  static TtsVoiceInfo _voice(String id, String name) => TtsVoiceInfo(id: id, name: name, gender: '', language: '', engine: 'zonos3');
 }

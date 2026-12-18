@@ -19,7 +19,7 @@ import { useVoiceMediaWire } from './voiceMedia/useVoiceMediaWire';
 import { useVoiceCreationStatus } from './voiceMedia/voiceCreationApi';
 
 export function VoiceMediaSettings() {
-  const { status, error, write, act } = useVoiceMediaWire();
+  const { status, error, write, act, read } = useVoiceMediaWire();
   const creatorDownloads = useVoiceCreationStatus();
   if (!status) return null;
   return (
@@ -29,7 +29,7 @@ export function VoiceMediaSettings() {
           {error}
         </p>
       )}
-      <TtsCard status={status} write={write} act={act} creatorDownloads={creatorDownloads} />
+      <TtsCard status={status} refresh={read} write={write} act={act} creatorDownloads={creatorDownloads} />
       <VoiceDesignerDownloads downloads={creatorDownloads} />
       <SttCard status={status} write={write} />
       <PhotoUnderstandingCard photo={status.photoHelper} act={act} />

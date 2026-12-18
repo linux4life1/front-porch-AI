@@ -18,7 +18,7 @@
 
 import 'dart:async';
 
-import '../../dialogs/create_voice_dialog.dart';
+import '../../dialogs/create_voice_button.dart';
 import '../../dialogs/manage_voices_dialog.dart';
 
 import 'package:flutter/material.dart';

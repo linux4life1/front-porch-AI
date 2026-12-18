@@ -11,12 +11,36 @@ const url = voiceCreationUrl + '/library';
 export function ManageVoices({ changed }: { changed?: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const done = useRef<HTMLButtonElement>(null);
+  const actions = useRef(new Map<string, HTMLButtonElement>());
+  const restore = useRef<string | null>(null);
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [editing, setEditing] = useState<{ id: string; action: 'rename' | 'delete'; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [sample, setSample] = useState<{ id: string; src: string } | null>(null);
   useEffect(() => () => { if (sample) URL.revokeObjectURL(sample.src); }, [sample]);
+
+  const editingId = editing?.id;
+  const action = editing?.action;
+  useEffect(() => {
+    if (!dialog.current?.open || busy) return;
+    if (editingId && action) {
+      restore.current = editingId + action;
+      (action === 'rename' ? nameInput : cancel).current?.focus();
+    } else if (restore.current) {
+      const target = actions.current.get(restore.current);
+      (target && !target.disabled ? target : done.current)?.focus();
+      restore.current = null;
+    }
+  }, [editingId, action, busy]);
+
+  const remember = (key: string) => (button: HTMLButtonElement | null) => {
+    if (button) actions.current.set(key, button);
+    else actions.current.delete(key);
+  };
 
   const run = async (play?: string, commit = false) => {
     if (busy) return;
@@ -44,7 +68,11 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
       dialog.current?.showModal();
       void run();
     }}>Manage voices</button>
-    <dialog ref={dialog} aria-labelledby={heading} className="voice-creator-dialog voice-manager" onClose={() => {
+    <dialog ref={dialog} aria-labelledby={heading} className="voice-creator-dialog voice-manager"
+      onCancel={(event) => event.stopPropagation()} onClose={(event) => {
+      // React bubbles dialog events to the settings or creator dialog behind us.
+      event.stopPropagation();
+      restore.current = null;
       setSample(null);
       setEditing(null);
     }}>
@@ -57,16 +85,16 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
           {voice.locations && <p>{voice.locations}</p>}
           {editing?.id === voice.id ? <>
             {editing.action === 'delete' ? <p>Permanently delete this voice and its sample from this computer?</p> :
-              <label>Voice name<input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>}
+              <label>Voice name<input ref={nameInput} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>}
             <div className="voice-creator-actions">
-              <button className="settings-btn" type="button" disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
+              <button className="settings-btn" type="button" ref={cancel} disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
               <button className="settings-btn" type="button" disabled={busy || !editing.name.trim()}
                 onClick={() => void run(undefined, true)}>{editing.action === 'delete' ? 'Delete voice' : 'Save name'}</button>
             </div>
           </> : <div className="voice-creator-actions">
             <button className="settings-btn" type="button" disabled={busy} onClick={() => void run(voice.id)}>Play sample</button>
-            <button className="settings-btn" type="button" disabled={busy} onClick={() => setEditing({ id: voice.id, name: voice.rawName, action: 'rename' })}>Rename</button>
-            <button className="settings-btn" type="button" disabled={busy || !!voice.usage} onClick={() => setEditing({ id: voice.id, name: voice.name, action: 'delete' })}>Delete</button>
+            <button className="settings-btn" type="button" ref={remember(voice.id + 'rename')} disabled={busy} onClick={() => setEditing({ id: voice.id, name: voice.rawName, action: 'rename' })}>Rename</button>
+            <button className="settings-btn" type="button" ref={remember(voice.id + 'delete')} disabled={busy || !!voice.usage} onClick={() => setEditing({ id: voice.id, name: voice.name, action: 'delete' })}>Delete</button>
           </div>}
           {sample?.id === voice.id && <audio controls autoPlay src={sample.src} />}
         </section>)}
@@ -74,7 +102,7 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
       <footer className="voice-creator-actions">
         {error && <span role="alert">{error}</span>}
         <button type="button" className="settings-btn" disabled={busy} onClick={() => void run()}>Refresh</button>
-        <button type="button" className="settings-btn" onClick={() => dialog.current?.close()}>Done</button>
+        <button type="button" className="settings-btn" ref={done} onClick={() => dialog.current?.close()}>Done</button>
       </footer>
     </dialog>
   </>;

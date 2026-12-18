@@ -1,11 +1,22 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-part of 'voice_creation.dart';
+import 'dart:typed_data';
+
+import '../../../database/database.dart';
+import '../zonos_engine.dart';
 
 typedef SavedVoice = ({String id, String name, String rawName, String usage, String locations});
 
-extension VoiceLibrary on VoiceCreation {
+class VoiceLibrary {
+  VoiceLibrary(this._renderer, this._saveDatabase, this._onChanged);
+
+  final ZonosEngine _renderer;
+  final AppDatabase? Function()? _saveDatabase;
+  final void Function() _onChanged;
+  final _assigning = <String, int>{};
+  bool libraryFull = false;
+
   AppDatabase get _database {
     final db = _saveDatabase?.call();
     if (db == null) throw StateError('The character database is unavailable.');

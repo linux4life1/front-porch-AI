@@ -1,7 +1,18 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-part of 'create_voice_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../models/zonos_accent.dart';
+import '../../services/tts/voice_creation/voice_creation.dart';
+import '../../services/tts_service.dart';
+import '../widgets/warm_dialog.dart';
+import 'create_voice_dialog.dart';
+import 'manage_voices_dialog.dart';
+import 'tts_settings/zonos_model_download.dart';
+
+export 'desktop_voice_selection.dart';
 
 class CreateVoiceButton extends StatelessWidget {
   const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor, this.focusNode, this.pending});
@@ -29,7 +40,7 @@ class CreateVoiceButton extends StatelessWidget {
               onPressed: () async {
                 final selected = await showWarmDialogOf<DesktopVoiceSelection>(
                   context,
-                  builder: (_) => _CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor),
+                  builder: (_) => CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor),
                 );
                 if (selected == null) return;
                 if (context.mounted) {

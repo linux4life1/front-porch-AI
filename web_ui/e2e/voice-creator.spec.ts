@@ -34,6 +34,34 @@ test('the character voice creator returns keyboard focus without changing the ca
   expect((await result.json() as { ttsVoice?: string | null }).ttsVoice ?? '').toBe('');
 });
 
+test('the setup recommendation waits for the installed generator on a cold host', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Checking voices', description: 'A prompt author.' });
+  let checked = false;
+  let installs = 0;
+  await page.route('**/api/voice/creator/status', (route) => {
+    const model = { totalBytes: 1_000_000, progress: null, error: null };
+    return route.fulfill({ json: {
+      supported: true, canDownload: true, renderer: { ...model, phase: 'ready' },
+      providers: { qwen: { ...model, phase: 'missing' }, moss: { ...model, phase: checked ? 'ready' : 'checking' } },
+    } });
+  });
+  await page.route('**/api/voice/creator/install', (route) => {
+    installs++;
+    return route.fulfill({ json: {} });
+  });
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Create voice', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create voice' });
+  await expect(dialog.getByText('Checking installed voice generators…')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /Download/ })).toHaveCount(0);
+  checked = true;
+  await expect(dialog.getByLabel('Change generator')).toHaveValue('moss');
+  await expect(dialog.getByText('Both models ready.')).toBeVisible();
+  expect(installs).toBe(0);
+  await dialog.getByLabel('Change generator').selectOption('qwen');
+  await expect(dialog.getByRole('button', { name: /Download Qwen/ })).toBeEnabled();
+});
+
 test('stopping a real voice generation restores focus', async ({ page, allowHttp, createVoiceCharacter }) => {
   const status = await (await page.request.get('/api/voice/creator/status')).json();
   test.skip(!status.supported || !Object.values(status.providers).some((m) => (m as { phase: string }).phase === 'ready'),
@@ -185,7 +213,7 @@ test('a missing local reference is explained and preserved until the author repl
   expect((await detail.json()).ttsVoice).toBe(voice);
 });
 
-test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter, allowHttp }) => {
+test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter, allowHttp, trackCreatedVoice }) => {
   test.skip(!process.env.FPAI_VOICE_TEST_MODELS, 'Uses the isolated pinned Qwen and ZONOS3 packs.');
   test.setTimeout(900_000);
   const id = await createVoiceCharacter({ name: 'Lantern Archivist', description: 'A keeper of stories.', ttsVoice: 'savannah' });
@@ -199,13 +227,15 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await capture('web-wide-editor');
   await create.click();
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
-  await dialog.getByLabel('Voice description').fill('A calm adult woman with a warm alto, careful diction and gentle pauses.');
+  const firstPrompt = 'A calm adult woman with a warm alto, careful diction and gentle pauses.';
+  await dialog.getByLabel('Voice description').fill(firstPrompt);
   await expect(dialog.getByLabel('Change generator')).toHaveValue('qwen');
   await dialog.getByRole('button', { name: 'Generate voice' }).click();
   const hear = dialog.getByRole('button', { name: 'Hear in dialogue', exact: true });
   await expect(hear).toBeEnabled({ timeout: 280_000 });
   const first = dialog.getByRole('radio', { name: /Take 1 ·/ });
   await expect(first).toBeChecked();
+  await dialog.getByLabel('Voice description').fill('An upbeat adult with a bright voice and lively, clear phrasing.');
   await dialog.getByRole('button', { name: 'Generate another' }).click();
   await expect(dialog.getByRole('radio', { name: /Take 2 ·/ })).toBeChecked({ timeout: 280_000 });
   await first.check();
@@ -230,6 +260,9 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await expect(use).toBeEnabled({ timeout: 40_000 });
   await use.click();
   await expect(page.getByText('Lantern Voice · Pending save')).toBeVisible();
+  await page.getByRole('button', { name: 'Change voice', exact: true }).click();
+  await expect(dialog.getByLabel('Voice description')).toHaveValue(firstPrompt);
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByLabel('Text-to-speech voice')).toHaveCount(0);
   const settings = page.getByRole('dialog', { name: 'Voice & Media settings' });
   await page.getByRole('button', { name: 'Voice & Media settings' }).click();
@@ -247,6 +280,8 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   expect((await detail()).ttsVoice).toBe('savannah');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(async () => (await detail()).ttsVoice).toMatch(/^zonos-ref-/);
+  const created = (await detail()).ttsVoice;
+  trackCreatedVoice(created);
   expect((await detail()).zonosAccent.id).toBe('irish');
   // A hash transition can precede React unmounting the inert saving form.
   // Reopen only once the editor has actually left, then verify the saved ID.
@@ -259,25 +294,51 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await expect(manager.getByText('1 character', { exact: true })).toBeVisible();
   await expect(manager.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
   await manager.getByRole('button', { name: 'Rename' }).click();
+  await expect(manager.getByLabel('Voice name')).toBeFocused();
   await manager.getByLabel('Voice name').fill('Lantern revised');
   await manager.getByRole('button', { name: 'Save name' }).click();
   await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
+  await expect(manager.getByRole('button', { name: 'Rename' })).toBeFocused();
   await capture('web-library');
   await expect(manager.getByText('Lantern Archivist', { exact: true })).toBeVisible();
   await manager.getByRole('button', { name: 'Done' }).click();
   const picker = page.getByLabel('Text-to-speech voice');
   await expect(picker.locator('option:checked')).toContainText('Lantern revised');
-  const created = (await detail()).ttsVoice;
   const path = '/api/characters/' + encodeURIComponent(id);
   expect((await page.request.post(path, { data: { ttsVoice: '', expectedVoice: created } })).ok()).toBeTruthy();
   await page.reload();
   await expect(picker).toHaveValue('');
   await picker.selectOption(created);
-  await page.getByRole('button', { name: 'Manage voices' }).click();
-  await manager.getByRole('button', { name: 'Delete', exact: true }).click();
-  await manager.getByRole('button', { name: 'Delete voice' }).click();
-  await expect(manager.getByText(/0 of 64 saved/)).toBeVisible();
-  await manager.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Voice & Media settings' }).click();
+  const engine = settings.getByLabel('Use ZONOS3 Mini');
+  const wasZonos = await engine.isChecked();
+  try {
+    if (!wasZonos) await engine.click();
+    await expect(engine).toBeChecked();
+    const choices = settings.getByLabel('Default ZONOS3 voice').locator('option');
+    await expect(choices.filter({ hasText: 'Lantern revised' })).toHaveCount(1);
+    await settings.getByRole('button', { name: 'Manage voices' }).click();
+    await manager.getByRole('button', { name: 'Rename' }).click();
+    await manager.getByLabel('Voice name').fill('Lantern in settings');
+    await manager.getByRole('button', { name: 'Save name' }).click();
+    await expect(choices.filter({ hasText: 'Lantern in settings' })).toHaveCount(1);
+    await manager.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(manager.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await manager.getByRole('button', { name: 'Delete voice' }).click();
+    await expect(manager.getByText(/0 of 64 saved/)).toBeVisible();
+    await expect(manager.getByRole('button', { name: 'Done' })).toBeFocused();
+    await manager.getByRole('button', { name: 'Done' }).click();
+    await expect(settings).toBeVisible();
+    await expect(choices.filter({ hasText: 'Lantern in settings' })).toHaveCount(0);
+    await settings.getByRole('button', { name: 'Manage voices' }).click();
+    await expect(manager).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(manager).toBeHidden();
+    await expect(settings).toBeVisible();
+  } finally {
+    if (!wasZonos) await page.request.post('/api/voice/settings', { data: { useZonos: false } });
+  }
+  await settings.getByRole('button', { name: 'Done' }).click();
   await expect(picker.locator('option:checked')).toContainText('Unavailable local voice');
   allowHttp((url, code) => code === 409 && url.endsWith(path));
   await page.getByRole('button', { name: 'Save', exact: true }).click();

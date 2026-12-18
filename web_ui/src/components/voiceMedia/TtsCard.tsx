@@ -43,8 +43,10 @@ export function TtsCard({
   write,
   act,
   creatorDownloads,
+  refresh,
 }: {
   status: VoiceMediaStatus;
+  refresh: () => void;
   write: (p: VoiceMediaPatch) => void;
   act: (path: string, failure: string) => void;
   creatorDownloads: ReturnType<typeof useVoiceCreationStatus>;
@@ -74,7 +76,7 @@ export function TtsCard({
             onChange={(event) => write({ useZonos: event.target.checked })} />
         </VoiceMediaSubRow>
       )}
-      {creator?.canDownload && <ManageVoices />}
+      {creator?.canDownload && <ManageVoices changed={refresh} />}
       {creator?.supported ? (
         <ZonosModelDownload model={creator.renderer}
           onDownload={creator.canDownload ? () => void creatorDownloads.download('zonos3') : undefined}

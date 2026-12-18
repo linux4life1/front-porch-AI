@@ -131,17 +131,32 @@ async function serveBundle(page: Page, dir: string) {
 }
 
 export const test = base.extend<{
+  trackCreatedVoice: (id: string) => void;
   createVoiceCharacter: (data: Record<string, unknown>) => Promise<string>;
   crashRetry: void;
   problems: Problem[];
   allowHttp: (fn: AllowFn) => void;
   acceptConfirms: (on: boolean) => void;
 }>({
-  // The phone project gets one retry on CI (playwright.config.ts) for one
-  // reason only: WebKit on the Linux runner crashes now and then. A retry
-  // after any other failure fails at once with the first try's error, and a
-  // pass after a crash is put on the run's page as a warning.
-  createVoiceCharacter: async ({ page }, use) => {
+  // Tear down the characters first so a failed real-model journey can
+  // release its own voice even when it stopped before testing Delete.
+  trackCreatedVoice: async ({ page }, use) => {
+    const ids = new Set<string>();
+    try {
+      await use((id) => ids.add(id));
+    } finally {
+      if (ids.size) {
+        const url = '/api/voice/creator/library';
+        const result = await page.request.post(url, { data: { action: 'list' } });
+        expect(result.ok()).toBeTruthy();
+        const { voices } = await result.json() as { voices: { id: string }[] };
+        for (const { id } of voices) {
+          if (ids.has(id)) expect((await page.request.post(url, { data: { action: 'delete', id } })).ok()).toBeTruthy();
+        }
+      }
+    }
+  },
+  createVoiceCharacter: async ({ page, trackCreatedVoice: _trackCreatedVoice }, use) => {
     const ids: string[] = [];
     try {
       await use(async (data) => {
@@ -158,6 +173,10 @@ export const test = base.extend<{
       }
     }
   },
+  // The phone project gets one retry on CI (playwright.config.ts) for one
+  // reason only: WebKit on the Linux runner crashes now and then. A retry
+  // after any other failure fails at once with the first try's error, and a
+  // pass after a crash is put on the run's page as a warning.
   crashRetry: [
     async ({}, use, testInfo) => {
       // Kept per project and per group. A serial group (tagged SERIAL) is

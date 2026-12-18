@@ -16,7 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import '../../dialogs/create_voice_dialog.dart';
+import '../../dialogs/desktop_voice_selection.dart';
 
 import 'dart:convert';
 

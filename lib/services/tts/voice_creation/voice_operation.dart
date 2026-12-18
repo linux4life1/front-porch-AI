@@ -1,10 +1,13 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-part of 'voice_creation.dart';
+import 'dart:async';
 
-class _Operation {
-  _Operation(this.draft, this.take, {required this.audition});
+import 'voice_creation_worker.dart';
+import 'voice_draft_pool.dart';
+
+class VoiceOperation {
+  VoiceOperation(this.draft, this.take, {required this.audition});
   final VoiceDraft draft;
   final String take;
   final bool audition;

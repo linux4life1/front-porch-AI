@@ -1,9 +1,68 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-part of 'voice_creation.dart';
+import 'dart:io';
 
-extension VoiceSetup on VoiceCreation {
+import '../zonos_engine.dart';
+import '../zonos_model_pack.dart';
+import 'voice_creation_models.dart';
+import 'voice_creation_worker.dart';
+
+/// Owns designer packs and coordinates their installation with the renderer.
+class VoiceSetup {
+  VoiceSetup(this._renderer, this._worker, this._directory, this._modelPack, this._onChanged, this.refresh, this._supported);
+
+  final ZonosEngine _renderer;
+  final VoiceCreationWorker _worker;
+  final Directory Function() _directory;
+  final ZonosModelPack Function(VoiceDesigner, Directory, void Function()) _modelPack;
+  final void Function() _onChanged;
+  final Future<void> Function() refresh;
+  final bool Function() _supported;
+  final _installJobs = <VoiceDesigner, Future<bool>>{};
+  final _installErrors = <VoiceDesigner, String>{};
+  Map<VoiceDesigner, ZonosModelPack> _packs = {};
+  bool _disposed = false;
+  Future<bool>? _setup;
+  VoiceDesigner? _setupProvider;
+  bool _cancelSetup = false;
+  String? setupError;
+  final _cancelledInstalls = <VoiceDesigner>{};
+  Future<bool>? _rendererInstall;
+  bool _stopRendererInstall = false;
+
+  ZonosModelStatus get rendererStatus => _renderer.modelStatus;
+  ZonosModelStatus? modelStatus(VoiceDesigner provider) {
+    if (_installErrors[provider] case final error?) return (phase: ZonosModelPhase.failed, progress: null, error: error);
+    return _packs[provider]?.status;
+  }
+
+  ZonosModelPack pack(VoiceDesigner provider) => _packs[provider]!;
+
+  void setDirectory(Directory root) {
+    for (final pack in _packs.values) {
+      pack.cancelInstall();
+    }
+    _installErrors.clear();
+    _packs = {for (final provider in VoiceDesigner.values) provider: _modelPack(provider, root, _onChanged)};
+  }
+
+  Iterable<Future<void>> inspect() => _packs.values.map((pack) => pack.inspect());
+
+  Future<void> shutdown() async {
+    _disposed = true;
+    cancelSetup();
+    for (final provider in VoiceDesigner.values) {
+      cancelInstall(provider);
+    }
+    cancelRendererInstall();
+    await Future.wait<void>([
+      if (_setup case final setup?) setup.then<void>((_) {}),
+      for (final job in _installJobs.values) job.then<void>((_) {}),
+      if (_rendererInstall case final job?) job.then<void>((_) {}),
+    ]);
+  }
+
   bool get settingUp => _setup != null;
   VoiceDesigner? get setupProvider => _setupProvider;
   bool get rendererReady => [ZonosModelPhase.ready, ZonosModelPhase.repair].contains(rendererStatus.phase);
@@ -36,7 +95,7 @@ extension VoiceSetup on VoiceCreation {
   Future<bool> _prepare(VoiceDesigner provider) async {
     try {
       await refresh();
-      if (_disposed || _cancelSetup || !supported) return false;
+      if (_disposed || _cancelSetup || !_supported()) return false;
       final parent = await _directory().create(recursive: true);
       final capacity = await _worker.capacity(parent);
       final remaining = remainingBytes(provider);
@@ -56,14 +115,14 @@ extension VoiceSetup on VoiceCreation {
     }
   }
 
-  Future<bool> _startInstall(VoiceDesigner provider) => _installJobs[provider] ??= _install(provider).whenComplete(() {
+  Future<bool> install(VoiceDesigner provider) => _installJobs[provider] ??= _install(provider).whenComplete(() {
     _installJobs.remove(provider);
   });
 
   Future<bool> _install(VoiceDesigner provider) async {
     _cancelledInstalls.remove(provider);
     await refresh();
-    if (_disposed || !supported || _cancelledInstalls.contains(provider)) return false;
+    if (_disposed || !_supported() || _cancelledInstalls.contains(provider)) return false;
     final pack = _packs[provider]!;
     _installErrors.remove(provider);
     try {
@@ -89,21 +148,21 @@ extension VoiceSetup on VoiceCreation {
     }
   }
 
-  bool _cancelInstall(VoiceDesigner provider) {
+  bool cancelInstall(VoiceDesigner provider) {
     if (_installJobs.containsKey(provider)) _cancelledInstalls.add(provider);
     return (_packs[provider]?.cancelInstall() ?? false) || _installJobs.containsKey(provider);
   }
 
-  bool _cancelRenderer() {
+  bool cancelRendererInstall() {
     _stopRendererInstall = true;
     return _renderer.cancelModelDownload() || _rendererInstall != null;
   }
 
-  Future<bool> _startRenderer() => _rendererInstall ??= _installRenderer().whenComplete(() => _rendererInstall = null);
+  Future<bool> installRenderer() => _rendererInstall ??= _installRenderer().whenComplete(() => _rendererInstall = null);
 
   Future<bool> _installRenderer() async {
     _stopRendererInstall = false;
     await refresh();
-    return !_disposed && !_stopRendererInstall && supported && await _renderer.ensureModelReady();
+    return !_disposed && !_stopRendererInstall && _supported() && await _renderer.ensureModelReady();
   }
 }

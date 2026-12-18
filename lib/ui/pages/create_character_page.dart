@@ -23,7 +23,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page/create_character_page.dart';
-import 'package:front_porch_ai/ui/dialogs/create_voice_dialog.dart';
+import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/providers/app_state.dart';

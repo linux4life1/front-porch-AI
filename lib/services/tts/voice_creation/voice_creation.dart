@@ -20,13 +20,14 @@ import '../zonos_voice_catalog.dart';
 import 'voice_creation_models.dart';
 import 'voice_creation_worker.dart';
 import 'voice_draft_pool.dart';
+import 'voice_library.dart';
+import 'voice_operation.dart';
+import 'voice_setup.dart';
 
 export 'voice_creation_models.dart' show VoiceDesigner;
 export 'voice_creation_worker.dart' show VoiceGenerationInterrupted;
 
-part 'voice_operation.dart';
-part 'voice_setup.dart';
-part 'voice_library.dart';
+export 'voice_library.dart' show SavedVoice;
 
 const voiceCreationScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
 const voiceCreationDialogue = "The rain has eased. Put the kettle on, and I'll check the platform.";
@@ -77,26 +78,17 @@ class VoiceCreation {
   final VoiceDraftPool _drafts;
   final _discarding = <(String, String)>{};
   final _revoked = <(String, String, String?), DateTime>{};
-  final _installJobs = <VoiceDesigner, Future<bool>>{};
-  final _assigning = <String, int>{};
-  final _installErrors = <VoiceDesigner, String>{};
+  late final _models = VoiceSetup(_renderer, _worker, _directory, _modelPack, _onChanged, refresh, () => supported);
+  late final _library = VoiceLibrary(_renderer, _saveDatabase, _onChanged);
   final _random = Random.secure();
-  Map<VoiceDesigner, ZonosModelPack> _packs = {};
   String? _path;
   Future<void>? _checking;
-  _Operation? _active;
-  _Operation? _waiting;
+  VoiceOperation? _active;
+  VoiceOperation? _waiting;
   bool _hasWorker = false;
   bool _supportChecked = false;
   bool _disposed = false;
-  Future<bool>? _setup;
-  VoiceDesigner? _setupProvider;
-  bool _cancelSetup = false;
-  String? setupError;
   Future<void>? _shutdown;
-  final _cancelledInstalls = <VoiceDesigner>{};
-  Future<bool>? _rendererInstall;
-  bool _stopRendererInstall = false;
 
   void _revoke(String owner, String draft, String? take) {
     final now = DateTime.now();
@@ -108,14 +100,27 @@ class VoiceCreation {
   bool _wasRevoked(String owner, String draft, String? take) =>
       [_revoked[(owner, draft, null)], _revoked[(owner, draft, take)]].any((expiry) => expiry?.isAfter(DateTime.now()) ?? false);
 
-  bool libraryFull = false;
+  bool get libraryFull => _library.libraryFull;
+  Future<List<SavedVoice>> library() => _library.library();
+  Future<Uint8List> savedSample(String id) => _library.savedSample(id);
+  Future<String?> missingVoice(String id) => _library.missingVoice(id);
+  Future<void> renameVoice(String id, String name) => _library.renameVoice(id, name);
+  Future<void> deleteVoice(String id) => _library.deleteVoice(id);
+  Future<T> withAssignment<T>(String? id, String? original, Future<T> Function() save) => _library.withAssignment(id, original, save);
+  Future<T> withAssignments<T>(Iterable<String?> selected, Future<T> Function() save) => _library.withAssignments(selected, save);
+
+  bool get settingUp => _models.settingUp;
+  VoiceDesigner? get setupProvider => _models.setupProvider;
+  String? get setupError => _models.setupError;
+  bool get rendererReady => _models.rendererReady;
+  int remainingBytes(VoiceDesigner provider) => _models.remainingBytes(provider);
+  Future<bool> setup(VoiceDesigner provider) => _models.setup(provider);
+  void cancelSetup() => _models.cancelSetup();
+
   bool get supportChecked => _supportChecked;
   bool get supported => _renderer.supportsDraftPreview && _hasWorker;
-  ZonosModelStatus get rendererStatus => _renderer.modelStatus;
-  ZonosModelStatus? modelStatus(VoiceDesigner provider) {
-    if (_installErrors[provider] case final error?) return (phase: ZonosModelPhase.failed, progress: null, error: error);
-    return _packs[provider]?.status;
-  }
+  ZonosModelStatus get rendererStatus => _models.rendererStatus;
+  ZonosModelStatus? modelStatus(VoiceDesigner provider) => _models.modelStatus(provider);
 
   bool get active => _active != null || _waiting != null;
 
@@ -129,22 +134,18 @@ class VoiceCreation {
     final root = _directory().absolute;
     if (_path != root.path) {
       await preempt();
-      for (final pack in _packs.values) {
-        pack.cancelInstall();
-      }
       _drafts.clear();
-      _installErrors.clear();
       _path = root.path;
-      _packs = {for (final provider in VoiceDesigner.values) provider: _modelPack(provider, root, _onChanged)};
+      _models.setDirectory(root);
     }
     _hasWorker = _renderer.supportsDraftPreview && await _worker.supported();
     _supportChecked = true;
-    final pending = supported ? <Future<void>>[_renderer.checkModelPack(), for (final pack in _packs.values) pack.inspect()] : const <Future<void>>[];
+    final pending = supported ? <Future<void>>[_renderer.checkModelPack(), ..._models.inspect()] : const <Future<void>>[];
     _onChanged();
     await Future.wait(pending);
     if (supported) {
       try {
-        libraryFull = await (await _renderer.voiceCatalog()).occupiedSlots >= ZonosVoiceCatalog.maxVoices;
+        _library.libraryFull = await (await _renderer.voiceCatalog()).occupiedSlots >= ZonosVoiceCatalog.maxVoices;
       } on FileSystemException {
         // Report actionable access errors when the user starts a request.
       }
@@ -152,10 +153,10 @@ class VoiceCreation {
     }
   }
 
-  Future<bool> install(VoiceDesigner provider) => _startInstall(provider);
-  bool cancelInstall(VoiceDesigner provider) => _cancelInstall(provider);
-  Future<bool> installRenderer() => _startRenderer();
-  bool cancelRendererInstall() => _cancelRenderer();
+  Future<bool> install(VoiceDesigner provider) => _models.install(provider);
+  bool cancelInstall(VoiceDesigner provider) => _models.cancelInstall(provider);
+  Future<bool> installRenderer() => _models.installRenderer();
+  bool cancelRendererInstall() => _models.cancelRendererInstall();
   Future<void> _checkLibrary() async {
     if (await (await _renderer.voiceCatalog()).occupiedSlots >= ZonosVoiceCatalog.maxVoices) {
       throw StateError('All 64 voice slots are full. Delete an unused voice in Manage voices, then retry.');
@@ -180,7 +181,7 @@ class VoiceCreation {
     final draft = _draft(owner, draftId, create: true);
     if (draft.takes.containsKey(takeId)) return;
     if (!supported) throw StateError('Voice creation is unavailable on this host.');
-    final pack = _packs[provider]!;
+    final pack = _models.pack(provider);
     if (pack.status.phase != ZonosModelPhase.ready) throw StateError('Download ${provider.label} before generating a voice.');
     await _operate(draft, takeId, audition: false, (operation, owned) async {
       if (!await operation.waitForSetup(pack.verify()) || !owned()) throw const VoiceGenerationInterrupted();
@@ -402,10 +403,10 @@ class VoiceCreation {
     await _drain(active);
   }
 
-  Future<T> _operate<T>(VoiceDraft draft, String take, Future<T> Function(_Operation, bool Function()) run, {required bool audition}) async {
+  Future<T> _operate<T>(VoiceDraft draft, String take, Future<T> Function(VoiceOperation, bool Function()) run, {required bool audition}) async {
     if (_waiting != null) throw StateError('Another voice request is waiting. Try again shortly.');
     if (_liveSpeech()) throw StateError('Wait for current speech to finish before creating a voice.');
-    final operation = _Operation(draft, take, audition: audition);
+    final operation = VoiceOperation(draft, take, audition: audition);
     final previous = _active;
     if (previous != null) {
       _waiting = operation;
@@ -440,9 +441,9 @@ class VoiceCreation {
     await _drain(active);
   }
 
-  Future<void> _drain(_Operation operation) => operation.drain ??= _drainOnce(operation);
+  Future<void> _drain(VoiceOperation operation) => operation.drain ??= _drainOnce(operation);
 
-  Future<void> _drainOnce(_Operation operation) async {
+  Future<void> _drainOnce(VoiceOperation operation) async {
     operation.cancel();
     final settled = Future.wait<void>([if (!operation.audition) _worker.cancel(), operation.done.future]);
     await settled.timeout(
@@ -460,17 +461,8 @@ class VoiceCreation {
   Future<void> _stop() async {
     _disposed = true;
     _drafts.clear();
-    for (final provider in VoiceDesigner.values) {
-      cancelInstall(provider);
-    }
-    cancelRendererInstall();
     try {
-      await Future.wait<void>([
-        if (_setup case final setup?) setup.then<void>((_) {}),
-        preempt(),
-        for (final job in _installJobs.values) job.then<void>((_) {}),
-        if (_rendererInstall case final job?) job.then<void>((_) {}),
-      ]);
+      await Future.wait<void>([_models.shutdown(), preempt()]);
     } finally {
       _instances.remove(this);
     }

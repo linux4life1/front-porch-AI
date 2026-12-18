@@ -100,7 +100,8 @@ void main() {
     await tester.pumpAndSettle();
     await press('Qwen VoiceDesign');
     final description = find.widgetWithText(TextField, 'Voice description');
-    await tester.enterText(description, 'A warm adult woman with a gentle alto and clear, careful diction.');
+    const prompt = 'A warm adult woman with a gentle alto and clear, careful diction.';
+    await tester.enterText(description, prompt);
     await press('Generate voice');
     await pumpUntilFound(tester, find.text('Play original sample'), timeout: const Duration(seconds: 270));
     await capture('desktop-dialog');
@@ -110,10 +111,16 @@ void main() {
     expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Play original sample')).focusNode?.hasFocus, isTrue);
     await press('Hear in dialogue');
     await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
+    await tester.enterText(description, 'An unused idea for a different take.');
     await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Lantern Voice');
     await press('Use this voice');
     await pumpUntilFound(tester, find.text('Lantern Voice · Pending save'));
 
+    await press('Change voice');
+    await pumpUntilFound(tester, description);
+    expect(tester.widget<TextField>(description).controller?.text, prompt);
+    await press('Cancel');
+    await pumpUntilGone(tester, description);
     await Scrollable.ensureVisible(tester.element(find.text('Lantern Voice · Pending save')), alignment: 0.36);
     await tester.pump(const Duration(milliseconds: 150));
     await capture('desktop-staged');

@@ -338,7 +338,9 @@ class TtsService extends ChangeNotifier {
       _currentAvailableVoices = activeEngine.availableVoices;
     }
     try {
-      if ((usesZonos && supportsZonos) || await (await _zonos.voiceCatalog()).directory.exists()) {
+      // Only character editors need the created-voice library across engines.
+      // Headless speech clients can run without local model storage.
+      if ((usesZonos && supportsZonos) || (_voiceSaveDatabase != null && await (await _zonos.voiceCatalog()).directory.exists())) {
         await _zonos.refreshVoices();
       }
     } on FileSystemException catch (error) {
