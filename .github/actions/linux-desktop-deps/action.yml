@@ -31,7 +31,7 @@ inputs:
     description: Space-separated apt packages to install.
     required: false
     default: >-
-      ninja-build libgtk-3-dev libsecret-1-dev xvfb
+      ninja-build libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev xvfb
       libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
   playwright-browsers:
     description: >-

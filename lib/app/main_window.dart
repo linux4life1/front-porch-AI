@@ -23,10 +23,9 @@ import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/ui/window_chrome.dart';
 import 'package:front_porch_ai/ui/window_size_env.dart';
 import 'package:front_porch_ai/utils/utils.dart' show StartupTrace;
-// ignore: depend_on_referenced_packages
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 String windowPrefKey(String key) => isPreRelease ? 'beta_$key' : key;
 

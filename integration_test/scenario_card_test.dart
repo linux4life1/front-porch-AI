@@ -75,6 +75,7 @@ void main() {
         }
       });
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       final layout = tester.element(find.byType(MainLayout));

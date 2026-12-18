@@ -115,7 +115,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.47.7'
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 
@@ -128,7 +128,7 @@ jobs:
       - name: Install Linux app and display dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y --no-install-recommends libgtk-3-dev libsecret-1-dev \
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libwebkit2gtk-4.1-dev \
             libunwind-dev ninja-build pkg-config xvfb xauth
 

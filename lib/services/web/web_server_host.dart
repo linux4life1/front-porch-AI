@@ -25,6 +25,7 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/auth/auth_service.dart';
+import 'package:front_porch_ai/services/web/middleware/ws_handshake_guard.dart';
 import 'package:front_porch_ai/services/web/facade/facades.dart';
 import 'package:front_porch_ai/services/web/host/host.dart';
 import 'package:front_porch_ai/services/web/server_bootstrap.dart';
@@ -67,7 +68,10 @@ class WebServerHost extends ChangeNotifier {
   Future<int?> findFreePortNear(int port) async {
     for (var candidate = port + 1; candidate <= port + 20; candidate++) {
       try {
-        final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, candidate);
+        final probe = await ServerSocket.bind(
+          InternetAddress.loopbackIPv4,
+          candidate,
+        );
         await probe.close();
         return candidate;
       } catch (_) {
@@ -112,7 +116,9 @@ class WebServerHost extends ChangeNotifier {
       } catch (e) {
         _lastStartError = describeStartFailure(e, port);
         _lastStartPortConflict = e is SocketException;
-        debugPrint('[WebServerHost] Restart after the database was swapped failed: $e');
+        debugPrint(
+          '[WebServerHost] Restart after the database was swapped failed: $e',
+        );
         try {
           await stop();
         } catch (_) {
@@ -125,19 +131,25 @@ class WebServerHost extends ChangeNotifier {
 
   void setChatService(ChatService chatService) => _services.chat = chatService;
 
-  void setCharacterRepository(CharacterRepository repo) => _services.characters = repo;
-  void setGroupChatRepository(GroupChatRepository repo) => _services.groups = repo;
+  void setCharacterRepository(CharacterRepository repo) =>
+      _services.characters = repo;
+  void setGroupChatRepository(GroupChatRepository repo) =>
+      _services.groups = repo;
   void setLlmProvider(LLMProvider provider) => _services.llm = provider;
   void setFolderService(FolderService service) => _services.folders = service;
-  void setUserPersonaService(UserPersonaService service) => _services.personas = service;
+  void setUserPersonaService(UserPersonaService service) =>
+      _services.personas = service;
   void setWorldRepository(WorldRepository repo) => _services.worlds = repo;
   void setModelManager(ModelManager manager) => _services.models = manager;
-  void setHardwareService(HardwareService service) => _services.hardware = service;
-  void setImageGenService(ImageGenService service) => _services.imageGen = service;
+  void setHardwareService(HardwareService service) =>
+      _services.hardware = service;
+  void setImageGenService(ImageGenService service) =>
+      _services.imageGen = service;
   void setKoboldService(KoboldService service) => _services.kobold = service;
   void setTtsService(TtsService service) => _services.tts = service;
   void setSttService(SttService service) => _services.stt = service;
-  void setExpressionClassifierService(ExpressionClassifierService service) => _services.expressions = service;
+  void setExpressionClassifierService(ExpressionClassifierService service) =>
+      _services.expressions = service;
   void setStoryRepository(StoryRepository repo) => _services.stories = repo;
   void setUpdateService(UpdateService service) => _services.update = service;
 
@@ -196,7 +208,11 @@ class WebServerHost extends ChangeNotifier {
     if (e is SocketException) {
       final code = e.osError?.errorCode;
       final msg = '${e.message} ${e.osError?.message ?? ''}'.toLowerCase();
-      if (code == 48 || code == 98 || code == 10048 || msg.contains('already in use') || msg.contains('shared flag')) {
+      if (code == 48 ||
+          code == 98 ||
+          code == 10048 ||
+          msg.contains('already in use') ||
+          msg.contains('shared flag')) {
         return 'Its "door number" (port $port) is already in use by another '
             'program on this computer — usually a second running copy of '
             'Front Porch AI. Close the other program, or let the app switch '
@@ -215,7 +231,8 @@ class WebServerHost extends ChangeNotifier {
   Future<void> stop() async {
     _startGeneration++;
     final server = _server;
-    final wired = _streamHub != null || _tunnelManager != null || _relays.isWired;
+    final wired =
+        _streamHub != null || _tunnelManager != null || _relays.isWired;
     if (server == null && !wired) return;
     _server = null;
     _storyFacade = null;
@@ -245,29 +262,46 @@ class WebServerHost extends ChangeNotifier {
     final bindPort = portOverride ?? settings.webServerPort;
 
     final tailscale = TailscaleProvider();
-    final tsRunning = settings.webServerAutoRemote ? (await tailscale.status()).running : false;
-    final exposeAll = settings.webServerAllowLan || (settings.webServerAutoRemote && tsRunning);
+    final tsRunning = settings.webServerAutoRemote
+        ? (await tailscale.status()).running
+        : false;
+    final exposeAll =
+        settings.webServerAllowLan ||
+        (settings.webServerAutoRemote && tsRunning);
     final bindAddress = exposeAll ? InternetAddress.anyIPv4 : '127.0.0.1';
 
     final auth = _auth ??= AuthService(db);
     await auth.sessions.sweep();
 
     final chatService = _services.chat;
-    final streamHub = _streamHub = chatService != null ? StreamHub(chatService.tokenStream, () => chatService.isGenerating,
+    final streamHub = _streamHub = chatService != null
+        ? StreamHub(
+            chatService.tokenStream,
+            () => chatService.isGenerating,
             isScenarioProse: () =>
                 chatService.turnEngine.progress.streamingScenarioProse,
-          ) : null;
+          )
+        : null;
 
     _relays.attachLive(streamHub);
 
-    final characterFacade = CharacterFacade(db, _storage, _services.folders, chatService, _services.characters);
+    final characterFacade = CharacterFacade(
+      db,
+      _storage,
+      _services.folders,
+      chatService,
+      _services.characters,
+    );
 
     if (streamHub != null) {
       _relays.attachLibrary(characterFacade, streamHub);
       _relays.attachSettings(streamHub);
     }
 
-    final tunnelManager = _tunnelManager = TunnelManager(bindPort, tailscale: tailscale);
+    final tunnelManager = _tunnelManager = TunnelManager(
+      bindPort,
+      tailscale: tailscale,
+    );
 
     final assembled = assembleWebServerDeps(
       services: _services,
@@ -282,8 +316,15 @@ class WebServerHost extends ChangeNotifier {
     final deps = assembled.deps;
     _storyFacade = assembled.storyFacade;
 
-    final bound = await shelf_io.serve(buildWebHandler(deps), bindAddress, bindPort)
-      ..autoCompress = true;
+    // dart:io binds socket-write failures to the Zone that is current when the
+    // server starts listening, so the hung-up-client guard has to wrap serve
+    // itself; a per-request middleware fork cannot see them.
+    final guardedZone = const WsHandshakeGuard().wrap(Zone.current);
+    final bound =
+        await guardedZone.run(
+            () => shelf_io.serve(buildWebHandler(deps), bindAddress, bindPort),
+          )
+          ..autoCompress = true;
 
     if (generation != _startGeneration) {
       await bound.close(force: true);
@@ -297,7 +338,9 @@ class WebServerHost extends ChangeNotifier {
       if (generation != _startGeneration) return;
       _lanIp = ip;
     }
-    debugPrint('[WebServerHost] Listening on http://${exposeAll ? (_lanIp ?? '0.0.0.0') : 'localhost'}:${bound.port}');
+    debugPrint(
+      '[WebServerHost] Listening on http://${exposeAll ? (_lanIp ?? '0.0.0.0') : 'localhost'}:${bound.port}',
+    );
 
     if (settings.webServerAutoRemote && tsRunning) {
       await tunnelManager.enableTailscale();
@@ -324,6 +367,11 @@ class WebServerHost extends ChangeNotifier {
     final best = serve.url ?? portUrl;
     final reachable = best != null && await tunnels.verifyReachable(best);
 
-    return RemoteSetupResult(outcome: serve.outcome, httpsUrl: serve.url, portUrl: portUrl, reachable: reachable);
+    return RemoteSetupResult(
+      outcome: serve.outcome,
+      httpsUrl: serve.url,
+      portUrl: portUrl,
+      reachable: reachable,
+    );
   }
 }

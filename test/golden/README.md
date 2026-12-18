@@ -40,7 +40,7 @@ images, and the pre-#788 baselines were orphaned exactly that way (authored on
 ubuntu-latest, which rolled 24.04 → 26.04 on 2026-11-14). Baselines are
 authored **only** on the pinned ubuntu-24.04 image — CI's `Update Goldens`
 workflow or `scripts/ci-local.sh update-goldens` (the same image,
-`fpai-golden:3.47.7`) — never on a dev machine. `@TestOn('linux')` makes the
+`fpai-golden:3.50.3`) — never on a dev machine. `@TestOn('linux')` makes the
 suite auto-skip on macOS/Windows, where a local run compiles but cannot
 produce valid bytes.
 
