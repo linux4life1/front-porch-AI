@@ -38,16 +38,31 @@ class EditGroupPersonalityCard extends StatelessWidget {
       title: 'Personality & World',
       color: AppColors.porchHoneyOf(context),
       children: [
-        kit.styledField(controller: draft.personality, label: 'Personality', maxLines: 3, expandable: true, hint: 'How the group acts, speaks, thinks...'),
+        kit.expandableField(
+          controller: draft.personality,
+          label: 'Personality',
+          maxLines: 3,
+          hint: 'How the group acts, speaks, thinks...',
+        ),
         const SizedBox(height: 16),
-        kit.styledField(controller: draft.scenario, label: 'Scenario', maxLines: 3, expandable: true, hint: 'The setting, situation, or context...'),
+        kit.expandableField(
+          controller: draft.scenario,
+          label: 'Scenario',
+          maxLines: 3,
+          hint: 'The setting, situation, or context...',
+        ),
       ],
     );
   }
 }
 
 class EditGroupAdvancedPromptsCard extends StatelessWidget {
-  const EditGroupAdvancedPromptsCard({super.key, required this.draft, required this.members, required this.onChanged});
+  const EditGroupAdvancedPromptsCard({
+    super.key,
+    required this.draft,
+    required this.members,
+    required this.onChanged,
+  });
 
   final EditGroupDraft draft;
   final List<CharacterCard> members;
@@ -64,13 +79,17 @@ class EditGroupAdvancedPromptsCard extends StatelessWidget {
       color: AppColors.textTertiary(context),
       collapsed: true,
       children: [
-        kit.styledField(controller: draft.systemPrompt, label: 'System Prompt', maxLines: 4, expandable: true, hint: 'Custom system prompt for this group...'),
+        kit.expandableField(
+          controller: draft.systemPrompt,
+          label: 'System Prompt',
+          maxLines: 4,
+          hint: 'Custom system prompt for this group...',
+        ),
         const SizedBox(height: 16),
-        kit.styledField(
+        kit.expandableField(
           controller: draft.postHistory,
           label: 'Post-History Instructions',
           maxLines: 3,
-          expandable: true,
           hint: 'Injected after chat history (jailbreak/reminder)...',
         ),
         const SizedBox(height: 16),
@@ -81,26 +100,44 @@ class EditGroupAdvancedPromptsCard extends StatelessWidget {
     );
   }
 
-  Widget _member(BuildContext context, EditCharacterFormKit kit, CharacterCard m) {
+  Widget _member(
+    BuildContext context,
+    EditCharacterFormKit kit,
+    CharacterCard m,
+  ) {
     final id = _id(m);
-    final helper = TextStyle(color: AppColors.textTertiary(context), fontSize: 11);
+    final helper = TextStyle(
+      color: AppColors.textTertiary(context),
+      fontSize: 11,
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceContainerOf(context),
+        borderRadius: BorderRadius.circular(10),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             m.name,
-            style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
+            style: TextStyle(
+              color: AppColors.textPrimary(context),
+              fontWeight: FontWeight.w600,
+            ),
           ),
           const SizedBox(height: 8),
           TextField(
             key: Key('group-prompt-$id'),
             controller: draft.promptOf(id),
-            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
-            decoration: kit.inputDecoration('Group-only system prompt (blank uses ${m.name}\'s card)'),
+            style: TextStyle(
+              color: AppColors.textPrimary(context),
+              fontSize: 14,
+            ),
+            decoration: kit.inputDecoration(
+              'Group-only system prompt (blank uses ${m.name}\'s card)',
+            ),
           ),
           const SizedBox(height: 12),
           MemberNoteSwitch(
@@ -116,8 +153,13 @@ class EditGroupAdvancedPromptsCard extends StatelessWidget {
                 TextField(
                   key: Key('group-note-$id'),
                   controller: draft.noteOf(id),
-                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
-                  decoration: kit.inputDecoration("Author's note (when ${m.name} speaks)"),
+                  style: TextStyle(
+                    color: AppColors.textPrimary(context),
+                    fontSize: 14,
+                  ),
+                  decoration: kit.inputDecoration(
+                    "Author's note (when ${m.name} speaks)",
+                  ),
                 ),
                 Row(
                   children: [
@@ -149,7 +191,11 @@ class EditGroupAdvancedPromptsCard extends StatelessWidget {
 }
 
 class EditGroupTagsCard extends StatelessWidget {
-  const EditGroupTagsCard({super.key, required this.draft, required this.onChanged});
+  const EditGroupTagsCard({
+    super.key,
+    required this.draft,
+    required this.onChanged,
+  });
 
   final EditGroupDraft draft;
   final VoidCallback onChanged;
@@ -161,7 +207,14 @@ class EditGroupTagsCard extends StatelessWidget {
       icon: Icons.sell_outlined,
       title: 'Tags',
       color: AppColors.formAccentOf(context),
-      children: [EditorTagsField(tags: draft.tags, controller: draft.tagController, onChanged: onChanged, showLabel: false)],
+      children: [
+        EditorTagsField(
+          tags: draft.tags,
+          controller: draft.tagController,
+          onChanged: onChanged,
+          showLabel: false,
+        ),
+      ],
     );
   }
 }

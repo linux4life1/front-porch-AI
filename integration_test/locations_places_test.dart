@@ -95,7 +95,10 @@ void main() {
       'Bletchport',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description (place prose)').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'A harbour town; the fog keeps its own hours.',
     );
     // A new world names where its chats start (required); it is saved as
@@ -160,7 +163,10 @@ void main() {
       'The Lighthouse',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'Warm lamplight over cold rope and tar.',
     );
     await tester.pump(const Duration(milliseconds: 200));
