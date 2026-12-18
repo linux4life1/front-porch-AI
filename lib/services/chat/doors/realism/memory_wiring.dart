@@ -80,7 +80,7 @@ extension RealismMemoryWiring on RealismGraph {
       getActiveGroup: () => session.activeGroup,
       getGroupCharacters: () => session.groupCharacters,
       getCharacterIdFromCard: session.characterIdFor,
-      getMessages: () => turnTranscript ?? session.messages,
+      getMessages: () => session.messages,
       getUserName: () => deps.services.personas.persona.name,
       getCursor: () => _sessions.summaryLastIndex,
       setCursor: (i) => _sessions.summaryLastIndex = i,
@@ -180,7 +180,7 @@ extension RealismMemoryWiring on RealismGraph {
       getGroupCharacters: () => session.groupCharacters,
       getSceneGuestCards: () => _guestCards,
       getCharacterIdFromCard: session.characterIdFor,
-      getMessages: () => turnTranscript ?? session.messages,
+      getMessages: () => session.messages,
       getUserName: () => deps.services.personas.persona.name,
       getRecap: () => _sessions.summary,
       getJournalCards: (sessionId, charId) async => [
@@ -264,7 +264,7 @@ extension RealismMemoryWiring on RealismGraph {
 
   MilestoneFeed buildMilestoneFeed() => MilestoneFeed(
     getDb: deps.services.db,
-    getMessages: () => turnTranscript ?? session.messages,
+    getMessages: () => session.messages,
   );
 
   AmbitionService buildAmbitions() {

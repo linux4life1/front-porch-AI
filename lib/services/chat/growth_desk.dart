@@ -353,8 +353,13 @@ class GrowthDesk {
   Future<void> declineGrowthKit() => _kits.decline();
   Future<void> offerGrowthKitAgain() => _kits.offerAgain();
 
-  String effectivePersonality(CharacterCard card) =>
-      _growthService.effectivePersonality(card);
+  String effectivePersonality(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) => _growthService.effectivePersonality(
+    card,
+    citationsVisible: citationsVisible,
+  );
 
   String resolvedCardPersonality(CharacterCard card, String userName) {
     return _macroResolver.resolve(

@@ -165,6 +165,7 @@ class PromptBlocks {
     String? scenario,
     BotCardSnapshot? bot,
     bool preview = false,
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
   }) {
     if (_a.scenarioFor(speaking) case final scene?) {
       return MacroContext(
@@ -198,7 +199,7 @@ class PromptBlocks {
       chatId: _session.currentSessionId,
       characterId: speaking.dbId,
       description: bot?.description ?? speaking.description,
-      personality: bot?.personality ?? _growthDesk.effectivePersonality(speaking),
+      personality: bot?.personality ?? _growthDesk.effectivePersonality(speaking, citationsVisible: citationsVisible),
       scenario: macroScenario,
       userPersona: _userPersonaService.persona.persona,
       groupMemberNames: _activeGroup != null ? [for (final c in _groupCharacters) c.name] : null,

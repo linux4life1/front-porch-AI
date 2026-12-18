@@ -113,6 +113,7 @@ class TurnPlan {
             t.speakingCharacter,
             scenario: _activeGroup == null && t.speaksAsBot ? null : t.scenario,
             bot: t.botCard,
+            citationsVisible: t.speakerHistory?.citationsVisible,
           )
         : null;
     final rawSetting = t.scenario;

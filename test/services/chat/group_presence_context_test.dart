@@ -46,6 +46,55 @@ class _Recorder extends LLMService {
   String get backendName => 'PresenceRecorder';
 }
 
+class _MaintenanceRecorder extends _Recorder {
+  final journalOwners = <String>[];
+  final growthOwners = <String>[];
+
+  static final _journalOwnerRe = RegExp(
+    r'^You are ([^.]+)\. You privately keep a journal',
+  );
+  static final _growthOwnerRe = RegExp(
+    r'^You track how ([^—\n]+?) — a roleplay character',
+  );
+  static final _windowLineRe = RegExp(r'^#(\d+) ([^:]+): (.*)$', multiLine: true);
+
+  @override
+  Stream<String> generateStream(GenerationParams params) async* {
+    requests.add(params);
+    if (params.kvChat != null) {
+      yield reply;
+      return;
+    }
+    final prompt = params.prompt;
+    final jMatch = _journalOwnerRe.firstMatch(prompt);
+    if (jMatch != null) {
+      final owner = jMatch.group(1)!.trim();
+      journalOwners.add(owner);
+      final lines = _windowLineRe.allMatches(prompt).toList();
+      final last = lines.isEmpty ? null : lines.last;
+      final idx = last?.group(1) ?? '0';
+      final snippet = (last?.group(3) ?? 'quiet').trim();
+      yield '<recap>Recap through #$idx.</recap>\n'
+          '<memory action="add" category="moment" msgs="$idx">'
+          'J-$owner-#$idx: $snippet</memory>';
+      return;
+    }
+    final gMatch = _growthOwnerRe.firstMatch(prompt);
+    if (gMatch != null) {
+      final owner = gMatch.group(1)!.trim();
+      growthOwners.add(owner);
+      final lines = _windowLineRe.allMatches(prompt).toList();
+      final last = lines.isEmpty ? null : lines.last;
+      final idx = last?.group(1) ?? '0';
+      final snippet = (last?.group(3) ?? 'quiet').trim();
+      yield '<ring action="add" category="trait" src="$idx">'
+          'G-$owner-#$idx: $snippet</ring>';
+      return;
+    }
+    yield '{}';
+  }
+}
+
 String _content(GenerationParams p) =>
     '${p.prompt}\n${p.systemPrompt}\n${p.chatMessages}';
 
@@ -1308,4 +1357,237 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
+
+  for (final presenceOn in [true, false]) {
+    test(
+      'journal and growth passes stay aligned with full chat after returning member speaks (presenceOn=$presenceOn)',
+      () async {
+        final passRecorder = _MaintenanceRecorder();
+        chat
+          ..setLLMProvider(
+            LLMProvider(
+              KoboldService(storage),
+              OpenRouterService(),
+              storage,
+              BackendManager(storage),
+            ),
+          )
+          ..testLlmServiceOverride = passRecorder;
+        await storage.memorySettings.setGroupPresenceContextEnabled(presenceOn);
+        await storage.memorySettings.setJournalEnabled(true);
+        await storage.memorySettings.setJournalInterval(3);
+        await storage.memorySettings.setCharacterEvolutionEnabled(true);
+        await storage.memorySettings.setGrowthInterval(3);
+        await storage.realismSettings.setPreferTextEvals(true);
+
+        Future<void> settleAll() async {
+          await settle();
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          final wait = Stopwatch()..start();
+          while ((chat.isTurnBusy ||
+                  chat.isSummaryGenerating ||
+                  chat.isGrowthPassRunning) &&
+              wait.elapsed < const Duration(seconds: 45)) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+          expect(chat.isTurnBusy, isFalse);
+          expect(chat.isSummaryGenerating, isFalse);
+          expect(chat.isGrowthPassRunning, isFalse);
+        }
+
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+
+        // Turn 1 (messages 0..1): both Ada and Bea present.
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Opening porch beat 0.');
+        await settleAll();
+
+        // Bea leaves for turns 2..8 (messages 2..15).
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+          isTrue,
+        );
+        for (var i = 1; i <= 7; i++) {
+          chat.setNextCharacter(ada);
+          final text = i == 3
+              ? 'Missed turn $i: $_secret'
+              : 'Missed porch beat $i.';
+          await chat.sendMessage(text);
+          await settleAll();
+        }
+
+        // Bea returns and speaks for turns 9..12 (messages 16..23).
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+          isTrue,
+        );
+        for (var i = 1; i <= 4; i++) {
+          chat.setNextCharacter(i == 2 ? ada : bea);
+          await chat.sendMessage('Returned porch beat $i.');
+          await settleAll();
+        }
+
+        expect(chat.messages, hasLength(24));
+        expect(
+          chat.summaryLastIndex,
+          24,
+          reason:
+              'Journal cursor must advance to the end of the full chat even '
+              'after a returning member speaks with a shorter filtered view',
+        );
+        expect(
+          passRecorder.journalOwners,
+          containsAll(['Ada', 'Bea']),
+          reason: 'Journal maintenance must run for both Ada and Bea',
+        );
+        expect(
+          passRecorder.growthOwners,
+          containsAll(['Ada', 'Bea']),
+          reason: 'Growth pass must run for both Ada and Bea',
+        );
+
+        final sessionId = chat.currentSessionId!;
+        final beaCards = await db.getJournalCards(sessionId, 'member-Bea');
+        final beaRings = await db.getGrowthRings(sessionId, 'member-Bea');
+        expect(beaCards, isNotEmpty);
+        expect(beaRings, isNotEmpty);
+
+        // Every citation index must refer to the true full-chat message index.
+        final posTag = RegExp(r'#(\d+): (.*)$');
+        for (final card in beaCards) {
+          final m = posTag.firstMatch(card.content);
+          expect(m, isNotNull);
+          final citedPos = int.parse(m!.group(1)!);
+          final ids = (jsonDecode(card.sourceMessageIds!) as List).cast<int>();
+          expect(ids, contains(citedPos));
+          expect(citedPos, inInclusiveRange(0, chat.messages.length - 1));
+          expect(chat.messages[citedPos].displayText, contains(m.group(2)!));
+        }
+        for (final ring in beaRings) {
+          final m = posTag.firstMatch(ring.content);
+          expect(m, isNotNull);
+          final citedPos = int.parse(m!.group(1)!);
+          final ids = (jsonDecode(ring.sourceMessageIds!) as List).cast<int>();
+          expect(ids, contains(citedPos));
+          expect(citedPos, inInclusiveRange(0, chat.messages.length - 1));
+          expect(chat.messages[citedPos].displayText, contains(m.group(2)!));
+        }
+
+        // Next turn for Bea: missed lines must stay excluded when presenceOn.
+        passRecorder.requests.clear();
+        chat.setNextCharacter(bea);
+        await chat.sendMessage('Checking what I remember.');
+        await settleAll();
+        final beaRequest = _content(
+          passRecorder.requests.lastWhere((p) => p.kvChat != null),
+        );
+        if (presenceOn) {
+          expect(
+            beaRequest,
+            isNot(contains(_secret)),
+            reason: 'missed secret must stay out of returning member request',
+          );
+        } else {
+          expect(
+            beaRequest,
+            contains(_secret),
+            reason: 'with setting off, full shared transcript stays visible',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
+
+  for (final presenceOn in [true, false]) {
+    test(
+      'personality macro filters missed-scene growth rings for returning member (presenceOn=$presenceOn)',
+      () async {
+        await storage.memorySettings.setGroupPresenceContextEnabled(presenceOn);
+        await storage.memorySettings.setCharacterEvolutionEnabled(true);
+        final ada = chat.groupCharacters.firstWhere((c) => c.name == 'Ada');
+        final bea = chat.groupCharacters.firstWhere((c) => c.name == 'Bea');
+
+        chat.setSystemPromptForGroupCharacter(
+          bea,
+          'Member profile: {{personality}}',
+        );
+
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Opening line.');
+        await settle();
+
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: true),
+          isTrue,
+        );
+        chat.setNextCharacter(ada);
+        await chat.sendMessage(_secret);
+        await settle();
+        final missedPos = chat.messages.length - 1;
+
+        expect(
+          await chat.setGroupMemberAway(groupMemberStoreId(bea), away: false),
+          isTrue,
+        );
+        chat.setNextCharacter(ada);
+        await chat.sendMessage('Welcome back to the porch.');
+        await settle();
+        final witnessedPos = chat.messages.length - 1;
+
+        final sessionId = chat.currentSessionId!;
+        await db.insertGrowthRing(
+          GrowthRingsCompanion(
+            sessionId: Value(sessionId),
+            characterId: const Value('member-Bea'),
+            content: const Value('BEAGROWTH-MACRO-MISSED'),
+            category: const Value('trait'),
+            strength: const Value(0.8),
+            sourceMessageIds: Value('[$missedPos]'),
+          ),
+        );
+        await db.insertGrowthRing(
+          GrowthRingsCompanion(
+            sessionId: Value(sessionId),
+            characterId: const Value('member-Bea'),
+            content: const Value('BEAGROWTH-MACRO-WITNESSED'),
+            category: const Value('trait'),
+            strength: const Value(0.8),
+            sourceMessageIds: Value('[$witnessedPos]'),
+          ),
+        );
+        await chat.loadSession(sessionId);
+        await settle();
+        chat.setSystemPromptForGroupCharacter(
+          bea,
+          'Member profile: {{personality}}',
+        );
+
+        recorder.requests.clear();
+        chat.setNextCharacter(bea);
+        await chat.sendMessage('How do I feel now?');
+        await settle();
+        final req = _content(
+          recorder.requests.lastWhere((p) => p.kvChat != null),
+        );
+        expect(req, contains('BEAGROWTH-MACRO-WITNESSED'));
+        if (presenceOn) {
+          expect(
+            req,
+            isNot(contains('BEAGROWTH-MACRO-MISSED')),
+            reason:
+                '{{personality}} macro must not inject missed-scene Growth rings',
+          );
+        } else {
+          expect(
+            req,
+            contains('BEAGROWTH-MACRO-MISSED'),
+            reason: 'setting off leaves {{personality}} Growth unfiltered',
+          );
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
 }

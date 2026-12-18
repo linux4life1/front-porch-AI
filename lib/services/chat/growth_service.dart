@@ -155,10 +155,13 @@ class GrowthService {
     ].join('\n');
   }
 
-  String effectivePersonality(CharacterCard card) {
+  String effectivePersonality(
+    CharacterCard card, {
+    bool Function(String? sourceMessageIdsJson)? citationsVisible,
+  }) {
     final base = cardPersonality(card);
     if (!getGrowthEnabled()) return base;
-    return '$base${growthBlockFor(card)}';
+    return '$base${growthBlockFor(card, citationsVisible: citationsVisible)}';
   }
 
   String growthBlockFor(
