@@ -20,7 +20,7 @@ flutter test -d linux integration_test/web_ui/browser_test.dart
 
 Without model packs, the browser suite still checks the clean setup path. The delayed model discovery and guest UI cases control the status response. Separate server tests check authorization. For a live transfer check, run `FPAI_VOICE_LIVE_DOWNLOAD=1 flutter test test/services/tts/voice_lifecycle_test.dart`. This interrupts a real MOSS download, checks that the active stage survives concurrent cleanup, shuts down the service and verifies a fresh Qwen download of about 2.8 GB. The test deletes its temporary library.
 
-The native runtime workflow checks the packaged application during Qwen generation. It requests shutdown, terminates the parent, forcibly kills it, then starts a new generation and shuts down again. Windows termination exercises parent loss. Linux and macOS also exercise the SIGTERM handler. The helper exception still requires a maintainer decision.
+The native runtime workflow checks the packaged application during Qwen generation. It requests shutdown, forcibly kills a fresh parent, then starts a new generation and shuts down again. Linux and macOS also exercise SIGINT and SIGTERM separately. Windows uses forced termination to exercise parent loss. The helper exception still requires a maintainer decision.
 
 ## Prototype checks
 

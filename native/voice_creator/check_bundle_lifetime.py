@@ -4,6 +4,7 @@
 
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
@@ -53,6 +54,8 @@ def check(executable, root, action):
         start = time.monotonic()
         if action == "shutdown":
             stop.touch()
+        elif action == "interrupt":
+            host.send_signal(signal.SIGINT)
         elif action == "terminate":
             host.terminate()
         else:
@@ -65,8 +68,8 @@ def check(executable, root, action):
         status = host.wait(timeout=10)
         if action == "shutdown":
             assert status == 0 and "shutdown completed" in result.read_text(), status
-        elif action == "terminate" and os.name != "nt":
-            assert status == 0, "Expected the application SIGTERM handler"
+        elif action in ("terminate", "interrupt") and os.name != "nt":
+            assert status == 0, f"Expected the application signal handler for {action}"
         else:
             assert status != 0, "Expected forced parent loss"
         print(f"{sys.platform} {action}: Qwen worker stopped in {elapsed} ms", flush=True)
@@ -80,5 +83,8 @@ def check(executable, root, action):
 
 if __name__ == "__main__":
     app, directory = map(Path, sys.argv[1:])
-    for operation in ("shutdown", "terminate", "kill", "shutdown"):
+    # Windows has no Dart SIGINT/SIGTERM handlers. Its terminate() and kill()
+    # use the same API, so one forced exit covers both.
+    signals = () if os.name == "nt" else ("interrupt", "terminate")
+    for operation in ("shutdown", *signals, "kill", "shutdown"):
         check(app.resolve(), directory.resolve(), operation)
