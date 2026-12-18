@@ -90,7 +90,15 @@ Future<T> saveWithVoiceCreation<T>(
   required FutureOr<T> Function(CharacterVoiceReceipt) replay,
 }) async {
   final choice = body.remove('voiceCreation');
-  if (choice == null) return write();
+  if (choice == null) {
+    // Editors supply the prior choice, including '' on manual creation.
+    // Imported cards and unchanged references may legitimately be missing.
+    final voice = body['ttsVoice'];
+    if (voice is String && creator != null && body.containsKey('expectedVoice')) {
+      return creator.withAssignment(voice, body['expectedVoice']?.toString(), write);
+    }
+    return write();
+  }
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
@@ -219,7 +227,7 @@ class WebVoiceCreationRoutes {
     }
     return _ok({
       'voices': [
-        for (final v in await _creator.library()) {'id': v.id, 'name': v.name, 'usage': v.usage},
+        for (final v in await _creator.library()) {'id': v.id, 'name': v.name, 'rawName': v.rawName, 'usage': v.usage, 'locations': v.locations},
       ],
     });
   });

@@ -185,9 +185,9 @@ test('a missing local reference is explained and preserved until the author repl
   expect((await detail.json()).ttsVoice).toBe(voice);
 });
 
-test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter }) => {
+test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter, allowHttp }) => {
   test.skip(!process.env.FPAI_VOICE_TEST_MODELS, 'Uses the isolated pinned Qwen and ZONOS3 packs.');
-  test.setTimeout(360_000);
+  test.setTimeout(900_000);
   const id = await createVoiceCharacter({ name: 'Lantern Archivist', description: 'A keeper of stories.', ttsVoice: 'savannah' });
   const detail = async () => (await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail')).json();
   await page.goto('/#/edit/' + encodeURIComponent(id));
@@ -204,6 +204,16 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await dialog.getByRole('button', { name: 'Generate voice' }).click();
   const hear = dialog.getByRole('button', { name: 'Hear in dialogue', exact: true });
   await expect(hear).toBeEnabled({ timeout: 280_000 });
+  const first = dialog.getByRole('radio', { name: /Take 1 ·/ });
+  await expect(first).toBeChecked();
+  await dialog.getByRole('button', { name: 'Generate another' }).click();
+  await expect(dialog.getByRole('radio', { name: /Take 2 ·/ })).toBeChecked({ timeout: 280_000 });
+  await first.check();
+  await dialog.getByRole('button', { name: 'Replace take 2' }).click();
+  await expect(dialog.getByRole('radio', { name: /Take 3 ·/ })).toBeChecked({ timeout: 280_000 });
+  await expect(dialog.getByRole('radio', { name: /Take 2 ·/ })).toHaveCount(0);
+  await first.check();
+  await expect(dialog.getByRole('button', { name: 'Replace take 3' })).toBeEnabled();
   const use = dialog.getByRole('button', { name: 'Use this voice' });
   await expect(use).toBeDisabled();
   await expect(dialog.getByLabel('Voice name')).toHaveValue('Lantern Archivist');
@@ -221,7 +231,16 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await use.click();
   await expect(page.getByText('Lantern Voice · Pending save')).toBeVisible();
   await expect(page.getByLabel('Text-to-speech voice')).toHaveCount(0);
-  await page.getByLabel('ZONOS3 accent').selectOption('irish');
+  const settings = page.getByRole('dialog', { name: 'Voice & Media settings' });
+  await page.getByRole('button', { name: 'Voice & Media settings' }).click();
+  await expect(settings.getByLabel('Enable text-to-speech')).not.toBeChecked();
+  await expect(settings.getByLabel('Use ZONOS3 Mini')).toBeVisible();
+  await expect(settings.getByText('ZONOS3 model ready', { exact: true })).toBeVisible();
+  await settings.getByRole('button', { name: 'Done' }).click();
+  const accent = page.getByLabel('ZONOS3 accent');
+  await accent.focus();
+  await accent.selectOption('irish');
+  await expect(accent).toBeFocused();
   await page.getByRole('button', { name: 'Preview this voice' }).click();
   await expect(page.locator('audio[controls]')).toBeVisible({ timeout: 40_000 });
   await capture('web-staged');
@@ -240,5 +259,25 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await manager.getByRole('button', { name: 'Save name' }).click();
   await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
   await capture('web-library');
+  await expect(manager.getByText('Lantern Archivist', { exact: true })).toBeVisible();
   await manager.getByRole('button', { name: 'Done' }).click();
+  const picker = page.getByLabel('Text-to-speech voice');
+  await expect(picker.locator('option:checked')).toContainText('Lantern revised');
+  const created = (await detail()).ttsVoice;
+  const path = '/api/characters/' + encodeURIComponent(id);
+  expect((await page.request.post(path, { data: { ttsVoice: '', expectedVoice: created } })).ok()).toBeTruthy();
+  await page.reload();
+  await expect(picker).toHaveValue('');
+  await picker.selectOption(created);
+  await page.getByRole('button', { name: 'Manage voices' }).click();
+  await manager.getByRole('button', { name: 'Delete', exact: true }).click();
+  await manager.getByRole('button', { name: 'Delete voice' }).click();
+  await expect(manager.getByText(/0 of 64 saved/)).toBeVisible();
+  await manager.getByRole('button', { name: 'Done' }).click();
+  await expect(picker.locator('option:checked')).toContainText('Unavailable local voice');
+  allowHttp((url, code) => code === 409 && url.endsWith(path));
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText(/selected voice is no longer on this computer/)).toBeVisible();
+  expect((await detail()).ttsVoice ?? '').toBe('');
+  await picker.selectOption('');
 });

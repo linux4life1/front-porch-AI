@@ -4,7 +4,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import type { ZonosAccent } from '../ZonosAccentFields';
-import { ManageVoices, VoiceReadiness } from './ManageVoices';
+import { ManageVoices } from './ManageVoices';
+import { VoiceReadiness } from './VoiceReadiness';
 import { ZonosModelDownload } from './TtsCard';
 import { discardVoiceDraft, sampleScript, useVoiceCreationStatus, voiceCreationUrl, voiceDesigners, voiceDraftId } from './voiceCreationApi';
 import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
@@ -79,7 +80,7 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
   const objectUrl = useRef<string | null>(null);
   const prepared = useRef<{ take: string; dialogue: boolean } | null>(null);
   const [id] = useState(voiceDraftId);
-  const lifetime = useRef({ epoch: 0 });
+  const lifetime = useRef({ epoch: 0, requestedTake: false });
   const accepted = useRef(false);
   const [provider, setProvider] = useState<VoiceDesigner | null>(null);
   const [takes, setTakes] = useState<Take[]>([]);
@@ -123,7 +124,7 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
       request.epoch++;
       player?.pause();
       if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
-      if (!accepted.current) void discardVoiceDraft({ target, draft: id });
+      if (request.requestedTake && !accepted.current) void discardVoiceDraft({ target, draft: id });
     };
   }, [id, target]);
 
@@ -204,6 +205,7 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
     stop();
     const take = voiceDraftId();
     await run(take, 'Generating voice…', async (current) => {
+      lifetime.current.requestedTake = true;
       await api.post(`${voiceCreationUrl}/generate`, { target, draft: id, take, description, provider: active, retain: selected || null }, { timeoutMs: 300_000 });
       if (!current()) return;
       const retained = takes.find((old) => old.id === selected) ?? takes[takes.length - 1];

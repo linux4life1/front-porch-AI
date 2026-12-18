@@ -78,6 +78,7 @@ class VoiceCreation {
   final _discarding = <(String, String)>{};
   final _revoked = <(String, String, String?), DateTime>{};
   final _installJobs = <VoiceDesigner, Future<bool>>{};
+  final _assigning = <String, int>{};
   final _installErrors = <VoiceDesigner, String>{};
   final _random = Random.secure();
   Map<VoiceDesigner, ZonosModelPack> _packs = {};

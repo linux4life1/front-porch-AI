@@ -50,36 +50,6 @@ function AccentControls({ value, onChange, voiceKey, previewAvailable, steeringR
     turn.current = null;
   }, []);
 
-  const [draftAudio, setDraftAudio] = useState('');
-  const [preparing, setPreparing] = useState(false);
-  const job = useRef({ epoch: 0 });
-  useEffect(() => {
-    const state = job.current;
-    return () => {
-      state.epoch++;
-      if (draftAudio) URL.revokeObjectURL(draftAudio);
-    };
-  }, [draftAudio]);
-  const listen = async (pending: PendingVoice) => {
-    if (preparing) {
-      job.current.epoch++;
-      setPreparing(false);
-      await api.post(voiceCreationUrl + '/cancel', pending).catch(() => {});
-      return;
-    }
-    const epoch = ++job.current.epoch;
-    setPreparing(true);
-    setError('');
-    try {
-      const blob = await api.postForBlob(voiceCreationUrl + '/dialogue', { target: pending.target, draft: pending.draft, take: pending.take, zonosAccent: value });
-      if (epoch === job.current.epoch) setDraftAudio(URL.createObjectURL(blob));
-    } catch (e) {
-      if (epoch === job.current.epoch) setError(e instanceof Error ? e.message : 'Could not play this take. Change voice to try again.');
-    } finally {
-      if (epoch === job.current.epoch) setPreparing(false);
-    }
-  };
-
   const preview = async () => {
     if (turn.current) {
       turn.current.stop();
@@ -131,10 +101,8 @@ function AccentControls({ value, onChange, voiceKey, previewAvailable, steeringR
         </label>
         <p className="muted small">Accent effects vary by voice. If speech cuts out or sounds distorted, lower the strength or choose Off.</p>
       </>}
-      {pendingVoice ? <>
-        <button type="button" className="settings-btn" onClick={() => void listen(pendingVoice)}>{preparing ? 'Stop preview' : 'Preview this voice'}</button>
-        {draftAudio && <audio key={draftAudio} controls autoPlay src={draftAudio} style={{ maxWidth: '100%' }} />}
-      </> : previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
+      {pendingVoice ? <PendingPreview key={JSON.stringify([pendingVoice.take, value])} pendingVoice={pendingVoice} value={value} />
+        : previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
         {playing ? 'Stop preview' : (voiceKey?.startsWith('zonos-ref-') ? 'Play a test line' : 'Preview voice')}
       </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
       {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
@@ -143,7 +111,47 @@ function AccentControls({ value, onChange, voiceKey, previewAvailable, steeringR
   );
 }
 
+// Reset only the rendered audio when steering changes. Keep keyboard focus
+// on the accent and strength controls.
+function PendingPreview({ pendingVoice, value }: { pendingVoice: PendingVoice; value: ZonosAccent | null }) {
+  const [error, setError] = useState('');
+  const [draftAudio, setDraftAudio] = useState('');
+  const [preparing, setPreparing] = useState(false);
+  const job = useRef({ epoch: 0 });
+  useEffect(() => {
+    const state = job.current;
+    return () => {
+      state.epoch++;
+      if (draftAudio) URL.revokeObjectURL(draftAudio);
+    };
+  }, [draftAudio]);
+  const listen = async (pending: PendingVoice) => {
+    if (preparing) {
+      job.current.epoch++;
+      setPreparing(false);
+      await api.post(voiceCreationUrl + '/cancel', pending).catch(() => {});
+      return;
+    }
+    const epoch = ++job.current.epoch;
+    setPreparing(true);
+    setError('');
+    try {
+      const blob = await api.postForBlob(voiceCreationUrl + '/dialogue', { target: pending.target, draft: pending.draft, take: pending.take, zonosAccent: value });
+      if (epoch === job.current.epoch) setDraftAudio(URL.createObjectURL(blob));
+    } catch (e) {
+      if (epoch === job.current.epoch) setError(e instanceof Error ? e.message : 'Could not play this take. Change voice to try again.');
+    } finally {
+      if (epoch === job.current.epoch) setPreparing(false);
+    }
+  };
+
+  return <>
+    <button type="button" className="settings-btn" onClick={() => void listen(pendingVoice)}>{preparing ? 'Stop preview' : 'Preview this voice'}</button>
+    {draftAudio && <audio key={draftAudio} controls autoPlay src={draftAudio} style={{ maxWidth: '100%' }} />}
+    {error && <p className="error" role="alert">{error}</p>}
+  </>;
+}
+
 export function ZonosAccentFields(props: Parameters<typeof AccentControls>[0]) {
-  // A rendered sample belongs to one take and one accent.
-  return <AccentControls key={props.pendingVoice ? JSON.stringify([props.pendingVoice.take, props.value]) : props.voiceKey} {...props} />;
+  return <AccentControls key={props.pendingVoice?.take ?? props.voiceKey} {...props} />;
 }

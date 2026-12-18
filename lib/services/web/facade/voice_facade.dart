@@ -66,6 +66,7 @@ class VoiceFacade {
       'sttEnabled': _storage.sttSettings.sttEnabled,
       'sttAvailable': _stt.isAvailable,
       'globalVoice': _storage.ttsSettings.ttsVoiceModel,
+      'characterVoices': _tts.characterVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender}).toList(),
       'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
       ...media.read(),
     };

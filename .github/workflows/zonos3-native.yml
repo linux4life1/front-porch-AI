@@ -7,6 +7,7 @@ on:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
       - 'native/voice_threads.h'
+      - 'native/voice_threads.h'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -21,6 +22,7 @@ on:
     paths:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
+      - 'native/voice_threads.h'
       - 'native/voice_threads.h'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'

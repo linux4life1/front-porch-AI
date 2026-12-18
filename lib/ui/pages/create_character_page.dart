@@ -102,7 +102,12 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
 
     setState(() => _saving = true);
     try {
-      final card = await saver.save(_draft, name);
+      final card = await DesktopVoiceSelection.saveExisting(
+        context.read<TtsService?>(),
+        _draft.voiceForSave == null ? _draft.ttsVoice : null,
+        null,
+        () => saver.save(_draft, name),
+      );
       if (mounted) {
         setState(() {
           _savedCard = card;

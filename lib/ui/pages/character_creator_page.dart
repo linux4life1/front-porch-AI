@@ -250,7 +250,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     }
     if (expected == null || (active.ttsVoice ?? '') == expected) return false;
     final current = active.ttsVoice ?? '';
-    final voices = context.read<TtsService?>()?.activeVoices ?? [];
+    final voices = context.read<TtsService?>()?.characterVoices ?? [];
     String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
     final choice = _pendingVoice?.name ?? label(_voiceOverride ?? '');
     final reapply = await showVoiceConflict(context, saved: label(current), choice: choice);
@@ -293,6 +293,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   Future<bool> _commitReview(CharacterRepository repo, StorageService storage) async {
     final pending = _pendingVoice;
+    final voiceService = context.read<TtsService?>();
     final original = creatorState.generatedCard;
     if (original == null) return false;
     final card = creatorState.prepareCharacterForSave(original, detach: true);
@@ -302,14 +303,19 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final id = card.dbId;
     final portrait = id == null ? await readOptionalEditorPortrait(creatorState.portraitSourcePath) : null;
     if (pending == null) {
-      return creatorState.saveCharacter(
-        repo: repo,
-        storage: storage,
-        prepared: card,
-        portraitBytes: portrait,
-        voiceOverride: _voiceOverride,
-        voiceBaseline: _voiceOverrideBaseline,
-        accentEdit: accentEdit,
+      return DesktopVoiceSelection.saveExisting(
+        voiceService,
+        _voiceOverride,
+        _voiceOverrideBaseline,
+        () => creatorState.saveCharacter(
+          repo: repo,
+          storage: storage,
+          prepared: card,
+          portraitBytes: portrait,
+          voiceOverride: _voiceOverride,
+          voiceBaseline: _voiceOverrideBaseline,
+          accentEdit: accentEdit,
+        ),
       );
     }
     final fields = card.toJson();

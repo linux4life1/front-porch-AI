@@ -19,7 +19,7 @@ This design pairs with the [runtime and acceptance plan](character-voice-creator
 [desktop-edit]: https://github.com/josh-hemphill/front-porch-AI/blob/f7ca8913ea39ffa7d11de14a96e9e8765fd2b8b4/docs/screenshots/zonos3/desktop-edit-1440.png
 [web-edit]: https://github.com/josh-hemphill/front-porch-AI/blob/f7ca8913ea39ffa7d11de14a96e9e8765fd2b8b4/docs/screenshots/zonos3/pwa-400.png
 
-The editor keeps an installed generator. A new installation starts with Qwen VoiceDesign because it costs less disk and memory. **Change generator** offers MOSS. Setup downloads only the missing generator and dialogue renderer. The app checks space and free RAM first. Settings also offers individual downloads. The host owner controls generation, model installation, renaming and deletion. Guests can choose an existing voice.
+The editor uses an installed generator. When both or neither are installed, it starts with Qwen VoiceDesign because it needs less disk and memory. **Change generator** offers MOSS. Setup downloads only the missing generator and dialogue renderer. The app checks space and free RAM first. Settings also offers individual downloads. The host owner controls generation, model installation, renaming and deletion. Guests can choose an existing voice.
 
 ## Dialog and playback
 
@@ -31,7 +31,11 @@ The editor keeps an installed generator. A new installation starts with Qwen Voi
 
 An auditioned draft can wait up to 24 hours between uses in the running app. Other drafts expire after 30 minutes. The pool retains the eight-draft and 32 MiB caps. A durable interrupted publication follows the separate recovery rules below.
 
-**Manage voices** shows usage counts on the host without revealing private member names. Names can change without altering assignments. Collisions carry a short ID in selectors. Reassign the global voice, active cards and private members before deleting a voice. Delete requires confirmation and checks usage again under the publication and database locks.
+The character picker includes saved local voices even when speech is off or another engine is active. Open **Voice & Media settings** to check the renderer, download its model and enable chat speech without losing draft edits.
+
+**Manage voices** shows the host owner usage counts and the names of assigned characters, private members and their groups. Guests cannot open this list. Rename changes the saved name while keeping assignments intact. When names collide, the picker adds a short ID and a number if needed. Rename edits the original name.
+
+Reassign the global voice, active cards and private members before deleting a voice. Delete requires confirmation and checks usage again under the publication and database locks. If a voice disappears while an author is choosing it, Save requests a replacement. Unchanged references on imported cards survive unrelated edits.
 
 At wide sizes the panels sit side by side. Narrow layouts use a single column. Short phone screens scroll the whole dialog to keep the controls reachable. The web dialog restores keyboard focus on close.
 

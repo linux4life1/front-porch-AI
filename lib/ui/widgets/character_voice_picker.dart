@@ -59,7 +59,7 @@ class CharacterVoicePicker extends StatelessWidget {
     if (tts == null || storage == null) {
       return Text('Text-to-speech is not available here, so no voice can be assigned.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11));
     }
-    final voices = tts.activeVoices;
+    final voices = tts.characterVoices;
     final assigned = value ?? '';
     final knownHere = voices.any((v) => v.id == assigned);
 
@@ -93,7 +93,7 @@ class CharacterVoicePicker extends StatelessWidget {
           DropdownMenuItem(
             value: assigned,
             child: Text(
-              '${labelFor(assigned, voices)} — not available on this engine',
+              assigned.startsWith('zonos-ref-') ? 'Unavailable local voice' : '${labelFor(assigned, voices)} — not available on this engine',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: AppColors.porchHoneyOf(context)),
             ),

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 
 export const voiceCreationUrl = '/api/voice/creator';
-export const voiceDesigners = { moss: 'MOSS', qwen: 'Qwen VoiceDesign' } as const;
+export const voiceDesigners = { qwen: 'Qwen VoiceDesign', moss: 'MOSS' } as const;
 export const sampleScript = "I'll leave the blue lantern by the window, and we can talk when the station is quiet.";
 export type VoiceDesigner = keyof typeof voiceDesigners;
 

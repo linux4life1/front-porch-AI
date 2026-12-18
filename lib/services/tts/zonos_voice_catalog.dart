@@ -70,7 +70,10 @@ class ZonosVoiceCatalog {
         // Corrupt catalog metadata goes unused.
       }
     }
-    voices.sort((a, b) => a.voice.name.compareTo(b.voice.name));
+    voices.sort((a, b) {
+      final order = a.voice.name.compareTo(b.voice.name);
+      return order == 0 ? a.voice.id.compareTo(b.voice.id) : order;
+    });
     return voices;
   }
 

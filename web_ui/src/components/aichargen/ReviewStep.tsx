@@ -79,7 +79,7 @@ export const ReviewStep = forwardRef<
     onVoiceSelected: (voice: string, expected: string) => void;
   }
 >(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
-  type VoiceStatus = { zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; voices?: { id: string; name: string }[] };
+  type VoiceStatus = { zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; characterVoices?: { id: string; name: string }[] };
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   useEffect(() => {
     let active = true;
@@ -352,7 +352,7 @@ export const ReviewStep = forwardRef<
 
   const busy = writing !== null;
   const steering = accent === undefined ? detail.zonosAccent : accent;
-  const label = (key: string) => key ? voiceStatus?.voices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
+  const label = (key: string) => key ? voiceStatus?.characterVoices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
   const kitLine = kitReviewLine(detail.traitKit);
   const handEdited = review.lorebook.map((r) => r.handEdited);
   const loreEditing =
@@ -372,9 +372,9 @@ export const ReviewStep = forwardRef<
           {!pendingVoice && <><label>Text-to-speech voice
             <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
               <option value="">Use the global voice</option>
-              {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.voices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
+              {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.characterVoices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
                 <option value={voiceOverride ?? detail.ttsVoice}>Voice unavailable on this engine</option>}
-              {voiceStatus?.voices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
+              {voiceStatus?.characterVoices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
             </select>
           </label>
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&

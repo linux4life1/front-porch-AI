@@ -26,14 +26,27 @@ List<TtsVoiceInfo> _displayVoices(List<({TtsVoiceInfo voice, String digest})> en
   for (final entry in entries) {
     counts.update(entry.voice.name.trim().toLowerCase(), (n) => n + 1, ifAbsent: () => 1);
   }
+  // A user-supplied name can itself look like a disambiguated label.
+  final used = counts.keys.toSet();
   return entries.map((entry) {
     final v = entry.voice;
     if (counts[v.name.trim().toLowerCase()] == 1) return v;
-    return ZonosVoiceCatalog._voice(v.id, '${v.name} · ${v.id.substring(10, 18)}');
+    final base = '${v.name} · ${v.id.substring(10, 18)}';
+    var label = base;
+    for (int next = 2; !used.add(label.trim().toLowerCase()); next++) {
+      label = '$base ($next)';
+    }
+    return TtsVoiceInfo(id: v.id, name: label, originalName: v.name, gender: v.gender, language: v.language, engine: v.engine);
   }).toList();
 }
 
 extension VoiceManagement on ZonosVoiceCatalog {
+  Future<void> requireInstalled(String id) => _serialize(() async {
+    if (!(await _entries()).any((entry) => entry.voice.id == id)) {
+      throw StateError('The selected voice is no longer on this computer. Choose a different voice or the global voice before saving.');
+    }
+  });
+
   Future<int> get occupiedSlots => _serialize(() async {
     await _reconcile();
     return (await _entries()).length + _reservations.length;

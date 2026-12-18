@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import { voiceCreationUrl } from './voiceCreationApi';
 
-type Voice = { id: string; name: string; usage: string };
+type Voice = { id: string; name: string; rawName: string; usage: string; locations: string };
 const url = voiceCreationUrl + '/library';
 
 export function ManageVoices({ changed }: { changed?: () => void }) {
@@ -54,6 +54,7 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
         {voices?.map((voice) => <section key={voice.id} className="voice-creator-panel" aria-label={voice.name}>
           <h3>{voice.name}</h3>
           <span>{voice.usage || 'Unused'}</span>
+          {voice.locations && <p>{voice.locations}</p>}
           {editing?.id === voice.id ? <>
             {editing.action === 'delete' ? <p>Permanently delete this voice and its sample from this computer?</p> :
               <label>Voice name<input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>}
@@ -64,8 +65,8 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
             </div>
           </> : <div className="voice-creator-actions">
             <button className="settings-btn" type="button" disabled={busy} onClick={() => void run(voice.id)}>Play sample</button>
-            <button className="settings-btn" type="button" disabled={busy} onClick={() => setEditing({ ...voice, action: 'rename' })}>Rename</button>
-            <button className="settings-btn" type="button" disabled={busy || !!voice.usage} onClick={() => setEditing({ ...voice, action: 'delete' })}>Delete</button>
+            <button className="settings-btn" type="button" disabled={busy} onClick={() => setEditing({ id: voice.id, name: voice.rawName, action: 'rename' })}>Rename</button>
+            <button className="settings-btn" type="button" disabled={busy || !!voice.usage} onClick={() => setEditing({ id: voice.id, name: voice.name, action: 'delete' })}>Delete</button>
           </div>}
           {sample?.id === voice.id && <audio controls autoPlay src={sample.src} />}
         </section>)}
@@ -76,49 +77,5 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
         <button type="button" className="settings-btn" onClick={() => dialog.current?.close()}>Done</button>
       </footer>
     </dialog>
-  </>;
-}
-
-export function VoiceReadiness({ voice, pending, refresh }: { voice?: string; pending: boolean; refresh?: () => void }) {
-  const [info, setInfo] = useState<{ owner: boolean; warning?: string; chat?: string } | null>(null);
-  const [error, setError] = useState('');
-  const [revision, setRevision] = useState(0);
-  const settings = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    let live = true;
-    void Promise.all([
-      api.post<{ owner: boolean; warning?: string }>(voiceCreationUrl + '/check', { id: pending ? '' : voice }),
-      api.get<{ creatorChatStatus?: string }>('/api/voice/status'),
-    ]).then(([check, status]) => {
-      if (live) { setInfo({ ...check, chat: status.creatorChatStatus }); setError(''); }
-    }).catch(() => { if (live) setError('Could not check the voice library.'); });
-    return () => { live = false; };
-  }, [voice, pending, revision]);
-  const reload = () => { setRevision((value) => value + 1); refresh?.(); };
-  const created = pending || voice?.startsWith('zonos-ref-');
-  return <>
-    {info?.owner && <ManageVoices changed={reload} />}
-    {info && !info.owner && <p>Only the host owner can create and manage voices.</p>}
-    {created && <div role="status">
-      {info?.warning && !pending && <p>{info.warning}</p>}
-      {info?.chat && <p>{info.chat}</p>}
-      {info?.owner && info.chat !== 'Ready for chat.' && <button type="button" className="settings-btn"
-        onClick={() => settings.current?.showModal()}>Voice &amp; Media settings</button>}
-      <dialog ref={settings} className="voice-creator-dialog" aria-label="Voice & Media settings">
-        <header className="voice-creator-heading"><h2>Voice &amp; Media</h2></header>
-        <p className="voice-creator-body">Enable speech and use ZONOS3 for all characters on this host? Your card stays unsaved.</p>
-        <footer className="voice-creator-actions">
-          <button type="button" className="settings-btn" onClick={() => settings.current?.close()}>Cancel</button>
-          <button type="button" className="settings-btn" onClick={async () => {
-            try {
-              await api.post('/api/voice/settings', { ttsEnabled: true, useZonos: true });
-              reload();
-            } catch { setError('Could not enable ZONOS3. Check Voice & Media.'); }
-            settings.current?.close();
-          }}>Enable ZONOS3</button>
-        </footer>
-      </dialog>
-    </div>}
-    {error && <p role="alert">{error} <button type="button" className="settings-btn" onClick={reload}>Retry</button></p>}
   </>;
 }

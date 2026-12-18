@@ -19,6 +19,7 @@ import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
 
@@ -113,7 +114,8 @@ void main() {
     await press('Use this voice');
     await pumpUntilFound(tester, find.text('Lantern Voice · Pending save'));
 
-    await tester.ensureVisible(find.text('Preview this voice'));
+    await Scrollable.ensureVisible(tester.element(find.text('Lantern Voice · Pending save')), alignment: 0.36);
+    await tester.pump(const Duration(milliseconds: 150));
     await capture('desktop-staged');
     await press('Preview this voice');
     await pumpUntilFound(tester, find.text('Stop preview'));
@@ -145,5 +147,16 @@ void main() {
     expect(finalCard?.zonosAccent, latest.zonosAccent);
     final cached = repo.characters.singleWhere((card) => card.dbId == character.dbId);
     expect(cached.avatarImages?.any((image) => image.id == avatar), isTrue);
+
+    // Open directly after typing, without switching steps or changing roles.
+    navigator.push(MaterialPageRoute<void>(builder: (_) => const CreateCharacterPage()));
+    await pumpUntilFound(tester, find.text('Enter character name'));
+    await tester.enterText(find.widgetWithText(TextField, 'Enter character name'), 'Keeper of Maps');
+    await tester.pump();
+    await press('Create voice');
+    await pumpUntilFound(tester, find.text('Create voice for Keeper of Maps'));
+    await press('Cancel');
+    await pumpUntilGone(tester, find.text('Create voice for Keeper of Maps'));
+    expect(find.text('Keeper of Maps'), findsOneWidget);
   }, skip: models == null);
 }

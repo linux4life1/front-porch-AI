@@ -74,6 +74,20 @@ void main() {
     await root.delete(recursive: true);
   });
 
+  test('repair recreates missing custom journals independently of normal migrations', () async {
+    const tables = ['character_voice_receipts', 'character_image_revision_receipts', 'character_voice_activations', 'character_voice_create_intents'];
+    for (final table in tables) {
+      await db.customStatement('DROP TABLE $table');
+    }
+    final before = await db.customSelect("SELECT name FROM sqlite_master WHERE type = 'table'").get();
+    expect(before.map((row) => row.read<String>('name')).toSet().intersection(tables.toSet()), isEmpty);
+    await db.ensureSchemaIsRepaired();
+    await db.ensureSchemaIsRepaired();
+    for (final table in tables) {
+      expect(await db.customSelect('SELECT * FROM $table').get(), isEmpty);
+    }
+  });
+
   test('only abandoned model stages are reclaimed and HTTPS cannot downgrade at a redirect', () async {
     final stage = await root.createTemp('.voice-model-download-');
     final installed = await root.createTemp('voice-design-');
@@ -184,6 +198,11 @@ void main() {
     }
     final all = await creator.library();
     expect(all.map((voice) => voice.name).toSet(), hasLength(64));
+    // A user can paste another entry's decorated display label as a real name.
+    await creator.renameVoice(all[2].id, all.first.name);
+    final renamed = await creator.library();
+    expect(renamed.map((voice) => voice.name.toLowerCase()).toSet(), hasLength(64));
+    expect(renamed.firstWhere((v) => v.id == all.first.id).rawName, 'Lantern');
     expect((await publish(0))?.id, isNotNull);
     await expectLater(publish(64), throwsFormatException);
     final id = all.first.id;
@@ -193,7 +212,12 @@ void main() {
     await creator.renameVoice(id, 'Harbor');
     expect((await db.getGroupMembers('group')).single.ttsVoice, id);
     expect((await creator.library()).singleWhere((v) => v.id == id).usage, '1 private member');
-    await creator.deleteVoice(all.last.id);
+    expect((await creator.library()).singleWhere((v) => v.id == id).locations, 'Keeper in Harbor');
+    final selected = all.last.id;
+    await creator.withAssignment(selected, '', () => expectLater(creator.deleteVoice(selected), throwsStateError));
+    await creator.deleteVoice(selected);
+    await expectLater(creator.withAssignment(selected, '', () async => fail('must not write the deleted ID')), throwsStateError);
+    expect(await creator.withAssignment(selected, selected, () async => true), isTrue);
     expect((await publish(64))?.id, startsWith('zonos-ref-'));
     expect(await catalog.occupiedSlots, 64);
   });

@@ -13,12 +13,19 @@ class DesktopVoiceSelection {
   const DesktopVoiceSelection(this.tts, this.choice, {this.description});
   final String? description;
   final TtsService tts;
+
+  static Future<T> saveExisting<T>(TtsService? tts, String? id, String? original, Future<T> Function() save) {
+    if (id == null || id == original || !id.startsWith('zonos-ref-')) return save();
+    if (tts == null) throw StateError('Could not check this voice. Choose another voice before saving.');
+    return tts.voiceCreation.withAssignment(id, original, save);
+  }
+
   final PendingVoice choice;
 
   String get name => choice.name;
 
   Widget undoLabel(String id) {
-    final previous = id.isEmpty ? 'the global voice' : tts.activeVoices.where((v) => v.id == id).firstOrNull?.name ?? 'the previous voice';
+    final previous = id.isEmpty ? 'the global voice' : tts.characterVoices.where((v) => v.id == id).firstOrNull?.name ?? 'the previous voice';
     return Text('Undo restores $previous. Save to add this voice to the shared library.');
   }
 

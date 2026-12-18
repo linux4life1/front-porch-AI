@@ -110,7 +110,7 @@ interface VoiceStatus {
   ttsEnabled?: boolean;
   ttsEngine?: string;
   globalVoice?: string;
-  voices?: { id: string; name: string; gender?: string }[];
+  characterVoices?: { id: string; name: string; gender?: string }[];
 }
 
 const FIELDS: { key: keyof CharDetail; label: string; rows: number }[] = [
@@ -346,7 +346,7 @@ function CharacterEditor({ params, voiceTarget }: {
   const gvMoved = member && gv !== null && JSON.stringify(gv) !== gvAsLoaded;
   const patch = (p: Partial<RealismValues>) => setRv({ ...rv, ...p });
 
-  const voiceLabel = (key: string) => key ? voiceStatus?.voices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
+  const voiceLabel = (key: string) => key ? voiceStatus?.characterVoices?.find((v) => v.id === key)?.name ?? key : 'Global voice';
   const resolveConflict = async (reapply: boolean | null) => {
     if (conflict === undefined) return;
     setConflict(undefined);
@@ -605,13 +605,13 @@ function CharacterEditor({ params, voiceTarget }: {
                 <option value="">
                   Use the global voice
                   {voiceStatus.globalVoice
-                    ? ` (${(voiceStatus.voices ?? []).find((v) => v.id === voiceStatus.globalVoice)?.name ?? voiceStatus.globalVoice})`
+                    ? ` (${(voiceStatus.characterVoices ?? []).find((v) => v.id === voiceStatus.globalVoice)?.name ?? voiceStatus.globalVoice})`
                     : ' (none picked yet)'}
                 </option>
-                {ttsVoice && !(voiceStatus.voices ?? []).some((v) => v.id === ttsVoice) && (
-                  <option value={ttsVoice}>{ttsVoice} — not available on this engine</option>
+                {ttsVoice && !(voiceStatus.characterVoices ?? []).some((v) => v.id === ttsVoice) && (
+                  <option value={ttsVoice}>{ttsVoice.startsWith('zonos-ref-') ? 'Unavailable local voice' : ttsVoice + ' — not available on this engine'}</option>
                 )}
-                {(voiceStatus.voices ?? []).map((v) => (
+                {(voiceStatus.characterVoices ?? []).map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.gender === 'Male' ? '♂ ' : v.gender === 'Female' ? '♀ ' : '⚬ '}
                     {v.name}

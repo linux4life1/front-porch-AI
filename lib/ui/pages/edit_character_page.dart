@@ -155,7 +155,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
   bool _voiceResolved = false;
 
   Future<void> _resolveVoice(String current) async {
-    final voices = context.read<TtsService?>()?.activeVoices ?? [];
+    final voices = context.read<TtsService?>()?.characterVoices ?? [];
     String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
     final pending = _draft.pendingVoice;
     final reapply = await showVoiceConflict(context, saved: label(current), choice: pending?.name ?? label(_draft.ttsVoice), saveAction: widget.saveLabel);
@@ -229,6 +229,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final storage = Provider.of<StorageService>(context, listen: false);
       final repo = widget.onSaveOverride == null ? Provider.of<CharacterRepository>(context, listen: false) : null;
       final pending = _draft.pendingVoice;
+      final voiceService = context.read<TtsService?>();
       final explicitVoice = pending != null || _draft.ttsVoice != _draft.initialVoice;
       final path = widget.character.imagePath;
       final privateRevision = path != null && storedCharacterImagePath(path).startsWith('$characterVoiceRevisionDirectory/');
@@ -315,7 +316,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         }
 
         return pending == null
-            ? persist(null)
+            ? DesktopVoiceSelection.saveExisting(voiceService, _draft.ttsVoice, _draft.initialVoice, () => persist(null))
             : pending.save(
                 persist,
                 saved: (ok) => ok,

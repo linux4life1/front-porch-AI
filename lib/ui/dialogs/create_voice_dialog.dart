@@ -62,6 +62,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   bool _playing = false;
   bool _dialoguePlaying = false;
   bool _closedWithSelection = false;
+  bool _requestedTake = false;
   int _epoch = 0;
   bool _loading = true;
   VoiceCreation get _creator => widget.tts.voiceCreation;
@@ -104,7 +105,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     widget.tts.removeListener(_ttsChanged);
     unawaited(_completion.cancel());
     unawaited(_audio.dispose());
-    if (!_closedWithSelection) unawaited(_creator.discard('desktop', _id));
+    if (_requestedTake && !_closedWithSelection) unawaited(_creator.discard('desktop', _id));
     _description.dispose();
     _name.dispose();
     _generateControl.dispose();
@@ -117,7 +118,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
 
   VoiceDesigner? get _provider {
     if (_selectedProvider case final selected?) return selected;
-    for (final designer in VoiceDesigner.values) {
+    for (final designer in [VoiceDesigner.qwen, VoiceDesigner.moss]) {
       if (_creator.modelStatus(designer)?.phase == ZonosModelPhase.ready) return designer;
     }
     return VoiceDesigner.qwen;
@@ -170,6 +171,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
     _operationStart = _generateControl;
     await _run(id, 'Generating voice…', (current) async {
       final retained = _selected;
+      _requestedTake = true;
       await _creator.generate('desktop', _id, id, provider, _description.text, retain: retained);
       if (!current()) return;
       setState(() {

@@ -299,6 +299,12 @@ class TtsService extends ChangeNotifier {
 
   String _voicesCacheEngine = '';
 
+  // Assignment is independent of the host-wide playback engine.
+  List<TtsVoiceInfo> get characterVoices => [
+    ...activeVoices,
+    if (!usesZonos || !supportsZonos) ..._zonos.availableVoices.where((v) => v.id.startsWith('zonos-ref-')),
+  ];
+
   List<TtsVoiceInfo> get activeVoices {
     if (usesZonos && supportsZonos) return _zonos.availableVoices;
     if (_voicesCacheEngine != _storageService.ttsSettings.ttsEngine) {
@@ -319,14 +325,15 @@ class TtsService extends ChangeNotifier {
         print('TTS: Failed to refresh Piper voices: $e');
         _currentAvailableVoices = const [];
       }
-    } else if (usesZonos && supportsZonos) {
-      try {
-        await _zonos.refreshVoices();
-      } on FileSystemException catch (error) {
-        debugPrint('ZONOS3 voice catalog unavailable: $error');
-      }
-    } else {
+    } else if (!usesZonos || !supportsZonos) {
       _currentAvailableVoices = activeEngine.availableVoices;
+    }
+    try {
+      if ((usesZonos && supportsZonos) || await (await _zonos.voiceCatalog()).directory.exists()) {
+        await _zonos.refreshVoices();
+      }
+    } on FileSystemException catch (error) {
+      debugPrint('ZONOS3 voice catalog unavailable: $error');
     }
     _notify();
   }

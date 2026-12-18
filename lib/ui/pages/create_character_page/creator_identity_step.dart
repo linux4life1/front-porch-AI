@@ -120,12 +120,18 @@ class CreatorIdentityStep extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           if (draft.voiceForSave == null) ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
-          CreateVoiceButton(
-            pending: draft.voiceForSave,
-            accent: draft.zonosAccent,
-            voiceFor: draft.isScenario ? '${draft.nameController.text} (Scenario facilitator)' : draft.nameController.text,
-            saveAction: 'Create Character',
-            onSelected: (voice) => changeVoice(selection: voice),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: draft.nameController,
+            builder: (context, value, _) {
+              final name = value.text.trim().isEmpty ? 'New character' : value.text.trim();
+              return CreateVoiceButton(
+                pending: draft.voiceForSave,
+                accent: draft.zonosAccent,
+                voiceFor: draft.isScenario ? '$name (Scenario facilitator)' : name,
+                saveAction: 'Create Character',
+                onSelected: (voice) => changeVoice(selection: voice),
+              );
+            },
           ),
           if (draft.pendingVoice case final pending?)
             ListTile(

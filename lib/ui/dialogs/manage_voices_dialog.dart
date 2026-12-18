@@ -74,7 +74,7 @@ class _LibraryState extends State<_Library> {
   }
 
   Future<void> _edit(SavedVoice voice, {required bool delete}) async {
-    var name = voice.name;
+    var name = voice.rawName;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -115,6 +115,7 @@ class _LibraryState extends State<_Library> {
               const Divider(),
               Text(voice.name, style: Theme.of(context).textTheme.titleMedium),
               Text(voice.usage.isEmpty ? 'Unused' : voice.usage),
+              if (voice.locations.isNotEmpty) Text(voice.locations),
               Wrap(
                 children: [
                   TextButton(
