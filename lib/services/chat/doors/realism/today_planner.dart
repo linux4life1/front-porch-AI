@@ -38,6 +38,9 @@ class TodayPlanner {
   AppDatabase get _db => _g.deps.services.db();
 
   void _nudgeMood(PlannerTodayFate fate, String line) {
+    // Mood is held while directing; the planner still journals and keeps the
+    // today line, but it must not overwrite the held mood with "content".
+    if (_g.session.activeGroup != null && _g.scope.observerMode()) return;
     switch (fate) {
       case PlannerTodayFate.done:
         _g.mood.set('content', 'moderate', cause: line);
@@ -51,17 +54,28 @@ class TodayPlanner {
   Future<void> persistTodayObjectiveId(String? id) async {
     final sid = _g.session.currentSessionId;
     if (sid == null) return;
-    await _db.patchSession(SessionsCompanion(id: drift.Value(sid), todayObjectiveId: drift.Value(id)));
+    await _db.patchSession(
+      SessionsCompanion(
+        id: drift.Value(sid),
+        todayObjectiveId: drift.Value(id),
+      ),
+    );
   }
 
   Future<Objective?> _heldTodayRow() async {
     final id = _today.todayObjectiveId;
     final sid = _g.session.currentSessionId;
     if (id == null) return null;
-    final listed = _objectives.activeObjectives.where((o) => o.id == id).firstOrNull;
+    final listed = _objectives.activeObjectives
+        .where((o) => o.id == id)
+        .firstOrNull;
     if (listed != null || sid == null) return listed;
     try {
-      return await (_db.select(_db.objectives)..where((o) => o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true))).getSingleOrNull();
+      return await (_db.select(_db.objectives)..where(
+            (o) =>
+                o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true),
+          ))
+          .getSingleOrNull();
     } catch (e) {
       debugPrint('[Planner] Could not read the held today row: $e');
       return null;
@@ -79,7 +93,12 @@ class TodayPlanner {
 
   void recordTodayPointerOp() {
     if (!_objectives.inObjectiveTurn) return;
-    _objectives.turnOps.record({'op': 'today', 'id': _today.todayObjectiveId, 'text': _today.todayObjectiveText, 'sentence': _today.todaySentence});
+    _objectives.turnOps.record({
+      'op': 'today',
+      'id': _today.todayObjectiveId,
+      'text': _today.todayObjectiveText,
+      'sentence': _today.todaySentence,
+    });
   }
 
   Future<void> revertTodayPointer(Map entry) async {
@@ -110,7 +129,12 @@ class TodayPlanner {
     _today.todayObjectiveId = null;
     _today.todayObjectiveText = null;
     await persistTodayObjectiveId(null);
-    await _db.updateObjective(ObjectivesCompanion(id: drift.Value(id), active: const drift.Value(false)));
+    await _db.updateObjective(
+      ObjectivesCompanion(
+        id: drift.Value(id),
+        active: const drift.Value(false),
+      ),
+    );
     await _objectives.loadActiveObjectives();
   }
 
@@ -136,7 +160,10 @@ class TodayPlanner {
     final newId = const Uuid().v4();
     _today.todayObjectiveId = newId;
     _today.todayObjectiveText = trimmed;
-    final inserted = await _objectives.writer.insertTodaySideQuest(trimmed, id: newId);
+    final inserted = await _objectives.writer.insertTodaySideQuest(
+      trimmed,
+      id: newId,
+    );
     if (inserted == null) {
       _today.todayObjectiveId = null;
       _today.todayObjectiveText = null;
@@ -152,12 +179,20 @@ class TodayPlanner {
     _today.todayObjectiveText = null;
     _today.setTodaySentence(null);
     unawaited(() async {
-      await journalResolvedToday(held, fate: PlannerTodayFate.done, ownerId: obj.characterId);
+      await journalResolvedToday(
+        held,
+        fate: PlannerTodayFate.done,
+        ownerId: obj.characterId,
+      );
       await persistTodayObjectiveId(null);
     }());
   }
 
-  Future<void> journalResolvedToday(String? held, {required PlannerTodayFate fate, String? ownerId}) async {
+  Future<void> journalResolvedToday(
+    String? held, {
+    required PlannerTodayFate fate,
+    String? ownerId,
+  }) async {
     final line = held?.trim();
     if (line == null || line.isEmpty) return;
     final storage = _g.deps.services.storage;
@@ -168,7 +203,10 @@ class TodayPlanner {
     final sessionId = _g.session.currentSessionId;
     final card = _g.session.activeCharacter;
     final mood = _g.registers.emotion;
-    final owner = ownerId ?? (await _heldTodayRow())?.characterId ?? (card == null ? null : _g.session.characterIdFor(card));
+    final owner =
+        ownerId ??
+        (await _heldTodayRow())?.characterId ??
+        (card == null ? null : _g.session.characterIdFor(card));
     if (sessionId == null || owner == null) return;
     await _g.journalStore.addCard(
       sessionId: sessionId,

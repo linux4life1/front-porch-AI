@@ -33,6 +33,7 @@ class _DirectorAfterglowLlm extends RecordingLlm {
       '"arousal_reason":"Warmth landed.","contact":"none"}';
   String climaxReply =
       '{"is_climax": false, "refractory_turns": 0, "user_climaxed": false}';
+  String? todayLine;
 
   Completer<void>? holdDesire;
   final Completer<void> desireEntered = Completer<void>();
@@ -63,6 +64,11 @@ class _DirectorAfterglowLlm extends RecordingLlm {
     if (p.contains('CLIMAX DETECTION') && p.contains('"is_climax"')) {
       climaxPrompts.add(p);
       yield climaxReply;
+      return;
+    }
+    if (p.contains('minutes_elapsed')) {
+      final today = todayLine == null ? '' : ', "today_sentence": "$todayLine"';
+      yield '{"minutes_elapsed": 5, "new_day": false$today}';
       return;
     }
     yield* super.generateStream(params);
@@ -178,6 +184,32 @@ void main() {
     expect(prompt, contains('Body: Ayla is just getting started'));
     expect(prompt, isNot(contains('Body: Bram')));
     expect(prompt, isNot(contains('{{user}}')));
+  });
+
+  test('the daily planner journaling in Director Mode does not overwrite '
+      'the held mood with content', () async {
+    await directingGroup();
+    await h.storage.realismSettings.setPlannerEnabled(true);
+    await h.storage.realismSettings.setPassageOfTimeDefault(true);
+    final ayla = member('Ayla');
+    final held = h.chat.realism.groups.memberForWrite(idOf(ayla));
+    held.emotion = 'wistful';
+    held.emotionIntensity = 'moderate';
+    held.emotionCause = 'the quiet room';
+
+    llm.todayLine = 'Sweep the porch before dusk.';
+    await directTurn(ayla, 'Ayla picks up the broom.');
+    expect(h.chat.todaySentence, 'Sweep the porch before dusk.');
+
+    llm.todayLine = 'Fix the porch swing before supper.';
+    final reply = await directTurn(ayla, 'Ayla sets the broom down.');
+    expect(h.chat.todaySentence, 'Fix the porch swing before supper.');
+    expect(
+      held.emotion,
+      'wistful',
+      reason: 'completing a today line must not nudge held mood to content',
+    );
+    expect(reply.activeMetadata?['emotion_label'], 'wistful');
   });
 
   test('the directed desire judge obeys the Afterglow switches', () async {
