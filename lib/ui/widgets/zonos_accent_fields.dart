@@ -34,11 +34,10 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
   int _epoch = 0;
 
   Future<void> _stopDraft(DesktopVoiceSelection pending) async {
-    _epoch++;
-    await _player?.stop();
-    final choice = pending.choice;
-    await pending.tts.voiceCreation.cancel('desktop', choice.draft, choice.take);
-    if (mounted) setState(() => _requested = false);
+    final request = '$_previewId-$_epoch';
+    final epoch = ++_epoch;
+    await Future.wait([pending.tts.voiceCreation.cancel('desktop', pending.choice.draft, request), ?_player?.stop()]);
+    if (mounted && _epoch == epoch) setState(() => _requested = false);
   }
 
   @override
@@ -59,7 +58,14 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
       });
       final choice = pending.choice;
       try {
-        final audio = await tts.voiceCreation.audition('desktop', choice.draft, choice.take, widget.value, target: pending.recoveryTarget);
+        final audio = await tts.voiceCreation.audition(
+          'desktop',
+          choice.draft,
+          choice.take,
+          widget.value,
+          preview: '$_previewId-$epoch',
+          target: pending.recoveryTarget,
+        );
         if (!mounted || _epoch != epoch) return;
         final player = _player ??= AudioPlayer();
         await player.play(BytesSource(audio, mimeType: 'audio/wav'));

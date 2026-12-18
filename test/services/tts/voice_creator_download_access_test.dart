@@ -60,6 +60,17 @@ void main() {
     expect([facade.legacyStarts, creator.rendererStarts], [1, 1]);
   });
 
+  test('Guests can check the picker without opening or changing a voice draft', () async {
+    for (final action in ['library', 'generate', 'sample', 'dialogue', 'cancel', 'operation', 'discard']) {
+      expect((await post('/api/voice/creator/$action', user: 'guest')).statusCode, 403, reason: action);
+    }
+    final check = await post('/api/voice/creator/check', user: 'guest');
+    expect(jsonDecode(await check.readAsString())['owner'], isFalse);
+    final pending = await post('/api/voice/creator/pending', user: 'guest');
+    expect(pending.statusCode, 200);
+    expect(jsonDecode(await pending.readAsString()), {'pending': null});
+  });
+
   test('The host owner can cancel a creator download, and a cross-origin request cannot alter it', () async {
     final rejected = await post('/api/voice/creator/cancel-install', origin: 'https://unrelated.example', provider: 'qwen');
     expect(rejected.statusCode, 403);

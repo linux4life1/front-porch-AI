@@ -235,7 +235,13 @@ void main() {
           Future<Uint8List> preview(String owner, String target) => creator.audition(owner, choice.draft, choice.take, null, target: target);
           await expectLater(preview('another author', activationTarget()), throwsStateError);
           await expectLater(preview(editor, 'character:another'), throwsStateError);
+          // Stop while the recovered audio is still being checked on disk.
+          final cancelled = expectLater(preview(editor, activationTarget()), throwsA(isA<VoiceGenerationInterrupted>()));
+          await creator.cancel(editor, choice.draft, choice.take);
+          await cancelled;
+          expect(runtime.rendered, 0);
           expect(await preview(editor, activationTarget()), [11, 22]);
+          expect(runtime.rendered, 1);
           expect(await db.characterVoiceReceipt(retryKey), isNull);
           expect(await savedVoice(), 'savannah');
           await creator.cancel(editor, restored!.draft, restored.take);
@@ -527,8 +533,11 @@ class _PreviewRenderer extends ZonosEngine {
   @override
   Future<bool> get isAvailable async => true;
 
+  int rendered = 0;
+
   @override
   Future<Uint8List> auditionDraftVoice(String line, Uint8List embedding, ZonosAccent? accent, bool Function() owned) async {
+    rendered++;
     expect(owned(), isTrue);
     expect(embedding, Uint8List(192 * 4));
     return Uint8List.fromList([11, 22]);

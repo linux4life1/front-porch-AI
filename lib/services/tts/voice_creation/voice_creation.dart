@@ -216,19 +216,18 @@ class VoiceCreation {
   Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
 
   Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview, String? target}) async {
+    // Clear an earlier Stop only before starting this request. A new Stop
+    // during the disk read must still prevent synthesis.
+    if (preview == null) _revoked.remove((owner, draftId, takeId));
     final current = _drafts[draftId];
     final take = current?.owner == owner ? current?.takes[takeId] : null;
     Uint8List? restored;
     if (take == null) {
       if (_path == null) await refresh();
       restored = await _library.recoverPreview(_ownerKey(owner), _editorTarget(owner, target), _operationKey(owner, draftId, takeId));
-      if (_wasRevoked(owner, draftId, null)) throw const VoiceGenerationInterrupted();
     }
+    if (_wasRevoked(owner, draftId, preview ?? takeId)) throw const VoiceGenerationInterrupted();
     final draft = _draft(owner, draftId, create: restored != null);
-    // A stopped audition can be retried for an existing take.
-    _revoked.remove((owner, draftId, takeId));
-    // Rapid steering changes can cancel an earlier request for the same take.
-    if (preview != null && _wasRevoked(owner, draftId, preview)) throw const VoiceGenerationInterrupted();
     try {
       return await _operate(draft, preview ?? takeId, audition: true, (operation, owned) async {
         if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');

@@ -99,6 +99,7 @@ Future<T> saveWithVoiceCreation<T>(
     }
     return write();
   }
+  if (!canManageVoiceDownloads(request)) throw StateError('Only the host owner can save a new voice.');
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
@@ -149,7 +150,7 @@ class WebVoiceCreationRoutes {
       (shelf.Request request) => _action(request, (body) async {
         final id = body['id'];
         return _ok({'warning': id is String ? await _creator.missingVoice(id) : null, 'owner': canManageVoiceDownloads(request)});
-      }),
+      }, ownerOnly: false),
     );
     router.post('/api/voice/creator/install', _install);
     router.post('/api/voice/creator/cancel-install', _cancelInstall);
@@ -189,7 +190,8 @@ class WebVoiceCreationRoutes {
     return _ok(_models(request));
   }
 
-  Future<shelf.Response> _action(shelf.Request request, FutureOr<shelf.Response> Function(Map<String, dynamic>) action) async {
+  Future<shelf.Response> _action(shelf.Request request, FutureOr<shelf.Response> Function(Map<String, dynamic>) action, {bool ownerOnly = true}) async {
+    if (ownerOnly && !canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can create or manage voices.');
     if (!voiceCreatorSameOrigin(request)) return JsonResponse.error(403, 'Open the voice creator on this host.');
     try {
       return await action(await RequestBody.readJsonMap(request, maxBytes: 4096));
@@ -223,7 +225,6 @@ class WebVoiceCreationRoutes {
   };
 
   Future<shelf.Response> _library(shelf.Request request) => _action(request, (body) async {
-    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can manage voices.');
     final id = body['id'];
     switch (body['action']) {
       case 'list':
@@ -246,7 +247,6 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _install(shelf.Request request) => _action(request, (body) async {
-    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can download models.');
     if (!await _creator.checkSupport()) return JsonResponse.error(503, 'Voice creation is unavailable on this host.');
     final provider = body['provider'];
     if (body['setup'] == true) {
@@ -260,7 +260,6 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _cancelInstall(shelf.Request request) => _action(request, (body) {
-    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
     final provider = body['provider'];
     if (body['setup'] == true) {
       if (_creator.setupProvider == _provider(provider)) _creator.cancelSetup();
@@ -273,7 +272,6 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _generate(shelf.Request request) => _action(request, (body) async {
-    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can create voices.');
     final description = body['description'];
     if (description is! String) throw const FormatException('Describe the voice first.');
     final owner = _owner(request, body);
@@ -318,7 +316,10 @@ class WebVoiceCreationRoutes {
     return _ok({'status': 'stopped', 'takes': _creator.retainedTakes(owner, draft)});
   });
 
+  // Every editor checks for recovery on mount. Guests can still use saved
+  // voices, but never read a reservation or trigger work on the host.
   Future<shelf.Response> _pending(shelf.Request request) => _action(request, (body) async {
+    if (!canManageVoiceDownloads(request)) return _ok({'pending': null});
     final owner = _owner(request, body);
     final target = body['target'] as String;
     final key = _activationTarget(target);
@@ -326,7 +327,7 @@ class WebVoiceCreationRoutes {
     return _ok({
       'pending': pending == null ? null : {'target': target, 'draft': pending.draft, 'take': pending.take, 'name': pending.name},
     });
-  });
+  }, ownerOnly: false);
 
   Future<shelf.Response> _discard(shelf.Request request) => _action(request, (body) async {
     await _creator.discard(

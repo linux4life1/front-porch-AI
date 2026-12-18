@@ -374,7 +374,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
               <button type="button" className="settings-btn" onClick={() => void setup(active, true)}>Cancel download</button>
             </> : !!missing.length ? <>
               {problem && <p role="alert">{problem}</p>}
-              <button type="button" className="settings-btn" disabled={!activeModel || activeModel.phase === 'checking' || models.renderer.phase === 'checking'}
+              <button type="button" className="settings-btn primary" disabled={!activeModel || activeModel.phase === 'checking' || models.renderer.phase === 'checking'}
                 onClick={() => void setup(active)}>{problem ? 'Retry' : 'Download'} {missing.join(' and ')} · {(bytes / 2 ** 30).toFixed(2)} GiB</button>
             </> : <small>Both models ready.</small>}
             </>}
@@ -384,7 +384,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
             {(models.libraryFull || managed) && <ManageVoices changed={() => { setManaged(true); retry(); refresh?.(); }} />}
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
-              <button type="button" className="settings-btn" disabled={!!operation || discovering || models.libraryFull || needDesigner || !rendererReady ||
+              <button type="button" className={takes.length === 0 && !missing.length ? 'settings-btn primary' : 'settings-btn'} disabled={!!operation || discovering || models.libraryFull || needDesigner || !rendererReady ||
                 !description.trim() || tooLong} onClick={(event) => void generate(event.currentTarget)}>
                 {replace ? 'Replace take ' + replace : takes.length === 0 ? 'Generate voice' : 'Generate another'}
               </button>
@@ -408,7 +408,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
                 </fieldset>
                 <p className="voice-take-description">Selected description · {takes.find((take) => take.id === selected)?.description}</p>
                 <div className="voice-creator-actions">
-                  <button type="button" className="settings-btn primary" disabled={!!operation || !rendererReady}
+                  <button type="button" className={auditioned.includes(selected) ? 'settings-btn' : 'settings-btn primary'} disabled={!!operation || !rendererReady}
                     onClick={(event) => void play(true, event.currentTarget)}>Hear in dialogue</button>
                   <button type="button" className="settings-btn" disabled={!!operation} onClick={(event) => void play(false, event.currentTarget)}>Play original sample</button>
                 </div>
@@ -442,7 +442,7 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
           : 'Applies when you choose ' + saveAction + '.'}</span>}
         {playing && !operation && <button ref={playbackStop} type="button" className="settings-btn" onClick={stopPlayback}>Stop</button>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
-        {models?.canDownload !== false && <button type="button" className="settings-btn" disabled={!canUse} onClick={() => {
+        {models?.canDownload !== false && <button type="button" className={canUse ? 'settings-btn primary' : 'settings-btn'} disabled={!canUse} onClick={() => {
           accepted.current = true;
           finish({ target, draft: id, take: selected, description: takes.find((take) => take.id === selected)?.description, name: name.trim() });
         }}>Use this voice</button>}

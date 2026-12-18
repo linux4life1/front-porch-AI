@@ -33,6 +33,7 @@ class _Library extends StatefulWidget {
 
 class _LibraryState extends State<_Library> {
   final _audio = AudioPlayer();
+  late final StreamSubscription<void> _completion;
   List<SavedVoice>? _voices;
   bool _busy = false;
   String? _error;
@@ -41,7 +42,7 @@ class _LibraryState extends State<_Library> {
   @override
   void initState() {
     super.initState();
-    _audio.onPlayerComplete.listen((_) {
+    _completion = _audio.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _playing = null);
     });
     unawaited(_run());
@@ -49,6 +50,7 @@ class _LibraryState extends State<_Library> {
 
   @override
   void dispose() {
+    unawaited(_completion.cancel());
     unawaited(_audio.dispose());
     super.dispose();
   }
