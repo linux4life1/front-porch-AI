@@ -216,8 +216,8 @@ class RegenBaseline {
               groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null,
             );
           }
-          _mood.restoreFromStamp(previousMessageState);
         }
+        _mood.restoreFromStamp(previousMessageState);
 
         _nsfwService.restoreNsfwFromMessageState(previousMessageState);
 

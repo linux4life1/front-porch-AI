@@ -21,9 +21,9 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder/realism_prompt_fragments.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// Scores only physical desire for a directed speaker while the user is off
-/// stage. Afterglow's normal desire judge rides on the emotional eval, which
-/// is held during Director Mode together with bond, trust and mood.
+/// Scores a directed speaker's mood from the scene while the user is off
+/// stage, plus physical desire when Afterglow is allowed for that speaker.
+/// Bond, trust and fixation stay held.
 class DesireEval {
   const DesireEval({required this.fire});
 
@@ -37,6 +37,9 @@ class DesireEval {
   static const String kDesireTool = kDesireToolName;
   static List<Map<String, dynamic>> get tools => kDesireEvalTools;
 
+  static List<Map<String, dynamic>> toolsFor({required bool scoreDesire}) =>
+      kDesireEvalToolsFor(scoreDesire: scoreDesire);
+
   static String buildPrompt({
     required String charName,
     required String userName,
@@ -49,18 +52,28 @@ class DesireEval {
     required bool refractorySoft,
     required int warmthTailMinutes,
     required bool heatEnabled,
+    required bool scoreDesire,
     required bool toolsMode,
   }) =>
-      'You are the private body-awareness of $charName in a roleplay scene. '
-      '$userName is off stage: the scene is driven by the Director\'s stage directions, '
-      'narration, and the other characters; $userName is not present and does not act in it.\n\n'
+      'You are the private body-awareness and inner voice of $charName in a '
+      'roleplay scene. $userName is off stage: the scene is driven by the '
+      'Director\'s stage directions, narration, and the other characters; '
+      '$userName is not present and does not act in it.\n\n'
       '$dossier'
       '${preferences.isEmpty ? '' : '$preferences\n'}'
-      'Score ONLY how the scene just shown changes $charName\'s physical desire this turn. '
-      'Do not score mood, bond, trust, or anything else.\n'
-      '${RealismPromptFragments.arousalSection(charName, userName, arousalLevel, refractoryMinutesLeft, clockRunning, refractorySoft: refractorySoft, warmthTailMinutes: warmthTailMinutes, heatOn: heatEnabled, directorScene: true)}'
+      'Score how the scene just shown moves $charName this turn. '
+      '${scoreDesire ? 'Score $charName\'s mood and how the scene shifts their physical desire.' : 'Score $charName\'s mood. Do not score physical desire this turn.'}\n'
+      '${RealismPromptFragments.emotionSection(charName, const [], userName: userName)}'
+      '${scoreDesire ? RealismPromptFragments.arousalSection(charName, userName, arousalLevel, refractoryMinutesLeft, clockRunning, refractorySoft: refractorySoft, warmthTailMinutes: warmthTailMinutes, heatOn: heatEnabled, directorScene: true) : ''}'
+      'Do not score bond, trust, fixation, or objectives - those stay held.\n'
       '\n${RealismPromptFragments.recentBlock(recent)}'
-      '${toolsMode ? RealismPromptFragments.toolInstruction(kDesireTool) : RealismPromptFragments.jsonInstruction(['arousal_delta', 'arousal_reason', if (heatEnabled) 'contact'])}';
+      '${toolsMode ? RealismPromptFragments.toolInstruction(kDesireTool) : RealismPromptFragments.jsonInstruction([
+              'emotion',
+              'emotion_intensity',
+              'emotion_cause',
+              'emotion_change',
+              if (scoreDesire) ...['arousal_delta', 'arousal_reason', if (heatEnabled) 'contact'],
+            ])}';
 
   Future<String?> detect({
     required String charName,
@@ -74,11 +87,12 @@ class DesireEval {
     required bool refractorySoft,
     required int warmthTailMinutes,
     required bool heatEnabled,
+    required bool scoreDesire,
   }) async {
     try {
       return await fire(
         debugLabel: kDesireTool,
-        tools: tools,
+        tools: toolsFor(scoreDesire: scoreDesire),
         buildPrompt: ({required bool toolsMode}) => buildPrompt(
           charName: charName,
           userName: userName,
@@ -91,11 +105,12 @@ class DesireEval {
           refractorySoft: refractorySoft,
           warmthTailMinutes: warmthTailMinutes,
           heatEnabled: heatEnabled,
+          scoreDesire: scoreDesire,
           toolsMode: toolsMode,
         ),
       );
     } catch (e) {
-      debugPrint('[Afterglow] desire check failed: $e');
+      debugPrint('[Afterglow] director state check failed: $e');
       return null;
     }
   }

@@ -27,10 +27,11 @@ import 'package:front_porch_ai/services/chat/realism_evals/heat_apply.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
 
-/// The Director Mode afterglow judge: before a directed speaker replies, score
-/// only how the recent scene moved their Lust (and Heat from judged contact).
-/// The user is off stage; the scene window includes Director notes, narration
-/// and the cast's own replies. Bond, trust, mood and fixation stay held.
+/// The Director Mode state judge: before a directed speaker replies, score
+/// their mood from the recent scene and, when Afterglow is on for them, how
+/// the scene moved their Lust (and Heat from judged contact). The user is off
+/// stage; the scene window includes Director notes, narration and the cast's
+/// own replies. Bond, trust and fixation stay held.
 class AfterglowDesireJudge {
   AfterglowDesireJudge(
     this._scope, {
@@ -62,13 +63,50 @@ class AfterglowDesireJudge {
     if (!_scope.observerMode() || _scope.session.activeGroup == null) {
       return false;
     }
-    if (!_scope.realismSettings().afterglowEnabled) return false;
     final id = _scope.characterIdFor(speaker);
     if (id.isEmpty) return false;
-    final realismOn =
-        _scope.realismEnabledFor?.call(id) ?? _scope.realismEnabled();
-    if (!realismOn) return false;
-    return _scope.groups.afterglowOnFor(id);
+    return _scope.realismEnabledFor?.call(id) ?? _scope.realismEnabled();
+  }
+
+  bool _desireAllowedFor(String id) =>
+      _scope.realismSettings().afterglowEnabled &&
+      _scope.groups.afterglowOnFor(id);
+
+  MoodState _applyMood(String text, String id) {
+    final stored = getMood(id);
+    final emotion = (extractJsonString(text, 'emotion') ?? '')
+        .trim()
+        .toLowerCase();
+    final intensity = (extractJsonString(text, 'emotion_intensity') ?? '')
+        .trim()
+        .toLowerCase();
+    MoodState next = stored;
+    if (emotion.isNotEmpty) {
+      next = applyMoodJudge(
+        stored: stored,
+        judged: MoodJudgeResult(
+          label: emotion,
+          intensity: intensity,
+          cause: extractJsonString(text, 'emotion_cause'),
+          change: parseMoodChange(extractJsonString(text, 'emotion_change')),
+        ),
+      );
+    } else if (intensity.isNotEmpty) {
+      next = stored.copyWith(intensity: intensity);
+    }
+    if (next != stored) {
+      _scope
+        ..setEmotion(next.label)
+        ..setIntensity(next.intensity)
+        ..setCause(next.cause)
+        ..setHeldTurns(next.held);
+      _scope.groups.memberForWrite(id)
+        ..emotion = next.label
+        ..emotionIntensity = next.intensity
+        ..emotionCause = next.cause
+        ..emotionHeldTurns = next.held;
+    }
+    return next;
   }
 
   Future<void> evaluateForDirectedSpeaker(CharacterCard speaker) async {
@@ -77,6 +115,7 @@ class AfterglowDesireJudge {
     final nsfw = _scope.nsfw();
     // The directed speaker's scalars are loaded by prepareDirectedSpeaker.
     if (nsfw.loadedMemberId != id) return;
+    final scoreDesire = _desireAllowedFor(id);
 
     final recent = recentExchange(
       _scope.session.messages.where((m) => m.sender != 'System').toList(),
@@ -95,6 +134,7 @@ class AfterglowDesireJudge {
       refractorySoft: nsfw.refractory.soft,
       warmthTailMinutes: nsfw.refractoryTailMinutes,
       heatEnabled: nsfw.heatOn,
+      scoreDesire: scoreDesire,
     );
     if (raw == null || isCancelled()) return;
     // A switch flipped or the Director left while the judge was out.
@@ -102,27 +142,31 @@ class AfterglowDesireJudge {
 
     final stripped = stripThinkBlocks(raw).trim();
     final text = stripped.isNotEmpty ? stripped : raw;
-    final deltaRaw = extractJsonInt(text, 'arousal_delta');
-    var arousalDelta = 0;
     final pending = Map<String, dynamic>.from(_scope.pending() ?? const {});
-    if (deltaRaw != null) {
-      arousalDelta = nsfw.applyEvalArousalDelta(
-        deltaRaw.clamp(kMinArousalDelta, kMaxArousalDelta),
-      );
-      if (arousalDelta != 0) {
-        pending['arousal_delta'] = arousalDelta;
-        final reason = (extractJsonString(text, 'arousal_reason') ?? '').trim();
-        if (reason.isEmpty || reason.toLowerCase() == 'none') {
-          pending.remove('arousal_reason');
-        } else {
-          pending['arousal_reason'] = reason;
+    _applyMood(text, id);
+    var arousalDelta = 0;
+    if (_desireAllowedFor(id)) {
+      final deltaRaw = extractJsonInt(text, 'arousal_delta');
+      if (deltaRaw != null) {
+        arousalDelta = nsfw.applyEvalArousalDelta(
+          deltaRaw.clamp(kMinArousalDelta, kMaxArousalDelta),
+        );
+        if (arousalDelta != 0) {
+          pending['arousal_delta'] = arousalDelta;
+          final reason = (extractJsonString(text, 'arousal_reason') ?? '')
+              .trim();
+          if (reason.isEmpty || reason.toLowerCase() == 'none') {
+            pending.remove('arousal_reason');
+          } else {
+            pending['arousal_reason'] = reason;
+          }
         }
       }
+      applyJudgedHeat(nsfw, text, lustDelta: arousalDelta, pending: pending);
+      // Post-generation reloads the speaker's scalars from the group store, so
+      // the judged Lust/Heat must land there before the reply begins.
+      nsfw.saveNsfwScalarsToGroup(id);
     }
-    applyJudgedHeat(nsfw, text, lustDelta: arousalDelta, pending: pending);
-    // Post-generation reloads the speaker's scalars from the group store, so
-    // the judged Lust/Heat must land there before the reply begins.
-    nsfw.saveNsfwScalarsToGroup(id);
     final mood = getMood(id);
     pending['emotion_label'] = mood.label;
     pending['realism_state'] = captureState();

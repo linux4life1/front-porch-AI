@@ -50,11 +50,8 @@ extension RealismCoreWiring on RealismGraph {
         }();
       },
       onStoryDaysCrossed: (days, {manual = false}) {
-        if (!(session.activeGroup != null &&
-            deps.doors.entry().director.observerMode)) {
-          mood.easeForDays(days);
-          mood.easeMembersForDays(days);
-        }
+        mood.easeForDays(days);
+        mood.easeMembersForDays(days);
         if (manual) mood.patchLatestReplyStamps();
       },
       getPorchLifePassageOfTime: () =>

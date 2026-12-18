@@ -139,8 +139,8 @@ class RealismRestores {
       return;
     }
 
-    // Directing holds bond, trust, mood and fixation; only the body and Needs
-    // rewind from a directed reply's stamp.
+    // Directing holds bond, trust and fixation; mood, body and Needs rewind
+    // from a directed reply's stamp.
     final directing = _activeGroup != null && _g.scope.observerMode();
     if (!directing) {
       _g.relationship.restoreFromMessageState(
@@ -148,8 +148,8 @@ class RealismRestores {
         groupSpeakerId: groupSpeakerId,
         restoreParkedTrust: restoreParkedTrust,
       );
-      _g.mood.restoreFromStamp(state);
     }
+    _g.mood.restoreFromStamp(state);
 
     _g.nsfw.restoreNsfwFromRealismState(state);
 

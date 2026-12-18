@@ -38,8 +38,9 @@ class TodayPlanner {
   AppDatabase get _db => _g.deps.services.db();
 
   void _nudgeMood(PlannerTodayFate fate, String line) {
-    // Mood is held while directing; the planner still journals and keeps the
-    // today line, but it must not overwrite the held mood with "content".
+    // In Director Mode the state judge owns the directed speaker's mood; the
+    // planner still journals and keeps the today line, but must not clobber
+    // the judged mood with "content".
     if (_g.session.activeGroup != null && _g.scope.observerMode()) return;
     switch (fate) {
       case PlannerTodayFate.done:

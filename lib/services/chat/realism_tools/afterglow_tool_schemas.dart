@@ -41,6 +41,30 @@ final Map<String, Map<String, dynamic>> kDesireToolFields = {
   ),
 };
 
+final Map<String, Map<String, dynamic>> kDirectorMoodFields = {
+  'emotion': _strField('The dominant emotional state, one nuanced word.'),
+  'emotion_intensity': {
+    'type': 'string',
+    'enum': ['mild', 'moderate', 'strong'],
+  },
+  'emotion_cause': _strField(
+    'Why the character feels this, in at most twelve words, in their own '
+    'terms; "none" when neutral.',
+  ),
+  'emotion_change': {
+    'type': 'string',
+    'enum': ['held', 'stoked', 'moved'],
+    'description':
+        'held: the same feeling carrying on. stoked: the same feeling, '
+        'freshly fed by this turn. moved: a different feeling now.',
+  },
+};
+
+final Map<String, Map<String, dynamic>> kDirectorStateToolFields = {
+  ...kDirectorMoodFields,
+  ...kDesireToolFields,
+};
+
 Map<String, dynamic> _tool(
   String name,
   String description,
@@ -85,14 +109,26 @@ final List<Map<String, dynamic>> kClimaxEvalTools = [
   ),
 ];
 
-final List<Map<String, dynamic>> kDesireEvalTools = [
+List<Map<String, dynamic>> kDesireEvalToolsFor({required bool scoreDesire}) => [
   _tool(
     kDesireToolName,
-    'Report how the scene shifted the character\'s physical desire this turn.',
-    kDesireToolFields,
-    const ['arousal_delta'],
+    scoreDesire
+        ? 'Report the character\'s mood this turn and how the scene shifted '
+              'their physical desire.'
+        : 'Report the character\'s mood this turn.',
+    {...kDirectorMoodFields, if (scoreDesire) ...kDesireToolFields},
+    [
+      'emotion',
+      'emotion_intensity',
+      'emotion_change',
+      if (scoreDesire) 'arousal_delta',
+    ],
   ),
 ];
+
+final List<Map<String, dynamic>> kDesireEvalTools = kDesireEvalToolsFor(
+  scoreDesire: true,
+);
 
 final Map<String, Map<String, dynamic>> kReplyFactsFields = {
   ...kClimaxFields,

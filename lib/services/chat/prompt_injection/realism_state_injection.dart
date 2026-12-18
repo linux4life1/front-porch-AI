@@ -143,7 +143,7 @@ class RealismStateInjection {
       preferencesInjection.buildPreferencesInjection(),
 
       getStandingMood?.call() ?? '',
-      if (_characterStateEnabled) emotionInjection.buildEmotionInjection(),
+      if (_liveStateEnabled) emotionInjection.buildEmotionInjection(),
       if (_characterStateEnabled) behavioralInjection.buildFixationInjection(),
       inventoryLine,
       needsLine,

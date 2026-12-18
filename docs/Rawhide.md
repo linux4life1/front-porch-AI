@@ -10,7 +10,7 @@ Last shipped nightly: `nightly-rawhide.20261217.1d6a39051`
 
 ## Unreleased
 
-- **Afterglow in Director Mode:** each directed speaker's Lust, Heat and recovery keep running while bond, trust, mood, fixations and objectives stay held.
+- **Mood and Afterglow in Director Mode:** each directed speaker's mood, Lust, Heat and recovery keep running while bond, trust and fixations stay held.
 
 
 

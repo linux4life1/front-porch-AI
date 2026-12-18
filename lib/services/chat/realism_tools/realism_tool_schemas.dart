@@ -433,7 +433,7 @@ final Map<String, Map<String, Map<String, dynamic>>> realismToolFieldsByTool = {
   kExpressionTool: _expressionFields,
   kCastDetectTool: _castDetectFields,
   kClimaxToolName: kClimaxFields,
-  kDesireToolName: kDesireToolFields,
+  kDesireToolName: kDirectorStateToolFields,
   kPocketsToolName: kPocketsFields,
   kReplyFactsToolName: kReplyFactsFields,
   kWithUserToolName: kWithUserFields,
