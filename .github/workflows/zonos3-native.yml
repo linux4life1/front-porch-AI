@@ -7,7 +7,7 @@ on:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
       - 'native/voice_threads.h'
-      - 'native/voice_threads.h'
+      - 'lib/services/tts/voice_creation/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -23,7 +23,7 @@ on:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
       - 'native/voice_threads.h'
-      - 'native/voice_threads.h'
+      - 'lib/services/tts/voice_creation/**'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -252,3 +252,19 @@ jobs:
               finally:
                   backup.replace(native)
           PY
+
+          # Exercise the packaged creator and real shutdown paths as well as
+          # the small pipe test. The Dart verifier checks the pinned model.
+          python -m pip install --disable-pip-version-check psutil==7.2.2
+          revision=680397a54fcb7164b8bbcbb6c124b15f225f0806
+          model=qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf
+          root='build/zonos3/試験'
+          dir="$root/models/voice-design-qwen-$revision"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+            "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/$revision/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/$model" -o "$dir/$model"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run -a python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+          else
+            python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+          fi

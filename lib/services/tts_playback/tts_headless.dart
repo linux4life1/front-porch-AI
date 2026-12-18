@@ -33,12 +33,12 @@ class TtsHeadlessGenerator {
   Future<File?> generateAudioFile(String text, {String? voiceKey}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) return null;
 
-    var voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _c.storage.ttsSettings.ttsVoiceModel;
+    var voice = _c.playbackVoice(voiceKey);
     if (voice.isEmpty) return null;
 
     if (_c.isPiperEngine && !await _c.voiceManager.isVoiceInstalled(voice)) {
       print('TTS WARNING (generateAudioFile): Character voice "$voice" not found for Piper. Falling back.');
-      voice = _c.storage.ttsSettings.ttsVoiceModel;
+      voice = _c.playbackVoice(null);
       if (voice.isEmpty) return null;
     }
 

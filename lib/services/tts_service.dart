@@ -56,6 +56,10 @@ class TtsService extends ChangeNotifier {
     piper: _piperNative,
     activeEngine: () => activeEngine,
     stop: () => stop(),
+    onLocalFallback: () {
+      _voiceNotice = creatorChatStatus;
+      _notify();
+    },
   );
   late final TtsSpeaker _speaker = TtsSpeaker(_context);
   late final TtsStreamer _streamer = TtsStreamer(_context);
@@ -123,7 +127,14 @@ class TtsService extends ChangeNotifier {
   String get creatorChatStatus {
     final settings = _storageService.ttsSettings;
     if (!settings.ttsEnabled) return 'Speech is off. Enable speech and ZONOS3 for chat. This affects all characters.';
-    if (!usesZonos) return 'Chat uses ${_isPiperEngine ? 'Piper' : activeEngine.engineName}. Switching to ZONOS3 affects all characters.';
+    if (!usesZonos) {
+      final engine = _isPiperEngine ? 'Piper' : activeEngine.engineName;
+      final id = settings.ttsVoiceModel;
+      final fallback = id.isEmpty || id.startsWith('zonos-ref-')
+          ? 'Choose a global $engine voice for chat.'
+          : 'Chat uses the global $engine voice (${activeVoices.where((v) => v.id == id).firstOrNull?.name ?? id}) without this accent.';
+      return '$fallback Switching to ZONOS3 affects all characters.';
+    }
     if (!hasZonosPack) return 'Install ZONOS3 to hear this voice in chat.';
     return 'Ready for chat.';
   }
@@ -309,10 +320,8 @@ class TtsService extends ChangeNotifier {
   String _voicesCacheEngine = '';
 
   // Assignment is independent of the host-wide playback engine.
-  List<TtsVoiceInfo> get characterVoices => [
-    ...activeVoices,
-    if (!usesZonos || !supportsZonos) ..._zonos.availableVoices.where((v) => v.id.startsWith('zonos-ref-')),
-  ];
+  List<TtsVoiceInfo> get characterVoices =>
+      characterVoiceChoices([...activeVoices, if (!usesZonos || !supportsZonos) ..._zonos.availableVoices.where((v) => v.id.startsWith('zonos-ref-'))]);
 
   List<TtsVoiceInfo> get activeVoices {
     if (usesZonos && supportsZonos) return _zonos.availableVoices;

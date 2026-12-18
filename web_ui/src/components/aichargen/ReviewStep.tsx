@@ -79,7 +79,7 @@ export const ReviewStep = forwardRef<
     onVoiceSelected: (voice: string, expected: string) => void;
   }
 >(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
-  type VoiceStatus = { zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; characterVoices?: { id: string; name: string }[] };
+  type VoiceStatus = { canImportVoice?: boolean; zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; characterVoices?: { id: string; name: string }[] };
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   useEffect(() => {
     let active = true;
@@ -373,14 +373,14 @@ export const ReviewStep = forwardRef<
             <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
               <option value="">Use the global voice</option>
               {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.characterVoices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
-                <option value={voiceOverride ?? detail.ttsVoice}>Voice unavailable on this engine</option>}
+                <option value={voiceOverride ?? detail.ttsVoice}>{(voiceOverride ?? detail.ttsVoice)?.startsWith('zonos-ref-') ? 'Unavailable local voice' : 'Voice unavailable on this engine'}</option>}
               {voiceStatus?.characterVoices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
             </select>
           </label>
-          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
           </>}
-          <CreateVoiceButton voiceFor={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
+          <CreateVoiceButton characterName={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
             refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => {})} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
           {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}

@@ -9,6 +9,9 @@ import 'package:flutter/widgets.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/app/startup_phases.dart'
+    show installSignalHandlers;
 
 void require(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -25,7 +28,42 @@ Future<void> main() async {
   try {
     final mode = Platform.environment['FPAI_ZONOS3_PROBE_MODE'];
     final String message;
-    if (mode == 'missing-runtime') {
+    if (mode == 'creator-lifetime') {
+      installSignalHandlers();
+      final creator = VoiceCreation(
+        modelDirectory: () => storage.modelsDir,
+        renderer: engine,
+        liveSpeech: () => false,
+        onChanged: () {},
+      );
+      final job = creator
+          .generate(
+            'probe',
+            'draft',
+            'take',
+            VoiceDesigner.qwen,
+            'A warm alto with clear diction.',
+          )
+          .then<void>(
+            (_) {
+              throw StateError('Expected shutdown during generation.');
+            },
+            onError: (Object error) {
+              if (error is! VoiceGenerationInterrupted) throw error;
+            },
+          );
+      final stop = File('$output.stop');
+      Future<void> closeOnRequest() async {
+        while (!await stop.exists()) {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+        }
+        await VoiceCreation.stopAll();
+      }
+
+      await Future.wait<void>([job, closeOnRequest()], eagerError: true);
+      require(!creator.active, 'Shutdown returned with an active creator.');
+      message = 'Creator shutdown completed.';
+    } else if (mode == 'missing-runtime') {
       require(
         !engine.supported,
         'The unavailable runtime was reported as supported.',

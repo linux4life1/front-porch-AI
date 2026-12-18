@@ -127,7 +127,7 @@ class ReviewStep extends StatelessWidget {
                     CreateVoiceButton(
                       pending: pendingVoice,
                       accent: accent,
-                      voiceFor: card.name,
+                      voiceFor: card.name.trim().isEmpty ? 'New character' : card.name.trim(),
                       saveAction: 'Save & Finish',
                       onSelected: change,
                       focusNode: voiceOpenerFocus,
@@ -136,7 +136,7 @@ class ReviewStep extends StatelessWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      subtitle: pending.undoLabel(voice ?? card.ttsVoice ?? ''),
+                      subtitle: pending.undoLabel(voice ?? card.ttsVoice ?? '', 'Save & Finish'),
                       trailing: TextButton(focusNode: clearVoiceFocus, onPressed: onClearVoice, child: const Text('Undo')),
                     ),
                   if (onAccentChanged != null && (context.watch<TtsService?>()?.supportsZonos == true || accent != null))

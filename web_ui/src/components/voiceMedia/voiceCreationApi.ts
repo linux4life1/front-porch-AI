@@ -21,6 +21,7 @@ export type CreatorStatus = {
   supported: boolean | null;
   canDownload: boolean;
   setupProvider?: VoiceDesigner | null;
+  setupErrorProvider?: VoiceDesigner | null;
   settingUp?: boolean; setupError?: string; libraryFull?: boolean;
   renderer: CreatorModel;
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;
@@ -93,6 +94,7 @@ export function usePendingVoice(recoverTarget?: string) {
 }
 
 export function useVoiceCreationStatus() {
+  const [revision, setRevision] = useState(0);
   const [connectionError, setConnectionError] = useState('');
   const [models, setModels] = useState<CreatorStatus | null>(null);
   const [error, setError] = useState('');
@@ -124,7 +126,7 @@ export function useVoiceCreationStatus() {
       current = false;
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [revision]);
 
   const updateDownload = async (provider: VoiceDesigner | 'zonos3', action: 'install' | 'cancel-install', setup = false) => {
     setError('');
@@ -137,6 +139,7 @@ export function useVoiceCreationStatus() {
 
   return {
     models,
+    retry: () => setRevision((current) => current + 1),
     setup: (provider: VoiceDesigner, cancel = false) => updateDownload(provider, cancel ? 'cancel-install' : 'install', true),
     download: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'install'),
     cancelDownload: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'cancel-install'),

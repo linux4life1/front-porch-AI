@@ -30,7 +30,7 @@ function SpeechSettings({ close }: { close: () => void }) {
   </dialog>;
 }
 
-export function VoiceReadiness({ voice, pending, refresh, showManager = true }: { voice?: string; pending: boolean; refresh?: () => void; showManager?: boolean }) {
+export function VoiceReadiness({ voice, pending, refresh, onOwner, showManager = true }: { onOwner?: (owner: boolean) => void; voice?: string; pending: boolean; refresh?: () => void; showManager?: boolean }) {
   const [info, setInfo] = useState<{ owner: boolean; warning?: string; chat?: string } | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -41,10 +41,10 @@ export function VoiceReadiness({ voice, pending, refresh, showManager = true }: 
       api.post<{ owner: boolean; warning?: string }>(voiceCreationUrl + '/check', { id: pending ? '' : voice }),
       api.get<{ creatorChatStatus?: string }>('/api/voice/status'),
     ]).then(([check, status]) => {
-      if (live) { setInfo({ ...check, chat: status.creatorChatStatus }); setError(''); }
+      if (live) { onOwner?.(check.owner); setInfo({ ...check, chat: status.creatorChatStatus }); setError(''); }
     }).catch(() => { if (live) setError('Could not check the voice library.'); });
     return () => { live = false; };
-  }, [voice, pending, revision]);
+  }, [voice, pending, revision, onOwner]);
   const reload = () => { setRevision((value) => value + 1); refresh?.(); };
   const created = pending || voice?.startsWith('zonos-ref-');
   return <>

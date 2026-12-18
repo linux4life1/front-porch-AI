@@ -48,6 +48,8 @@ void main() {
   );
 
   test('The host owner uses both renderer entry points and guests cannot start the shared job', () async {
+    expect((await post('/api/voice/zonos/import', user: 'guest')).statusCode, 403);
+    expect((await post('/api/voice/zonos/import', origin: 'https://unrelated.example')).statusCode, 403);
     final legacy = await post('/api/voice/zonos/install', user: 'guest');
     final install = await post('/api/voice/creator/install', user: 'guest');
     final cancel = await post('/api/voice/creator/cancel-install', user: 'guest', provider: 'moss');

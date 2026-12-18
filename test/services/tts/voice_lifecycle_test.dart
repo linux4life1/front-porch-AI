@@ -133,12 +133,25 @@ void main() {
       addTearDown(creator.shutdown);
       expect(await creator.setup(VoiceDesigner.qwen), isFalse);
       expect(creator.setupError, contains('7 GiB'));
+      expect(creator.setupErrorProvider, VoiceDesigner.qwen);
       expect(started.isCompleted, isFalse);
       worker.memory = 12 << 30;
-      final installing = creator.setup(VoiceDesigner.moss);
-      expect(creator.setupProvider, VoiceDesigner.moss);
-      expect(creator.setup(VoiceDesigner.qwen), same(installing));
+      final installing = creator.install(VoiceDesigner.moss);
       await started.future.timeout(const Duration(seconds: 5));
+      final joined = creator.setup(VoiceDesigner.moss);
+      expect(creator.setupProvider, VoiceDesigner.moss);
+      expect(creator.setup(VoiceDesigner.qwen), same(joined));
+      expect(creator.setupError, isNull);
+      expect(creator.setupErrorProvider, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      creator.cancelSetup();
+      expect(await joined.timeout(const Duration(seconds: 2)), isFalse);
+      final queued = creator.setup(VoiceDesigner.qwen);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(creator.modelStatus(VoiceDesigner.qwen)?.phase, ZonosModelPhase.verifying);
+      creator.cancelSetup();
+      expect(await queued.timeout(const Duration(seconds: 2)), isFalse);
+      expect(creator.modelStatus(VoiceDesigner.moss)?.phase, ZonosModelPhase.downloading);
       final stages = await storage.modelsDir.list().where((entry) => entry.path.contains('.voice-model-download-')).toList();
       expect(stages, hasLength(1));
       final cleanup = ZonosModelPack.reclaimDownloads(storage.modelsDir);
@@ -217,6 +230,15 @@ void main() {
     expect((await db.getGroupMembers('group')).single.ttsVoice, id);
     expect((await creator.library()).singleWhere((v) => v.id == id).usage, '1 private member');
     expect((await creator.library()).singleWhere((v) => v.id == id).locations, 'Keeper in Harbor');
+    await creator.renameVoice(id, 'Alloy');
+    await creator.renameVoice(all[3].id, 'Local · Alloy');
+    final choices = characterVoiceChoices([
+      const TtsVoiceInfo(id: 'alloy', name: ' Alloy ', gender: 'Neutral', language: 'English', engine: 'openai'),
+      ...renderer.availableVoices.where((v) => v.id.startsWith('zonos-ref-')),
+    ]);
+    expect(choices.map((v) => v.name.trim().toLowerCase()).toSet(), hasLength(65));
+    expect(choices.singleWhere((v) => v.id == id).originalName, 'Alloy');
+    expect(choices.first.id, 'alloy');
     final selected = all.last.id;
     await creator.withAssignment(selected, '', () => expectLater(creator.deleteVoice(selected), throwsStateError));
     final second = all[4].id;

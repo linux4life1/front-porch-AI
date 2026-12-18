@@ -226,22 +226,28 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       onChanged: (voice) => changeVoice(voice: voice),
                     ),
                   if (d.pendingVoice == null) ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
-                  CreateVoiceButton(
-                    pending: d.pendingVoice,
-                    accent: d.zonosAccent,
-                    saveAction: saveAction,
-                    voiceFor: member != null
-                        ? '$_memberName in ${member!.groupName}'
-                        : d.isScenario
-                        ? '$_memberName (Scenario facilitator)'
-                        : _memberName,
-                    onSelected: (voice) => changeVoice(selection: voice),
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: d.nameController,
+                    builder: (context, _, _) => CreateVoiceButton(
+                      characterName: _memberName,
+                      pending: d.pendingVoice,
+                      accent: d.zonosAccent,
+                      saveAction: saveAction,
+                      voiceFor: member != null
+                          ? '$_memberName in ${member!.groupName}'
+                          : d.isScenario
+                          ? '$_memberName (Scenario facilitator)'
+                          : _memberName,
+                      onSelected: (voice) => changeVoice(selection: voice),
+                    ),
                   ),
                   if (d.pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      subtitle: d.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : pending.undoLabel(d.ttsVoice),
+                      subtitle: d.pendingVoiceRestored
+                          ? const Text('Re-enter any unsaved card edits before saving.')
+                          : pending.undoLabel(d.ttsVoice, saveAction),
                       trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Undo')),
                     ),
                   if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[

@@ -111,6 +111,7 @@ class VoiceCreation {
 
   bool get settingUp => _models.settingUp;
   VoiceDesigner? get setupProvider => _models.setupProvider;
+  VoiceDesigner? get setupErrorProvider => _models.errorProvider;
   String? get setupError => _models.setupError;
   bool get rendererReady => _models.rendererReady;
   int remainingBytes(VoiceDesigner provider) => _models.remainingBytes(provider);
@@ -336,6 +337,11 @@ class VoiceCreation {
     if (identical(current, _waiting?.draft) && _waiting?.take == take) return 'queued';
     if (identical(current, _active?.draft) && _active?.take == take) return 'running';
     return null;
+  }
+
+  List<String> retainedTakes(String owner, String draft) {
+    final current = _drafts[draft];
+    return current != null && current.owner == owner ? current.takes.keys.toList() : const [];
   }
 
   Future<void> cancel(String owner, String draft, String take) async {

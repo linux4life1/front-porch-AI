@@ -45,7 +45,7 @@ class WebVoiceRoutes {
 
   final VoiceFacade _facade;
 
-  shelf.Response _status(shelf.Request r) => JsonResponse.ok(_facade.status());
+  shelf.Response _status(shelf.Request r) => JsonResponse.ok({..._facade.status(), 'canImportVoice': canManageVoiceDownloads(r)});
 
   Future<shelf.Response> _settings(shelf.Request r) async {
     Map<String, dynamic> body;
@@ -111,6 +111,9 @@ class WebVoiceRoutes {
   }
 
   Future<shelf.Response> _importZonos(shelf.Request request) async {
+    if (!voiceCreatorSameOrigin(request) || !canManageVoiceDownloads(request)) {
+      return JsonResponse.error(403, 'Only the host owner can import voices.');
+    }
     if (!_facade.canStreamZonos) return JsonResponse.error(503, 'Enable ZONOS3 and install the model pack on the host.');
     final name = request.url.queryParameters['filename'] ?? '';
     if (!name.toLowerCase().endsWith('.wav') || name.contains('/') || name.contains(r'\')) {
@@ -119,7 +122,8 @@ class WebVoiceRoutes {
     try {
       final bytes = await RequestBody.readBytes(request, maxBytes: zonosReferenceMaxBytes);
       final voice = await _facade.importZonosVoice(name.substring(0, name.length - 4), Uint8List.fromList(bytes));
-      return voice == null ? JsonResponse.error(409, 'The voice import was interrupted') : JsonResponse.ok(voice);
+      if (voice == null) return JsonResponse.error(409, 'The voice import was interrupted');
+      return JsonResponse.ok({...voice, 'status': {..._facade.status(), 'canImportVoice': true}});
     } on BodyTooLarge {
       return JsonResponse.error(413, 'Choose a WAV reference under 6 MB');
     } on FormatException catch (error) {

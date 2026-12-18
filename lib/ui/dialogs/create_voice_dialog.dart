@@ -21,12 +21,13 @@ import 'voice_setup_panel.dart';
 export 'desktop_voice_selection.dart';
 
 class CreateVoiceDialog extends StatefulWidget {
-  const CreateVoiceDialog({super.key, this.previous, required this.tts, required this.accent, required this.saveAction, this.voiceFor});
+  const CreateVoiceDialog({super.key, this.previous, required this.tts, required this.accent, required this.saveAction, this.voiceFor, this.characterName});
   final DesktopVoiceSelection? previous;
   final TtsService tts;
   final ZonosAccent? accent;
   final String saveAction;
   final String? voiceFor;
+  final String? characterName;
 
   @override
   State<CreateVoiceDialog> createState() => _CreateVoiceDialogState();
@@ -51,6 +52,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
   VoiceDesigner? _selectedProvider;
   String? _selected;
   String? _operation;
+  ({VoiceDesigner provider, String description})? _generating;
   String? _status;
   String? _error;
   bool _playing = false;
@@ -66,7 +68,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     super.initState();
     _selectedProvider = _creator.setupProvider;
     _description.text = widget.previous?.description ?? '';
-    _name.text = widget.previous?.name ?? String.fromCharCodes((widget.voiceFor ?? '').split(' in ').first.split(' (').first.trim().runes.take(80));
+    _name.text = widget.previous?.name ?? String.fromCharCodes((widget.characterName ?? widget.voiceFor ?? '').trim().runes.take(80));
     _completion = _audio.onPlayerComplete.listen((_) {
       if (!mounted || !_playing) return;
       if (_playbackStop.hasFocus) _playbackStart.requestFocus();
@@ -141,10 +143,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         setState(() {
           _status = null;
           if (error is StateError && error.message.contains('expired')) {
-            _takes.clear();
-            _numbers.clear();
-            _auditioned.clear();
-            _selected = null;
+            _reconcile(take);
           }
           _error = switch (error) {
             StateError(:final message) => message,
@@ -154,8 +153,26 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         });
       }
     } finally {
-      if (current()) setState(() => _operation = null);
+      if (current()) {
+        setState(() {
+          _operation = null;
+          _generating = null;
+        });
+      }
     }
+  }
+
+  void _reconcile(String operation) {
+    final ids = _creator.retainedTakes('desktop', _id);
+    _takes.removeWhere((id, _) => !ids.contains(id));
+    _numbers.removeWhere((id, _) => !ids.contains(id));
+    _auditioned.removeWhere((id) => !ids.contains(id));
+    if (ids.contains(operation) && !_takes.containsKey(operation) && _generating != null) {
+      _takes[operation] = _generating!;
+      _numbers[operation] = ++_serial;
+    }
+    if (!_takes.containsKey(_selected)) _selected = _takes.keys.firstOrNull;
+    _generating = null;
   }
 
   Future<void> _generate() async {
@@ -167,20 +184,14 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     if (!mounted) return;
     _operationStart = _generateControl;
     await _run(id, 'Generating voice…', (current) async {
+      _generating = (provider: provider, description: description);
       final retained = _selected;
       _requestedTake = true;
       await _creator.generate('desktop', _id, id, provider, description, retain: retained);
       if (!current()) return;
       setState(() {
-        if (_takes.length == 2) {
-          final expired = _takes.keys.firstWhere((id) => id != retained);
-          _auditioned.remove(expired);
-          _takes.remove(expired);
-          _numbers.remove(expired);
-        }
-        _takes[id] = (provider: provider, description: description);
+        _reconcile(id);
         _selected = id;
-        _numbers[id] = ++_serial;
         _status = 'Take $_serial selected.';
       });
     });
@@ -233,7 +244,13 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     try {
       await _creator.cancel('desktop', _id, operation);
       await _stop();
-      if (mounted) setState(() => _status = 'Voice creation stopped.');
+      if (mounted) {
+        setState(() {
+          final generating = _generating != null;
+          _reconcile(operation);
+          _status = generating && _takes.containsKey(operation) ? 'Take $_serial finished before Stop.' : 'Voice creation stopped.';
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -363,6 +380,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
               ),
           ],
         ),
+        if (_takes[_selected] case final take?) Text('Selected description · ${take.description}'),
         Wrap(
           spacing: 8,
           children: [

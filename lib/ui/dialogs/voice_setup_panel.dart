@@ -16,7 +16,7 @@ class VoiceSetupPanel extends StatelessWidget {
     final model = creator.modelStatus(provider);
     final missing = [if (model?.phase != ZonosModelPhase.ready) provider.label, if (!creator.rendererReady) 'ZONOS3'];
     final total = (creator.remainingBytes(provider) / (1 << 30)).toStringAsFixed(2);
-    final error = creator.setupError ?? model?.error ?? creator.rendererStatus.error;
+    final error = (creator.setupErrorProvider == provider ? creator.setupError : null) ?? model?.error ?? creator.rendererStatus.error;
     final progress = model?.phase == ZonosModelPhase.ready ? creator.rendererStatus.progress : model?.progress;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

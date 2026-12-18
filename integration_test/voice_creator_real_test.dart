@@ -23,6 +23,9 @@ import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
 
+import 'package:front_porch_ai/ui/theme/appearance_options.dart';
+
+import '../test/helpers/double_tap.dart';
 import 'support/e2e_sandbox.dart';
 
 void main() {
@@ -71,13 +74,20 @@ void main() {
     Future<void> capture(String name) async {
       final destination = Platform.environment['FPAI_VOICE_PROOF'];
       if (destination == null) return;
-      await tester.pump(const Duration(milliseconds: 300));
-      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-      final view = tester.view;
-      final screenshot = await layer.toImage(Offset.zero & view.physicalSize, pixelRatio: 1 / view.devicePixelRatio);
-      final pngBytes = await screenshot.toByteData(format: ui.ImageByteFormat.png);
-      await File(p.join(destination, '$name.png')).writeAsBytes(pngBytes!.buffer.asUint8List());
-      screenshot.dispose();
+      for (final mode in [AppThemeMode.dark, AppThemeMode.light]) {
+        await storage.appearance.setMode(mode);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        final view = tester.view;
+        final screenshot = await layer.toImage(Offset.zero & view.physicalSize, pixelRatio: 1 / view.devicePixelRatio);
+        final pngBytes = await screenshot.toByteData(format: ui.ImageByteFormat.png);
+        final suffix = mode == AppThemeMode.light ? '-light' : '';
+        await File(p.join(destination, '$name$suffix.png')).writeAsBytes(pngBytes!.buffer.asUint8List());
+        screenshot.dispose();
+      }
+      await storage.appearance.setMode(AppThemeMode.dark);
+      await tester.pumpAndSettle();
     }
 
     Future<void> press(String label) async {
@@ -90,10 +100,15 @@ void main() {
 
     navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: character)));
     await pumpUntilFound(tester, find.text('Create voice'));
+    final editorName = find.byWidgetPredicate((widget) => widget is TextField && widget.controller?.text == character.name);
+    const renamed = 'Lantern in Winter (Archivist)';
+    await tester.enterText(editorName, renamed);
+    await tester.pump();
     await tester.ensureVisible(find.text('Create voice'));
     await capture('desktop-editor');
     await press('Create voice');
     await pumpUntilFound(tester, find.text('Describe the voice'));
+    expect(find.text('Create voice for $renamed'), findsOneWidget);
     expect(find.text('Applies when you choose Save.'), findsOneWidget);
     final generator = find.byType(DropdownButtonFormField<VoiceDesigner>);
     await tester.tap(generator);
@@ -104,6 +119,14 @@ void main() {
     await tester.enterText(description, prompt);
     await press('Generate voice');
     await pumpUntilFound(tester, find.text('Play original sample'), timeout: const Duration(seconds: 270));
+    expect(tester.widget<TextField>(find.widgetWithText(TextField, 'Voice name')).controller!.text, renamed);
+    await press('Generate another');
+    await pumpUntilFound(tester, find.text('Take 2 · Qwen VoiceDesign'), timeout: const Duration(seconds: 270));
+    await press('Take 1 · Qwen VoiceDesign');
+    await press('Replace take 2');
+    await pumpUntilFound(tester, find.text('Take 3 · Qwen VoiceDesign'), timeout: const Duration(seconds: 270));
+    expect(find.text('Take 2 · Qwen VoiceDesign'), findsNothing);
+    await press('Take 1 · Qwen VoiceDesign');
     await capture('desktop-dialog');
     await press('Play original sample');
     await pumpUntilFound(tester, find.text('Playing sample.'), timeout: const Duration(seconds: 12));
@@ -128,8 +151,12 @@ void main() {
     await pumpUntilFound(tester, find.text('Stop preview'));
     await press('Stop preview');
     expect((await repo.getActiveCharacterCardById(character.dbId!))?.ttsVoice, isNull);
-    await press('Save');
+    final save = find.text('Save').last;
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await doubleTapNoFrame(tester, save);
     await pumpUntilGone(tester, find.byType(EditCharacterPage));
+    expect(await tts.voiceCreation.library(), hasLength(1));
     final reopened = await repo.getActiveCharacterCardById(character.dbId!);
     expect(reopened?.ttsVoice, startsWith('zonos-ref-'));
     expect(await File(p.join(storage.modelsDir.path, 'zonos3-voices-v1', reopened!.ttsVoice!, 'metadata.json')).exists(), isTrue);
@@ -154,6 +181,32 @@ void main() {
     expect(finalCard?.zonosAccent, latest.zonosAccent);
     final cached = repo.characters.singleWhere((card) => card.dbId == character.dbId);
     expect(cached.avatarImages?.any((image) => image.id == avatar), isTrue);
+
+    navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: finalCard!)));
+    await pumpUntilFound(tester, find.text('Manage voices'));
+    await press('Manage voices');
+    await pumpUntilFound(tester, find.text('Rename'));
+    expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Delete')).onPressed, isNull);
+    await press('Rename');
+    await pumpUntilFound(tester, find.text('Save name'));
+    await tester.enterText(find.widgetWithText(TextFormField, 'Voice name'), 'Harbor keeper');
+    await press('Save name');
+    await pumpUntilFound(tester, find.text('Harbor keeper'));
+    await capture('desktop-library');
+    await press('Done');
+    await pumpUntilGone(tester, find.text('Rename'));
+    await repo.updateCharacter(finalCard!..ttsVoice = null);
+    await press('Manage voices');
+    await pumpUntilFound(tester, find.text('Unused'));
+    await press('Delete');
+    await pumpUntilFound(tester, find.text('Delete voice'));
+    await press('Delete voice');
+    await pumpUntilFound(tester, find.textContaining('0 of 64 saved'));
+    expect(await tts.voiceCreation.library(), isEmpty);
+    await press('Done');
+    await tester.pumpAndSettle();
+    navigator.pop();
+    await tester.pumpAndSettle();
 
     // Open directly after typing, without switching steps or changing roles.
     navigator.push(MaterialPageRoute<void>(builder: (_) => const CreateCharacterPage()));

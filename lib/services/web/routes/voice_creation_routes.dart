@@ -162,6 +162,7 @@ class WebVoiceCreationRoutes {
     'libraryFull': _creator.libraryFull,
     'settingUp': _creator.settingUp,
     'setupProvider': _creator.setupProvider?.name,
+    'setupErrorProvider': _creator.setupErrorProvider?.name,
     'setupError': _creator.setupError,
     'canDownload': canManageVoiceDownloads(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
@@ -251,7 +252,7 @@ class WebVoiceCreationRoutes {
     if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
     final provider = body['provider'];
     if (body['setup'] == true) {
-      _creator.cancelSetup();
+      if (_creator.setupProvider == _provider(provider)) _creator.cancelSetup();
     } else if (provider == 'zonos3') {
       _creator.cancelRendererInstall();
     } else {
@@ -264,15 +265,17 @@ class WebVoiceCreationRoutes {
     if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can create voices.');
     final description = body['description'];
     if (description is! String) throw const FormatException('Describe the voice first.');
+    final owner = _owner(request, body);
+    final draft = _identifier(body['draft']);
     await _creator.generate(
-      _owner(request, body),
-      _identifier(body['draft']),
+      owner,
+      draft,
       _identifier(body['take']),
       _provider(body['provider']),
       description,
       retain: body['retain'] == null ? null : _identifier(body['retain']),
     );
-    return _ok({'status': 'ready'});
+    return _ok({'status': 'ready', 'takes': _creator.retainedTakes(owner, draft)});
   });
 
   Future<shelf.Response> _sample(shelf.Request request) =>
@@ -297,8 +300,10 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _cancel(shelf.Request request) => _action(request, (body) async {
-    await _creator.cancel(_owner(request, body), _identifier(body['draft']), _identifier(body['take']));
-    return _ok({'status': 'stopped'});
+    final owner = _owner(request, body);
+    final draft = _identifier(body['draft']);
+    await _creator.cancel(owner, draft, _identifier(body['take']));
+    return _ok({'status': 'stopped', 'takes': _creator.retainedTakes(owner, draft)});
   });
 
   Future<shelf.Response> _pending(shelf.Request request) => _action(request, (body) async {

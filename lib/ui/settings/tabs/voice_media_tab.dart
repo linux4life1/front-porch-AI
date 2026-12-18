@@ -166,7 +166,7 @@ class _VoiceCreationDownloadsState extends State<_VoiceCreationDownloads> {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.watch<TtsService>().voiceCreation.supported) return const SizedBox.shrink();
+    if (!context.watch<TtsService>().voiceCreation.supported) return ManageVoicesButton(widget.tts.voiceCreation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

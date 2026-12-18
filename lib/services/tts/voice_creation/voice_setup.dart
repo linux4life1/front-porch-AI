@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 
 import '../zonos_engine.dart';
@@ -27,6 +28,15 @@ class VoiceSetup {
   VoiceDesigner? _setupProvider;
   bool _cancelSetup = false;
   String? setupError;
+  VoiceDesigner? errorProvider;
+  void Function()? _cancelOwnedInstall;
+  Completer<bool>? _detach;
+
+  Future<bool> _join(Future<bool> job) {
+    final detach = _detach = Completer<bool>();
+    return Future.any([job, detach.future]).whenComplete(() => _detach = null);
+  }
+
   final _cancelledInstalls = <VoiceDesigner>{};
   Future<bool>? _rendererInstall;
   bool _stopRendererInstall = false;
@@ -44,6 +54,8 @@ class VoiceSetup {
       pack.cancelInstall();
     }
     _installErrors.clear();
+    setupError = null;
+    errorProvider = null;
     _packs = {for (final provider in VoiceDesigner.values) provider: _modelPack(provider, root, _onChanged)};
   }
 
@@ -75,7 +87,9 @@ class VoiceSetup {
     _setupProvider = provider;
     _cancelSetup = false;
     setupError = null;
+    errorProvider = null;
     final job = _setup = _prepare(provider).whenComplete(() {
+      _cancelOwnedInstall = null;
       _setup = null;
       _setupProvider = null;
       _onChanged();
@@ -86,10 +100,8 @@ class VoiceSetup {
 
   void cancelSetup() {
     _cancelSetup = true;
-    for (final provider in VoiceDesigner.values) {
-      if (_installJobs.containsKey(provider)) cancelInstall(provider);
-    }
-    if (_rendererInstall != null) cancelRendererInstall();
+    _cancelOwnedInstall?.call();
+    if (_detach case final signal? when !signal.isCompleted) signal.complete(false);
   }
 
   Future<bool> _prepare(VoiceDesigner provider) async {
@@ -106,10 +118,24 @@ class VoiceSetup {
         throw StateError('Free ${(remaining / (1 << 30)).toStringAsFixed(2)} GiB of disk space before downloading.');
       }
       if (_disposed || _cancelSetup) return false;
-      if (modelStatus(provider)?.phase != ZonosModelPhase.ready && !await install(provider)) return false;
+      // Joining a transfer started in Settings does not give the editor
+      // ownership of that transfer. Shutdown still stops every job.
+      if (modelStatus(provider)?.phase != ZonosModelPhase.ready) {
+        final shared = _installJobs[provider];
+        if (shared == null) _cancelOwnedInstall = () => cancelInstall(provider);
+        final installed = await (shared == null ? install(provider) : _join(shared));
+        _cancelOwnedInstall = null;
+        if (!installed) return false;
+      }
       if (_disposed || _cancelSetup) return false;
-      return rendererReady || await installRenderer();
+      if (rendererReady) return true;
+      if (_rendererInstall != null) return await _join(_rendererInstall!);
+      if (_renderer.installingModel) return await _join(_renderer.ensureModelReady());
+      _cancelOwnedInstall = cancelRendererInstall;
+      return await installRenderer() && !_cancelSetup;
     } catch (error) {
+      if (_disposed || _cancelSetup) return false;
+      errorProvider = provider;
       setupError = error is StateError ? error.message : 'Could not check free memory and disk space. Retry setup.';
       return false;
     }

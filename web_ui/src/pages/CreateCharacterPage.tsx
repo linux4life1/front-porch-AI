@@ -85,7 +85,7 @@ export function CreateCharacterPage() {
   const selectExistingVoice = async (voice: string) => {
     if (voiceForSave === null || await pendingVoice.select(null)) set('ttsVoice', voice);
   };
-  const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; characterVoices?: { id: string; name: string }[] } | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<{ canImportVoice?: boolean; zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; characterVoices?: { id: string; name: string }[] } | null>(null);
   const [voiceAttempt, setVoiceAttempt] = useState(0);
   const [voiceFailed, setVoiceFailed] = useState(false);
   const retryVoices = () => { setVoiceFailed(false); setVoiceAttempt((n) => n + 1); };
@@ -181,18 +181,18 @@ export function CreateCharacterPage() {
                 <select className="voice-select" value={d.ttsVoice} onChange={(event) => void selectExistingVoice(event.target.value)}>
                   <option value="">Use the global voice</option>
                   {d.ttsVoice && !voiceStatus.characterVoices?.some((voice) => voice.id === d.ttsVoice) &&
-                    <option value={d.ttsVoice}>Unavailable voice · choose a replacement</option>}
+                    <option value={d.ttsVoice}>{d.ttsVoice.startsWith('zonos-ref-') ? 'Unavailable local voice' : 'Voice unavailable on this engine'}</option>}
                   {voiceStatus.characterVoices?.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
                 </select>
               </label>
-              {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+              {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
                 <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={async (id, status) => {
                   await selectExistingVoice(id);
                   setVoiceStatus(status);
                 }} />}
             </>}
               {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
-              <CreateVoiceButton voiceFor={d.cardType === 'scenario' ? d.name + ' (Scenario facilitator)' : d.name} previous={d.ttsVoice}
+              <CreateVoiceButton characterName={d.name} roleSuffix={d.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} previous={d.ttsVoice}
                 previousLabel={voiceStatus?.characterVoices?.find((v) => v.id === d.ttsVoice)?.name} refresh={retryVoices} target="create"  accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
                 onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
               {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}

@@ -94,6 +94,8 @@ class ZonosModelPack {
   final Directory directory;
   Future<bool>? _verification;
   String? _verifiedFiles;
+  Completer<bool>? _waitingForLock;
+  bool get installing => _installing != null;
   Future<bool>? _installing;
   HttpClient? _downloadClient;
   StreamIterator<List<int>>? _incoming;
@@ -160,6 +162,8 @@ class ZonosModelPack {
   bool cancelInstall() {
     if (_installing == null) return false;
     _installCancelled = true;
+    final waiting = _waitingForLock;
+    if (waiting != null && !waiting.isCompleted) waiting.complete(false);
     _request?.abort();
     unawaited(_incoming?.cancel());
     _downloadClient?.close(force: true);
@@ -175,10 +179,19 @@ class ZonosModelPack {
       await _inspecting;
       _requireInstall();
       final parent = await directory.parent.create(recursive: true);
-      final ready = await withFilePublicationLock(_downloadLock(parent), () async {
+      _requireInstall();
+      // The lock may be held by another provider or process. Let a cancelled
+      // waiter detach immediately. Its eventual turn must never start a write,
+      // even when a fresh install has already reset _installCancelled.
+      final waiting = _waitingForLock = Completer<bool>();
+      final transfer = withFilePublicationLock(_downloadLock(parent), () async {
+        if (waiting.isCompleted) return false;
+        _waitingForLock = null;
         _requireInstall();
         return _installFiles(progress);
       });
+      final ready = await Future.any([transfer, waiting.future]);
+      _requireInstall();
       _update(ready ? ZonosModelPhase.ready : ZonosModelPhase.failed);
       return ready;
     } catch (error) {
@@ -188,6 +201,8 @@ class ZonosModelPack {
         _update(ZonosModelPhase.failed, error: error.toString());
       }
       return false;
+    } finally {
+      _waitingForLock = null;
     }
   }
 

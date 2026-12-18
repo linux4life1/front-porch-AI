@@ -7,6 +7,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/tts/voice_creation/voice_creation.dart';
+import '../theme/app_colors.dart';
+import '../widgets/warm_dialog.dart';
 import 'tts_settings_dialog.dart';
 
 class ManageVoicesButton extends StatelessWidget {
@@ -15,7 +17,7 @@ class ManageVoicesButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton.icon(
-    onPressed: () => showDialog<void>(context: context, builder: (_) => _Library(creator)),
+    onPressed: () => showWarmDialogOf<void>(context, builder: (_) => _Library(creator)),
     icon: const Icon(Icons.library_music_outlined, size: 18),
     label: const Text('Manage voices'),
   );
@@ -75,9 +77,10 @@ class _LibraryState extends State<_Library> {
 
   Future<void> _edit(SavedVoice voice, {required bool delete}) async {
     var name = voice.rawName;
-    final confirmed = await showDialog<bool>(
-      context: context,
+    final confirmed = await showWarmDialogOf<bool>(
+      context,
       builder: (context) => AlertDialog(
+        backgroundColor: AppColors.cardOf(context),
         scrollable: true,
         title: Text(delete ? 'Delete ${voice.name}?' : 'Rename voice'),
         content: delete
@@ -91,7 +94,7 @@ class _LibraryState extends State<_Library> {
               ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(delete ? 'Delete voice' : 'Rename')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(delete ? 'Delete voice' : 'Save name')),
         ],
       ),
     );
@@ -102,6 +105,7 @@ class _LibraryState extends State<_Library> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: AppColors.cardOf(context),
     title: const Text('Manage voices'),
     scrollable: true,
     content: SizedBox(
@@ -166,7 +170,7 @@ class VoiceChatNotice extends StatelessWidget {
       Semantics(liveRegion: true, child: Text(message)),
       if (message != 'Ready for chat.')
         TextButton(
-          onPressed: () => showDialog<void>(context: context, builder: (_) => const TtsSettingsDialog()),
+          onPressed: () => showWarmDialogOf<void>(context, builder: (_) => const TtsSettingsDialog()),
           child: const Text('Voice & Media settings'),
         ),
     ],

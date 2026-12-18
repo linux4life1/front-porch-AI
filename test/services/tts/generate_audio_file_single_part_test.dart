@@ -15,6 +15,7 @@
 // for the OpenAI TTS API — the one engine whose endpoint is configurable, so
 // real WAV bytes can come back with no network and no model download.
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -94,13 +95,24 @@ void main() {
 
   late HttpServer api;
   late int requestCount;
+  final voices = <String>[];
+  var rejectPlayback = false;
 
   setUp(() async {
     requestCount = 0;
+    voices.clear();
+    rejectPlayback = false;
     api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     api.listen((req) async {
       requestCount++;
-      await req.drain<void>();
+      final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>;
+      voices.add(body['voice'] as String);
+      // For routing checks, end the request before any platform player starts.
+      if (rejectPlayback) {
+        req.response.statusCode = HttpStatus.serviceUnavailable;
+        await req.response.close();
+        return;
+      }
       req.response
         ..statusCode = 200
         ..headers.contentType = ContentType('audio', 'wav')
@@ -117,6 +129,19 @@ void main() {
     addTearDown(tts.dispose);
     return tts;
   }
+
+  test('local assignments use the global cloud voice for files, streaming and direct speech', () async {
+    final tts = makeTts();
+    const local = 'zonos-ref-private';
+    final file = await tts.generateAudioFile('The lantern flickers.', voiceKey: local);
+    expect(file, isNotNull);
+    await file!.delete();
+    rejectPlayback = true;
+    await tts.speakStreaming(Stream.value('A little brighter.'), voiceKey: local);
+    await tts.speak('The night is clear.', voiceKey: local);
+    expect(voices, ['alloy', 'alloy', 'alloy']);
+    expect(tts.takeVoiceNotice(), contains('Alloy'));
+  });
 
   test(
     'a one-sentence line returns a file that still exists on disk',

@@ -41,7 +41,7 @@ test('the setup recommendation waits for the installed generator on a cold host'
   await page.route('**/api/voice/creator/status', (route) => {
     const model = { totalBytes: 1_000_000, progress: null, error: null };
     return route.fulfill({ json: {
-      supported: true, canDownload: true, renderer: { ...model, phase: 'ready' },
+      supported: true, canDownload: true, setupErrorProvider: 'moss', setupError: 'Free at least 11 GiB for MOSS.', renderer: { ...model, phase: 'ready' },
       providers: { qwen: { ...model, phase: 'missing' }, moss: { ...model, phase: checked ? 'ready' : 'checking' } },
     } });
   });
@@ -60,6 +60,7 @@ test('the setup recommendation waits for the installed generator on a cold host'
   expect(installs).toBe(0);
   await dialog.getByLabel('Change generator').selectOption('qwen');
   await expect(dialog.getByRole('button', { name: /Download Qwen/ })).toBeEnabled();
+  await expect(dialog.getByText(/Free at least 11 GiB/)).toHaveCount(0);
 });
 
 test('stopping a real voice generation restores focus', async ({ page, allowHttp, createVoiceCharacter }) => {
@@ -216,11 +217,23 @@ test('a missing local reference is explained and preserved until the author repl
 test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter, allowHttp, trackCreatedVoice }) => {
   test.skip(!process.env.FPAI_VOICE_TEST_MODELS, 'Uses the isolated pinned Qwen and ZONOS3 packs.');
   test.setTimeout(900_000);
-  const id = await createVoiceCharacter({ name: 'Lantern Archivist', description: 'A keeper of stories.', ttsVoice: 'savannah' });
+  const id = await createVoiceCharacter({ name: 'Lantern in Winter (Archivist)', description: 'A keeper of stories.', ttsVoice: 'savannah' });
   const detail = async () => (await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail')).json();
   await page.goto('/#/edit/' + encodeURIComponent(id));
   const capture = async (name: string) => {
-    if (process.env.FPAI_VOICE_PROOF) await page.screenshot({ path: process.env.FPAI_VOICE_PROOF + '/' + name + '.png' });
+    const dest = process.env.FPAI_VOICE_PROOF;
+    if (!dest) return;
+    const settings = await (await page.request.get('/api/settings')).json();
+    try {
+      for (const mode of ['dark', 'light']) {
+        const result = await page.request.post('/api/settings', { data: { themeId: 'harbor', darkMode: mode === 'dark' } });
+        expect(result.ok()).toBe(true);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', mode);
+        await page.screenshot({ path: dest + '/' + name + (mode === 'dark' ? '' : '-light') + '.png', animations: 'disabled' });
+      }
+    } finally {
+      await page.request.post('/api/settings', { data: { themeId: settings.appearance.themeId, darkMode: settings.theme.mode === 'dark' } });
+    }
   };
   const create = page.getByRole('button', { name: 'Create voice', exact: true });
   await create.scrollIntoViewIfNeeded();
@@ -239,14 +252,36 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await dialog.getByRole('button', { name: 'Generate another' }).click();
   await expect(dialog.getByRole('radio', { name: /Take 2 ·/ })).toBeChecked({ timeout: 280_000 });
   await first.check();
+  // Delay the actual model result until Stop has reached the host. The
+  // replacement is already committed, so only takes 1 and 3 still exist.
+  let published = false;
+  let release!: () => void;
+  const inTransit = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/voice/creator/generate', async (route) => {
+    const response = await route.fetch({ timeout: 280_000 });
+    expect(response.ok()).toBe(true);
+    published = true;
+    await inTransit;
+    await route.fulfill({ response });
+  }, { times: 1 });
   await dialog.getByRole('button', { name: 'Replace take 2' }).click();
-  await expect(dialog.getByRole('radio', { name: /Take 3 ·/ })).toBeChecked({ timeout: 280_000 });
+  try {
+    await expect.poll(() => published, { timeout: 280_000 }).toBe(true);
+    await dialog.getByRole('button', { name: 'Stop', exact: true }).click();
+    await expect(dialog.getByText('Take 3 finished before Stop.')).toBeVisible();
+    await expect(first).toBeChecked();
+  } finally {
+    release();
+  }
+  await expect(dialog.getByRole('radio', { name: /Take 3 ·/ })).toBeEnabled();
+  await expect(dialog.getByText('Selected description · ' + firstPrompt)).toBeVisible();
   await expect(dialog.getByRole('radio', { name: /Take 2 ·/ })).toHaveCount(0);
+  await dialog.getByRole('radio', { name: /Take 3 ·/ }).check();
   await first.check();
   await expect(dialog.getByRole('button', { name: 'Replace take 3' })).toBeEnabled();
   const use = dialog.getByRole('button', { name: 'Use this voice' });
   await expect(use).toBeDisabled();
-  await expect(dialog.getByLabel('Voice name')).toHaveValue('Lantern Archivist');
+  await expect(dialog.getByLabel('Voice name')).toHaveValue('Lantern in Winter (Archivist)');
   await dialog.getByLabel('Voice name').fill('Lantern Voice');
   await capture('web-wide-dialog');
   const wide = page.viewportSize()!;
@@ -286,7 +321,7 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   // A hash transition can precede React unmounting the inert saving form.
   // Reopen only once the editor has actually left, then verify the saved ID.
   await expect(page).not.toHaveURL(/#\/edit\//);
-  await expect(page.getByRole('heading', { name: 'Edit Lantern Archivist' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Edit Lantern in Winter (Archivist)' })).toHaveCount(0);
   await page.goto('/#/edit/' + encodeURIComponent(id));
   await expect(page.getByLabel('Text-to-speech voice')).toHaveValue((await detail()).ttsVoice);
   await page.getByRole('button', { name: 'Manage voices' }).click();
@@ -300,7 +335,7 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
   await expect(manager.getByRole('button', { name: 'Rename' })).toBeFocused();
   await capture('web-library');
-  await expect(manager.getByText('Lantern Archivist', { exact: true })).toBeVisible();
+  await expect(manager.getByText('Lantern in Winter (Archivist)', { exact: true })).toBeVisible();
   await manager.getByRole('button', { name: 'Done' }).click();
   const picker = page.getByLabel('Text-to-speech voice');
   await expect(picker.locator('option:checked')).toContainText('Lantern revised');
@@ -371,4 +406,20 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   } finally {
     if (prior.ttsEngine !== 'zonos3') await page.request.post(settingsUrl, { data: { useZonos: false } });
   }
+});
+
+test('guest access leaves the saved picker usable without creation or management', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Visiting author', description: 'An editor guest.' });
+  // Exercise the guest UI against the host response with the owner flag off.
+  // The Dart route suite independently verifies the actual authorization.
+  await page.route('**/api/voice/creator/check', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), owner: false } });
+  });
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await expect(page.getByText('Only the host owner can create and manage voices.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create voice', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Manage voices' })).toHaveCount(0);
+  await expect(page.getByLabel('Text-to-speech voice')).toBeEnabled();
+  await expect(page.getByText(/Applies when you choose/)).toHaveCount(0);
 });

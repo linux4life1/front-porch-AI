@@ -19,11 +19,32 @@
 class TtsVoiceInfo {
   final String id;
   final String name;
-  // Only set when the picker disambiguates two saved names.
+  // Preserve the undecorated name when a picker disambiguates a collision.
   final String? originalName;
   final String gender;
   final String language;
   final String engine; // 'kokoro', 'openai', 'piper'
 
   const TtsVoiceInfo({required this.id, required this.name, required this.gender, required this.language, required this.engine, this.originalName});
+}
+
+/// A picker can contain voices from both the active engine and a saved
+/// ZONOS3 library. Reserve even the names that already look like labels.
+List<TtsVoiceInfo> characterVoiceChoices(List<TtsVoiceInfo> voices) {
+  String key(String text) => text.trim().toLowerCase();
+  final counts = <String, int>{};
+  for (final voice in voices) {
+    counts.update(key(voice.name), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final used = counts.keys.toSet();
+  return voices.map((v) {
+    if (counts[key(v.name)] == 1) return v;
+    // Prefix the source so a narrow control cannot truncate the distinction.
+    final origin = v.id.startsWith('zonos-ref-') ? 'Local' : v.engine;
+    var label = '$origin · ${v.name}';
+    for (var n = 2; !used.add(key(label)); n++) {
+      label = '$origin $n · ${v.name}';
+    }
+    return TtsVoiceInfo(id: v.id, name: label, originalName: v.originalName ?? v.name, gender: v.gender, language: v.language, engine: v.engine);
+  }).toList();
 }

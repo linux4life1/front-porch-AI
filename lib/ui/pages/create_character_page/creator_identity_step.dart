@@ -127,6 +127,7 @@ class CreatorIdentityStep extends StatelessWidget {
               return CreateVoiceButton(
                 pending: draft.voiceForSave,
                 accent: draft.zonosAccent,
+                characterName: name,
                 voiceFor: draft.isScenario ? '$name (Scenario facilitator)' : name,
                 saveAction: 'Create Character',
                 onSelected: (voice) => changeVoice(selection: voice),
@@ -137,7 +138,9 @@ class CreatorIdentityStep extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${pending.name} · ${draft.voiceForSave == null ? 'Recovered voice' : 'Pending save'}'),
-              subtitle: draft.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : pending.undoLabel(draft.ttsVoice),
+              subtitle: draft.pendingVoiceRestored
+                  ? const Text('Re-enter any unsaved card edits before saving.')
+                  : pending.undoLabel(draft.ttsVoice, 'Create Character'),
               trailing: Wrap(
                 children: [
                   if (draft.voiceForSave == null)
@@ -148,7 +151,7 @@ class CreatorIdentityStep extends StatelessWidget {
                       },
                       child: const Text('Use recovered voice'),
                     ),
-                  TextButton(onPressed: () => changeVoice(), child: const Text('Undo')),
+                  TextButton(onPressed: () => changeVoice(), child: Text(draft.voiceForSave == null ? 'Discard' : 'Undo')),
                 ],
               ),
             ),

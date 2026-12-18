@@ -120,14 +120,35 @@ class CharacterVoicePicker extends StatelessWidget {
       children: [
         picker,
         if (globalOverride == null) VoiceChatNotice(tts.creatorChatStatus),
-        FutureBuilder<String?>(
-          future: tts.voiceCreation.missingVoice(assigned),
-          builder: (context, result) {
-            if (result.hasError) return const Text('Could not check this computer’s voice library.');
-            return result.data == null ? const SizedBox.shrink() : Semantics(liveRegion: true, child: Text(result.data!));
-          },
-        ),
+        if (!knownHere)
+          _MissingVoice(
+            key: ValueKey((tts, assigned, storage.modelsDir.path, storage.ttsSettings.zonosGlobalVoice, voices.map((v) => (v.id, v.name)).join())),
+            tts: tts,
+            id: assigned,
+          ),
       ],
     );
   }
+}
+
+class _MissingVoice extends StatefulWidget {
+  const _MissingVoice({required super.key, required this.tts, required this.id});
+  final TtsService tts;
+  final String id;
+
+  @override
+  State<_MissingVoice> createState() => _MissingVoiceState();
+}
+
+class _MissingVoiceState extends State<_MissingVoice> {
+  late final _warning = widget.tts.voiceCreation.missingVoice(widget.id);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+    future: _warning,
+    builder: (context, result) {
+      if (result.hasError) return const Text('Could not check this computer’s voice library.');
+      return result.data == null ? const SizedBox.shrink() : Semantics(liveRegion: true, child: Text(result.data!));
+    },
+  );
 }

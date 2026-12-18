@@ -268,3 +268,12 @@ button.ghost.vm-text-btn {
   .voice-creator-dialog[open] { display: block; overflow-y: auto; }
   .voice-creator-dialog .voice-creator-heading, .voice-creator-dialog footer { padding: 6px 10px; }
 }
+
+label > .voice-select {
+  display: block;
+  margin-block-start: 0.35rem;
+}
+.voice-take-description {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

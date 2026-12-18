@@ -10,14 +10,6 @@ import '../zonos_model_pack.dart';
 const voiceDesignerModelRevision = '680397a54fcb7164b8bbcbb6c124b15f225f0806';
 
 enum VoiceDesigner {
-  moss(
-    'MOSS',
-    'MOSS-VoiceGenerator-GGUF',
-    'moss_voicegen_bf16_codec_f16_decode.gguf',
-    6022982624,
-    '6c69ba22816917ed16ef6991a7c0c848d86cde7071e9f6554ad867b47b268769',
-    11,
-  ),
   qwen(
     'Qwen VoiceDesign',
     'Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF',
@@ -25,6 +17,14 @@ enum VoiceDesigner {
     2817000064,
     'b86e03d1d2077bbaed157ab7a7fc646c3e309e69afa52c5e1c86b622b4715057',
     7,
+  ),
+  moss(
+    'MOSS',
+    'MOSS-VoiceGenerator-GGUF',
+    'moss_voicegen_bf16_codec_f16_decode.gguf',
+    6022982624,
+    '6c69ba22816917ed16ef6991a7c0c848d86cde7071e9f6554ad867b47b268769',
+    11,
   );
 
   const VoiceDesigner(this.label, this.source, this.filename, this.bytes, this.sha256, this.memoryGiB);

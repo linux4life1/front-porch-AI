@@ -105,7 +105,7 @@ interface CharDetail {
 }
 
 interface VoiceStatus {
-  zonosSupported?: boolean;
+  canImportVoice?: boolean; zonosSupported?: boolean;
   zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
   ttsEnabled?: boolean;
   ttsEngine?: string;
@@ -626,7 +626,7 @@ function CharacterEditor({ params, voiceTarget }: {
             </>
           )}
 
-          {!pendingVoice.pending && voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+          {!pendingVoice.pending && voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
             <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
               if (await pendingVoice.select(null)) setTtsVoice(id);
               setVoiceStatus(status);
@@ -634,7 +634,7 @@ function CharacterEditor({ params, voiceTarget }: {
           <CreateVoiceButton previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
             refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => setVoiceStatus(null))} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
             pending={pendingVoice.pending} onChange={pendingVoice.select}
-            voiceFor={member ? (c.groupName ? `${c.name} in ${c.groupName}` : c.name) : c.cardType === 'scenario' ? `${c.name} (Scenario facilitator)` : c.name} />
+            characterName={c.name} roleSuffix={member ? (c.groupName ? ' in ' + c.groupName : '') : c.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} />
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent || pendingVoice.pending) &&
             <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice} pendingVoice={pendingVoice.pending}
               steeringReady={voiceStatus?.zonosSteeringReady}

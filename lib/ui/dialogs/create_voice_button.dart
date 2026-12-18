@@ -15,11 +15,21 @@ import 'tts_settings/zonos_model_download.dart';
 export 'desktop_voice_selection.dart';
 
 class CreateVoiceButton extends StatelessWidget {
-  const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor, this.focusNode, this.pending});
+  const CreateVoiceButton({
+    super.key,
+    required this.accent,
+    required this.onSelected,
+    this.saveAction = 'Save',
+    this.voiceFor,
+    this.characterName,
+    this.focusNode,
+    this.pending,
+  });
   final ZonosAccent? accent;
   final ValueChanged<DesktopVoiceSelection> onSelected;
   final String saveAction;
   final String? voiceFor;
+  final String? characterName;
   final FocusNode? focusNode;
   final DesktopVoiceSelection? pending;
 
@@ -40,7 +50,8 @@ class CreateVoiceButton extends StatelessWidget {
               onPressed: () async {
                 final selected = await showWarmDialogOf<DesktopVoiceSelection>(
                   context,
-                  builder: (_) => CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor),
+                  builder: (_) =>
+                      CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor, characterName: characterName),
                 );
                 if (selected == null) return;
                 if (context.mounted) {
