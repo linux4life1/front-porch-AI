@@ -39,6 +39,15 @@ export function voiceDraftId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+export function voiceNameProblem(value: string) {
+  const name = value.trim();
+  if (!name || Array.from(name).length > 80) return 'Use a voice name between 1 and 80 characters.';
+  if (Array.from(name).some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) {
+    return 'Remove tabs and control characters from the voice name.';
+  }
+  return '';
+}
+
 export function discardVoiceDraft(draft: Pick<PendingVoice, 'target' | 'draft'>) {
   return api.post(`${voiceCreationUrl}/discard`, draft).catch(() => {});
 }

@@ -107,7 +107,13 @@ class VoiceFacade {
     return true;
   }
 
-  Future<String?> playbackWarning(String text, String? ref, String? voiceKey) async {
+  String? _messageVoice(String text, String? voiceKey, int? index) => voiceKey != null && voiceKey.isNotEmpty ? voiceKey : _voiceForMessageAt(index, text);
+
+  Future<String?> playbackWarning(String text, String? ref, String? voiceKey, {int? messageIndex}) async {
+    if (!usesZonos) {
+      final key = _messageVoice(text, voiceKey, messageIndex);
+      return key?.startsWith('zonos-ref-') == true ? _tts.creatorChatStatus : null;
+    }
     final key = ref == null ? voiceKey : _speechTurn(text, ref).speaker?.ttsVoice;
     return key != null && key.startsWith('zonos-ref-') ? voiceCreation.missingVoice(key) : null;
   }
@@ -164,7 +170,7 @@ class VoiceFacade {
         ),
       );
     }
-    final voice = (voiceKey != null && voiceKey.isNotEmpty) ? voiceKey : _voiceForMessageAt(messageIndex, text);
+    final voice = _messageVoice(text, voiceKey, messageIndex);
     final file = await _tts.generateAudioFile(text, voiceKey: voice);
     return _readAudio(file);
   }

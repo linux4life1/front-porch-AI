@@ -25,7 +25,7 @@ class DesktopVoiceSelection {
   String get name => choice.name;
 
   Widget undoLabel(String id, String saveAction) {
-    final previous = id.isEmpty ? 'the global voice' : tts.characterVoices.where((v) => v.id == id).firstOrNull?.name ?? 'the previous voice';
+    final previous = tts.previousVoiceLabel(id);
     return Text('Undo restores $previous. $saveAction adds this voice to the shared library.');
   }
 

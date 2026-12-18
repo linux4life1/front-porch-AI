@@ -9,11 +9,12 @@
 // per-entry editing. It saves as you type; Save & Finish flushes and applies
 // the lorebook keep list. The two rewrites stream over one socket owned here.
 
+import { useCharacterVoices, type VoiceStatus } from '../voiceMedia/useCharacterVoices';
 import { CreateVoiceButton } from '../voiceMedia/CreateVoice';
 import { ZonosVoiceImport } from '../ZonosVoiceImport';
 import type { PendingVoice } from '../voiceMedia/voiceCreationApi';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { api, ApiError } from '../../api/client';
+import { ApiError } from '../../api/client';
 import { ChatSocket } from '../../api/ws';
 import { GreetingSeedForm } from '../GreetingSeedForm';
 import { usePassageOfTime } from '../realism/usePassageOfTime';
@@ -79,16 +80,7 @@ export const ReviewStep = forwardRef<
     onVoiceSelected: (voice: string, expected: string) => void;
   }
 >(function ReviewStep({ characterId: id, onWritingChange, pendingVoice, voiceOverride, accent, onAccentChanged, conflict, resolveConflict, onCreatedVoice, onVoiceSelected }, ref) {
-  type VoiceStatus = { canImportVoice?: boolean; zonosSupported?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; zonosPackPresent?: boolean; characterVoices?: { id: string; name: string }[] };
-  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
-  useEffect(() => {
-    let active = true;
-    void api.get<VoiceStatus>('/api/voice/status').then((value) => {
-      if (active) setVoiceStatus(value);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices(id);
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [writing, setWriting] = useState<{ field: Field; text: string } | null>(null);
@@ -369,7 +361,8 @@ export const ReviewStep = forwardRef<
         />
         <section aria-label="Voice" className="cg-review-voice">
           <h3>Voice</h3>
-          {!pendingVoice && <><label>Text-to-speech voice
+          {voiceNotice}
+          {voiceStatus && !pendingVoice && <><label>Text-to-speech voice
             <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
               <option value="">Use the global voice</option>
               {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.characterVoices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
@@ -381,7 +374,7 @@ export const ReviewStep = forwardRef<
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
           </>}
           <CreateVoiceButton characterName={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
-            refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => {})} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
+            refresh={retryVoices} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
           {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}
             saveAction="Save & Finish" resolve={resolveConflict} />}

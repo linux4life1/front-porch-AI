@@ -323,6 +323,13 @@ class TtsService extends ChangeNotifier {
   List<TtsVoiceInfo> get characterVoices =>
       characterVoiceChoices([...activeVoices, if (!usesZonos || !supportsZonos) ..._zonos.availableVoices.where((v) => v.id.startsWith('zonos-ref-'))]);
 
+  String previousVoiceLabel(String id) {
+    if (id.isEmpty) return 'the global voice';
+    return characterVoices.where((v) => v.id == id).firstOrNull?.name ??
+        _zonos.availableVoices.where((v) => v.id == id).firstOrNull?.name ??
+        'the previous voice';
+  }
+
   List<TtsVoiceInfo> get activeVoices {
     if (usesZonos && supportsZonos) return _zonos.availableVoices;
     if (_voicesCacheEngine != _storageService.ttsSettings.ttsEngine) {

@@ -71,7 +71,8 @@ class _PausedPublication extends DesktopVoiceSelection {
   }
 
   @override
-  void discard() {}
+  void discard() => discarded = true;
+  bool discarded = false;
 }
 
 void main() {
@@ -145,6 +146,35 @@ void main() {
     expect(stored?.ttsVoice, startsWith('zonos-ref-'));
     expect(stored?.lorebook?.entries.single.enabled, isTrue);
     expect(stored?.lorebook?.entries.single.content, 'Keep the lantern lit.');
+  });
+
+  test('AI Review only releases voice edits when another profile succeeds', () {
+    final state = CreatorState();
+    addTearDown(state.disposeControllers);
+    final a = CharacterCard(name: 'Harbor Keeper');
+    state.adoptGeneratedProfile(a);
+    state.reviewBaseline = a;
+    final pending = _PausedPublication();
+    final voice = state.reviewVoice
+      ..selected = 'wyatt'
+      ..baseline = 'savannah'
+      ..pending = pending
+      ..pendingBaseline = 'savannah'
+      ..accent = (value: (kind: ZonosAccentKind.irish, strength: 1.5), baseline: null);
+    state.currentStep = 2;
+    state.profile.reset();
+    state.review.reset();
+    state.currentStep = 7;
+    expect(voice.selected, 'wyatt');
+    expect(voice.pending, same(pending));
+    expect(voice.accent?.value?.kind, ZonosAccentKind.irish);
+    expect(pending.discarded, isFalse);
+
+    final b = CharacterCard(name: 'Lighthouse keeper');
+    state.adoptGeneratedProfile(b);
+    expect(state.generatedCard, same(b));
+    expect(pending.discarded, isTrue);
+    expect([voice.pending, voice.pendingBaseline, voice.selected, voice.baseline, voice.accent, state.reviewBaseline], everyElement(isNull));
   });
 
   test('AI Review captures one card without modifying the generated draft', () {

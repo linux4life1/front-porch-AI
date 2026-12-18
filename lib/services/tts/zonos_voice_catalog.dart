@@ -301,10 +301,16 @@ class ZonosVoiceCatalog {
 
   static String validateVoiceName(String name) {
     name = name.trim();
-    if (name.isEmpty || name.runes.length > 80 || name.contains(RegExp(r'[\x00-\x1f\x7f]'))) {
-      throw const FormatException('Use a voice name between 1 and 80 characters');
-    }
+    final issue = voiceNameError(name);
+    if (issue != null) throw FormatException(issue);
     return name;
+  }
+
+  static String? voiceNameError(String input) {
+    final name = input.trim();
+    if (name.isEmpty || name.runes.length > 80) return 'Use a voice name between 1 and 80 characters';
+    if (name.contains(RegExp(r'[\x00-\x1f\x7f]'))) return 'Remove tabs and control characters from the voice name.';
+    return null;
   }
 
   Future<TtsVoiceInfo?> publishPrepared({

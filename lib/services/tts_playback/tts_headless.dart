@@ -33,7 +33,8 @@ class TtsHeadlessGenerator {
   Future<File?> generateAudioFile(String text, {String? voiceKey}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) return null;
 
-    var voice = _c.playbackVoice(voiceKey);
+    // A hosted request carries its own warning in the audio response.
+    var voice = _c.playbackVoice(voiceKey, notify: false);
     if (voice.isEmpty) return null;
 
     if (_c.isPiperEngine && !await _c.voiceManager.isVoiceInstalled(voice)) {

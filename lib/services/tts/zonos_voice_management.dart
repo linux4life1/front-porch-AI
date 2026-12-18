@@ -27,7 +27,7 @@ typedef VoiceReservation = ({
 });
 
 // Preserve legacy names and identity, including on audio deduplication.
-// Decorate colliding labels in every picker without writing the suffix to disk.
+// Decorate colliding labels in every picker without writing the prefix to disk.
 List<TtsVoiceInfo> displayVoices(List<({TtsVoiceInfo voice, String digest})> entries) {
   final counts = {'savannah': 1, 'wyatt': 1};
   for (final entry in entries) {
@@ -38,10 +38,10 @@ List<TtsVoiceInfo> displayVoices(List<({TtsVoiceInfo voice, String digest})> ent
   return entries.map((entry) {
     final v = entry.voice;
     if (counts[v.name.trim().toLowerCase()] == 1) return v;
-    final base = '${v.name} · ${v.id.substring(10, 18)}';
-    var label = base;
+    final token = v.id.substring(10, 18);
+    var label = '$token · ${v.name}';
     for (int next = 2; !used.add(label.trim().toLowerCase()); next++) {
-      label = '$base ($next)';
+      label = '$next · $token · ${v.name}';
     }
     return TtsVoiceInfo(id: v.id, name: label, originalName: v.name, gender: v.gender, language: v.language, engine: v.engine);
   }).toList();

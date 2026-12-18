@@ -50,11 +50,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   bool _saved = false;
   bool _saving = false;
   bool _changingVoice = false;
-  DesktopVoiceSelection? _pendingVoice;
-  String? _pendingVoiceBaseline;
-  String? _voiceOverride;
-  String? _voiceOverrideBaseline;
-  ({ZonosAccent? value, ZonosAccent? baseline})? _accentEdit;
+  CreatorReviewVoice get _voice => creatorState.reviewVoice;
   final _voiceOpenerFocus = FocusNode();
   final _clearVoiceFocus = FocusNode();
 
@@ -65,18 +61,18 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     }
     final baseline = creatorState.generatedCard?.ttsVoice ?? '';
     setState(() => _changingVoice = true);
-    final previous = _pendingVoice;
+    final previous = _voice.pending;
     final released = previous == null || await confirmPendingVoiceRelease(context, previous);
     if (!mounted || !released) value?.discard();
     if (!mounted) return false;
     setState(() {
       _changingVoice = false;
       if (released) {
-        _pendingVoice = value;
-        _pendingVoiceBaseline = value == null ? null : baseline;
+        _voice.pending = value;
+        _voice.pendingBaseline = value == null ? null : baseline;
         if (existingVoice != null) {
-          _voiceOverrideBaseline = baseline;
-          _voiceOverride = existingVoice;
+          _voice.baseline = baseline;
+          _voice.selected = existingVoice;
         }
       }
     });
@@ -134,7 +130,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
 
   @override
   void dispose() {
-    _pendingVoice?.discard();
     _voiceOpenerFocus.dispose();
     _clearVoiceFocus.dispose();
     creatorState.removeListener(_onCreatorStateChanged);
@@ -180,9 +175,6 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       ),
     );
     if (confirmed == true && mounted && await _selectVoice() && mounted) {
-      _voiceOverride = null;
-      _voiceOverrideBaseline = null;
-      _accentEdit = null;
       creatorState.resetAllFields();
     }
   }
@@ -200,7 +192,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     late final bool ok;
     try {
       ok = await serializeCharacterEditorWrite(creatorState, () => _commitReview(repo, storage));
-      if (ok && mounted) setState(() => _pendingVoice = null);
+      if (ok && mounted) setState(() => _voice.pending = null);
       if (!ok && await _resolveVoiceConflict(repo)) return;
     } catch (error) {
       if (await _resolveVoiceConflict(repo)) return;
@@ -231,8 +223,8 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   Future<bool> _resolveVoiceConflict(CharacterRepository repo) async {
     final card = creatorState.generatedCard;
     final id = card?.dbId;
-    final expected = _pendingVoiceBaseline ?? _voiceOverrideBaseline;
-    if (card == null || id == null || (expected == null && _accentEdit == null) || !mounted) return false;
+    final expected = _voice.pendingBaseline ?? _voice.baseline;
+    if (card == null || id == null || (expected == null && _voice.accent == null) || !mounted) return false;
     CharacterCard? active;
     try {
       active = await repo.getActiveCharacterCardById(id);
@@ -240,10 +232,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       return false; // Keep the original Save error if the lookup also failed.
     }
     if (!mounted || active == null) return false;
-    if (_accentEdit != null && active.zonosAccent != _accentEdit!.baseline && active.zonosAccent != _accentEdit!.value) {
+    if (_voice.accent != null && active.zonosAccent != _voice.accent!.baseline && active.zonosAccent != _voice.accent!.value) {
       setState(() {
         card.zonosAccent = active!.zonosAccent;
-        _accentEdit = null;
+        _voice.accent = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The saved accent changed. Review it, then choose your accent again.')));
       return true;
@@ -252,18 +244,18 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final current = active.ttsVoice ?? '';
     final voices = context.read<TtsService?>()?.characterVoices ?? [];
     String label(String id) => id.isEmpty ? 'Global voice' : CharacterVoicePicker.labelFor(id, voices);
-    final choice = _pendingVoice?.name ?? label(_voiceOverride ?? '');
+    final choice = _voice.pending?.name ?? label(_voice.selected ?? '');
     final reapply = await showVoiceConflict(context, saved: label(current), choice: choice);
     if (!mounted || reapply == null) return true;
-    final pending = _pendingVoice;
+    final pending = _voice.pending;
     if (!reapply && pending != null && !await confirmPendingVoiceRelease(context, pending)) return true;
     if (!mounted) return true;
     setState(() {
       card.ttsVoice = current.isEmpty ? null : current;
-      if (!reapply || pending != null) _voiceOverride = null;
-      _voiceOverrideBaseline = _voiceOverride == null ? null : current;
-      if (!reapply) _pendingVoice = null;
-      _pendingVoiceBaseline = _pendingVoice == null ? null : current;
+      if (!reapply || pending != null) _voice.selected = null;
+      _voice.baseline = _voice.selected == null ? null : current;
+      if (!reapply) _voice.pending = null;
+      _voice.pendingBaseline = _voice.pending == null ? null : current;
     });
     return true;
   }
@@ -273,7 +265,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     final repo = context.read<CharacterRepository>();
     final storage = context.read<StorageService>();
     return serializeCharacterEditorWrite(creatorState, () async {
-      final pending = _pendingVoice;
+      final pending = _voice.pending;
       if (creatorState.generatedCard?.dbId == null &&
           pending != null &&
           await pending.tts.voiceCreation.isFirstSaveAwaitingActivation('desktop', pending.choice)) {
@@ -292,12 +284,12 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
   }
 
   Future<bool> _commitReview(CharacterRepository repo, StorageService storage) async {
-    final pending = _pendingVoice;
+    final pending = _voice.pending;
     final voiceService = context.read<TtsService?>();
     final original = creatorState.generatedCard;
     if (original == null) return false;
     final card = creatorState.prepareCharacterForSave(original, detach: true);
-    final accent = _accentEdit;
+    final accent = _voice.accent;
     if (accent != null) card.zonosAccent = accent.value;
     final accentEdit = accent == null ? null : (baseline: accent.baseline);
     final id = card.dbId;
@@ -305,15 +297,15 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     if (pending == null) {
       return DesktopVoiceSelection.saveExisting(
         voiceService,
-        _voiceOverride,
-        _voiceOverrideBaseline,
+        _voice.selected,
+        _voice.baseline,
         () => creatorState.saveCharacter(
           repo: repo,
           storage: storage,
           prepared: card,
           portraitBytes: portrait,
-          voiceOverride: _voiceOverride,
-          voiceBaseline: _voiceOverrideBaseline,
+          voiceOverride: _voice.selected,
+          voiceBaseline: _voice.baseline,
           accentEdit: accentEdit,
         ),
       );
@@ -334,7 +326,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         committed = replayed;
         return true;
       },
-      expectedVoice: id == null ? null : _pendingVoiceBaseline ?? card.ttsVoice ?? '',
+      expectedVoice: id == null ? null : _voice.pendingBaseline ?? card.ttsVoice ?? '',
       target: id == null ? null : 'character:$id',
       createIntent: id == null ? jsonEncode(['ai-creator', fields, portrait == null ? null : sha256.convert(portrait).toString()]) : null,
     );
@@ -400,10 +392,10 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     6 => RealismStep(state: creatorState),
     _ => ReviewStep(
       state: creatorState,
-      voice: _voiceOverride,
-      accent: _accentEdit == null ? creatorState.generatedCard?.zonosAccent : _accentEdit!.value,
-      onAccentChanged: (value) => setState(() => _accentEdit = (value: value, baseline: creatorState.generatedCard?.zonosAccent)),
-      pendingVoice: _pendingVoice,
+      voice: _voice.selected,
+      accent: _voice.accent == null ? creatorState.generatedCard?.zonosAccent : _voice.accent!.value,
+      onAccentChanged: (value) => setState(() => _voice.accent = (value: value, baseline: creatorState.generatedCard?.zonosAccent)),
+      pendingVoice: _voice.pending,
       onCreatedVoice: (value) => _selectVoice(value: value),
       onVoiceSelected: (voice) => _selectVoice(existingVoice: voice),
       onClearVoice: _saving || _changingVoice ? null : () => _selectVoice(fromClear: true),

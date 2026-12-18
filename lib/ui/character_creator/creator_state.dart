@@ -22,6 +22,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
+import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_greetings.dart';
 import 'package:front_porch_ai/ui/character_creator/creator_interview.dart';
@@ -170,6 +172,16 @@ class CreatorState extends ChangeNotifier {
   double progress = 0.0;
   CharacterCard? generatedCard;
   CharacterCard? reviewBaseline;
+  final reviewVoice = CreatorReviewVoice();
+
+  // A profile is a new character. Finishing or revising that same profile
+  // can also replace the card object, but must keep its staged selections.
+  void adoptGeneratedProfile(CharacterCard card) {
+    reviewVoice.reset();
+    reviewBaseline = null;
+    generatedCard = card;
+  }
+
   String? imagePrompt;
 
   String? portraitSourcePath;
@@ -324,6 +336,7 @@ class CreatorState extends ChangeNotifier {
   void resetAllFields() {
     _currentStep = 0;
     _creatorMode = CreatorMode.automated;
+    reviewVoice.reset();
     clearCreatorForm(this);
     notifyListeners();
   }
@@ -353,6 +366,7 @@ class CreatorState extends ChangeNotifier {
     if (_saveTimer?.isActive ?? false) saveState();
     greetings.dispose();
     profile.dispose();
+    reviewVoice.reset();
     review.dispose();
     interview.dispose();
     nameController.dispose();
@@ -402,5 +416,22 @@ class CreatorState extends ChangeNotifier {
   void dispose() {
     disposeControllers();
     super.dispose();
+  }
+}
+
+class CreatorReviewVoice {
+  DesktopVoiceSelection? pending;
+  String? pendingBaseline;
+  String? selected;
+  String? baseline;
+  ({ZonosAccent? value, ZonosAccent? baseline})? accent;
+
+  void reset() {
+    pending?.discard();
+    pending = null;
+    pendingBaseline = null;
+    selected = null;
+    baseline = null;
+    accent = null;
   }
 }

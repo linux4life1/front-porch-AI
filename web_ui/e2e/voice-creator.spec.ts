@@ -294,6 +294,12 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await page.setViewportSize(wide);
   await hear.click();
   await expect(use).toBeEnabled({ timeout: 40_000 });
+  await dialog.getByLabel('Voice name').fill('Evening\tshift');
+  await expect(dialog.getByText('Remove tabs and control characters from the voice name.')).toBeVisible();
+  await expect(use).toBeDisabled();
+  await dialog.getByLabel('Voice name').fill('🎤'.repeat(80));
+  await expect(use).toBeEnabled();
+  await dialog.getByLabel('Voice name').fill('Lantern Voice');
   await use.click();
   await expect(page.getByText('Lantern Voice · Pending save')).toBeVisible();
   await page.getByRole('button', { name: 'Change voice', exact: true }).click();
@@ -331,6 +337,10 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await expect(manager.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
   await manager.getByRole('button', { name: 'Rename' }).click();
   await expect(manager.getByLabel('Voice name')).toBeFocused();
+  await manager.getByLabel('Voice name').fill('界'.repeat(81));
+  await expect(manager.getByRole('button', { name: 'Save name' })).toBeDisabled();
+  await manager.getByLabel('Voice name').fill('🎤'.repeat(80));
+  await expect(manager.getByRole('button', { name: 'Save name' })).toBeEnabled();
   await manager.getByLabel('Voice name').fill('Lantern revised');
   await manager.getByRole('button', { name: 'Save name' }).click();
   await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
@@ -423,4 +433,99 @@ test('guest access leaves the saved picker usable without creation or management
   await expect(page.getByRole('button', { name: 'Manage voices' })).toHaveCount(0);
   await expect(page.getByLabel('Text-to-speech voice')).toBeEnabled();
   await expect(page.getByText(/Applies when you choose/)).toHaveCount(0);
+});
+
+test('AI Review retries an unavailable saved voice list without changing the assignment', async ({ page, createVoiceCharacter, allowHttp }) => {
+  const id = await createVoiceCharacter({ name: 'Voice retry', description: 'Local author', ttsVoice: 'wyatt' });
+  await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Next: Realism' }).click();
+  allowHttp((url, code) => code === 503 && url.endsWith('/api/voice/status'));
+  let offline = true;
+  await page.route('**/api/voice/status', (route) => offline
+    ? route.fulfill({ status: 503, json: { error: 'Temporary failure' } })
+    : route.continue());
+  await page.getByRole('button', { name: 'Next: Review' }).click();
+  const section = page.getByRole('region', { name: 'Voice', exact: true });
+  const message = section.getByRole('alert').filter({ hasText: 'Could not load saved voices.' });
+  await expect(message).toBeVisible();
+  await expect(section.getByText('Voice unavailable on this engine')).toHaveCount(0);
+  offline = false;
+  await message.getByRole('button', { name: 'Retry' }).click();
+  await expect(section.getByLabel('Text-to-speech voice')).toHaveValue('wyatt');
+  await expect(message).toHaveCount(0);
+  expect((await (await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail')).json()).ttsVoice).toBe('wyatt');
+});
+
+test('a recovered voice stays reserved until the author explicitly replaces it', async ({ page }) => {
+  test.skip(!process.env.FPAI_VOICE_TEST_MODELS, 'Requires Qwen and ZONOS3.');
+  test.setTimeout(400_000);
+  const pending = { target: 'create', draft: 'prior', take: 'old', name: 'Older name' };
+  let released = 0;
+  await page.route('**/api/voice/creator/pending', (route) => route.fulfill({ json: { pending } }));
+  await page.route('**/api/voice/creator/discard', (route) => {
+    if (route.request().postDataJSON().draft !== pending.draft) return route.continue();
+    released++;
+    return route.fulfill({ json: { status: 'ok' } });
+  });
+  await page.goto('/#/create');
+  await expect(page.getByText('Older name · Recovered voice')).toBeVisible();
+  await page.getByRole('textbox', { name: /^Name/ }).first().fill('Harbor watch');
+  const open = page.getByRole('button', { name: 'Create voice', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Create voice' });
+  await open.click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  expect(released).toBe(0);
+  await open.click();
+  await dialog.getByLabel('Voice description').fill('A warm adult voice with measured pacing.');
+  await dialog.getByRole('button', { name: 'Generate voice' }).click();
+  const hear = dialog.getByRole('button', { name: 'Hear in dialogue' });
+  await expect(hear).toBeEnabled({ timeout: 280_000 });
+  await expect(dialog.getByLabel('Voice name')).toHaveValue('Harbor watch');
+  await hear.click();
+  await expect(dialog.getByText(/Confirm replacement above/)).toBeVisible({ timeout: 40_000 });
+  const use = dialog.getByRole('button', { name: 'Use this voice' });
+  await expect(use).toBeDisabled();
+  expect(released).toBe(0);
+  await dialog.getByRole('checkbox', { name: /Replace the recovered voice/ }).check();
+  await use.click();
+  await expect(page.getByText('Harbor watch · Pending save')).toBeVisible();
+  expect(released).toBe(1);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(open).toBeEnabled();
+  expect(released).toBe(1);
+});
+
+test('freeing a slot in the creator keeps the manager open and refreshes the prompt', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Last slot', description: 'A keeper.' });
+  const model = { phase: 'ready', totalBytes: 1000, progress: null, error: null };
+  const voices = Array.from({ length: 64 }, (_, i) => ({
+    id: 'fixture-' + i, name: 'Saved ' + i, rawName: 'Saved ' + i, usage: '', locations: '',
+  }));
+  await page.route('**/api/voice/creator/status', (route) => route.fulfill({ json: {
+    canDownload: true, supported: true, renderer: model, providers: { qwen: model, moss: model }, libraryFull: voices.length === 64,
+  } }));
+  await page.route('**/api/voice/creator/library', (route) => {
+    const request = route.request().postDataJSON();
+    if (request.action === 'delete') {
+      expect(request.id).toBe('fixture-0');
+      voices.shift();
+    }
+    return route.fulfill({ json: { voices } });
+  });
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Create voice', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create voice', exact: true });
+  await dialog.getByLabel('Voice description').fill('A calm voice.');
+  const generate = dialog.getByRole('button', { name: 'Generate voice' });
+  await expect(generate).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Manage voices' }).click();
+  const manager = page.getByRole('dialog', { name: 'Manage voices' });
+  const first = manager.getByRole('region', { name: 'Saved 0', exact: true });
+  await first.getByRole('button', { name: 'Delete', exact: true }).click();
+  await first.getByRole('button', { name: 'Delete voice' }).click();
+  await expect(manager.getByText(/63 of 64 saved/)).toBeVisible();
+  await manager.getByRole('button', { name: 'Done' }).click();
+  await expect(generate).toBeEnabled();
+  await expect(dialog.getByLabel('Voice description')).toHaveValue('A calm voice.');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
 });

@@ -18,15 +18,19 @@ flutter test -d linux integration_test/voice_creator_real_test.dart
 flutter test -d linux integration_test/web_ui/browser_test.dart
 ```
 
+The browser suite includes `voice-creator.spec.ts` and `voice-editor-paths.spec.ts`. With the pinned models, the latter exercises manual creation, Scenario, AI Review and a private member, and reimports exported PNG and JSON cards after removing the original local recording. The recovered-voice UI check supplies a pending reservation, then uses a real new Qwen take. Separate service tests cover interrupted saves and reservation recovery. The full-library and retry UI checks control the server response.
+
 Without model packs, the browser suite still checks the clean setup path. The delayed model discovery and guest UI cases control the status response. Separate server tests check authorization. For a live transfer check, run `FPAI_VOICE_LIVE_DOWNLOAD=1 flutter test test/services/tts/voice_lifecycle_test.dart`. This interrupts a real MOSS download, checks that the active stage survives concurrent cleanup, shuts down the service and verifies a fresh Qwen download of about 2.8 GB. The test deletes its temporary library.
 
-The native runtime workflow checks the packaged application during Qwen generation. It requests shutdown, forcibly kills a fresh parent, then starts a new generation and shuts down again. Linux and macOS also exercise SIGINT and SIGTERM separately. Windows uses forced termination to exercise parent loss. On the memory-constrained hosted Macs, the probe reports measured memory and injects an admission budget only in the test executable. It interrupts the real Qwen worker after 150 ms of startup. Windows and Linux use the ordinary memory check and interrupt after 1.2 seconds. This verifies process lifetime. It does not establish full generation on the hosted Macs. The helper exception still requires a maintainer decision.
+The native runtime workflow checks the packaged application during Qwen generation. It requests shutdown, forcibly kills a fresh parent, then starts a new generation and shuts down again. Linux and macOS also exercise SIGINT and SIGTERM separately. Windows uses forced termination to exercise parent loss. Only on hosted Macs reporting less than 7 GiB available, the probe reports measured memory and injects an admission budget only in the test executable. It interrupts the real Qwen worker after 150 ms of startup. Windows, Linux and Macs with sufficient memory use the ordinary memory check and interrupt after 1.2 seconds. This verifies process lifetime. It does not establish full generation on the hosted Macs. The helper exception still requires a maintainer decision.
 
-## Prototype checks
+## Historical prototype checks
+
+The following sections describe the earlier browser prototype. Use the installed application checks above to assess the shipped workflow.
 
 Prototype checks exercise local browser UI and actual audio playback of four fixed, synthetic WAV fixtures. Provider downloads, inference, authoring contexts, editor ownership, and persistence are simulated. A “saved voice” here is the prototype’s separate in-memory saved selection. The [release gates](character-voice-creator.md#acceptance-before-merge) cover real Flutter/PWA, worker measurements, and persistence.
 
-## Workflow evidence
+### Prototype workflow evidence
 
 | Browser fixture | Starting point and action | Visible outcome | Saved fixture outcome |
 | --- | --- | --- | --- |
@@ -48,7 +52,7 @@ Prototype checks exercise local browser UI and actual audio playback of four fix
 | Renderer needs host owner | On desktop 1440 and hosted phone 320, generate and play the sample as a non-owner while ZONOS3 is absent. | Sample plays and stops. Renderer action explains owner requirement. Dialogue and Use stay unavailable. | Original voice. |
 | Another editor saves first | Stage a take, inject concurrent change, try saving again before resolving it. Exercise keep and reapply separately. | Explicit resolution required. Keep reloads the actual saved option. Reapply requires an explicit subsequent Save. | Concurrent editor’s value until explicit successful reapply. |
 
-## Layout evidence
+### Prototype layout evidence
 
 The reference run passed 40 Chromium workflow cases, eight Chromium layouts, and one 400 px WebKit exercise covering playback, Escape and focus return. Tested active text contrast minima were 7.36:1 dark and 5.79:1 light. Tested essential control minima were 3.66:1 dark and 4.30:1 light.
 
@@ -56,7 +60,7 @@ The comparisons use [#806’s current baselines](character-voice-creator-ux.md#e
 
 The browser checks cover dialogs labeled by the heading, status text on success and failure, the input’s description association, 44 px actions, no horizontal overflow, pinned footer, focus containment, forwards and backwards wrap, Escape and focus return, and reduced-motion CSS. Contrast is computed for the tested text, error, selection, essential border and focus pairs in each prototype theme. These are browser DOM, pixel geometry and interaction checks. The implementation gate includes assistive-technology testing and production theme tokens.
 
-## Reproduce
+### Reproduce the prototype checks
 
 Use the repository’s Playwright version, its installed Chromium, optional WebKit, and Node 24. Supply the four WAV fixture files below through `VOICE_FIXTURES`. For a layout/workflow reproduction, any short audible WAV may be substituted at these four paths. Use the original clips to reproduce the audio used in the review. The sample and dialogue WAVs are recordings from the prior listening comparison, each using the provider’s own designed reference.
 

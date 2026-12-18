@@ -14,6 +14,7 @@
 // (Time & Day, Chaos Mode, Realism Verification, the Worlds tab). A 1:1
 // editor says when its character is also in groups.
 
+import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
 import { VoiceConflict } from '../components/voiceMedia/VoiceConflict';
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
@@ -102,15 +103,6 @@ interface CharDetail {
   lite?: boolean;
   /** False while Porch Life does not let Realism run (absent: allowed). */
   realismAllowed?: boolean;
-}
-
-interface VoiceStatus {
-  canImportVoice?: boolean; zonosSupported?: boolean;
-  zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
-  ttsEnabled?: boolean;
-  ttsEngine?: string;
-  globalVoice?: string;
-  characterVoices?: { id: string; name: string; gender?: string }[];
 }
 
 const FIELDS: { key: keyof CharDetail; label: string; rows: number }[] = [
@@ -210,7 +202,7 @@ function CharacterEditor({ params, voiceTarget }: {
   const [tab, setTab] = useState<EditorTab>('Details');
   const [gv, setGv] = useState<GroupValues | null>(null);
   const [gvAsLoaded, setGvAsLoaded] = useState('null');
-  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices(base);
   const [saving, setSaving] = useState(false);
   const savingNow = useRef(false);
   const editorMounted = useRef(false);
@@ -304,10 +296,6 @@ function CharacterEditor({ params, voiceTarget }: {
       .get<{ worlds: TreeWorld[] }>('/api/worlds')
       .then((r) => setAllWorlds(r.worlds ?? []))
       .catch(() => setAllWorlds([]));
-    api
-      .get<VoiceStatus>('/api/voice/status')
-      .then(setVoiceStatus)
-      .catch(() => setVoiceStatus(null));
   }, [id, base]);
 
   const tokenChars = useMemo(() => {
@@ -590,11 +578,8 @@ function CharacterEditor({ params, voiceTarget }: {
               Desktop parity: visible AND clearable here. */}
           <h3 className="section-label">Voice</h3>
           {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
-          {pendingVoice.pending ? null : voiceStatus === null ? (
-            <p className="muted small">
-              Could not load saved voices. <button type="button" onClick={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => setVoiceStatus(null))}>Retry</button>
-            </p>
-          ) : (
+          {voiceNotice}
+          {!pendingVoice.pending && voiceStatus && (
             <>
               <select
                 className="voice-select"
@@ -619,7 +604,9 @@ function CharacterEditor({ params, voiceTarget }: {
                 ))}
               </select>
               {!ttsVoice.startsWith('zonos-ref-') && <p className="muted small">
-                {ttsVoice
+                {ttsVoice && !voiceStatus.characterVoices?.some((v) => v.id === ttsVoice)
+                  ? 'Choose a voice on this engine or use the global voice.'
+                  : ttsVoice
                   ? 'This character speaks in their own voice — the Settings voice does not apply to them. Choose “Use the global voice” to follow Settings again.'
                   : 'Following the voice set in text-to-speech settings.'}
               </p>}
@@ -632,7 +619,7 @@ function CharacterEditor({ params, voiceTarget }: {
               setVoiceStatus(status);
             }} />}
           <CreateVoiceButton previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
-            refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => setVoiceStatus(null))} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
+            refresh={retryVoices} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
             pending={pendingVoice.pending} onChange={pendingVoice.select}
             characterName={c.name} roleSuffix={member ? (c.groupName ? ' in ' + c.groupName : '') : c.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} />
           {(voiceStatus?.zonosSupported || c.zonosAccent || accent || pendingVoice.pending) &&

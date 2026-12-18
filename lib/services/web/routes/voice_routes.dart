@@ -192,11 +192,10 @@ class WebVoiceRoutes {
     final AudioPayload? audio;
     String? warning;
     try {
-      if (_facade.usesZonos) {
-        warning = await _facade.playbackWarning(text, ref as String?, voiceKey);
-        if (_wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey), warning);
-      }
-      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: index is int ? index : null, speechRef: ref as String?);
+      final messageIndex = index is int ? index : null;
+      warning = await _facade.playbackWarning(text, ref as String?, voiceKey, messageIndex: messageIndex);
+      if (_facade.usesZonos && _wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey), warning);
+      audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: messageIndex, speechRef: ref);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }

@@ -275,6 +275,17 @@ void main() {
     expect((await db.getGroupMembers('group')).single.ttsVoice, id);
     expect((await creator.library()).singleWhere((v) => v.id == id).usage, '1 private member');
     expect((await creator.library()).singleWhere((v) => v.id == id).locations, 'Keeper in Harbor');
+    final longName = '界' * 80;
+    await creator.renameVoice(id, longName);
+    await creator.renameVoice(all[3].id, longName);
+    final repeated = (await creator.library()).where((item) => item.rawName == longName);
+    expect(repeated.map((v) => v.name.substring(0, 8)).toSet(), hasLength(2));
+    expect(repeated.map((v) => v.name), everyElement(endsWith(longName)));
+    expect(ZonosVoiceCatalog.validateVoiceName('🎤' * 80), '🎤' * 80);
+    for (final invalid in ['Night\twatch', 'Voice\x7fA', '🎤' * 81]) {
+      expect(ZonosVoiceCatalog.voiceNameError(invalid), isNotNull);
+      expect(() => ZonosVoiceCatalog.validateVoiceName(invalid), throwsFormatException);
+    }
     await creator.renameVoice(id, 'Alloy');
     await creator.renameVoice(all[3].id, 'Local · Alloy');
     final choices = characterVoiceChoices([

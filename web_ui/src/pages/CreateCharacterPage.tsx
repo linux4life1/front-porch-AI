@@ -8,6 +8,7 @@
 // shared realism_extensions_json helper). Full multi-step on desktop/tablet;
 // the same steps stack compactly on phone.
 
+import { useCharacterVoices, type VoiceStatus } from '../components/voiceMedia/useCharacterVoices';
 import { CreateVoiceButton } from '../components/voiceMedia/CreateVoice';
 import { usePendingVoice } from '../components/voiceMedia/voiceCreationApi';
 import { useEffect, useId, useState } from 'react';
@@ -85,17 +86,7 @@ export function CreateCharacterPage() {
   const selectExistingVoice = async (voice: string) => {
     if (voiceForSave === null || await pendingVoice.select(null)) set('ttsVoice', voice);
   };
-  const [voiceStatus, setVoiceStatus] = useState<{ canImportVoice?: boolean; zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; characterVoices?: { id: string; name: string }[] } | null>(null);
-  const [voiceAttempt, setVoiceAttempt] = useState(0);
-  const [voiceFailed, setVoiceFailed] = useState(false);
-  const retryVoices = () => { setVoiceFailed(false); setVoiceAttempt((n) => n + 1); };
-  useEffect(() => {
-    let active = true;
-    api.get<typeof voiceStatus>('/api/voice/status').then((status) => {
-      if (active) setVoiceStatus(status);
-    }).catch(() => { if (active) setVoiceFailed(true); });
-    return () => { active = false; };
-  }, [voiceAttempt]);
+  const { voiceStatus, setVoiceStatus, retryVoices, voiceNotice } = useCharacterVoices('create');
   const [d, setD] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -174,7 +165,7 @@ export function CreateCharacterPage() {
               <input value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus />
             </label>
             <ScenarioCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
-            {voiceFailed && <p role="alert">Could not load saved voices. <button type="button" onClick={retryVoices}>Retry</button></p>}
+            {voiceNotice}
             {voiceStatus && !voiceForSave && <>
               <label>
                 Text-to-speech voice
@@ -186,7 +177,7 @@ export function CreateCharacterPage() {
                 </select>
               </label>
               {voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
-                <ZonosVoiceImport<NonNullable<typeof voiceStatus>> onImport={async (id, status) => {
+                <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
                   await selectExistingVoice(id);
                   setVoiceStatus(status);
                 }} />}

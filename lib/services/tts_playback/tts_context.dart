@@ -79,10 +79,10 @@ class TtsContext {
 
   // These playback paths serve non-ZONOS engines only. Never hand a
   // host-local reference to an unrelated engine, even via a stale default.
-  String playbackVoice(String? assignment) {
+  String playbackVoice(String? assignment, {bool notify = true}) {
     if (assignment != null && assignment.isNotEmpty) {
       if (!assignment.startsWith('zonos-ref-')) return assignment;
-      onLocalFallback?.call();
+      if (notify) onLocalFallback?.call();
     }
     final fallback = storage.ttsSettings.ttsVoiceModel;
     return fallback.startsWith('zonos-ref-') ? '' : fallback;

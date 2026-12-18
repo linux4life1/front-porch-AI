@@ -5,6 +5,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { api } from '../../api/client';
+import { ZonosAccentFields } from '../ZonosAccentFields';
 import { CreateVoiceButton } from './CreateVoice';
 
 let root: Root;
@@ -67,4 +68,21 @@ test('a recovered take needs an explicit choice before it can replace the assign
   expect(use).toHaveBeenCalledOnce();
   expect(change).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(container.querySelector('button'));
+});
+
+test('Undo names a built-in voice even when the active engine omits it', async () => {
+  vi.spyOn(api, 'post').mockResolvedValue({ owner: true });
+  await act(async () => root.render(<CreateVoiceButton target={target} accent={null} pending={pending}
+    previous="savannah" previousLabel="savannah" onChange={vi.fn()} />));
+  expect(container.textContent).toContain('Undo restores Savannah.');
+});
+
+test('pending dialogue explains missing steering even with chat speech off, then clears on repair', async () => {
+  const render = (ready: boolean) => root.render(<ZonosAccentFields pendingVoice={pending} value={{ id: 'irish', strength: 1.5 }}
+    onChange={vi.fn()} previewAvailable={false} steeringReady={ready} />);
+  await act(async () => render(false));
+  expect(container.textContent).toContain('Preview this voice');
+  expect(container.textContent).toContain('Dialogue uses the voice’s own accent');
+  await act(async () => render(true));
+  expect(container.textContent).not.toContain('Accent steering is unavailable');
 });

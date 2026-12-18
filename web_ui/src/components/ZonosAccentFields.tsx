@@ -105,7 +105,7 @@ function AccentControls({ value, onChange, voiceKey, previewAvailable, steeringR
         : previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
         {playing ? 'Stop preview' : (voiceKey?.startsWith('zonos-ref-') ? 'Play a test line' : 'Preview voice')}
       </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
-      {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
+      {(pendingVoice || previewAvailable) && steeringReady === false && <p role="status" className="muted small">Accent steering is unavailable. Dialogue uses the voice’s own accent. Repair the ZONOS3 model in Voice & Media.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );

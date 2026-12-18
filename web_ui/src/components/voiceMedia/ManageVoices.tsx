@@ -3,7 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
-import { voiceCreationUrl } from './voiceCreationApi';
+import { voiceCreationUrl, voiceNameProblem } from './voiceCreationApi';
 
 type Voice = { id: string; name: string; rawName: string; usage: string; locations: string };
 const url = voiceCreationUrl + '/library';
@@ -25,6 +25,8 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
 
   const editingId = editing?.id;
   const action = editing?.action;
+  const nameError = editing?.action === 'rename' ? voiceNameProblem(editing.name) : '';
+  const nameHint = useId();
   useEffect(() => {
     if (!dialog.current?.open || busy) return;
     if (editingId && action) {
@@ -85,10 +87,12 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
           {voice.locations && <p>{voice.locations}</p>}
           {editing?.id === voice.id ? <>
             {editing.action === 'delete' ? <p>Permanently delete this voice and its sample from this computer?</p> :
-              <label>Voice name<input ref={nameInput} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>}
+              <><label>Voice name<input ref={nameInput} aria-invalid={!!nameError} aria-describedby={nameHint}
+                value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
+                <p id={nameHint} className="muted small" role={nameError ? 'alert' : undefined}>{nameError || 'Use up to 80 characters.'}</p></>}
             <div className="voice-creator-actions">
               <button className="settings-btn" type="button" ref={cancel} disabled={busy} onClick={() => setEditing(null)}>Cancel</button>
-              <button className="settings-btn" type="button" disabled={busy || !editing.name.trim()}
+              <button className="settings-btn" type="button" disabled={busy || !!nameError}
                 onClick={() => void run(undefined, true)}>{editing.action === 'delete' ? 'Delete voice' : 'Save name'}</button>
             </div>
           </> : <div className="voice-creator-actions">

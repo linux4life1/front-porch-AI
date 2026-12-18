@@ -13,6 +13,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/zonos_accent.dart';
 import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts/zonos_model_pack.dart';
+import '../../services/tts/zonos_voice_catalog.dart';
 import '../../services/tts_service.dart';
 import '../theme/app_colors.dart';
 import 'desktop_voice_selection.dart';
@@ -271,7 +272,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
   void _use() {
     final take = _selected;
     final name = _name.text.trim();
-    if (take == null || name.isEmpty || name.runes.length > 80 || !_auditioned.contains(take) || _operation != null) return;
+    if (take == null || ZonosVoiceCatalog.voiceNameError(name) != null || !_auditioned.contains(take) || _operation != null) return;
     _closedWithSelection = true;
     Navigator.of(context).pop(DesktopVoiceSelection(widget.tts, (draft: _id, take: take, name: name), description: _takes[take]!.description));
   }
@@ -302,8 +303,8 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
     final ready = provider != null && _creator.modelStatus(provider)?.phase == ZonosModelPhase.ready;
     final busy = _operation != null;
     final replace = _takes.length == 2 ? _numbers[_takes.keys.firstWhere((id) => id != _selected)] : null;
-    final nameLength = _name.text.trim().runes.length;
-    final canUseVoice = !busy && _auditioned.contains(_selected) && nameLength > 0 && nameLength <= 80;
+    final nameError = ZonosVoiceCatalog.voiceNameError(_name.text);
+    final canUseVoice = !busy && _auditioned.contains(_selected) && nameError == null;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final describe = _panel(context, 'Describe the voice', [
       TextField(
@@ -397,7 +398,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         TextField(
           controller: _name,
           inputFormatters: [TextInputFormatter.withFunction((old, next) => next.text.runes.length > 80 && next.composing.isCollapsed ? old : next)],
-          decoration: const InputDecoration(labelText: 'Voice name', helperText: 'Use up to 80 characters.'),
+          decoration: InputDecoration(labelText: 'Voice name', helperText: 'Use up to 80 characters.', errorText: _name.text.isEmpty ? null : nameError),
           onChanged: (_) => setState(() {}),
         ),
       ] else ...[
@@ -470,7 +471,7 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
       ),
       actions: [
         if (_creator.supported && _selected != null && !canUseVoice && !busy)
-          Text(!_auditioned.contains(_selected) ? 'Hear this take in dialogue to continue.' : 'Enter a voice name to continue.')
+          Text(!_auditioned.contains(_selected) ? 'Hear this take in dialogue to continue.' : 'Check the voice name to continue.')
         else if (_creator.supported)
           Text('Applies when you choose ${widget.saveAction}.'),
         if (_playing && !busy) OutlinedButton(focusNode: _playbackStop, onPressed: _stopPlayback, child: const Text('Stop')),

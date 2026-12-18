@@ -3,6 +3,7 @@
 
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart' show OffsetLayer;
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,8 @@ import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
+import 'package:front_porch_ai/ui/dialogs/create_voice_button.dart';
+import 'package:front_porch_ai/ui/pages/create_character_page/creator_identity_step.dart';
 import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/theme/themes/app_theme_id.dart';
@@ -134,7 +137,12 @@ void main() {
     await press('Hear in dialogue');
     await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
     await tester.enterText(description, 'An unused idea for a different take.');
+    await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Evening\tshift');
+    await tester.pump();
+    expect(find.text('Remove tabs and control characters from the voice name.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this voice')).onPressed, isNull);
     await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Lantern Voice');
+    await tester.pump();
     await press('Use this voice');
     await pumpUntilFound(tester, find.text('Lantern Voice · Pending save'));
 
@@ -217,5 +225,27 @@ void main() {
     await press('Cancel');
     await pumpUntilGone(tester, find.text('Create voice for Keeper of Maps'));
     expect(find.text('Keeper of Maps'), findsOneWidget);
+
+    // Seed the interrupted-save state and deliver a new dialog selection.
+    // The reservation itself is exercised in the save recovery suite.
+    final identity = tester.widget<CreatorIdentityStep>(find.byType(CreatorIdentityStep));
+    final recovered = DesktopVoiceSelection(tts, (draft: 'prior', take: 'one', name: 'Evening'));
+    identity.draft.replacePendingVoice(recovered, restored: true);
+    identity.onChanged();
+    await tester.pump();
+    expect(identity.draft.voiceForSave, isNull);
+    for (final replace in [false, true]) {
+      final button = tester.widget<CreateVoiceButton>(find.descendant(of: find.byType(CreatorIdentityStep), matching: find.byType(CreateVoiceButton)));
+      expect(button.pending, isNull);
+      final fresh = DesktopVoiceSelection(tts, (draft: 'fresh-$replace', take: 'two', name: 'Keeper of Maps'));
+      button.onSelected(fresh);
+      await pumpUntilFound(tester, find.text('Replace recovered voice?'));
+      expect(identity.draft.pendingVoice, same(recovered));
+      await press(replace ? 'Replace recovered voice' : 'Keep recovered voice');
+      await tester.pumpAndSettle();
+      expect(identity.draft.pendingVoice, same(replace ? fresh : recovered));
+      expect(identity.draft.voiceForSave, replace ? same(fresh) : isNull);
+      expect(await tts.voiceCreation.library(), isEmpty);
+    }
   }, skip: models == null);
 }

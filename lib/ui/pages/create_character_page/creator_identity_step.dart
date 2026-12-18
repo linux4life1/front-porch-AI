@@ -17,6 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import '../../dialogs/create_voice_button.dart';
+import '../../widgets/warm_dialog.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -64,6 +65,23 @@ class CreatorIdentityStep extends StatelessWidget {
         draft.changingVoice = true;
         onChanged();
         try {
+          if (selection != null && draft.voiceForSave == null) {
+            final replace = await showWarmDialogOf<bool>(
+              context,
+              builder: (dialog) => WarmDialog(
+                title: 'Replace recovered voice?',
+                content: Text('Replace “${previous.name}” with “${selection.name}”? Undo won’t restore the recovered voice.'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Keep recovered voice')),
+                  FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Replace recovered voice')),
+                ],
+              ),
+            );
+            if (replace != true || !context.mounted || !identical(previous, draft.pendingVoice)) {
+              selection.discard();
+              return;
+            }
+          }
           if (!await confirmPendingVoiceRelease(context, previous)) {
             selection?.discard();
             return;

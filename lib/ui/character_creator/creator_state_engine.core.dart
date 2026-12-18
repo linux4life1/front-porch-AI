@@ -70,7 +70,7 @@ class CreatorGenerationCore {
       return;
     }
     final card = paused.card;
-    state.generatedCard = card;
+    state.adoptGeneratedProfile(card);
     state.profile
       ..paused = paused
       ..facts = paused.facts

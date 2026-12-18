@@ -24,6 +24,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 
+import 'package:front_porch_ai/services/web/facade/voice_facade.dart';
+import 'package:front_porch_ai/services/web/routes/voice_routes.dart';
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:shelf_router/shelf_router.dart';
+import '../../golden/support/fakes.dart' show FakeSttService;
 import '../../golden/support/fakes_storage.dart';
 
 /// Minimal 8-bit mono WAV with [samples] bytes of silence — enough for
@@ -131,6 +136,39 @@ void main() {
     addTearDown(tts.dispose);
     return tts;
   }
+
+  test('web speech warns only the caller about a local fallback', () async {
+    final storage = _TtsStorage('http://127.0.0.1:${api.port}/v1');
+    final tts = TtsService(storage, VoiceManager(storage));
+    addTearDown(tts.dispose);
+    final router = Router();
+    WebVoiceRoutes(VoiceFacade(tts, FakeSttService(), storage), router);
+    for (final key in ['zonos-ref-private', 'alloy']) {
+      final response = await router.call(
+        shelf.Request(
+          'POST',
+          Uri.parse('http://localhost/api/tts/speak'),
+          headers: {'content-type': 'application/json'},
+          body: jsonEncode({'text': 'The night is clear.', 'voiceKey': key}),
+        ),
+      );
+      expect(response.statusCode, 200);
+      final notice = response.headers['X-Voice-Warning'];
+      if (key == 'alloy') {
+        expect(notice, isNull);
+      } else {
+        expect(Uri.decodeComponent(notice!), contains('Alloy'));
+      }
+      expect(tts.takeVoiceNotice(), isNull);
+      expect(
+        await response.read().expand((chunk) => chunk).toList(),
+        isNotEmpty,
+      );
+    }
+    expect(voices, ['alloy', 'alloy']);
+    expect(tts.previousVoiceLabel('savannah'), 'Savannah');
+    expect(tts.previousVoiceLabel('wyatt'), 'Wyatt');
+  });
 
   test(
     'local assignments use the global cloud voice for files, streaming and direct speech',

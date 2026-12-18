@@ -7,7 +7,7 @@ import type { ZonosAccent } from '../ZonosAccentFields';
 import { ManageVoices } from './ManageVoices';
 import { VoiceReadiness } from './VoiceReadiness';
 import { ZonosModelDownload } from './TtsCard';
-import { discardVoiceDraft, sampleScript, useVoiceCreationStatus, voiceCreationUrl, voiceDesigners, voiceDraftId } from './voiceCreationApi';
+import { discardVoiceDraft, sampleScript, useVoiceCreationStatus, voiceNameProblem, voiceCreationUrl, voiceDesigners, voiceDraftId } from './voiceCreationApi';
 import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
 
 type Take = { number: number; id: string; provider: VoiceDesigner; description: string };
@@ -20,6 +20,8 @@ export function CreateVoiceButton({
   previous?: string; previousLabel?: string; refresh?: () => void;
 }) {
   const name = characterName?.trim() || 'New character';
+  const builtIn = previous === 'savannah' ? 'Savannah' : previous === 'wyatt' ? 'Wyatt' : undefined;
+  const undoLabel = previousLabel && previousLabel !== previous ? previousLabel : builtIn || (previous ? 'the previous voice' : 'the global voice');
   const [owner, setOwner] = useState<boolean>();
   const [open, setOpen] = useState(false);
   const [clearState, setClearState] = useState<'idle' | 'clearing' | 'opener' | 'clear'>('idle');
@@ -43,14 +45,14 @@ export function CreateVoiceButton({
         <div className="voice-creator-pending">
           <div role="status">
             <div>{pending.name} · {onUseRecovered ? 'Recovered voice' : 'Pending save'}</div>
-            {!onUseRecovered && <small>Undo restores {previousLabel || 'the global voice'}. {saveAction} adds this voice to the shared library.</small>}
+            {!onUseRecovered && <small>Undo restores {undoLabel}. {saveAction} adds this voice to the shared library.</small>}
             {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
           {onUseRecovered && <button type="button" className="settings-btn" disabled={clearing} onClick={() => { button.current?.focus(); onUseRecovered(); }}>Use recovered voice</button>}
           <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear()}>{onUseRecovered ? 'Discard' : 'Undo'}</button>
         </div>
       )}
-      {open && <CreateVoiceDialog previous={pending} target={target} accent={accent} saveAction={saveAction} voiceFor={name + roleSuffix} characterName={name} close={(value) => {
+      {open && <CreateVoiceDialog refresh={refresh} previous={onUseRecovered ? null : pending} recovered={onUseRecovered ? pending : null} target={target} accent={accent} saveAction={saveAction} voiceFor={name + roleSuffix} characterName={name} close={(value) => {
         setOpen(false);
         if (!value) {
           button.current?.focus();
@@ -62,7 +64,9 @@ export function CreateVoiceButton({
   );
 }
 
-function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceFor, characterName }: {
+function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close, saveAction, voiceFor, characterName }: {
+  refresh?: () => void;
+  recovered: PendingVoice | null;
   target: string; accent: ZonosAccent | null; previous: PendingVoice | null; close: (value?: PendingVoice) => void; saveAction: string; voiceFor: string; characterName: string;
 }) {
   const titleId = useId();
@@ -88,7 +92,10 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
   const tooLong = new TextEncoder().encode(description.trim()).length > 1024;
   const lengthError = useId();
   const [name, setName] = useState(previous?.name ?? Array.from(characterName).slice(0, 80).join(''));
-  const [nameTooLong, setNameTooLong] = useState(false);
+  const [replaceDraft, setReplaceDraft] = useState('');
+  const keepRecovery = !!recovered && replaceDraft !== recovered.draft;
+  const nameHint = useId();
+  const [managed, setManaged] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [auditioned, setAuditioned] = useState<string[]>([]);
   const [status, setStatus] = useState('');
@@ -304,7 +311,8 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
     dialog.current?.close();
     close(value);
   };
-  const canUse = !operation && name.trim().length > 0 && auditioned.includes(selected);
+  const nameProblem = voiceNameProblem(name);
+  const canUse = !operation && !keepRecovery && !nameProblem && auditioned.includes(selected);
   return (
     <dialog ref={dialog} className="voice-creator-dialog" aria-labelledby={titleId}
       onCancel={(event) => {
@@ -368,7 +376,8 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
                 onClick={() => void setup(active)}>{problem ? 'Retry' : 'Download'} {missing.join(' and ')} · {(bytes / 2 ** 30).toFixed(2)} GiB</button>
             </> : <small>Both models ready.</small>}
             </>}
-            {models.libraryFull && <><p>All 64 slots are full. Delete an unused voice to continue.</p><ManageVoices /></>}
+            {models.libraryFull && <p>All 64 slots are full. Delete an unused voice to continue.</p>}
+            {(models.libraryFull || managed) && <ManageVoices changed={() => { setManaged(true); retry(); refresh?.(); }} />}
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
               <button type="button" className="settings-btn" disabled={!!operation || discovering || models.libraryFull || needDesigner || !rendererReady ||
@@ -402,13 +411,15 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
                   : 'Dialogue uses this card’s ZONOS3 accent setting.'}</div>
-                <label>Voice name<input value={name} onChange={(event) => {
-                  const value = event.target.value;
-                  const tooLong = Array.from(value).length > 80;
-                  setNameTooLong(tooLong);
-                  if (!tooLong) setName(value);
-                }} /></label>
-                <p className="muted small" role={nameTooLong ? 'alert' : undefined}>Use up to 80 characters.</p>
+                {recovered && <label className="voice-creator-take">
+                  <input type="checkbox" checked={!keepRecovery} onChange={(event) => setReplaceDraft(event.target.checked ? recovered.draft : '')} />
+                  Replace the recovered voice “{recovered.name}” when I choose Use this voice. Undo won’t restore it.
+                </label>}
+                <label>Voice name<input aria-invalid={!!nameProblem} aria-describedby={nameHint} value={name}
+                  onChange={(event) => setName(event.target.value)} /></label>
+                <p id={nameHint} className="muted small" role={nameProblem ? 'alert' : undefined}>
+                  {nameProblem || 'Use up to 80 characters.'}
+                </p>
               </>
             ) : <p>Generate a take to hear it here.</p>}
             </section>
@@ -422,7 +433,8 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
       </div>
       <footer className="voice-creator-actions">
         {models?.supported && models.canDownload && <span className="voice-creator-save-note">{selected && !canUse && !operation
-          ? auditioned.includes(selected) ? 'Enter a voice name to continue.' : 'Hear this take in dialogue to continue.'
+          ? !auditioned.includes(selected) ? 'Hear this take in dialogue to continue.'
+            : keepRecovery ? 'Confirm replacement above or cancel to keep your recovered voice.' : 'Check the voice name to continue.'
           : 'Applies when you choose ' + saveAction + '.'}</span>}
         {playing && !operation && <button ref={playbackStop} type="button" className="settings-btn" onClick={stopPlayback}>Stop</button>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
