@@ -54,7 +54,11 @@ class WebVoiceRoutes {
     } catch (_) {
       body = const {};
     }
-    return JsonResponse.ok(await _facade.apply(body));
+    try {
+      return JsonResponse.ok(await _facade.apply(body));
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
+    }
   }
 
   shelf.Response _onnxDownload(shelf.Request r) {

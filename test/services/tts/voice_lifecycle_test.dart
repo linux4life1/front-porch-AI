@@ -135,7 +135,9 @@ void main() {
       expect(creator.setupError, contains('7 GiB'));
       expect(started.isCompleted, isFalse);
       worker.memory = 12 << 30;
-      final installing = creator.setup(VoiceDesigner.qwen);
+      final installing = creator.setup(VoiceDesigner.moss);
+      expect(creator.setupProvider, VoiceDesigner.moss);
+      expect(creator.setup(VoiceDesigner.qwen), same(installing));
       await started.future.timeout(const Duration(seconds: 5));
       final stages = await storage.modelsDir.list().where((entry) => entry.path.contains('.voice-model-download-')).toList();
       expect(stages, hasLength(1));
@@ -147,6 +149,7 @@ void main() {
       await cleanup;
       expect(await stages.single.exists(), isFalse);
       expect(creator.settingUp, isFalse);
+      expect(creator.setupProvider, isNull);
     }, _LoopbackHttp()),
   );
 
@@ -167,15 +170,16 @@ void main() {
     await creator.refresh();
     final draft = pool.open('desktop', 'a', create: true);
     draft.takes['one'] = VoiceTake(VoiceDesigner.qwen, _reference(500), 1)..embedding = Uint8List(768);
-    final stopped = expectLater(creator.audition('desktop', 'a', 'one', null), throwsA(isA<VoiceGenerationInterrupted>()));
+    final stopped = expectLater(creator.audition('desktop', 'a', 'one', null, preview: 'first'), throwsA(isA<VoiceGenerationInterrupted>()));
     await renderer.entered.future;
-    final stopping = creator.preempt();
+    final stopping = creator.cancel('desktop', 'a', 'first');
     await Future<void>.delayed(const Duration(milliseconds: 550));
     expect(creator.active, isTrue);
-    final again = creator.audition('desktop', 'a', 'one', null);
-    expect(creator.operationStatus('desktop', 'a', 'one'), 'queued');
+    final again = creator.audition('desktop', 'a', 'one', null, preview: 'second');
+    expect(creator.operationStatus('desktop', 'a', 'second'), 'queued');
+    final lateCancel = creator.cancel('desktop', 'a', 'first');
     renderer.released.complete();
-    await Future.wait([stopped, stopping]);
+    await Future.wait([stopped, stopping, lateCancel]);
     expect(await again, hasLength(1));
     expect(creator.active, isFalse);
   });
@@ -215,7 +219,13 @@ void main() {
     expect((await creator.library()).singleWhere((v) => v.id == id).locations, 'Keeper in Harbor');
     final selected = all.last.id;
     await creator.withAssignment(selected, '', () => expectLater(creator.deleteVoice(selected), throwsStateError));
+    final second = all[4].id;
+    await creator.withAssignments([selected, second, second], () async {
+      await expectLater(creator.deleteVoice(second), throwsStateError);
+      await expectLater(creator.deleteVoice(selected), throwsStateError);
+    });
     await creator.deleteVoice(selected);
+    await expectLater(creator.withAssignments([second, selected], () async => fail('do not start a partial group write')), throwsStateError);
     await expectLater(creator.withAssignment(selected, '', () async => fail('must not write the deleted ID')), throwsStateError);
     expect(await creator.withAssignment(selected, selected, () async => true), isTrue);
     expect((await publish(64))?.id, startsWith('zonos-ref-'));

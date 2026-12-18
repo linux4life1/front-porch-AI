@@ -59,7 +59,7 @@ class CharacterVoicePicker extends StatelessWidget {
     if (tts == null || storage == null) {
       return Text('Text-to-speech is not available here, so no voice can be assigned.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11));
     }
-    final voices = tts.characterVoices;
+    final voices = globalOverride == null ? tts.characterVoices : tts.activeVoices;
     final assigned = value ?? '';
     final knownHere = voices.any((v) => v.id == assigned);
 
@@ -68,7 +68,7 @@ class CharacterVoicePicker extends StatelessWidget {
         globalOverride ?? (globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})');
 
     final picker = DropdownButtonFormField<String>(
-      key: ValueKey(assigned),
+      key: ValueKey((assigned, voices.map((voice) => voice.id).join(','))),
       initialValue: assigned,
       isExpanded: true,
       isDense: dense,
@@ -120,7 +120,7 @@ class CharacterVoicePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         picker,
-        VoiceChatNotice(tts.creatorChatStatus),
+        if (globalOverride == null) VoiceChatNotice(tts.creatorChatStatus),
         FutureBuilder<String?>(
           future: tts.voiceCreation.missingVoice(assigned),
           builder: (context, result) {

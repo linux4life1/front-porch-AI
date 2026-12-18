@@ -30,7 +30,7 @@ function SpeechSettings({ close }: { close: () => void }) {
   </dialog>;
 }
 
-export function VoiceReadiness({ voice, pending, refresh }: { voice?: string; pending: boolean; refresh?: () => void }) {
+export function VoiceReadiness({ voice, pending, refresh, showManager = true }: { voice?: string; pending: boolean; refresh?: () => void; showManager?: boolean }) {
   const [info, setInfo] = useState<{ owner: boolean; warning?: string; chat?: string } | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -48,8 +48,8 @@ export function VoiceReadiness({ voice, pending, refresh }: { voice?: string; pe
   const reload = () => { setRevision((value) => value + 1); refresh?.(); };
   const created = pending || voice?.startsWith('zonos-ref-');
   return <>
-    {info?.owner && <ManageVoices changed={reload} />}
-    {info && !info.owner && <p>Only the host owner can create and manage voices.</p>}
+    {showManager && info?.owner && <ManageVoices changed={reload} />}
+    {showManager && info && !info.owner && <p>Only the host owner can create and manage voices.</p>}
     {created && <div role="status">
       {info?.warning && !pending && <p>{info.warning}</p>}
       {info?.chat && <p>{info.chat}</p>}

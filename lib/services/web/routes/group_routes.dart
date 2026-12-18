@@ -90,7 +90,9 @@ class WebGroupRoutes {
     }
     final Map<String, dynamic>? result;
     try {
-      result = await _facade.createGroup(body);
+      result = await _facade.createGroup(body, creator: _voiceCreation);
+    } on StateError catch (error) {
+      return JsonResponse.error(409, error.message);
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     }

@@ -82,8 +82,8 @@ class VoiceFacade {
       await _tts.selectEngine(_storage.ttsSettings.previousNonZonosEngine);
     }
     final voice = body['zonosGlobalVoice'];
-    if (usesZonos && voice is String && (voice.isEmpty || _tts.activeVoices.any((v) => v.id == voice))) {
-      await _storage.ttsSettings.setTtsVoiceModel(voice);
+    if (usesZonos && voice is String && (voice.isEmpty || voice.startsWith('zonos-ref-') || _tts.activeVoices.any((v) => v.id == voice))) {
+      await _tts.setZonosGlobalVoice(voice);
     }
     final stt = body['sttEnabled'];
     if (stt is bool) await _storage.sttSettings.setSttEnabled(stt);

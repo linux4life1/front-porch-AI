@@ -17,12 +17,22 @@ extension VoiceLibrary on VoiceCreation {
   // Keep the file lock out of the editor's own write transaction.
   Future<T> withAssignment<T>(String? id, String? original, Future<T> Function() save) async {
     if (id == null || id == original || !id.startsWith('zonos-ref-')) return save();
-    _assigning.update(id, (n) => n + 1, ifAbsent: () => 1);
+    return withAssignments([id], save);
+  }
+
+  Future<T> withAssignments<T>(Iterable<String?> selected, Future<T> Function() save) async {
+    final ids = selected.whereType<String>().where((id) => id.startsWith('zonos-ref-')).toSet();
+    if (ids.isEmpty) return save();
+    for (final id in ids) {
+      _assigning.update(id, (n) => n + 1, ifAbsent: () => 1);
+    }
     try {
-      await (await _renderer.voiceCatalog()).requireInstalled(id);
+      await (await _renderer.voiceCatalog()).requireInstalled(ids);
       return await save();
     } finally {
-      if (_assigning.update(id, (n) => n - 1) == 0) _assigning.remove(id);
+      for (final id in ids) {
+        if (_assigning.update(id, (n) => n - 1) == 0) _assigning.remove(id);
+      }
     }
   }
 
@@ -86,7 +96,8 @@ extension VoiceLibrary on VoiceCreation {
         // receipt proves publication, but is not a live assignment.
         await db.customStatement('DELETE FROM character_voice_receipts WHERE 0');
         final usage = (await _usage(db))[id];
-        if (_assigning.containsKey(id)) throw StateError('A character is being saved with this voice. Refresh the library in a moment.');
+        if (_renderer.globalVoice == id) throw StateError('Choose a different global voice before deleting this one.');
+        if (_assigning.containsKey(id)) throw StateError('This voice is being assigned. Refresh the library in a moment.');
         if (usage != null) throw StateError('In use by $usage. Choose another voice there before deleting.');
         await db.customStatement(
           'DELETE FROM character_voice_create_intents WHERE operation IN (SELECT operation FROM character_voice_receipts WHERE voice_id = ?)',

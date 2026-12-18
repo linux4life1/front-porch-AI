@@ -70,6 +70,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   @override
   void initState() {
     super.initState();
+    _selectedProvider = _creator.setupProvider;
     _description.text = widget.previous?.description ?? '';
     _name.text = widget.previous?.name ?? String.fromCharCodes((widget.voiceFor ?? '').split(' in ').first.split(' (').first.trim().runes.take(80));
     _completion = _audio.onPlayerComplete.listen((_) {
@@ -95,6 +96,7 @@ class _CreateVoiceDialogState extends State<_CreateVoiceDialog> {
   }
 
   void _ttsChanged() {
+    _selectedProvider = _creator.setupProvider ?? _selectedProvider;
     if (widget.tts.isSpeaking && _playing) unawaited(_stop());
     if (mounted) setState(() {});
   }

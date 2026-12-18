@@ -128,6 +128,15 @@ class TtsService extends ChangeNotifier {
     return 'Ready for chat.';
   }
 
+  Future<void> setZonosGlobalVoice(String id) {
+    Future<void> select() {
+      if (!usesZonos) throw StateError('The speech engine changed. Reopen Voice & Media.');
+      return _storageService.ttsSettings.setTtsVoiceModel(id);
+    }
+
+    return id.startsWith('zonos-ref-') ? voiceCreation.withAssignment(id, null, select) : select();
+  }
+
   bool get usesZonos => _storageService.ttsSettings.ttsEngine == zonosEngineId;
   bool get supportsZonos => _zonos.supported;
   bool get hasZonosPack => _zonos.hasFiles;

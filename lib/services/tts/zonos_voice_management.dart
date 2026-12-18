@@ -41,8 +41,9 @@ List<TtsVoiceInfo> _displayVoices(List<({TtsVoiceInfo voice, String digest})> en
 }
 
 extension VoiceManagement on ZonosVoiceCatalog {
-  Future<void> requireInstalled(String id) => _serialize(() async {
-    if (!(await _entries()).any((entry) => entry.voice.id == id)) {
+  Future<void> requireInstalled(Set<String> ids) => _serialize(() async {
+    final installed = (await _entries()).map((entry) => entry.voice.id).toSet();
+    if (!installed.containsAll(ids)) {
       throw StateError('The selected voice is no longer on this computer. Choose a different voice or the global voice before saving.');
     }
   });

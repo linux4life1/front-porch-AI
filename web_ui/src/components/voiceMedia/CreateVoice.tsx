@@ -98,7 +98,11 @@ function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceF
   const [operation, setOperation] = useState<string | null>(null);
   const [queuedTake, setQueuedTake] = useState<string | null>(null);
   const { models, setup, error: downloadError } = useVoiceCreationStatus();
-  const active = provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready') ?? 'qwen';
+  const runningSetup = models?.setupProvider;
+  useEffect(() => {
+    if (runningSetup) setProvider(runningSetup);
+  }, [runningSetup]);
+  const active = runningSetup ?? provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready') ?? 'qwen';
   const activeModel = active ? models?.providers[active] : undefined;
   const rendererReady = models?.renderer.phase === 'ready' || models?.renderer.phase === 'repair';
 

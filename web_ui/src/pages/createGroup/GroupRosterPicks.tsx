@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from 'react';
 
+import { VoiceReadiness } from '../../components/voiceMedia/VoiceReadiness';
 import { api } from '../../api/client';
 import { ZonosAccentFields, type ZonosAccent } from '../../components/ZonosAccentFields';
 
@@ -13,7 +14,7 @@ interface VoiceStatus {
   zonosSteeringReady?: boolean;
   ttsEngine?: string;
   ttsEnabled?: boolean;
-  voices?: { id: string; name: string; gender?: string }[];
+  characterVoices?: { id: string; name: string; gender?: string }[];
 }
 
 export function GroupRosterPicks({
@@ -44,7 +45,7 @@ export function GroupRosterPicks({
   }, []);
 
   if (members.length === 0) return null;
-  const list = status?.voices ?? [];
+  const list = status?.characterVoices ?? [];
   const globalName = status?.globalVoice
     ? (list.find((v) => v.id === status.globalVoice)?.name ?? status.globalVoice)
     : 'none picked yet';
@@ -87,7 +88,7 @@ export function GroupRosterPicks({
               >
                 <option value="">Use the global voice ({globalName})</option>
                 {voice && !list.some((option) => option.id === voice) && (
-                  <option value={voice}>{voice} — not available on this engine</option>
+                  <option value={voice}>{voice.startsWith('zonos-ref-') ? 'Unavailable local voice' : voice + ' — not available on this engine'}</option>
                 )}
                 {list.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -97,6 +98,8 @@ export function GroupRosterPicks({
                 ))}
               </select>
             )}
+            {voice.startsWith('zonos-ref-') && <VoiceReadiness voice={voice} pending={false} showManager={false}
+              refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setStatus).catch(() => setStatus(null))} />}
             {(status?.zonosSupported || member.zonosAccent) && <ZonosAccentFields
               value={id in accents ? accents[id] : member.zonosAccent ?? null}
               voiceKey={voice}

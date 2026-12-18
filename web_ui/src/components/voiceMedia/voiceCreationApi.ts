@@ -20,6 +20,7 @@ export type CreatorModel = {
 export type CreatorStatus = {
   supported: boolean | null;
   canDownload: boolean;
+  setupProvider?: VoiceDesigner | null;
   settingUp?: boolean; setupError?: string; libraryFull?: boolean;
   renderer: CreatorModel;
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;

@@ -90,6 +90,7 @@ class VoiceCreation {
   bool _supportChecked = false;
   bool _disposed = false;
   Future<bool>? _setup;
+  VoiceDesigner? _setupProvider;
   bool _cancelSetup = false;
   String? setupError;
   Future<void>? _shutdown;
@@ -213,12 +214,14 @@ class VoiceCreation {
 
   Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
 
-  Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent) {
+  Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview}) {
     final draft = _draft(owner, draftId);
     final take = _take(draft, takeId);
     // A stopped audition can be retried for an existing take.
     _revoked.remove((owner, draftId, takeId));
-    return _operate(draft, takeId, audition: true, (operation, owned) async {
+    // Rapid steering changes can cancel an earlier request for the same take.
+    if (preview != null && _wasRevoked(owner, draftId, preview)) throw const VoiceGenerationInterrupted();
+    return _operate(draft, preview ?? takeId, audition: true, (operation, owned) async {
       if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');
       final embedding = take.embedding ?? await _renderer.prepareDraftVoice(take.reference, owned);
       if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();

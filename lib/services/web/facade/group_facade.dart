@@ -26,6 +26,7 @@ import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/group_create_draft.dart';
 import 'package:front_porch_ai/services/web/facade/group_editor_relay.dart';
@@ -136,7 +137,7 @@ class GroupFacade {
     );
   }
 
-  Future<Map<String, dynamic>?> createGroup(Map<String, dynamic> body) async {
+  Future<Map<String, dynamic>?> createGroup(Map<String, dynamic> body, {VoiceCreation? creator}) async {
     final r = repo;
     final database = db;
     if (r == null || database == null) return null;
@@ -159,67 +160,78 @@ class GroupFacade {
     final turnOrder = body['turnOrder']?.toString() == 'random' ? TurnOrder.random : TurnOrder.roundRobin;
 
     final draft = GroupCreateDraft.fromBody(body);
-    final groupId = 'group_${DateTime.now().millisecondsSinceEpoch}';
-    final avDir = Directory(p.join(_storage.groupsDir.path, groupId, 'avatars'));
-    await avDir.create(recursive: true);
+    final picks = {for (final source in sources) source: memberVoiceFromPick(draft.memberVoices, source.dbId!, source)};
+    final changed = [
+      for (final source in sources)
+        if (picks[source] != source.ttsVoice) picks[source],
+    ];
+    Future<Map<String, dynamic>> save() async {
+      final groupId = 'group_${DateTime.now().millisecondsSinceEpoch}';
+      final avDir = Directory(p.join(_storage.groupsDir.path, groupId, 'avatars'));
+      await avDir.create(recursive: true);
 
-    final idMap = <String, String>{};
-    for (final source in sources) {
-      final raw = groupZonosExtensions(source, source.dbId!, draft.memberAccents);
-      final mid = const Uuid().v4();
-      idMap[source.dbId!] = mid;
-      await r.duplicateCharacter(source, targetDirOverride: avDir.path, forcedBasename: mid, skipLibraryInsert: true);
-      await database.insertGroupMember(
-        GroupMembersCompanion(
-          id: Value(mid),
-          groupId: Value(groupId),
-          name: Value(source.name),
-          description: Value(source.description),
-          personality: Value(source.personality),
-          scenario: Value(source.scenario),
-          firstMessage: Value(source.firstMessage),
-          mesExample: Value(source.mesExample),
-          systemPrompt: Value(source.systemPrompt),
-          postHistoryInstructions: Value(source.postHistoryInstructions),
-          alternateGreetings: Value(jsonEncode(source.alternateGreetings)),
-          tags: Value(jsonEncode(source.tags)),
-          avatarFilename: Value('$mid.png'),
-          ttsVoice: Value(memberVoiceFromPick(draft.memberVoices, source.dbId!, source)),
-          lorebook: Value(source.lorebook != null ? jsonEncode(source.lorebook!.toJson()) : null),
-          worldNames: Value(jsonEncode(source.allWorldNames)),
-          frontPorchExtensions: Value(draft.memberExtensionsJson(source)),
-          rawExtensions: Value(raw == null ? null : jsonEncode(raw)),
-          memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
+      final idMap = <String, String>{};
+      for (final source in sources) {
+        final raw = groupZonosExtensions(source, source.dbId!, draft.memberAccents);
+        final mid = const Uuid().v4();
+        idMap[source.dbId!] = mid;
+        await r.duplicateCharacter(source, targetDirOverride: avDir.path, forcedBasename: mid, skipLibraryInsert: true);
+        await database.insertGroupMember(
+          GroupMembersCompanion(
+            id: Value(mid),
+            groupId: Value(groupId),
+            name: Value(source.name),
+            description: Value(source.description),
+            personality: Value(source.personality),
+            scenario: Value(source.scenario),
+            firstMessage: Value(source.firstMessage),
+            mesExample: Value(source.mesExample),
+            systemPrompt: Value(source.systemPrompt),
+            postHistoryInstructions: Value(source.postHistoryInstructions),
+            alternateGreetings: Value(jsonEncode(source.alternateGreetings)),
+            tags: Value(jsonEncode(source.tags)),
+            avatarFilename: Value('$mid.png'),
+            ttsVoice: Value(picks[source]),
+            lorebook: Value(source.lorebook != null ? jsonEncode(source.lorebook!.toJson()) : null),
+            worldNames: Value(jsonEncode(source.allWorldNames)),
+            frontPorchExtensions: Value(draft.memberExtensionsJson(source)),
+            rawExtensions: Value(raw == null ? null : jsonEncode(raw)),
+            memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
+          ),
+        );
+      }
+
+      final realism = draft.realismBlobs(sources, idMap);
+      final where = (_choiceFrom(body['worlds']) ?? const GroupWorldChoice()).fields;
+      await _groups.save(
+        GroupChat(
+          id: groupId,
+          name: name,
+          turnOrder: turnOrder,
+          autoAdvance: draft.autoAdvance,
+          directorMode: draft.directorMode,
+          scenario: draft.scenario,
+          firstMessage: draft.firstMessage,
+          alternateGreetings: draft.greetings.greetings,
+          greetingSeeds: draft.greetings.seeds,
+          characterSystemPrompts: draft.promptsFor(idMap),
+          groupLorebook: draft.lorebookJson,
+          inheritCharacterLorebooks: draft.inheritCharacterLorebooks,
+          chaosModeEnabled: draft.chaosModeEnabled,
+          chaosNsfwEnabled: draft.chaosNsfwEnabled,
+          defaultMemberRealismState: realism?.defaultMemberJson ?? '{}',
+          baselineRealismState: realism?.baselineJson ?? '{}',
+          worldIds: where.worldIds,
+          loreWorldIds: where.loreWorldIds,
         ),
       );
+      await moveGroupSeedsOntoMembers(database, groupId, realism?.defaultMemberJson ?? '{}');
+      return {'id': groupId, 'name': name};
     }
 
-    final realism = draft.realismBlobs(sources, idMap);
-    final where = (_choiceFrom(body['worlds']) ?? const GroupWorldChoice()).fields;
-    await _groups.save(
-      GroupChat(
-        id: groupId,
-        name: name,
-        turnOrder: turnOrder,
-        autoAdvance: draft.autoAdvance,
-        directorMode: draft.directorMode,
-        scenario: draft.scenario,
-        firstMessage: draft.firstMessage,
-        alternateGreetings: draft.greetings.greetings,
-        greetingSeeds: draft.greetings.seeds,
-        characterSystemPrompts: draft.promptsFor(idMap),
-        groupLorebook: draft.lorebookJson,
-        inheritCharacterLorebooks: draft.inheritCharacterLorebooks,
-        chaosModeEnabled: draft.chaosModeEnabled,
-        chaosNsfwEnabled: draft.chaosNsfwEnabled,
-        defaultMemberRealismState: realism?.defaultMemberJson ?? '{}',
-        baselineRealismState: realism?.baselineJson ?? '{}',
-        worldIds: where.worldIds,
-        loreWorldIds: where.loreWorldIds,
-      ),
-    );
-    await moveGroupSeedsOntoMembers(database, groupId, realism?.defaultMemberJson ?? '{}');
-    return {'id': groupId, 'name': name};
+    if (creator != null) return creator.withAssignments(changed, save);
+    if (changed.any((id) => id?.startsWith('zonos-ref-') == true)) throw StateError('Could not check the selected voices. Choose another voice.');
+    return save();
   }
 
   Future<bool> delete(String groupId) async {

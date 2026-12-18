@@ -5,6 +5,7 @@ part of 'voice_creation.dart';
 
 extension VoiceSetup on VoiceCreation {
   bool get settingUp => _setup != null;
+  VoiceDesigner? get setupProvider => _setupProvider;
   bool get rendererReady => [ZonosModelPhase.ready, ZonosModelPhase.repair].contains(rendererStatus.phase);
 
   int remainingBytes(VoiceDesigner provider) =>
@@ -12,10 +13,12 @@ extension VoiceSetup on VoiceCreation {
 
   Future<bool> setup(VoiceDesigner provider) {
     if (_setup != null) return _setup!;
+    _setupProvider = provider;
     _cancelSetup = false;
     setupError = null;
     final job = _setup = _prepare(provider).whenComplete(() {
       _setup = null;
+      _setupProvider = null;
       _onChanged();
     });
     _onChanged();

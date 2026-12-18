@@ -280,4 +280,30 @@ test('a real dialogue take previews with an edited accent and stays pending unti
   await expect(page.getByText(/selected voice is no longer on this computer/)).toBeVisible();
   expect((await detail()).ttsVoice ?? '').toBe('');
   await picker.selectOption('');
+
+  const partner = await createVoiceCharacter({ name: 'Second archivist', description: 'A partner.' });
+  const groups = async () => (await (await page.request.get('/api/groups')).json()).groups;
+  const before = await groups();
+  const group = await page.request.post('/api/groups', {
+    data: { name: 'Stale voice group', memberIds: [id, partner], memberVoices: { [partner]: created } },
+  });
+  if (group.ok()) {
+    const saved = await group.json();
+    await page.request.post('/api/groups/' + encodeURIComponent(saved.id) + '/delete');
+  }
+  expect(group.status()).toBe(409);
+  expect(await groups()).toEqual(before);
+
+  const settingsUrl = '/api/voice/settings';
+  const prior = await (await page.request.get('/api/voice/status')).json();
+  try {
+    const switched = await page.request.post(settingsUrl, { data: { useZonos: true } });
+    const current = await switched.json();
+    expect(current.ttsEngine).toBe('zonos3');
+    const response = await page.request.post(settingsUrl, { data: { zonosGlobalVoice: created } });
+    expect(response.status()).toBe(409);
+    expect((await (await page.request.get('/api/voice/status')).json()).globalVoice).toBe(current.globalVoice);
+  } finally {
+    if (prior.ttsEngine !== 'zonos3') await page.request.post(settingsUrl, { data: { useZonos: false } });
+  }
 });

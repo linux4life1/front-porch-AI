@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
-import { voiceCreationUrl, type PendingVoice } from './voiceMedia/voiceCreationApi';
+import { voiceCreationUrl, voiceDraftId, type PendingVoice } from './voiceMedia/voiceCreationApi';
 import { previewZonosVoice } from './zonosSpeech';
 
 const accents = {
@@ -117,34 +117,42 @@ function PendingPreview({ pendingVoice, value }: { pendingVoice: PendingVoice; v
   const [error, setError] = useState('');
   const [draftAudio, setDraftAudio] = useState('');
   const [preparing, setPreparing] = useState(false);
-  const job = useRef({ epoch: 0 });
-  useEffect(() => {
-    const state = job.current;
-    return () => {
-      state.epoch++;
-      if (draftAudio) URL.revokeObjectURL(draftAudio);
-    };
-  }, [draftAudio]);
+  const job = useRef<{ id: string; cancel: () => void } | null>(null);
+  useEffect(() => () => {
+    job.current?.cancel();
+    job.current = null;
+  }, []);
+  useEffect(() => () => { if (draftAudio) URL.revokeObjectURL(draftAudio); }, [draftAudio]);
+
   const listen = async (pending: PendingVoice) => {
-    if (preparing) {
-      job.current.epoch++;
+    if (job.current) {
+      job.current.cancel();
+      job.current = null;
       setPreparing(false);
-      await api.post(voiceCreationUrl + '/cancel', pending).catch(() => {});
       return;
     }
-    const epoch = ++job.current.epoch;
+    const { target, draft, take } = pending;
+    const preview = voiceDraftId();
+    // Only this render should stop when the author changes the accent.
+    job.current = {
+      id: preview,
+      cancel: () => { void api.post(voiceCreationUrl + '/cancel', { target, draft, take: preview }).catch(() => {}); },
+    };
     setPreparing(true);
     setError('');
+    setDraftAudio('');
     try {
-      const blob = await api.postForBlob(voiceCreationUrl + '/dialogue', { target: pending.target, draft: pending.draft, take: pending.take, zonosAccent: value });
-      if (epoch === job.current.epoch) setDraftAudio(URL.createObjectURL(blob));
+      const blob = await api.postForBlob(voiceCreationUrl + '/dialogue', { target, draft, take, preview, zonosAccent: value });
+      if (job.current?.id === preview) setDraftAudio(URL.createObjectURL(blob));
     } catch (e) {
-      if (epoch === job.current.epoch) setError(e instanceof Error ? e.message : 'Could not play this take. Change voice to try again.');
+      if (job.current?.id === preview) setError(e instanceof Error ? e.message : 'Could not play this take. Change voice to try again.');
     } finally {
-      if (epoch === job.current.epoch) setPreparing(false);
+      if (job.current?.id === preview) {
+        job.current = null;
+        setPreparing(false);
+      }
     }
   };
-
   return <>
     <button type="button" className="settings-btn" onClick={() => void listen(pendingVoice)}>{preparing ? 'Stop preview' : 'Preview this voice'}</button>
     {draftAudio && <audio key={draftAudio} controls autoPlay src={draftAudio} style={{ maxWidth: '100%' }} />}

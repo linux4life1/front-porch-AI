@@ -161,6 +161,7 @@ class WebVoiceCreationRoutes {
   Map<String, Object?> _models(shelf.Request r) => {
     'libraryFull': _creator.libraryFull,
     'settingUp': _creator.settingUp,
+    'setupProvider': _creator.setupProvider?.name,
     'setupError': _creator.setupError,
     'canDownload': canManageVoiceDownloads(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
@@ -279,7 +280,15 @@ class WebVoiceCreationRoutes {
 
   Future<shelf.Response> _audition(shelf.Request request) => _action(
     request,
-    (body) async => _wav(await _creator.audition(_owner(request, body), _identifier(body['draft']), _identifier(body['take']), validateZonosAccent(body))),
+    (body) async => _wav(
+      await _creator.audition(
+        _owner(request, body),
+        _identifier(body['draft']),
+        _identifier(body['take']),
+        validateZonosAccent(body),
+        preview: body['preview'] == null ? null : _identifier(body['preview']),
+      ),
+    ),
   );
 
   Future<shelf.Response> _operation(shelf.Request request) => _action(request, (body) {
