@@ -119,7 +119,7 @@ class CharacterVoicePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         picker,
-        if (globalOverride == null) VoiceChatNotice(tts.creatorChatStatus),
+        if (globalOverride == null && (knownHere || tts.creatorChatStatus != 'Ready for chat.')) VoiceChatNotice(tts.creatorChatStatus),
         if (!knownHere)
           _MissingVoice(
             key: ValueKey((tts, assigned, storage.modelsDir.path, storage.ttsSettings.zonosGlobalVoice, voices.map((v) => (v.id, v.name)).join())),

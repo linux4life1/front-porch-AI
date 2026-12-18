@@ -8,6 +8,7 @@ import { voiceCreationUrl } from './voiceCreationApi';
 import { ManageVoices } from './ManageVoices';
 import { TtsCard } from './TtsCard';
 import { useVoiceCreationStatus } from './voiceCreationApi';
+import type { VoiceStatus } from './useCharacterVoices';
 import { useVoiceMediaWire } from './useVoiceMediaWire';
 
 function SpeechSettings({ close }: { close: () => void }) {
@@ -30,21 +31,22 @@ function SpeechSettings({ close }: { close: () => void }) {
   </dialog>;
 }
 
-export function VoiceReadiness({ voice, pending, refresh, onOwner, showManager = true }: { onOwner?: (owner: boolean) => void; voice?: string; pending: boolean; refresh?: () => void; showManager?: boolean }) {
-  const [info, setInfo] = useState<{ owner: boolean; warning?: string; chat?: string } | null>(null);
+export function VoiceReadiness({ voice, pending, refresh, onOwner, status, showManager = true }: { status?: VoiceStatus | null; onOwner?: (owner: boolean) => void; voice?: string; pending: boolean; refresh?: () => void; showManager?: boolean }) {
+  const [info, setInfo] = useState<{ owner: boolean; warning?: string } | null>(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
     let live = true;
-    void Promise.all([
-      api.post<{ owner: boolean; warning?: string }>(voiceCreationUrl + '/check', { id: pending ? '' : voice }),
-      api.get<{ creatorChatStatus?: string }>('/api/voice/status'),
-    ]).then(([check, status]) => {
-      if (live) { onOwner?.(check.owner); setInfo({ ...check, chat: status.creatorChatStatus }); setError(''); }
-    }).catch(() => { if (live) setError('Could not check the voice library.'); });
+    void api.post<{ owner: boolean; warning?: string }>(voiceCreationUrl + '/check', { id: pending ? '' : voice })
+      .then((check) => {
+        if (live) { onOwner?.(check.owner); setInfo(check); setError(''); }
+      }).catch(() => {
+        if (live) { setInfo(null); onOwner?.(false); setError('Could not check the voice library.'); }
+      });
     return () => { live = false; };
-  }, [voice, pending, revision, onOwner]);
+  }, [voice, pending, revision, onOwner, status]);
+  const chat = status?.creatorChatStatus;
   const reload = () => { setRevision((value) => value + 1); refresh?.(); };
   const created = pending || voice?.startsWith('zonos-ref-');
   return <>
@@ -52,11 +54,11 @@ export function VoiceReadiness({ voice, pending, refresh, onOwner, showManager =
     {showManager && info && !info.owner && <p>Only the host owner can create and manage voices.</p>}
     {created && <div role="status">
       {info?.warning && !pending && <p>{info.warning}</p>}
-      {info?.chat && <p>{info.chat}</p>}
-      {info?.owner && info.chat !== 'Ready for chat.' && <button type="button" className="settings-btn"
+      {chat && (chat !== 'Ready for chat.' || (info && !info.warning)) && <p>{chat}</p>}
+      {info?.owner && chat && chat !== 'Ready for chat.' && <button type="button" className="settings-btn"
         onClick={() => setSettingsOpen(true)}>Voice &amp; Media settings</button>}
       {settingsOpen && <SpeechSettings close={() => { setSettingsOpen(false); reload(); }} />}
     </div>}
-    {error && <p role="alert">{error} <button type="button" className="settings-btn" onClick={reload}>Retry</button></p>}
+    {error && status !== null && <p role="alert">{error} <button type="button" className="settings-btn" onClick={reload}>Retry</button></p>}
   </>;
 }

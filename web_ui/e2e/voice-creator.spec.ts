@@ -209,8 +209,13 @@ test('Edit preserves independent changes after undoing a voice choice', async ({
 test('a missing local reference is explained and preserved until the author replaces it', async ({ page, createVoiceCharacter }) => {
   const voice = 'zonos-ref-11111111-1111-4111-8111-111111111111';
   const id = await createVoiceCharacter({ name: 'Visiting author', description: 'An imported character.', ttsVoice: voice });
+  await page.route('**/api/voice/status', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), creatorChatStatus: 'Ready for chat.' } });
+  });
   await page.goto('/#/edit/' + encodeURIComponent(id));
   await expect(page.getByText(/isn’t installed on this computer.*Savannah without the character accent/)).toBeVisible();
+  await expect(page.getByText('Ready for chat.', { exact: true })).toHaveCount(0);
   const detail = await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail');
   expect((await detail.json()).ttsVoice).toBe(voice);
 });
@@ -448,11 +453,15 @@ test('AI Review retries an unavailable saved voice list without changing the ass
   const section = page.getByRole('region', { name: 'Voice', exact: true });
   const message = section.getByRole('alert').filter({ hasText: 'Could not load saved voices.' });
   await expect(message).toBeVisible();
+  await expect(section.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(1);
   await expect(section.getByText('Voice unavailable on this engine')).toHaveCount(0);
   offline = false;
   await message.getByRole('button', { name: 'Retry' }).click();
   await expect(section.getByLabel('Text-to-speech voice')).toHaveValue('wyatt');
   await expect(message).toHaveCount(0);
+  await expect(section.getByRole('button', { name: 'Create voice', exact: true })).toBeEnabled();
+  await expect(section.getByRole('button', { name: 'Manage voices', exact: true })).toBeEnabled();
+  await expect(section.getByRole('alert')).toHaveCount(0);
   expect((await (await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail')).json()).ttsVoice).toBe('wyatt');
 });
 
@@ -493,6 +502,38 @@ test('a recovered voice stays reserved until the author explicitly replaces it',
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(open).toBeEnabled();
   expect(released).toBe(1);
+});
+
+test('return from setup refreshes steering and explains the last reserved slot', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Reserved', description: 'A keeper.', ttsVoice: 'wyatt' });
+  let ready = false;
+  await page.route('**/api/voice/status', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: {
+      ...await response.json(), ttsEnabled: true, ttsEngine: 'zonos3', zonosSupported: true, zonosPackPresent: true, zonosSteeringReady: ready,
+    } });
+  });
+  const model = { phase: 'ready', totalBytes: 1000, progress: null, error: null };
+  await page.route('**/api/voice/creator/status', (route) => route.fulfill({ json: {
+    canDownload: true, supported: true, renderer: model, providers: { qwen: model, moss: model }, libraryFull: true, reservedSlots: 1,
+  } }));
+  const voices = Array.from({ length: 63 }, (_, i) => ({ id: 'v' + i, name: 'Voice ' + i, usage: '', locations: '' }));
+  await page.route('**/api/voice/creator/library', (route) => route.fulfill({ json: { voices, reservedSlots: 1 } }));
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  const warning = page.getByText(/Accent steering is unavailable/);
+  await expect(warning).toBeVisible();
+  await page.getByRole('button', { name: 'Create voice', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create voice' });
+  await expect(dialog.getByText(/1 reserved for pending saves/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Manage voices' }).click();
+  const manager = page.getByRole('dialog', { name: 'Manage voices' });
+  await expect(manager.getByText(/63 of 64 saved/)).toBeVisible();
+  await expect(manager.getByText(/reserved for pending saves/)).toBeVisible();
+  await manager.getByRole('button', { name: 'Done' }).click();
+  ready = true;
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(warning).toHaveCount(0);
+  await expect(page.getByLabel('Text-to-speech voice')).toHaveValue('wyatt');
 });
 
 test('freeing a slot in the creator keeps the manager open and refreshes the prompt', async ({ page, createVoiceCharacter }) => {

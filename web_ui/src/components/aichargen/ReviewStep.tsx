@@ -373,7 +373,7 @@ export const ReviewStep = forwardRef<
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent && voiceStatus.canImportVoice &&
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
           </>}
-          <CreateVoiceButton characterName={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
+          <CreateVoiceButton voiceStatus={voiceStatus} characterName={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
             refresh={retryVoices} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
           {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}

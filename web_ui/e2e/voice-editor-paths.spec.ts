@@ -49,6 +49,7 @@ async function reimport(page: Page, data: Buffer, ext: string, voice: string) {
   try {
     expect(await readVoice(page, path)).toBe(voice);
     await page.goto('/#/edit/' + encodeURIComponent(id));
+    await expect(page.getByText('Ready for chat.', { exact: true })).toHaveCount(0);
     await expect(page.getByText(/isn’t installed on this computer.*Savannah without the character accent/)).toBeVisible();
     expect(await readVoice(page, path)).toBe(voice);
   } finally {
@@ -110,6 +111,46 @@ for (const role of ['character', 'scenario']) {
     }
   });
 }
+
+test('a changed Save after a lost reply keeps the new fields and uses one recording', async ({ page, createVoiceCharacter, trackCreatedVoice, allowHttp }) => {
+  const name = 'Signal station';
+  const id = await createVoiceCharacter({ name, description: 'An archivist.', ttsVoice: 'savannah' });
+  const path = cardPath(id);
+  const detail = async () => (await page.request.get(path + '/detail')).json();
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await stage(page, name, name, 'Save');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  allowHttp((url, code) => url.endsWith(path) && [503, 409].includes(code));
+  await page.route('**' + path, async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    const voice = await readVoice(page, path);
+    trackCreatedVoice(voice);
+    // An unchanged delivery can be acknowledged without writing twice.
+    const duplicate = await page.request.post(path, { data: route.request().postDataJSON() });
+    expect(duplicate.ok()).toBeTruthy();
+    expect((await duplicate.json()).ttsVoice).toBe(voice);
+    await route.fulfill({ status: 503, json: { error: 'Response lost' } });
+  }, { times: 1 });
+  await save.click();
+  await page.getByRole('button', { name: 'Reapply my choice' }).click();
+  await expect(save).toBeFocused();
+  const voice = await readVoice(page, path);
+  await page.getByLabel('Title', { exact: true }).fill('The later title');
+  await page.getByLabel('ZONOS3 accent').selectOption('irish');
+  expect((await page.request.post(path, { data: { title: 'Concurrent title', description: 'Another editor' } })).ok()).toBeTruthy();
+  await save.click();
+  const conflict = page.getByRole('dialog', { name: 'Saved title changed' });
+  await expect(conflict.getByText('Saved title: Concurrent title')).toBeVisible();
+  await conflict.getByRole('button', { name: 'Reapply my choice' }).click();
+  await expect(save).toBeFocused();
+  await save.click();
+  await expect.poll(async () => (await detail()).title).toBe('The later title');
+  const result = await detail();
+  expect(result.ttsVoice).toBe(voice);
+  expect(result.description).toBe('Another editor');
+  expect(result.zonosAccent.id).toBe('irish');
+});
 
 test('AI Review waits for Save & Finish before assigning the take', async ({ page, createVoiceCharacter, trackCreatedVoice }) => {
   const name = 'Guardian in Blue (Main)';

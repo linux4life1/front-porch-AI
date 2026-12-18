@@ -101,6 +101,10 @@ class VoiceCreation {
       [_revoked[(owner, draft, null)], _revoked[(owner, draft, take)]].any((expiry) => expiry?.isAfter(DateTime.now()) ?? false);
 
   bool get libraryFull => _library.libraryFull;
+  int get reservedSlots => _library.reserved;
+  String get fullLibraryMessage => reservedSlots > 0
+      ? 'All 64 slots are full. $reservedSlots reserved for pending saves. Finish or clear a pending save, or wait up to 30 minutes.'
+      : 'All 64 slots are full. Delete an unused voice to continue.';
   Future<List<SavedVoice>> library() => _library.library();
   Future<Uint8List> savedSample(String id) => _library.savedSample(id);
   Future<String?> missingVoice(String id) => _library.missingVoice(id);
@@ -146,7 +150,7 @@ class VoiceCreation {
     await Future.wait(pending);
     if (supported) {
       try {
-        _library.libraryFull = await (await _renderer.voiceCatalog()).occupiedSlots >= ZonosVoiceCatalog.maxVoices;
+        await _library.refreshCapacity();
       } on FileSystemException {
         // Report actionable access errors when the user starts a request.
       }
@@ -158,12 +162,6 @@ class VoiceCreation {
   bool cancelInstall(VoiceDesigner provider) => _models.cancelInstall(provider);
   Future<bool> installRenderer() => _models.installRenderer();
   bool cancelRendererInstall() => _models.cancelRendererInstall();
-  Future<void> _checkLibrary() async {
-    if (await (await _renderer.voiceCatalog()).occupiedSlots >= ZonosVoiceCatalog.maxVoices) {
-      throw StateError('All 64 voice slots are full. Delete an unused voice in Manage voices, then retry.');
-    }
-  }
-
   void _checkPath() {
     if (_disposed || _directory().absolute.path != _path) throw StateError('The voice creator’s model directory changed. Reopen the editor.');
   }
@@ -177,7 +175,8 @@ class VoiceCreation {
     final descriptionBytes = VoiceCreationWorker.descriptionBytes(description);
     await refresh();
     if (_wasRevoked(owner, draftId, takeId)) throw const VoiceGenerationInterrupted();
-    await _checkLibrary();
+    await _library.refreshCapacity();
+    if (libraryFull) throw StateError(fullLibraryMessage);
     if (_wasRevoked(owner, draftId, takeId)) throw const VoiceGenerationInterrupted();
     final draft = _draft(owner, draftId, create: true);
     if (draft.takes.containsKey(takeId)) return;
@@ -216,22 +215,35 @@ class VoiceCreation {
 
   Uint8List sample(String owner, String draft, String take) => _take(_draft(owner, draft), take).reference.wave.buffer.asUint8List();
 
-  Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview}) {
-    final draft = _draft(owner, draftId);
-    final take = _take(draft, takeId);
+  Future<Uint8List> audition(String owner, String draftId, String takeId, ZonosAccent? accent, {String? preview, String? target}) async {
+    final current = _drafts[draftId];
+    final take = current?.owner == owner ? current?.takes[takeId] : null;
+    Uint8List? restored;
+    if (take == null) {
+      if (_path == null) await refresh();
+      restored = await _library.recoverPreview(_ownerKey(owner), _editorTarget(owner, target), _operationKey(owner, draftId, takeId));
+      if (_wasRevoked(owner, draftId, null)) throw const VoiceGenerationInterrupted();
+    }
+    final draft = _draft(owner, draftId, create: restored != null);
     // A stopped audition can be retried for an existing take.
     _revoked.remove((owner, draftId, takeId));
     // Rapid steering changes can cancel an earlier request for the same take.
     if (preview != null && _wasRevoked(owner, draftId, preview)) throw const VoiceGenerationInterrupted();
-    return _operate(draft, preview ?? takeId, audition: true, (operation, owned) async {
-      if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');
-      final embedding = take.embedding ?? await _renderer.prepareDraftVoice(take.reference, owned);
-      if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();
-      final wav = await _renderer.auditionDraftVoice(voiceCreationDialogue, embedding, accent, owned);
-      if (!owned()) throw const VoiceGenerationInterrupted();
-      take.embedding = embedding;
-      return wav;
-    });
+    try {
+      return await _operate(draft, preview ?? takeId, audition: true, (operation, owned) async {
+        if (!await operation.waitForSetup(_renderer.isAvailable)) throw StateError('Download ZONOS3 before auditioning in dialogue.');
+        final embedding = restored ?? take?.embedding ?? await _renderer.prepareDraftVoice(take!.reference, owned);
+        if (embedding == null || !owned()) throw const VoiceGenerationInterrupted();
+        final wav = await _renderer.auditionDraftVoice(voiceCreationDialogue, embedding, accent, owned);
+        if (!owned()) throw const VoiceGenerationInterrupted();
+        take?.embedding = embedding;
+        return wav;
+      });
+    } finally {
+      if (restored != null && draft.takes.isEmpty && identical(_drafts[draftId], draft) && _waiting?.draft != draft && _active?.draft != draft) {
+        _drafts.remove(draftId);
+      }
+    }
   }
 
   Future<T> save<T>(

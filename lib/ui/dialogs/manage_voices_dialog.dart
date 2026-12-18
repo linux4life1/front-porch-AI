@@ -7,6 +7,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/tts/voice_creation/voice_creation.dart';
+import '../../services/tts/zonos_voice_catalog.dart';
 import '../theme/app_colors.dart';
 import '../widgets/warm_dialog.dart';
 import 'tts_settings_dialog.dart';
@@ -79,23 +80,27 @@ class _LibraryState extends State<_Library> {
     var name = voice.rawName;
     final confirmed = await showWarmDialogOf<bool>(
       context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.cardOf(context),
-        scrollable: true,
-        title: Text(delete ? 'Delete ${voice.name}?' : 'Rename voice'),
-        content: delete
-            ? const Text('This permanently removes the saved sample and voice from this computer.')
-            : TextFormField(
-                initialValue: name,
-                autofocus: true,
-                maxLength: 80,
-                decoration: const InputDecoration(labelText: 'Voice name'),
-                onChanged: (value) => name = value,
-              ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(delete ? 'Delete voice' : 'Save name')),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          backgroundColor: AppColors.cardOf(context),
+          scrollable: true,
+          title: Text(delete ? 'Delete ${voice.name}?' : 'Rename voice'),
+          content: delete
+              ? const Text('This permanently removes the saved sample and voice from this computer.')
+              : TextFormField(
+                  initialValue: name,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: 'Voice name', errorText: ZonosVoiceCatalog.voiceNameError(name)),
+                  onChanged: (value) => update(() => name = value),
+                ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: !delete && ZonosVoiceCatalog.voiceNameError(name) != null ? null : () => Navigator.pop(context, true),
+              child: Text(delete ? 'Delete voice' : 'Save name'),
+            ),
+          ],
+        ),
       ),
     );
     if (mounted && confirmed == true) {
@@ -115,6 +120,8 @@ class _LibraryState extends State<_Library> {
         children: [
           if (_voices case final voices?) ...[
             Text('${voices.length} of 64 saved on this computer. To delete a voice in use, choose a replacement in each listed location first.'),
+            if (widget.creator.reservedSlots > 0)
+              Text('${widget.creator.reservedSlots} slots reserved for pending saves. Finish or clear a pending save, or wait up to 30 minutes.'),
             for (final voice in voices) ...[
               const Divider(),
               Text(voice.name, style: Theme.of(context).textTheme.titleMedium),

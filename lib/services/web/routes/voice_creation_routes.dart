@@ -103,25 +103,34 @@ Future<T> saveWithVoiceCreation<T>(
   if (choice is! Map || choice['name'] is! String) throw const FormatException('Invalid voice selection.');
   final draft = _identifier(choice['draft']);
   final name = (choice['name'] as String).trim();
-  final createIntent = target == 'create' ? jsonEncode([name, _canonicalCreateIntent(body)]) : null;
-  return creator.save(
-    voiceCreatorOwner(request, target),
-    (draft: draft, take: _identifier(choice['take']), name: name),
-    (id) {
-      body['ttsVoice'] = id;
-      return write();
-    },
-    saved: saved,
-    replay: replay,
-    expectedVoice: target == 'create' ? null : (body['expectedVoice'] ?? '').toString(),
-    target: _activationTarget(target),
-    createIntent: createIntent,
-  );
+  final expected = target == 'create' ? null : (body['expectedVoice'] ?? '').toString();
+  final intent = jsonEncode([name, _canonicalSaveIntent(body)]);
+  try {
+    return await creator.save(
+      voiceCreatorOwner(request, target),
+      (draft: draft, take: _identifier(choice['take']), name: name),
+      (id) {
+        body['ttsVoice'] = id;
+        return write();
+      },
+      saved: saved,
+      replay: replay,
+      expectedVoice: expected,
+      target: _activationTarget(target),
+      createIntent: intent,
+    );
+  } on ChangedVoiceSave catch (committed) {
+    if (expected == null) rethrow;
+    // The previous POST committed but its response may have been lost. Reuse
+    // only the recording. The *new* patch still needs all normal edit guards.
+    body['ttsVoice'] = committed.voice;
+    return creator.withAssignment(committed.voice, expected, write);
+  }
 }
 
-Object? _canonicalCreateIntent(Object? value) => switch (value) {
-  final Map<String, dynamic> map => {for (final key in map.keys.toList()..sort()) key: _canonicalCreateIntent(map[key])},
-  final List<dynamic> list => list.map(_canonicalCreateIntent).toList(),
+Object? _canonicalSaveIntent(Object? value) => switch (value) {
+  final Map<String, dynamic> map => {for (final key in map.keys.toList()..sort()) key: _canonicalSaveIntent(map[key])},
+  final List<dynamic> list => list.map(_canonicalSaveIntent).toList(),
   _ => value,
 };
 
@@ -160,6 +169,7 @@ class WebVoiceCreationRoutes {
 
   Map<String, Object?> _models(shelf.Request r) => {
     'libraryFull': _creator.libraryFull,
+    'reservedSlots': _creator.reservedSlots,
     'settingUp': _creator.settingUp,
     'setupProvider': _creator.setupProvider?.name,
     'setupErrorProvider': _creator.setupErrorProvider?.name,
@@ -231,6 +241,7 @@ class WebVoiceCreationRoutes {
       'voices': [
         for (final v in await _creator.library()) {'id': v.id, 'name': v.name, 'rawName': v.rawName, 'usage': v.usage, 'locations': v.locations},
       ],
+      'reservedSlots': _creator.reservedSlots,
     });
   });
 
@@ -289,6 +300,7 @@ class WebVoiceCreationRoutes {
         _identifier(body['draft']),
         _identifier(body['take']),
         validateZonosAccent(body),
+        target: _activationTarget(body['target'] as String),
         preview: body['preview'] == null ? null : _identifier(body['preview']),
       ),
     ),

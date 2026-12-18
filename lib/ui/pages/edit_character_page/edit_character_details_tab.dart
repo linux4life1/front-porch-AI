@@ -104,6 +104,13 @@ class EditCharacterDetailsTab extends StatelessWidget {
         draft.changingVoice = true;
         onChanged();
         try {
+          if (selection != null && draft.pendingVoiceRestored) {
+            final replace = await confirmRecoveredReplacement(context, previous, selection);
+            if (!replace || !context.mounted || !identical(previous, draft.pendingVoice)) {
+              selection.discard();
+              return;
+            }
+          }
           if (!await confirmPendingVoiceRelease(context, previous)) {
             selection?.discard();
             return;

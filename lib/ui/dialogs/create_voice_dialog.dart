@@ -7,7 +7,6 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show TextInputFormatter;
 import 'package:uuid/uuid.dart';
 
 import '../../models/zonos_accent.dart';
@@ -397,8 +396,11 @@ class _CreateVoiceDialogState extends State<CreateVoiceDialog> {
         const SizedBox(height: 8),
         TextField(
           controller: _name,
-          inputFormatters: [TextInputFormatter.withFunction((old, next) => next.text.runes.length > 80 && next.composing.isCollapsed ? old : next)],
-          decoration: InputDecoration(labelText: 'Voice name', helperText: 'Use up to 80 characters.', errorText: _name.text.isEmpty ? null : nameError),
+          decoration: InputDecoration(
+            labelText: 'Voice name',
+            helperText: _name.text.isEmpty ? 'Name this recording for your library.' : 'Use up to 80 characters.',
+            errorText: _name.text.isEmpty ? null : nameError,
+          ),
           onChanged: (_) => setState(() {}),
         ),
       ] else ...[

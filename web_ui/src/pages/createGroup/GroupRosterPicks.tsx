@@ -7,15 +7,7 @@ import { VoiceReadiness } from '../../components/voiceMedia/VoiceReadiness';
 import { api } from '../../api/client';
 import { ZonosAccentFields, type ZonosAccent } from '../../components/ZonosAccentFields';
 
-interface VoiceStatus {
-  globalVoice?: string;
-  zonosSupported?: boolean;
-  zonosPackPresent?: boolean;
-  zonosSteeringReady?: boolean;
-  ttsEngine?: string;
-  ttsEnabled?: boolean;
-  characterVoices?: { id: string; name: string; gender?: string }[];
-}
+import type { VoiceStatus } from '../../components/voiceMedia/useCharacterVoices';
 
 export function GroupRosterPicks({
   members,
@@ -98,7 +90,7 @@ export function GroupRosterPicks({
                 ))}
               </select>
             )}
-            {voice.startsWith('zonos-ref-') && <VoiceReadiness voice={voice} pending={false} showManager={false}
+            {voice.startsWith('zonos-ref-') && <VoiceReadiness status={status} voice={voice} pending={false} showManager={false}
               refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setStatus).catch(() => setStatus(null))} />}
             {(status?.zonosSupported || member.zonosAccent) && <ZonosAccentFields
               value={id in accents ? accents[id] : member.zonosAccent ?? null}

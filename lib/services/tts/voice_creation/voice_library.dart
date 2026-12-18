@@ -3,8 +3,10 @@
 
 import 'dart:typed_data';
 
+import '../../../database/character_voice_receipts.dart';
 import '../../../database/database.dart';
 import '../zonos_engine.dart';
+import '../zonos_voice_catalog.dart';
 
 typedef SavedVoice = ({String id, String name, String rawName, String usage, String locations});
 
@@ -16,6 +18,21 @@ class VoiceLibrary {
   final void Function() _onChanged;
   final _assigning = <String, int>{};
   bool libraryFull = false;
+  int reserved = 0;
+
+  Future<void> refreshCapacity() async {
+    final slots = await (await _renderer.voiceCatalog()).occupancy;
+    libraryFull = slots.total >= ZonosVoiceCatalog.maxVoices;
+    reserved = slots.reserved;
+  }
+
+  Future<Uint8List> recoverPreview(String owner, String target, String operation) async {
+    if (await _database.pendingCharacterVoiceOperation(target) == operation) {
+      final embedding = await (await _renderer.voiceCatalog()).reservedEmbedding(owner, target, operation);
+      if (embedding != null) return embedding;
+    }
+    throw StateError('This take expired or belongs to another editor.');
+  }
 
   AppDatabase get _database {
     final db = _saveDatabase?.call();
@@ -80,6 +97,7 @@ class VoiceLibrary {
   }
 
   Future<List<SavedVoice>> library() async {
+    await refreshCapacity();
     await _renderer.refreshVoices();
     final locations = <String, String>{};
     final usage = await _usage(_database, locations: locations);

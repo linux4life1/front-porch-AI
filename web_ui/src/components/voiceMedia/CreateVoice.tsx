@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import type { ZonosAccent } from '../ZonosAccentFields';
 import { ManageVoices } from './ManageVoices';
+import type { VoiceStatus } from './useCharacterVoices';
 import { VoiceReadiness } from './VoiceReadiness';
 import { ZonosModelDownload } from './TtsCard';
 import { discardVoiceDraft, sampleScript, useVoiceCreationStatus, voiceNameProblem, voiceCreationUrl, voiceDesigners, voiceDraftId } from './voiceCreationApi';
@@ -13,11 +14,11 @@ import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
 type Take = { number: number; id: string; provider: VoiceDesigner; description: string };
 
 export function CreateVoiceButton({
-  target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', characterName, roleSuffix = '', previous, previousLabel, refresh,
+  target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', characterName, roleSuffix = '', previous, previousLabel, refresh, voiceStatus,
 }: {
   target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
   onChange: (value: PendingVoice | null) => Promise<boolean>; onUseRecovered?: () => void; saveAction?: string; characterName?: string; roleSuffix?: string;
-  previous?: string; previousLabel?: string; refresh?: () => void;
+  previous?: string; previousLabel?: string; refresh?: () => void; voiceStatus?: VoiceStatus | null;
 }) {
   const name = characterName?.trim() || 'New character';
   const builtIn = previous === 'savannah' ? 'Savannah' : previous === 'wyatt' ? 'Wyatt' : undefined;
@@ -40,7 +41,7 @@ export function CreateVoiceButton({
   return (
     <>
       <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing || !owner}>{pending && !onUseRecovered ? 'Change voice' : 'Create voice'}</button>
-      <VoiceReadiness onOwner={setOwner} voice={previous} pending={!!pending && !onUseRecovered} refresh={refresh} />
+      <VoiceReadiness status={voiceStatus} onOwner={setOwner} voice={previous} pending={!!pending && !onUseRecovered} refresh={refresh} />
       {pending && (
         <div className="voice-creator-pending">
           <div role="status">
@@ -52,8 +53,9 @@ export function CreateVoiceButton({
           <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear()}>{onUseRecovered ? 'Discard' : 'Undo'}</button>
         </div>
       )}
-      {open && <CreateVoiceDialog refresh={refresh} previous={onUseRecovered ? null : pending} recovered={onUseRecovered ? pending : null} target={target} accent={accent} saveAction={saveAction} voiceFor={name + roleSuffix} characterName={name} close={(value) => {
+      {open && <CreateVoiceDialog refresh={refresh} previous={onUseRecovered ? null : pending} recovered={pending?.restored ? pending : null} target={target} accent={accent} saveAction={saveAction} voiceFor={name + roleSuffix} characterName={characterName?.trim() ?? ''} close={(value) => {
         setOpen(false);
+        refresh?.();
         if (!value) {
           button.current?.focus();
           return;
@@ -376,7 +378,9 @@ function CreateVoiceDialog({ previous, recovered, refresh, target, accent, close
                 onClick={() => void setup(active)}>{problem ? 'Retry' : 'Download'} {missing.join(' and ')} · {(bytes / 2 ** 30).toFixed(2)} GiB</button>
             </> : <small>Both models ready.</small>}
             </>}
-            {models.libraryFull && <p>All 64 slots are full. Delete an unused voice to continue.</p>}
+            {models.libraryFull && <p>All 64 slots are full. {models.reservedSlots
+              ? models.reservedSlots + ' reserved for pending saves. Finish or clear a pending save, or wait up to 30 minutes.'
+              : 'Delete an unused voice to continue.'}</p>}
             {(models.libraryFull || managed) && <ManageVoices changed={() => { setManaged(true); retry(); refresh?.(); }} />}
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">

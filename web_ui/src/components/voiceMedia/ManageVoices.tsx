@@ -16,6 +16,7 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
   const done = useRef<HTMLButtonElement>(null);
   const actions = useRef(new Map<string, HTMLButtonElement>());
   const restore = useRef<string | null>(null);
+  const [reserved, setReserved] = useState(0);
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [editing, setEditing] = useState<{ id: string; action: 'rename' | 'delete'; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,8 +55,9 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
         const data = await api.postForBlob(url, { action: 'sample', id: play });
         if (dialog.current?.open) setSample({ id: play, src: URL.createObjectURL(data) });
       } else {
-        const result = await api.post<{ voices: Voice[] }>(url, commit ? editing : { action: 'list' });
+        const result = await api.post<{ voices: Voice[]; reservedSlots?: number }>(url, commit ? editing : { action: 'list' });
         setVoices(result.voices);
+        setReserved(result.reservedSlots ?? 0);
         setEditing(null);
         if (commit) changed?.();
       }
@@ -80,6 +82,7 @@ export function ManageVoices({ changed }: { changed?: () => void }) {
     }}>
       <header className="voice-creator-heading"><h2 id={heading}>Manage voices</h2></header>
       <div className="voice-creator-body" aria-busy={busy}>
+        {reserved > 0 && <p>Slots reserved for pending saves: {reserved}. Finish or clear a pending save, or wait up to 30 minutes.</p>}
         {voices && <p>{voices.length} of 64 saved on this computer. To delete a voice in use, choose a replacement in each listed location first.</p>}
         {voices?.map((voice) => <section key={voice.id} className="voice-creator-panel" aria-label={voice.name}>
           <h3>{voice.name}</h3>

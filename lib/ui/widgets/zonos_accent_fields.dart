@@ -59,7 +59,7 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
       });
       final choice = pending.choice;
       try {
-        final audio = await tts.voiceCreation.audition('desktop', choice.draft, choice.take, widget.value);
+        final audio = await tts.voiceCreation.audition('desktop', choice.draft, choice.take, widget.value, target: pending.recoveryTarget);
         if (!mounted || _epoch != epoch) return;
         final player = _player ??= AudioPlayer();
         await player.play(BytesSource(audio, mimeType: 'audio/wav'));

@@ -15,6 +15,7 @@ import 'package:front_porch_ai/database/character_voice_receipts.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/bot_card.dart';
 import 'package:front_porch_ai/models/character_card.dart';
+import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/character_repository.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
@@ -216,13 +217,7 @@ void main() {
           final blocked = Directory(await File(p.join(root.path, 'activation-path')).readAsString());
           final expected = p.basename(blocked.parent.path);
           await blocked.delete();
-          final runtime = ZonosEngine(
-            storage,
-            isVoiceReferenced: db.hasCommittedCharacterVoice,
-            isVoiceCommitted: db.hasCommittedCharacterVoice,
-            reserveVoiceActivation: db.reserveCharacterVoiceActivation,
-            releaseVoiceActivation: db.releaseCharacterVoiceActivation,
-          );
+          final runtime = _PreviewRenderer(storage, db);
           final creator = VoiceCreation(
             modelDirectory: () => storage.modelsDir,
             renderer: runtime,
@@ -235,6 +230,14 @@ void main() {
           expect(await creator.pendingSave(editor, 'character:another'), isNull);
           final restored = await creator.pendingSave(editor, activationTarget());
           expect(restored, choice);
+          final resumedCatalog = await runtime.voiceCatalog();
+          expect(await resumedCatalog.occupancy, (total: 1, reserved: 1));
+          Future<Uint8List> preview(String owner, String target) => creator.audition(owner, choice.draft, choice.take, null, target: target);
+          await expectLater(preview('another author', activationTarget()), throwsStateError);
+          await expectLater(preview(editor, 'character:another'), throwsStateError);
+          expect(await preview(editor, activationTarget()), [11, 22]);
+          expect(await db.characterVoiceReceipt(retryKey), isNull);
+          expect(await savedVoice(), 'savannah');
           await creator.cancel(editor, restored!.draft, restored.take);
           expect(await creator.pendingSave(editor, activationTarget()), restored);
           final voice = await creator.save(
@@ -256,6 +259,8 @@ void main() {
             replay: (receipt) => receipt.voice,
           );
           expect(voice, expected);
+          expect(await resumedCatalog.occupancy, (total: 1, reserved: 0));
+          await expectLater(preview(editor, activationTarget()), throwsStateError);
           expect(await db.characterVoiceReceipt(retryKey), isNotNull);
           expect(await savedVoice(), expected);
           await db.checkCharacterVoiceActivation(activationTarget(), null);
@@ -505,6 +510,29 @@ void main() {
     expect(repo.characters.single, same(bot));
     expect(repo.characters.single.frontPorchExtensions, same(bot.frontPorchExtensions));
   });
+}
+
+// Exercise real reservation lookup on a fresh process without requiring the
+// model pack. Only the final native synthesis call is replaced.
+class _PreviewRenderer extends ZonosEngine {
+  _PreviewRenderer(super.storage, AppDatabase db)
+    : super(
+        isVoiceReferenced: db.hasCommittedCharacterVoice,
+        isVoiceCommitted: db.hasCommittedCharacterVoice,
+        reserveVoiceActivation: db.reserveCharacterVoiceActivation,
+        releaseVoiceActivation: db.releaseCharacterVoiceActivation,
+        currentVoiceActivation: db.pendingCharacterVoiceOperation,
+      );
+
+  @override
+  Future<bool> get isAvailable async => true;
+
+  @override
+  Future<Uint8List> auditionDraftVoice(String line, Uint8List embedding, ZonosAccent? accent, bool Function() owned) async {
+    expect(owned(), isTrue);
+    expect(embedding, Uint8List(192 * 4));
+    return Uint8List.fromList([11, 22]);
+  }
 }
 
 class _ShutdownBarrier extends QueryInterceptor {

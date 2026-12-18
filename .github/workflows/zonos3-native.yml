@@ -56,7 +56,8 @@ jobs:
           - { name: Linux x64, os: ubuntu-22.04 }
           - { name: Windows x64, os: windows-2022 }
           - { name: macOS Intel, os: macos-15-intel, apple_arch: x86_64 }
-          - { name: macOS Apple Silicon, os: macos-15, apple_arch: arm64 }
+          # Exercise the same ARM image as the macOS release workflow.
+          - { name: macOS Apple Silicon, os: macos-latest, apple_arch: arm64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,6 +71,7 @@ jobs:
         run: |
           args=()
           if [[ -n "$APPLE_ARCH" ]]; then
+            test "$(uname -m)" = "$APPLE_ARCH"
             args+=("-DCMAKE_OSX_ARCHITECTURES=$APPLE_ARCH" "-DCMAKE_OSX_DEPLOYMENT_TARGET=13.3")
           elif [[ "$RUNNER_OS" == Windows ]]; then
             args+=(-A x64)

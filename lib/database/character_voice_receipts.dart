@@ -7,6 +7,12 @@ import 'package:drift/drift.dart';
 
 import 'database.dart';
 
+/// The operation committed, but the caller is submitting different form data.
+class ChangedVoiceSave extends StateError {
+  ChangedVoiceSave(this.voice) : super('This recovered voice was already used to create a different card. Choose a new voice for this card.');
+  final String voice;
+}
+
 const createCharacterVoiceReceipts = '''
 CREATE TABLE IF NOT EXISTS character_voice_receipts (
   operation TEXT NOT NULL PRIMARY KEY,
@@ -84,7 +90,7 @@ extension CharacterVoiceReceipts on AppDatabase {
     ).getSingleOrNull();
     final recordedFingerprint = row?.readNullable<String>('fingerprint');
     if (createFingerprint != null && recordedFingerprint != null && recordedFingerprint != createFingerprint) {
-      throw StateError('This recovered voice was already used to create a different card. Choose a new voice for this card.');
+      throw ChangedVoiceSave(row!.read<String>('voice_id'));
     }
     return row == null ? null : (id: row.read<String>('target_id'), name: row.read<String>('name'), voice: row.read<String>('voice_id'));
   }

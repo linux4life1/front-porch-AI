@@ -618,7 +618,7 @@ function CharacterEditor({ params, voiceTarget }: {
               if (await pendingVoice.select(null)) setTtsVoice(id);
               setVoiceStatus(status);
             }} />}
-          <CreateVoiceButton previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
+          <CreateVoiceButton voiceStatus={voiceStatus} previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
             refresh={retryVoices} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
             pending={pendingVoice.pending} onChange={pendingVoice.select}
             characterName={c.name} roleSuffix={member ? (c.groupName ? ' in ' + c.groupName : '') : c.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} />

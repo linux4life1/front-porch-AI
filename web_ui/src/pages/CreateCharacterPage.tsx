@@ -183,7 +183,7 @@ export function CreateCharacterPage() {
                 }} />}
             </>}
               {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
-              <CreateVoiceButton characterName={d.name} roleSuffix={d.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} previous={d.ttsVoice}
+              <CreateVoiceButton voiceStatus={voiceStatus} characterName={d.name} roleSuffix={d.cardType === 'scenario' ? ' (Scenario facilitator)' : ''} previous={d.ttsVoice}
                 previousLabel={voiceStatus?.characterVoices?.find((v) => v.id === d.ttsVoice)?.name} refresh={retryVoices} target="create"  accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
                 onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
               {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}

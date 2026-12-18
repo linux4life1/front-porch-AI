@@ -95,7 +95,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     try {
       final pending = await tts.voiceCreation.pendingSave('desktop', _voiceTarget);
       if (pending == null || !mounted || _draft.pendingVoice != null || _draft.ttsVoice != _draft.initialVoice) return;
-      setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending), restored: true));
+      setState(() => _draft.replacePendingVoice(DesktopVoiceSelection(tts, pending, recoveryTarget: _voiceTarget), restored: true));
     } on Exception catch (error) {
       debugPrint('[CharacterEditor] Could not read the pending voice Save: $error');
     }
@@ -240,7 +240,6 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
-      CharacterCard? replayedCard;
       CharacterCard? mergedDescription;
       final accepted = await serializeCharacterEditorWrite(target, () async {
         if (!mounted) return false;
@@ -322,15 +321,22 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
                 saved: (ok) => ok,
                 expectedVoice: _draft.initialVoice,
                 target: target,
-                replay: (receipt) async {
-                  if (memberDb == null) {
-                    replayedCard = await repo?.getActiveCharacterCardById(receipt.id);
-                  } else {
-                    final stored = await (memberDb.select(memberDb.groupMembers)..where((row) => row.id.equals(receipt.id))).getSingleOrNull();
-                    if (stored != null) replayedCard = GroupMember.fromRow(stored).toCharacterCard(resolvedImagePath: character.imagePath ?? '');
+                replay: (receipt) {
+                  if (!mounted) return false;
+                  if (active == null) throw StateError('The saved character no longer exists.');
+                  // Keep subsequent edits in the form. A receipt confirms the
+                  // earlier assignment only, never changes made since then.
+                  _draft.replacePendingVoice(null, alreadyReleased: true);
+                  _draft.ttsVoice = receipt.voice;
+                  _draft.initialVoice = receipt.voice;
+                  _voiceResolved = true;
+                  conflict = currentVoice == receipt.voice ? null : currentVoice ?? '';
+                  if (conflict == null) {
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(const SnackBar(content: Text('The voice was saved earlier. Review your changes and save again.')));
                   }
-                  if (replayedCard == null) throw StateError('The saved character no longer exists.');
-                  return true;
+                  return false;
                 },
               );
       });
@@ -339,9 +345,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         return;
       }
 
-      final savedCard = replayedCard ?? mergedDescription ?? character;
-      final fullEdit = replayedCard == null && mergedDescription == null;
-      if ((repo != null || replayedCard != null) && mounted) {
+      final savedCard = mergedDescription ?? character;
+      final fullEdit = mergedDescription == null;
+      if (repo != null && mounted) {
         final chatService = context.read<ChatService?>();
         chatService?.refreshActiveCharacterCard(savedCard);
         chatService?.refreshEnjoysLowHygieneFromActiveCharacter();

@@ -75,6 +75,7 @@ test('Undo names a built-in voice even when the active engine omits it', async (
   await act(async () => root.render(<CreateVoiceButton target={target} accent={null} pending={pending}
     previous="savannah" previousLabel="savannah" onChange={vi.fn()} />));
   expect(container.textContent).toContain('Undo restores Savannah.');
+  expect(container.textContent).toContain('Save adds this voice to the shared library.');
 });
 
 test('pending dialogue explains missing steering even with chat speech off, then clears on repair', async () => {

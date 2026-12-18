@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
 
 export interface VoiceStatus {
+  creatorChatStatus?: string;
   canImportVoice?: boolean; zonosSupported?: boolean;
   zonosPackPresent?: boolean; zonosSteeringReady?: boolean;
   ttsEnabled?: boolean;

@@ -22,7 +22,7 @@ export type CreatorStatus = {
   canDownload: boolean;
   setupProvider?: VoiceDesigner | null;
   setupErrorProvider?: VoiceDesigner | null;
-  settingUp?: boolean; setupError?: string; libraryFull?: boolean;
+  settingUp?: boolean; setupError?: string; libraryFull?: boolean; reservedSlots?: number;
   renderer: CreatorModel;
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;
 };

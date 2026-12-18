@@ -34,7 +34,7 @@ class VoiceSetupPanel extends StatelessWidget {
           FilledButton(onPressed: () => creator.setup(provider), child: Text('${error == null ? 'Download' : 'Retry'} ${missing.join(' and ')} · $total GiB')),
         ] else
           const Text('Both models ready.'),
-        if (creator.libraryFull) ...[const Text('All 64 slots are full. Delete an unused voice to continue.'), ManageVoicesButton(creator)],
+        if (creator.libraryFull) ...[Text(creator.fullLibraryMessage), ManageVoicesButton(creator)],
       ],
     );
   }

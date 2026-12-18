@@ -137,6 +137,14 @@ void main() {
     await press('Hear in dialogue');
     await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
     await tester.enterText(description, 'An unused idea for a different take.');
+    final voiceNameField = find.widgetWithText(TextField, 'Voice name');
+    await tester.enterText(voiceNameField, '界' * 81);
+    await tester.pump();
+    expect(tester.widget<TextField>(voiceNameField).controller!.text, '界' * 81);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this voice')).onPressed, isNull);
+    await tester.enterText(voiceNameField, '🎤' * 80);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Use this voice')).onPressed, isNotNull);
     await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Evening\tshift');
     await tester.pump();
     expect(find.text('Remove tabs and control characters from the voice name.'), findsOneWidget);
@@ -196,7 +204,15 @@ void main() {
     expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Delete')).onPressed, isNull);
     await press('Rename');
     await pumpUntilFound(tester, find.text('Save name'));
-    await tester.enterText(find.widgetWithText(TextFormField, 'Voice name'), 'Harbor keeper');
+    final rename = find.widgetWithText(TextFormField, 'Voice name');
+    await tester.enterText(rename, '界' * 81);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save name')).onPressed, isNull);
+    await tester.enterText(rename, '🎤' * 80);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save name')).onPressed, isNotNull);
+    await tester.enterText(rename, 'Harbor keeper');
+    await tester.pump();
     await press('Save name');
     await pumpUntilFound(tester, find.text('Harbor keeper'));
     await capture('desktop-library');
@@ -236,7 +252,7 @@ void main() {
     expect(identity.draft.voiceForSave, isNull);
     for (final replace in [false, true]) {
       final button = tester.widget<CreateVoiceButton>(find.descendant(of: find.byType(CreatorIdentityStep), matching: find.byType(CreateVoiceButton)));
-      expect(button.pending, isNull);
+      expect(button.pending, replace ? same(recovered) : isNull);
       final fresh = DesktopVoiceSelection(tts, (draft: 'fresh-$replace', take: 'two', name: 'Keeper of Maps'));
       button.onSelected(fresh);
       await pumpUntilFound(tester, find.text('Replace recovered voice?'));
@@ -246,6 +262,11 @@ void main() {
       expect(identity.draft.pendingVoice, same(replace ? fresh : recovered));
       expect(identity.draft.voiceForSave, replace ? same(fresh) : isNull);
       expect(await tts.voiceCreation.library(), isEmpty);
+      if (!replace) {
+        await press('Use recovered voice');
+        await tester.pumpAndSettle();
+        expect(identity.draft.voiceForSave, same(recovered));
+      }
     }
   }, skip: models == null);
 }

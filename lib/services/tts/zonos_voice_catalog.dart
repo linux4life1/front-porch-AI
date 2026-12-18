@@ -53,9 +53,11 @@ class ZonosVoiceCatalog {
     }
   });
 
-  Future<int> get occupiedSlots => _serialize(() async {
+  Future<int> get occupiedSlots async => (await occupancy).total;
+
+  Future<({int total, int reserved})> get occupancy => _serialize(() async {
     await _reconcile();
-    return (await _files.entries()).length + _reservations.length;
+    return (total: (await _files.entries()).length + _reservations.length, reserved: _reservations.length);
   });
 
   Future<Directory> _managedEntry(String id) async {
@@ -91,6 +93,7 @@ class ZonosVoiceCatalog {
       throw StateError('Another Save is awaiting activation for this voice.');
     }
     if (voices.length + pending.where((entry) => entry.operation != operation).length >= maxVoices) {
+      if (pending.isNotEmpty) throw const FormatException('All 64 slots are full. Finish or clear a pending Save, or wait for it to expire.');
       throw const FormatException('The ZONOS3 voice catalog is full. Delete an unused voice in Manage voices, then retry.');
     }
     return null;
@@ -241,7 +244,7 @@ class ZonosVoiceCatalog {
     }
   }
 
-  Future<void> _checkPreparedAssets(Directory entry, VoiceReservation reservation) async {
+  Future<Uint8List> _checkPreparedAssets(Directory entry, VoiceReservation reservation) async {
     final reference = await _readAsset(File(p.join(entry.path, 'reference.wav')), zonosReferenceMaxBytes);
     final embedding = await _readAsset(File(p.join(entry.path, 'embedding.bin')), ZonosVoiceFiles.embeddingSize);
     final embeddingDigest = reservation.embeddingDigest;
@@ -251,7 +254,26 @@ class ZonosVoiceCatalog {
         (embeddingDigest != null && sha256.convert(embedding).toString() != embeddingDigest)) {
       throw StateError('The pending voice files are invalid. Clear the take and generate a new voice.');
     }
+    return embedding;
   }
+
+  // Read the exact bytes checked under the publication lock. Never publish a
+  // recording or renew its time limit just because the author listened to it.
+  Future<Uint8List?> reservedEmbedding(String owner, String target, String operation) => _serialize(() async {
+    await _reconcile();
+    for (final item in _reservations.entries) {
+      final entry = item.value;
+      if (entry.resume?.owner == owner &&
+          entry.target == target &&
+          entry.operation == operation &&
+          entry.embeddingDigest != null &&
+          entry.expiry.isAfter(DateTime.now()) &&
+          await _ownsFence(entry)) {
+        return _checkPreparedAssets(Directory(p.join(directory.path, item.key)), entry);
+      }
+    }
+    return null;
+  });
 
   Future<Uint8List> _readAsset(File file, int maximumBytes) async {
     final handle = await file.open();

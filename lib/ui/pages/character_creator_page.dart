@@ -323,6 +323,15 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
       replay: (receipt) async {
         final replayed = await repo.getActiveCharacterCardById(receipt.id);
         if (replayed == null) return false;
+        if (id != null) {
+          // A prior update succeeded. Preserve any newer edits for a guarded
+          // save with the existing recording instead of replaying its receipt.
+          _voice.pending = null;
+          _voice.pendingBaseline = null;
+          _voice.selected = receipt.voice;
+          _voice.baseline = receipt.voice;
+          throw StateError('The voice was saved earlier. Review your changes and choose Save & Finish again.');
+        }
         committed = replayed;
         return true;
       },
