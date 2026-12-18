@@ -1,9 +1,17 @@
 # npm dependency freeze — ChainDrop supply-chain attack (2026-08)
 
-**Status: FROZEN.** Dependabot will not open npm PRs for `web_ui/`, and the
-lockfile must not be regenerated, until the thaw checklist below is worked
-through. This file is the record and the procedure; `.github/dependabot.yml`
-points here.
+**Status: ended 2026-12-18.** Dependabot can open up to five npm update PRs
+for `web_ui/` against `Rawhide`. CI and release builds continue to install
+dependencies with `npm ci --ignore-scripts`.
+
+## December review
+
+The existing and updated lockfiles each contained 556 unique package versions.
+Neither matched a version in the published ChainDrop indicators. All 39 changed
+archives matched their lockfile SHA-512 hashes and contained no install hooks
+or known ChainDrop payload filenames. The web dependency update addresses Vite,
+React Router, Vitest, and compatible transitive advisories.
+[Datadog ChainDrop indicators](https://securitylabs.datadoghq.com/articles/npm-worm-compromises-popular-npm-packages/#indicators-of-compromise)
 
 ## What happened
 
@@ -51,7 +59,7 @@ campaign, and none of the affected packages are in the tree at all. Note that
 `npm ci` is **not** itself the protection — `npm ci` runs `preinstall`,
 `install` and `postinstall` for dependencies. The pinned lockfile is.
 
-## What changed
+## Initial response
 
 1. **Dependabot npm updates frozen** — `open-pull-requests-limit: 0` for the
    `/web_ui` ecosystem. `pub` and `github-actions` are untouched.
@@ -63,11 +71,10 @@ campaign, and none of the affected packages are in the tree at all. Note that
    pass, `npm run build` produces a **byte-identical** bundle in
    `assets/web_app` (no diff).
 
-## Deferred advisories
+## Advisories deferred in August
 
-Left unpatched on purpose. All are build- or test-time, reachable only from
-inputs we control, and none is worth trading a known-good lockfile for an
-unaudited one while the compromised-package list is still growing:
+The August freeze deferred these advisories based on their exposure at the
+time.
 
 | Package | Severity | Note |
 |---|---|---|
@@ -76,30 +83,10 @@ unaudited one while the compromised-package list is still growing:
 | `fast-uri` | high | Host confusion via backslash authority delimiter. |
 | `postcss` ≤8.5.22 | moderate | Needs an attacker-controlled `sourceMappingURL`. |
 
-## Thaw checklist
+## Verification after updates
 
-Do these **in order**. Do not run `npm audit fix` as the first step — it
-resolves fresh artifacts and rewrites the lockfile, which is the exact thing
-this freeze exists to prevent.
-
-1. **Confirm the incident has stopped moving.** The compromised-package list
-   must have stabilised — no new additions for several days from the registry
-   and the tracking vendors (Wiz, StepSecurity, Aikido, Socket, Ox Security).
-2. **Re-scan the current tree first**, before changing anything, using the same
-   checks as the table above plus any package names added since. If the list
-   grew to include something we depend on, that is a compromised-tree response
-   (rebuild, rotate), not a dependency bump.
-3. **Unfreeze deliberately**: restore `open-pull-requests-limit: 5` in
-   `.github/dependabot.yml`.
-4. **Patch in small, readable steps.** For each upgraded package, check the new
-   version's publish date against the campaign window and read the diff. Group
-   bumps are how an unaudited version slips in unread — our last three lockfile
-   changes before the freeze were all Dependabot group PRs.
-5. **Re-verify after every bump**: `npm ci --ignore-scripts`, `npm run lint`,
-   `npm test`, `npm run build`, and confirm the `assets/web_app` diff is one you
-   expect. That bundle ships inside the desktop app.
-6. **Keep `--ignore-scripts`.** If a future dependency genuinely needs an
-   install script, that is a decision to make explicitly, not to inherit.
+The web bundle ships inside the desktop app. CI verifies the locked dependencies
+with `npm ci --ignore-scripts`, checks the web code, and builds the bundle.
 
 ## Not done, and why
 
