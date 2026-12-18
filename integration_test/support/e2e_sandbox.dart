@@ -7,6 +7,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -15,6 +16,35 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 /// every timeout in this suite was tuned locally. All wait helpers multiply
 /// their timeouts by this factor; GitHub Actions always sets CI=true.
 final int kCiTimeoutScale = Platform.environment['CI'] == 'true' ? 4 : 1;
+
+/// Keeps the host keystore out of a sandboxed boot. Call before `app.main()`.
+///
+/// Startup reaches the OS keystore on its own: `WebSearchSettings.load` reads
+/// the legacy `search_api_key` from [FlutterSecureStorage] whenever
+/// preferences hold no key, and the Image Studio CivitAI panel reads its key
+/// the same way. A sandboxed boot has no key, so every suite asks the host.
+/// That was survivable while the plugin answered with a catchable
+/// `PlatformException` — app_smoke logged `keychain read failed` and moved on.
+/// Under Flutter 3.50.3 the Linux libsecret call ends the process instead:
+/// PR #831 lost 43 of 46 suites to a silent exit at
+/// `DB_MIGRATION: Migration complete!` (flutter test exit 79, no Dart stack),
+/// and on macOS the same read can sit behind a Keychain authorization prompt.
+///
+/// [FlutterSecureStorage.setMockInitialValues] swaps the platform instance for
+/// an in-memory one, so no native keystore is opened on any OS. Everything else
+/// about the boot stays real: database, HTTP backend, windows, files.
+///
+/// The stand-in is READ-ONLY. `setApiKey` and the CivitAI store write prefs
+/// first and attempt the keystore write inside a `try/catch` that logs and
+/// keeps the prefs copy — the same path a machine with no keyring already
+/// takes — so a suite that saves a key from Settings still sees the value it
+/// saved. A suite that asserts on the keystore itself must not use this.
+///
+/// A suite that boots without this passes on a dev machine with a keyring and
+/// dies on a runner, so
+/// `test/quality/e2e_boot_isolates_host_keychain_test.dart` fails the diff.
+void isolateHostKeychain() =>
+    FlutterSecureStorage.setMockInitialValues(const <String, String>{});
 
 /// Redirects every path_provider lookup into [root] so the app cannot touch
 /// the real installation. Extends (not implements) PathProviderPlatform so

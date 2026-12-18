@@ -92,6 +92,7 @@ void main() {
       'realism_default': false,
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {

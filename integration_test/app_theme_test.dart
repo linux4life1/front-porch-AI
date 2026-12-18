@@ -81,6 +81,7 @@ void main() {
       'remote_model_name': 'smoke-model',
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     // Same placement as app_smoke_test.dart: the live binding's pump waits

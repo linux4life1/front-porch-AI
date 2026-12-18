@@ -98,6 +98,7 @@ void main() {
     });
 
     // ── Boot ────────────────────────────────────────────────────────────
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {

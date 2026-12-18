@@ -31,7 +31,7 @@
 // is FALSE: without intervention the app would use ~/Documents/FrontPorchAI —
 // the operator's REAL stable data — and FileConsolidationService.consolidate()
 // would MOVE folders out of the real ~/Library/Application Support at boot.
-// Three seams close every path:
+// Four seams close every path:
 //  1. PathProviderPlatform.instance is replaced with SandboxPathProvider, so
 //     every path_provider lookup (Documents, Application Support, caches...)
 //     resolves inside one throwaway temp directory.
@@ -43,11 +43,17 @@
 //     so LLMerta imports work with custom roots). The import runs on chat
 //     open and CONSUMES pending bundles, so it must stay off in this test.
 //     Do not remove this preset while any part of the test opens a chat.
+//  4. isolateHostKeychain() swaps FlutterSecureStorage for an in-memory
+//     platform. Boot reads the legacy 'search_api_key' from the OS keystore
+//     whenever prefs hold none; on a runner with no keyring that native call
+//     ends the app process (PR #831 Linux exit 79) and on macOS it can wait on
+//     a Keychain authorization prompt. Every suite calls it before app.main() —
+//     see support/e2e_sandbox.dart, and the guard in
+//     test/quality/e2e_boot_isolates_host_keychain_test.dart.
 
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -101,9 +107,7 @@ void main() {
     final sandbox = Directory.systemTemp.createTempSync('fpai_smoke_');
     PathProviderPlatform.instance = SandboxPathProvider(sandbox.path);
     final backend = await FakeBackendServer.start(replyPieces: _kReplyPieces);
-    // Keep user credentials outside the smoke test, including the legacy
-    // search-key migration, which can wait on macOS Keychain authorization.
-    FlutterSecureStorage.setMockInitialValues({});
+    isolateHostKeychain();
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
       'import_llmerta_porch_memories': false,

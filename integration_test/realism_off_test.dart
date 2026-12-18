@@ -96,6 +96,7 @@ void main() {
       'passage_of_time_default': false,
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {
@@ -258,6 +259,7 @@ void main() {
       'passage_of_time_default': true,
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {

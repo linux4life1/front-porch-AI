@@ -136,6 +136,7 @@ void main() {
     addTearDown(() => PickerPrefs.testPickFilesOverride = null);
 
     // ── Boot ────────────────────────────────────────────────────────────
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {

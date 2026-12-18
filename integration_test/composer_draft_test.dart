@@ -76,6 +76,7 @@ void main() {
       'remote_model_name': 'smoke-model',
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     try {

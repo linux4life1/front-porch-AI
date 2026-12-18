@@ -138,6 +138,7 @@ class CaptureHarness {
       ...prefs,
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
 

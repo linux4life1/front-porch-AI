@@ -84,6 +84,7 @@ void main() {
         'search_api_key': 'e2e-no-keychain',
       });
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       try {

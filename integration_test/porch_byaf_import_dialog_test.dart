@@ -215,6 +215,7 @@ void main() {
           };
       addTearDown(() => PickerPrefs.testPickFilesOverride = null);
 
+      isolateHostKeychain();
       app.main(const []);
       await pumpUntilFound(tester, find.byType(MainLayout));
       try {

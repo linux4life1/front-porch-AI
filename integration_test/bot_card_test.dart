@@ -51,6 +51,7 @@ void main() {
       await temporary.delete(recursive: true);
     });
 
+    isolateHostKeychain();
     app.main(const []);
     await pumpUntilFound(tester, find.byType(MainLayout));
     final context = tester.element(find.byType(MainLayout));
