@@ -194,6 +194,9 @@ extension RealismInjectionWiring on RealismGraph {
       getCharacterIdFromCard: session.characterIdFor,
       getMutualOpening: mutualAfterglowOpening,
       getPcdActive: pcdActive,
+      getIsDirectorMode: () =>
+          deps.doors.entry().director.directing &&
+          !deps.doors.cast().idle.autoResponseInProgress,
     );
   }
 

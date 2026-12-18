@@ -17,32 +17,54 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show kFeelingsUnscoredLabel, kFeelingsUnscoredMeta, kFeelingsUnscoredTip, kNeedsUnaffectedMeta, MoodBaseline, RealismVerification;
+    show
+        kFeelingsUnscoredLabel,
+        kFeelingsUnscoredMeta,
+        kFeelingsUnscoredTip,
+        kNeedsUnaffectedMeta,
+        MoodBaseline,
+        RealismVerification;
 import 'package:front_porch_ai/services/services.dart';
 
-Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md, int index) {
+Map<String, dynamic>? webMessageChips(
+  ChatService chat,
+  Map<String, dynamic>? md,
+  int index,
+) {
   if (md == null) return null;
   final out = <String, dynamic>{};
-  for (final entry in const {'bond_delta': 'bondDelta', 'trust_delta': 'trustDelta'}.entries) {
-    final v = md[entry.key];
-    if (v is int) out[entry.value] = v;
+  final directorMode = chat.observerMode;
+  if (!directorMode) {
+    for (final entry in const {
+      'bond_delta': 'bondDelta',
+      'trust_delta': 'trustDelta',
+    }.entries) {
+      final v = md[entry.key];
+      if (v is int) out[entry.value] = v;
+    }
   }
   final arousal = md['arousal_delta'];
   if (arousal is int && arousal != 0) out['arousalDelta'] = arousal;
   final needs = md['needs_deltas'];
   final verif = md[RealismVerification.kMetaKey];
-  final verifStatus = verif is Map && verif['status'] is String ? (verif['status'] as String).trim() : '';
+  final verifStatus = verif is Map && verif['status'] is String
+      ? (verif['status'] as String).trim()
+      : '';
   final scored =
-      (md['emotion_label'] is String && (md['emotion_label'] as String).isNotEmpty) ||
+      (md['emotion_label'] is String &&
+          (md['emotion_label'] as String).isNotEmpty) ||
       (needs is Map && needs.isNotEmpty) ||
       md[kNeedsUnaffectedMeta] == true ||
       verifStatus.isNotEmpty;
-  final unscored = md[kFeelingsUnscoredMeta] == true && !out.containsKey('bondDelta') && !out.containsKey('trustDelta');
+  final unscored =
+      md[kFeelingsUnscoredMeta] == true &&
+      !out.containsKey('bondDelta') &&
+      !out.containsKey('trustDelta');
   if (unscored) {
     out['feelingsUnscored'] = true;
     out['feelingsUnscoredLabel'] = kFeelingsUnscoredLabel;
     out['feelingsUnscoredTip'] = kFeelingsUnscoredTip;
-  } else if (scored) {
+  } else if (scored && !directorMode) {
     out.putIfAbsent('bondDelta', () => 0);
     out.putIfAbsent('trustDelta', () => 0);
   }
@@ -62,9 +84,13 @@ Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md
   if (needs is Map) {
     final nz = <String, dynamic>{};
     needs.forEach((k, v) {
-      final delta = v is int ? v : (v is Map && v['delta'] is int ? v['delta'] as int : 0);
+      final delta = v is int
+          ? v
+          : (v is Map && v['delta'] is int ? v['delta'] as int : 0);
       if (delta == 0) return;
-      final reason = (v is Map && v['reason'] is String) ? (v['reason'] as String) : '';
+      final reason = (v is Map && v['reason'] is String)
+          ? (v['reason'] as String)
+          : '';
       nz[k.toString()] = {'delta': delta, 'reason': reason};
     });
     if (nz.isNotEmpty) out['needsDeltas'] = nz;
@@ -98,7 +124,8 @@ Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md
   if (wiki is Map) {
     final q = (wiki['query'] as String?)?.trim() ?? '';
     final webQuery = (out['searchQuery'] as String?) ?? '';
-    if (q.isNotEmpty && (q != webQuery || search is! Map || search['source'] != 'wiki')) {
+    if (q.isNotEmpty &&
+        (q != webQuery || search is! Map || search['source'] != 'wiki')) {
       out['wikiQuery'] = q;
       out['wikiOk'] = wiki['ok'] == true;
     }

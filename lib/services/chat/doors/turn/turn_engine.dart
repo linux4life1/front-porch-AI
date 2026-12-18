@@ -311,10 +311,17 @@ class TurnEngine {
           }
         }
       } else if (guestSpeaker == null && _directing && !entry.isLiteTurn(t)) {
+        final directedDesire =
+            mode != GenerationMode.continue_ && !skipSpeakerEval;
         _realismDance.prepareDirectedSpeaker(
           speakingCharacter,
-          stamp: mode != GenerationMode.continue_ && !skipSpeakerEval,
+          stamp: directedDesire,
         );
+        if (directedDesire) {
+          await _g.afterglowDesire.evaluateForDirectedSpeaker(
+            speakingCharacter,
+          );
+        }
       }
 
       if (guestSpeaker == null && mode != GenerationMode.continue_) {

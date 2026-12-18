@@ -64,7 +64,8 @@ class MessageRealismIndicator extends StatelessWidget {
     final searchOk = searchReceipt?['ok'] == true;
     final wikiReceipt = metadata['wiki_receipt'] as Map<String, dynamic>?;
     final wikiQueryRaw = (wikiReceipt?['query'] as String?)?.trim() ?? '';
-    final wikiQuery = searchReceipt?['source'] == 'wiki' && wikiQueryRaw == searchQuery
+    final wikiQuery =
+        searchReceipt?['source'] == 'wiki' && wikiQueryRaw == searchQuery
         ? ''
         : wikiQueryRaw;
     final wikiOk = wikiReceipt?['ok'] == true;
@@ -73,14 +74,21 @@ class MessageRealismIndicator extends StatelessWidget {
     final toolOk = toolReceipt?['ok'] == true;
     final needsDeltas = metadata['needs_deltas'] as Map<String, dynamic>?;
     final needsUnaffected = metadata[kNeedsUnaffectedMeta] == true;
-    final feelingsUnscored = metadata[kFeelingsUnscoredMeta] == true && !bondRecorded && !trustRecorded;
+    final feelingsUnscored =
+        metadata[kFeelingsUnscoredMeta] == true &&
+        !bondRecorded &&
+        !trustRecorded;
 
     final rawPocketChanges = metadata['pocket_changes'];
     final pocketReceipts = rawPocketChanges is List
-        ? rawPocketChanges.map((raw) => raw is String ? raw.trim() : '').where((text) => text.isNotEmpty).toList()
+        ? rawPocketChanges
+              .map((raw) => raw is String ? raw.trim() : '')
+              .where((text) => text.isNotEmpty)
+              .toList()
         : const <String>[];
 
-    final verifData = metadata[RealismVerification.kMetaKey] as Map<String, dynamic>?;
+    final verifData =
+        metadata[RealismVerification.kMetaKey] as Map<String, dynamic>?;
     final verifStatus = (verifData?['status'] as String? ?? '').trim();
     final verifPasses = (verifData?['passes'] as num?)?.toInt() ?? 0;
     final verifReason = (verifData?['reason'] as String? ?? '').trim();
@@ -91,8 +99,11 @@ class MessageRealismIndicator extends StatelessWidget {
         verifStatus.isNotEmpty ||
         bondRecorded ||
         trustRecorded;
-    final showBond = !feelingsUnscored && (bondRecorded || realismTouched);
-    final showTrust = !feelingsUnscored && (trustRecorded || realismTouched);
+    final directorMode = chatService?.observerMode ?? false;
+    final showBond =
+        !directorMode && !feelingsUnscored && (bondRecorded || realismTouched);
+    final showTrust =
+        !directorMode && !feelingsUnscored && (trustRecorded || realismTouched);
     final bondUnchanged = !bondRecorded || bondDelta == 0;
     final trustUnchanged = !trustRecorded || trustDelta == 0;
 
@@ -176,7 +187,13 @@ class MessageRealismIndicator extends StatelessWidget {
             color = RealismColors.otherNeedOf(context);
         }
 
-        final chip = realismDeltaChip(context, icon: icon, label: '$label ${delta > 0 ? '+$delta' : '$delta'}', color: color, hasReason: reason.isNotEmpty);
+        final chip = realismDeltaChip(
+          context,
+          icon: icon,
+          label: '$label ${delta > 0 ? '+$delta' : '$delta'}',
+          color: color,
+          hasReason: reason.isNotEmpty,
+        );
 
         needsChipList.add(maybeTooltip(chip, reason));
       });
@@ -192,7 +209,11 @@ class MessageRealismIndicator extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               kNeedsUnaffectedLabel,
-              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: amber,
+              ),
             ),
           ],
         ),
@@ -210,7 +231,11 @@ class MessageRealismIndicator extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 kFeelingsUnscoredLabel,
-                style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: amber),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: amber,
+                ),
               ),
             ],
           ),
@@ -232,7 +257,9 @@ class MessageRealismIndicator extends StatelessWidget {
             : bondDelta > 0
             ? Icons.favorite
             : Icons.heart_broken,
-        label: bondUnchanged ? 'Bond unchanged' : 'Bond: ${bondDelta > 0 ? '+$bondDelta' : '$bondDelta'}',
+        label: bondUnchanged
+            ? 'Bond unchanged'
+            : 'Bond: ${bondDelta > 0 ? '+$bondDelta' : '$bondDelta'}',
         color: bondColor,
         hasReason: bondReason.isNotEmpty,
       );
@@ -240,8 +267,12 @@ class MessageRealismIndicator extends StatelessWidget {
     }
 
     if (emotionLabel.isNotEmpty) {
-      final standing = MoodBaseline.fromJson(metadata['mood_context'])?.summary ?? '';
-      final moodTip = [if (emotionCause.isNotEmpty) 'Because $emotionCause', if (standing.isNotEmpty) 'Came in $standing'].join('\n');
+      final standing =
+          MoodBaseline.fromJson(metadata['mood_context'])?.summary ?? '';
+      final moodTip = [
+        if (emotionCause.isNotEmpty) 'Because $emotionCause',
+        if (standing.isNotEmpty) 'Came in $standing',
+      ].join('\n');
       chips.add(
         maybeTooltip(
           realismDeltaChip(
@@ -261,9 +292,14 @@ class MessageRealismIndicator extends StatelessWidget {
         maybeTooltip(
           realismDeltaChip(
             context,
-            icon: arousalDelta > 0 ? Icons.local_fire_department : Icons.ac_unit,
-            label: 'Lust: ${arousalDelta > 0 ? '+$arousalDelta' : '$arousalDelta'}',
-            color: arousalDelta > 0 ? RealismColors.lustUpOf(context) : RealismColors.lustDownOf(context),
+            icon: arousalDelta > 0
+                ? Icons.local_fire_department
+                : Icons.ac_unit,
+            label:
+                'Lust: ${arousalDelta > 0 ? '+$arousalDelta' : '$arousalDelta'}',
+            color: arousalDelta > 0
+                ? RealismColors.lustUpOf(context)
+                : RealismColors.lustDownOf(context),
             hasReason: arousalReason.isNotEmpty,
           ),
           arousalReason,
@@ -284,7 +320,9 @@ class MessageRealismIndicator extends StatelessWidget {
             : trustDelta > 0
             ? Icons.handshake
             : Icons.gavel,
-        label: trustUnchanged ? 'Trust unchanged' : 'Trust: ${trustDelta > 0 ? '+$trustDelta' : '$trustDelta'}',
+        label: trustUnchanged
+            ? 'Trust unchanged'
+            : 'Trust: ${trustDelta > 0 ? '+$trustDelta' : '$trustDelta'}',
         color: trustColor,
         hasReason: trustReason.isNotEmpty,
       );

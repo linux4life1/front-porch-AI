@@ -67,6 +67,13 @@ class _ReplySkipLlm extends RecordingLlm {
       }
       return Stream.value(timeVerdict);
     }
+    if (p.contains('private body-awareness and inner voice')) {
+      // Director Mode's pre-reply state judge is a separate call from the
+      // normal emotional eval; it reads the post-skip scene as calm.
+      return Stream.value(
+        '{"emotion": "content", "emotion_intensity": "mild"}',
+      );
+    }
     if (p.contains('emotion_intensity') &&
         !p.contains('relationship_delta') &&
         !p.contains('hunger_delta')) {

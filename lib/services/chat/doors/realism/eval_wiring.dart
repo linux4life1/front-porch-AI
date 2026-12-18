@@ -117,6 +117,45 @@ extension RealismEvalWiring on RealismGraph {
     resolveGroupSpeakerForMessage: speakerFor,
   );
 
+  AfterglowDesireJudge buildAfterglowDesire() => AfterglowDesireJudge(
+    scope,
+    eval: DesireEval(
+      fire: transport.structured(DesireEval.kDesireTool, 'desire'),
+    ),
+    stripThinkBlocks: stripEvalThinkBlocks,
+    extractJsonInt: evalJsonInt,
+    extractJsonString: evalJsonString,
+    isCancelled: () =>
+        evalStatus.cancelling ||
+        evalStatus.cancelled ||
+        _doors.turn().greetingEval.isStale(),
+    getUserName: () => deps.services.personas.persona.name,
+    getDossier: (card) => RealismPromptBuilder.characterDossier(
+      name: card.name,
+      personality: card.personality,
+      description: card.description,
+      growth: growthService.growthLinesFor(card),
+    ),
+    getPreferences: (card) {
+      final ext = card.frontPorchExtensions;
+      if (ext == null) return '';
+      final adult = deps.services.storage.realismSettings.adultThemesEnabled;
+      return RealismPromptBuilder.preferencesBlock(
+        charName: card.name,
+        likes: ext.likes,
+        dislikes: ext.dislikes,
+        intimateInto: adult ? ext.intimateInto : const [],
+        intimateNotInto: adult ? ext.intimateNotInto : const [],
+        intimateAgency:
+            deps.services.storage.realismSettings.intimateAgencyEnabled &&
+            controls.realismEnabled,
+      );
+    },
+    getMood: (id) => mood.memberState(id),
+    captureState: () => snapshot.capture(),
+    getMessages: () => turnTranscript ?? session.messages,
+  );
+
   CastFeelingsJudge buildCastFeelingsJudge() => CastFeelingsJudge(
     fire: transport.structured(kCastFeelingsToolName, 'cast_feelings'),
   );

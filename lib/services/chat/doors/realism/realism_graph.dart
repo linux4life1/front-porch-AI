@@ -126,6 +126,7 @@ class RealismGraph {
   late final ItemCardJournal itemCards = buildItemCards();
   late final ReplyFacts replyFacts = buildReplyFacts();
   late final AfterglowPass afterglow = buildAfterglow();
+  late final AfterglowDesireJudge afterglowDesire = buildAfterglowDesire();
 
   late final JournalStore journalStore = buildJournalStore();
   late final PorchMemoryImportService porchImport = buildPorchImport();

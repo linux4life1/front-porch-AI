@@ -46,17 +46,30 @@ class RegenBaseline {
     return _g.groups.needsOnFor(sid);
   }
 
-  bool revert({required ChatMessage lastMsg, required CharacterCard? regenGuest, required CharacterCard? regenSpeakerCard, required String regenSpeakerSid}) =>
-      regenGuest != null
+  bool revert({
+    required ChatMessage lastMsg,
+    required CharacterCard? regenGuest,
+    required CharacterCard? regenSpeakerCard,
+    required String regenSpeakerSid,
+  }) => regenGuest != null
       ? _revert(lastMsg, regenGuest, regenSpeakerCard, regenSpeakerSid)
-      : _g.groups.asSpeaker(regenSpeakerSid, () => _revert(lastMsg, regenGuest, regenSpeakerCard, regenSpeakerSid));
+      : _g.groups.asSpeaker(
+          regenSpeakerSid,
+          () => _revert(lastMsg, regenGuest, regenSpeakerCard, regenSpeakerSid),
+        );
 
-  bool _revert(ChatMessage lastMsg, CharacterCard? regenGuest, CharacterCard? regenSpeakerCard, String regenSpeakerSid) {
+  bool _revert(
+    ChatMessage lastMsg,
+    CharacterCard? regenGuest,
+    CharacterCard? regenSpeakerCard,
+    String regenSpeakerSid,
+  ) {
     if (regenGuest != null) {
       _needsRewinds.restorePresentBodiesForReplay(lastMsg);
       _afterglow.restoreBeforeBeat(lastMsg);
       return true;
     }
+    final directing = _activeGroup != null && _g.scope.observerMode();
 
     if (_storedNeedsOn(regenSpeakerSid)) {
       if (_activeGroup == null) {
@@ -66,7 +79,10 @@ class RegenBaseline {
       }
     }
 
-    final isGroupHostRegen = _activeGroup != null && regenGuest == null && regenSpeakerSid.isNotEmpty;
+    final isGroupHostRegen =
+        _activeGroup != null &&
+        regenGuest == null &&
+        regenSpeakerSid.isNotEmpty;
     final canRevertRealism = _activeGroup == null || isGroupHostRegen;
 
     CharacterCard? preRegenActiveCharacter;
@@ -80,20 +96,31 @@ class RegenBaseline {
       var unreadableBaseline = false;
       if (_session.messages.isNotEmpty) {
         for (int i = _session.messages.length - 1; i >= 0; i--) {
-          if (!_session.messages[i].isUser && _session.messages[i].sender != 'System') {
+          if (!_session.messages[i].isUser &&
+              _session.messages[i].sender != 'System') {
             final meta = _session.messages[i].activeMetadata;
             if (meta == null || !meta.containsKey('realism_state')) continue;
             if (meta['realism_state'] is! Map) {
               unreadableBaseline = true;
               continue;
             }
-            final state = Map<String, dynamic>.from(meta['realism_state'] as Map);
+            final state = Map<String, dynamic>.from(
+              meta['realism_state'] as Map,
+            );
             final priorSpeaker = isGroupHostRegen
-                ? resolveGroupSpeakerForMessage(_session.groupCharacters, _session.messages[i], logOnMiss: false)
+                ? resolveGroupSpeakerForMessage(
+                    _session.groupCharacters,
+                    _session.messages[i],
+                    logOnMiss: false,
+                  )
                 : null;
-            if (!isGroupHostRegen || (priorSpeaker != null && _session.characterIdFor(priorSpeaker) == regenSpeakerSid)) {
+            if (!isGroupHostRegen ||
+                (priorSpeaker != null &&
+                    _session.characterIdFor(priorSpeaker) == regenSpeakerSid)) {
               previousMessageState = state;
-              debugPrint('[Realism:Regen] Found previous accepted message baseline state at message index $i');
+              debugPrint(
+                '[Realism:Regen] Found previous accepted message baseline state at message index $i',
+              );
               break;
             }
           }
@@ -110,25 +137,32 @@ class RegenBaseline {
 
       if (lastMsg.activeMetadata != null) {
         final bondDelta = lastMsg.activeMetadata!['bond_delta'] as int? ?? 0;
-        final arousalDelta = lastMsg.activeMetadata!['arousal_delta'] as int? ?? 0;
+        final arousalDelta =
+            lastMsg.activeMetadata!['arousal_delta'] as int? ?? 0;
         final trustDelta = lastMsg.activeMetadata!['trust_delta'] as int? ?? 0;
         final heatDelta = lastMsg.activeMetadata!['heat_delta'] as int? ?? 0;
 
-        if (bondDelta != 0) {
-          _relationshipService.applyScoreDelta(-bondDelta, recordMilestone: false);
+        if (!directing && bondDelta != 0) {
+          _relationshipService.applyScoreDelta(
+            -bondDelta,
+            recordMilestone: false,
+          );
         }
-        if (!hasTrustBaseline && trustDelta != 0) {
+        if (!directing && !hasTrustBaseline && trustDelta != 0) {
           _relationshipService.setTrustLevelForRevert(
             _relationshipService.activeTrustLevel - trustDelta,
           );
         }
 
-        final climaxTriggered = lastMsg.activeMetadata!['climax_triggered'] as bool? ?? false;
+        final climaxTriggered =
+            lastMsg.activeMetadata!['climax_triggered'] as bool? ?? false;
         if (climaxTriggered && _nsfwService.nsfwCooldownEnabled) {
           final meta = lastMsg.activeMetadata!;
           final preClimaxArousal = meta['pre_climax_arousal'] as int? ?? 0;
           final stamped = meta['pre_climax_refractory'];
-          final preBody = stamped is Map ? Refractory.read(Map<dynamic, dynamic>.from(stamped)) : null;
+          final preBody = stamped is Map
+              ? Refractory.read(Map<dynamic, dynamic>.from(stamped))
+              : null;
           _nsfwService.setArousalLevel(preClimaxArousal);
           final preClimaxHeat = meta['pre_climax_heat'];
           if (preClimaxHeat is num) {
@@ -141,33 +175,56 @@ class RegenBaseline {
             '${preBody == null ? 'cleared' : 'restored to $preBody'}',
           );
         } else if (arousalDelta != 0 && _nsfwService.nsfwCooldownEnabled) {
-          _nsfwService.setArousalLevel((_nsfwService.arousalLevel - arousalDelta).clamp(-100, 100));
+          _nsfwService.setArousalLevel(
+            (_nsfwService.arousalLevel - arousalDelta).clamp(-100, 100),
+          );
         }
-        if (!climaxTriggered && heatDelta != 0 && _nsfwService.nsfwCooldownEnabled) {
+        if (!climaxTriggered &&
+            heatDelta != 0 &&
+            _nsfwService.nsfwCooldownEnabled) {
           _nsfwService.setHeatLevel(_nsfwService.heatLevel - heatDelta);
         }
 
-        final preTurnNeeds = lastMsg.activeMetadata!['needs_pre_turn_vector'] as Map?;
+        final preTurnNeeds =
+            lastMsg.activeMetadata!['needs_pre_turn_vector'] as Map?;
         if (preTurnNeeds != null && _storedNeedsOn(regenSpeakerSid)) {
           final preTurnCarry = lastMsg.activeMetadata![kNeedsPreTurnCarry];
-          _needsSimulation.restoreFromSnapshot({'vector': Map<String, int>.from(preTurnNeeds), if (preTurnCarry is Map) kNeedsWearCarryKey: preTurnCarry});
+          _needsSimulation.restoreFromSnapshot({
+            'vector': Map<String, int>.from(preTurnNeeds),
+            if (preTurnCarry is Map) kNeedsWearCarryKey: preTurnCarry,
+          });
           restoredNeedsFromPreTurn = true;
-          debugPrint('[Realism:Regen] Restored needs vector from pre-turn snapshot on rejected message');
+          debugPrint(
+            '[Realism:Regen] Restored needs vector from pre-turn snapshot on rejected message',
+          );
         }
       }
 
       if (previousMessageState != null) {
-        _relationshipService.restoreFromMessageState(previousMessageState, groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null);
-        final rejectedMeta = lastMsg.activeMetadata?['realism_state'];
-        final patch = rejectedTurnRewindPatch(rejectedMeta is Map ? rejectedMeta : null);
-        if (patch.isNotEmpty) {
-          _relationshipService.restoreFromMessageState(patch, groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null);
+        if (!directing) {
+          _relationshipService.restoreFromMessageState(
+            previousMessageState,
+            groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null,
+          );
+          final rejectedMeta = lastMsg.activeMetadata?['realism_state'];
+          final patch = rejectedTurnRewindPatch(
+            rejectedMeta is Map ? rejectedMeta : null,
+          );
+          if (patch.isNotEmpty) {
+            _relationshipService.restoreFromMessageState(
+              patch,
+              groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null,
+            );
+          }
         }
         _mood.restoreFromStamp(previousMessageState);
 
         _nsfwService.restoreNsfwFromMessageState(previousMessageState);
 
-        if (!restoredNeedsFromPreTurn && previousMessageState.containsKey('needs') && previousMessageState['needs'] is Map && _storedNeedsOn(regenSpeakerSid)) {
+        if (!restoredNeedsFromPreTurn &&
+            previousMessageState.containsKey('needs') &&
+            previousMessageState['needs'] is Map &&
+            _storedNeedsOn(regenSpeakerSid)) {
           final needsData = previousMessageState['needs'] as Map;
           if (needsData['vector'] is Map) {
             final vector = Map<String, int>.from(needsData['vector'] as Map);
@@ -179,31 +236,36 @@ class RegenBaseline {
           '[Realism:Regen] ✓ Restored baseline from previous accepted message: bond=${_relationshipService.affectionScore}, emotion=$_characterEmotion, trust=${_relationshipService.trustLevel}, arousal=${_nsfwService.arousalLevel}',
         );
       } else {
-        debugPrint('[Realism:Regen] ⚠ No previous message baseline found, continuing with current reverted state');
-      }
-
-      if (hasTrustBaseline) {
-        // A post-generation promise can change trust after the previous
-        // reply's stamp. This is the state after that promise and this turn's drift.
-        _relationshipService.restoreTrustJudgeStateForRevert(preJudge);
-        _relationshipService.skipTrustDriftForReplay = true;
-      } else if (splitTrust && previousMessageState == null) {
-        _relationshipService.suppressNextTrustTick = lastMsg.activeMetadata?[kFeelingsUnscoredMeta] != true;
-        _relationshipService.skipTrustDriftForReplay = true;
-      }
-
-      final preTurnStance = lastMsg.activeMetadata?[kSpatialStancePreTurn];
-      if (preTurnStance is String) {
-        _relationshipService.setSpatialStance(preTurnStance);
         debugPrint(
-          '[Realism:Regen] Rewound spatial stance to the pre-reply '
-          'position: "${_relationshipService.spatialStance}"',
+          '[Realism:Regen] ⚠ No previous message baseline found, continuing with current reverted state',
         );
       }
-      final glanceMeta = lastMsg.activeMetadata;
-      if (glanceMeta != null && glanceMeta.containsKey(kWithUserPreTurn)) {
-        final pre = glanceMeta[kWithUserPreTurn];
-        _relationshipService.setWithUser(pre is bool ? pre : null);
+
+      if (!directing) {
+        if (hasTrustBaseline) {
+          // A post-generation promise can change trust after the previous
+          // reply's stamp. This is the state after that promise and this turn's drift.
+          _relationshipService.restoreTrustJudgeStateForRevert(preJudge);
+          _relationshipService.skipTrustDriftForReplay = true;
+        } else if (splitTrust && previousMessageState == null) {
+          _relationshipService.suppressNextTrustTick =
+              lastMsg.activeMetadata?[kFeelingsUnscoredMeta] != true;
+          _relationshipService.skipTrustDriftForReplay = true;
+        }
+
+        final preTurnStance = lastMsg.activeMetadata?[kSpatialStancePreTurn];
+        if (preTurnStance is String) {
+          _relationshipService.setSpatialStance(preTurnStance);
+          debugPrint(
+            '[Realism:Regen] Rewound spatial stance to the pre-reply '
+            'position: "${_relationshipService.spatialStance}"',
+          );
+        }
+        final glanceMeta = lastMsg.activeMetadata;
+        if (glanceMeta != null && glanceMeta.containsKey(kWithUserPreTurn)) {
+          final pre = glanceMeta[kWithUserPreTurn];
+          _relationshipService.setWithUser(pre is bool ? pre : null);
+        }
       }
 
       if (isGroupHostRegen) {
