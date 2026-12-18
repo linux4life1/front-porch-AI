@@ -29,7 +29,12 @@ import 'package:front_porch_ai/services/web/facade/settings_worker.dart';
 import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 
 class SettingsWriter {
-  SettingsWriter(this._storage, this._llm, this._reasoning, {UpdateService? update}) : _update = update;
+  SettingsWriter(
+    this._storage,
+    this._llm,
+    this._reasoning, {
+    UpdateService? update,
+  }) : _update = update;
 
   final StorageService _storage;
   final LLMProvider _llm;
@@ -37,21 +42,33 @@ class SettingsWriter {
 
   final UpdateService? _update;
 
-  String? refusal(Map<String, dynamic> body) => _presetRefusal(body) ?? _intelMacRefusal(body);
+  String? refusal(Map<String, dynamic> body) =>
+      _presetRefusal(body) ?? _intelMacRefusal(body);
 
   String? _presetRefusal(Map<String, dynamic> body) {
     final b = _storage.backendSettings;
     final ctx = body['contextSize'];
     if (ctx is! num || ctx.toInt() == b.contextSize) return null;
-    final next = parseBackendWireName(body['backend']?.toString() ?? '') ?? _llm.activeBackend;
-    return koboldPresetOwnsContext(backend: next.name, kcppsPath: b.activeKcppsPath) ? kPresetOwnsContext : null;
+    final next =
+        parseBackendWireName(body['backend']?.toString() ?? '') ??
+        _llm.activeBackend;
+    return koboldPresetOwnsContext(
+          backend: next.name,
+          kcppsPath: b.activeKcppsPath,
+        )
+        ? kPresetOwnsContext
+        : null;
   }
 
   String? _intelMacRefusal(Map<String, dynamic> body) {
-    bool kobold(Object? type) => parseBackendWireName(type?.toString() ?? '') == BackendType.kobold;
+    bool kobold(Object? type) =>
+        parseBackendWireName(type?.toString() ?? '') == BackendType.kobold;
     final switches =
-        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) || (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
-    return switches && _llm.backendManager.isIntelMac ? kIntelMacLocalUnsupported : null;
+        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) ||
+        (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
+    return switches && _llm.backendManager.isIntelMac
+        ? kIntelMacLocalUnsupported
+        : null;
   }
 
   Future<void> update(Map<String, dynamic> body) async {
@@ -85,7 +102,9 @@ class SettingsWriter {
     }
     final mood = body['moodOnCharacter'];
     if (mood is String && MoodOnCharacter.values.any((v) => v.key == mood)) {
-      await _storage.appearance.setMoodOnCharacter(MoodOnCharacter.fromKey(mood));
+      await _storage.appearance.setMoodOnCharacter(
+        MoodOnCharacter.fromKey(mood),
+      );
     }
     final drama = body['moodDrama'];
     if (drama is num && drama.isFinite) {
@@ -93,7 +112,9 @@ class SettingsWriter {
     }
     final opacity = body['bubbleOpacity'];
     if (opacity is num && opacity.isFinite) {
-      await _storage.uiSettings.setBubbleOpacity(opacity.toDouble().clamp(0.1, 1.0));
+      await _storage.uiSettings.setBubbleOpacity(
+        opacity.toDouble().clamp(0.1, 1.0),
+      );
     }
 
     final follow = body['followStreamingReplies'];
@@ -151,6 +172,12 @@ class SettingsWriter {
         await _storage.realismSettings.setAdultThemesEnabled(adult);
       }
       await applyGrowthBooleans(_storage.memorySettings, realism);
+      final presenceContext = realism['groupPresenceContextEnabled'];
+      if (presenceContext is bool) {
+        await _storage.memorySettings.setGroupPresenceContextEnabled(
+          presenceContext,
+        );
+      }
       final pockets = realism['pocketsEnabled'];
       if (pockets is bool) {
         await _storage.realismSettings.setPocketsEnabled(pockets);
@@ -181,7 +208,9 @@ class SettingsWriter {
       }
       final chaosFreq = realism['chaosFrequency'];
       if (chaosFreq is String) {
-        await _storage.realismSettings.setChaosFrequency(ChaosFrequency.fromName(chaosFreq));
+        await _storage.realismSettings.setChaosFrequency(
+          ChaosFrequency.fromName(chaosFreq),
+        );
       }
       final webSearch = realism['webSearchDefault'];
       if (webSearch is bool) {
@@ -272,7 +301,10 @@ class SettingsWriter {
     }
     if (body.containsKey('remoteModelName')) {
       final incoming = body['remoteModelName'].toString();
-      final leftover = (backendChanged || urlChanged) && incoming.isNotEmpty && incoming == previousModel;
+      final leftover =
+          (backendChanged || urlChanged) &&
+          incoming.isNotEmpty &&
+          incoming == previousModel;
       if (!leftover) {
         await b.setRemoteModelName(incoming);
         remoteChanged = true;
@@ -302,13 +334,18 @@ class SettingsWriter {
 
     final reasoning = body['reasoningEnabled'];
     if (reasoning is bool) {
-      final lockedOff = !reasoning && reasoningEffortIsMandatory(b.remoteModelName);
+      final lockedOff =
+          !reasoning && reasoningEffortIsMandatory(b.remoteModelName);
       if (!lockedOff) await b.setReasoningEnabled(reasoning);
     }
     final effort = body['reasoningEffort']?.toString();
     if (effort != null && effort.isNotEmpty) await b.setReasoningEffort(effort);
     if (remoteChanged) {
-      _llm.openRouterService.configure(apiUrl: b.remoteApiUrl, apiKey: b.remoteApiKey, modelName: b.remoteModelName);
+      _llm.openRouterService.configure(
+        apiUrl: b.remoteApiUrl,
+        apiKey: b.remoteApiKey,
+        modelName: b.remoteModelName,
+      );
       _reasoning.refreshAfterRemoteChange();
     }
 
@@ -368,20 +405,30 @@ class SettingsWriter {
     }
 
     if (body['additionalSystemPrompt'] is String) {
-      await g.setAdditionalSystemPrompt(body['additionalSystemPrompt'] as String);
+      await g.setAdditionalSystemPrompt(
+        body['additionalSystemPrompt'] as String,
+      );
     }
     if (body['groupSystemPrompt'] is String) {
-      await PromptSlot.group.writeText(_storage, body['groupSystemPrompt'] as String);
+      await PromptSlot.group.writeText(
+        _storage,
+        body['groupSystemPrompt'] as String,
+      );
     }
     final pool = userSavedPrompts(_storage.presetSettings.savedPrompts);
-    for (final (key, slot) in const [('systemPromptName', PromptSlot.oneToOne), ('groupSystemPromptName', PromptSlot.group)]) {
+    for (final (key, slot) in const [
+      ('systemPromptName', PromptSlot.oneToOne),
+      ('groupSystemPromptName', PromptSlot.group),
+    ]) {
       if (!body.containsKey(key)) continue;
       final name = body[key];
       final kept = name is String && pool.any((p) => p['name'] == name);
       await slot.writeSavedName(_storage, kept ? name : null);
     }
     if (body['additionalPostHistoryInstructions'] is String) {
-      await g.setAdditionalPostHistoryInstructions(body['additionalPostHistoryInstructions'] as String);
+      await g.setAdditionalPostHistoryInstructions(
+        body['additionalPostHistoryInstructions'] as String,
+      );
     }
     final prompt = body['systemPrompt']?.toString();
     if (prompt != null) await g.setSystemPrompt(prompt);

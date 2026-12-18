@@ -51,10 +51,13 @@ class TurnRag {
   String get _characterEmotion => _g.registers.emotion;
   RelationshipService get _relationshipService => _g.relationship;
   TimeService get _timeService => _g.time;
-  Future<void> _awaitHistoryHydrated() => _sessions.window.awaitHistoryHydrated();
+  Future<void> _awaitHistoryHydrated() =>
+      _sessions.window.awaitHistoryHydrated();
 
   Future<void> retrieve(GenTurn t) async {
-    final effectiveRagEnabled = _storageService.memorySettings.ragEnabled && (_activeGroup == null || _members.groupRagEnabled);
+    final effectiveRagEnabled =
+        _storageService.memorySettings.ragEnabled &&
+        (_activeGroup == null || _members.groupRagEnabled);
 
     if (t.facilitatesScenario) return;
 
@@ -64,33 +67,49 @@ class TurnRag {
       debugPrint('[RAG:Chat] Skipping memory retrieval — Continue');
     } else if (t.guestSpeaker != null) {
       debugPrint('[RAG:Chat] Skipping memory retrieval — Scene Guest turn');
-    } else if ((t.droppedMessages > 0 || _history.basePosition > 0) && _memoryService != null && effectiveRagEnabled) {
+    } else if ((t.droppedMessages > 0 || _history.basePosition > 0) &&
+        _memoryService != null &&
+        effectiveRagEnabled) {
       debugPrint(
         '[RAG:Chat] ── Prompt assembly: ${t.droppedMessages} in-window '
         'dropped, base=${_history.basePosition}, triggering retrieval ──',
       );
       try {
         await _awaitHistoryHydrated();
+        // A returning member queries from their own view of the scene.
+        final querySource =
+            t.speakerHistory?.visibleMessages ?? _session.messages;
         t.ragQuery = composeRagQuery(
           emotion: _characterEmotion,
           fixation: _relationshipService.activeFixation,
           hotJournalLine: t.ragHotJournalLine,
-          lastWords: lastWordsFromMessages(_session.messages),
+          lastWords: lastWordsFromMessages(querySource),
         );
         final queryMessages = t.ragQuery;
-        final reaching = isReachingForQuote(lastSpokenLineFromMessages(_session.messages));
+        final reaching = isReachingForQuote(
+          lastSpokenLineFromMessages(querySource),
+        );
         final skipCueLess = !shouldRetrieveRag(
-          hasCues: ragHasCues(emotion: _characterEmotion, fixation: _relationshipService.activeFixation, hotJournalLine: t.ragHotJournalLine),
+          hasCues: ragHasCues(
+            emotion: _characterEmotion,
+            fixation: _relationshipService.activeFixation,
+            hotJournalLine: t.ragHotJournalLine,
+          ),
           reachingForQuote: reaching,
         );
 
-        final packed = await _a.ragSources.sourceIds(guest: t.guestSpeaker, speaker: t.speakingCharacter);
+        final packed = await _a.ragSources.sourceIds(
+          guest: t.guestSpeaker,
+          speaker: t.speakingCharacter,
+        );
         final sourceIds = packed.sourceIds;
         debugPrint('[RAG:Chat] Memory source IDs: $sourceIds');
 
         final sessionScoped = packed.sessionScoped;
 
-        final retrievalLimit = _activeGroup != null ? _members.groupRetrievalCount : _storageService.memorySettings.ragRetrievalCount;
+        final retrievalLimit = _activeGroup != null
+            ? _members.groupRetrievalCount
+            : _storageService.memorySettings.ragRetrievalCount;
 
         final List<RetrievedMemory> rawMemories;
         if (skipCueLess) {
@@ -98,7 +117,9 @@ class TurnRag {
           rawMemories = const [];
         } else {
           final readable = packed.readableThisChat;
-          final filter = readable.isNotEmpty && sourceIds.any((id) => !readable.contains(id));
+          final filter =
+              readable.isNotEmpty &&
+              sourceIds.any((id) => !readable.contains(id));
           final thisChat = _session.currentSessionId ?? '';
           final asked = await _memoryService!.retrieve(
             queryText: queryMessages,
@@ -112,11 +133,51 @@ class TurnRag {
               ? asked
               : [
                   for (final m in asked)
-                    if (m.sessionId != thisChat || readable.contains(m.characterId)) m,
+                    if (m.sessionId != thisChat ||
+                        readable.contains(m.characterId))
+                      m,
                 ].take(retrievalLimit == 0 ? 9999 : retrievalLimit).toList();
         }
-        final afterExpand = RetrievedMemory.excludingPositions(rawMemories, t.expandedJournalPositions, currentSessionId: _session.currentSessionId ?? '');
-        final uncovered = dropCoveredRagWindows(afterExpand, t.journalCoverLines);
+        // A recalled window cites transcript rows. When the speaker's view
+        // knows they missed any cited row, the window cannot be served —
+        // this is the gate for shared and legacy pools that predate
+        // per-member masking. Positions outside the loaded window stay
+        // readable (unknown attendance).
+        var kept = rawMemories;
+        final view = t.speakerHistory;
+        if (view != null) {
+          final base = _history.basePosition;
+          final homeSession = _session.currentSessionId ?? '';
+          final keptList = <RetrievedMemory>[];
+          var hidden = 0;
+          for (final m in rawMemories) {
+            if (m.sessionId != homeSession ||
+                view.rangeVisible(
+                  m.positionStart - base,
+                  m.positionEnd - base,
+                )) {
+              keptList.add(m);
+            } else {
+              hidden++;
+            }
+          }
+          kept = keptList;
+          if (hidden > 0) {
+            debugPrint(
+              '[RAG:Chat] 🚫 Withheld $hidden recall window(s) citing '
+              'rows ${t.speakingCharacter.name} missed',
+            );
+          }
+        }
+        final afterExpand = RetrievedMemory.excludingPositions(
+          kept,
+          t.expandedJournalPositions,
+          currentSessionId: _session.currentSessionId ?? '',
+        );
+        final uncovered = dropCoveredRagWindows(
+          afterExpand,
+          t.journalCoverLines,
+        );
         final memories = capRagWindows(uncovered, reachingForQuote: reaching);
         if (memories.length < rawMemories.length) {
           debugPrint(
@@ -156,22 +217,43 @@ class TurnRag {
             status: kRagReceiptNotOperational,
           );
         } else if (memories.isNotEmpty) {
-          final contextSize = _storageService.backendSettings.promptContext(_storageService.backendSettings.contextSize);
-          final budgetFraction = _activeGroup != null ? (_members.groupMemoryBudgetPercent / 100.0) : 0.10;
-          final memoryBudget = math.min((contextSize * budgetFraction).round(), kRagMemoryBudgetCapTokens);
+          final contextSize = _storageService.backendSettings.promptContext(
+            _storageService.backendSettings.contextSize,
+          );
+          final budgetFraction = _activeGroup != null
+              ? (_members.groupMemoryBudgetPercent / 100.0)
+              : 0.10;
+          final memoryBudget = math.min(
+            (contextSize * budgetFraction).round(),
+            kRagMemoryBudgetCapTokens,
+          );
           final sessionForStamps = _session.currentSessionId ?? '';
           final days = <RetrievedMemory, int?>{
             for (final m in memories)
-              m: m.sessionId == sessionForStamps ? storyDayAt(_session.messages, m.positionStart, m.positionEnd, basePosition: _history.basePosition) : null,
+              m: m.sessionId == sessionForStamps
+                  ? storyDayAt(
+                      _session.messages,
+                      m.positionStart,
+                      m.positionEnd,
+                      basePosition: _history.basePosition,
+                    )
+                  : null,
           };
           final today = _clockRunning ? _timeService.dayCount : null;
-          String lineFor(RetrievedMemory m) => formatRagLine(m.content, day: days[m], otherChat: m.sessionId != sessionForStamps, today: today);
+          String lineFor(RetrievedMemory m) => formatRagLine(
+            m.content,
+            day: days[m],
+            otherChat: m.sessionId != sessionForStamps,
+            today: today,
+          );
           final included = <RetrievedMemory>[];
           int usedTokens = 0;
           for (final m in memories) {
             final memTokens = (lineFor(m).length / 4).ceil();
             if (usedTokens + memTokens > memoryBudget && included.isNotEmpty) {
-              debugPrint('[RAG:Chat] ⚠ Trimmed ${memories.length - included.length} memories to fit budget ($memoryBudget tokens)');
+              debugPrint(
+                '[RAG:Chat] ⚠ Trimmed ${memories.length - included.length} memories to fit budget ($memoryBudget tokens)',
+              );
               break;
             }
             usedTokens += memTokens;
@@ -179,14 +261,24 @@ class TurnRag {
           }
           if (included.isNotEmpty) {
             String buildBlock(List<RetrievedMemory> mems) =>
-                buildRagMemoriesBlock(memories: mems, currentSessionId: sessionForStamps, days: days, reachingForQuote: reaching, today: today);
+                buildRagMemoriesBlock(
+                  memories: mems,
+                  currentSessionId: sessionForStamps,
+                  days: days,
+                  reachingForQuote: reaching,
+                  today: today,
+                );
             t.memoriesBlock = buildBlock(included);
 
             int memTokens = await _transcript.countTokens(t.memoriesBlock);
-            while (memTokens > 0 && (memTokens > memoryBudget || t.historyBudget - memTokens <= 0)) {
+            while (memTokens > 0 &&
+                (memTokens > memoryBudget ||
+                    t.historyBudget - memTokens <= 0)) {
               included.removeLast();
               t.memoriesBlock = included.isEmpty ? '' : buildBlock(included);
-              memTokens = t.memoriesBlock.isEmpty ? 0 : await _transcript.countTokens(t.memoriesBlock);
+              memTokens = t.memoriesBlock.isEmpty
+                  ? 0
+                  : await _transcript.countTokens(t.memoriesBlock);
             }
             if (memTokens > 0) {
               final rebudget = await _transcript.buildChatHistoryWithBudget(
@@ -194,11 +286,14 @@ class TurnRag {
                 depthLore: t.loreDepth,
                 splitLatestTurn: true,
                 transcript: t.scenarioContinueHistory,
+                speakerHistory: t.speakerHistory,
               );
               t.history = rebudget.history;
               t.latestTurn = rebudget.latestTurn;
               t.droppedMessages = rebudget.droppedCount;
-              debugPrint('[RAG:Chat] ✅ Injecting ${included.length}/${memories.length} memories ($memTokens tokens real, budget: $memoryBudget)');
+              debugPrint(
+                '[RAG:Chat] ✅ Injecting ${included.length}/${memories.length} memories ($memTokens tokens real, budget: $memoryBudget)',
+              );
             } else {
               debugPrint(
                 '[RAG:Chat] ⚠ Dropped all ${memories.length} memories — no '
@@ -237,7 +332,8 @@ class TurnRag {
           status: kRagReceiptError,
         );
       }
-    } else if ((t.droppedMessages > 0 || _history.basePosition > 0) && effectiveRagEnabled) {
+    } else if ((t.droppedMessages > 0 || _history.basePosition > 0) &&
+        effectiveRagEnabled) {
       debugPrint(
         '[RAG:Chat] ⚠ ${t.droppedMessages} messages dropped but RAG not operational (service=${_memoryService != null}, operational=${_memoryService?.isOperational ?? false})',
       );

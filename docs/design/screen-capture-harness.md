@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:front_porch_ai/ui/layout/main_layout.dart';
+import 'package:front_porch_ai/ui/pages/home/widgets/home_mode_toggle.dart';
 
 import 'support/capture_harness.dart';
 
@@ -32,10 +33,11 @@ void main() {
     await h.waitFor(find.byType(MainLayout));
     await h.shot('home', caption: 'The library, seeded');
 
-    // A region: the finder's rect plus padding.
+    // A region: the finder's rect plus padding. The home screen has no
+    // AppBar; its header is the Chats / Porch Stories / Waifu Coder toggle.
     await h.shot(
       'home-header',
-      of: find.byType(AppBar),
+      of: find.byType(HomeModeToggle),
       padding: const EdgeInsets.all(8),
     );
   });
@@ -43,7 +45,7 @@ void main() {
 ```
 
 ```powershell
-# Optional: keep captures on your scratch drive instead of %TEMP%.
+# Optional: keep captures somewhere else instead of build\fpai_captures.
 $env:FPAI_CAPTURE_DIR = "$env:TEMP\fpai_shots"
 
 flutter test integration_test/capture_my_change_test.dart -d windows
@@ -58,12 +60,16 @@ Resolution order:
 
 1. `captureDir:` on `CaptureHarness.boot`
 2. `FPAI_CAPTURE_DIR`
-3. `<system temp>/fpai_captures`
+3. `build/fpai_captures` in the project checkout (found from the package
+   location, so it does not depend on the working directory)
 
 `FPAI_CAPTURE_DIR` matches the `FPAI_` convention the E2E suite already uses
 (`FPAI_SWEEP_LIST`). The resolved directory is created at boot and printed, so
-you never have to guess. `captures.md` in that directory is truncated per run
-and appended per shot:
+you never have to guess. `build/` is ignored by git, so the default output
+never shows up as files to commit. `captures.md` in that directory is truncated
+per run and appended per shot. At the start of a run, the PNGs that the
+previous run listed in `captures.md` are deleted, so old screenshots do not
+linger; any other file in the directory is left alone:
 
 ```markdown
 ## home
@@ -88,7 +94,7 @@ characters or names.
 
 | Member | What it does |
 | --- | --- |
-| `CaptureHarness.boot(tester, {...})` | Sandbox + fake backend + `app.main`, waits for `MainLayout`, places the window, registers teardown. |
+| `CaptureHarness.boot(tester, {...})` | Sandbox + fake backend + `app.main`, waits for `MainLayout`, places the window, registers teardown. Cleanup is registered as soon as the sandbox exists, so a boot that fails partway still cleans up. |
 | `boot(captureDir:)` | Per-suite output directory, overriding the env var. |
 | `boot(windowSize:)` | Fixed logical window (reproducible frames). Without it the window goes full screen, best effort. |
 | `boot(prefs:)` | Merged over the capture defaults (realism, Needs and passage of time on; update check and LLMerta import off; fake OpenAI-compatible backend). |

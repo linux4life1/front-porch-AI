@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat/doors/turn/scenario_prompt.dart';
+import 'package:front_porch_ai/services/chat/doors/turn/speaker_history.dart';
 import 'package:front_porch_ai/services/group_turn_manager.dart';
 import 'package:front_porch_ai/utils/think_tags.dart';
 
@@ -49,6 +50,7 @@ class GenTurn {
   String regenCritique = '';
 
   late CharacterCard speakingCharacter;
+  SpeakerHistory? speakerHistory;
   BotCardSnapshot? botCard;
   bool get speaksAsBot => botCard != null;
   ScenarioCardSnapshot? scenarioCard;

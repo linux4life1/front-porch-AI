@@ -32,6 +32,7 @@ interface PorchLifeState {
   weatherEnabled: boolean;
   weatherFahrenheit: boolean;
   journalEnabled: boolean;
+  groupPresenceContextEnabled: boolean;
   characterEvolutionEnabled: boolean;
   boonsBogiesEnabled: boolean;
   bogeyRollsEnabled: boolean;
@@ -73,6 +74,7 @@ const DEFAULTS: PorchLifeState = {
   weatherEnabled: true,
   weatherFahrenheit: false,
   journalEnabled: true,
+  groupPresenceContextEnabled: false,
   characterEvolutionEnabled: false,
   boonsBogiesEnabled: false,
   bogeyRollsEnabled: true,
@@ -497,6 +499,22 @@ export function PorchLifeSettings({
           </>
         }
       />
+      <FeatureRow
+        icon="👥"
+        label="Group presence context"
+        subtitle="Limit what group members know about scenes they missed."
+        need="alone"
+        expandDetailsSignal={detailsSignal}
+        blurb="While a member is Away or At work, what happens in the scene stays out of their model requests. The transcript itself is kept whole for you to read, edit, and revisit; returning opens access to new dialogue, and an intentional retelling brings a missed fact in. Applies to group chats; 1:1 chats keep their current rules."
+        value={st.groupPresenceContextEnabled}
+        onChange={(v) => set('groupPresenceContextEnabled', v)}
+        showChildWhenOff
+      >
+        <p className="pl-compat-note">
+          Older or imported scenes with unknown attendance stay readable and
+          are shown to every member.
+        </p>
+      </FeatureRow>
       <FeatureRow
         rowRef={setRowRef('pockets')}
         icon="🧥"
