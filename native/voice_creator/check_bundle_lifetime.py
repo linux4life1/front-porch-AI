@@ -20,7 +20,7 @@ def running(process):
         return False
 
 
-def check(executable, root, action):
+def check(executable, root, action, startup_only):
     result = root / f"creator-{action}.txt"
     stop = result.with_suffix(".txt.stop")
     result.unlink(missing_ok=True)
@@ -30,6 +30,7 @@ def check(executable, root, action):
         "FPAI_ZONOS3_PROBE_ROOT": str(root),
         "FPAI_ZONOS3_PROBE_RESULT": str(result),
         "FPAI_ZONOS3_PROBE_MODE": "creator-lifetime",
+        "FPAI_CREATOR_STARTUP_ONLY": "1" if startup_only else "0",
     }
     host = subprocess.Popen([executable], env=env)
     helper = None
@@ -39,7 +40,8 @@ def check(executable, root, action):
         while host.poll() is None and time.monotonic() < deadline:
             for child in parent.children():
                 try:
-                    if Path(child.name()).stem == "fpai_voice_creator" and "qwen" in child.cmdline():
+                    args = child.cmdline()
+                    if args and Path(args[0]).stem == "fpai_voice_creator" and "qwen" in args:
                         helper = child
                         break
                 except psutil.NoSuchProcess:
@@ -49,7 +51,9 @@ def check(executable, root, action):
             time.sleep(0.05)
         if not helper:
             raise RuntimeError(result.read_text() if result.exists() else "Qwen did not start")
-        time.sleep(1.2)
+        # Stop early on small machines. Never wait for an entire inference.
+        time.sleep(0.15 if startup_only else 1.2)
+        print(f"{sys.platform} {action}: active Qwen RSS {helper.memory_info().rss} bytes", flush=True)
         assert running(helper) and host.poll() is None, "Generation ended before interruption"
         start = time.monotonic()
         if action == "shutdown":
@@ -82,9 +86,10 @@ def check(executable, root, action):
 
 
 if __name__ == "__main__":
-    app, directory = map(Path, sys.argv[1:])
+    app, directory = map(Path, sys.argv[1:3])
+    startup_only = "--startup-only" in sys.argv[3:]
     # Windows has no Dart SIGINT/SIGTERM handlers. Its terminate() and kill()
     # use the same API, so one forced exit covers both.
     signals = () if os.name == "nt" else ("interrupt", "terminate")
     for operation in ("shutdown", *signals, "kill", "shutdown"):
-        check(app.resolve(), directory.resolve(), operation)
+        check(app.resolve(), directory.resolve(), operation, startup_only)

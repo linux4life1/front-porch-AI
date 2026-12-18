@@ -10,11 +10,29 @@ import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/tts/zonos_engine.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation_worker.dart';
 import 'package:front_porch_ai/app/startup_phases.dart'
     show installSignalHandlers;
 
 void require(bool condition, String message) {
   if (!condition) throw StateError(message);
+}
+
+// Small hosted Macs cannot admit a full generation. In the interruption
+// fixture only, supply the admission budget for a short worker startup.
+// The driver records real available memory, interrupts during loading and
+// rejects a completed generation. All helper and teardown code stays real.
+class _StartupOnlyWorker extends VoiceCreationWorker {
+  @override
+  Future<({int memory, int disk})> capacity(Directory directory) async {
+    final measured = await super.capacity(directory);
+    final budget = VoiceDesigner.qwen.memoryGiB << 30;
+    stdout.writeln(
+      'Startup-only fixture: ${measured.memory} bytes available, '
+      '$budget byte test budget. No full inference.',
+    );
+    return (memory: budget, disk: measured.disk);
+  }
 }
 
 Future<void> main() async {
@@ -33,6 +51,9 @@ Future<void> main() async {
       final creator = VoiceCreation(
         modelDirectory: () => storage.modelsDir,
         renderer: engine,
+        worker: Platform.environment['FPAI_CREATOR_STARTUP_ONLY'] == '1'
+            ? _StartupOnlyWorker()
+            : null,
         liveSpeech: () => false,
         onChanged: () {},
       );

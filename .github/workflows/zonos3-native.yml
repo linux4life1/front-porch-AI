@@ -270,6 +270,10 @@ jobs:
           )
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            # These VMs can have less than 3 GiB free. Exercise the real
+            # process during startup, without claiming full Qwen inference.
+            python native/voice_creator/check_bundle_lifetime.py "$app" "$root" --startup-only
           else
             python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
           fi
