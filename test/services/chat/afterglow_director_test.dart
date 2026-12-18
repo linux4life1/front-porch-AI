@@ -15,6 +15,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:front_porch_ai/services/web/facade/chat/chat_message_chips.dart';
 
 import '../../helpers/reprocess_needs_harness.dart';
 
@@ -161,6 +162,15 @@ void main() {
     expect(reply.activeMetadata?['emotion_label'], 'wistful');
     expect(reply.activeMetadata?['emotion_cause'], 'the quiet room');
     expect(reply.activeMetadata?['realism_state'], isA<Map>());
+    final webChips = webMessageChips(
+      h.chat,
+      reply.activeMetadata,
+      h.chat.messages.length - 1,
+    );
+    expect(webChips?['emotionLabel'], 'wistful');
+    expect(webChips?['arousalDelta'], 20);
+    expect(webChips?['bondDelta'], isNull);
+    expect(webChips?['trustDelta'], isNull);
     expect(reply.activeMetadata?['bond_delta'], isNull);
 
     final prompt = llm.replyPrompts.last;
