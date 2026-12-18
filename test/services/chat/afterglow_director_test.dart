@@ -113,6 +113,10 @@ void main() {
     await directingGroup();
     final ayla = member('Ayla');
     final bram = member('Bram');
+    final held = h.chat.realism.groups.memberForWrite(idOf(ayla));
+    held.emotion = 'wistful';
+    held.emotionIntensity = 'moderate';
+    held.emotionCause = 'the quiet room';
     final before = Map<String, dynamic>.from(
       h.chat.getRealismStateForGroupCharacter(ayla)!,
     );
@@ -154,6 +158,8 @@ void main() {
     expect(reply.activeMetadata?['arousal_delta'], 20);
     expect(reply.activeMetadata?['heat_delta'], 4);
     expect(reply.activeMetadata?['arousal_reason'], 'The touch lingered.');
+    expect(reply.activeMetadata?['emotion_label'], 'wistful');
+    expect(reply.activeMetadata?['emotion_cause'], 'the quiet room');
     expect(reply.activeMetadata?['realism_state'], isA<Map>());
     expect(reply.activeMetadata?['bond_delta'], isNull);
 

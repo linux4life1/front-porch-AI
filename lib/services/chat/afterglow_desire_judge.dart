@@ -123,6 +123,8 @@ class AfterglowDesireJudge {
     // Post-generation reloads the speaker's scalars from the group store, so
     // the judged Lust/Heat must land there before the reply begins.
     nsfw.saveNsfwScalarsToGroup(id);
+    final mood = getMood(id);
+    pending['emotion_label'] = mood.label;
     pending['realism_state'] = captureState();
     _scope.setPending(pending);
 
@@ -130,7 +132,7 @@ class AfterglowDesireJudge {
       '[Afterglow:Desire] ${speaker.name}: arousal $arousalDelta '
       '→ ${nsfw.arousalLevel}, heat ${nsfw.heatLevel}'
       '${nsfw.refractoryMinutesRemaining > 0 ? ' (refractory ${nsfw.refractoryMinutesRemaining} min)' : ''}'
-      ', mood ${moodDisplayLine(getMood(id))}',
+      ', mood ${moodDisplayLine(mood)}',
     );
     _scope.notify();
   }
