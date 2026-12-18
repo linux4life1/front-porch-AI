@@ -76,8 +76,7 @@ void main() {
       if (destination == null) return;
       for (final mode in [AppThemeMode.dark, AppThemeMode.light]) {
         await storage.appearance.setMode(mode);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pumpAndSettle();
         final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
         final view = tester.view;
         final screenshot = await layer.toImage(Offset.zero & view.physicalSize, pixelRatio: 1 / view.devicePixelRatio);

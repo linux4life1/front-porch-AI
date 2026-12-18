@@ -1,0 +1,70 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { api } from '../../api/client';
+import { CreateVoiceButton } from './CreateVoice';
+
+let root: Root;
+let container: HTMLDivElement;
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+  vi.spyOn(api, 'get').mockResolvedValue({ creatorChatStatus: 'Ready for chat.' });
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const target = 'character/123';
+const pending = { target, draft: 'draft', take: 'one', name: 'Station keeper' };
+
+test('a late guest check never offers an owner action, even while waiting', async () => {
+  let resolve!: (value: { owner: boolean }) => void;
+  vi.spyOn(api, 'post').mockReturnValue(new Promise((done) => { resolve = done; }));
+  await act(async () => root.render(<CreateVoiceButton target={target} accent={null} pending={null} onChange={vi.fn()} />));
+  const button = container.querySelector('button')!;
+  expect(button.disabled).toBe(true);
+  await act(async () => resolve({ owner: false }));
+  expect(button.disabled).toBe(true);
+  expect(container.textContent).toContain('Only the host owner');
+  expect(container.textContent).not.toContain('Manage voices');
+});
+
+test('an unsuccessful Undo preserves the pending take, editor action and keyboard focus', async () => {
+  vi.spyOn(api, 'post').mockResolvedValue({ owner: true });
+  const change = vi.fn().mockResolvedValue(false);
+  await act(async () => root.render(<CreateVoiceButton target={target} accent={null} pending={pending} onChange={change}
+    previousLabel="Moonlight" saveAction="Create character" />));
+  expect(container.textContent).toContain('Undo restores Moonlight. Create character adds this voice');
+  const undo = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Undo')!;
+  await act(async () => undo.click());
+  expect(change).toHaveBeenCalledWith(null);
+  expect(document.activeElement).toBe(undo);
+  expect(container.textContent).toContain('Station keeper · Pending save');
+});
+
+test('a recovered take needs an explicit choice before it can replace the assignment', async () => {
+  vi.spyOn(api, 'post').mockResolvedValue({ owner: true });
+  const use = vi.fn();
+  const change = vi.fn();
+  await act(async () => root.render(<CreateVoiceButton target={target} accent={null} pending={{ ...pending, restored: true }}
+    onUseRecovered={use} onChange={change} />));
+  expect(container.textContent).toContain('Re-enter any unsaved card edits');
+  expect(container.textContent).not.toContain('Pending save');
+  expect(container.textContent).toContain('Discard');
+  const recover = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Use recovered voice')!;
+  await act(async () => recover.click());
+  expect(use).toHaveBeenCalledOnce();
+  expect(change).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(container.querySelector('button'));
+});

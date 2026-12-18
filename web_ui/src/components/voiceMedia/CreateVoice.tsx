@@ -22,27 +22,22 @@ export function CreateVoiceButton({
   const name = characterName?.trim() || 'New character';
   const [owner, setOwner] = useState<boolean>();
   const [open, setOpen] = useState(false);
-  const [clearing, setClearing] = useState(false);
+  const [clearState, setClearState] = useState<'idle' | 'clearing' | 'opener' | 'clear'>('idle');
+  const clearing = clearState === 'clearing';
   const button = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
-  const focusAfterClear = useRef<'opener' | 'clear' | null>(null);
   useEffect(() => {
-    if (clearing || !focusAfterClear.current) return;
-    const target = focusAfterClear.current === 'opener' ? button.current : clearButton.current;
-    focusAfterClear.current = null;
-    target?.focus();
-  }, [clearing]);
+    if (clearState === 'opener') button.current?.focus();
+    if (clearState === 'clear') clearButton.current?.focus();
+  }, [clearState]);
   const clear = async () => {
-    setClearing(true);
-    try {
-      focusAfterClear.current = await onChange(null) ? 'opener' : 'clear';
-    } finally {
-      setClearing(false);
-    }
+    setClearState('clearing');
+    const cleared = await onChange(null).catch(() => false);
+    setClearState(cleared ? 'opener' : 'clear');
   };
   return (
     <>
-      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing || owner === false}>{pending && !onUseRecovered ? 'Change voice' : 'Create voice'}</button>
+      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing || !owner}>{pending && !onUseRecovered ? 'Change voice' : 'Create voice'}</button>
       <VoiceReadiness onOwner={setOwner} voice={previous} pending={!!pending && !onUseRecovered} refresh={refresh} />
       {pending && (
         <div className="voice-creator-pending">

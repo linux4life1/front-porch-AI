@@ -105,6 +105,7 @@ void main() {
     'setup checks memory before writing and shutdown cancels an active designer transfer before cleanup',
     () => HttpOverrides.runWithHttpOverrides(() async {
       final started = Completer<void>();
+      final verifying = Completer<void>();
       final worker = _SupportedWorker()..memory = 6 << 30;
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
@@ -116,12 +117,15 @@ void main() {
         await request.response.flush();
         started.complete();
       });
-      final creator = VoiceCreation(
+      late final VoiceCreation creator;
+      creator = VoiceCreation(
         modelDirectory: () => storage.modelsDir,
         renderer: _SupportedRenderer(storage),
         worker: worker,
         liveSpeech: () => false,
-        onChanged: () {},
+        onChanged: () {
+          if (!verifying.isCompleted && creator.modelStatus(VoiceDesigner.qwen)?.phase == ZonosModelPhase.verifying) verifying.complete();
+        },
         modelPack: (provider, root, changed) => ZonosModelPack(
           root,
           packDirectory: provider.name,
@@ -147,7 +151,7 @@ void main() {
       creator.cancelSetup();
       expect(await joined.timeout(const Duration(seconds: 2)), isFalse);
       final queued = creator.setup(VoiceDesigner.qwen);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await verifying.future.timeout(const Duration(seconds: 5));
       expect(creator.modelStatus(VoiceDesigner.qwen)?.phase, ZonosModelPhase.verifying);
       creator.cancelSetup();
       expect(await queued.timeout(const Duration(seconds: 2)), isFalse);

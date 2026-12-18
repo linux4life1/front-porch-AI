@@ -9,6 +9,7 @@ test('the character voice creator returns keyboard focus without changing the ca
   const id = await createVoiceCharacter({ name: 'Voice Creator Keyboard Proof', description: 'A fictional archivist.' });
   await page.goto(`/#/edit/${encodeURIComponent(id)}`);
   const action = page.getByRole('button', { name: 'Create voice', exact: true });
+  await expect(action).toBeEnabled();
   await action.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
