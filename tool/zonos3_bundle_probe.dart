@@ -103,8 +103,7 @@ Future<void> main() async {
         !await engine.isAvailable,
         'The missing model pack was reported as ready.',
       );
-      message =
-          'release bundle detected the runtime and reported the model pack missing.';
+      message = 'release bundle detected the runtime and reported the model pack missing.';
     } else {
       require(
         engine.supported,
@@ -127,6 +126,15 @@ Future<void> main() async {
 }
 
 Future<String> verifyAudio(ZonosEngine engine) async {
+  if (Platform.isLinux) {
+    // Stop a live stream inside the Flutter process. A standalone native
+    // smoke test cannot detect a collision with the engine's unwinder.
+    final firstChunk = await engine
+        .pcm('$zonosPreviewLine $zonosPreviewLine', 'savannah')
+        .first;
+    require(firstChunk.isNotEmpty, 'No audio before cancelling the preview.');
+    await engine.cancel();
+  }
   final neutral = await engine.generateWav(
     zonosPreviewLine,
     'savannah',
