@@ -39,6 +39,17 @@ class ThumbnailCache {
       return shelf.Response.notFound('No avatar');
     }
 
+    try {
+      return await _serveExisting(request, file, cacheControl);
+    } on PathNotFoundException catch (error) {
+      // Deletion may win while this request waits for the thumbnail queue.
+      // Only a missing source image is an expected avatar fallback.
+      if (error.path != file.path) rethrow;
+      return shelf.Response.notFound('No avatar');
+    }
+  }
+
+  Future<shelf.Response> _serveExisting(shelf.Request request, File file, String cacheControl) async {
     final int sourceMtime = (await file.stat()).modified.millisecondsSinceEpoch;
     final int? width = _parseWidth(request.url.queryParameters['w']);
 
