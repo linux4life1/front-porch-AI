@@ -4,6 +4,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../database/database.dart';
@@ -65,7 +66,33 @@ class CharacterImageRevisions {
     });
   }
 
-  Future<void> pruneDeleted(String basename) => _clean(() => withFilePublicationLock(_lock, () => _prune(only: basename)));
+  // A legacy portrait stays readable for older open editors. Keep proof of
+  // the exact file we replaced so deletion cannot unlink a reused filename.
+  File _legacyMarker(String id) => File(p.join(directory.parent.path, '.voice-card-legacy-${sha256.convert(id.codeUnits)}'));
+
+  Future<void> rememberLegacy(String id, File original, String basename, List<int> bytes) => _clean(() async {
+    if (!p.equals(original.absolute.path, p.join(directory.parent.absolute.path, basename))) return;
+    await _legacyMarker(id).writeAsString('$basename\n${sha256.convert(bytes)}', flush: true);
+  });
+
+  Future<void> pruneDeleted(String basename, String? id) => _clean(
+    () => withFilePublicationLock(_lock, () async {
+      await _prune(only: basename);
+      if (id == null) return;
+      final marker = _legacyMarker(id);
+      if (!await marker.exists()) return;
+      final proof = await marker.readAsLines();
+      if (proof.length != 2 || proof.first != basename || p.basename(basename) != basename) return;
+      final legacy = File(p.join(directory.parent.path, basename));
+      final active = await db.liveCharacterImages();
+      if (!active.any((path) => p.posix.basename(path) == basename) &&
+          await FileSystemEntity.type(legacy.path, followLinks: false) == FileSystemEntityType.file &&
+          (await sha256.bind(legacy.openRead()).first).toString() == proof.last) {
+        await legacy.delete();
+      }
+      await marker.delete();
+    }),
+  );
 
   // Keep one superseded snapshot per active filename for readers that acquired
   // the old path just before publication. Only operate on our receipted UUIDs.

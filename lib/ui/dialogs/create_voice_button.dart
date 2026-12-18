@@ -1,0 +1,80 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+part of 'create_voice_dialog.dart';
+
+class CreateVoiceButton extends StatelessWidget {
+  const CreateVoiceButton({super.key, required this.accent, required this.onSelected, this.saveAction = 'Save', this.voiceFor, this.focusNode, this.pending});
+  final ZonosAccent? accent;
+  final ValueChanged<DesktopVoiceSelection> onSelected;
+  final String saveAction;
+  final String? voiceFor;
+  final FocusNode? focusNode;
+  final DesktopVoiceSelection? pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final tts = context.watch<TtsService?>();
+    if (tts == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              focusNode: focusNode,
+              icon: const Icon(Icons.record_voice_over_outlined, size: 18),
+              label: Text(pending == null ? 'Create voice' : 'Change voice'),
+              onPressed: () async {
+                final selected = await showWarmDialogOf<DesktopVoiceSelection>(
+                  context,
+                  builder: (_) => _CreateVoiceDialog(previous: pending, tts: tts, accent: accent, saveAction: saveAction, voiceFor: voiceFor),
+                );
+                if (selected == null) return;
+                if (context.mounted) {
+                  onSelected(selected);
+                } else {
+                  selected.discard();
+                }
+              },
+            ),
+            ManageVoicesButton(tts.voiceCreation),
+          ],
+        ),
+        if (pending != null) VoiceChatNotice(tts.creatorChatStatus),
+      ],
+    );
+  }
+}
+
+class VoiceDesignerDownloads extends StatelessWidget {
+  const VoiceDesignerDownloads({super.key, required this.tts, this.provider});
+  final TtsService tts;
+  final VoiceDesigner? provider;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: tts,
+    builder: (context, _) {
+      final creation = tts.voiceCreation;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final designer in provider == null ? VoiceDesigner.values : [provider!])
+            if (creation.modelStatus(designer) case final status?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: VoiceModelDownload(
+                  model: status,
+                  label: designer.label,
+                  bytes: designer.bytes,
+                  download: () => creation.install(designer),
+                  cancel: () => creation.cancelInstall(designer),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+}

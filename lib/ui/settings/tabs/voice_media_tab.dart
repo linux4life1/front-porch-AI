@@ -19,6 +19,7 @@
 import 'dart:async';
 
 import '../../dialogs/create_voice_dialog.dart';
+import '../../dialogs/manage_voices_dialog.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -173,6 +174,7 @@ class _VoiceCreationDownloadsState extends State<_VoiceCreationDownloads> {
         const SectionHeader('Voice generators'),
         const SizedBox(height: 8),
         VoiceDesignerDownloads(tts: widget.tts),
+        ManageVoicesButton(widget.tts.voiceCreation),
       ],
     );
   }

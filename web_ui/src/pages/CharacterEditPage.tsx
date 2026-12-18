@@ -158,7 +158,7 @@ function conversionHelp(from: CardType, to: CardType) {
 // when edited, keeping each compound field together for the card patcher.
 function changedCardFields(detail: CharDetail, before: Record<string, unknown>, now: Record<string, unknown>) {
   const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])));
-  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'behaviorInstructions', 'facilitationRules']]) {
+  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'keepInactiveRules', 'behaviorInstructions', 'facilitationRules']]) {
     if (group.some((key) => keys.has(key))) group.forEach((key) => keys.add(key));
   }
   const source: Record<string, unknown> = { ...detail.realism, ...detail };
@@ -237,8 +237,9 @@ function CharacterEditor({ params, voiceTarget }: {
       scenario: c.scenario,
       ...(c.cardType && c.cardType !== 'unsupported' ? {
         cardType: c.cardType,
-        behaviorInstructions: c.behaviorInstructions ?? '',
-        facilitationRules: c.facilitationRules ?? '',
+        keepInactiveRules: true,
+        behaviorInstructions: c.cardType === 'bot' || c.keepBot ? c.behaviorInstructions ?? '' : '',
+        facilitationRules: c.cardType === 'scenario' || c.keepScenario ? c.facilitationRules ?? '' : '',
       } : {}),
       firstMessage: c.firstMessage,
       mesExample: c.mesExample,
@@ -589,9 +590,9 @@ function CharacterEditor({ params, voiceTarget }: {
               Desktop parity: visible AND clearable here. */}
           <h3 className="section-label">Voice</h3>
           {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
-          {voiceStatus === null || (voiceStatus.voices ?? []).length === 0 ? (
+          {pendingVoice.pending ? null : voiceStatus === null ? (
             <p className="muted small">
-              Enable text-to-speech on the desktop app to assign this character a voice.
+              Could not load saved voices. <button type="button" onClick={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => setVoiceStatus(null))}>Retry</button>
             </p>
           ) : (
             <>
@@ -617,24 +618,25 @@ function CharacterEditor({ params, voiceTarget }: {
                   </option>
                 ))}
               </select>
-              <p className="muted small">
+              {!ttsVoice.startsWith('zonos-ref-') && <p className="muted small">
                 {ttsVoice
                   ? 'This character speaks in their own voice — the Settings voice does not apply to them. Choose “Use the global voice” to follow Settings again.'
                   : 'Following the voice set in text-to-speech settings.'}
-              </p>
+              </p>}
             </>
           )}
 
-          {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
+          {!pendingVoice.pending && voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
             <ZonosVoiceImport<VoiceStatus> onImport={async (id, status) => {
               if (await pendingVoice.select(null)) setTtsVoice(id);
               setVoiceStatus(status);
             }} />}
-          <CreateVoiceButton target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
+          <CreateVoiceButton previous={ttsVoice} previousLabel={voiceLabel(ttsVoice)}
+            refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => setVoiceStatus(null))} target={voiceTarget} accent={accent === undefined ? c.zonosAccent ?? null : accent}
             pending={pendingVoice.pending} onChange={pendingVoice.select}
-            voiceFor={member ? (c.groupName ? `${c.name} in ${c.groupName}` : c.name) : c.cardType === 'scenario' ? `${c.name} (Scenario)` : undefined} />
-          {(voiceStatus?.zonosSupported || c.zonosAccent || accent) &&
-            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice} hasPendingVoice={pendingVoice.pending !== null}
+            voiceFor={member ? (c.groupName ? `${c.name} in ${c.groupName}` : c.name) : c.cardType === 'scenario' ? `${c.name} (Scenario facilitator)` : c.name} />
+          {(voiceStatus?.zonosSupported || c.zonosAccent || accent || pendingVoice.pending) &&
+            <ZonosAccentFields value={accent === undefined ? c.zonosAccent ?? null : accent} onChange={setAccent} voiceKey={ttsVoice} pendingVoice={pendingVoice.pending}
               steeringReady={voiceStatus?.zonosSteeringReady}
               previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
 

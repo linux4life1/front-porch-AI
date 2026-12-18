@@ -131,6 +131,7 @@ async function serveBundle(page: Page, dir: string) {
 }
 
 export const test = base.extend<{
+  createVoiceCharacter: (data: Record<string, unknown>) => Promise<string>;
   crashRetry: void;
   problems: Problem[];
   allowHttp: (fn: AllowFn) => void;
@@ -140,6 +141,23 @@ export const test = base.extend<{
   // reason only: WebKit on the Linux runner crashes now and then. A retry
   // after any other failure fails at once with the first try's error, and a
   // pass after a crash is put on the run's page as a warning.
+  createVoiceCharacter: async ({ page }, use) => {
+    const ids: string[] = [];
+    try {
+      await use(async (data) => {
+        const created = await page.request.post('/api/characters/create', { data });
+        expect(created.ok()).toBeTruthy();
+        const { id } = await created.json() as { id: string };
+        ids.push(id);
+        return id;
+      });
+    } finally {
+      for (const id of ids) {
+        const gone = await page.request.post('/api/characters/' + encodeURIComponent(id) + '/delete');
+        expect(gone.ok()).toBeTruthy();
+      }
+    }
+  },
   crashRetry: [
     async ({}, use, testInfo) => {
       // Kept per project and per group. A serial group (tagged SERIAL) is

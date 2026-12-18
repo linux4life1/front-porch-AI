@@ -86,7 +86,7 @@ class WebVoiceRoutes {
     if (!voiceCreatorSameOrigin(r)) {
       return JsonResponse.error(403, 'Download models from this host’s settings.');
     }
-    if (!canManageVoiceDownloads(r) && await _facade.voiceCreation.checkSupport()) {
+    if (!canManageVoiceDownloads(r)) {
       return JsonResponse.error(403, 'Only the host owner can download models.');
     }
     return _facade.installZonos() ? JsonResponse.ok(_facade.status()) : JsonResponse.error(503, 'ZONOS3 is unavailable on this host');
@@ -178,17 +178,22 @@ class WebVoiceRoutes {
     final index = body['messageIndex'];
     final ref = body['speechRef'];
     if (ref != null && ref is! String) return JsonResponse.badRequest('Invalid speech reference');
-    if (_facade.usesZonos && _wantsPcm(r)) {
-      return _streamZonos(text, ref as String?, voiceKey);
-    }
     final AudioPayload? audio;
+    String? warning;
     try {
+      if (_facade.usesZonos) {
+        warning = await _facade.playbackWarning(text, ref as String?, voiceKey);
+        if (_wantsPcm(r)) return _withWarning(await _streamZonos(text, ref, voiceKey), warning);
+      }
       audio = await _facade.speak(text, voiceKey: voiceKey, messageIndex: index is int ? index : null, speechRef: ref as String?);
     } on StateError catch (error) {
       return JsonResponse.error(409, error.message);
     }
-    return _audioResponse(audio);
+    return _withWarning(_audioResponse(audio), warning);
   }
+
+  shelf.Response _withWarning(shelf.Response response, String? warning) =>
+      warning == null ? response : response.change(headers: {'X-Voice-Warning': Uri.encodeComponent(warning)});
 
   shelf.Response _audioResponse(AudioPayload? audio) {
     if (audio == null) {

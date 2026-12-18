@@ -6,6 +6,7 @@ on:
     paths:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
+      - 'native/voice_threads.h'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'native/zonos3/**'
       - 'native/voice_creator/**'
+      - 'native/voice_threads.h'
       - 'lib/services/tts/zonos_*.dart'
       - 'linux/CMakeLists.txt'
       - 'windows/CMakeLists.txt'
@@ -72,6 +74,13 @@ jobs:
           fi
           cmake -S native/zonos3 -B build/zonos3 -DCMAKE_BUILD_TYPE=Release "${args[@]}"
           cmake --build build/zonos3 --config Release --target zonos3-smoke --parallel 3
+
+      - name: Check creator lifetime and CPU budget
+        shell: bash
+        run: |
+          cmake -S native/voice_creator -B build/voice-lifetime -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/voice-lifetime --config Release --target voice-lifetime-smoke
+          python native/voice_creator/check_lifetime.py build/voice-lifetime/bin
 
       - name: Exercise the packaged ABI with pinned models in a non-ASCII path
         shell: bash
@@ -186,7 +195,7 @@ jobs:
               ;;
           esac
           test -f "$native"
-          test "$("$creator" --version | tr -d '\r')" = 'front-porch-voice-creator 1'
+          test "$("$creator" --version | tr -d '\r')" = 'front-porch-voice-creator 2'
           "$creator" --capacity 'build/zonos3/音声/voix'
           for notice in audio-cpp ggml llamafile sentencepiece cJSON libyaml utf8proc; do
             test -s "$creator_notices/$notice.txt"

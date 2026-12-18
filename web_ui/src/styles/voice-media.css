@@ -197,6 +197,7 @@ button.ghost.vm-text-btn {
 }
 .voice-creator-pending, .voice-creator-action {
   margin-block: 4px;
+  margin-inline-end: 8px;
 }
 .voice-creator-dialog .settings-btn, .voice-creator-action {
   min-height: 44px;
@@ -258,3 +259,12 @@ button.ghost.vm-text-btn {
   overflow-wrap: anywhere;
 }
 .voice-review-conflict footer { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.voice-creator-dialog.voice-manager { width: min(36rem, calc(100vw - 24px)); }
+.voice-manager audio, .voice-creator-panel progress { max-width: 100%; }
+.voice-creator-body { overflow-wrap: anywhere; grid-template-columns: minmax(0, 1fr); }
+.voice-creator-dialog .settings-btn.primary { font-weight: 700; border-color: var(--accent); }
+@media (max-height: 520px) {
+  .voice-creator-dialog[open] { display: block; overflow-y: auto; }
+  .voice-creator-dialog .voice-creator-heading, .voice-creator-dialog footer { padding: 6px 10px; }
+}

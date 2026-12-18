@@ -121,18 +121,26 @@ class ReviewStep extends StatelessWidget {
                 if (onVoiceSelected case final update?) ...[
                   const SizedBox(height: 12),
                   const Align(alignment: Alignment.centerLeft, child: Text('Voice')),
-                  CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
-                  ZonosVoiceImportButton(onVoiceSelected: update),
+                  if (pendingVoice == null) CharacterVoicePicker(value: voice ?? card.ttsVoice ?? '', onChanged: update),
+                  if (pendingVoice == null) ZonosVoiceImportButton(onVoiceSelected: update),
                   if (onCreatedVoice case final change?)
-                    CreateVoiceButton(accent: accent, saveAction: 'Save & Finish', onSelected: change, focusNode: voiceOpenerFocus),
+                    CreateVoiceButton(
+                      pending: pendingVoice,
+                      accent: accent,
+                      voiceFor: card.name,
+                      saveAction: 'Save & Finish',
+                      onSelected: change,
+                      focusNode: voiceOpenerFocus,
+                    ),
                   if (pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      trailing: TextButton(focusNode: clearVoiceFocus, onPressed: onClearVoice, child: const Text('Clear')),
+                      subtitle: pending.undoLabel(voice ?? card.ttsVoice ?? ''),
+                      trailing: TextButton(focusNode: clearVoiceFocus, onPressed: onClearVoice, child: const Text('Undo')),
                     ),
                   if (onAccentChanged != null && (context.watch<TtsService?>()?.supportsZonos == true || accent != null))
-                    ZonosAccentFields(value: accent, voiceKey: voice ?? card.ttsVoice, hasPendingVoice: pendingVoice != null, onChanged: onAccentChanged!),
+                    ZonosAccentFields(value: accent, voiceKey: voice ?? card.ttsVoice, pendingVoice: pendingVoice, onChanged: onAccentChanged!),
                 ],
                 const SizedBox(height: 16),
                 Text(

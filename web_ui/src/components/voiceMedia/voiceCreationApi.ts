@@ -10,6 +10,7 @@ export const sampleScript = "I'll leave the blue lantern by the window, and we c
 export type VoiceDesigner = keyof typeof voiceDesigners;
 
 export type CreatorModel = {
+  memoryGiB?: number;
   phase: 'checking' | 'missing' | 'downloading' | 'verifying' | 'ready' | 'repair' | 'failed';
   totalBytes: number;
   progress: number | null;
@@ -19,11 +20,12 @@ export type CreatorModel = {
 export type CreatorStatus = {
   supported: boolean | null;
   canDownload: boolean;
+  settingUp?: boolean; setupError?: string; libraryFull?: boolean;
   renderer: CreatorModel;
   providers: Partial<Record<VoiceDesigner, CreatorModel>>;
 };
 
-export type PendingVoice = { target: string; draft: string; take: string; name: string; restored?: boolean };
+export type PendingVoice = { target: string; draft: string; take: string; name: string; description?: string; restored?: boolean };
 
 export function voiceDraftId() {
   // A hosted deployment can be served over local HTTP. getRandomValues is
@@ -107,7 +109,7 @@ export function useVoiceCreationStatus() {
           const busy = [next.renderer, ...Object.values(next.providers)].some((model) =>
             ['checking', 'downloading', 'verifying'].includes(model.phase),
           );
-          timer = window.setTimeout(refresh, busy || next.supported === null ? 900 : 2500);
+          timer = window.setTimeout(refresh, next.settingUp || busy || next.supported === null ? 900 : 2500);
         }
       } catch {
         if (current) {
@@ -123,10 +125,10 @@ export function useVoiceCreationStatus() {
     };
   }, []);
 
-  const updateDownload = async (provider: VoiceDesigner | 'zonos3', action: 'install' | 'cancel-install') => {
+  const updateDownload = async (provider: VoiceDesigner | 'zonos3', action: 'install' | 'cancel-install', setup = false) => {
     setError('');
     try {
-      setModels(await api.post<CreatorStatus>(`${voiceCreationUrl}/${action}`, { provider }));
+      setModels(await api.post<CreatorStatus>(`${voiceCreationUrl}/${action}`, { provider, setup }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update the download.');
     }
@@ -134,6 +136,7 @@ export function useVoiceCreationStatus() {
 
   return {
     models,
+    setup: (provider: VoiceDesigner, cancel = false) => updateDownload(provider, cancel ? 'cancel-install' : 'install', true),
     download: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'install'),
     cancelDownload: (provider: VoiceDesigner | 'zonos3') => updateDownload(provider, 'cancel-install'),
     error: connectionError || error,

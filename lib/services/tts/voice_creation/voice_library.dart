@@ -1,0 +1,81 @@
+// Copyright (C) 2026 Front Porch AI
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+part of 'voice_creation.dart';
+
+typedef SavedVoice = ({String id, String name, String usage});
+
+extension VoiceLibrary on VoiceCreation {
+  AppDatabase get _database {
+    final db = _saveDatabase?.call();
+    if (db == null) throw StateError('The character database is unavailable.');
+    return db;
+  }
+
+  Future<Map<String, String>> _usage(AppDatabase db) async {
+    final result = <String, List<String>>{};
+    if (_renderer.globalVoice.isNotEmpty) result[_renderer.globalVoice] = ['Global voice'];
+    final rows = await db.customSelect('''
+      SELECT tts_voice AS id, COUNT(*) AS n, 'character' AS source FROM characters
+      WHERE deleted_at IS NULL AND tts_voice LIKE 'zonos-ref-%' GROUP BY tts_voice
+      UNION ALL
+      SELECT m.tts_voice, COUNT(*), 'private member' FROM group_members m
+      JOIN groups g ON g.id = m.group_id WHERE g.deleted_at IS NULL AND m.tts_voice LIKE 'zonos-ref-%' GROUP BY m.tts_voice
+    ''').get();
+    for (final row in rows) {
+      final count = row.read<int>('n');
+      final source = row.read<String>('source');
+      (result[row.read<String>('id')] ??= []).add('$count $source${count == 1 ? '' : 's'}');
+    }
+    return result.map((key, value) => MapEntry(key, value.join(', ')));
+  }
+
+  Future<String?> missingVoice(String id) async {
+    if (!id.startsWith('zonos-ref-')) return null;
+    await _renderer.refreshVoices();
+    final voices = _renderer.availableVoices;
+    if (voices.any((voice) => voice.id == id)) return null;
+    final fallback = voices.where((voice) => voice.id == _renderer.globalVoice).firstOrNull ?? voices.first;
+    return 'This voice isn’t installed on this computer. ZONOS3 uses ${fallback.name} without the character accent. Choose a replacement or use the global voice.';
+  }
+
+  Future<List<SavedVoice>> library() async {
+    await _renderer.refreshVoices();
+    final usage = await _usage(_database);
+    return [
+      for (final v in _renderer.availableVoices)
+        if (v.id.startsWith('zonos-ref-')) (id: v.id, name: v.name, usage: usage[v.id] ?? ''),
+    ];
+  }
+
+  Future<Uint8List> savedSample(String id) async => (await _renderer.voiceCatalog()).originalSample(id);
+
+  Future<void> renameVoice(String id, String name) async {
+    await (await _renderer.voiceCatalog()).renameVoice(id, name);
+    await _renderer.refreshVoices();
+    _onChanged();
+  }
+
+  Future<void> deleteVoice(String id) async {
+    final db = _database;
+    await (await _renderer.voiceCatalog()).deleteVoice(
+      id,
+      (remove) => db.transaction(() async {
+        // Take SQLite's writer lock before checking current use. A historical
+        // receipt proves publication, but is not a live assignment.
+        await db.customStatement('DELETE FROM character_voice_receipts WHERE 0');
+        final usage = (await _usage(db))[id];
+        if (usage != null) throw StateError('In use by $usage. Choose another voice there before deleting.');
+        await db.customStatement(
+          'DELETE FROM character_voice_create_intents WHERE operation IN (SELECT operation FROM character_voice_receipts WHERE voice_id = ?)',
+          [id],
+        );
+        await db.customStatement('DELETE FROM character_voice_receipts WHERE voice_id = ?', [id]);
+        await remove();
+      }),
+    );
+    await _renderer.refreshVoices();
+    libraryFull = false;
+    _onChanged();
+  }
+}

@@ -19,6 +19,8 @@
 import 'dart:ffi';
 import 'dart:io';
 
+import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/database/data_migration_service.dart';
@@ -45,11 +47,13 @@ void ignoreSigpipe() {
 
 void installSignalHandlers() {
   if (!Platform.isWindows) {
-    ProcessSignal.sigint.watch().listen((_) {
+    ProcessSignal.sigint.watch().listen((_) async {
+      await VoiceCreation.stopAll();
       debugPrint('Caught SIGINT — exiting immediately.');
       Platform.isMacOS ? exitWithoutNativeFinalizers(0) : exit(0);
     });
-    ProcessSignal.sigterm.watch().listen((_) {
+    ProcessSignal.sigterm.watch().listen((_) async {
+      await VoiceCreation.stopAll();
       debugPrint('Caught SIGTERM — exiting immediately.');
       Platform.isMacOS ? exitWithoutNativeFinalizers(0) : exit(0);
     });

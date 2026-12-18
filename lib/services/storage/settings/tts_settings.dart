@@ -47,6 +47,7 @@ class TtsSettings with SettingsBase {
   bool get ttsEnabled => _ttsEnabled;
   String get ttsEngine => _ttsEngine;
   String get previousNonZonosEngine => _previousNonZonosEngine;
+  String get zonosGlobalVoice => _ttsEngine == 'zonos3' ? _ttsVoiceModel : _engineVoices['zonos3'] ?? prefs?.getString(k('tts_voice_for_zonos3')) ?? '';
   String get ttsVoiceModel => _ttsVoiceModel;
   double get ttsSpeechRate => _ttsSpeechRate;
   bool get ttsAutoPlay => _ttsAutoPlay;

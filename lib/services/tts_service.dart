@@ -75,7 +75,8 @@ class TtsService extends ChangeNotifier {
     releaseVoiceActivation: (operation) async => await _voiceSaveDatabase?.call()?.releaseCharacterVoiceActivation(operation),
     currentVoiceActivation: (target) async => await _voiceSaveDatabase?.call()?.pendingCharacterVoiceOperation(target),
   );
-  late final VoiceCreation voiceCreation = VoiceCreation(
+  VoiceCreation? _creator;
+  VoiceCreation get voiceCreation => _creator ??= VoiceCreation(
     modelDirectory: () => _storageService.modelsDir,
     renderer: _zonos,
     liveSpeech: () => _liveSpeechRequests != 0 || isSpeaking || isGenerating,
@@ -87,7 +88,7 @@ class TtsService extends ChangeNotifier {
   Future<T> _withLiveSpeech<T>(Future<T> Function() play) async {
     _liveSpeechRequests++;
     try {
-      if (voiceCreation.active) await voiceCreation.preempt();
+      if (_creator?.active == true) await _creator!.preempt();
       return await play();
     } finally {
       _liveSpeechRequests--;
@@ -110,6 +111,21 @@ class TtsService extends ChangeNotifier {
   void clearError() {
     _state.lastError = null;
     _notify();
+  }
+
+  String? _voiceNotice;
+  String? takeVoiceNotice() {
+    final value = _voiceNotice;
+    _voiceNotice = null;
+    return value;
+  }
+
+  String get creatorChatStatus {
+    final settings = _storageService.ttsSettings;
+    if (!settings.ttsEnabled) return 'Speech is off. Enable speech and ZONOS3 for chat. This affects all characters.';
+    if (!usesZonos) return 'Chat uses ${_isPiperEngine ? 'Piper' : activeEngine.engineName}. Switching to ZONOS3 affects all characters.';
+    if (!hasZonosPack) return 'Install ZONOS3 to hear this voice in chat.';
+    return 'Ready for chat.';
   }
 
   bool get usesZonos => _storageService.ttsSettings.ttsEngine == zonosEngineId;
@@ -163,7 +179,7 @@ class TtsService extends ChangeNotifier {
   Stream<Uint8List> streamZonos(String text, {String? voiceKey, ZonosAccent? accent, required int rate, bool Function()? isCurrent}) async* {
     _liveSpeechRequests++;
     try {
-      if (voiceCreation.active) await voiceCreation.preempt();
+      if (_creator?.active == true) await _creator!.preempt();
       final epoch = await _claimZonosSpeech();
       if (epoch == null || !_ownsZonos(epoch) || isCurrent?.call() == false) throw const ZonosSpeechCancelled();
       final voice = await _zonosVoice(voiceKey, accent);
@@ -184,6 +200,11 @@ class TtsService extends ChangeNotifier {
     _notify();
     try {
       final voice = await _zonosVoice(voiceKey, accent);
+      if (voiceKey?.startsWith('zonos-ref-') == true && voice.voice != voiceKey && _ownsZonos(epoch)) {
+        final name = _zonos.availableVoices.firstWhere((v) => v.id == voice.voice).name;
+        _voiceNotice = 'This voice isn’t installed on this computer. Using $name without the character accent.';
+        _notify();
+      }
       final rate = zonosRate;
       while (await input.moveNext()) {
         if (!_ownsZonos(epoch)) break;
@@ -403,7 +424,7 @@ class TtsService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    voiceCreation.dispose();
+    _creator?.dispose();
     stop();
     _cache.clear();
     releaseLocalEngine();

@@ -1,11 +1,14 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
+
+import '../storage/file_publication_lock.dart';
 
 const _revision = '2921b8821772b0bd10a04456863d21abf9d2f283';
 typedef ZonosModelAsset = ({int bytes, String sha, String? source});
@@ -93,6 +96,8 @@ class ZonosModelPack {
   String? _verifiedFiles;
   Future<bool>? _installing;
   HttpClient? _downloadClient;
+  StreamIterator<List<int>>? _incoming;
+  HttpClientRequest? _request;
   bool _installCancelled = false;
   bool hasFiles = false;
   bool? steeringReady;
@@ -155,6 +160,8 @@ class ZonosModelPack {
   bool cancelInstall() {
     if (_installing == null) return false;
     _installCancelled = true;
+    _request?.abort();
+    unawaited(_incoming?.cancel());
     _downloadClient?.close(force: true);
     return true;
   }
@@ -167,7 +174,11 @@ class ZonosModelPack {
     try {
       await _inspecting;
       _requireInstall();
-      final ready = await _installFiles(progress);
+      final parent = await directory.parent.create(recursive: true);
+      final ready = await withFilePublicationLock(_downloadLock(parent), () async {
+        _requireInstall();
+        return _installFiles(progress);
+      });
       _update(ready ? ZonosModelPhase.ready : ZonosModelPhase.failed);
       return ready;
     } catch (error) {
@@ -178,6 +189,46 @@ class ZonosModelPack {
       }
       return false;
     }
+  }
+
+  static File _downloadLock(Directory models) => File(p.join(models.path, '.voice-model.lock'));
+
+  // Startup and installs use the same cross-process lock. Never follow links
+  // or delete a displaced installed pack as though it were a partial download.
+  static Future<void> reclaimDownloads(Directory models) async {
+    if (!await models.exists()) return;
+    await withFilePublicationLock(_downloadLock(models), () async {
+      await for (final item in models.list(followLinks: false)) {
+        if (item is Directory && RegExp(r'^\.voice-model-download-[a-zA-Z0-9]+$').hasMatch(p.basename(item.path))) {
+          await item.delete(recursive: true);
+        }
+      }
+    });
+  }
+
+  static Uri redirectTarget(Uri source, String location) {
+    final target = source.resolve(location);
+    if (target.scheme != 'https' && !(source.scheme == 'http' && target.scheme == 'http')) {
+      throw const HttpException('Refusing an insecure model download redirect.');
+    }
+    return target;
+  }
+
+  Future<HttpClientResponse> _get(HttpClient client, Uri url) async {
+    for (var hop = 0; hop <= 5; hop++) {
+      _requireInstall();
+      final request = _request = await client.getUrl(url);
+      _requireInstall();
+      request.followRedirects = false;
+      final response = await request.close().timeout(const Duration(seconds: 45));
+      _request = null;
+      _requireInstall();
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      if (!response.isRedirect || location == null) return response;
+      url = redirectTarget(url, location);
+      await response.drain<void>().timeout(const Duration(seconds: 45));
+    }
+    throw const HttpException('Too many model download redirects.');
   }
 
   Future<bool> _installFiles(void Function(double)? progress) async {
@@ -199,8 +250,7 @@ class ZonosModelPack {
       for (final entry in _files.entries) {
         _requireInstall();
         final source = entry.value.source ?? entry.key;
-        final request = await client.getUrl(_source.resolve(source));
-        final response = await request.close().timeout(const Duration(seconds: 45));
+        final response = await _get(client, _source.resolve(source));
         if (response.statusCode != HttpStatus.ok) {
           throw HttpException('$_label download returned HTTP ${response.statusCode}');
         }
@@ -208,10 +258,14 @@ class ZonosModelPack {
           throw FileSystemException('Unexpected $_label model file size');
         }
         final target = File(p.join(stage.path, entry.key));
-        final sink = target.openWrite();
+        final sink = await target.open(mode: FileMode.write);
+        final input = _incoming = StreamIterator(response);
         try {
           var received = 0;
-          final measured = response.timeout(const Duration(seconds: 45)).map((chunk) {
+          _requireInstall();
+          while (await input.moveNext().timeout(const Duration(seconds: 45))) {
+            _requireInstall();
+            final chunk = input.current;
             received += chunk.length;
             if (received > entry.value.bytes) throw FileSystemException('Unexpected $_label model file size');
             final fraction = (completed + received) / size;
@@ -220,12 +274,14 @@ class ZonosModelPack {
               progress?.call(fraction);
               if (fraction < 1) _update(ZonosModelPhase.downloading, progress: fraction);
             }
-            return chunk;
-          });
-          await sink.addStream(measured);
+            await sink.writeFrom(chunk);
+          }
+          _requireInstall();
           await sink.flush();
         } finally {
+          _incoming = null;
           await sink.close();
+          await input.cancel();
         }
         if (completed + entry.value.bytes == size) _update(ZonosModelPhase.verifying);
         if (!await _matches(target, entry.value.bytes, entry.value.sha)) {
@@ -241,6 +297,7 @@ class ZonosModelPack {
       _verification = null;
       return true;
     } finally {
+      _request = null;
       _downloadClient = null;
       client.close(force: true);
       if (await stage.exists()) await stage.delete(recursive: true);

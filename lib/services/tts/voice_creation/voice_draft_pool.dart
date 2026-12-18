@@ -17,7 +17,7 @@ class VoiceDraftPool {
   int get memoryBytes => _entries.values.fold(0, (sum, item) => sum + item.memoryBytes);
 
   VoiceDraft open(String owner, String id, {bool create = false, VoiceDraft? active, VoiceDraft? waiting}) {
-    _entries.removeWhere((_, draft) => !identical(draft, active) && !identical(draft, waiting) && draft.touched.add(_idleExpiry).isBefore(DateTime.now()));
+    _entries.removeWhere((_, draft) => !identical(draft, active) && !identical(draft, waiting) && draft.touched.add(draft.idleExpiry).isBefore(DateTime.now()));
     final current = _entries[id];
     if (current != null && current.owner == owner) {
       current.touched = DateTime.now();
@@ -44,6 +44,9 @@ class VoiceDraft {
   final String owner;
   final takes = <String, VoiceTake>{};
   DateTime touched = DateTime.now();
+  // An auditioned take may be awaiting a long character edit, including
+  // suspended browser tabs. Keep the same hard draft and byte limits.
+  Duration get idleExpiry => takes.values.any((take) => take.embedding != null) ? const Duration(hours: 24) : _idleExpiry;
 
   int get memoryBytes => takes.values.fold(0, (sum, take) => sum + take.memoryBytes);
 }

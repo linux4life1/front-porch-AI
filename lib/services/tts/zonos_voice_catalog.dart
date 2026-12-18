@@ -15,27 +15,13 @@ import 'zonos_reference.dart';
 
 export 'zonos_reference.dart';
 
+part 'zonos_voice_management.dart';
+
 final _referenceId = RegExp(r'^zonos-ref-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$');
 final _stagedReference = RegExp(r'^\.voice-[A-Za-z0-9]+$');
 const _discardedPrefix = '.discarded-';
 const _embeddingSize = 192 * 4;
 const _metadataMaxBytes = 4096;
-
-class VoiceActivationPending extends StateError {
-  VoiceActivationPending() : super('Voice activation is pending. Try Save again.');
-}
-
-typedef VoiceDraftResume = ({String owner, String draft, String take});
-typedef _Reservation = ({
-  String operation,
-  String scope,
-  String name,
-  String digest,
-  String? embeddingDigest,
-  String? target,
-  DateTime expiry,
-  VoiceDraftResume? resume,
-});
 
 class ZonosVoiceCatalog {
   ZonosVoiceCatalog(
@@ -60,7 +46,7 @@ class ZonosVoiceCatalog {
   static const maxVoices = 64;
   final _reservations = <String, _Reservation>{};
 
-  Future<List<TtsVoiceInfo>> list() async => (await _entries()).map((entry) => entry.voice).toList();
+  Future<List<TtsVoiceInfo>> list() async => _displayVoices(await _entries());
 
   Future<List<({TtsVoiceInfo voice, String digest})>> _entries() async {
     if (!await directory.exists()) return const [];
@@ -128,7 +114,7 @@ class ZonosVoiceCatalog {
       throw StateError('Another Save is awaiting activation for this voice.');
     }
     if (voices.length + pending.where((entry) => entry.operation != operation).length >= maxVoices) {
-      throw const FormatException('The ZONOS3 voice catalog is full');
+      throw const FormatException('The ZONOS3 voice catalog is full. Delete an unused voice in Manage voices, then retry.');
     }
     return null;
   }

@@ -1,18 +1,22 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
+import '../dialogs/desktop_voice_selection.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/zonos_accent.dart';
 import '../../services/tts_service.dart';
 
 class ZonosAccentFields extends StatefulWidget {
-  const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey, this.hasPendingVoice = false});
+  const ZonosAccentFields({super.key, required this.value, required this.onChanged, this.voiceKey, this.pendingVoice});
 
   final ZonosAccent? value;
   final String? voiceKey;
-  final bool hasPendingVoice;
+  final DesktopVoiceSelection? pendingVoice;
   final ValueChanged<ZonosAccent?> onChanged;
 
   @override
@@ -26,7 +30,48 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
   String? _error;
   bool _requested = false;
 
+  AudioPlayer? _player;
+  int _epoch = 0;
+
+  Future<void> _stopDraft(DesktopVoiceSelection pending) async {
+    _epoch++;
+    await _player?.stop();
+    final choice = pending.choice;
+    await pending.tts.voiceCreation.cancel('desktop', choice.draft, choice.take);
+    if (mounted) setState(() => _requested = false);
+  }
+
+  @override
+  void didUpdateWidget(ZonosAccentFields oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_requested && oldWidget.pendingVoice != null && (oldWidget.pendingVoice != widget.pendingVoice || oldWidget.value != widget.value)) {
+      unawaited(_stopDraft(oldWidget.pendingVoice!));
+    }
+  }
+
   Future<void> _playPreview(TtsService tts) async {
+    if (widget.pendingVoice case final pending?) {
+      if (_requested) return _stopDraft(pending);
+      final epoch = ++_epoch;
+      setState(() {
+        _requested = true;
+        _error = null;
+      });
+      final choice = pending.choice;
+      try {
+        final audio = await tts.voiceCreation.audition('desktop', choice.draft, choice.take, widget.value);
+        if (!mounted || _epoch != epoch) return;
+        final player = _player ??= AudioPlayer();
+        await player.play(BytesSource(audio, mimeType: 'audio/wav'));
+        if (!mounted || _epoch != epoch) return;
+        await player.onPlayerComplete.first.timeout(const Duration(seconds: 45));
+      } catch (error) {
+        if (mounted && epoch == _epoch) setState(() => _error = error is StateError ? error.message : 'Could not play this take. Change voice to try again.');
+      } finally {
+        if (mounted && epoch == _epoch) setState(() => _requested = false);
+      }
+      return;
+    }
     if (_requested) {
       await tts.stop();
       return;
@@ -46,6 +91,8 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
 
   @override
   void dispose() {
+    if (_requested && widget.pendingVoice != null) unawaited(_stopDraft(widget.pendingVoice!));
+    unawaited(_player?.dispose());
     final tts = _previewService;
     if (tts?.currentMessageId == _previewId) tts?.stop();
     super.dispose();
@@ -55,7 +102,7 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
   Widget build(BuildContext context) {
     final current = widget.value;
     final tts = context.watch<TtsService?>();
-    final canPreview = tts?.canStreamZonos == true && tts!.hasZonosPack;
+    final canPreview = tts != null && (widget.pendingVoice != null || (tts.canStreamZonos && tts.hasZonosPack));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -105,7 +152,15 @@ class _ZonosAccentFieldsState extends State<ZonosAccentFields> {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               icon: Icon(_requested ? Icons.stop_circle_outlined : Icons.play_circle_outline),
-              label: Text(_requested ? 'Stop preview' : (widget.hasPendingVoice ? 'Preview current voice' : 'Preview voice')),
+              label: Text(
+                _requested
+                    ? 'Stop preview'
+                    : (widget.pendingVoice != null
+                          ? 'Preview this voice'
+                          : widget.voiceKey?.startsWith('zonos-ref-') == true
+                          ? 'Play a test line'
+                          : 'Preview voice'),
+              ),
               onPressed: () => _playPreview(tts),
             ),
           )

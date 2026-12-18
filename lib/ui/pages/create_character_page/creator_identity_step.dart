@@ -113,14 +113,17 @@ class CreatorIdentityStep extends StatelessWidget {
         if (context.watch<TtsService?>() case final tts?) ...[
           const CreatorInputLabel('Text-to-speech voice', required: false),
           const SizedBox(height: 8),
-          CharacterVoicePicker(
-            value: draft.ttsVoice,
-            onChanged: (voice) => changeVoice(voice: voice),
-          ),
+          if (draft.voiceForSave == null)
+            CharacterVoicePicker(
+              value: draft.ttsVoice,
+              onChanged: (voice) => changeVoice(voice: voice),
+            ),
           const SizedBox(height: 8),
-          ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
+          if (draft.voiceForSave == null) ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
           CreateVoiceButton(
+            pending: draft.voiceForSave,
             accent: draft.zonosAccent,
+            voiceFor: draft.isScenario ? '${draft.nameController.text} (Scenario facilitator)' : draft.nameController.text,
             saveAction: 'Create Character',
             onSelected: (voice) => changeVoice(selection: voice),
           ),
@@ -128,7 +131,7 @@ class CreatorIdentityStep extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('${pending.name} · ${draft.voiceForSave == null ? 'Recovered voice' : 'Pending save'}'),
-              subtitle: draft.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : null,
+              subtitle: draft.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : pending.undoLabel(draft.ttsVoice),
               trailing: Wrap(
                 children: [
                   if (draft.voiceForSave == null)
@@ -139,7 +142,7 @@ class CreatorIdentityStep extends StatelessWidget {
                       },
                       child: const Text('Use recovered voice'),
                     ),
-                  TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
+                  TextButton(onPressed: () => changeVoice(), child: const Text('Undo')),
                 ],
               ),
             ),
@@ -147,7 +150,7 @@ class CreatorIdentityStep extends StatelessWidget {
             ZonosAccentFields(
               value: draft.zonosAccent,
               voiceKey: draft.ttsVoice,
-              hasPendingVoice: draft.voiceForSave != null,
+              pendingVoice: draft.voiceForSave,
               onChanged: (accent) {
                 draft.zonosAccent = accent;
                 onChanged();

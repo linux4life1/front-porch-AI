@@ -275,6 +275,9 @@ class CharacterCardWriter {
     );
     if (staged) {
       await _publishRevision(db, card, bytes, publish);
+      if (id != null && legacySource != null && snapshot != null) {
+        await _revisions(db).rememberLegacy(id, legacySource, toBasename(fsPath), snapshot);
+      }
     } else if (id == null) {
       await File(fsPath).writeAsBytes(bytes);
       return;
@@ -305,7 +308,7 @@ class CharacterCardWriter {
       try {
         final file = File(character.imagePath!);
         if (storedCharacterImagePath(file.path).startsWith('$characterVoiceRevisionDirectory/')) {
-          await _revisions(_db()).pruneDeleted(toBasename(file.path));
+          await _revisions(_db()).pruneDeleted(toBasename(file.path), character.dbId);
         } else if (await file.exists()) {
           await file.delete();
           print('AG_DEBUG: Deleted character file: ${character.imagePath}');

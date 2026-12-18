@@ -220,34 +220,36 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.fieldLabel('Text-to-speech voice'),
                   const SizedBox(height: 8),
-                  CharacterVoicePicker(
-                    value: d.ttsVoice,
-                    onChanged: (voice) => changeVoice(voice: voice),
-                  ),
-                  ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
+                  if (d.pendingVoice == null)
+                    CharacterVoicePicker(
+                      value: d.ttsVoice,
+                      onChanged: (voice) => changeVoice(voice: voice),
+                    ),
+                  if (d.pendingVoice == null) ZonosVoiceImportButton(onVoiceSelected: (id) => changeVoice(voice: id)),
                   CreateVoiceButton(
+                    pending: d.pendingVoice,
                     accent: d.zonosAccent,
                     saveAction: saveAction,
                     voiceFor: member != null
                         ? '$_memberName in ${member!.groupName}'
                         : d.isScenario
-                        ? '$_memberName (Scenario)'
-                        : null,
+                        ? '$_memberName (Scenario facilitator)'
+                        : _memberName,
                     onSelected: (voice) => changeVoice(selection: voice),
                   ),
                   if (d.pendingVoice case final pending?)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text('${pending.name} · Pending save'),
-                      subtitle: d.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : null,
-                      trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Clear')),
+                      subtitle: d.pendingVoiceRestored ? const Text('Re-enter any unsaved card edits before saving.') : pending.undoLabel(d.ttsVoice),
+                      trailing: TextButton(onPressed: () => changeVoice(), child: const Text('Undo')),
                     ),
                   if (d.zonosAccent != null || context.watch<TtsService?>()?.supportsZonos == true) ...[
                     const SizedBox(height: 8),
                     ZonosAccentFields(
                       value: d.zonosAccent,
                       voiceKey: d.ttsVoice,
-                      hasPendingVoice: d.pendingVoice != null,
+                      pendingVoice: d.pendingVoice,
                       onChanged: (value) => _edit(() {
                         d.zonosAccent = value;
                         d.zonosAccentChanged = true;
@@ -255,17 +257,18 @@ class EditCharacterDetailsTab extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 6),
-                  Text(
-                    d.ttsVoice.isEmpty
-                        ? 'Following the voice set in Settings → '
-                              'Text-to-Speech. Pick one here to give '
-                              '${d.nameController.text.trim().isEmpty ? 'this character' : d.nameController.text.trim()} '
-                              'their own voice instead.'
-                        : 'This character speaks in their own voice — the '
-                              'Settings voice does not apply to them. Choose '
-                              '"Use the global voice" to follow Settings again.',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                  if (d.pendingVoice == null && !d.ttsVoice.startsWith('zonos-ref-'))
+                    Text(
+                      d.ttsVoice.isEmpty
+                          ? 'Following the voice set in Settings → '
+                                'Text-to-Speech. Pick one here to give '
+                                '${d.nameController.text.trim().isEmpty ? 'this character' : d.nameController.text.trim()} '
+                                'their own voice instead.'
+                          : 'This character speaks in their own voice — the '
+                                'Settings voice does not apply to them. Choose '
+                                '"Use the global voice" to follow Settings again.',
+                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
+                    ),
                 ],
               ),
               const SizedBox(height: 20),

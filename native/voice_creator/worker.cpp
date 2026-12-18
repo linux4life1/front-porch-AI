@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "../voice_threads.h"
 #include "audiocpp.h"
+#include "parent_watch.h"
 
 #include <array>
 #include <cmath>
@@ -140,9 +142,11 @@ void generate(std::string_view provider, const char *model_path) {
     if (length < 1 || length > max_description) throw std::runtime_error("Invalid voice description size");
     std::string description(length, '\0');
     if (std::fread(description.data(), 1, length, stdin) != length ||
-        description.find('\0') != std::string::npos || std::getc(stdin) != EOF) {
+        description.find('\0') != std::string::npos) {
         throw std::runtime_error("Invalid voice description");
     }
+
+    watch_parent();
 
     audiocpp_registry *raw_registry = nullptr;
     check(audiocpp_registry_create(nullptr, &raw_registry));
@@ -152,7 +156,7 @@ void generate(std::string_view provider, const char *model_path) {
     check(audiocpp_model_load(registry.get(), model_path, &config, nullptr, &raw_model));
     const Handle<audiocpp_model, audiocpp_model_free> model(raw_model, audiocpp_model_free);
     audiocpp_session *raw_session = nullptr;
-    const audiocpp_backend_config backend{"cpu", 0, 4};
+    const audiocpp_backend_config backend{"cpu", 0, fpai::voice_threads()};
     check(audiocpp_session_create(model.get(), "vdes", "offline", &backend, nullptr, &raw_session));
     const Handle<audiocpp_session, audiocpp_session_free> session(raw_session, audiocpp_session_free);
     const Handle<audiocpp_request, audiocpp_request_free> request(audiocpp_request_create(), audiocpp_request_free);
@@ -202,7 +206,7 @@ int wmain(int argc, wchar_t *argv[]) {
 int main(int argc, char *argv[]) {
     if (argc == 2 && std::string_view(argv[1]) == "--version") {
 #endif
-        std::puts("front-porch-voice-creator 1");
+        std::puts("front-porch-voice-creator 2");
         return 0;
     }
     if (argc != 3) return 2;

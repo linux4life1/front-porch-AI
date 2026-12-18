@@ -38,6 +38,11 @@ extension AppDatabaseMaintenance on AppDatabase {
   Future<void> _repairMissingSchemaColumns() async {
     final stopwatch = Stopwatch()..start();
     bool anyRepairDone = false;
+    // These recovery journals are custom tables outside Drift's generated schema.
+    await customStatement(createCharacterVoiceReceipts);
+    await customStatement(createCharacterImageRevisionReceipts);
+    await customStatement(createCharacterVoiceActivations);
+    await customStatement(createCharacterVoiceCreateIntents);
 
     for (final entry in kSchemaRepairColumns.entries) {
       final table = entry.key;

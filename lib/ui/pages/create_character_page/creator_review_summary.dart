@@ -77,6 +77,7 @@ class CreatorReviewSummary extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
+          if (d.voiceForSave case final voice?) Text('Voice · ${voice.name} · Pending save', textAlign: TextAlign.center),
           if (d.tags.isNotEmpty)
             Wrap(
               spacing: 6,

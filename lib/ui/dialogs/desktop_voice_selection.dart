@@ -10,11 +10,17 @@ import '../../services/tts/voice_creation/voice_creation.dart';
 import '../../services/tts_service.dart';
 
 class DesktopVoiceSelection {
-  const DesktopVoiceSelection(this.tts, this.choice);
+  const DesktopVoiceSelection(this.tts, this.choice, {this.description});
+  final String? description;
   final TtsService tts;
   final PendingVoice choice;
 
   String get name => choice.name;
+
+  Widget undoLabel(String id) {
+    final previous = id.isEmpty ? 'the global voice' : tts.activeVoices.where((v) => v.id == id).firstOrNull?.name ?? 'the previous voice';
+    return Text('Undo restores $previous. Save to add this voice to the shared library.');
+  }
 
   Future<T> save<T>(
     Future<T> Function(String id) write, {

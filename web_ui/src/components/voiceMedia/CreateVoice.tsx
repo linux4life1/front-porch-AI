@@ -4,17 +4,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../api/client';
 import type { ZonosAccent } from '../ZonosAccentFields';
+import { ManageVoices, VoiceReadiness } from './ManageVoices';
 import { ZonosModelDownload } from './TtsCard';
 import { discardVoiceDraft, sampleScript, useVoiceCreationStatus, voiceCreationUrl, voiceDesigners, voiceDraftId } from './voiceCreationApi';
 import type { PendingVoice, VoiceDesigner } from './voiceCreationApi';
 
-type Take = { id: string; provider: VoiceDesigner };
+type Take = { number: number; id: string; provider: VoiceDesigner };
 
 export function CreateVoiceButton({
-  target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', voiceFor,
+  target, accent, pending, onChange, onUseRecovered, saveAction = 'Save', voiceFor, previous, previousLabel, refresh,
 }: {
   target: string; accent: ZonosAccent | null; pending: PendingVoice | null;
   onChange: (value: PendingVoice | null) => Promise<boolean>; onUseRecovered?: () => void; saveAction?: string; voiceFor?: string;
+  previous?: string; previousLabel?: string; refresh?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -37,18 +39,20 @@ export function CreateVoiceButton({
   };
   return (
     <>
-      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing}>Create voice</button>
+      <button className="settings-btn voice-creator-action" type="button" ref={button} onClick={() => setOpen(true)} disabled={clearing}>{pending && !onUseRecovered ? 'Change voice' : 'Create voice'}</button>
+      <VoiceReadiness voice={previous} pending={!!pending && !onUseRecovered} refresh={refresh} />
       {pending && (
         <div className="voice-creator-pending">
           <div role="status">
             <div>{pending.name} · {onUseRecovered ? 'Recovered voice' : 'Pending save'}</div>
+            {!onUseRecovered && <small>Undo restores {previousLabel || 'the global voice'}. {saveAction} adds this voice to the shared library.</small>}
             {pending.restored && <div>Re-enter any unsaved card edits before saving.</div>}
           </div>
           {onUseRecovered && <button type="button" className="settings-btn" disabled={clearing} onClick={() => { button.current?.focus(); onUseRecovered(); }}>Use recovered voice</button>}
-          <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear()}>Clear</button>
+          <button type="button" className="settings-btn" ref={clearButton} disabled={clearing} onClick={() => void clear()}>{onUseRecovered ? 'Discard' : 'Undo'}</button>
         </div>
       )}
-      {open && <CreateVoiceDialog target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {
+      {open && <CreateVoiceDialog previous={pending} target={target} accent={accent} saveAction={saveAction} voiceFor={voiceFor} close={(value) => {
         setOpen(false);
         if (!value) {
           button.current?.focus();
@@ -60,8 +64,8 @@ export function CreateVoiceButton({
   );
 }
 
-function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
-  target: string; accent: ZonosAccent | null; close: (value?: PendingVoice) => void; saveAction: string; voiceFor?: string;
+function CreateVoiceDialog({ previous, target, accent, close, saveAction, voiceFor }: {
+  target: string; accent: ZonosAccent | null; previous: PendingVoice | null; close: (value?: PendingVoice) => void; saveAction: string; voiceFor?: string;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -80,10 +84,11 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
   const [provider, setProvider] = useState<VoiceDesigner | null>(null);
   const [takes, setTakes] = useState<Take[]>([]);
   const [selected, setSelected] = useState('');
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(previous?.description ?? '');
+  const serial = useRef(0);
   const tooLong = new TextEncoder().encode(description.trim()).length > 1024;
   const lengthError = useId();
-  const [name, setName] = useState('');
+  const [name, setName] = useState(previous?.name ?? Array.from((voiceFor ?? '').split(' in ')[0].split(' (')[0].trim()).slice(0, 80).join(''));
   const [nameTooLong, setNameTooLong] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [auditioned, setAuditioned] = useState<string[]>([]);
@@ -91,11 +96,17 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
   const [error, setError] = useState('');
   const [operation, setOperation] = useState<string | null>(null);
   const [queuedTake, setQueuedTake] = useState<string | null>(null);
-  const { models, download, cancelDownload, error: downloadError } = useVoiceCreationStatus();
-  const active = provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready');
+  const { models, setup, error: downloadError } = useVoiceCreationStatus();
+  const active = provider ?? (Object.keys(voiceDesigners) as VoiceDesigner[]).find((key) => models?.providers[key]?.phase === 'ready') ?? 'qwen';
   const activeModel = active ? models?.providers[active] : undefined;
   const rendererReady = models?.renderer.phase === 'ready' || models?.renderer.phase === 'repair';
 
+  const replace = takes.length === 2 ? takes.find((take) => take.id !== selected)?.number : undefined;
+  const needDesigner = activeModel?.phase !== 'ready';
+  const missing = [needDesigner && voiceDesigners[active], !rendererReady && 'ZONOS3'].filter(Boolean);
+  const bytes = (needDesigner ? activeModel?.totalBytes ?? 0 : 0) + (rendererReady ? 0 : models?.renderer.totalBytes ?? 0);
+  const progress = needDesigner ? activeModel?.progress : models?.renderer.progress;
+  const problem = models?.setupError || activeModel?.error || models?.renderer.error;
   useEffect(() => {
     if (operation || !restoreAfterCancel.current) return;
     restoreAfterCancel.current = false;
@@ -174,6 +185,12 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
     } catch (e) {
       if (current()) {
         setStatus('');
+        if (e instanceof Error && /expired/.test(e.message)) {
+          stop();
+          setTakes([]);
+          setSelected('');
+          setAuditioned([]);
+        }
         setError(e instanceof Error ? e.message : 'Could not finish this voice request. Try again.');
       }
     } finally {
@@ -187,12 +204,14 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
     stop();
     const take = voiceDraftId();
     await run(take, 'Generating voice…', async (current) => {
-      await api.post(`${voiceCreationUrl}/generate`, { target, draft: id, take, description, provider: active, retain: selected || null }, { timeoutMs: 70_000 });
+      await api.post(`${voiceCreationUrl}/generate`, { target, draft: id, take, description, provider: active, retain: selected || null }, { timeoutMs: 300_000 });
       if (!current()) return;
       const retained = takes.find((old) => old.id === selected) ?? takes[takes.length - 1];
-      setTakes(retained ? [retained, { id: take, provider: active }] : [{ id: take, provider: active }]);
+      const next = { id: take, provider: active, number: ++serial.current };
+      setTakes(retained ? [retained, next] : [next]);
+      setAuditioned((ids) => ids.filter((id) => id === retained?.id));
       setSelected(take);
-      setStatus('Take ready.');
+      setStatus('Take ' + serial.current + ' selected.');
     });
   };
 
@@ -219,7 +238,7 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
       } catch (reason) {
         if (!current()) return;
         if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
-          setStatus(dialogue ? 'Dialogue ready. Tap Hear in dialogue again to play.' : 'Sample ready. Tap Play sample again to play.');
+          setStatus(dialogue ? 'Dialogue ready. Tap Hear in dialogue again to play.' : 'Sample ready. Tap Play original sample again to play.');
           return;
         }
         throw reason;
@@ -281,66 +300,73 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
         }
       }}>
       <header className="voice-creator-heading">
-        <h2 id={titleId} ref={title} tabIndex={-1}>{voiceFor ? `Create voice for ${voiceFor}` : 'Create voice'}</h2>
+        <h2 id={titleId} ref={title} tabIndex={-1}>Create voice</h2>
         <button className="settings-btn" type="button" aria-label="Close" onClick={() => finish()}>×</button>
       </header>
       <div className="voice-creator-body">
         <audio ref={audio} onEnded={() => finishPlayback(false)} onError={() => finishPlayback(true)} />
         {models?.supported == null ? (
           <p role="status">{downloadError || 'Checking voice creation on this host…'}</p>
+        ) : !models.canDownload ? (
+          <p>Only the host owner can create voices. Choose a saved voice in the editor.</p>
         ) : !models.supported ? (
-          <p>Voice creation is unavailable on this host.</p>
+          <p>Voice creation is unavailable on this host. Retrying automatically…</p>
         ) : (
           <>
+            {voiceFor && <strong>For {voiceFor}</strong>}
+            <small>Saved voices are reusable on this computer. Exporting the card does not include the audio.</small>
             <div className="voice-creator-panels">
             <section className="voice-creator-panel" aria-label="Describe the voice">
             <h3>Describe the voice</h3>
-            <label>Voice generator
-              <select value={active ?? ''} disabled={!!operation} onChange={(event) => setProvider(event.target.value as VoiceDesigner)}>
-                <option value="" disabled>Select a voice generator</option>
-                {Object.entries(voiceDesigners).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              </select>
-            </label>
-            {active && activeModel && <ZonosModelDownload model={activeModel} label={voiceDesigners[active]}
-              onDownload={models.canDownload ? () => void download(active) : undefined}
-              onCancel={models.canDownload ? () => void cancelDownload(active) : undefined} />}
             <label>Voice description
               <textarea aria-invalid={tooLong} aria-describedby={tooLong ? lengthError : undefined} value={description} rows={3} onChange={(event) => setDescription(event.target.value)}
                 placeholder="A soft alto with clear diction and a measured pace" />
             </label>
             {tooLong && <p id={lengthError} className="error" role="alert">Shorten the description to 1,024 UTF-8 bytes or fewer.</p>}
+            <label>Change generator
+              <select value={active} disabled={!!operation || models.settingUp} onChange={(event) => setProvider(event.target.value as VoiceDesigner)}>
+                {Object.entries(voiceDesigners).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            <small>{voiceDesigners[active]} creates the sample. ZONOS3 plays dialogue. Allow {activeModel?.memoryGiB ?? (active === 'qwen' ? 7 : 11)} GiB free memory.</small>
+            {models.settingUp ? <>
+              <progress value={progress ?? undefined} max={1} aria-label="Model setup" />
+              <span role="status">Setting up {missing[0] || 'voice models'}{progress == null ? '…' : ' · ' + Math.round(progress * 100) + '%'}</span>
+              <button type="button" className="settings-btn" onClick={() => void setup(active, true)}>Cancel download</button>
+            </> : !!missing.length ? <>
+              {problem && <p role="alert">{problem}</p>}
+              <button type="button" className="settings-btn" disabled={!activeModel || activeModel.phase === 'checking' || models.renderer.phase === 'checking'}
+                onClick={() => void setup(active)}>{problem ? 'Retry' : 'Download'} {missing.join(' and ')} · {(bytes / 2 ** 30).toFixed(2)} GiB</button>
+            </> : <small>Both models ready.</small>}
+            {models.libraryFull && <><p>All 64 slots are full. Delete an unused voice to continue.</p><ManageVoices /></>}
             <details><summary>Sample script · English</summary><p>{sampleScript}</p></details>
             <div className="voice-creator-actions">
-              <button type="button" className="settings-btn" disabled={!!operation || activeModel?.phase !== 'ready' ||
+              <button type="button" className="settings-btn" disabled={!!operation || models.libraryFull || needDesigner || !rendererReady ||
                 !description.trim() || tooLong} onClick={(event) => void generate(event.currentTarget)}>
-                {takes.length === 0 ? 'Generate voice' : 'Generate another'}
+                {replace ? 'Replace take ' + replace : takes.length === 0 ? 'Generate voice' : 'Generate another'}
               </button>
               {operation && <button type="button" className="settings-btn" disabled={status === 'Stopping…'} onClick={() => void cancel()}>Stop</button>}
             </div>
             </section>
             <section className="voice-creator-panel" aria-label="Audition takes">
             <h3>Audition takes</h3>
-            {models.renderer.phase === 'ready'
-              ? <div>ZONOS3 model ready</div>
-              : <ZonosModelDownload model={models.renderer}
-                onDownload={models.canDownload ? () => void download('zonos3') : undefined}
-                onCancel={models.canDownload ? () => void cancelDownload('zonos3') : undefined} />}
+            {!takes.length && <p>Listen in dialogue before choosing a voice. The original sample is optional.</p>}
             {takes.length > 0 ? (
               <>
                 <fieldset>
                   <legend>Takes</legend>
-                  {takes.map((take, index) => (
+                  {takes.map((take) => (
                     <label key={take.id} className="voice-creator-take">
                       <input type="radio" name={id} value={take.id} checked={take.id === selected} disabled={!!operation}
-                        onChange={() => { stop(); setSelected(take.id); }} />
-                      Take {index + 1} · {voiceDesigners[take.provider]}
+                        onChange={() => { stop(); setSelected(take.id); setStatus('Take ' + take.number + ' selected.'); }} />
+                      Take {take.number} · {voiceDesigners[take.provider]}
                     </label>
                   ))}
                 </fieldset>
                 <div className="voice-creator-actions">
-                  <button type="button" className="settings-btn" disabled={!!operation} onClick={(event) => void play(false, event.currentTarget)}>Play sample</button>
-                  <button type="button" className="settings-btn" disabled={!!operation || !rendererReady}
+                  <button type="button" className="settings-btn primary" disabled={!!operation || !rendererReady}
                     onClick={(event) => void play(true, event.currentTarget)}>Hear in dialogue</button>
+                  <button type="button" className="settings-btn" disabled={!!operation} onClick={(event) => void play(false, event.currentTarget)}>Play original sample</button>
                 </div>
                 <div>{accent && models.renderer.phase === 'repair'
                   ? 'Dialogue uses the voice’s own accent until the accent files are repaired.'
@@ -356,7 +382,6 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
             ) : <p>Generate a take to hear it here.</p>}
             </section>
             </div>
-            {!models.canDownload && <p>Ask the host owner to download missing voice models.</p>}
             <div ref={operationStatus} tabIndex={-1} role="status">
               {operation && queuedTake === operation && status !== 'Stopping…' ? 'Waiting for the current voice request…' : status}
             </div>
@@ -365,12 +390,14 @@ function CreateVoiceDialog({ target, accent, close, saveAction, voiceFor }: {
         )}
       </div>
       <footer className="voice-creator-actions">
-        {models?.supported && <span className="voice-creator-save-note">Applies when you choose {saveAction}.</span>}
+        {models?.supported && <span className="voice-creator-save-note">{selected && !canUse && !operation
+          ? auditioned.includes(selected) ? 'Enter a voice name to continue.' : 'Hear this take in dialogue to continue.'
+          : 'Applies when you choose ' + saveAction + '.'}</span>}
         {playing && !operation && <button ref={playbackStop} type="button" className="settings-btn" onClick={stopPlayback}>Stop</button>}
         <button type="button" className="settings-btn" onClick={() => finish()}>Cancel</button>
         <button type="button" className="settings-btn" disabled={!canUse} onClick={() => {
           accepted.current = true;
-          finish({ target, draft: id, take: selected, name: name.trim() });
+          finish({ target, draft: id, take: selected, description, name: name.trim() });
         }}>Use this voice</button>
       </footer>
     </dialog>

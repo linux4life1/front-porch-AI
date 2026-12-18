@@ -7,6 +7,7 @@
 // the desktop (maintainer ruling 2026-11-13); in its place the web keeps the
 // switch that turns spoken replies on.
 
+import { ManageVoices } from './ManageVoices';
 import { useRef } from 'react';
 import type { VoiceMediaPatch, VoiceMediaStatus, ZonosModel } from './useVoiceMediaWire';
 import { VoiceMediaCard, VoiceMediaSubRow } from './VoiceMediaCard';
@@ -73,12 +74,13 @@ export function TtsCard({
             onChange={(event) => write({ useZonos: event.target.checked })} />
         </VoiceMediaSubRow>
       )}
+      {creator?.canDownload && <ManageVoices />}
       {creator?.supported ? (
         <ZonosModelDownload model={creator.renderer}
           onDownload={creator.canDownload ? () => void creatorDownloads.download('zonos3') : undefined}
           onCancel={creator.canDownload ? () => void creatorDownloads.cancelDownload('zonos3') : undefined} />
       ) : status.zonosSupported && status.zonosModel && (
-        <ZonosModelDownload model={status.zonosModel} onDownload={() => act('/api/voice/zonos/install', 'Could not start the ZONOS3 download.')} />
+        <ZonosModelDownload model={status.zonosModel} onDownload={creator?.canDownload ? () => act('/api/voice/zonos/install', 'Could not start the ZONOS3 download.') : undefined} />
       )}
       {status.ttsEngine === 'zonos3' && (status.zonosSupported ? (
         <VoiceMediaSubRow label="Default voice" fill>

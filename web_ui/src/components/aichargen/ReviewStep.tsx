@@ -369,22 +369,24 @@ export const ReviewStep = forwardRef<
         />
         <section aria-label="Voice" className="cg-review-voice">
           <h3>Voice</h3>
-          <label>Text-to-speech voice
+          {!pendingVoice && <><label>Text-to-speech voice
             <select value={voiceOverride ?? detail.ttsVoice} onChange={(event) => onVoiceSelected(event.target.value, detail.ttsVoice)}>
               <option value="">Use the global voice</option>
               {(voiceOverride ?? detail.ttsVoice) && !voiceStatus?.voices?.some((voice) => voice.id === (voiceOverride ?? detail.ttsVoice)) &&
-                <option value={voiceOverride ?? detail.ttsVoice}>Selected voice</option>}
+                <option value={voiceOverride ?? detail.ttsVoice}>Voice unavailable on this engine</option>}
               {voiceStatus?.voices?.map((voice) => <option value={voice.id} key={voice.id}>{voice.name}</option>)}
             </select>
           </label>
           {voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent &&
             <ZonosVoiceImport<VoiceStatus> onImport={(voice, status) => { setVoiceStatus(status); onVoiceSelected(voice, detail.ttsVoice); }} />}
-          <CreateVoiceButton target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
+          </>}
+          <CreateVoiceButton voiceFor={detail.name} previous={voiceOverride ?? detail.ttsVoice} previousLabel={label(voiceOverride ?? detail.ttsVoice)}
+            refresh={() => void api.get<VoiceStatus>('/api/voice/status').then(setVoiceStatus).catch(() => {})} target={`character:${id}`} accent={steering} pending={pendingVoice} onChange={onCreatedVoice}
             saveAction="Save & Finish" />
           {conflict !== undefined && <VoiceConflict saved={label(conflict)} choice={pendingVoice?.name ?? label(voiceOverride ?? '')}
             saveAction="Save & Finish" resolve={resolveConflict} />}
-          {(voiceStatus?.zonosSupported || steering) && <ZonosAccentFields value={steering} onChange={onAccentChanged}
-            voiceKey={voiceOverride ?? detail.ttsVoice} hasPendingVoice={pendingVoice !== null}
+          {(voiceStatus?.zonosSupported || steering || pendingVoice) && <ZonosAccentFields value={steering} onChange={onAccentChanged}
+            voiceKey={voiceOverride ?? detail.ttsVoice} pendingVoice={pendingVoice}
             steeringReady={voiceStatus?.zonosSteeringReady}
             previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
         </section>

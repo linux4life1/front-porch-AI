@@ -136,6 +136,13 @@ class ZonosEngine extends TtsEngine {
     return shutdown();
   }
 
+  Future<ZonosVoiceCatalog> voiceCatalog() async {
+    await _syncModelsPath();
+    return _catalog;
+  }
+
+  String get globalVoice => _storage.ttsSettings.zonosGlobalVoice;
+
   Future<void> refreshVoices() async {
     await _syncModelsPath();
     final catalog = _catalog;

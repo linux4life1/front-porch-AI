@@ -17,7 +17,7 @@ set(AUDIOCPP_MODELS "moss_voicegen;qwen3_tts" CACHE STRING "" FORCE)
 foreach(backend ANE METAL CUDA HIP VULKAN WEBGPU SYCL NATIVE_CPU CPU_ALL_VARIANTS)
   set(ENGINE_ENABLE_${backend} OFF CACHE BOOL "" FORCE)
 endforeach()
-if(APPLE OR WIN32)
+if(APPLE OR WIN32 OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
   set(ENGINE_ENABLE_OPENMP OFF CACHE BOOL "" FORCE)
   set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
 endif()
@@ -29,7 +29,8 @@ FetchContent_MakeAvailable(audiocpp)
 
 add_executable(fpai_voice_creator worker.cpp)
 target_compile_features(fpai_voice_creator PRIVATE cxx_std_20)
-target_link_libraries(fpai_voice_creator PRIVATE audiocpp_static)
+find_package(Threads REQUIRED)
+target_link_libraries(fpai_voice_creator PRIVATE audiocpp_static Threads::Threads)
 set_target_properties(fpai_voice_creator PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>")
 if(MSVC)
@@ -56,3 +57,9 @@ if(NOT llamafile_notice MATCHES "^// Copyright 2024 Mozilla Foundation" OR NOT l
   message(FATAL_ERROR "Incomplete llamafile license header")
 endif()
 file(WRITE "${notices}/llamafile.txt" "${llamafile_notice}\n")
+
+# CI exercises the same pipe watcher as inference, without a multi-GB pack.
+add_executable(voice-lifetime-smoke EXCLUDE_FROM_ALL lifetime_smoke.cpp)
+target_compile_features(voice-lifetime-smoke PRIVATE cxx_std_20)
+target_link_libraries(voice-lifetime-smoke PRIVATE Threads::Threads)
+set_target_properties(voice-lifetime-smoke PROPERTIES RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/bin>")

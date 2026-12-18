@@ -37,7 +37,10 @@ class VoiceCreationWorker {
     };
   }
 
-  Future<bool> supported() => _probe ??= _checkExecutable();
+  Future<bool> supported() => _probe ??= _checkExecutable().then((ok) {
+    if (!ok) _probe = null;
+    return ok;
+  });
 
   Future<bool> _checkExecutable() async {
     final executable = _executable;
@@ -49,7 +52,7 @@ class VoiceCreationWorker {
       final error = process.stderr.drain<void>();
       final status = await process.exitCode.timeout(const Duration(seconds: 3));
       await error;
-      return status == 0 && utf8.decode(await output).trim() == 'front-porch-voice-creator 1';
+      return status == 0 && utf8.decode(await output).trim() == 'front-porch-voice-creator 2';
     } on Object {
       process?.kill(ProcessSignal.sigkill);
       await process?.exitCode;
@@ -62,11 +65,14 @@ class VoiceCreationWorker {
     final process = await Process.start(_executable!, ['--capacity', directory.absolute.path], workingDirectory: p.dirname(_executable));
     final stdout = _collect(process.stdout, 128, onOverflow: () => process.kill(ProcessSignal.sigkill));
     final stderr = process.stderr.drain<void>();
-    final status = await process.exitCode.timeout(const Duration(seconds: 3), onTimeout: () async {
-      process.kill(ProcessSignal.sigkill);
-      await process.exitCode;
-      return -1;
-    });
+    final status = await process.exitCode.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () async {
+        process.kill(ProcessSignal.sigkill);
+        await process.exitCode;
+        return -1;
+      },
+    );
     final output = await stdout;
     await stderr;
     final parts = utf8.decode(output, allowMalformed: true).trim().split(' ');
@@ -103,16 +109,18 @@ class VoiceCreationWorker {
         ..setUint32(8, description.length, Endian.little);
       request.buffer.asUint8List().setRange(12, request.lengthInBytes, description);
       if (!job.cancelled) process.stdin.add(request.buffer.asUint8List());
-      final inputClosed = process.stdin.close().then<void>((_) {}, onError: (Object _, StackTrace _) {});
+      // This pipe is also the worker's portable parent-death signal.
+      await process.stdin.flush().catchError((Object _) {
+        process.kill(ProcessSignal.sigkill);
+      });
       final status = await process.exitCode.timeout(
-        const Duration(seconds: 60),
+        const Duration(minutes: 4),
         onTimeout: () async {
           process.kill(ProcessSignal.sigkill);
           await process.exitCode;
           throw StateError('Voice generation took too long. Try again.');
         },
       );
-      await inputClosed;
       final diagnostics = await errors;
       if (job.cancelled) throw const VoiceGenerationInterrupted();
       if (status != 0) {
@@ -127,6 +135,10 @@ class VoiceCreationWorker {
       }
       return Uint8List.sublistView(response, 8);
     } finally {
+      final process = job.process;
+      if (process != null) {
+        await process.stdin.close().then<void>((_) {}, onError: (Object _, StackTrace _) {});
+      }
       _active = null;
       job.finished.complete();
     }

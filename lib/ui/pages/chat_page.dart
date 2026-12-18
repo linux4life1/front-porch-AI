@@ -185,6 +185,10 @@ class _ChatPageState extends State<ChatPage> {
 
   void _onTtsChanged() {
     final tts = _ttsService;
+    final notice = tts?.takeVoiceNotice();
+    if (mounted && notice != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice)));
+    }
     if (tts != null && tts.lastError != null && mounted) {
       final error = tts.lastError!;
       tts.clearError();

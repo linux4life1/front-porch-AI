@@ -21,12 +21,14 @@ export function SpeakButton({
   /** Additive (wide chat, PR 1a): a line icon instead of the 🔊 emoji. */
   icon?: ReactNode;
 }) {
+  const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const active = useRef<ReturnType<typeof speakMessage> | null>(null);
   useEffect(() => {
     setBusy(false);
     setError('');
+    setNotice('');
     return () => {
       active.current?.stop();
       active.current = null;
@@ -40,9 +42,10 @@ export function SpeakButton({
     }
     if (!text.trim()) return;
     setError('');
+    setNotice('');
     setBusy(true);
     try {
-      const turn = active.current = speakMessage(text, messageIndex, speechRef);
+      const turn = active.current = speakMessage(text, messageIndex, speechRef, setNotice);
       try {
         await turn.finished;
       } catch (reason) {
@@ -65,6 +68,7 @@ export function SpeakButton({
       <button className="icon-btn" title={error || label} aria-label={label} onClick={speak}>
         {busy ? '■' : (icon ?? '🔊')}
       </button>
+      {notice && <span className="muted small" role="status">{notice}</span>}
       {error && <span className="sr-only" role="alert">{error}</span>}
     </>
   );

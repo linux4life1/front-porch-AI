@@ -99,15 +99,15 @@ async function playFile(response: Response, signal: AbortSignal) {
   }
 }
 
-export function speakMessage(text: string, messageIndex?: number, speechRef?: string) {
-  return playSpeech('/api/tts/speak', { text, messageIndex, speechRef });
+export function speakMessage(text: string, messageIndex?: number, speechRef?: string, warn?: (message: string) => void) {
+  return playSpeech('/api/tts/speak', { text, messageIndex, speechRef }, warn);
 }
 
 export function previewZonosVoice(voiceKey: string | undefined, zonosAccent: ZonosAccent | null) {
   return playSpeech('/api/voice/zonos/preview', { voiceKey, zonosAccent });
 }
 
-function playSpeech(path: string, body: object) {
+function playSpeech(path: string, body: object, warn?: (message: string) => void) {
   stopCurrent?.();
   const controller = new AbortController();
   const stop = () => controller.abort();
@@ -127,6 +127,8 @@ function playSpeech(path: string, body: object) {
         signal,
       });
       if (!response.ok) throw parseApiErrorBody(await response.text(), response.status);
+      const notice = response.headers.get('X-Voice-Warning');
+      if (notice && !signal.aborted) warn?.(decodeURIComponent(notice));
       if (context && response.headers.get('content-type')?.startsWith(pcmType)) {
         await untilAbort(ready!, signal);
         await playPcm(response, context, signal);

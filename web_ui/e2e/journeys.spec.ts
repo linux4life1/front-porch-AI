@@ -3357,13 +3357,9 @@ test('a milestone asks first: Accept on the card keeps the new boon', { tag: SER
   }
 });
 
-test('AI Review preserves a concurrent voice until explicit reapply and saves the accent', async ({page, allowHttp}) => {
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Voice Review Journey', description: 'A fictional keeper.', ttsVoice: 'savannah',
-      zonosAccent: { id: 'irish', strength: 1.5 } },
-  });
-  expect(created.ok()).toBeTruthy();
-  const { id } = await created.json();
+test('AI Review preserves a concurrent voice until explicit reapply and saves the accent', async ({ page, allowHttp, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Voice Review Journey', description: 'A fictional keeper.', ttsVoice: 'savannah',
+      zonosAccent: { id: 'irish', strength: 1.5 } });
   const path = '/api/characters/' + encodeURIComponent(id);
   const detail = async () => (await page.request.get(path + '/detail')).json();
   await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));

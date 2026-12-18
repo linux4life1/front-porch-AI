@@ -69,7 +69,9 @@ void main() {
 
   test('A host without the creator retains its standalone ZONOS3 install route', () async {
     creator.supportsCreation = false;
-    expect((await post('/api/voice/zonos/install', user: 'guest')).statusCode, 200);
+    expect((await post('/api/voice/zonos/install', user: 'guest')).statusCode, 403);
+    expect((await post('/api/voice/creator/generate', user: 'guest')).statusCode, 403);
+    expect((await post('/api/voice/zonos/install')).statusCode, 200);
     expect((await post('/api/voice/creator/install')).statusCode, 503);
     expect([facade.legacyStarts, creator.rendererStarts], [1, 0]);
   });

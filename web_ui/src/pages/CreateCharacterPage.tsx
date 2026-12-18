@@ -86,13 +86,16 @@ export function CreateCharacterPage() {
     if (voiceForSave === null || await pendingVoice.select(null)) set('ttsVoice', voice);
   };
   const [voiceStatus, setVoiceStatus] = useState<{ zonosSupported?: boolean; zonosPackPresent?: boolean; zonosSteeringReady?: boolean; ttsEnabled?: boolean; ttsEngine?: string; voices?: { id: string; name: string }[] } | null>(null);
+  const [voiceAttempt, setVoiceAttempt] = useState(0);
+  const [voiceFailed, setVoiceFailed] = useState(false);
+  const retryVoices = () => { setVoiceFailed(false); setVoiceAttempt((n) => n + 1); };
   useEffect(() => {
     let active = true;
     api.get<typeof voiceStatus>('/api/voice/status').then((status) => {
       if (active) setVoiceStatus(status);
-    }).catch(() => undefined);
+    }).catch(() => { if (active) setVoiceFailed(true); });
     return () => { active = false; };
-  }, []);
+  }, [voiceAttempt]);
   const [d, setD] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -171,7 +174,8 @@ export function CreateCharacterPage() {
               <input value={d.name} onChange={(e) => set('name', e.target.value)} autoFocus />
             </label>
             <ScenarioCardTypeField value={d.cardType} onChange={(value) => set('cardType', value)} />
-            {voiceStatus && <>
+            {voiceFailed && <p role="alert">Could not load saved voices. <button type="button" onClick={retryVoices}>Retry</button></p>}
+            {voiceStatus && !voiceForSave && <>
               <label>
                 Text-to-speech voice
                 <select className="voice-select" value={d.ttsVoice} onChange={(event) => void selectExistingVoice(event.target.value)}>
@@ -184,13 +188,14 @@ export function CreateCharacterPage() {
                   await selectExistingVoice(id);
                   setVoiceStatus(status);
                 }} />}
-              {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
-              <CreateVoiceButton target="create" accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
-                onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
-              {(voiceStatus.zonosSupported || d.zonosAccent) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} hasPendingVoice={voiceForSave !== null}
-                steeringReady={voiceStatus.zonosSteeringReady}
-                previewAvailable={voiceStatus.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
             </>}
+              {pendingVoice.error && <p role="alert">{pendingVoice.error}</p>}
+              <CreateVoiceButton voiceFor={d.cardType === 'scenario' ? d.name + ' (Scenario facilitator)' : d.name} previous={d.ttsVoice}
+                previousLabel={voiceStatus?.voices?.find((v) => v.id === d.ttsVoice)?.name} refresh={retryVoices} target="create"  accent={d.zonosAccent} pending={pendingVoice.pending} onChange={pendingVoice.select}
+                onUseRecovered={recovery ? () => setAdoptedTake(recovery.take) : undefined} saveAction="Create character" />
+              {(voiceStatus?.zonosSupported || d.zonosAccent || voiceForSave) && <ZonosAccentFields value={d.zonosAccent} onChange={(value) => set('zonosAccent', value)} voiceKey={d.ttsVoice} pendingVoice={voiceForSave}
+                steeringReady={voiceStatus?.zonosSteeringReady}
+                previewAvailable={voiceStatus?.ttsEnabled && voiceStatus.ttsEngine === 'zonos3' && voiceStatus.zonosPackPresent} />}
             <label>
               Tags (comma-separated)
               <input value={d.tags} onChange={(e) => set('tags', e.target.value)} />
@@ -349,6 +354,7 @@ export function CreateCharacterPage() {
                 <ReviewRow label="First message" value={d.firstMessage} />
               </>
             )}
+            {voiceForSave && <ReviewRow label="Voice" value={voiceForSave.name + ' · Pending save'} />}
             <ReviewRow label="Lorebook" value={d.lorebook.length ? `${d.lorebook.length} entr${d.lorebook.length === 1 ? 'y' : 'ies'}` : 'None'} />
             <ReviewRow
               label="Porch Life"

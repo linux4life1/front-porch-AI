@@ -19,6 +19,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'tts/zonos_model_pack.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -238,6 +240,11 @@ class StorageService extends ChangeNotifier {
       }
     }
 
+    unawaited(
+      ZonosModelPack.reclaimDownloads(modelsDir).catchError((Object error) {
+        debugPrint('[Storage] Voice download cleanup deferred: $error');
+      }),
+    );
     _generationSettings.initializeBase(_prefs, notifyListeners);
     _backendSettings.initializeBase(_prefs, notifyListeners);
     _appearance.initializeBase(_prefs, notifyListeners);

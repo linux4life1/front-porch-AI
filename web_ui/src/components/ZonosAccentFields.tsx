@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { useEffect, useRef, useState } from 'react';
+import { api } from '../api/client';
+import { voiceCreationUrl, type PendingVoice } from './voiceMedia/voiceCreationApi';
 import { previewZonosVoice } from './zonosSpeech';
 
 const accents = {
@@ -32,12 +34,12 @@ export function accentConflict(before: ZonosAccent | null | undefined, requested
   return !matches(before) && !matches(requested);
 }
 
-export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable, steeringReady, hasPendingVoice = false }: {
+function AccentControls({ value, onChange, voiceKey, previewAvailable, steeringReady, pendingVoice }: {
   value: ZonosAccent | null;
   onChange: (value: ZonosAccent | null) => void;
   voiceKey?: string;
   previewAvailable?: boolean;
-  hasPendingVoice?: boolean;
+  pendingVoice?: PendingVoice | null;
   steeringReady?: boolean;
 }) {
   const turn = useRef<ReturnType<typeof previewZonosVoice> | null>(null);
@@ -47,6 +49,36 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
     turn.current?.stop();
     turn.current = null;
   }, []);
+
+  const [draftAudio, setDraftAudio] = useState('');
+  const [preparing, setPreparing] = useState(false);
+  const job = useRef({ epoch: 0 });
+  useEffect(() => {
+    const state = job.current;
+    return () => {
+      state.epoch++;
+      if (draftAudio) URL.revokeObjectURL(draftAudio);
+    };
+  }, [draftAudio]);
+  const listen = async (pending: PendingVoice) => {
+    if (preparing) {
+      job.current.epoch++;
+      setPreparing(false);
+      await api.post(voiceCreationUrl + '/cancel', pending).catch(() => {});
+      return;
+    }
+    const epoch = ++job.current.epoch;
+    setPreparing(true);
+    setError('');
+    try {
+      const blob = await api.postForBlob(voiceCreationUrl + '/dialogue', { target: pending.target, draft: pending.draft, take: pending.take, zonosAccent: value });
+      if (epoch === job.current.epoch) setDraftAudio(URL.createObjectURL(blob));
+    } catch (e) {
+      if (epoch === job.current.epoch) setError(e instanceof Error ? e.message : 'Could not play this take. Change voice to try again.');
+    } finally {
+      if (epoch === job.current.epoch) setPreparing(false);
+    }
+  };
 
   const preview = async () => {
     if (turn.current) {
@@ -99,11 +131,19 @@ export function ZonosAccentFields({ value, onChange, voiceKey, previewAvailable,
         </label>
         <p className="muted small">Accent effects vary by voice. If speech cuts out or sounds distorted, lower the strength or choose Off.</p>
       </>}
-      {previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
-        {playing ? 'Stop preview' : (hasPendingVoice ? 'Preview current voice' : 'Preview voice')}
+      {pendingVoice ? <>
+        <button type="button" className="settings-btn" onClick={() => void listen(pendingVoice)}>{preparing ? 'Stop preview' : 'Preview this voice'}</button>
+        {draftAudio && <audio key={draftAudio} controls autoPlay src={draftAudio} style={{ maxWidth: '100%' }} />}
+      </> : previewAvailable ? <button type="button" className="settings-btn" onClick={preview}>
+        {playing ? 'Stop preview' : (voiceKey?.startsWith('zonos-ref-') ? 'Play a test line' : 'Preview voice')}
       </button> : <p className="muted small">Enable ZONOS3 and download its model in Voice & Media to hear a preview.</p>}
       {previewAvailable && steeringReady === false && <p className="muted small">Accent steering is unavailable. Repair the ZONOS3 model in Voice & Media.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </>
   );
+}
+
+export function ZonosAccentFields(props: Parameters<typeof AccentControls>[0]) {
+  // A rendered sample belongs to one take and one accent.
+  return <AccentControls key={props.pendingVoice ? JSON.stringify([props.pendingVoice.take, props.value]) : props.voiceKey} {...props} />;
 }

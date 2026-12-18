@@ -1,5 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "../voice_threads.h"
 #include "zonos_native.h"
 
 #include <algorithm>
@@ -50,7 +51,7 @@ struct Runtime {
 
     Engine &load() {
         if (!engine) {
-            const auto threads = std::clamp(std::thread::hardware_concurrency(), 1u, 4u);
+            const auto threads = fpai::voice_threads();
             engine = std::make_unique<Engine>(utf8_path(pack / "backbone-ptq.gguf").c_str(), threads);
         }
         return *engine;

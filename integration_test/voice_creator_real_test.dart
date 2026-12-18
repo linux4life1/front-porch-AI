@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart' show OffsetLayer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,6 +67,18 @@ void main() {
     await V2CardService().saveCardAsPng(character, png, null);
     await repo.addCharacter(character);
 
+    Future<void> capture(String name) async {
+      final destination = Platform.environment['FPAI_VOICE_PROOF'];
+      if (destination == null) return;
+      await tester.pump(const Duration(milliseconds: 300));
+      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+      final view = tester.view;
+      final screenshot = await layer.toImage(Offset.zero & view.physicalSize, pixelRatio: 1 / view.devicePixelRatio);
+      final pngBytes = await screenshot.toByteData(format: ui.ImageByteFormat.png);
+      await File(p.join(destination, '$name.png')).writeAsBytes(pngBytes!.buffer.asUint8List());
+      screenshot.dispose();
+    }
+
     Future<void> press(String label) async {
       final finder = find.text(label).last;
       await tester.ensureVisible(finder);
@@ -75,6 +89,8 @@ void main() {
 
     navigator.push(MaterialPageRoute<void>(builder: (_) => EditCharacterPage(character: character)));
     await pumpUntilFound(tester, find.text('Create voice'));
+    await tester.ensureVisible(find.text('Create voice'));
+    await capture('desktop-editor');
     await press('Create voice');
     await pumpUntilFound(tester, find.text('Describe the voice'));
     expect(find.text('Applies when you choose Save.'), findsOneWidget);
@@ -85,17 +101,23 @@ void main() {
     final description = find.widgetWithText(TextField, 'Voice description');
     await tester.enterText(description, 'A warm adult woman with a gentle alto and clear, careful diction.');
     await press('Generate voice');
-    await pumpUntilFound(tester, find.text('Play sample'), timeout: const Duration(seconds: 75));
-    await press('Play sample');
+    await pumpUntilFound(tester, find.text('Play original sample'), timeout: const Duration(seconds: 270));
+    await capture('desktop-dialog');
+    await press('Play original sample');
     await pumpUntilFound(tester, find.text('Playing sample.'), timeout: const Duration(seconds: 12));
     await press('Stop');
-    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Play sample')).focusNode?.hasFocus, isTrue);
+    expect(tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Play original sample')).focusNode?.hasFocus, isTrue);
     await press('Hear in dialogue');
     await pumpUntilFound(tester, find.text('Playing dialogue.'), timeout: const Duration(seconds: 45));
     await tester.enterText(find.widgetWithText(TextField, 'Voice name'), 'Lantern Voice');
     await press('Use this voice');
     await pumpUntilFound(tester, find.text('Lantern Voice · Pending save'));
 
+    await tester.ensureVisible(find.text('Preview this voice'));
+    await capture('desktop-staged');
+    await press('Preview this voice');
+    await pumpUntilFound(tester, find.text('Stop preview'));
+    await press('Stop preview');
     expect((await repo.getActiveCharacterCardById(character.dbId!))?.ttsVoice, isNull);
     await press('Save');
     await pumpUntilGone(tester, find.byType(EditCharacterPage));

@@ -5,12 +5,8 @@ import { test, expect } from './support/fixtures';
 
 test.use({ serviceWorkers: 'block' });
 
-test('the character voice creator returns keyboard focus without changing the card', async ({ page }) => {
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Voice Creator Keyboard Proof', description: 'A fictional archivist.' },
-  });
-  expect(created.ok()).toBeTruthy();
-  const { id } = await created.json() as { id: string };
+test('the character voice creator returns keyboard focus without changing the card', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Voice Creator Keyboard Proof', description: 'A fictional archivist.' });
   await page.goto(`/#/edit/${encodeURIComponent(id)}`);
   const action = page.getByRole('button', { name: 'Create voice', exact: true });
   await action.focus();
@@ -18,6 +14,10 @@ test('the character voice creator returns keyboard focus without changing the ca
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Create voice', exact: true })).toBeFocused();
+  if (process.env.FPAI_VOICE_PROOF && !process.env.FPAI_VOICE_TEST_MODELS) {
+    await expect(dialog.getByRole('button', { name: /Download Qwen.*ZONOS3.*GiB/ })).toBeVisible();
+    await page.screenshot({ path: process.env.FPAI_VOICE_PROOF + '/web-setup.png' });
+  }
   const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
   const close = dialog.getByRole('button', { name: 'Close', exact: true });
   await page.keyboard.press('Shift+Tab');
@@ -34,14 +34,11 @@ test('the character voice creator returns keyboard focus without changing the ca
   expect((await result.json() as { ttsVoice?: string | null }).ttsVoice ?? '').toBe('');
 });
 
-test('stopping a real voice generation restores focus', async ({ page, allowHttp }) => {
+test('stopping a real voice generation restores focus', async ({ page, allowHttp, createVoiceCharacter }) => {
   const status = await (await page.request.get('/api/voice/creator/status')).json();
   test.skip(!status.supported || !Object.values(status.providers).some((m) => (m as { phase: string }).phase === 'ready'),
     'Requires a voice design model installed on the test host.');
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Voice Cancellation', description: 'A fictional archivist.' },
-  });
-  const { id } = await created.json();
+  const id = await createVoiceCharacter({ name: 'Voice Cancellation', description: 'A fictional archivist.' });
   await page.goto(`/#/edit/${encodeURIComponent(id)}`);
   await page.getByRole('button', { name: 'Create voice', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Create voice' });
@@ -58,11 +55,8 @@ test('stopping a real voice generation restores focus', async ({ page, allowHttp
 });
 
 for (const resolution of ['Reapply my choice', 'Use saved voice']) {
-  test('Edit preserves independent changes after ' + resolution, async ({ page, allowHttp }) => {
-    const created = await page.request.post('/api/characters/create', {
-      data: { name: 'Two editors', description: 'Original', ttsVoice: 'savannah' },
-    });
-    const { id } = await created.json();
+  test('Edit preserves independent changes after ' + resolution, async ({ page, allowHttp, createVoiceCharacter }) => {
+    const id = await createVoiceCharacter({ name: 'Two editors', description: 'Original', ttsVoice: 'savannah' });
     const path = '/api/characters/' + encodeURIComponent(id);
     const detail = async () => (await page.request.get(path + '/detail')).json();
     await page.goto('/#/edit/' + encodeURIComponent(id));
@@ -85,11 +79,8 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
   });
 }
 
-test('AI Review checks the saved accent before turning steering off', async ({ page, allowHttp }) => {
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Steering', description: 'Independent author', zonosAccent: { id: 'irish', strength: 1.5 } },
-  });
-  const { id } = await created.json();
+test('AI Review checks the saved accent before turning steering off', async ({ page, allowHttp, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Steering', description: 'Independent author', zonosAccent: { id: 'irish', strength: 1.5 } });
   const path = '/api/characters/' + encodeURIComponent(id);
   const detail = async () => (await page.request.get(path + '/detail')).json();
   await page.goto('/#/create-ai?greetings=' + encodeURIComponent(id));
@@ -110,11 +101,8 @@ test('AI Review checks the saved accent before turning steering off', async ({ p
   await expect.poll(async () => (await detail()).zonosAccent ?? null).toBeNull();
 });
 
-test('Edit preserves independent voice and text if both authors changed the title', async ({ page, allowHttp }) => {
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Shared title', description: 'Author', ttsVoice: 'savannah', title: 'Before' },
-  });
-  const { id } = await created.json();
+test('Edit preserves independent voice and text if both authors changed the title', async ({ page, allowHttp, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Shared title', description: 'Author', ttsVoice: 'savannah', title: 'Before' });
   const path = '/api/characters/' + encodeURIComponent(id);
   await page.goto('/#/edit/' + encodeURIComponent(id));
   await page.getByLabel('Title', { exact: true }).fill('Local title');
@@ -137,11 +125,8 @@ test('Edit preserves independent voice and text if both authors changed the titl
 });
 
 for (const resolution of ['Reapply my choice', 'Use saved voice']) {
-  test('Edit preserves independent tag decisions after ' + resolution, async ({ page, allowHttp }) => {
-    const created = await page.request.post('/api/characters/create', {
-      data: { name: 'Lists', description: 'Tags', ttsVoice: 'savannah', tags: ['initial'] },
-    });
-    const { id } = await created.json();
+  test('Edit preserves independent tag decisions after ' + resolution, async ({ page, allowHttp, createVoiceCharacter }) => {
+    const id = await createVoiceCharacter({ name: 'Lists', description: 'Tags', ttsVoice: 'savannah', tags: ['initial'] });
     const path = '/api/characters/' + encodeURIComponent(id);
     const detail = async () => (await page.request.get(path + '/detail')).json();
     await page.goto('/#/edit/' + encodeURIComponent(id));
@@ -170,11 +155,8 @@ for (const resolution of ['Reapply my choice', 'Use saved voice']) {
   });
 }
 
-test('Edit preserves independent changes after undoing a voice choice', async ({ page }) => {
-  const created = await page.request.post('/api/characters/create', {
-    data: { name: 'Harbor', description: 'Original', ttsVoice: 'af_heart' },
-  });
-  const { id } = await created.json();
+test('Edit preserves independent changes after undoing a voice choice', async ({ page, createVoiceCharacter }) => {
+  const id = await createVoiceCharacter({ name: 'Harbor', description: 'Original', ttsVoice: 'af_heart' });
   const path = '/api/characters/' + encodeURIComponent(id);
   await page.goto('/#/edit/' + encodeURIComponent(id));
   await page.getByLabel('Title', { exact: true }).fill('Local title');
@@ -192,4 +174,71 @@ test('Edit preserves independent changes after undoing a voice choice', async ({
   expect(saved.description).toBe('Remote description');
   expect(saved.title).toBe('Local title');
   expect(saved.ttsVoice).toBe('wyatt');
+});
+
+test('a missing local reference is explained and preserved until the author replaces it', async ({ page, createVoiceCharacter }) => {
+  const voice = 'zonos-ref-11111111-1111-4111-8111-111111111111';
+  const id = await createVoiceCharacter({ name: 'Visiting author', description: 'An imported character.', ttsVoice: voice });
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await expect(page.getByText(/isn’t installed on this computer.*Savannah without the character accent/)).toBeVisible();
+  const detail = await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail');
+  expect((await detail.json()).ttsVoice).toBe(voice);
+});
+
+test('a real dialogue take previews with an edited accent and stays pending until Save', async ({ page, createVoiceCharacter }) => {
+  test.skip(!process.env.FPAI_VOICE_TEST_MODELS, 'Uses the isolated pinned Qwen and ZONOS3 packs.');
+  test.setTimeout(360_000);
+  const id = await createVoiceCharacter({ name: 'Lantern Archivist', description: 'A keeper of stories.', ttsVoice: 'savannah' });
+  const detail = async () => (await page.request.get('/api/characters/' + encodeURIComponent(id) + '/detail')).json();
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  const capture = async (name: string) => {
+    if (process.env.FPAI_VOICE_PROOF) await page.screenshot({ path: process.env.FPAI_VOICE_PROOF + '/' + name + '.png' });
+  };
+  const create = page.getByRole('button', { name: 'Create voice', exact: true });
+  await create.scrollIntoViewIfNeeded();
+  await capture('web-wide-editor');
+  await create.click();
+  const dialog = page.getByRole('dialog', { name: 'Create voice' });
+  await dialog.getByLabel('Voice description').fill('A calm adult woman with a warm alto, careful diction and gentle pauses.');
+  await expect(dialog.getByLabel('Change generator')).toHaveValue('qwen');
+  await dialog.getByRole('button', { name: 'Generate voice' }).click();
+  const hear = dialog.getByRole('button', { name: 'Hear in dialogue', exact: true });
+  await expect(hear).toBeEnabled({ timeout: 280_000 });
+  const use = dialog.getByRole('button', { name: 'Use this voice' });
+  await expect(use).toBeDisabled();
+  await expect(dialog.getByLabel('Voice name')).toHaveValue('Lantern Archivist');
+  await dialog.getByLabel('Voice name').fill('Lantern Voice');
+  await capture('web-wide-dialog');
+  const wide = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 480 });
+  await expect(dialog).toBeVisible();
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await hear.scrollIntoViewIfNeeded();
+  await capture('web-phone-dialog');
+  await page.setViewportSize(wide);
+  await hear.click();
+  await expect(use).toBeEnabled({ timeout: 40_000 });
+  await use.click();
+  await expect(page.getByText('Lantern Voice · Pending save')).toBeVisible();
+  await expect(page.getByLabel('Text-to-speech voice')).toHaveCount(0);
+  await page.getByLabel('ZONOS3 accent').selectOption('irish');
+  await page.getByRole('button', { name: 'Preview this voice' }).click();
+  await expect(page.locator('audio[controls]')).toBeVisible({ timeout: 40_000 });
+  await capture('web-staged');
+  expect((await detail()).ttsVoice).toBe('savannah');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await detail()).ttsVoice).toMatch(/^zonos-ref-/);
+  expect((await detail()).zonosAccent.id).toBe('irish');
+  await expect(page).not.toHaveURL(/#\/edit\//);
+  await page.goto('/#/edit/' + encodeURIComponent(id));
+  await page.getByRole('button', { name: 'Manage voices' }).click({ timeout: 15000 });
+  const manager = page.getByRole('dialog', { name: 'Manage voices' });
+  await expect(manager.getByText('1 character', { exact: true })).toBeVisible();
+  await expect(manager.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
+  await manager.getByRole('button', { name: 'Rename' }).click();
+  await manager.getByLabel('Voice name').fill('Lantern revised');
+  await manager.getByRole('button', { name: 'Save name' }).click();
+  await expect(manager.getByRole('heading', { name: 'Lantern revised' })).toBeVisible();
+  await capture('web-library');
+  await manager.getByRole('button', { name: 'Done' }).click();
 });

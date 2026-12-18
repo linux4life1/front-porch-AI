@@ -52,6 +52,7 @@ class VoiceFacade {
     if (_tts.supportsZonos) unawaited(_tts.checkZonosModels());
     final model = _tts.zonosModelStatus;
     return {
+      'creatorChatStatus': _tts.creatorChatStatus,
       'zonosSupported': _tts.supportsZonos,
       'zonosPackPresent': _tts.hasZonosPack,
       'zonosSteeringReady': ?_tts.zonosSteeringReady,
@@ -103,6 +104,11 @@ class VoiceFacade {
     if (!_tts.supportsZonos) return false;
     unawaited(_tts.downloadZonosModels());
     return true;
+  }
+
+  Future<String?> playbackWarning(String text, String? ref, String? voiceKey) async {
+    final key = ref == null ? voiceKey : _speechTurn(text, ref).speaker?.ttsVoice;
+    return key != null && key.startsWith('zonos-ref-') ? voiceCreation.missingVoice(key) : null;
   }
 
   Stream<Uint8List> zonosSpeech(String text, {String? speechRef, String? voiceKey, required int rate}) {

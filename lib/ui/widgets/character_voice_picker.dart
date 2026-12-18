@@ -18,6 +18,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../dialogs/manage_voices_dialog.dart';
+import '../../services/tts/voice_creation/voice_creation.dart';
 
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
@@ -65,7 +67,7 @@ class CharacterVoicePicker extends StatelessWidget {
     final globalLabel =
         globalOverride ?? (globalId.isEmpty ? 'Use the global voice (none picked yet)' : 'Use the global voice (${labelFor(globalId, voices)})');
 
-    return DropdownButtonFormField<String>(
+    final picker = DropdownButtonFormField<String>(
       key: ValueKey(assigned),
       initialValue: assigned,
       isExpanded: true,
@@ -112,6 +114,21 @@ class CharacterVoicePicker extends StatelessWidget {
         ),
       ],
       onChanged: (v) => onChanged(v ?? ''),
+    );
+    if (!assigned.startsWith('zonos-ref-')) return picker;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        picker,
+        VoiceChatNotice(tts.creatorChatStatus),
+        FutureBuilder<String?>(
+          future: tts.voiceCreation.missingVoice(assigned),
+          builder: (context, result) {
+            if (result.hasError) return const Text('Could not check this computer’s voice library.');
+            return result.data == null ? const SizedBox.shrink() : Semantics(liveRegion: true, child: Text(result.data!));
+          },
+        ),
+      ],
     );
   }
 }

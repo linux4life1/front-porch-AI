@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -59,7 +60,7 @@ void checkExpectedCardFields(Map<String, dynamic> patch, Map<String, dynamic> cu
   if (expected is! Map) throw const FormatException('Invalid character edit baseline.');
   final realism = current['realism'];
   for (final key in expected.keys) {
-    if (!patch.containsKey(key)) continue;
+    if (key == 'keepInactiveRules' || !patch.containsKey(key)) continue;
     final saved = current.containsKey(key) ? current[key] : (realism is Map ? realism[key] : null);
     if (!sameCardValue(expected[key], saved) && !sameCardValue(patch[key], saved)) {
       throw CardEditConflict(key, saved);
@@ -125,6 +126,14 @@ String? _activationTarget(String target) {
 class WebVoiceCreationRoutes {
   WebVoiceCreationRoutes(this._creator, Router router) {
     router.get('/api/voice/creator/status', _status);
+    router.post('/api/voice/creator/library', _library);
+    router.post(
+      '/api/voice/creator/check',
+      (shelf.Request request) => _action(request, (body) async {
+        final id = body['id'];
+        return _ok({'warning': id is String ? await _creator.missingVoice(id) : null, 'owner': canManageVoiceDownloads(request)});
+      }),
+    );
     router.post('/api/voice/creator/install', _install);
     router.post('/api/voice/creator/cancel-install', _cancelInstall);
     router.post('/api/voice/creator/generate', _generate);
@@ -142,12 +151,16 @@ class WebVoiceCreationRoutes {
   shelf.Response _ok(Object? data) => JsonResponse.ok(data, extraHeaders: _noStore);
 
   Map<String, Object?> _models(shelf.Request r) => {
+    'libraryFull': _creator.libraryFull,
+    'settingUp': _creator.settingUp,
+    'setupError': _creator.setupError,
     'canDownload': canManageVoiceDownloads(r),
     'supported': _creator.supportChecked ? _creator.supported : null,
     'renderer': {...voiceModelStatusJson(_creator.rendererStatus), 'totalBytes': ZonosModelPack.totalBytes},
     'providers': {
       for (final provider in VoiceDesigner.values)
-        if (_creator.modelStatus(provider) case final status?) provider.name: {...voiceModelStatusJson(status), 'totalBytes': provider.bytes},
+        if (_creator.modelStatus(provider) case final status?)
+          provider.name: {...voiceModelStatusJson(status), 'totalBytes': provider.bytes, 'memoryGiB': provider.memoryGiB},
     },
   };
 
@@ -160,6 +173,8 @@ class WebVoiceCreationRoutes {
     if (!voiceCreatorSameOrigin(request)) return JsonResponse.error(403, 'Open the voice creator on this host.');
     try {
       return await action(await RequestBody.readJsonMap(request, maxBytes: 4096));
+    } on FileSystemException {
+      return JsonResponse.error(409, 'Could not access the voice library. Check permissions and retry.');
     } on BodyTooLarge {
       return JsonResponse.error(413, 'The voice creation request is too large.');
     } on FormatException catch (error) {
@@ -187,11 +202,35 @@ class WebVoiceCreationRoutes {
     _ => throw const FormatException('Select MOSS or Qwen VoiceDesign.'),
   };
 
+  Future<shelf.Response> _library(shelf.Request request) => _action(request, (body) async {
+    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can manage voices.');
+    final id = body['id'];
+    switch (body['action']) {
+      case 'list':
+        break;
+      case 'sample' when id is String:
+        return _wav(await _creator.savedSample(id));
+      case 'rename' when id is String && body['name'] is String:
+        await _creator.renameVoice(id, body['name'] as String);
+      case 'delete' when id is String:
+        await _creator.deleteVoice(id);
+      default:
+        throw const FormatException('Invalid voice library action.');
+    }
+    return _ok({
+      'voices': [
+        for (final v in await _creator.library()) {'id': v.id, 'name': v.name, 'usage': v.usage},
+      ],
+    });
+  });
+
   Future<shelf.Response> _install(shelf.Request request) => _action(request, (body) async {
     if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can download models.');
     if (!await _creator.checkSupport()) return JsonResponse.error(503, 'Voice creation is unavailable on this host.');
     final provider = body['provider'];
-    if (provider == 'zonos3') {
+    if (body['setup'] == true) {
+      unawaited(_creator.setup(_provider(provider)));
+    } else if (provider == 'zonos3') {
       unawaited(_creator.installRenderer());
     } else {
       unawaited(_creator.install(_provider(provider)));
@@ -202,7 +241,9 @@ class WebVoiceCreationRoutes {
   Future<shelf.Response> _cancelInstall(shelf.Request request) => _action(request, (body) {
     if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can stop a model download.');
     final provider = body['provider'];
-    if (provider == 'zonos3') {
+    if (body['setup'] == true) {
+      _creator.cancelSetup();
+    } else if (provider == 'zonos3') {
       _creator.cancelRendererInstall();
     } else {
       _creator.cancelInstall(_provider(provider));
@@ -211,6 +252,7 @@ class WebVoiceCreationRoutes {
   });
 
   Future<shelf.Response> _generate(shelf.Request request) => _action(request, (body) async {
+    if (!canManageVoiceDownloads(request)) return JsonResponse.error(403, 'Only the host owner can create voices.');
     final description = body['description'];
     if (description is! String) throw const FormatException('Describe the voice first.');
     await _creator.generate(
