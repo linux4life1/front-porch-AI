@@ -2927,6 +2927,43 @@ test('Porch Life Realism off greys the chat\'s Realism switch; on again asks abo
   }
 });
 
+test('Group presence context sits after The Journal and persists its switch', { tag: SERIAL }, async ({ page }) => {
+  const request = page.request;
+  type S = { realism?: { groupPresenceContextEnabled?: boolean } };
+  const before = ((await (await request.get('/api/settings')).json()) as S).realism?.groupPresenceContextEnabled ?? false;
+  const readBack = async () =>
+    ((await (await request.get('/api/settings')).json()) as S).realism?.groupPresenceContextEnabled ?? false;
+  const setViaApi = (on: boolean) => request.post('/api/settings', { data: { realism: { groupPresenceContextEnabled: on } } });
+  try {
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    const card = page.getByTestId('porch-life-card');
+    const memory = card.locator('.pl-group').filter({ hasText: 'Memory & Heart' });
+    await expect(memory).toContainText('Group presence context');
+    await expect(memory).toContainText('Limit what group members know about scenes they missed.');
+    await expect(memory).toContainText('Older or imported scenes with unknown attendance stay readable and are shown to every member.');
+    const labels = await memory.locator('.pl-label').allTextContents();
+    const journal = labels.indexOf('The Journal');
+    const presence = labels.indexOf('Group presence context');
+    const pockets = labels.indexOf('Pockets & Wardrobe');
+    expect(presence).toBeGreaterThan(journal);
+    expect(labels[presence - 1]).toBe('Promises');
+    expect(presence).toBeLessThan(pockets);
+
+    const sw = memory.getByRole('switch', { name: 'Group presence context', exact: true });
+    await expect(sw).not.toBeChecked();
+    await sw.check();
+    await expect.poll(readBack).toBe(true);
+    await openRoute(page, '/settings');
+    await openSettingsTab(page, 'porch-life');
+    await expect(page.getByTestId('porch-life-card').getByRole('switch', { name: 'Group presence context', exact: true })).toBeChecked();
+    await page.getByTestId('porch-life-card').getByRole('switch', { name: 'Group presence context', exact: true }).uncheck();
+    await expect.poll(readBack).toBe(false);
+  } finally {
+    await setViaApi(before);
+  }
+});
+
 // New group on the phone: each member's Realism card starts at what their
 // character card says, not the neutral seed (bond 35, trust 40), and the
 // group's first chat starts them there. Two characters are made for this

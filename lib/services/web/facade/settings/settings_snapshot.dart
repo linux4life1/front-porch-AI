@@ -39,7 +39,9 @@ class SettingsSnapshot {
     final b = _storage.backendSettings;
     if (_llm.isLocal) {
       final path = b.lastUsedModelPath;
-      return (path != null && path.isNotEmpty) ? p.basename(path) : 'No model loaded';
+      return (path != null && path.isNotEmpty)
+          ? p.basename(path)
+          : 'No model loaded';
     }
     return b.remoteModelName.isNotEmpty ? b.remoteModelName : 'Not set';
   }
@@ -74,7 +76,13 @@ class SettingsSnapshot {
       'reasoningMandatory': reasoningEffortIsMandatory(_reasoning.modelKey),
       'reasoningEfforts': reasoningEffortChipsFor(_reasoning.modelKey),
       'reasoningLocalSupport': _reasoning.thinkingSupportName,
-      'samplerKnobs': [for (final k in samplerKnobsFor(_llm.activeBackend, remoteApiUrl: b.remoteApiUrl)) k.name],
+      'samplerKnobs': [
+        for (final k in samplerKnobsFor(
+          _llm.activeBackend,
+          remoteApiUrl: b.remoteApiUrl,
+        ))
+          k.name,
+      ],
       'generation': {
         'temperature': g.temperature,
         'minP': g.minP,
@@ -95,7 +103,9 @@ class SettingsSnapshot {
         'dynamicResponsePacePeriods': g.dynamicResponsePacePeriods,
         'outputSanitizerEnabled': g.outputSanitizerEnabled,
         'sanitiseExistingHistory': g.sanitiseExistingHistory,
-        'outputSanitizerRules': [for (final r in g.outputSanitizerRules) r.toJson()],
+        'outputSanitizerRules': [
+          for (final r in g.outputSanitizerRules) r.toJson(),
+        ],
         'stopSequences': g.stopSequences,
       },
       'systemPrompt': g.systemPrompt,
@@ -117,11 +127,13 @@ class SettingsSnapshot {
         'needsSimDefault': _storage.realismSettings.needsSimDefault,
         'timeSkipBridgeEnabled': _storage.realismSettings.timeSkipBridgeEnabled,
         'passageOfTimeDefault': _storage.realismSettings.passageOfTimeDefault,
-        'standaloneClockEnabled': _storage.realismSettings.standaloneClockEnabled,
+        'standaloneClockEnabled':
+            _storage.realismSettings.standaloneClockEnabled,
         'objectivesEnabled': _storage.realismSettings.objectivesEnabled,
         'pocketsEnabled': _storage.realismSettings.pocketsEnabled,
         'standingMoodEnabled': _storage.realismSettings.standingMoodEnabled,
-        'pocketTransfersEnabled': _storage.realismSettings.pocketTransfersEnabled,
+        'pocketTransfersEnabled':
+            _storage.realismSettings.pocketTransfersEnabled,
         'intimateAgencyEnabled': _storage.realismSettings.intimateAgencyEnabled,
         'classicLustEnabled': _storage.realismSettings.classicLustEnabled,
         'classicTrustEnabled': _storage.realismSettings.classicTrustEnabled,
@@ -131,8 +143,10 @@ class SettingsSnapshot {
         'hasSearchApiKey': _storage.webSearchSettings.hasApiKey,
         'wikiBaseUrl': _storage.webSearchSettings.wikiBaseUrl,
         'wikiSavedUrls': _storage.webSearchSettings.savedWikiUrls,
-        'sceneGuestDetectionEnabled': _storage.realismSettings.sceneGuestDetectionEnabled,
-        'sceneSuggestionsEnabled': _storage.realismSettings.sceneSuggestionsEnabled,
+        'sceneGuestDetectionEnabled':
+            _storage.realismSettings.sceneGuestDetectionEnabled,
+        'sceneSuggestionsEnabled':
+            _storage.realismSettings.sceneSuggestionsEnabled,
         'adultThemesEnabled': _storage.realismSettings.adultThemesEnabled,
         'weatherEnabled': _storage.realismSettings.weatherEnabled,
         'weatherFahrenheit': _storage.realismSettings.weatherFahrenheit,
@@ -142,10 +156,14 @@ class SettingsSnapshot {
         'absenceAckEnabled': _storage.realismSettings.absenceAckEnabled,
         'absenceThresholdHours': _storage.realismSettings.absenceThresholdHours,
         'journalEnabled': _storage.memorySettings.journalEnabled,
-        'characterEvolutionEnabled': _storage.memorySettings.characterEvolutionEnabled,
+        'groupPresenceContextEnabled':
+            _storage.memorySettings.groupPresenceContextEnabled,
+        'characterEvolutionEnabled':
+            _storage.memorySettings.characterEvolutionEnabled,
         'boonsBogiesEnabled': _storage.memorySettings.boonsBogiesEnabled,
         'bogeyRollsEnabled': _storage.memorySettings.bogeyRollsEnabled,
-        'milestonePopupsEnabled': _storage.memorySettings.milestonePopupsEnabled,
+        'milestonePopupsEnabled':
+            _storage.memorySettings.milestonePopupsEnabled,
         'realismDefault': _storage.realismSettings.realismDefault,
         'realismAllowed': _storage.realismSettings.realismAllowed,
         'preferTextEvals': _storage.realismSettings.preferTextEvals,
@@ -160,7 +178,8 @@ class SettingsSnapshot {
       'appearance': appearanceWire(_storage.appearance, _storage.uiSettings),
       if (update != null) 'autoCheckForUpdates': update!.autoCheckEnabled,
       'ambientScene': _storage.appearance.ambientScene.key,
-      'pauseEffectsWhileGenerating': _storage.appearance.pauseEffectsWhileGenerating,
+      'pauseEffectsWhileGenerating':
+          _storage.appearance.pauseEffectsWhileGenerating,
       'sceneSound': _storage.appearance.sceneSound,
       'sceneSoundVolume': _storage.appearance.sceneSoundVolume,
       'moodOnCharacter': _storage.appearance.moodOnCharacter.key,

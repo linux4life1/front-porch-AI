@@ -190,6 +190,7 @@
 .pl-row-gated { opacity: .48; }
 .pl-row-gated .pl-switch input { cursor: not-allowed; }
 .pl-child { margin: 8px 0 0 26px; }
+.pl-compat-note { margin: 0; font-size: 0.7rem; line-height: 1.35; color: var(--muted); }
 .pl-subswitch-box {
   padding: 8px 10px; border-radius: 8px;
   background: var(--surface); border: 1px solid var(--border);

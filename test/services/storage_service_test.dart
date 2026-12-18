@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/services/storage/settings/memory_settings.dart';
 
 /// Mock the path_provider plugin so StorageService._init() can resolve
 /// getApplicationDocumentsDirectory() without a real platform channel.
@@ -91,7 +92,8 @@ void main() {
     });
 
     test(
-      'loadSavedPrompt applies the preset into generationSettings', () async {
+      'loadSavedPrompt applies the preset into generationSettings',
+      () async {
         final svc = await createStorageService({
           'saved_prompts': '[{"name":"TestPrompt","content":"Hello {{char}}"}]',
         });
@@ -105,12 +107,14 @@ void main() {
 
   group('Model selection persistence (Bug 1)', () {
     test(
-      'last used model path persists, clears on null, survives restart', () async {
+      'last used model path persists, clears on null, survives restart',
+      () async {
         final svc = await createStorageService();
         await svc.backendSettings.setLastUsedModelPath('/models/llama-7b.gguf');
         final prefs = await SharedPreferences.getInstance();
         expect(
-          prefs.getString('last_used_model_path'), '/models/llama-7b.gguf',
+          prefs.getString('last_used_model_path'),
+          '/models/llama-7b.gguf',
         );
         expect(svc.backendSettings.lastUsedModelPath, '/models/llama-7b.gguf');
 
@@ -384,9 +388,24 @@ void main() {
     });
   });
 
+  group('Group presence context persistence', () {
+    test('starts off and survives a reload', () async {
+      final svc = await createStorageService();
+      expect(svc.memorySettings.groupPresenceContextEnabled, false);
+      await svc.memorySettings.setGroupPresenceContextEnabled(true);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('group_presence_context_enabled'), true);
+      final reloaded = MemorySettings()
+        ..initializeBase(prefs, () {})
+        ..load();
+      expect(reloaded.groupPresenceContextEnabled, true);
+    });
+  });
+
   group('Journal settings persistence', () {
     test(
-      'journal starts enabled, then switch and tunables persist clamped', () async {
+      'journal starts enabled, then switch and tunables persist clamped',
+      () async {
         final svc = await createStorageService();
         expect(svc.memorySettings.journalEnabled, true);
 
@@ -410,7 +429,10 @@ void main() {
       expect(svc.realismSettings.bannedPhrases, ['delve', 'a testament to']);
 
       await svc.realismSettings.setBannedPhrases([
-        'valid', '', 'also valid', '',
+        'valid',
+        '',
+        'also valid',
+        '',
       ]);
       expect(svc.realismSettings.bannedPhrases, ['valid', 'also valid']);
     });
@@ -435,7 +457,8 @@ void main() {
 
   group('Character evolution settings persistence', () {
     test(
-      'evolution switch persists and growth interval clamps both ways', () async {
+      'evolution switch persists and growth interval clamps both ways',
+      () async {
         final svc = await createStorageService();
         await svc.memorySettings.setCharacterEvolutionEnabled(true);
         final prefs = await SharedPreferences.getInstance();
@@ -451,7 +474,8 @@ void main() {
 
   group('Boons & Bogies settings', () {
     test(
-      'ships off with rolls and popups on, and each switch persists', () async {
+      'ships off with rolls and popups on, and each switch persists',
+      () async {
         final svc = await createStorageService();
         expect(svc.memorySettings.boonsBogiesEnabled, isFalse);
         expect(svc.memorySettings.bogeyRollsEnabled, isTrue);
@@ -499,13 +523,15 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('saved_prompts'), isNotNull);
       expect(
-        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Test Prompt'), true,
+        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Test Prompt'),
+        true,
       );
 
       await svc.presetSettings.savePrompt('Temp', 'content');
       await svc.presetSettings.deleteSavedPrompt('Temp');
       expect(
-        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Temp'), false,
+        svc.presetSettings.savedPrompts.any((p) => p['name'] == 'Temp'),
+        false,
       );
     });
   });
@@ -535,10 +561,13 @@ void main() {
     }
 
     test(
-      'model_param wins, model is the fallback, blanks and null read as absent', () async {
+      'model_param wins, model is the fallback, blanks and null read as absent',
+      () async {
         final svc = await createStorageService();
         final both = writeKcpps({
-          'model_param': '/models/a.gguf', 'model': '/models/b.gguf', 'mmproj': '/models/proj.gguf',
+          'model_param': '/models/a.gguf',
+          'model': '/models/b.gguf',
+          'mmproj': '/models/proj.gguf',
         });
         await svc.backendSettings.setActiveKcppsPath(both.path);
         expect(svc.backendSettings.kcppsModelPath, '/models/a.gguf');

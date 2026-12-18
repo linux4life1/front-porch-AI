@@ -31,16 +31,22 @@ extension RealismInjectionWiring on RealismGraph {
   AuthorNoteBuilder buildAuthorNotes() {
     final objectives = deps.doors.objectives;
     return AuthorNoteBuilder(
-      getActiveObjectives: () => controls.objectivesActive ? objectives().activeObjectives : const [],
+      getActiveObjectives: () =>
+          controls.objectivesActive ? objectives().activeObjectives : const [],
       getPrimaryObjective: () => objectives().primaryObjective,
       tasksForObjective: (o) => objectives().tasks.tasksFor(o),
       getSecondaryObjectives: () => objectives().secondaryObjectives,
-      getStreakLine: () => controls.objectivesActive ? objectiveStreakLine(objectives().objectiveTally.recent) : null,
+      getStreakLine: () => controls.objectivesActive
+          ? objectiveStreakLine(objectives().objectiveTally.recent)
+          : null,
       isResting: (o) =>
           o is Objective &&
           objectiveFixated(
             messages: session.messages,
-            questTexts: openQuestMentionTexts(o.objective, objectives().tasks.tasksFor(o)),
+            questTexts: openQuestMentionTexts(
+              o.objective,
+              objectives().tasks.tasksFor(o),
+            ),
             speakerId: session.activeGroup != null ? o.characterId : null,
             ignore: objectives().objectiveIgnoreTokens(),
           ),
@@ -55,12 +61,14 @@ extension RealismInjectionWiring on RealismGraph {
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
       getGroupCharacters: () => session.groupCharacters,
       getActiveCharacter: () => session.activeCharacter,
-      getShouldTrackInterCharacterRelationships: () => deps.doors.entry().reads.shouldTrackInterCharacterRelationships,
-      getGroupInt: (charId, key, {int defaultValue = 0}) => groups.intOr(charId, key, defaultValue),
+      getShouldTrackInterCharacterRelationships: () =>
+          deps.doors.entry().reads.shouldTrackInterCharacterRelationships,
+      getGroupInt: (charId, key, {int defaultValue = 0}) =>
+          groups.intOr(charId, key, defaultValue),
       getCharacterIdFromCard: session.characterIdFor,
       getInterCharacterRelationships:
           relationship.getInterCharacterRelationships,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getPendingMetadata: () => registers.pending,
     );
   }
@@ -81,12 +89,14 @@ extension RealismInjectionWiring on RealismGraph {
       getRealismEnabled: () => controls.realismEnabled,
       getOccupation: () => groups.workFieldsForCurrentSpeaker().occupation,
       getHours: () => groups.workFieldsForCurrentSpeaker().hours,
-      getOccupationBrief: () => groups.workFieldsForCurrentSpeaker().occupationBrief,
+      getOccupationBrief: () =>
+          groups.workFieldsForCurrentSpeaker().occupationBrief,
       getWorkDays: () => groups.workFieldsForCurrentSpeaker().workDays,
       getClockMinutes: () => time.clockMinutes,
       getWeekday: () => time.clock.weekday,
       getIsGroup: () => session.activeGroup != null,
-      getHeldAway: () => groups.members[groups.currentSpeakerId()]?.awayHeld ?? false,
+      getHeldAway: () =>
+          groups.members[groups.currentSpeakerId()]?.awayHeld ?? false,
     );
   }
 
@@ -111,7 +121,8 @@ extension RealismInjectionWiring on RealismGraph {
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
       getGroupCharacters: () => session.groupCharacters,
       getCharacterIdFromCard: session.characterIdFor,
-      getHeldAway: () => groups.members[groups.currentSpeakerId()]?.awayHeld ?? false,
+      getHeldAway: () =>
+          groups.members[groups.currentSpeakerId()]?.awayHeld ?? false,
       getOccupation: () => groups.workFieldsForCurrentSpeaker().occupation,
       getHours: () => groups.workFieldsForCurrentSpeaker().hours,
       getWorkDays: () => groups.workFieldsForCurrentSpeaker().workDays,
@@ -138,7 +149,9 @@ extension RealismInjectionWiring on RealismGraph {
       getGroupCharacters: () => session.groupCharacters,
       getCharacterIdFromCard: session.characterIdFor,
       getNsfwEnabled: () => _storageService.realismSettings.adultThemesEnabled,
-      getIntimateAgencyEnabled: () => _storageService.realismSettings.intimateAgencyEnabled && controls.realismEnabled,
+      getIntimateAgencyEnabled: () =>
+          _storageService.realismSettings.intimateAgencyEnabled &&
+          controls.realismEnabled,
     );
   }
 
@@ -208,7 +221,8 @@ extension RealismInjectionWiring on RealismGraph {
       if (meta?['climax_triggered'] != true) continue;
       if (group) {
         final card = speakerFor(m);
-        if (card == null || session.characterIdFor(card) != groups.currentSpeakerId()) {
+        if (card == null ||
+            session.characterIdFor(card) != groups.currentSpeakerId()) {
           continue;
         }
       }
@@ -240,7 +254,8 @@ extension RealismInjectionWiring on RealismGraph {
       getEnjoysLowHygiene: () => controls.enjoysLowHygiene,
       getGroupNeeds: groups.needsOf,
       getCharacterIdFromCard: session.characterIdFor,
-      getNeedsOff: () => session.activeCharacter?.frontPorchExtensions?.needsOff ?? const [],
+      getNeedsOff: () =>
+          session.activeCharacter?.frontPorchExtensions?.needsOff ?? const [],
     );
   }
 
@@ -248,8 +263,12 @@ extension RealismInjectionWiring on RealismGraph {
     final sessions = deps.doors.sessions;
     return RealismStateInjection(
       getStandingMood: () => standingMood.injection,
-      getAmbitionsEnabled: () => _storageService.realismSettings.ambitionsEnabled && controls.objectivesActive,
-      getPromisesEnabled: () => _storageService.realismSettings.promiseLedgerEnabled && _storageService.memorySettings.journalEnabled,
+      getAmbitionsEnabled: () =>
+          _storageService.realismSettings.ambitionsEnabled &&
+          controls.objectivesActive,
+      getPromisesEnabled: () =>
+          _storageService.realismSettings.promiseLedgerEnabled &&
+          _storageService.memorySettings.journalEnabled,
       relationshipInjection: relationshipInjection,
       emotionInjection: emotionInjection,
       timeInjection: timeInjection,
@@ -263,10 +282,14 @@ extension RealismInjectionWiring on RealismGraph {
       nsfwInjection: nsfwInjection,
       needsInjection: needsInjection,
       getRealismEnabled: () => realismActiveThisMode,
-      getOffStageLive: () => deps.doors.entry().director.directing && controls.realismEnabled && !deps.doors.cast().idle.autoResponseInProgress,
+      getOffStageLive: () =>
+          deps.doors.entry().director.directing &&
+          controls.realismEnabled &&
+          !deps.doors.cast().idle.autoResponseInProgress,
       getClockRunningOverride: () => controls.clockRunning,
       getAbsenceNote: () {
-        if (!_storageService.realismSettings.absenceAckEnabled || !sessions().absenceAckPending) {
+        if (!_storageService.realismSettings.absenceAckEnabled ||
+            !sessions().absenceAckPending) {
           return null;
         }
         final phrase = sessions().absencePhrase;
@@ -283,5 +306,6 @@ extension RealismInjectionWiring on RealismGraph {
 
 extension on RealismGraph {
   StorageService get _storageService => deps.services.storage;
-  bool _isGuestAuthored(ChatMessage m) => deps.doors.cast().guests.isGuestAuthoredMessage(m);
+  bool _isGuestAuthored(ChatMessage m) =>
+      deps.doors.cast().guests.isGuestAuthoredMessage(m);
 }

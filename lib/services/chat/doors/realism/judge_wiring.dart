@@ -33,7 +33,12 @@ import 'package:front_porch_ai/services/storage_service.dart';
 extension RealismJudgeWiring on RealismGraph {
   RealismEvals buildEvals() {
     return RealismEvals(
-      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'realism'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(
+        p,
+        onChunk: onChunk,
+        repeatPenalty: kScalarEvalRepeatPenalty,
+        label: 'realism',
+      ),
       fireTightEval: (prompt, {onChunk, wallClockTimeout}) async {
         var aborted = false;
         final raw = await transport.fireLLMEval(
@@ -51,7 +56,8 @@ extension RealismJudgeWiring on RealismGraph {
                 stripEvalThinkBlocks(acc),
                 tools: kOneShotEvalTools,
                 toolChoice: kOneShotTool,
-                callToText: (resp) => realismToolCallToJson(kOneShotTool, resp.calls),
+                callToText: (resp) =>
+                    realismToolCallToJson(kOneShotTool, resp.calls),
               ) !=
               null,
         );
@@ -61,7 +67,10 @@ extension RealismJudgeWiring on RealismGraph {
       probe: transport.probe,
       getBackendIdentity: () => transport.backendIdentity,
       getPreferTextEvals: () => _storageService.realismSettings.preferTextEvals,
-      isEvalCancelled: () => evalStatus.cancelling || evalStatus.cancelled || _doors.turn().greetingEval.isStale(),
+      isEvalCancelled: () =>
+          evalStatus.cancelling ||
+          evalStatus.cancelled ||
+          _doors.turn().greetingEval.isStale(),
       stripThinkBlocks: stripEvalThinkBlocks,
       extractJsonInt: evalJsonInt,
       extractJsonBool: evalJsonBool,
@@ -70,8 +79,10 @@ extension RealismJudgeWiring on RealismGraph {
       getIsObserverMode: () => _doors.entry().director.observerMode,
       getUserName: () => deps.services.personas.persona.name,
       getRealismEnabled: () => controls.realismEnabled,
-      getObjectivesEnabled: () => controls.objectivesActive && !_doors.edits().reprocess.rescoringFeelings,
-      getMessages: () => session.messages,
+      getObjectivesEnabled: () =>
+          controls.objectivesActive &&
+          !_doors.edits().reprocess.rescoringFeelings,
+      getMessages: () => turnTranscript ?? session.messages,
       getPendingRealismMetadata: () => registers.pending ?? {},
       setPendingRealismMetadata: growthDesk.writePendingRealismMetadata,
       captureRealismState: snapshot.capture,
@@ -87,7 +98,8 @@ extension RealismJudgeWiring on RealismGraph {
       relationshipService: relationship,
       nsfwService: nsfw,
       timeService: time,
-      getExpressionEnabled: () => _storageService.expressionSettings.expressionEnabled,
+      getExpressionEnabled: () =>
+          _storageService.expressionSettings.expressionEnabled,
       getCharacterDossier: (card) => RealismPromptBuilder.characterDossier(
         name: card.name,
         personality: card.personality,
@@ -96,7 +108,10 @@ extension RealismJudgeWiring on RealismGraph {
       ),
       getPrimaryObjective: () => _doors.objectives().primaryObjective,
       getActiveObjectives: () => _doors.objectives().activeObjectives,
-      getAmbitions: () => session.activeCharacter == null || !_storageService.realismSettings.ambitionsEnabled || !controls.objectivesActive
+      getAmbitions: () =>
+          session.activeCharacter == null ||
+              !_storageService.realismSettings.ambitionsEnabled ||
+              !controls.objectivesActive
           ? const []
           : ambitionsFor(session.activeCharacter!),
       getMutualOpening: mutualAfterglowOpening,
@@ -111,7 +126,9 @@ extension RealismJudgeWiring on RealismGraph {
           dislikes: ext.dislikes,
           intimateInto: adult ? ext.intimateInto : const [],
           intimateNotInto: adult ? ext.intimateNotInto : const [],
-          intimateAgency: _storageService.realismSettings.intimateAgencyEnabled && controls.realismEnabled,
+          intimateAgency:
+              _storageService.realismSettings.intimateAgencyEnabled &&
+              controls.realismEnabled,
         );
       },
       getPlannerEnabled: () => _storageService.realismSettings.plannerEnabled,
@@ -119,17 +136,27 @@ extension RealismJudgeWiring on RealismGraph {
       getObjectiveIgnoreTokens: _doors.objectives().objectiveIgnoreTokens,
       isSideQuestCooldownActive: () {
         final card = session.activeCharacter;
-        return card != null && sideQuestCooldownActive(session.messages, session.characterIdFor(card));
+        return card != null &&
+            sideQuestCooldownActive(
+              session.messages,
+              session.characterIdFor(card),
+            );
       },
       getSideQuestCap: () => deps.services.maxSecondaryObjectives,
-      setObjective: (text, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) => _doors.objectives().writer.setObjective(
-        text,
-        isPrimary: isPrimary,
-        autoGenerateTasks: autoGenerateTasks,
-        servedAmbition: servedAmbition,
-        origin: kObjectiveOriginCharacter,
-        recordTurnOps: true,
-      ),
+      setObjective:
+          (
+            text, {
+            isPrimary = false,
+            autoGenerateTasks = false,
+            servedAmbition,
+          }) => _doors.objectives().writer.setObjective(
+            text,
+            isPrimary: isPrimary,
+            autoGenerateTasks: autoGenerateTasks,
+            servedAmbition: servedAmbition,
+            origin: kObjectiveOriginCharacter,
+            recordTurnOps: true,
+          ),
       verifyRealismOutput: verifier.verify,
     );
   }
@@ -145,12 +172,14 @@ extension RealismJudgeWiring on RealismGraph {
       getIsObserverMode: () => _doors.entry().director.observerMode,
       getUserName: () => deps.services.personas.persona.name,
       getRealismEnabled: () => controls.realismEnabled,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getActiveObjectives: () => objectives.activeObjectives,
       tasksForObjective: objectives.tasks.tasksFor,
       loadActiveObjectives: objectives.loadActiveObjectives,
       saveObjectiveTasks: (id, json) async {
-        await deps.services.db().updateObjective(ObjectivesCompanion(id: drift.Value(id), tasks: drift.Value(json)));
+        await deps.services.db().updateObjective(
+          ObjectivesCompanion(id: drift.Value(id), tasks: drift.Value(json)),
+        );
       },
       writeSyncedTasks: objectives.completion.writeSyncedTasks,
       retireObjective: objectives.completion.retireFromSync,
@@ -176,8 +205,14 @@ extension RealismJudgeWiring on RealismGraph {
         final sessionId = session.currentSessionId;
         if (sessionId == null) return;
         final card =
-            session.groupCharacters.where((c) => session.characterIdFor(c) == obj.characterId).firstOrNull ??
-            (session.activeCharacter != null && session.characterIdFor(session.activeCharacter!) == obj.characterId ? session.activeCharacter : null);
+            session.groupCharacters
+                .where((c) => session.characterIdFor(c) == obj.characterId)
+                .firstOrNull ??
+            (session.activeCharacter != null &&
+                    session.characterIdFor(session.activeCharacter!) ==
+                        obj.characterId
+                ? session.activeCharacter
+                : null);
         final ambitionList = card?.frontPorchExtensions?.ambitions ?? const [];
         if (card == null || ambitionList.isEmpty) return;
         unawaited(
@@ -202,7 +237,10 @@ extension RealismJudgeWiring on RealismGraph {
         today.todayObjectiveText = null;
         today.setTodaySentence(null);
         unawaited(() async {
-          await planner.journalResolvedToday(held, fate: PlannerTodayFate.abandoned);
+          await planner.journalResolvedToday(
+            held,
+            fate: PlannerTodayFate.abandoned,
+          );
           await planner.persistTodayObjectiveId(null);
         }());
       },
