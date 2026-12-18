@@ -3,10 +3,10 @@
 
 import Cocoa
 import FlutterMacOS
-import window_manager
 
 class MainFlutterWindow: NSWindow {
   private var launchWindowChannel: FlutterMethodChannel?
+  private var didHideAtLaunch = false
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -52,10 +52,7 @@ class MainFlutterWindow: NSWindow {
     super.awakeFromNib()
   }
 
-  /// Pin a normal macOS title bar. window_manager's `setTitleBarStyle`
-  /// always sets `isOpaque = false`; a later transparent
-  /// `setBackgroundColor` then lets Flutter content sit under the
-  /// traffic lights. Dart sends an opaque background as well.
+  /// Keep the normal title bar opaque so Flutter content stays below the traffic lights.
   func applyOpaqueTitleBar() {
     titleVisibility = .visible
     titlebarAppearsTransparent = false
@@ -71,12 +68,13 @@ class MainFlutterWindow: NSWindow {
   // which runs after the saved theme's background is set.
   override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
     super.order(place, relativeTo: otherWin)
-    hiddenWindowAtLaunch()
+    if !didHideAtLaunch {
+      didHideAtLaunch = true
+      setIsVisible(false)
+    }
   }
 
-  // window_manager.setTitleBarStyle always writes isOpaque = false even
-  // for TitleBarStyle.normal. Refuse that so Impeller cannot composite
-  // the Flutter view through the title bar.
+  // Keep Impeller from compositing the Flutter view through the title bar.
   override var isOpaque: Bool {
     get { true }
     set { super.isOpaque = true }

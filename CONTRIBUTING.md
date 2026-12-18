@@ -49,12 +49,12 @@ PRs opened against the wrong branch will be asked to move.
 
 ### Prerequisites
 
-- **Flutter 3.47.7** (what CI uses). Dart SDK constraint `^3.10.8`.
-  macOS **12 Monterey** is the floor.
+- **Flutter 3.50.3** (what CI uses). Dart SDK constraint `^3.14.0`.
+  macOS **13.3 Ventura** is the floor.
 - [Git](https://git-scm.com/)
-- Windows 10+, macOS 12+, or Linux
+- Windows 10+, macOS 13.3+, or Linux
 - **Linux** desktop builds:
-  `libgtk-3-dev ninja-build libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`
+  `libgtk-3-dev libx11-dev libxi-dev ninja-build libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`
 - **Node 20+** only if you touch `web_ui/` (CI uses Node 24)
 
 There is **no Rust toolchain, no Python, and no `pip install` step.** Every

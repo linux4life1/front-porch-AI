@@ -6,7 +6,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/app_version.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 WindowOptions mainWindowOptions({Size? size, bool? isMacOS, bool? isWindows, Color? background}) {
   final mac = isMacOS ?? Platform.isMacOS;

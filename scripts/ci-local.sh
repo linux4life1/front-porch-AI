@@ -38,7 +38,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 MODE="${1:-test}"
-IMG="${FPAI_CI_IMAGE:-fpai-golden:3.47.7}"
+IMG="${FPAI_CI_IMAGE:-fpai-golden:3.50.3}"
 VOL=fpai-ci-workspace
 # The pub cache MUST persist across steps: every `docker run --rm` is a fresh
 # container, and without this volume the cache `flutter pub get` builds is
@@ -129,7 +129,7 @@ case "$MODE" in
     # Must stay byte-identical to the `Widget Golden Tests` job's command in
     # ci.yml — same flags, same path scope (the old pre-#788 mode lacked the
     # scope and loaded every test file in the repo). The image is the pinned
-    # ubuntu-24.04 fpai-golden:3.47.7, so the render matches CI's baselines.
+    # ubuntu-24.04 fpai-golden:3.50.3, so the render matches CI's baselines.
     run_in "flutter test --concurrency=4 --reporter expanded --tags golden test/golden"
     ;;
   all)

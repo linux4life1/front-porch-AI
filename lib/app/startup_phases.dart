@@ -31,7 +31,7 @@ import 'package:front_porch_ai/ui/widgets/db_init_error_app.dart';
 import 'package:front_porch_ai/utils/native_exit.dart';
 import 'package:front_porch_ai/utils/utils.dart' show StartupTrace;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:window_manager/legacy.dart';
 
 void ignoreSigpipe() {
   if (Platform.isWindows) return;
