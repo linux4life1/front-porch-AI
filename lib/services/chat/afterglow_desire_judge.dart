@@ -21,6 +21,8 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/desire_eval.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
+import 'package:front_porch_ai/services/chat/mood_effects.dart';
+import 'package:front_porch_ai/services/chat/mood_physics.dart';
 import 'package:front_porch_ai/services/chat/realism_evals/heat_apply.dart';
 import 'package:front_porch_ai/services/chat/realism_prompt_builder.dart';
 import 'package:front_porch_ai/services/chat/realism_scope.dart';
@@ -40,6 +42,7 @@ class AfterglowDesireJudge {
     required this.getUserName,
     required this.getDossier,
     required this.getPreferences,
+    required this.getMood,
     required this.captureState,
   });
 
@@ -52,6 +55,7 @@ class AfterglowDesireJudge {
   final String Function() getUserName;
   final String Function(CharacterCard) getDossier;
   final String Function(CharacterCard) getPreferences;
+  final MoodState Function(String) getMood;
   final Map<String, dynamic> Function() captureState;
 
   bool runsFor(CharacterCard speaker) {
@@ -125,7 +129,8 @@ class AfterglowDesireJudge {
     debugPrint(
       '[Afterglow:Desire] ${speaker.name}: arousal $arousalDelta '
       '→ ${nsfw.arousalLevel}, heat ${nsfw.heatLevel}'
-      '${nsfw.refractoryMinutesRemaining > 0 ? ' (refractory ${nsfw.refractoryMinutesRemaining} min)' : ''}',
+      '${nsfw.refractoryMinutesRemaining > 0 ? ' (refractory ${nsfw.refractoryMinutesRemaining} min)' : ''}'
+      ', mood ${moodDisplayLine(getMood(id))}',
     );
     _scope.notify();
   }

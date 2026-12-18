@@ -151,6 +151,7 @@ extension RealismEvalWiring on RealismGraph {
             controls.realismEnabled,
       );
     },
+    getMood: (id) => mood.memberState(id),
     captureState: () => snapshot.capture(),
   );
 
