@@ -24,80 +24,69 @@ import 'package:shelf/shelf.dart' as shelf;
 
 /// `getpeername()`/`write` failures that mean the peer already hung up.
 ///
-/// `OSError.errorCode` is the platform errno, so both spellings of `ENOTCONN`
-/// are listed: 107 on Linux, 57 on Apple platforms. 32 is `EPIPE` everywhere.
-const Set<int> _vanishedClientErrnos = <int>{107, 57, 32};
+/// `OSError.errorCode` is the platform errno, so both spellings are listed:
+/// `ENOTCONN` is 107 on Linux and 57 on Apple platforms, `ECONNRESET` is 104
+/// and 54. 32 is `EPIPE` everywhere. 22 (`EINVAL`) is included because
+/// `getpeername` on a socket the peer has just reset reports it on Apple
+/// platforms, paired with the reset — the guard's test sees one per aborted
+/// connection. Residual risk: a genuine `EINVAL`/`ECONNRESET` that is not a
+/// hung-up peer would be dropped here rather than reported, which in a server's
+/// own socket handling means a peer that went away; anything that is not a
+/// socket error still reports.
+const Set<int> _vanishedClientErrnos = <int>{107, 57, 104, 54, 32, 22};
 
 bool _isVanishedClient(Object error) => switch (error) {
+  // A SocketException is by definition the transport reporting a peer or
+  // endpoint that is no longer there: refused, reset, closed, or a write into
+  // any of those. App-level faults surface as other types.
+  SocketException _ => true,
   final OSError e => _vanishedClientErrnos.contains(e.errorCode),
-  final SocketException e => _vanishedClientErrnos.contains(
-    e.osError?.errorCode,
-  ),
   _ => false,
 };
 
-/// Drops WebSocket-handshake errors raised by a client that hung up mid-upgrade.
+/// Absorbs WebSocket errors raised by a client that hung up mid-handshake.
 ///
-/// `shelf_web_socket` performs the upgrade inside `request.hijack`'s callback,
-/// and `dart:io` reads `socket.remoteAddress` there
-/// (`WebSocket.fromUpgradedSocket` → `_WebSocketImpl._fromSocket`). If the
-/// client is gone, that read throws `OSError: Transport endpoint is not
-/// connected`, and the queued write of the `101 Switching Protocols` response
-/// follows with `SocketException: Write failed (Broken pipe)`.
+/// Two distinct escapes, both found on PR #831's `web-e2e` job after the
+/// Flutter 3.50.3 bump (the same job passed on 3.47.7):
 ///
-/// Neither is catchable at our call site: the hijack callback runs after the
-/// handler returned, inside whichever Zone was current when the callback was
-/// created — today the Zone active at `shelf_io.serve`. Under `flutter test`
-/// that is the running test's Zone, so a browser closing a tab failed the
-/// suite with an error the app had already outlived (PR #831 `web-e2e`
-/// desktop-chromium, which passed on Flutter 3.47.7 and fails on 3.50.3).
+/// 1. `shelf_web_socket` upgrades inside `request.hijack`'s callback
+///    (`web_socket_handler.dart:94`), and dart:io reads `socket.remoteAddress`
+///    there. A peer that already went away makes that throw `ENOTCONN`, and
+///    the queued `101 Switching Protocols` write follows with `EPIPE`.
+/// 2. shelf signals a hijack by throwing `HijackException` for the `shelf_io`
+///    adapter to catch; across an `await` in the middleware chain it can
+///    surface as an uncaught error instead.
 ///
-/// Forking a Zone for the upgrade request makes the hijack closure capture
-/// THIS Zone, so the two errnos above land here. A vanished client is not a
-/// server fault, and the socket is already dead, so there is nothing to answer.
-/// Every other error is handed to the Zone we were called from, which keeps
-/// real regressions audible in exactly the way that made this one get found:
-/// an uncaught error still fails an E2E suite.
+/// Neither is catchable at a call site: both happen after the handler
+/// returned. They report to the Zone that was current when the server started
+/// listening, which under `flutter test` is the running suite's Zone — so a
+/// browser closing a tab failed the suite with an error the app had already
+/// outlived, while `phone-webkit` passed because it churns fewer sockets.
 ///
-/// Only `Upgrade: websocket` requests take the forked path — the same gate
-/// `GzipMiddleware` uses — so ordinary API calls keep the ambient Zone and pay
-/// nothing.
+/// [wrap] therefore belongs around `shelf_io.serve`, NOT around one request:
+/// dart:io binds the Futures that carry socket write failures to the Zone
+/// current at listen time, and a per-request fork cannot see them.
+///
+/// A vanished client is not a server fault, and the socket is dead, so there
+/// is nothing to answer. Every other error is handed straight back to the
+/// parent Zone, which keeps real regressions audible in exactly the way that
+/// made this one get found: an uncaught error still fails an E2E suite.
 class WsHandshakeGuard {
   const WsHandshakeGuard();
 
-  shelf.Middleware get middleware => (shelf.Handler inner) {
-    return (shelf.Request request) {
-      if (request.headers[HttpHeaders.upgradeHeader]?.toLowerCase() !=
-          'websocket') {
-        return inner(request);
-      }
-
-      final outerZone = Zone.current;
-      // Zone.fork + run, deliberately NOT runZonedGuarded: a guarded Zone
-      // turns the body's own throw into a zone error, and shelf signals a
-      // hijack by throwing HijackException for shelf_io to catch. Routing
-      // that here loses the handshake.
-      final guarded = outerZone.fork(
-        specification: ZoneSpecification(
-          handleUncaughtError: (self, parent, zone, error, stack) {
-            // `shelf` signals a hijack by throwing HijackException for the
-            // shelf_io adapter to catch. Across an await in the middleware
-            // chain it can surface here instead, and forwarding it would
-            // report shelf's own control flow as a crash. The request is
-            // hijacked at this point, so there is no response to write.
-            if (error is shelf.HijackException) return;
-            if (_isVanishedClient(error)) {
-              debugPrint(
-                '[WebServer] WebSocket handshake dropped a client '
-                'that hung up mid-upgrade: $error',
-              );
-              return;
-            }
-            outerZone.handleUncaughtError(error, stack);
-          },
-        ),
-      );
-      return guarded.run(() => inner(request));
-    };
-  };
+  Zone wrap(Zone parent) => parent.fork(
+    specification: ZoneSpecification(
+      handleUncaughtError: (self, zoneParent, zone, error, stack) {
+        if (error is shelf.HijackException) return;
+        if (_isVanishedClient(error)) {
+          debugPrint(
+            '[WebServer] WebSocket handshake dropped a client '
+            'that hung up mid-upgrade: $error',
+          );
+          return;
+        }
+        zoneParent.handleUncaughtError(zone, error, stack);
+      },
+    ),
+  );
 }

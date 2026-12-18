@@ -24,7 +24,6 @@ import 'package:front_porch_ai/services/web/middleware/auth_middleware.dart';
 import 'package:front_porch_ai/services/web/middleware/cors_middleware.dart';
 import 'package:front_porch_ai/services/web/middleware/gzip_middleware.dart';
 import 'package:front_porch_ai/services/web/middleware/security_headers.dart';
-import 'package:front_porch_ai/services/web/middleware/ws_handshake_guard.dart';
 import 'package:front_porch_ai/services/web/routes/routes.dart';
 import 'package:front_porch_ai/services/web/routes/user_audio_routes.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -123,9 +122,6 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
   }
   UserAudioRoutes(deps, router);
   return shelf.Pipeline()
-      // Outermost on purpose: the WebSocket hijack callback captures whatever
-      // Zone is current here, and that is the Zone its errors report to.
-      .addMiddleware(const WsHandshakeGuard().middleware)
       .addMiddleware(const CorsMiddleware().middleware)
       .addMiddleware(SecurityHeaders(deps).middleware)
       .addMiddleware(WebAuthMiddleware(deps).middleware)

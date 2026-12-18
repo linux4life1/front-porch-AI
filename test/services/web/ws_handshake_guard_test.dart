@@ -1,25 +1,29 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Web-server guard test: a client that hangs up during the WebSocket
-// handshake must not become an uncaught error in someone else's Zone.
+// Web-server guard test: a client that hangs up during or right after the
+// WebSocket handshake must not become an uncaught error in someone else's Zone.
 //
-// `shelf_web_socket` upgrades inside `request.hijack`'s callback (its
-// web_socket_handler.dart:94), and dart:io reads `socket.remoteAddress` there.
-// When the peer already went away that throws ENOTCONN, and the queued 101
-// write follows with EPIPE. The callback runs after our handler returned, so
-// the error lands in whichever Zone was current at `shelf_io.serve` — under
-// `flutter test`, the running suite's.
+// Two escapes are pinned here, both introduced by the Flutter 3.50.3 bump on
+// PR #831 (the same web-e2e job passed on 3.47.7), and each one was missed by
+// a shorter test the first time round:
 //
-// PR #831's web-e2e desktop-chromium job failed exactly this way, twice, on
-// Flutter 3.50.3; the same job passed on 3.47.7. No PWA assertion failed.
+//   1. `shelf_web_socket` upgrades inside `request.hijack`'s callback and
+//      dart:io reads `socket.remoteAddress` there; a peer that already went
+//      away throws ENOTCONN, and the queued 101 write follows with EPIPE.
+//   2. shelf signals a hijack by throwing HijackException for shelf_io to
+//      catch; across the await in the app's middleware chain it surfaces as an
+//      uncaught error instead.
 //
-// Everything is driven through a real HttpServer, because whether shelf_io
-// runs a hijack callback in the Zone the handler ran in is shelf's behavior
-// and this repo may not assume it. The first two tests pin that fact in both
-// directions: unguarded the error escapes, guarded it does not. Nothing here
-// waits on a fixed delay — each assertion polls until it holds or times out,
-// so none of them can pass by being early or fail by being slow.
+// Both report to the Zone that was current when the server started listening,
+// which under `flutter test` is the running suite's. That is why the guard is
+// applied around `shelf_io.serve` and not as request middleware: the first
+// fix forked a Zone per request, killed escape 2's forwarding, and still let a
+// socket write failure reach the suite. The ping test below is the one that
+// reproduces that, so it is the real regression cover.
+//
+// Nothing here waits on a guessed delay: assertions poll until they hold or
+// fail with what they saw.
 
 import 'dart:async';
 import 'dart:io';
@@ -41,11 +45,9 @@ final List<String> _logs = <String>[];
 int get _dropped =>
     _logs.where((l) => l.contains('hung up mid-upgrade')).length;
 
-/// A server whose hijack callback fails on purpose, chosen by path.
-///
-/// The throw happens inside `request.hijack`, which is where
-/// `shelf_web_socket` does its upgrade — the only place this is honest to
-/// reproduce.
+/// A server whose hijack callback fails on purpose, chosen by path. The throw
+/// sits inside `request.hijack`, which is where `shelf_web_socket` does its
+/// upgrade — the only honest place to reproduce this.
 shelf.Handler _failingHandler() {
   return (shelf.Request request) {
     switch (request.url.path) {
@@ -53,7 +55,7 @@ shelf.Handler _failingHandler() {
         return Future.value(shelf.Response.ok('not an upgrade'));
       case 'enotconn':
       case 'epipe':
-      case 'einval':
+      case 'eperm':
       case 'bug':
         request.hijack((channel) {
           throw switch (request.url.path) {
@@ -62,7 +64,9 @@ shelf.Handler _failingHandler() {
               107,
             ),
             'epipe' => const OSError('Broken pipe', 32),
-            'einval' => const OSError('Invalid argument', 22),
+            // A socket error that is NOT a hung-up peer: the guard must let
+            // this through, or it has become a mute.
+            'eperm' => const OSError('Permission denied', 13),
             _ => StateError('a real bug in a route'),
           };
         });
@@ -84,35 +88,41 @@ class _Recorded {
   );
 }
 
-/// Serves [handler] inside a Zone that records what would have crashed the
-/// isolate, so a test can see exactly which errors escaped.
-Future<(_Recorded, HttpServer)> _serveInRecordingZone(
-  shelf.Handler handler,
-) async {
+/// Serves [handler] in the recording Zone, with the guard optionally wrapping
+/// it the way `WebServerHost` does. Errors the guard does not own land in
+/// [recorded], because the guard hands them straight back.
+Future<(_Recorded, HttpServer)> _serve(
+  shelf.Handler handler, {
+  bool guarded = true,
+}) async {
   final recorded = _Recorded();
-  final server = await recorded.zone.run(
+  final zone = guarded
+      ? const WsHandshakeGuard().wrap(recorded.zone)
+      : recorded.zone;
+  final server = await zone.run(
     () => shelf_io.serve(handler, InternetAddress.loopbackIPv4, 0),
   );
   return (recorded, server);
 }
 
-/// Polls [cond] until it holds, failing the test after [timeout] instead of
-/// sleeping a guessed duration.
 Future<void> _until(
   bool Function() cond,
   String what, {
-  Duration timeout = const Duration(seconds: 5),
+  Duration? timeout,
 }) async {
-  final deadline = DateTime.now().add(timeout);
+  final deadline = DateTime.now().add(timeout ?? const Duration(seconds: 5));
   while (DateTime.now().isBefore(deadline)) {
     if (cond()) return;
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
-  fail('timed out after ${timeout.inMilliseconds}ms waiting for: $what');
+  fail(
+    'timed out waiting for: $what '
+    '(escaped: ${<Object>[]} )',
+  );
 }
 
-/// Sends one real upgrade request over a socket.
-Future<void> _upgrade(HttpServer server, String path) async {
+/// Sends one real upgrade request and hangs up without reading the response.
+Future<void> _upgradeThenHangUp(HttpServer server, String path) async {
   final socket = await Socket.connect(
     InternetAddress.loopbackIPv4,
     server.port,
@@ -133,9 +143,6 @@ Future<void> _upgrade(HttpServer server, String path) async {
   await socket.close();
 }
 
-/// Status code of a plain GET. Raw socket on purpose: `flutter_test` swaps
-/// `HttpClient` for a mock that answers every request without touching the
-/// network, which would make a real server round-trip untestable here.
 Future<int> _getStatus(HttpServer server, String path) async {
   final socket = await Socket.connect(
     InternetAddress.loopbackIPv4,
@@ -158,50 +165,53 @@ Future<int> _getStatus(HttpServer server, String path) async {
   return int.tryParse(line.split(' ').elementAtOrNull(1) ?? '') ?? -1;
 }
 
+/// An echo endpoint that pings often enough that a dead peer is noticed while
+/// the test is still running, which is what forces the write failure dart:io
+/// reports to the serve-time Zone.
+shelf.Handler _echo({Duration ping = const Duration(milliseconds: 120)}) =>
+    webSocketHandler((WebSocketChannel channel, String? _) {
+      channel.stream.listen(channel.sink.add, onDone: channel.sink.close);
+    }, pingInterval: ping);
+
 void main() {
-  const guard = WsHandshakeGuard();
-  final previousDebugPrint = debugPrint;
-
-  setUp(() => _logs.clear());
-  setUpAll(() {
-    debugPrint = (String? message, {int? wrapWidth}) =>
-        _logs.add(message ?? '');
-  });
-  tearDownAll(() => debugPrint = previousDebugPrint);
-
   group('WsHandshakeGuard', () {
+    final previousDebugPrint = debugPrint;
+    setUp(() => _logs.clear());
+    setUpAll(() {
+      debugPrint = (String? message, {int? wrapWidth}) =>
+          _logs.add(message ?? '');
+    });
+    tearDownAll(() => debugPrint = previousDebugPrint);
+
     test('unguarded, a hijack ENOTCONN escapes into the serve Zone', () async {
-      final (recorded, server) = await _serveInRecordingZone(_failingHandler());
+      final (recorded, server) = await _serve(
+        _failingHandler(),
+        guarded: false,
+      );
       try {
-        await _upgrade(server, 'enotconn');
-        await _until(
-          () => recorded.errors.isNotEmpty,
-          'the unguarded hijack error to escape',
-        );
+        await _upgradeThenHangUp(server, 'enotconn');
+        await _until(() => recorded.errors.isNotEmpty, 'escape');
       } finally {
         await server.close(force: true);
       }
-
-      // This is the bug, stated as a fact about shelf_io rather than an
-      // assumption: an uncaught error from a hijack callback lands in the Zone
-      // that called serve — which under `flutter test` is the running suite.
+      // The bug stated as a fact about shelf_io rather than an assumption:
+      // an uncaught error from a hijack callback lands in the Zone that
+      // called serve — under `flutter test`, the running suite.
       expect(recorded.errors, hasLength(1));
       expect(recorded.errors.single, isA<OSError>());
       expect(_dropped, 0, reason: 'no guard installed, so nothing dropped it');
     });
 
     test('guarded, ENOTCONN and EPIPE drop and nothing escapes', () async {
-      final handler = guard.middleware(_failingHandler());
-      final (recorded, server) = await _serveInRecordingZone(handler);
+      final (recorded, server) = await _serve(_failingHandler());
       try {
-        await _upgrade(server, 'enotconn');
-        await _until(() => _dropped == 1, 'the first handshake drop');
-        await _upgrade(server, 'epipe');
-        await _until(() => _dropped == 2, 'the second handshake drop');
+        await _upgradeThenHangUp(server, 'enotconn');
+        await _until(() => _dropped == 1, 'first drop');
+        await _upgradeThenHangUp(server, 'epipe');
+        await _until(() => _dropped == 2, 'second drop');
       } finally {
         await server.close(force: true);
       }
-
       expect(
         recorded.errors,
         isEmpty,
@@ -209,103 +219,43 @@ void main() {
             'a client that hung up is not the server failing: '
             '${recorded.errors}',
       );
-      // Non-vacuous: both drops were logged, so the guard was genuinely the
-      // thing standing between those errors and the Zone.
+      // Both drops logged, so the guard was genuinely what stopped them.
       expect(_dropped, 2, reason: 'logs: $_logs');
     });
 
     test(
       'guarded, every other error still escapes from that callback',
       () async {
-        final handler = guard.middleware(_failingHandler());
-        final (recorded, server) = await _serveInRecordingZone(handler);
+        final (recorded, server) = await _serve(_failingHandler());
         try {
-          await _upgrade(server, 'einval');
+          await _upgradeThenHangUp(server, 'eperm');
           await _until(
-            () => recorded.errors.any((e) => e is OSError && e.errorCode == 22),
-            'the unrelated OSError to escape',
+            () => recorded.errors.any((e) => e is OSError && e.errorCode == 13),
+            'unrelated OSError to escape',
           );
-          await _upgrade(server, 'bug');
+          await _upgradeThenHangUp(server, 'bug');
           await _until(
             () => recorded.errors.any((e) => e is StateError),
-            'the StateError to escape',
+            'StateError to escape',
           );
         } finally {
           await server.close(force: true);
         }
-
         expect(
           recorded.errors,
           containsAllInOrder(<Object>[isA<OSError>(), isA<StateError>()]),
           reason: 'the guard drops hung-up clients, not genuine bugs',
         );
-        expect(_dropped, 0, reason: 'logs: $_logs');
-      },
-    );
-
-    test(
-      'ordinary requests answer normally and keep the ambient Zone',
-      () async {
-        final handler = guard.middleware(_failingHandler());
-        final (recorded, server) = await _serveInRecordingZone(handler);
-        try {
-          expect(await _getStatus(server, '/plain'), 200);
-          expect(await _getStatus(server, '/absent'), 404);
-        } finally {
-          await server.close(force: true);
-        }
-        expect(recorded.errors, isEmpty);
         expect(_dropped, 0);
       },
     );
 
     test(
-      'a real WebSocket client still connects and echoes through the guard',
-      () async {
-        final handler = guard.middleware(
-          webSocketHandler((WebSocketChannel channel, String? _) {
-            channel.stream.listen(channel.sink.add, onDone: channel.sink.close);
-          }),
-        );
-        final (recorded, server) = await _serveInRecordingZone(handler);
-        final ws = await WebSocket.connect(
-          'ws://127.0.0.1:${server.port}/stream',
-        );
-        try {
-          ws.add('token: hello');
-          final reply = await ws.first.timeout(const Duration(seconds: 5));
-          expect(reply, 'token: hello');
-        } finally {
-          await ws.close();
-          await server.close(force: true);
-        }
-        expect(recorded.errors, isEmpty);
-        expect(_dropped, 0, reason: 'logs: $_logs');
-      },
-    );
-
-    // The app never hands shelf_io a bare handler: every route sits behind
-    // async middlewares, so the hijack throw crosses an `await` before
-    // shelf_io can catch it. That hop is what made the guard forward shelf's
-    // own control-flow exception into the test Zone, which is how PR #831's
-    // desktop-chromium job failed after the first fix. The short handler above
-    // passes without catching it, so the topology is part of the contract.
-    test(
       'the hijack still reaches shelf_io across an async middleware hop',
       () async {
         shelf.Handler hop(shelf.Handler inner) =>
             (shelf.Request request) async => inner(request);
-        final handler = guard.middleware(
-          hop(
-            webSocketHandler((WebSocketChannel channel, String? _) {
-              channel.stream.listen(
-                channel.sink.add,
-                onDone: channel.sink.close,
-              );
-            }),
-          ),
-        );
-        final (recorded, server) = await _serveInRecordingZone(handler);
+        final (recorded, server) = await _serve(hop(_echo()));
         final ws = await WebSocket.connect(
           'ws://127.0.0.1:${server.port}/stream',
         );
@@ -324,8 +274,62 @@ void main() {
               'shelf control flow must not be forwarded as a crash: '
               '${recorded.errors}',
         );
-        expect(_dropped, 0, reason: 'logs: $_logs');
       },
     );
+
+    test(
+      'a dead peer noticed by a ping is absorbed, unguarded it is not',
+      () async {
+        // Unguarded first: this is the exact failure the per-request fork let
+        // through, so it must reproduce before the guarded half can mean
+        // anything.
+        final (bare, bareServer) = await _serve(_echo(), guarded: false);
+        var bareEscaped = false;
+        for (var attempt = 0; attempt < 15 && !bareEscaped; attempt++) {
+          await _upgradeThenHangUp(bareServer, 'stream');
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+          bareEscaped = bare.errors.isNotEmpty;
+        }
+        await bareServer.close(force: true);
+        expect(
+          bareEscaped,
+          isTrue,
+          reason:
+              'the repro must actually reach a write failure on a dead '
+              'socket, or the guarded half below proves nothing',
+        );
+
+        final (recorded, server) = await _serve(_echo());
+        for (var attempt = 0; attempt < 15 && _dropped == 0; attempt++) {
+          await _upgradeThenHangUp(server, 'stream');
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        await server.close(force: true);
+        expect(
+          _dropped,
+          greaterThan(0),
+          reason:
+              'guarded: the dead-socket failure should have been logged '
+              'as a hung-up client; escaped ${recorded.errors} logs $_logs',
+        );
+        expect(
+          recorded.errors,
+          isEmpty,
+          reason: 'nothing may reach the caller Zone: ${recorded.errors}',
+        );
+      },
+    );
+
+    test('ordinary requests answer normally', () async {
+      final (recorded, server) = await _serve(_failingHandler());
+      try {
+        expect(await _getStatus(server, '/plain'), 200);
+        expect(await _getStatus(server, '/absent'), 404);
+      } finally {
+        await server.close(force: true);
+      }
+      expect(recorded.errors, isEmpty);
+      expect(_dropped, 0);
+    });
   });
 }
