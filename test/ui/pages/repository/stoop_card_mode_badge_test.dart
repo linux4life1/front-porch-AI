@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'package:front_porch_ai/models/card_mode.dart';
@@ -85,6 +86,12 @@ void main() {
   });
 
   testWidgets('a browse tile badges the server cardMode field', (tester) async {
+    // Finish loading the tile's bundled title font before mounting any text.
+    // Flutter 3.50 schedules a relayout when a font finishes loading.
+    await tester.runAsync(() async {
+      GoogleFonts.fraunces(fontWeight: FontWeight.w600);
+      await GoogleFonts.pendingFonts();
+    });
     final card = StoopCard.fromJson({
       'id': 'c1',
       'name': 'Marlowe',

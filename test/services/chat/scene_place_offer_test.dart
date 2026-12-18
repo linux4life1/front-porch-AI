@@ -124,8 +124,11 @@ void main() {
       expect(ids, isNot(contains('goldenrod')));
     });
 
-    test('returns null when no places available', () {
-      final worlds = [makeWorld('solo', 'Solo Place')];
+    test('returns null when no places are available or all are declined', () {
+      final worlds = [
+        makeWorld('solo', 'Solo Place'),
+        makeWorld('destination', 'Destination'),
+      ];
       final repo = FakeWorldRepository(worlds);
 
       final offer = buildScenePlaceOffer(
@@ -136,6 +139,16 @@ void main() {
       );
 
       expect(offer, isNull);
+      expect(
+        buildScenePlaceOffer(
+          enabled: true,
+          primaryId: 'solo',
+          repo: repo,
+          isDeclined: (id) => id == 'destination',
+          attachedWorldIds: ['destination'],
+        ),
+        isNull,
+      );
     });
   });
 }
