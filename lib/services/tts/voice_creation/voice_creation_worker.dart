@@ -60,9 +60,21 @@ class VoiceCreationWorker {
     }
   }
 
+  // The app may have been updated since the last successful probe. A failed
+  // launch must not leak an OS path or leave the cached result authoritative.
+  Future<Process> _start(List<String> arguments) async {
+    final executable = _executable!;
+    try {
+      return await Process.start(executable, arguments, workingDirectory: p.dirname(executable));
+    } on ProcessException {
+      _probe = null;
+      throw StateError('Could not start the voice creator. Check the app installation and retry.');
+    }
+  }
+
   Future<({int memory, int disk})> capacity(Directory directory) async {
     if (!await supported()) throw StateError('Voice creation is unavailable on this host.');
-    final process = await Process.start(_executable!, ['--capacity', directory.absolute.path], workingDirectory: p.dirname(_executable));
+    final process = await _start(['--capacity', directory.absolute.path]);
     final stdout = _collect(process.stdout, 128, onOverflow: () => process.kill(ProcessSignal.sigkill));
     final stderr = process.stderr.drain<void>();
     final status = await process.exitCode.timeout(
@@ -99,7 +111,7 @@ class VoiceCreationWorker {
     try {
       if (!await supported()) throw StateError('Voice creation is unavailable on this host.');
       if (job.cancelled) throw const VoiceGenerationInterrupted();
-      final process = job.process = await Process.start(_executable!, [provider.name, model.absolute.path], workingDirectory: p.dirname(_executable));
+      final process = job.process = await _start([provider.name, model.absolute.path]);
       final output = _collect(process.stdout, _maxWavBytes + 8, onOverflow: () => process.kill(ProcessSignal.sigkill));
       final errors = _collect(process.stderr, _maximumErrorBytes, truncate: true);
       if (job.cancelled) process.kill(ProcessSignal.sigkill);

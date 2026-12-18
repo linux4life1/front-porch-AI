@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/zonos_accent.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
+import 'package:front_porch_ai/services/storage/file_publication_lock.dart';
 import 'package:front_porch_ai/services/tts_voice_info.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation.dart';
 import 'package:front_porch_ai/services/tts/voice_creation/voice_creation_worker.dart';
@@ -26,14 +27,22 @@ ZonosReference _reference(int level) {
   return readZonosReference(wav.buffer.asUint8List());
 }
 
-class _LoopbackHttp extends HttpOverrides {}
+// Restore dart:io's real client for the opt-in model pin. Flutter's test
+// binding otherwise returns HTTP 400 without connecting to the model host.
+class _LiveHttp extends HttpOverrides {}
 
 class _SupportedWorker extends VoiceCreationWorker {
   int memory = 12 << 30;
+  Completer<void>? checking;
   @override
   Future<bool> supported() async => true;
   @override
-  Future<({int memory, int disk})> capacity(Directory directory) async => (memory: memory, disk: 15 << 30);
+  Future<({int memory, int disk})> capacity(Directory directory) async {
+    final signal = checking;
+    checking = null;
+    signal?.complete();
+    return (memory: memory, disk: 15 << 30);
+  }
 }
 
 class _SupportedRenderer extends ZonosEngine {
@@ -101,73 +110,96 @@ void main() {
     expect(() => ZonosModelPack.redirectTarget(source, 'http://host.example/next'), throwsA(isA<HttpException>()));
   });
 
-  test(
-    'setup checks memory before writing and shutdown cancels an active designer transfer before cleanup',
-    () => HttpOverrides.runWithHttpOverrides(() async {
-      final started = Completer<void>();
-      final verifying = Completer<void>();
-      final worker = _SupportedWorker()..memory = 6 << 30;
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => server.close(force: true));
-      server.listen((request) async {
-        request.response
-          ..contentLength = 8192
-          ..bufferOutput = false
-          ..add([1, 2]);
-        await request.response.flush();
-        started.complete();
-      });
-      late final VoiceCreation creator;
-      creator = VoiceCreation(
-        modelDirectory: () => storage.modelsDir,
-        renderer: _SupportedRenderer(storage),
-        worker: worker,
-        liveSpeech: () => false,
-        onChanged: () {
-          if (!verifying.isCompleted && creator.modelStatus(VoiceDesigner.qwen)?.phase == ZonosModelPhase.verifying) verifying.complete();
-        },
-        modelPack: (provider, root, changed) => ZonosModelPack(
-          root,
-          packDirectory: provider.name,
-          onChanged: changed,
-          source: Uri(scheme: 'http', host: server.address.address, port: server.port, path: '/'),
-          assets: {'test.gguf': (bytes: 8192, sha: 'unused', source: null)},
-        ),
-      );
-      addTearDown(creator.shutdown);
-      expect(await creator.setup(VoiceDesigner.qwen), isFalse);
-      expect(creator.setupError, contains('7 GiB'));
-      expect(creator.setupErrorProvider, VoiceDesigner.qwen);
-      expect(started.isCompleted, isFalse);
-      worker.memory = 12 << 30;
+  test('setup checks capacity, detaches from a shared job and cancels only its own queued transfer', () async {
+    final worker = _SupportedWorker()..memory = 6 << 30;
+    final queued = {for (final provider in VoiceDesigner.values) provider: Completer<void>()};
+    late final VoiceCreation creator;
+    creator = VoiceCreation(
+      modelDirectory: () => storage.modelsDir,
+      renderer: _SupportedRenderer(storage),
+      worker: worker,
+      liveSpeech: () => false,
+      onChanged: () {
+        for (final entry in queued.entries) {
+          if (!entry.value.isCompleted && creator.modelStatus(entry.key)?.phase == ZonosModelPhase.verifying) entry.value.complete();
+        }
+      },
+    );
+    addTearDown(creator.shutdown);
+    expect(await creator.setup(VoiceDesigner.qwen), isFalse);
+    expect(creator.setupError, contains('7 GiB'));
+    expect(creator.setupErrorProvider, VoiceDesigner.qwen);
+    expect(queued[VoiceDesigner.qwen]!.isCompleted, isFalse);
+    worker.memory = 12 << 30;
+    // A separate writer holds the real lock. Neither install can start I/O.
+    await withFilePublicationLock(File('${storage.modelsDir.path}/.voice-model.lock'), () async {
       final installing = creator.install(VoiceDesigner.moss);
-      await started.future.timeout(const Duration(seconds: 5));
+      await queued[VoiceDesigner.moss]!.future.timeout(const Duration(seconds: 5));
+      final checking = worker.checking = Completer<void>();
       final joined = creator.setup(VoiceDesigner.moss);
       expect(creator.setupProvider, VoiceDesigner.moss);
       expect(creator.setup(VoiceDesigner.qwen), same(joined));
       expect(creator.setupError, isNull);
       expect(creator.setupErrorProvider, isNull);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await checking.future.timeout(const Duration(seconds: 5));
+      await Future<void>.delayed(Duration.zero);
       creator.cancelSetup();
       expect(await joined.timeout(const Duration(seconds: 2)), isFalse);
-      final queued = creator.setup(VoiceDesigner.qwen);
-      await verifying.future.timeout(const Duration(seconds: 5));
-      expect(creator.modelStatus(VoiceDesigner.qwen)?.phase, ZonosModelPhase.verifying);
+      final own = creator.setup(VoiceDesigner.qwen);
+      await queued[VoiceDesigner.qwen]!.future.timeout(const Duration(seconds: 5));
+      await Future<void>.delayed(Duration.zero);
       creator.cancelSetup();
-      expect(await queued.timeout(const Duration(seconds: 2)), isFalse);
+      expect(await own.timeout(const Duration(seconds: 2)), isFalse);
+      expect(creator.modelStatus(VoiceDesigner.moss)?.phase, ZonosModelPhase.verifying);
+      await VoiceCreation.stopAll();
+      expect(await installing, isFalse);
+      expect(creator.settingUp, isFalse);
+      expect(creator.setupProvider, isNull);
+    });
+    await ZonosModelPack.reclaimDownloads(storage.modelsDir);
+    final entries = await storage.modelsDir.list().toList();
+    expect(entries.where((e) => e.path.contains('.voice-model-download-')), isEmpty);
+    for (final provider in VoiceDesigner.values) {
+      expect(entries.where((e) => e.path.endsWith(provider.directoryName)), isEmpty);
+    }
+  });
+
+  test(
+    'live: shutdown interrupts MOSS, protects its active stage and allows a verified Qwen install',
+    () => HttpOverrides.runWithHttpOverrides(() async {
+      final started = Completer<void>();
+      late final VoiceCreation creator;
+      creator = VoiceCreation(
+        modelDirectory: () => storage.modelsDir,
+        renderer: _SupportedRenderer(storage),
+        worker: _SupportedWorker(),
+        liveSpeech: () => false,
+        onChanged: () {
+          final state = creator.modelStatus(VoiceDesigner.moss);
+          if (!started.isCompleted && (state?.progress ?? 0) > 0) started.complete();
+        },
+      );
+      addTearDown(creator.shutdown);
+      final installing = creator.install(VoiceDesigner.moss);
+      await Future.any([started.future, installing]);
+      expect(started.isCompleted, isTrue, reason: creator.modelStatus(VoiceDesigner.moss)?.error);
       expect(creator.modelStatus(VoiceDesigner.moss)?.phase, ZonosModelPhase.downloading);
       final stages = await storage.modelsDir.list().where((entry) => entry.path.contains('.voice-model-download-')).toList();
       expect(stages, hasLength(1));
       final cleanup = ZonosModelPack.reclaimDownloads(storage.modelsDir);
-      await Future<void>.delayed(const Duration(milliseconds: 30));
+      await Future<void>.delayed(Duration.zero);
       expect(await stages.single.exists(), isTrue);
       await VoiceCreation.stopAll();
       expect(await installing, isFalse);
       await cleanup;
       expect(await stages.single.exists(), isFalse);
-      expect(creator.settingUp, isFalse);
-      expect(creator.setupProvider, isNull);
-    }, _LoopbackHttp()),
+      final pack = VoiceDesigner.qwen.modelPack(storage.modelsDir, () {});
+      expect(await pack.install(null), isTrue, reason: pack.status.error);
+      expect(await pack.verify(), isTrue);
+      expect(pack.status.phase, ZonosModelPhase.ready);
+    }, _LiveHttp()),
+    skip: Platform.environment['FPAI_VOICE_LIVE_DOWNLOAD'] != '1',
+    timeout: const Timeout(Duration(minutes: 15)),
   );
 
   test('a failed capability probe can succeed on the next request', () async {
@@ -177,6 +209,15 @@ void main() {
     await binary.writeAsString('#!/bin/sh\necho front-porch-voice-creator 2\n');
     expect((await Process.run('chmod', ['+x', binary.path])).exitCode, 0);
     expect(await worker.supported(), isTrue);
+    final detached = await binary.rename('${root.path}/updating');
+    final retry = throwsA(isA<StateError>().having((error) => error.message, 'message', contains('retry')));
+    await expectLater(worker.capacity(root), retry);
+    expect(await worker.supported(), isFalse);
+    await detached.rename(binary.path);
+    expect(await worker.supported(), isTrue);
+    await binary.delete();
+    await expectLater(worker.generate(VoiceDesigner.qwen, binary, Uint8List(1), 0), retry);
+    expect(await worker.supported(), isFalse);
   }, skip: Platform.isWindows);
 
   test('stopping a slow renderer blocks overlapping work and releases it when settled', () async {

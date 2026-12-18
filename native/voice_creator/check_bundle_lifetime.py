@@ -12,7 +12,11 @@ import psutil
 
 
 def running(process):
-    return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    try:
+        return process.is_running() and process.status() != psutil.STATUS_ZOMBIE
+    except psutil.NoSuchProcess:
+        # The helper can exit between the two observations.
+        return False
 
 
 def check(executable, root, action):
