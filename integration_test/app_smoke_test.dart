@@ -47,6 +47,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -100,6 +101,9 @@ void main() {
     final sandbox = Directory.systemTemp.createTempSync('fpai_smoke_');
     PathProviderPlatform.instance = SandboxPathProvider(sandbox.path);
     final backend = await FakeBackendServer.start(replyPieces: _kReplyPieces);
+    // Keep user credentials outside the smoke test, including the legacy
+    // search-key migration, which can wait on macOS Keychain authorization.
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
       'import_llmerta_porch_memories': false,
