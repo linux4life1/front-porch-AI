@@ -332,9 +332,8 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
                   _voiceResolved = true;
                   conflict = currentVoice == receipt.voice ? null : currentVoice ?? '';
                   if (conflict == null) {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(const SnackBar(content: Text('The voice was saved earlier. Review your changes and save again.')));
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('The voice was saved earlier. Review your changes and save again.')));
                   }
                   return false;
                 },

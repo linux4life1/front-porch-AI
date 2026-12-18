@@ -429,10 +429,8 @@ class VoiceCreation {
       _waiting = operation;
       _onChanged();
       try {
-        await Future.any([
-          previous.done.future,
-          operation.interrupted.future,
-        ]).timeout(const Duration(seconds: 30), onTimeout: () => throw StateError('This voice request timed out while waiting. Try again.'));
+        await Future.any([previous.done.future, operation.interrupted.future])
+            .timeout(const Duration(seconds: 30), onTimeout: () => throw StateError('This voice request timed out while waiting. Try again.'));
       } finally {
         _waiting = null;
       }
