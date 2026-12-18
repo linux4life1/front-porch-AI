@@ -49,8 +49,9 @@ quality-guard rule in README.md.
 | 16 | Leaf widgets II: realism/needs form sections, slider-with-input, styled dropdown, nsfw toggle | ✅ | — | ✅ T2 batch D (`leaf_widgets_ii_golden_test.dart`: realism form enabled, needs form with all baselines, slider mid-range float, dropdown three options, nsfw toggle off/on) — 12 baselines (6 bodies × porch l+d) |
 | 17 | Model manager page (My Models tab, empty local list) | ✅ | — | ✅ T2 batch D (`model_manager_golden_test.dart`: empty local list + seeded Q4_K_M 8B model) — 4 baselines (2 bodies × porch l+d) |
 | 18 | World management page (empty state) | ✅ | — | ✅ T2 batch D (`world_management_golden_test.dart`: empty world list + seeded place world with lorebook entry) — 4 baselines (2 bodies × porch l+d) |
+| 19 | Field expander: shared inline field + open full-page editor | new in field-expander release 1 | porch l+d; **midnight dark; high contrast l+d** | ✅ `field_expander_golden_test.dart`: inline + open editor — 10 baselines (2 bodies × porch l+d + midnight dark + high contrast l+d) |
 
-18 surfaces; the plan's 14–18 window. Rows 9–14 are the "4–6 key dialogs"
+19 surfaces; the plan's 14–18 window plus the approved field-expander surface. Rows 9–14 are the "4–6 key dialogs"
 spread across two batch PRs if render time is a concern.
 
 ## Theme matrix (the non-Porch rule, in pixels)

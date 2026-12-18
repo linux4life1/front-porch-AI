@@ -9,78 +9,8 @@
 // highlight stays glued to the caret. Reused by the character edit page text
 // fields and the lorebook content boxes.
 
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode, UIEvent } from 'react';
-
-const MACRO_RE = /\{\{[^{}]*\}\}/g;
-
-/** Render text with {{macro}} spans wrapped in an accent <mark>. A trailing
- *  newline is appended so the backdrop reserves the same blank final line a
- *  textarea does, keeping the last visible line aligned. */
-function highlight(text: string): ReactNode[] {
-  const out: ReactNode[] = [];
-  let last = 0;
-  let i = 0;
-  MACRO_RE.lastIndex = 0;
-  for (let m = MACRO_RE.exec(text); m !== null; m = MACRO_RE.exec(text)) {
-    if (m.index > last) out.push(<Fragment key={i++}>{text.slice(last, m.index)}</Fragment>);
-    out.push(
-      <mark className="macro-token" key={i++}>
-        {m[0]}
-      </mark>,
-    );
-    last = m.index + m[0].length;
-  }
-  out.push(<Fragment key={i++}>{`${text.slice(last)}\n`}</Fragment>);
-  return out;
-}
-
-/** The shared highlighted textarea (used both inline and inside the modal). */
-function HighlightArea({
-  value,
-  onChange,
-  rows,
-  placeholder,
-  autoFocus,
-  ariaLabel,
-  describedBy,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  rows: number;
-  placeholder?: string;
-  autoFocus?: boolean;
-  ariaLabel?: string;
-  describedBy?: string;
-}) {
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const syncScroll = (e: UIEvent<HTMLTextAreaElement>) => {
-    const b = backdropRef.current;
-    if (b) {
-      b.scrollTop = e.currentTarget.scrollTop;
-      b.scrollLeft = e.currentTarget.scrollLeft;
-    }
-  };
-  return (
-    <div className="macro-area">
-      <div className="macro-backdrop" ref={backdropRef} aria-hidden="true">
-        {highlight(value)}
-      </div>
-      <textarea
-        className="macro-input"
-        value={value}
-        rows={rows}
-        placeholder={placeholder}
-        autoFocus={autoFocus}
-        aria-label={ariaLabel}
-        aria-describedby={describedBy}
-        spellCheck={false}
-        onScroll={syncScroll}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
-  );
-}
+import { useCallback, useEffect, useId, useState } from 'react';
+import { HighlightedTextArea } from './HighlightedTextArea';
 
 export function MacroField({
   label,
@@ -148,7 +78,7 @@ export function MacroField({
             </button>
           </div>
         )}
-        <HighlightArea
+        <HighlightedTextArea
           value={value}
           onChange={onChange}
           rows={rows}
@@ -167,7 +97,7 @@ export function MacroField({
                 Done
               </button>
             </div>
-            <HighlightArea
+            <HighlightedTextArea
               value={value}
               onChange={onChange}
               rows={18}

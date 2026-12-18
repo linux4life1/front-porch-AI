@@ -42,6 +42,7 @@ import 'post_gen_passes.dart';
 import 'post_gen_side.dart';
 import 'promise_ledger.dart';
 import 'regen_replay.dart';
+import 'speaker_history.dart';
 import 'turn_deps.dart';
 import 'turn_entry.dart';
 import 'turn_progress.dart';
@@ -252,6 +253,36 @@ class TurnEngine {
         _d.notify();
         return;
       }
+
+      final presenceContextOn =
+          _storageService.memorySettings.groupPresenceContextEnabled;
+      if (presenceContextOn &&
+          _activeGroup != null &&
+          guestSpeaker == null &&
+          !t.facilitatesScenario &&
+          mode != GenerationMode.impersonate) {
+        final speakerId = _getCharacterIdFromCard(speakingCharacter);
+        if (mode == GenerationMode.normal && directUserSend) {
+          final returningByAddress =
+              _awayPulse.consumingReturnSpeak &&
+              _awayPulse.pendingReturnForcedByAt &&
+              _awayPulse.pendingReturnSpeakId == speakerId;
+          if (_cast.memory.acceptInvitationFor(
+            speakingCharacter,
+            returningByAddress: returningByAddress,
+            enabled: presenceContextOn,
+          )) {
+            await _saveChat();
+          }
+        }
+        t.speakerHistory = SpeakerHistory(
+          speakerId: speakerId,
+          messages: _session.messages,
+          visible: _cast.memory.speakerVisibility(speakingCharacter),
+        );
+      }
+      // Realism helper prompts follow the reply's speaker view for this turn.
+      _g.turnTranscript = t.speakerHistory?.visibleMessages;
 
       _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null)
           ? _getCharacterIdFromCard(speakingCharacter)

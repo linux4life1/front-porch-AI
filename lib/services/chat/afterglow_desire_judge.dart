@@ -45,6 +45,7 @@ class AfterglowDesireJudge {
     required this.getPreferences,
     required this.getMood,
     required this.captureState,
+    required this.getMessages,
   });
 
   final RealismScope _scope;
@@ -58,6 +59,7 @@ class AfterglowDesireJudge {
   final String Function(CharacterCard) getPreferences;
   final MoodState Function(String) getMood;
   final Map<String, dynamic> Function() captureState;
+  final List<ChatMessage> Function() getMessages;
 
   bool runsFor(CharacterCard speaker) {
     if (!_scope.observerMode() || _scope.session.activeGroup == null) {
@@ -118,7 +120,7 @@ class AfterglowDesireJudge {
     final scoreDesire = _desireAllowedFor(id);
 
     final recent = recentExchange(
-      _scope.session.messages.where((m) => m.sender != 'System').toList(),
+      getMessages().where((m) => m.sender != 'System').toList(),
       take: 4,
     );
     final userName = getUserName().trim();

@@ -62,6 +62,7 @@ extension RealismCoreWiring on RealismGraph {
         primaryId: places.primaryId,
         repo: deps.services.worlds,
         isDeclined: places.sceneMoves.isDeclined,
+        attachedWorldIds: places.slots.allIds,
       ),
       onScenePlace: (id) {
         debugPrint('[Realism:Scene] suggested move pending: $id');
@@ -279,7 +280,7 @@ extension RealismCoreWiring on RealismGraph {
       getLlmServiceForReclass: () => lanes.sideLane,
       getIsGenerating: () => _doors.turn().progress.isGenerating,
       getCharacterEmotion: () => registers.emotion,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getIsThinkingModelForReclass: () {
         final llmP = deps.services.llmProvider();
         if (llmP != null && llmP.isLocal) {

@@ -29,6 +29,7 @@ class MemorySettings with SettingsBase {
   int _journalInterval = 10;
   int _journalMaxCards = 200;
   bool _journalReviewFirst = false; // §4.3 review-first mode (phase 4)
+  bool _groupPresenceContextEnabled = false;
 
   bool _importLlmertaPorchMemories = true;
   Set<String> _porchConsumedBlockKeys = {};
@@ -51,8 +52,10 @@ class MemorySettings with SettingsBase {
   int get journalInterval => _journalInterval;
   int get journalMaxCards => _journalMaxCards;
   bool get journalReviewFirst => _journalReviewFirst;
+  bool get groupPresenceContextEnabled => _groupPresenceContextEnabled;
   bool get importLlmertaPorchMemories => _importLlmertaPorchMemories;
-  Set<String> get porchConsumedBlockKeys => Set<String>.unmodifiable(_porchConsumedBlockKeys);
+  Set<String> get porchConsumedBlockKeys =>
+      Set<String>.unmodifiable(_porchConsumedBlockKeys);
 
   bool get characterEvolutionEnabled => _characterEvolutionEnabled;
   int get growthInterval => _growthInterval;
@@ -60,9 +63,13 @@ class MemorySettings with SettingsBase {
   bool get boonsBogiesEnabled => _boonsBogiesEnabled;
   bool get bogeyRollsEnabled => _bogeyRollsEnabled;
 
-  bool get bogeyRollsLive => _characterEvolutionEnabled && _boonsBogiesEnabled && _bogeyRollsEnabled;
+  bool get bogeyRollsLive =>
+      _characterEvolutionEnabled && _boonsBogiesEnabled && _bogeyRollsEnabled;
 
-  bool get milestonePopupsLive => _characterEvolutionEnabled && _boonsBogiesEnabled && _milestonePopupsEnabled;
+  bool get milestonePopupsLive =>
+      _characterEvolutionEnabled &&
+      _boonsBogiesEnabled &&
+      _milestonePopupsEnabled;
   bool get milestonePopupsEnabled => _milestonePopupsEnabled;
 
   void load() {
@@ -70,24 +77,31 @@ class MemorySettings with SettingsBase {
     _ragRetrievalCount = prefs?.getInt(k('rag_retrieval_count')) ?? 4;
     _ragWindowSize = prefs?.getInt(k('rag_window_size')) ?? 5;
     _ragEmbeddingSource = prefs?.getString(k('rag_embedding_source')) ?? 'auto';
-    _ragEmbeddingModel = prefs?.getString(k('rag_embedding_model')) ?? 'text-embedding-3-small';
+    _ragEmbeddingModel =
+        prefs?.getString(k('rag_embedding_model')) ?? 'text-embedding-3-small';
 
     _journalEnabled = prefs?.getBool(k('journal_enabled')) ?? true;
     _journalInterval = prefs?.getInt(k('journal_interval')) ?? 10;
     _journalMaxCards = prefs?.getInt(k('journal_max_cards')) ?? 200;
     _journalReviewFirst = prefs?.getBool(k('journal_review_first')) ?? false;
+    _groupPresenceContextEnabled =
+        prefs?.getBool(k('group_presence_context_enabled')) ?? false;
 
-    _importLlmertaPorchMemories = prefs?.getBool(k('import_llmerta_porch_memories')) ?? true;
-    final consumed = prefs?.getStringList(k('porch_consumed_block_keys')) ?? const [];
+    _importLlmertaPorchMemories =
+        prefs?.getBool(k('import_llmerta_porch_memories')) ?? true;
+    final consumed =
+        prefs?.getStringList(k('porch_consumed_block_keys')) ?? const [];
     _porchConsumedBlockKeys = consumed.toSet();
 
-    _characterEvolutionEnabled = prefs?.getBool(k('character_evolution_enabled')) ?? false;
+    _characterEvolutionEnabled =
+        prefs?.getBool(k('character_evolution_enabled')) ?? false;
     _growthInterval = prefs?.getInt(k('growth_interval')) ?? 5;
     _growthReviewFirst = prefs?.getBool(k('growth_review_first')) ?? false;
 
     _boonsBogiesEnabled = prefs?.getBool(k('boons_bogies_enabled')) ?? false;
     _bogeyRollsEnabled = prefs?.getBool(k('bogey_rolls_enabled')) ?? true;
-    _milestonePopupsEnabled = prefs?.getBool(k('milestone_popups_enabled')) ?? true;
+    _milestonePopupsEnabled =
+        prefs?.getBool(k('milestone_popups_enabled')) ?? true;
   }
 
   Future<void> setRagEnabled(bool value) async {
@@ -144,6 +158,12 @@ class MemorySettings with SettingsBase {
     notify();
   }
 
+  Future<void> setGroupPresenceContextEnabled(bool value) async {
+    _groupPresenceContextEnabled = value;
+    await prefs?.setBool(k('group_presence_context_enabled'), value);
+    notify();
+  }
+
   Future<void> setImportLlmertaPorchMemories(bool value) async {
     _importLlmertaPorchMemories = value;
     await prefs?.setBool(k('import_llmerta_porch_memories'), value);
@@ -152,7 +172,10 @@ class MemorySettings with SettingsBase {
 
   Future<void> setPorchConsumedBlockKeys(Set<String> keys) async {
     _porchConsumedBlockKeys = Set<String>.from(keys);
-    await prefs?.setStringList(k('porch_consumed_block_keys'), _porchConsumedBlockKeys.toList()..sort());
+    await prefs?.setStringList(
+      k('porch_consumed_block_keys'),
+      _porchConsumedBlockKeys.toList()..sort(),
+    );
   }
 
   Future<void> setCharacterEvolutionEnabled(bool value) async {

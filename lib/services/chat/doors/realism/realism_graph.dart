@@ -80,6 +80,14 @@ class RealismGraph {
 
   bool growthPassRunning = false;
 
+  /// Group-presence POC: the speaking member's view of the transcript for
+  /// the turn being generated. Realism helper prompts read this instead of
+  /// the raw transcript so a scene the member missed cannot score them.
+  /// Null outside a flagged group turn. Background memory writers (Journal,
+  /// Growth, MilestoneFeed) read the full `session.messages` instead so their
+  /// cursors and citation positions stay aligned with the shared chat.
+  List<ChatMessage>? turnTranscript;
+
   late final TimeService time = buildTime();
   late final StoryClockScope clockScope = buildClockScope();
   late final StoryClockReader clockReader = StoryClockReader(clockScope);

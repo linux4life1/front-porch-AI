@@ -47,20 +47,39 @@ class JournalInjection {
 
   static const int kHotSetTokenBudget = 600;
 
-  Future<({String text, Set<int> expandedPositions, List<String> injectedContents})> buildJournalBlock({
+  Future<
+    ({String text, Set<int> expandedPositions, List<String> injectedContents})
+  >
+  buildJournalBlock({
     required String characterId,
     required String characterName,
     required String userName,
     String queryText = '',
     String lastWords = '',
     int messageCount = 0,
+    bool Function(JournalMemoryData card)? cardVisible,
   }) async {
-    const empty = (text: '', expandedPositions: <int>{}, injectedContents: <String>[]);
+    const empty = (
+      text: '',
+      expandedPositions: <int>{},
+      injectedContents: <String>[],
+    );
     final sessionId = getSessionId();
     if (sessionId == null || characterId.isEmpty) return empty;
 
     final today = getCurrentStoryDay();
-    final cards = [for (final c in await store.cardsFor(sessionId, characterId)) cooledForStoryDay(c, today)];
+    var cards = [
+      for (final c in await store.cardsFor(sessionId, characterId))
+        cooledForStoryDay(c, today),
+    ];
+    final gate = cardVisible;
+    if (gate != null) {
+      // Presence: a card whose cited scene is known-missed never serves.
+      cards = [
+        for (final c in cards)
+          if (gate(c)) c,
+      ];
+    }
     if (cards.isEmpty) return empty;
 
     final currentEmotion = getCurrentEmotion();
@@ -73,11 +92,15 @@ class JournalInjection {
     }
 
     final pinned = cards.where((c) => c.pinned).toList();
-    final hot = cards.where((c) => !c.pinned && JournalPhysics.isHot(c)).toList()
-      ..sort((a, b) {
-        final byKey = JournalPhysics.hotSortKey(b, currentEmotion).compareTo(JournalPhysics.hotSortKey(a, currentEmotion));
-        return byKey != 0 ? byKey : b.createdAt.compareTo(a.createdAt);
-      });
+    final hot =
+        cards.where((c) => !c.pinned && JournalPhysics.isHot(c)).toList()
+          ..sort((a, b) {
+            final byKey = JournalPhysics.hotSortKey(
+              b,
+              currentEmotion,
+            ).compareTo(JournalPhysics.hotSortKey(a, currentEmotion));
+            return byKey != 0 ? byKey : b.createdAt.compareTo(a.createdAt);
+          });
 
     final coldCards = cards.where((c) => !JournalPhysics.isHot(c)).toList();
 
@@ -97,11 +120,17 @@ class JournalInjection {
         await store.rewarmCard(card, storyDay: getCurrentStoryDay());
       }
       if (lexical.isNotEmpty) {
-        debugPrint('[Journal] 🔑 Resurfaced ${lexical.length} item card(s) by name');
+        debugPrint(
+          '[Journal] 🔑 Resurfaced ${lexical.length} item card(s) by name',
+        );
       }
     }
 
-    final resurfaced = await _retrieveColdCards(coldCards.where((c) => !lexical.contains(c)).toList(), queryVector, currentEmotion);
+    final resurfaced = await _retrieveColdCards(
+      coldCards.where((c) => !lexical.contains(c)).toList(),
+      queryVector,
+      currentEmotion,
+    );
 
     final injected = [...pinned, ...hot, ...lexical, ...resurfaced];
     final lines = <String>[];
@@ -109,7 +138,8 @@ class JournalInjection {
     var usedChars = 0;
     const budgetChars = kHotSetTokenBudget * 4;
     for (final card in injected) {
-      final line = '- (${_label(card, userName)}${_when(card)}) ${card.content}';
+      final line =
+          '- (${_label(card, userName)}${_when(card)}) ${card.content}';
       if (usedChars + line.length > budgetChars && lines.isNotEmpty) break;
       usedChars += line.length;
       lines.add(line);
@@ -117,9 +147,15 @@ class JournalInjection {
     }
     if (lines.isEmpty) return empty;
 
-    final (excerpt, expandedPositions) = isReachingForQuote(lastWords) ? _expandBestCard(injected, queryVector, messageCount) : ('', <int>{});
+    final (excerpt, expandedPositions) = isReachingForQuote(lastWords)
+        ? _expandBestCard(injected, queryVector, messageCount)
+        : ('', <int>{});
 
-    final impulse = speechImpulse(injected: injected, lastWords: lastWords, seed: Object.hash(lastWords, messageCount));
+    final impulse = speechImpulse(
+      injected: injected,
+      lastWords: lastWords,
+      seed: Object.hash(lastWords, messageCount),
+    );
     final impulseBlock = impulse == null ? '' : '\n$impulse';
     final text =
         "\n[$characterName's private journal — personal memories from "
@@ -131,10 +167,18 @@ class JournalInjection {
         '${lines.join('\n')}'
         '$excerpt'
         '$impulseBlock\n]\n';
-    return (text: text, expandedPositions: expandedPositions, injectedContents: injectedContents);
+    return (
+      text: text,
+      expandedPositions: expandedPositions,
+      injectedContents: injectedContents,
+    );
   }
 
-  (String, Set<int>) _expandBestCard(List<JournalMemoryData> injected, List<double>? queryVector, int messageCount) {
+  (String, Set<int>) _expandBestCard(
+    List<JournalMemoryData> injected,
+    List<double>? queryVector,
+    int messageCount,
+  ) {
     const none = ('', <int>{});
     final lookup = getMessageAt;
     if (queryVector == null || lookup == null || messageCount <= 0) {
@@ -145,7 +189,10 @@ class JournalInjection {
     var bestScore = JournalPhysics.kMinExpandSimilarity;
     for (final card in injected) {
       if (card.embedding == null || card.sourceMessageIds == null) continue;
-      final vector = MemoryService.bytesToVector(card.embedding!, card.dimensions);
+      final vector = MemoryService.bytesToVector(
+        card.embedding!,
+        card.dimensions,
+      );
       if (vector == null) continue;
       final similarity = MemoryService.cosineSimilarity(queryVector, vector);
       if (similarity >= bestScore) {
@@ -157,11 +204,16 @@ class JournalInjection {
 
     List<int> positions;
     try {
-      positions = (jsonDecode(best.sourceMessageIds!) as List).whereType<num>().map((n) => n.toInt()).toList();
+      positions = (jsonDecode(best.sourceMessageIds!) as List)
+          .whereType<num>()
+          .map((n) => n.toInt())
+          .toList();
     } catch (_) {
       return none;
     }
-    positions = positions.where((p) => p < messageCount - JournalPhysics.kExpandMinAgeMessages).toList();
+    positions = positions
+        .where((p) => p < messageCount - JournalPhysics.kExpandMinAgeMessages)
+        .toList();
     if (positions.isEmpty) return none;
 
     final quoted = <String>[];
@@ -176,7 +228,8 @@ class JournalInjection {
         text = '${text.substring(0, JournalPhysics.kExpandPerMessageChars)}…';
       }
       final line = '  «${msg.sender}: $text»';
-      if (chars + line.length > JournalPhysics.kExpandTotalChars && quoted.isNotEmpty) {
+      if (chars + line.length > JournalPhysics.kExpandTotalChars &&
+          quoted.isNotEmpty) {
         break;
       }
       chars += line.length;
@@ -195,23 +248,39 @@ class JournalInjection {
     );
   }
 
-  Future<List<JournalMemoryData>> _retrieveColdCards(List<JournalMemoryData> cold, List<double>? query, String currentEmotion) async {
+  Future<List<JournalMemoryData>> _retrieveColdCards(
+    List<JournalMemoryData> cold,
+    List<double>? query,
+    String currentEmotion,
+  ) async {
     if (cold.isEmpty || query == null) return const [];
     final withVectors = cold.where((c) => c.embedding != null).toList();
     if (withVectors.isEmpty) return const [];
 
     final scored = <(JournalMemoryData, double)>[];
     for (final card in withVectors) {
-      final vector = MemoryService.bytesToVector(card.embedding!, card.dimensions);
+      final vector = MemoryService.bytesToVector(
+        card.embedding!,
+        card.dimensions,
+      );
       if (vector == null) continue;
       final similarity = MemoryService.cosineSimilarity(query, vector);
       if (similarity < JournalPhysics.kMinColdSimilarity) continue;
-      final congruent = JournalPhysics.moodCongruent(card.emotionLabel, currentEmotion);
-      scored.add((card, similarity + (congruent ? JournalPhysics.kMoodSimilarityBonus : 0.0)));
+      final congruent = JournalPhysics.moodCongruent(
+        card.emotionLabel,
+        currentEmotion,
+      );
+      scored.add((
+        card,
+        similarity + (congruent ? JournalPhysics.kMoodSimilarityBonus : 0.0),
+      ));
     }
     scored.sort((a, b) => b.$2.compareTo(a.$2));
 
-    final picked = scored.take(JournalPhysics.kColdRetrievalLimit).map((s) => s.$1).toList();
+    final picked = scored
+        .take(JournalPhysics.kColdRetrievalLimit)
+        .map((s) => s.$1)
+        .toList();
     for (final card in picked) {
       await store.rewarmCard(card, storyDay: getCurrentStoryDay());
     }
@@ -234,7 +303,8 @@ class JournalInjection {
     };
     final emotion = card.emotionLabel;
     if (emotion == null || emotion.isEmpty) return category;
-    if (card.originalEmotionLabel != null && card.originalEmotionLabel != emotion) {
+    if (card.originalEmotionLabel != null &&
+        card.originalEmotionLabel != emotion) {
       return '$category, once felt ${card.originalEmotionLabel} — now feels '
           '$emotion';
     }

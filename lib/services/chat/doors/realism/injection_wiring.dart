@@ -68,7 +68,7 @@ extension RealismInjectionWiring on RealismGraph {
       getCharacterIdFromCard: session.characterIdFor,
       getInterCharacterRelationships:
           relationship.getInterCharacterRelationships,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getPendingMetadata: () => registers.pending,
     );
   }

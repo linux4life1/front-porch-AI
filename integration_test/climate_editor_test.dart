@@ -112,7 +112,10 @@ void main() {
       'The Cinder Wastes',
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description (place prose)').first,
+      find.descendant(
+        of: find.byKey(const Key('world-description')),
+        matching: find.byType(TextField),
+      ),
       'Grey dunes under a sky that never fully clears.',
     );
     // A new world names where its chats start (required).

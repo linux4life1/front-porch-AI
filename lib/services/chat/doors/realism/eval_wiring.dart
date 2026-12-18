@@ -29,7 +29,7 @@ extension RealismEvalWiring on RealismGraph {
       getIsObserverMode: () => _doors.entry().director.observerMode,
       getUserName: () => deps.services.personas.persona.name,
       getRealismEnabled: () => controls.realismEnabled,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       fireToolEval: transport.fireToolEval,
       probe: transport.probe,
       getBackendIdentity: () => transport.backendIdentity,
@@ -153,6 +153,7 @@ extension RealismEvalWiring on RealismGraph {
     },
     getMood: (id) => mood.memberState(id),
     captureState: () => snapshot.capture(),
+    getMessages: () => turnTranscript ?? session.messages,
   );
 
   CastFeelingsJudge buildCastFeelingsJudge() => CastFeelingsJudge(
@@ -174,7 +175,7 @@ extension RealismEvalWiring on RealismGraph {
       getActiveGroup: () => session.activeGroup,
       getIsObserverMode: () => _doors.entry().director.observerMode,
       getUserName: () => deps.services.personas.persona.name,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       getRealismVerificationEnabled: () =>
           (session.activeGroup?.realismVerificationEnabled ??
               session
@@ -234,7 +235,7 @@ extension RealismEvalWiring on RealismGraph {
       setGroupNeeds: groups.setNeeds,
       getGroupCharacters: () => session.groupCharacters,
       getCharacterIdFromCard: session.characterIdFor,
-      getMessages: () => session.messages,
+      getMessages: () => turnTranscript ?? session.messages,
       needsSimulation: needs,
       getNeedsSimEnabled: () => needsPass.active,
       getRealismEnabled: () => controls.realismEnabled,

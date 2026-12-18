@@ -230,6 +230,7 @@
   "test/services/chat/scene_guest_director_test.dart": 18,
   "test/services/chat/scene_guest_toggle_test.dart": 1,
   "test/services/chat/scene_place_eval_test.dart": 3,
+  "test/services/chat/scene_place_offer_test.dart": 1,
   "test/services/chat/scene_suggestions_toggle_test.dart": 1,
   "test/services/chat/session_load_regression_test.dart": 2,
   "test/services/chat/session_scalar_parity_test.dart": 4,

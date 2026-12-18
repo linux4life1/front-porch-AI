@@ -42,35 +42,53 @@ class ChatLore {
     getEntryRefs: () => collectLoreRefs(inheritOverride: true),
     getRecentMessages: (count) {
       final includeNames = _storageService.lorebookSettings.includeNames;
-      final start = _session.messages.length > count ? _session.messages.length - count : 0;
+      // Recency activation scans the speaker's view when one is set, so a
+      // missed line cannot key a lore entry into their prompt.
+      final source = _g.turnTranscript ?? _session.messages;
+      final start = source.length > count ? source.length - count : 0;
       return [
-        for (final m in _session.messages.sublist(start))
-          if (!m.isStatusBanner) m.characterId == '__director__' ? m.toPromptHistoryLine() : (includeNames ? m.toPromptHistoryLine() : m.promptText),
+        for (final m in source.sublist(start))
+          if (!m.isStatusBanner)
+            m.characterId == '__director__'
+                ? m.toPromptHistoryLine()
+                : (includeNames ? m.toPromptHistoryLine() : m.promptText),
       ];
     },
     getGlobalScanDepth: () => _storageService.lorebookSettings.scanDepth,
     getRecursiveScan: () => _storageService.lorebookSettings.recursiveScan,
-    getMaxRecursionSteps: () => _storageService.lorebookSettings.maxRecursionSteps,
+    getMaxRecursionSteps: () =>
+        _storageService.lorebookSettings.maxRecursionSteps,
     timedEffects: timedEffects,
     getChatLength: () => _session.messages.length,
     resolveKeyMacros: (key) {
-      final ch = _session.activeCharacter ?? (_session.groupCharacters.isNotEmpty ? _session.groupCharacters.first : null);
+      final ch =
+          _session.activeCharacter ??
+          (_session.groupCharacters.isNotEmpty
+              ? _session.groupCharacters.first
+              : null);
       if (ch == null) return key;
-      return _g.deps.services.macros.resolve(key, _g.deps.doors.prompts().macroContext(ch), section: 'lorekeys');
+      return _g.deps.services.macros.resolve(
+        key,
+        _g.deps.doors.prompts().macroContext(ch),
+        section: 'lorekeys',
+      );
     },
   );
 
   late final LorebookInjector injector = LorebookInjector(
     getEntryRefs: () => collectLoreRefs(),
     getSettings: () => _storageService.lorebookSettings,
-    isStickyActive: (e) => timedEffects.isStickyActive(e, _session.messages.length),
+    isStickyActive: (e) =>
+        timedEffects.isStickyActive(e, _session.messages.length),
   );
 
   List<LorebookEntry> activeGroupLoreEntries() {
     if (_session.activeGroup == null) return const [];
     final seen = <String>{};
     return [
-      for (final e in injector.activeEntries(sessionSeed: _session.currentSessionId ?? ''))
+      for (final e in injector.activeEntries(
+        sessionSeed: _session.currentSessionId ?? '',
+      ))
         if (seen.add(e.content)) e,
     ];
   }
@@ -94,17 +112,24 @@ class ChatLore {
     return _cachedGroupBook;
   }
 
-  bool get groupLorebookUnreadable => _activeGroupLorebook == null && _groupLorebookUnreadable;
+  bool get groupLorebookUnreadable =>
+      _activeGroupLorebook == null && _groupLorebookUnreadable;
 
-  List<LorebookEntry> get groupLorebookEntries => _activeGroupLorebook?.entries ?? const [];
+  List<LorebookEntry> get groupLorebookEntries =>
+      _activeGroupLorebook?.entries ?? const [];
 
   List<LoreEntryRef> collectLoreRefs({bool? inheritOverride}) {
     final group = _session.activeGroup;
     final worlds = _g.deps.services.worlds;
     final slots = _g.places.slots;
-    final inherit = inheritOverride ?? (group?.inheritCharacterLorebooks ?? true);
+    final inherit =
+        inheritOverride ?? (group?.inheritCharacterLorebooks ?? true);
     final scanning = inheritOverride == true;
-    var characters = group != null ? _session.groupCharacters : (_session.activeCharacter != null ? [_session.activeCharacter!] : const <CharacterCard>[]);
+    var characters = group != null
+        ? _session.groupCharacters
+        : (_session.activeCharacter != null
+              ? [_session.activeCharacter!]
+              : const <CharacterCard>[]);
     CharacterCard? speaker;
     if (!scanning && group != null) {
       speaker = _g.groups.workSpeakerCard();
@@ -115,7 +140,9 @@ class ChatLore {
       chatLorebook: timedEffects.chatLorebook,
       groupLorebook: _activeGroupLorebook,
       chatWorldIds: slots.allIds,
-      settingChain: slots.primaryId == null ? const [] : worlds.chainFor(slots.primaryId!),
+      settingChain: slots.primaryId == null
+          ? const []
+          : worlds.chainFor(slots.primaryId!),
       groupWorldNames: const [],
       resolveWorld: worlds.resolveWorld,
       inherit: inherit,
