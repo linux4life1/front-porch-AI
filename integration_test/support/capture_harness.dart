@@ -3,7 +3,7 @@
 //
 // Desktop screen-capture harness for local PR screenshots: boots the real app
 // against a throwaway sandbox and a fake backend, frames a screen, and writes
-// PNGs outside the checkout. It is a camera, not a test.
+// PNGs to build/fpai_captures inside the checkout. It is a camera, not a test.
 //
 // This lives in integration_test/support/ on purpose - the E2E harness
 // carve-out. It holds no assertions: everything either succeeds or calls
@@ -21,10 +21,11 @@
 // Run: flutter test integration_test/<your>_test.dart -d windows
 //
 // Output: the captureDir argument, else FPAI_CAPTURE_DIR, else
-// <system temp>/fpai_captures. The resolved path is printed at boot, and
+// build/fpai_captures in the project root. The resolved path is printed at boot, and
 // captures.md beside the PNGs is ready to paste into a PR's Screenshots.
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -48,9 +49,9 @@ import 'fake_backend.dart';
 
 /// A booted, sandboxed app plus the camera pointed at its window.
 ///
-/// One instance per capture test. [boot] registers [close] as a teardown, so
-/// the fake server and temp sandbox never outlive the test even when the
-/// body throws.
+/// One instance per capture test. [boot] registers cleanup as a teardown as
+/// soon as it creates the sandbox, so the fake server and temp sandbox never
+/// outlive the test even when boot fails partway or the body throws.
 class CaptureHarness {
   CaptureHarness._({
     required this.tester,
@@ -115,8 +116,15 @@ class CaptureHarness {
     if (guardPort) await _refusePort5001();
 
     final sandbox = Directory.systemTemp.createTempSync('fpai_capture_');
+    // Registered before anything else can fail, so a boot that dies partway
+    // still drops the sandbox and stops the fake backend. Once boot succeeds,
+    // [close] owns that cleanup instead.
+    final boot = _BootResources(sandbox);
+    addTearDown(boot.cleanUpIfUnfinished);
     PathProviderPlatform.instance = SandboxPathProvider(sandbox.path);
-    final backend = await FakeBackendServer.start(replyPieces: replyPieces);
+    final backend = boot.backend = await FakeBackendServer.start(
+      replyPieces: replyPieces,
+    );
 
     SharedPreferences.setMockInitialValues({
       'update_auto_check': false,
@@ -150,6 +158,8 @@ class CaptureHarness {
     // bookkeeping assert. That is physical input colliding with the synthetic
     // test pointer, not app behaviour; downgrade exactly that one error.
     final previousOnError = FlutterError.onError;
+    boot.previousOnError = previousOnError;
+    boot.errorHandlerReplaced = true;
     FlutterError.onError = (details) {
       if (details.exceptionAsString().contains(
         'unexpectedly has a HitTestResult',
@@ -167,13 +177,14 @@ class CaptureHarness {
       groupRepository: Provider.of<GroupChatRepository>(ctx, listen: false),
       storage: Provider.of<StorageService>(ctx, listen: false),
       backend: backend,
-      dir: _resolveDir(captureDir),
+      dir: await _resolveDir(captureDir),
       sandbox: sandbox,
       previousOnError: previousOnError,
     );
+    boot.harness = harness;
+    addTearDown(harness.close);
     await harness._startManifest();
     debugPrint('[capture] writing PNGs to ${harness.dir.path}');
-    addTearDown(harness.close);
     return harness;
   }
 
@@ -306,7 +317,27 @@ class CaptureHarness {
     }
   }
 
+  /// Starts a fresh captures.md, first removing the PNGs the previous run
+  /// recorded in it. Only those files are removed, so anything else in the
+  /// output directory (other images included) is left alone.
   Future<void> _startManifest() async {
+    final manifest = File(p.join(dir.path, 'captures.md'));
+    if (manifest.existsSync()) {
+      final recorded = RegExp(
+        r'^!\[[^\]]*\]\(([^/\()]+\.png)\)\s*$',
+        multiLine: true,
+      );
+      for (final m in recorded.allMatches(manifest.readAsStringSync())) {
+        final name = m.group(1)!;
+        if (name == '.' || name == '..') continue;
+        final stale = File(p.join(dir.path, name));
+        try {
+          if (stale.existsSync()) stale.deleteSync();
+        } catch (e) {
+          debugPrint('[capture] could not remove stale $name: $e');
+        }
+      }
+    }
     final view = RendererBinding.instance.renderViews.first;
     await File(p.join(dir.path, 'captures.md')).writeAsString(
       '# Screen captures\n\n'
@@ -315,14 +346,45 @@ class CaptureHarness {
     );
   }
 
-  static Directory _resolveDir(String? explicit) {
+  static Future<Directory> _resolveDir(String? explicit) async {
     final env = Platform.environment['FPAI_CAPTURE_DIR'];
     final raw = explicit ?? ((env == null || env.trim().isEmpty) ? null : env);
     final dir = raw == null
-        ? Directory(p.join(Directory.systemTemp.path, 'fpai_captures'))
+        ? Directory(p.join(await _projectRoot(), 'build', 'fpai_captures'))
         : Directory(raw);
     dir.createSync(recursive: true);
     return dir;
+  }
+
+  /// The checkout root, found from the package location rather than the
+  /// working directory, so the default output does not depend on where the
+  /// test process happens to start. Falls back to walking up from the working
+  /// directory to the folder holding pubspec.yaml.
+  static Future<String> _projectRoot() async {
+    try {
+      final lib = await Isolate.resolvePackageUri(
+        Uri.parse('package:front_porch_ai/'),
+      );
+      if (lib != null && lib.scheme == 'file') {
+        final root = Directory(p.dirname(p.normalize(lib.toFilePath())));
+        if (File(p.join(root.path, 'pubspec.yaml')).existsSync()) {
+          return root.path;
+        }
+      }
+    } on UnsupportedError {
+      // Package resolution unavailable; fall through.
+    }
+    var d = Directory.current.absolute;
+    while (true) {
+      if (File(p.join(d.path, 'pubspec.yaml')).existsSync()) return d.path;
+      final parent = d.parent;
+      if (parent.path == d.path) break;
+      d = parent;
+    }
+    fail(
+      'Could not find the project root for the default capture directory. '
+      'Pass captureDir: or set FPAI_CAPTURE_DIR.',
+    );
   }
 
   static Future<void> _refusePort5001() async {
@@ -340,6 +402,34 @@ class CaptureHarness {
       );
     } on SocketException {
       // Nothing there - safe.
+    }
+  }
+}
+
+/// What [CaptureHarness.boot] has created so far. Its teardown cleans these up
+/// if boot fails before it hands a finished harness to the test; after that,
+/// the harness's own [CaptureHarness.close] teardown does it.
+class _BootResources {
+  _BootResources(this.sandbox);
+
+  final Directory sandbox;
+  FakeBackendServer? backend;
+  FlutterExceptionHandler? previousOnError;
+  bool errorHandlerReplaced = false;
+  CaptureHarness? harness;
+
+  Future<void> cleanUpIfUnfinished() async {
+    if (harness != null) return;
+    if (errorHandlerReplaced) FlutterError.onError = previousOnError;
+    try {
+      await backend?.close();
+    } catch (e) {
+      debugPrint('[capture] backend close failed: $e');
+    }
+    try {
+      sandbox.deleteSync(recursive: true);
+    } catch (e) {
+      debugPrint('[capture] sandbox cleanup skipped: $e');
     }
   }
 }
