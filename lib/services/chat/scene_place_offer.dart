@@ -14,20 +14,42 @@ List<({String id, String label})>? buildScenePlaceOffer({
   required String? primaryId,
   required WorldRepository repo,
   required bool Function(String id) isDeclined,
+  List<String> attachedWorldIds = const [],
 }) {
   if (!enabled || primaryId == null) return null;
   final setting = repo.worldById(primaryId);
   if (setting == null) return null;
+
+  // Build the reachable set (tight hierarchy: parent, children, siblings)
+  final reachable = <String>{};
   final offer = [
     for (final p in reachablePlaces(setting, repo.placeWorlds, repo.worldById))
       if (p.id != setting.id && !isDeclined(p.id))
-        (
-          id: p.id,
-          label: p.parentWorldId == null
-              ? p.name
-              : '${p.name} · inside '
-                    '${repo.worldById(p.parentWorldId!)?.name ?? '?'}',
-        ),
+        () {
+          reachable.add(p.id);
+          return (
+            id: p.id,
+            label: p.parentWorldId == null
+                ? p.name
+                : '${p.name} · inside '
+                      '${repo.worldById(p.parentWorldId!)?.name ?? '?'}',
+          );
+        }(),
   ];
+
+  // Also include attached but unreachable worlds (e.g. cross-region travel)
+  for (final id in attachedWorldIds) {
+    if (id == primaryId || reachable.contains(id) || isDeclined(id)) continue;
+    final world = repo.worldById(id);
+    if (world == null) continue;
+    offer.add((
+      id: world.id,
+      label: world.parentWorldId == null
+          ? world.name
+          : '${world.name} · inside '
+                '${repo.worldById(world.parentWorldId!)?.name ?? '?'}',
+    ));
+  }
+
   return offer.isEmpty ? null : offer;
 }

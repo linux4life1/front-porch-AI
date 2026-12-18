@@ -62,6 +62,7 @@ extension RealismCoreWiring on RealismGraph {
         primaryId: places.primaryId,
         repo: deps.services.worlds,
         isDeclined: places.sceneMoves.isDeclined,
+        attachedWorldIds: places.slots.allIds,
       ),
       onScenePlace: (id) {
         debugPrint('[Realism:Scene] suggested move pending: $id');
