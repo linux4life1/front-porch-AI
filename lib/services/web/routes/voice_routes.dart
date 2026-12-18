@@ -123,7 +123,10 @@ class WebVoiceRoutes {
       final bytes = await RequestBody.readBytes(request, maxBytes: zonosReferenceMaxBytes);
       final voice = await _facade.importZonosVoice(name.substring(0, name.length - 4), Uint8List.fromList(bytes));
       if (voice == null) return JsonResponse.error(409, 'The voice import was interrupted');
-      return JsonResponse.ok({...voice, 'status': {..._facade.status(), 'canImportVoice': true}});
+      return JsonResponse.ok({
+        ...voice,
+        'status': {..._facade.status(), 'canImportVoice': true},
+      });
     } on BodyTooLarge {
       return JsonResponse.error(413, 'Choose a WAV reference under 6 MB');
     } on FormatException catch (error) {

@@ -19,21 +19,21 @@ This design pairs with the [runtime and acceptance plan](character-voice-creator
 [desktop-edit]: https://github.com/josh-hemphill/front-porch-AI/blob/f7ca8913ea39ffa7d11de14a96e9e8765fd2b8b4/docs/screenshots/zonos3/desktop-edit-1440.png
 [web-edit]: https://github.com/josh-hemphill/front-porch-AI/blob/f7ca8913ea39ffa7d11de14a96e9e8765fd2b8b4/docs/screenshots/zonos3/pwa-400.png
 
-The editor uses an installed generator. When both or neither are installed, it starts with Qwen VoiceDesign because it needs less disk and memory. **Change generator** offers MOSS. Setup downloads only the missing generator and dialogue renderer. The app checks space and free RAM first. Settings also offers individual downloads. The host owner controls generation, model installation, renaming and deletion. Guests can choose an existing voice.
+The editor uses an installed generator. When both or neither are installed, it starts with Qwen VoiceDesign because it needs less disk and memory. **Change generator** offers MOSS. Setup downloads only the missing generator and dialogue renderer. The app checks space and free RAM first. Settings also offers individual downloads. The host owner controls generation, WAV import, model installation, renaming and deletion. Guests can choose an existing voice.
 
 ## Dialog and playback
 
 1. Describe the sound. Review the generator, free memory requirement and total remaining download before consenting. Keep the description after a failed transfer.
-2. **Generate voice** produces a take. With two takes, **Replace take 1** (or the other unselected number) preserves the selection until a successful result arrives. Numbers stay stable.
+2. **Generate voice** produces a take. With two takes, **Replace take 1** (or the other unselected number) preserves the selection until a successful result arrives. Numbers stay stable. If the new take finishes just before Stop, the editor keeps the selected take and shows which replacement finished.
 3. **Hear in dialogue** uses the selected take with the card’s current accent. Playback must start to enable **Use this voice**. **Play original sample** is optional. Use **Stop** to return to the initiating control.
 4. Check the editable name. **Use this voice** returns to the editor. The pending row replaces the old selector until Undo or Save. **Preview this voice** uses the pending take with any new accent. **Change voice** keeps the description and name for a new attempt. Cancelling a replacement preserves the earlier selection.
 5. Review speech readiness. Changing the chat engine affects the host and requires a separate decision. Save in the editor to publish the voice. Reopen with ZONOS3 enabled to play a test line. Exported cards carry the ID and accent. The editor and playback warn when the receiving computer lacks that ID.
 
 An auditioned draft can wait up to 24 hours between uses in the running app. Other drafts expire after 30 minutes. The pool retains the eight-draft and 32 MiB caps. A durable interrupted publication follows the separate recovery rules below.
 
-The character picker includes saved local voices even when speech is off or another engine is active. Open **Voice & Media settings** to check the renderer, download its model and enable chat speech without losing draft edits.
+The character picker includes saved local voices even when speech is off or another engine is active. With another engine active, chat uses its global voice and keeps the local assignment for ZONOS3. Open **Voice & Media settings** to check the renderer, download its model and enable chat speech without losing draft edits.
 
-**Manage voices** shows the host owner usage counts and the names of assigned characters, private members and their groups. Guests cannot open this list. Rename changes the saved name while keeping assignments intact. When names collide, the picker adds a short ID and a number if needed. Rename edits the original name.
+**Manage voices** shows the host owner usage counts and the names of assigned characters, private members and their groups. Guests cannot open this list. Rename changes the saved name while keeping assignments intact. The picker distinguishes names across the whole list, including voices from other engines. Rename edits the original name.
 
 Reassign the global voice, active cards and private members before deleting a voice. Delete requires confirmation and checks usage again under the publication and database locks. If a voice disappears while an author is choosing it, Save requests a replacement. Unchanged references on imported cards survive unrelated edits.
 

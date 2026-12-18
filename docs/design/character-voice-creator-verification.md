@@ -1,4 +1,28 @@
-# Voice creator design verification
+# Voice creator verification
+
+## Installed application
+
+The following captures show the editors running against an isolated library of fictional characters. They use live model output.
+
+| Step | Desktop | Hosted web |
+| --- | --- | --- |
+| Open the editor | [Character details](../screenshots/voice-creator/implementation/desktop-editor.png) | [First setup](../screenshots/voice-creator/implementation/web-setup.png) |
+| Compare takes | [Dark](../screenshots/voice-creator/implementation/desktop-dialog.png) and [light](../screenshots/voice-creator/implementation/desktop-dialog-light.png) | [Wide](../screenshots/voice-creator/implementation/web-wide-dialog.png) and [narrow](../screenshots/voice-creator/implementation/web-phone-dialog.png) |
+| Preview before saving | [Pending choice](../screenshots/voice-creator/implementation/desktop-staged.png) | [Pending choice](../screenshots/voice-creator/implementation/web-staged.png) |
+| Check usage before deleting | [Manage voices](../screenshots/voice-creator/implementation/desktop-library.png) | [Manage voices](../screenshots/voice-creator/implementation/web-library.png) |
+
+To reproduce, build with the native creator and renderer. Set `FPAI_VOICE_TEST_MODELS` to a directory containing the pinned Qwen and ZONOS3 pack directories. The tests copy the packs into a sandbox. To capture images, point `FPAI_VOICE_PROOF` to an existing output directory. Run the desktop test and the browser host in sequence because both builds replace the same application bundle.
+
+```sh
+flutter test -d linux integration_test/voice_creator_real_test.dart
+flutter test -d linux integration_test/web_ui/browser_test.dart
+```
+
+Without model packs, the browser suite still checks the clean setup path. The delayed model discovery and guest UI cases control the status response. Separate server tests check authorization. For a live transfer check, run `FPAI_VOICE_LIVE_DOWNLOAD=1 flutter test test/services/tts/voice_lifecycle_test.dart`. This interrupts a real MOSS download, checks that the active stage survives concurrent cleanup, shuts down the service and verifies a fresh Qwen download of about 2.8 GB. The test deletes its temporary library.
+
+The native runtime workflow checks the packaged application during Qwen generation. It requests shutdown, terminates the parent, forcibly kills it, then starts a new generation and shuts down again. Windows termination exercises parent loss. Linux and macOS also exercise the SIGTERM handler. The helper exception still requires a maintainer decision.
+
+## Prototype checks
 
 Prototype checks exercise local browser UI and actual audio playback of four fixed, synthetic WAV fixtures. Provider downloads, inference, authoring contexts, editor ownership, and persistence are simulated. A “saved voice” here is the prototype’s separate in-memory saved selection. The [release gates](character-voice-creator.md#acceptance-before-merge) cover real Flutter/PWA, worker measurements, and persistence.
 

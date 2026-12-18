@@ -105,7 +105,9 @@ void main() {
     api = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     api.listen((req) async {
       requestCount++;
-      final body = jsonDecode(await utf8.decoder.bind(req).join()) as Map<String, dynamic>;
+      final body =
+          jsonDecode(await utf8.decoder.bind(req).join())
+              as Map<String, dynamic>;
       voices.add(body['voice'] as String);
       // For routing checks, end the request before any platform player starts.
       if (rejectPlayback) {
@@ -130,18 +132,27 @@ void main() {
     return tts;
   }
 
-  test('local assignments use the global cloud voice for files, streaming and direct speech', () async {
-    final tts = makeTts();
-    const local = 'zonos-ref-private';
-    final file = await tts.generateAudioFile('The lantern flickers.', voiceKey: local);
-    expect(file, isNotNull);
-    await file!.delete();
-    rejectPlayback = true;
-    await tts.speakStreaming(Stream.value('A little brighter.'), voiceKey: local);
-    await tts.speak('The night is clear.', voiceKey: local);
-    expect(voices, ['alloy', 'alloy', 'alloy']);
-    expect(tts.takeVoiceNotice(), contains('Alloy'));
-  });
+  test(
+    'local assignments use the global cloud voice for files, streaming and direct speech',
+    () async {
+      final tts = makeTts();
+      const local = 'zonos-ref-private';
+      final file = await tts.generateAudioFile(
+        'The lantern flickers.',
+        voiceKey: local,
+      );
+      expect(file, isNotNull);
+      await file!.delete();
+      rejectPlayback = true;
+      await tts.speakStreaming(
+        Stream.value('A little brighter.'),
+        voiceKey: local,
+      );
+      await tts.speak('The night is clear.', voiceKey: local);
+      expect(voices, ['alloy', 'alloy', 'alloy']);
+      expect(tts.takeVoiceNotice(), contains('Alloy'));
+    },
+  );
 
   test(
     'a one-sentence line returns a file that still exists on disk',
