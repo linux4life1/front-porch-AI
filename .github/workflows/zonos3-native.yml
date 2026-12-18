@@ -261,8 +261,13 @@ jobs:
           root='build/zonos3/試験'
           dir="$root/models/voice-design-qwen-$revision"
           mkdir -p "$dir"
-          curl --fail --silent --show-error --location --proto '=https' --retry 3 \
-            "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/$revision/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/$model" -o "$dir/$model"
+          # Windows curl may fail to open a non-ASCII output argument. Keep
+          # the Unicode pack path for the app and pass curl only the basename.
+          (
+            cd "$dir"
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+              "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/$revision/Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/$model" -o "$model"
+          )
           if [[ "$RUNNER_OS" == Linux ]]; then
             xvfb-run -a python native/voice_creator/check_bundle_lifetime.py "$app" "$root"
           else
