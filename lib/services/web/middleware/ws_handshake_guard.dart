@@ -80,6 +80,12 @@ class WsHandshakeGuard {
       final guarded = outerZone.fork(
         specification: ZoneSpecification(
           handleUncaughtError: (self, parent, zone, error, stack) {
+            // `shelf` signals a hijack by throwing HijackException for the
+            // shelf_io adapter to catch. Across an await in the middleware
+            // chain it can surface here instead, and forwarding it would
+            // report shelf's own control flow as a crash. The request is
+            // hijacked at this point, so there is no response to write.
+            if (error is shelf.HijackException) return;
             if (_isVanishedClient(error)) {
               debugPrint(
                 '[WebServer] WebSocket handshake dropped a client '

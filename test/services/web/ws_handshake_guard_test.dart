@@ -283,5 +283,49 @@ void main() {
         expect(_dropped, 0, reason: 'logs: $_logs');
       },
     );
+
+    // The app never hands shelf_io a bare handler: every route sits behind
+    // async middlewares, so the hijack throw crosses an `await` before
+    // shelf_io can catch it. That hop is what made the guard forward shelf's
+    // own control-flow exception into the test Zone, which is how PR #831's
+    // desktop-chromium job failed after the first fix. The short handler above
+    // passes without catching it, so the topology is part of the contract.
+    test(
+      'the hijack still reaches shelf_io across an async middleware hop',
+      () async {
+        shelf.Handler hop(shelf.Handler inner) =>
+            (shelf.Request request) async => inner(request);
+        final handler = guard.middleware(
+          hop(
+            webSocketHandler((WebSocketChannel channel, String? _) {
+              channel.stream.listen(
+                channel.sink.add,
+                onDone: channel.sink.close,
+              );
+            }),
+          ),
+        );
+        final (recorded, server) = await _serveInRecordingZone(handler);
+        final ws = await WebSocket.connect(
+          'ws://127.0.0.1:${server.port}/stream',
+        );
+        try {
+          ws.add('token: hello');
+          final reply = await ws.first.timeout(const Duration(seconds: 5));
+          expect(reply, 'token: hello');
+        } finally {
+          await ws.close();
+          await server.close(force: true);
+        }
+        expect(
+          recorded.errors,
+          isEmpty,
+          reason:
+              'shelf control flow must not be forwarded as a crash: '
+              '${recorded.errors}',
+        );
+        expect(_dropped, 0, reason: 'logs: $_logs');
+      },
+    );
   });
 }
