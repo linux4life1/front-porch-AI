@@ -152,7 +152,7 @@ function conversionHelp(from: CardType, to: CardType) {
 // when edited, keeping each compound field together for the card patcher.
 function changedCardFields(detail: CharDetail, before: Record<string, unknown>, now: Record<string, unknown>) {
   const keys = new Set(Object.keys(now).filter((key) => JSON.stringify(now[key]) !== JSON.stringify(before[key])));
-  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'keepInactiveRules', 'behaviorInstructions', 'facilitationRules']]) {
+  for (const group of [['alternateGreetings', 'greetingSeeds'], ['cardType', 'keepInactiveRules', 'behaviorInstructions', 'facilitationRules', 'voiceCast']]) {
     if (group.some((key) => keys.has(key))) group.forEach((key) => keys.add(key));
   }
   const source: Record<string, unknown> = { ...detail.realism, ...detail };
