@@ -296,11 +296,13 @@ class ChatDriver {
     Duration timeout = const Duration(seconds: 30),
   }) => tapUntilTrue(
     targets,
-    // A popped dialog stays in the tree during its closing animation.
-    // Its title cannot confirm that the next tap reopened the dialog.
-    () => confirmation.evaluate().any(
-      (element) => ModalRoute.of(element)?.isActive ?? true,
-    ),
+    // A closing dialog can match before and even alongside its replacement.
+    // Wait until it leaves so the next finder can't target the old form.
+    () {
+      final matches = confirmation.evaluate();
+      return matches.isNotEmpty &&
+          matches.every((element) => ModalRoute.isActiveOf(element) ?? true);
+    },
     () => '$confirmation to appear after tapping $targets',
     timeout: timeout,
   );
