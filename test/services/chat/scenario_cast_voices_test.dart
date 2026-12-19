@@ -20,6 +20,10 @@ import 'package:front_porch_ai/services/chat/cast_handoff.dart';
 import 'package:front_porch_ai/services/web/facade/voice/cast_wire.dart';
 import 'package:front_porch_ai/services/web/facade/chat/message_speech_ref.dart';
 import 'package:front_porch_ai/services/chat/scenario_opening.dart';
+import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
+import 'package:front_porch_ai/services/group_member_card_save.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_draft.dart';
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_save.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
 
 import 'package:front_porch_ai/services/tts/voice_creation/cast_voice_save.dart';
@@ -66,6 +70,9 @@ class _HeldService extends TtsService {
 
 class _SpeechLog extends TtsService {
   _SpeechLog(StorageService storage) : super(storage, VoiceManager(storage));
+  List<TtsVoiceInfo>? catalog;
+  @override
+  List<TtsVoiceInfo> get activeVoices => catalog ?? super.activeVoices;
   final calls = <List<SpeechPart>>[];
   @override
   Future<void> speakCast(
@@ -162,14 +169,21 @@ void main() {
   test('leading cues start at sentence boundaries and never inside a title or list', () {
     for (final mode in ['fixed', 'suggest', 'auto']) {
       final setup = ScenarioCast(mode: mode, roles: cast.roles);
-      for (final subject in ['Mara, Cap and Dr. Owen', 'Mara, Cap and Mr. Owen', 'Cap & J. Owen', 'Mara, Dr. Owen', 'Mara or Dr. Owen']) {
+      for (final subject in [
+        'Mara, Cap and Dr. Owen',
+        'Mara, Cap and Mr. Owen',
+        'Cap & J. Owen',
+        'Mara and I. Owen',
+        'Mara, Dr. Owen',
+        'Mara or Dr. Owen',
+      ]) {
         final text = '$subject said, “Wait.”';
         final spoken = planScenarioSpeech(text, setup, available: voices);
         expect(spoken.parts, [(text: text, voice: null)], reason: text);
         expect(spoken.cast.roles, hasLength(2));
         expect(spoken.suggestions, isEmpty);
       }
-      for (final prior in ['The door opened.', 'The clock struck twelve.', 'Night fell!', 'Who was there?', '“Yes.”']) {
+      for (final prior in ['The door opened.', 'So did I.', 'The clock struck twelve.', 'Night fell!', 'Who was there?', '“Yes.”']) {
         final text = '$prior Owen said, “Go.”';
         final spoken = planScenarioSpeech(text, setup, available: voices);
         expect(spoken.parts.last, (text: '“Go.”', voice: 'am_adam'), reason: text);
@@ -258,6 +272,54 @@ void main() {
       await h.repo.addCharacter(card);
       await h.chat.setActiveCharacter(card);
     });
+
+    for (final member in [false, true]) {
+      test('desktop cast corrections preserve concurrent prose and reject conflicting casts (private member: $member)', () async {
+        final seed = detachedCharacterForEditorSave(card)..dbId = null;
+        if (member) {
+          await h.db.into(h.db.groups).insert(GroupsCompanion.insert(id: 'group', name: 'Harbor'));
+          await h.db.into(h.db.groupMembers).insert(GroupMembersCompanion.insert(id: 'member', groupId: 'group', name: seed.name));
+          await saveGroupMemberCard(h.db, seed..dbId = 'member');
+        } else {
+          seed.imagePath = '${h.storage.charactersDir.path}/scenario.png';
+          await h.repo.saveNewCharacter(seed, null);
+        }
+        Future<CharacterCard> read() async {
+          if (!member) return (await h.repo.getActiveCharacterCardById(seed.dbId!))!;
+          return GroupMember.fromRow(await h.db.select(h.db.groupMembers).getSingle()).toCharacterCard(resolvedImagePath: '');
+        }
+
+        Future<void> save(CharacterCard changed, CharacterCard latest) =>
+            member ? saveGroupMemberCard(h.db, changed, expected: latest.toJson()) : h.repo.updateCharacter(changed, expectedCard: latest);
+
+        final opened = await read();
+        final form = EditCharacterDraft(detachedCharacterForEditorSave(opened), porchLifeNeedsDefault: () => false);
+        addTearDown(form.dispose);
+        final key = opened.voiceCast.opening.keys.single;
+        form.voiceCast = ScenarioCast(roles: cast.roles, opening: {key: 'a'});
+        CharacterCard merged(CharacterCard current) {
+          final local = detachedCharacterForEditorSave(opened);
+          EditCharacterCardWriter(character: local, draft: form)
+            ..writeFields()
+            ..writeLorebook();
+          mergeConcurrentCardEdits(opened, local, current);
+          return local;
+        }
+
+        await save(detachedCharacterForEditorSave(opened)..description = 'Revised from the web.', opened);
+        final latest = await read();
+        final corrected = merged(latest);
+        await save(corrected, latest);
+        final saved = await read();
+        expect(saved.description, 'Revised from the web.');
+        expect(saved.voiceCast.opening[key], 'a');
+        expect(opened.voiceCast.opening[key], 'b');
+        expect(() => merged(detachedCharacterForEditorSave(latest)..voiceCast = ScenarioCast(roles: [cast.roles.last])), throwsStateError);
+        expect(() => merged(detachedCharacterForEditorSave(latest)..firstMessage = 'A new greeting.'), throwsStateError);
+        await expectLater(save(merged(latest), latest), throwsStateError);
+        expect((await read()).voiceCast.opening[key], 'a');
+      });
+    }
 
     test('quoted-only discovery respects settings in chat, suggestions and the browser editor', () async {
       final tts = _SpeechLog(h.storage);
@@ -488,6 +550,43 @@ void main() {
       await h.chat.startNewChat();
       await h.chat.loadSession(session);
       expect(turn().cast.roles.single.voice, 'wyatt');
+    });
+
+    test('auto discovery never borrows a personal recording on generation, replay or reload', () async {
+      await h.storage.ttsSettings.setTtsEngine('zonos3');
+      await h.storage.ttsSettings.setTtsVoiceModel('savannah');
+      final tts = _SpeechLog(h.storage);
+      addTearDown(tts.dispose);
+      h.chat.setTtsService(tts);
+      const personal = TtsVoiceInfo(id: 'zonos-ref-local', name: 'Personal', gender: '', language: 'English', engine: 'zonos3');
+      final stock = tts.activeVoices;
+      tts.catalog = [personal, ...stock];
+      const auto = ScenarioCast(mode: 'auto', roles: [VoiceRole('a', 'Captain', 'Cap', 'wyatt')]);
+      card.firstMessage = 'A bell rings.';
+      card.voiceCast = auto;
+      await h.chat.startNewChat();
+      h.chat.testLlmServiceOverride = RecordingLlm()..mouth = 'Mara: Stay!';
+      await h.chat.sendMessage('Who?');
+      await h.settleTurn();
+      final session = h.chat.currentSessionId!;
+      expect(turn().cast.toJson(), auto.toJson());
+      // A deletion may be visible before replay or only after the next catalog refresh.
+      for (final catalog in [
+        stock,
+        [personal, ...stock],
+      ]) {
+        tts.catalog = catalog;
+        await turn().play(tts, 'replay');
+        expect(tts.calls.last.single.voice, isNot(personal.id));
+        final web = await castWire(h.chat, tts, {'speechRef': messageSpeechRef(session, turn().message), 'action': 'play', 'text': turn().text});
+        expect((web['parts'] as List).single['voiceKey'], isNot(personal.id));
+        expect(turn().plan(catalog.map((v) => v.id), tts: tts).suggestions, ['Mara']);
+        await h.chat.startNewChat();
+        await h.chat.loadSession(session);
+        expect(turn().cast.toJson(), auto.toJson());
+      }
+      const chosen = ScenarioCast(mode: 'auto', roles: [VoiceRole('m', 'Mara', '', 'zonos-ref-local')]);
+      expect(turn().plan([personal.id], draft: chosen).parts.last.voice, personal.id);
     });
 
     test('editing a legacy swipe with no metadata leaves the main opening and its corrections intact', () async {

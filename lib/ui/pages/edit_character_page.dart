@@ -237,8 +237,12 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       final memberDb = memberId == null ? null : (AppDatabase.current ?? context.read<AppDatabase?>());
       final privateVoice = memberId != null && widget.character.ttsVoice?.startsWith('zonos-ref-') == true;
       final recordings = _draft.isScenario ? _draft.voiceCast.newRecordings(_opened.voiceCast) : const <String>{};
-      final voiceEdit = recordings.isNotEmpty || explicitVoice || _draft.touchedVoice || _voiceResolved || _draft.zonosAccentChanged;
-      final character = voiceEdit || privateRevision || memberDb != null || privateVoice ? detachedCharacterForEditorSave(widget.character) : widget.character;
+      // Even a stock voice, alias or opening correction saves the entire card.
+      final persistedScenario = (repo != null || memberDb != null) && (_draft.isScenario || _opened.isScenarioCard);
+      final guardedSave = persistedScenario || recordings.isNotEmpty || explicitVoice || _draft.touchedVoice || _voiceResolved || _draft.zonosAccentChanged;
+      final character = guardedSave || privateRevision || memberDb != null || privateVoice
+          ? detachedCharacterForEditorSave(widget.character)
+          : widget.character;
       final writer = EditCharacterCardWriter(character: character, draft: _draft);
       final target = _voiceTarget;
       final values = _values;
@@ -270,7 +274,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         Future<bool> persist(String? generated) async {
           if (!mounted) return false;
           final currentPath = fresh?.imagePath;
-          if (!voiceEdit &&
+          if (!guardedSave &&
               currentPath != null &&
               path != null &&
               storedCharacterImagePath(currentPath).startsWith('$characterVoiceRevisionDirectory/') &&
@@ -292,7 +296,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
           writer.writeFields();
           writer.writeLorebook();
           if (active != null) {
-            if (voiceEdit) mergeConcurrentCardEdits(_opened, character, active);
+            if (guardedSave) mergeConcurrentCardEdits(_opened, character, active);
             if (!_draft.zonosAccentChanged && character.zonosAccent != active.zonosAccent) character.zonosAccent = active.zonosAccent;
           }
           if (generated != null || !explicitVoice) character.ttsVoice = generated ?? currentVoice;
@@ -317,7 +321,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
               valuesSaved = publish != null;
             }
           } else {
-            await repo.updateCharacter(character, expectedCard: voiceEdit ? fresh : null);
+            await repo.updateCharacter(character, expectedCard: guardedSave ? fresh : null);
           }
           return true;
         }

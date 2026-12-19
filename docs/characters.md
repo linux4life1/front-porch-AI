@@ -134,7 +134,7 @@ The reader looks for a name at the start of a line, as in `Cap: All aboard!`, or
 
 - **Assigned voices only** uses the cast and can reuse a uniquely named guest or group member. Leave the list empty for the usual single voice.
 - **Suggest new speakers** offers names on the reply. Add a speaker or expand an existing speaker to use the suggested name as an alias.
-- **Auto-assign existing voices** takes an unused voice from the active engine for a new name. It never generates a recording. There is room for 32 speakers.
+- **Auto-assign existing voices** chooses an unused stock voice from the active engine for a new name. If none are free, the narrator reads the line. You can choose a personal recording in **Cast voices**. Automatic assignment never uses or creates personal recordings. There is room for 32 speakers.
 - **Narrator only** pauses voice switching without removing the cast.
 
 New chats copy the card’s choices. Open **Cast voices** on a Scenario message to preview the reply, change a speaker or correct a quote for that version of the reply. **Save for chat** leaves the original card, the group’s private copy and the story alone. **Reset cast and this reply** restores this chat’s starting cast and clears corrections on this version. A new version gets fresh choices. Continuing keeps unchanged quoted passages. Each alternate greeting keeps its own corrections. Choose **Automatic** to remove an assignment for one line. Editing a reply clears that version’s manual corrections. Stop ends the entire reading.

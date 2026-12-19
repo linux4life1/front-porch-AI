@@ -43,6 +43,7 @@ final _before = RegExp(r'^(' + _words + r')\s+' + _verbs + r'[, :]*$', unicode: 
 final _after = RegExp(r'^\s*[,—-]?\s*(' + _words + r')\s+' + _verbs + r'\b', unicode: true, caseSensitive: false);
 final _inverted = RegExp(r'^\s*[,—-]?\s*' + _verbs + r'\s+(' + _words + r')', unicode: true, caseSensitive: false);
 const _abbreviation = r'(?:\p{Lu}|Dr|Mr|Mrs|Ms|Prof|Capt|Rev|Lt|Sgt|Gen|Col|St)\.';
+final _trailingPronoun = RegExp(r'\b(?:am|was|have|had|did|do|can|could|would|will|should) I\.$');
 final _title = RegExp(r'^' + _abbreviation + r'$', unicode: true, caseSensitive: false);
 final _proper = RegExp(r"^(?:" + _abbreviation + r" ){0,2}\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
 final _competing = RegExp(r'\b(?:and|or|versus|vs)\b|[&/]', caseSensitive: false);
@@ -56,7 +57,9 @@ final _pronouns = RegExp(
 // another sentence. The same boundary rule applies on both sides of a quote.
 Iterable<int> _sentenceEnds(String context) sync* {
   for (final boundary in _sentenceEnd.allMatches(context)) {
-    if (!_title.hasMatch(boundary[0]!)) yield boundary.end;
+    final token = boundary[0]!;
+    // Distinguish “So did I.” from a name like “I. Owen”.
+    if (!_title.hasMatch(token) || (token == 'I.' && _trailingPronoun.hasMatch(context.substring(0, boundary.end)))) yield boundary.end;
   }
 }
 
@@ -173,7 +176,9 @@ ScenarioSpeech planScenarioSpeech(
   }
   final known = {...byName.keys, ...guests.keys};
   final reserved = {narrator, effectiveNarrator, ...roles.map((r) => r.voice), ...guests.values};
-  final pool = voices.where((v) => !reserved.contains(v)).take(maxCastRoles).toList();
+  // Personal recordings require an explicit choice. Discovery runs outside
+  // the recording library's assignment lock, including during replay.
+  final pool = voices.where((v) => !v.startsWith('zonos-ref-') && !reserved.contains(v)).take(maxCastRoles).toList();
   var nextVoice = 0;
   final parts = <SpeechPart>[];
   final dialogue = <Dialogue>[];

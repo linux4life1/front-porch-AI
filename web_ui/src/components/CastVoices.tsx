@@ -161,7 +161,7 @@ function CastDialog({ value, speechRef, text, narrator, accent, card, onChange, 
         <label>Playback<select value={cast.mode} onChange={(e) => change({ mode: e.target.value })}>
           {Object.entries(modes).map(([key, title]) => <option value={key} key={key}>{title}</option>)}
         </select></label>
-        {cast.mode === 'auto' && <small>New speakers borrow an available voice. No voices will be created.</small>}
+        {cast.mode === 'auto' && <small>New speakers use available stock voices. Choose personal recordings manually.</small>}
         {cast.roles.map((r) => {
           const current = voices.find((v) => v.id === r.voice);
           const open = r.id === expanded;

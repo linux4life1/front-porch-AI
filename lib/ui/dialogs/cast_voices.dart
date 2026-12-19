@@ -383,7 +383,7 @@ class _CastVoicesDialogState extends State<CastVoicesDialog> {
                   items: [for (final e in castModes.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                   onChanged: (v) => change(() => mode = v!),
                 ),
-                if (mode == 'auto') const Text('New speakers borrow an available voice. No voices will be created.'),
+                if (mode == 'auto') const Text('New speakers use available stock voices. Choose personal recordings manually.'),
                 const SizedBox(height: 8),
                 for (final r in roles) roleEditor(r, speech.suggestions),
                 if (roles.length < maxCastRoles)
