@@ -30,7 +30,6 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
 import 'character_store/character_editor_write.dart';
-import 'group_roster_editor.dart';
 import 'v2_card_service.dart';
 
 bool isOpenGroupMember(ChatService chat, CharacterCard card) =>
@@ -142,12 +141,13 @@ Future<void> saveGroupMemberCard(AppDatabase db, CharacterCard card, {bool prese
 
 // The full-size avatar endpoint serves the file directly. Only touch the
 // group's own portrait, never a live card's potentially shared imagePath.
-Future<void> refreshGroupMemberPortrait(AppDatabase db, Directory groupsDir, String groupId, String memberId, CharacterCard card) async {
-  final roster = GroupRosterEditor(db: db, groupsDir: groupsDir);
-  final filename = (await roster.rowOf(groupId, memberId))?.avatarFilename;
+Future<void> refreshGroupMemberPortrait(Directory groupsDir, GroupMemberRow row, CharacterCard card, {bool cardTypeOnly = false}) async {
+  final filename = row.avatarFilename;
+  final groupId = row.groupId;
   if (filename == null || filename.isEmpty || p.basename(filename) != filename || p.basename(groupId) != groupId || groupId == '..') return;
-  final file = File(p.join(roster.groupsDir.path, groupId, 'avatars', filename));
+  final file = File(p.join(groupsDir.path, groupId, 'avatars', filename));
   if (!await file.exists()) return;
-  final bytes = await V2CardService().memberPortrait(card, file);
+  final service = V2CardService();
+  final bytes = cardTypeOnly ? service.patchCardType(card, await file.readAsBytes(), allowPlainPortrait: true) : await service.memberPortrait(card, file);
   await replaceCardFile(file, bytes);
 }

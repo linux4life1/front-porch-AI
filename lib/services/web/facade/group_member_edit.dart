@@ -130,7 +130,10 @@ class GroupMemberEdit {
     final publishValues = await _db.transaction(() async {
       await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
       final publish = await _saveGroupValues(groupId, memberId, fields['groupValues']);
-      if (fields.containsKey('cardType')) await refreshGroupMemberPortrait(_db, _storage.groupsDir, groupId, memberId, c);
+      if (fields.containsKey('cardType')) {
+        final row = await GroupRosterEditor(db: _db, groupsDir: _storage.groupsDir).rowOf(groupId, memberId);
+        if (row != null) await refreshGroupMemberPortrait(_storage.groupsDir, row, c);
+      }
       return publish;
     });
     publishValues?.call();

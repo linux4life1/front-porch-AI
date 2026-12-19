@@ -95,9 +95,17 @@ class V2CardService {
 
   /// Change only the two type-related entries. Re-encoding an imported card
   /// through CharacterCard.toJson would discard unknown fields and may resize it.
-  Uint8List patchCardType(CharacterCard card, Uint8List png) {
+  Uint8List patchCardType(CharacterCard card, Uint8List png, {bool allowPlainPortrait = false}) {
     final text = PngMetadataUtils.extractTextChunk(png, 'chara');
-    if (text == null) throw const FormatException('Missing card data.');
+    if (text == null) {
+      // Older groups sometimes have a plain photo. The private row is
+      // authoritative, so we can attach its data without changing the pixels.
+      if (allowPlainPortrait && img.decodePng(png) != null) {
+        final added = PngMetadataUtils.replaceTextChunk(png, 'chara', _encodeCharaData(card), insertIfMissing: true);
+        if (added != null) return added;
+      }
+      throw const FormatException('Missing card data.');
+    }
     final envelope = jsonDecode(utf8.decode(base64Decode(text))) as Map<String, dynamic>;
     final data = envelope['data'] is Map ? envelope['data'] as Map : envelope;
     final extensions = data['extensions'] ?? envelope['extensions'] ?? (data['extensions'] = <String, dynamic>{});

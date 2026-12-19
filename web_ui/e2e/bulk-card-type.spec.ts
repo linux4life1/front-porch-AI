@@ -167,3 +167,46 @@ test('type sort, scoped filtering and Select all follow the displayed cards afte
     if (ids.length) await request.post('/api/characters/bulk-delete', { data: { ids } });
   }
 });
+
+test('a removed card is reported without losing the rest of the selection', async ({ page, request }, info) => {
+  if (info.project.name === 'phone-webkit') await page.setViewportSize({ width: 360, height: 640 });
+  const prefix = `Tram ${Date.now()}`;
+  const ids: string[] = [];
+  try {
+    for (const role of ['Driver', 'Passenger']) {
+      const saved = await request.post('/api/characters/create', { data: { name: `${prefix} ${role}`, description: role } });
+      expect(saved.ok()).toBe(true);
+      ids.push((await saved.json()).id);
+    }
+    await openRoute(page, '/');
+    await page.getByPlaceholder('Search characters…').fill(prefix);
+    await page.getByTitle(/Multi-select characters/).click();
+    const selectAll = page.getByRole('button', { name: 'Select all', exact: true });
+    const change = page.getByRole('button', { name: 'Change type', exact: true });
+    const dialog = page.getByRole('dialog', { name: 'Change card type' });
+    await selectAll.click();
+    await change.click();
+    await expect(dialog).toContainText('2 library cards');
+    // A second client deletes an item after the selection was confirmed.
+    expect((await request.post(`/api/characters/${ids[1]}/delete`)).ok()).toBe(true);
+    const save = async () => {
+      await dialog.getByLabel('New card type').selectOption('Scenario');
+      await dialog.getByRole('button', { name: 'Change to Scenario' }).click();
+    };
+    await save();
+    await expect(dialog).toContainText('1 changed to Scenario · 0 already Scenario · 1 skipped');
+    await expect(dialog).toContainText('could not read or save');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByText('2 selected', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Select none' }).click();
+    await selectAll.click();
+    await change.click();
+    await expect(dialog).toContainText('1 library card');
+    await save();
+    await expect(dialog).toContainText('0 changed to Scenario · 1 already Scenario · 0 skipped');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(change).toHaveCount(0);
+  } finally {
+    if (ids.length) await request.post('/api/characters/bulk-delete', { data: { ids } });
+  }
+});

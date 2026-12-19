@@ -110,7 +110,7 @@ class BulkCardType {
       // Only the private copy's type and instructions change. In particular
       // never round-trip the group's live state or its library origin.
       await _db.updateGroupMember(GroupMembersCompanion(id: Value(id), rawExtensions: Value(jsonEncode(card.rawExtensions)), updatedAt: Value(DateTime.now())));
-      await refreshGroupMemberPortrait(_db, _storage.groupsDir, groupId, id, card);
+      await refreshGroupMemberPortrait(_storage.groupsDir, row, card, cardTypeOnly: true);
       return (status, card);
     });
     if (saved.$2 case final card?) {

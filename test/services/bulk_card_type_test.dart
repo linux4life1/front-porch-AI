@@ -3,8 +3,15 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart' show getCrc32;
+
+import 'package:drift/drift.dart'
+    show ApplyInterceptor, QueryExecutor, QueryInterceptor;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +27,23 @@ import '../../integration_test/support/e2e_sandbox.dart';
 import '../helpers/chat_db_teardown.dart';
 import '../helpers/chat_service_harness.dart';
 
+class _RosterReads extends QueryInterceptor {
+  int rows = 0;
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    final result = await super.runSelect(executor, statement, args);
+    if (statement.contains('group_members')) rows += result.length;
+    return result;
+  }
+}
+
 void main() {
+  late _RosterReads rosterReads;
   TestWidgetsFlutterBinding.ensureInitialized();
   late AppDatabase db;
   late CharacterRepository repo;
@@ -37,7 +60,10 @@ void main() {
       'realism_default': false,
       'journal_enabled': false,
     });
-    db = AppDatabase.forTesting(sameIsolate: true);
+    rosterReads = _RosterReads();
+    db = AppDatabase.forTesting(
+      executor: NativeDatabase.memory().interceptWith(rosterReads),
+    );
     storage = StorageService();
     await storage.initialized;
     repo = CharacterRepository(db, storage);
@@ -200,8 +226,13 @@ void main() {
   });
 
   test('group members save privately, recover after a portrait failure and keep the current group chat', () async {
-    final library = CharacterCard(name: 'Porter')
-      ..setBotCard(true, 'Check tickets.');
+    final library = CharacterCard(
+      name: 'Porter',
+      title: 'First Officer',
+      creator: 'Station',
+      creatorNotes: 'Private metadata',
+      characterVersion: 'v1',
+    )..setBotCard(true, 'Check tickets.');
     await save(library);
     final group = GroupChat(
       id: 'group_platform',
@@ -223,6 +254,8 @@ void main() {
       p.join(storage.groupsDir.path, group.id, 'avatars', '$id.png'),
     );
     final portrait = await avatar.readAsBytes();
+    final original = (await V2CardService().readCard(avatar.path))!;
+    expect(original.creatorNotes, 'Private metadata');
     final row = await roster.rowOf(group.id, id);
     await avatar.writeAsBytes([1, 2, 3]);
     expect(
@@ -245,9 +278,20 @@ void main() {
       chat.sessionGenSettings.groupBots[id]?.instructions,
       'Check tickets.',
     );
+    final migrated = (await V2CardService().readCard(avatar.path))!;
+    expect(migrated.cardMode, CardMode.scenario);
+    expect(migrated.creatorNotes, original.creatorNotes);
+    expect(migrated.title, original.title);
+    expect(migrated.creator, original.creator);
+    expect(migrated.characterVersion, original.characterVersion);
+    final originalText = PngMetadataUtils.extractTextChunk(portrait, 'chara')!;
     expect(
-      (await V2CardService().readCard(avatar.path))!.cardMode,
-      CardMode.scenario,
+      PngMetadataUtils.replaceTextChunk(
+        await avatar.readAsBytes(),
+        'chara',
+        originalText,
+      ),
+      portrait,
     );
     expect(
       (await V2CardService().readCard(library.imagePath!))!.cardMode,
@@ -274,5 +318,119 @@ void main() {
     expect(saved.behaviorInstructions, 'Check tickets.');
     expect(saved.facilitationRules, isEmpty);
     expect(chat.groupCharacters.single.behaviorInstructions, 'Check tickets.');
+  });
+
+  test('migration preserves uncompressed iTXt labels, pixels and imported instructions', () async {
+    final card = CharacterCard(name: 'Pier')
+      ..setScenarioCard(true, 'Take turns.');
+    final target = await save(card);
+    final file = File(card.imagePath!);
+    final data = PngMetadataUtils.extractTextChunk(
+      await file.readAsBytes(),
+      'chara',
+    )!;
+    final png = img.encodePng(img.Image(width: 6, height: 7));
+    final end = png.length - 12;
+    final typed = [
+      ...ascii.encode('iTXtchara'),
+      0,
+      0,
+      0,
+      ...ascii.encode('en'),
+      0,
+      ...utf8.encode('Portrait'),
+      0,
+      ...ascii.encode(data),
+    ];
+    List<int> number(int value) =>
+        (ByteData(4)..setUint32(0, value)).buffer.asUint8List();
+    final before = Uint8List.fromList([
+      ...png.take(end),
+      ...number(typed.length - 4),
+      ...typed,
+      ...number(getCrc32(typed)),
+      ...png.skip(end),
+    ]);
+    await file.writeAsBytes(before);
+    final result = await convert.apply([target], CardMode.bot);
+    expect(result.single.status, TypeChange.changed);
+    final migrated = (await V2CardService().readCard(file.path))!;
+    expect(migrated.cardMode, CardMode.bot);
+    expect(migrated.editorRulesFor(CardMode.scenario), 'Take turns.');
+    expect(
+      PngMetadataUtils.replaceTextChunk(
+        await file.readAsBytes(),
+        'chara',
+        data,
+      ),
+      before,
+    );
+  });
+
+  test('converting a whole group reads only its confirmed members and leaves later additions alone', () async {
+    final library = CharacterCard(name: 'Porter');
+    final source = await save(library);
+    final group = GroupChat(id: 'night_shift', name: 'Night Shift');
+    await GroupChatRepository(storage, db).save(group);
+    final roster = GroupRosterEditor(db: db, groupsDir: storage.groupsDir);
+    Future<CardTarget> add() async {
+      final id = await roster.add(
+        characters: repo,
+        groupId: group.id,
+        character: library,
+      );
+      return (id: id, groupId: group.id);
+    }
+
+    final selected = [for (var i = 0; i < 12; i++) await add()];
+    final lateMember = await add();
+    final plainFile = File(
+      p.join(
+        storage.groupsDir.path,
+        group.id,
+        'avatars',
+        '${selected.first.id}.png',
+      ),
+    );
+    final photo = img.Image(width: 9, height: 16);
+    photo.setPixelRgb(4, 7, 71, 25, 128);
+    await plainFile.writeAsBytes(img.encodePng(photo));
+    rosterReads.rows = 0;
+    final result = await convert.apply(selected, CardMode.bot);
+    expect(result, hasLength(selected.length));
+    expect(result.map((r) => r.status), everyElement(TypeChange.changed));
+    expect(
+      rosterReads.rows,
+      selected.length,
+      reason: 'one member row per target, no full roster reads',
+    );
+    expect(
+      (await V2CardService().readCard(plainFile.path))!.cardMode,
+      CardMode.bot,
+    );
+    expect(
+      img.decodePng(await plainFile.readAsBytes())!.getBytes(),
+      photo.getBytes(),
+    );
+    final rows = await db.getGroupMembers(group.id);
+    for (final row in rows) {
+      final card = GroupMember.fromRow(row)
+          .toCharacterCard(resolvedImagePath: '');
+      expect(
+        card.cardMode,
+        row.id == lateMember.id ? CardMode.character : CardMode.bot,
+      );
+    }
+    expect(
+      (await V2CardService().readCard(library.imagePath!))!.cardMode,
+      CardMode.character,
+    );
+    final before = await plainFile.readAsBytes();
+    expect(
+      (await convert.apply([source], CardMode.scenario)).single.status,
+      TypeChange.changed,
+    );
+    expect(await db.getGroupMembers(group.id), rows);
+    expect(await plainFile.readAsBytes(), before);
   });
 }
