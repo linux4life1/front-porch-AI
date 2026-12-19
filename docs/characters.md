@@ -193,13 +193,22 @@ And across the whole library:
 
 - **Folders** — create, rename, nest into subfolders, and drag cards straight onto a folder to file them. **Group casts live in folders too**, exactly like characters. Deleting a folder asks whether you want *Delete Folder Only* (everything inside returns to the top level) or *Delete Folder + Characters* (permanent, and gated behind typing DELETE).
 - **Breadcrumbs** — the path across the top ("My Characters / Cast / Villains") is clickable, so you can jump to any level without tapping Back over and over.
-- **Multi-select** — the checkbox button turns on selection mode for moving or deleting a batch at once; characters and groups can be mixed in one selection.
-- **Search & sort** — search by name or tag, and choose how wide to cast the net: **This Folder Only**, **Folder & Subfolders**, or **All Characters**. Sort by **Name (A→Z)**, **Recent Activity**, **Import Date**, or **Messages Sent**.
+- **Multi-select** — use the checkbox button to select a mix of cards and groups. You can move them, change card types, export cards or delete the selection.
+- **Search & sort** — search by name or tag, and choose how wide to cast the net: **This Folder Only**, **Folder & Subfolders**, or **All Characters**. Sort by **Name (A→Z)**, **Recent Activity**, **Import Date**, **Messages Sent** or **Card type**. The last option lists Characters, Scenarios, Bots and unsupported cards in that order, alphabetically within each type.
+- **Filter by card type** — choose a type from **All types** beside the search box. The filter uses your search scope even with an empty search box. Choose **Everywhere** to include nested folders. Return to **All types** to see groups, which can contain a mix of types.
 - **Grid size** — a slider resizes the cards from compact to poster-sized.
 - **Refresh** — re-reads the library from disk, so cards written by an outside tool (like Character Card Forge) show up without restarting the app.
 - **Per-character chat colors** — each character can have their own bubble colors and font, set from **UI Settings** inside their chat. They're stored in the card, so they survive export and import. (A per-chat theme, if you've picked one, wins over them.)
 
 Your library is also mirrored in the companion web/mobile UI, folders and all.
+
+### Changing several cards at once
+
+1. In the library, choose **Multi-select** and pick cards or groups. **Select all** adds the current results to your selection. Changing the folder, search or type filter can hide items that are still selected.
+2. Choose **Change type**. Check the counts before you confirm. A selected group includes every member’s private copy. The original library cards change only if you select them too.
+3. Choose **Character**, **Scenario** or **Bot** and confirm. Start a new chat to use the new type. In a group, use Player mode and mention or select a Scenario member to have them speak.
+
+Each card keeps its own text, voice and type-specific instructions. **Exports include the saved instructions.** To remove them, edit that card individually. The summary shows how many changed, already matched or were skipped. If a card couldn’t be read or saved, the rest can still finish. You can retry the selection without rewriting cards that already match.
 
 ### Changing a card’s type
 

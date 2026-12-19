@@ -19,9 +19,6 @@
 import 'package:front_porch_ai/models/zonos_accent.dart';
 
 import 'dart:convert';
-import 'dart:io';
-
-import 'package:path/path.dart' as p;
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
@@ -133,7 +130,7 @@ class GroupMemberEdit {
     final publishValues = await _db.transaction(() async {
       await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
       final publish = await _saveGroupValues(groupId, memberId, fields['groupValues']);
-      if (fields.containsKey('cardType')) await _refreshPortrait(groupId, memberId, c);
+      if (fields.containsKey('cardType')) await refreshGroupMemberPortrait(_db, _storage.groupsDir, groupId, memberId, c);
       return publish;
     });
     publishValues?.call();
@@ -149,25 +146,6 @@ class GroupMemberEdit {
     }
     await spreadNewKitEntries(chat, c, kitBefore, groupMemberId: memberId);
     return true;
-  }
-
-  // The full-size avatar endpoint serves the file directly. Only touch the
-  // group's own portrait, never a live card's potentially shared imagePath.
-  Future<void> _refreshPortrait(String groupId, String memberId, CharacterCard card) async {
-    final roster = GroupRosterEditor(db: _db, groupsDir: _storage.groupsDir);
-    final filename = (await roster.rowOf(groupId, memberId))?.avatarFilename;
-    if (filename == null || filename.isEmpty || p.basename(filename) != filename || p.basename(groupId) != groupId || groupId == '..') return;
-    final file = File(p.join(roster.groupsDir.path, groupId, 'avatars', filename));
-    if (!await file.exists()) return;
-    final bytes = await V2CardService().memberPortrait(card, file);
-    final temporary = await file.parent.createTemp('member_');
-    try {
-      final next = File(p.join(temporary.path, 'portrait.png'));
-      await next.writeAsBytes(bytes, flush: true);
-      await next.rename(file.path);
-    } finally {
-      await temporary.delete(recursive: true);
-    }
   }
 
   Future<void Function()?> _saveGroupValues(String groupId, String memberId, Object? json) async {

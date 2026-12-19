@@ -17,7 +17,9 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/zonos_accent.dart';
+
 import 'dart:io';
+
 import 'package:front_porch_ai/services/character_store/character_image_path.dart';
 import 'package:front_porch_ai/services/character_store/character_library_loader.dart';
 import 'package:front_porch_ai/services/character_store/character_row_codec.dart';
@@ -28,7 +30,10 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
+
 import '../../character_store/character_editor_write.dart';
+import '../../character_store/bulk_card_type.dart';
+
 import 'package:front_porch_ai/services/macro_resolver.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
 import 'package:front_porch_ai/services/web/util/util.dart';
@@ -40,6 +45,8 @@ class CharacterFacade {
   final AppDatabase _db;
   final StorageService _storage;
   final CharacterRepository? _repo;
+
+  BulkCardType? get bulkCardType => _repo == null ? null : BulkCardType(_db, _storage, _repo, _chat);
 
   List<CharacterCard> get cards => _repo?.characters ?? const [];
   final FolderService? _folders;
@@ -54,6 +61,7 @@ class CharacterFacade {
   WorldRepository? worlds;
 
   Future<List<Map<String, dynamic>>> list({String? search, String? folder, String sort = 'name', String scope = 'currentFolder'}) async {
+    await _repo?.whenLoaded;
     var characters = await _db.getAllCharacters();
     final msgCounts = await _db.getMessageCountsPerCharacter();
     final lastActivity = await _db.getLastActivityPerCharacter();
@@ -63,13 +71,13 @@ class CharacterFacade {
       if (folder != null && folder.isNotEmpty) {
         final inFolder = scope == 'folderRecursive' ? _folders.getCharactersInFolderRecursive(folder).toSet() : _folders.getCharactersInFolder(folder).toSet();
         characters = characters.where((c) => c.imagePath != null && inFolder.contains(p.basename(c.imagePath!))).toList();
-      } else {
+      } else if (scope != 'folderRecursive') {
         final foldered = _folders.getUnfolderedCharacterPaths();
         characters = characters.where((c) => c.imagePath == null || !foldered.contains(p.basename(c.imagePath!))).toList();
       }
     }
 
-    // library 300 list copies and 90k comparisons per refresh).
+    // Index once so search, type ordering and the response use the same snapshot.
     final byDbId = <String, CharacterCard>{};
     for (final card in _repo?.characters ?? const <CharacterCard>[]) {
       final id = card.dbId;
@@ -83,7 +91,7 @@ class CharacterFacade {
     if (term != null && term.isNotEmpty) {
       characters = searchCharacterRows(characters, term, byDbId);
     }
-    sortCharacterRows(characters, sort, msgCounts: msgCounts, lastActivity: lastActivity);
+    sortCharacterRows(characters, sort, byDbId: byDbId, msgCounts: msgCounts, lastActivity: lastActivity);
 
     final placeholderIds = _placeholderPortraitIds(characters, byDbId);
 
@@ -95,6 +103,7 @@ class CharacterFacade {
             'zonosAccent': ?encodeZonosAccent(byDbId[c.id]?.zonosAccent),
             'ttsVoice': ?c.ttsVoice,
             'title': byDbId[c.id]?.title ?? '',
+            'cardType': byDbId[c.id]?.cardTypeLabel ?? CardMode.character.name,
             'tags': decodeJsonList(c.tags),
             'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
             'placeholderPortrait': placeholderIds.contains(c.id),

@@ -87,10 +87,11 @@ LibraryView libraryViewOf({
   required String query,
   required SearchScope scope,
   required String sortMode,
+  CardMode? cardTypeFilter,
   Map<String, DateTime> lastActivity = const {},
   Map<String, int> messageCount = const {},
 }) {
-  final searching = query.isNotEmpty;
+  final searching = query.isNotEmpty || cardTypeFilter != null;
   final mode = CharacterSortMode.fromKey(sortMode);
   var cards = characters;
   var casts = groups;
@@ -122,7 +123,12 @@ LibraryView libraryViewOf({
     ];
   }
 
-  if (searching) {
+  if (cardTypeFilter != null) {
+    cards = cards.where((card) => card.cardMode == cardTypeFilter).toList();
+    // Groups have mixed private rosters. Never add one to a type-filtered Select all.
+    casts = const [];
+  }
+  if (query.isNotEmpty) {
     final q = query.toLowerCase();
     cards = [
       for (final c in cards)
@@ -151,7 +157,7 @@ List<CharacterFolder> _sortedFolders(
 ) {
   if (tiles.length < 2) return tiles;
   final byFile = <String, CharacterCard>{};
-  if (mode != CharacterSortMode.name) {
+  if (mode != CharacterSortMode.name && mode != CharacterSortMode.cardType) {
     for (final c in characters) {
       final p = c.imagePath;
       if (p != null) byFile.putIfAbsent(path.basename(p), () => c);

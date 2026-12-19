@@ -7,6 +7,9 @@ const cardModeExtension = 'front_porch_card_mode';
 
 const _inactiveRules = 'front_porch_inactive_card_rules';
 
+/// The only extension entries owned by a type change.
+const cardTypeExtensionKeys = [cardModeExtension, _inactiveRules];
+
 enum CardMode {
   character('Character'),
   scenario('Scenario', 'facilitation_rules'),
