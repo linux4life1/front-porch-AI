@@ -133,11 +133,7 @@ void mergeConcurrentCardEdits(CharacterCard before, CharacterCard draft, Charact
     }
   }
   if (draft.isScenarioCard && (localCast || remoteCast)) {
-    final selected = draft.voiceCast.opening;
-    pruneCastOpening(draft);
-    if (selected.length != draft.voiceCast.opening.length) {
-      throw StateError('The opening changed. Reopen the editor before correcting its voices.');
-    }
+    pruneCastOpening(draft, previous: before.voiceCast.opening);
   }
 }
 

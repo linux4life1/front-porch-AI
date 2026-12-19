@@ -99,3 +99,66 @@ test('Scenario opening voices, private member edit and persistent chat correctio
     if (card) expect((await request.post('/api/characters/' + card.id + '/delete')).ok()).toBe(true);
   }
 });
+
+test('a stale cast correction cannot overwrite a changed opening or lose unrelated edits', async ({ page, request, allowHttp, acceptConfirms, createVoiceCharacter }, info) => {
+  acceptConfirms(true);
+  const name = 'Two editors ' + info.project.name + Date.now();
+  const id = await createVoiceCharacter({
+    name, cardType: 'scenario', firstMessage: '“Go.”',
+    voiceCast: { version: 1, mode: 'fixed', roles: [{ id: 'a', name: 'Owen', aliases: '', voice: 'am_adam' }], opening: {} },
+  });
+  const cards = await (await request.get('/api/characters')).json() as Card[];
+  const companion = cards.find((c) => c.name === 'Porch Tester')!;
+  expect((await request.post('/api/groups', { data: { name, memberIds: [id, companion.id] } })).ok()).toBe(true);
+  const { groups } = await (await request.get('/api/groups')).json() as { groups: (Card & { members: Card[] })[] };
+  const group = groups.find((g) => g.name === name)!;
+  const member = group.members.find((m) => m.name === name)!;
+  const groupPath = '/api/groups/' + group.id;
+  const button = (label: string) => page.getByRole('button', { name: label, exact: true });
+  const cast = page.getByRole('dialog', { name: 'Cast voices' });
+  const picker = cast.getByRole('combobox', { name: 'Assign speaker' });
+  try {
+    for (const path of ['/api/characters/' + id, groupPath + '/members/' + member.id]) {
+      const route = path.startsWith(groupPath) ? path.slice(4) + '/edit' : '/edit/' + id;
+      await openRoute(page, route);
+      const edit = async () => {
+        await button('Cast voices').click();
+        await picker.selectOption({ label: 'Owen' });
+        await button('Apply voices').click();
+      };
+      const detail = async () => (await request.get(path + '/detail')).json();
+      const save = async () => {
+        const result = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(path));
+        await button('Save').click();
+        return (await result).status();
+      };
+      await edit();
+      // A second author saves through the same host while the draft stays open.
+      expect((await request.post(path, { data: { firstMessage: 'Bell. “Go.”' } })).ok()).toBe(true);
+      allowHttp((url, status) => status === 409 && url.endsWith(path));
+      expect(await save()).toBe(409);
+      await expect(page.getByRole('alert')).toContainText('opening changed');
+      await button('Cast voices').click();
+      await expect(picker.locator('option:checked')).toHaveText('Owen');
+      expect(await detail()).toMatchObject({ firstMessage: 'Bell. “Go.”', voiceCast: { opening: {} } });
+      await page.reload();
+      await edit();
+      expect((await request.post(path, { data: { description: 'New prose' } })).ok()).toBe(true);
+      expect(await save()).toBe(200);
+      await expect(page).not.toHaveURL(/#\/(?:edit\/|groups\/[^/]+\/members\/)/);
+      const saved = await detail();
+      expect(saved.description).toBe('New prose');
+      expect(Object.values(saved.voiceCast.opening)).toEqual(['a']);
+
+      await openRoute(page, route);
+      await page.getByLabel('Card type').selectOption('character');
+      expect((await request.post(path, { data: { description: 'Later prose' } })).ok()).toBe(true);
+      expect(await save()).toBe(200);
+      await expect(page).not.toHaveURL(/#\/(?:edit\/|groups\/[^/]+\/members\/)/);
+      expect(await detail()).toMatchObject({ cardType: 'character', description: 'Later prose', voiceCast: saved.voiceCast });
+    }
+  } finally {
+    await page.goto('about:blank');
+    expect((await request.post(groupPath + '/delete')).ok()).toBe(true);
+  }
+});

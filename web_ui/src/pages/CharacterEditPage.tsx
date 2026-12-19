@@ -157,6 +157,9 @@ function changedCardFields(detail: CharDetail, before: Record<string, unknown>, 
   }
   const source: Record<string, unknown> = { ...detail.realism, ...detail };
   const expectedFields = Object.fromEntries([...keys].map((key) => [key, source[key] ?? null]));
+  // A greeting or a macro it expands can invalidate a correction made
+  // concurrently. Send the original cast for comparison without rewriting it.
+  if (detail.cardType === 'scenario') expectedFields.voiceCast = detail.voiceCast ?? null;
   return { ...Object.fromEntries([...keys].map((key) => [key, now[key]])), expectedFields };
 }
 
@@ -375,7 +378,8 @@ function CharacterEditor({ params, voiceTarget }: {
     try {
       const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
       const before = initialFields.current;
-      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined || c.cardType === 'scenario')
+      const scenarioEdit = c.cardType === 'scenario' || opened.current?.cardType === 'scenario';
+      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined || scenarioEdit)
         ? changedCardFields(opened.current, before, { ...formFields, ...(gvMoved ? {groupValues: gv} : {}) })
         : formFields;
       await api.post(base, {

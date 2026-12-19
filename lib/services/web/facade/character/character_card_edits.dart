@@ -82,7 +82,11 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
   card.personality = pick('personality', card.personality);
   card.scenario = pick('scenario', card.scenario);
   card.firstMessage = pick('firstMessage', card.firstMessage);
-  if (mode == CardMode.scenario) pruneCastOpening(card);
+  if (mode == CardMode.scenario) {
+    final expected = fields['expectedFields'];
+    final previous = expected is Map ? ScenarioCast.read(expected['voiceCast']).opening : null;
+    pruneCastOpening(card, previous: previous);
+  }
   card.mesExample = pick('mesExample', card.mesExample);
   card.systemPrompt = pick('systemPrompt', card.systemPrompt);
   card.postHistoryInstructions = pick('postHistoryInstructions', card.postHistoryInstructions);

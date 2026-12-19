@@ -687,6 +687,29 @@ void main() {
       expect(turn().plan(voices).parts.first.voice, 'af_bella');
     });
 
+    test('web patches preserve new opening corrections in both save orders, including expanded fields', () {
+      final source = detachedCharacterForEditorSave(card)
+        ..firstMessage = '{{description}} “Go.”'
+        ..description = 'Bell.'
+        ..voiceCast = cast;
+      final key = planScenarioSpeech('Bell. “Go.”', cast, available: voices).dialogue.single.key;
+      final selected = ScenarioCast(roles: cast.roles, opening: {key: 'b'});
+      final baseline = {'voiceCast': cast.toJson()};
+      final newText = detachedCharacterForEditorSave(source)..description = 'A bell rings.';
+      final newPick = detachedCharacterForEditorSave(source)..voiceCast = selected;
+      void patch(CharacterCard saved, Map<String, dynamic> fields) =>
+          applyCharacterFields(detachedCharacterForEditorSave(saved), {'expectedFields': baseline, ...fields}, needsSimDefault: false);
+      expect(() => patch(newText, {'voiceCast': selected.toJson()}), throwsStateError);
+      expect(() => patch(newPick, {'description': 'A bell rings.'}), throwsStateError);
+      patch(newPick, {'personality': 'Quiet.'});
+      // An author who saw the choice can still replace the greeting.
+      applyCharacterFields(newPick, {
+        'description': 'A bell rings.',
+        'expectedFields': {'voiceCast': selected.toJson()},
+      }, needsSimDefault: false);
+      expect(newPick.voiceCast.opening, isEmpty);
+    });
+
     test('editing the card greeting alone removes stale picks before starting a new chat', () async {
       applyCharacterFields(card, {'firstMessage': '“Welcome!” calls Cap.'}, needsSimDefault: false);
       expect(card.voiceCast.opening, isEmpty);

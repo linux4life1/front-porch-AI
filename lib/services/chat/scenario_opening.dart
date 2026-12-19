@@ -80,13 +80,18 @@ Map<String, dynamic> selectGreetingVoices(ChatMessage old, int from, int to) {
 }
 
 /// Editing a card's greeting can leave selections pointing into older prose.
-void pruneCastOpening(CharacterCard card) {
+/// When merging edits, discard only selections the editor already knew
+/// about. A newer correction belongs to another version of the opening.
+void pruneCastOpening(CharacterCard card, {Map<String, String>? previous}) {
   final cast = card.voiceCast;
   if (cast.opening.isEmpty) return;
   final snapshot = ScenarioCardSnapshot(setting: card.scenario, rules: '', description: card.description, personality: card.personality, examples: '');
   final visible = ScenarioOpening(card.firstMessage, snapshot, card.name, 'User').text;
   final valid = planScenarioSpeech(visible, const ScenarioCast(), available: const []).dialogue.map((line) => line.key).toSet();
   if (cast.opening.keys.every(valid.contains)) return;
+  if (previous != null && cast.opening.entries.any((e) => !valid.contains(e.key) && previous[e.key] != e.value)) {
+    throw StateError('The opening changed. Reopen the editor before correcting its voices.');
+  }
   card.voiceCast = ScenarioCast(
     mode: cast.mode,
     roles: cast.roles,
