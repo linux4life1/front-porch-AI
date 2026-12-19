@@ -21,7 +21,6 @@ import 'package:front_porch_ai/services/web/facade/voice/cast_wire.dart';
 import 'package:front_porch_ai/services/web/facade/chat/message_speech_ref.dart';
 import 'package:front_porch_ai/services/chat/scenario_opening.dart';
 import 'package:front_porch_ai/services/character_store/character_editor_write.dart';
-import 'package:front_porch_ai/services/group_member_card_save.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_draft.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_save.dart';
 import 'package:front_porch_ai/database/character_voice_receipts.dart';
