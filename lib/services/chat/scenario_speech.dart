@@ -38,11 +38,12 @@ const _verbs =
 const _words = r"[\p{L}\p{M}][\p{L}\p{M}'’.-]*(?:[ \t]+[\p{L}\p{M}][\p{L}\p{M}'’.-]*){0,4}";
 final _tagged = RegExp(r'^(' + _words + r'):[ \t]+(.+)$', unicode: true);
 final _quotes = RegExp(r'“[^”\n]+”|"[^"\n]+"');
-final _before = RegExp(r'(?:^|[.!?;”"]\s+)(' + _words + r')\s+' + _verbs + r'[, :]*$', unicode: true, caseSensitive: false);
+final _sentenceEnd = RegExp(r'(?:[\p{L}\p{M}]*\.|[!?;”"])(?=\s+)', unicode: true);
+final _before = RegExp(r'^(' + _words + r')\s+' + _verbs + r'[, :]*$', unicode: true, caseSensitive: false);
 final _after = RegExp(r'^\s*[,—-]?\s*(' + _words + r')\s+' + _verbs + r'\b', unicode: true, caseSensitive: false);
 final _inverted = RegExp(r'^\s*[,—-]?\s*' + _verbs + r'\s+(' + _words + r')', unicode: true, caseSensitive: false);
 const _abbreviation = r'(?:\p{Lu}|Dr|Mr|Mrs|Ms|Prof|Capt|Rev|Lt|Sgt|Gen|Col|St)\.';
-final _title = RegExp(r'^' + _abbreviation + r'$', unicode: true);
+final _title = RegExp(r'^' + _abbreviation + r'$', unicode: true, caseSensitive: false);
 final _proper = RegExp(r"^(?:" + _abbreviation + r" ){0,2}\p{Lu}[\p{L}\p{M}'’-]*(?: \p{Lu}[\p{L}\p{M}'’-]*){0,3}$", unicode: true);
 final _competing = RegExp(r'\b(?:and|or|versus|vs)\b|[&/]', caseSensitive: false);
 final _endMark = RegExp(r'\.$');
@@ -51,8 +52,19 @@ final _pronouns = RegExp(
   caseSensitive: false,
 );
 
-String? _attribution(String left, String right, Set<String> known) {
-  final before = _before.firstMatch(left)?.group(1);
+// Never start inside a name such as Dr. Owen or scan past the start of
+// another sentence. The same boundary rule applies on both sides of a quote.
+Iterable<int> _sentenceEnds(String context) sync* {
+  for (final boundary in _sentenceEnd.allMatches(context)) {
+    if (!_title.hasMatch(boundary[0]!)) yield boundary.end;
+  }
+}
+
+String? _attribution(String left, String right, Set<String> known, {required bool clipped}) {
+  final start = _sentenceEnds(left).lastOrNull ?? (clipped ? null : 0);
+  final before = start == null ? null : _before.firstMatch(left.substring(start).trimLeft())?.group(1);
+  right = right.substring(0, _sentenceEnds(right).firstOrNull ?? right.length);
+
   final cue = _after.firstMatch(right);
   // A cue introducing the next quote cannot also identify this one.
   final after = cue == null || RegExp(r'^[, :]*[“"]').hasMatch(right.substring(cue.end)) ? null : cue.group(1);
@@ -62,14 +74,11 @@ String? _attribution(String left, String right, Set<String> known) {
   if (inverted != null) {
     // "Wait," said Captain Vale from the bridge.
     final tokens = inverted.split(RegExp(r'[ \t]+'));
-    final period = tokens.indexWhere((word) => word.endsWith('.') && !_title.hasMatch(word));
     // A partial match can be the first name in a list ("said Cap, Owen
     // and Mara"). Require a complete cue before considering any prefix.
     final tail = right.substring(cueAfter!.end);
-    if (period < 0 && !RegExp(r'^\s*(?:$|[.!?;“"]|,\s*[“"])').hasMatch(tail)) return null;
-    final clause = period < 0 ? tokens : tokens.take(period + 1).toList();
-    if (_title.hasMatch(clause.last)) return null;
-    final phrase = clause.join(' ').replaceFirst(_endMark, '');
+    if (!RegExp(r'^\s*(?:$|[.!?;“"]|,\s*[“"])').hasMatch(tail) || _title.hasMatch(tokens.last)) return null;
+    final phrase = tokens.join(' ').replaceFirst(_endMark, '');
     if (_competing.hasMatch(phrase) && !known.contains(phrase.toLowerCase())) return null;
     final words = phrase.split(' ');
     while (words.isNotEmpty && !known.contains(words.join(' ').toLowerCase()) && !_proper.hasMatch(words.join(' '))) {
@@ -255,7 +264,7 @@ ScenarioSpeech planScenarioSpeech(
         if (dialogue.length >= 128) return fallback();
         final left = line.substring(match.start > 100 ? match.start - 100 : 0, match.start);
         final right = line.substring(match.end, match.end + 100 < line.length ? match.end + 100 : line.length);
-        quote(offset + match.start, offset + match.end, _attribution(left, right, known));
+        quote(offset + match.start, offset + match.end, _attribution(left, right, known, clipped: match.start > 100));
       }
     }
     if (dialogue.length > 128) return fallback();

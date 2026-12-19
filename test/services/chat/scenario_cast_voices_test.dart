@@ -5,6 +5,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:shelf/shelf.dart' as shelf;
+import 'package:front_porch_ai/services/web/routes/voice_creation_routes.dart' show saveWithVoiceCreation;
+import 'package:front_porch_ai/ui/dialogs/desktop_voice_selection.dart' show DesktopVoiceSelection;
 import 'package:front_porch_ai/database/database.dart' show GroupsCompanion, GroupMembersCompanion;
 import 'package:front_porch_ai/services/storage/settings/tts_settings.dart';
 import 'package:front_porch_ai/services/tts_engine.dart';
@@ -154,6 +157,31 @@ void main() {
     expect(planScenarioSpeech('“Wait,” said Dr. Vale.', const ScenarioCast(mode: 'suggest'), available: voices).suggestions, ['Dr. Vale']);
     expect(planScenarioSpeech('“Wait,” said Dr. Vale.', titled, available: voices).parts.first.voice, 'af_bella');
     expect(planScenarioSpeech('“Wait,” said Dr. Vale. Owen laughed.', titled, available: voices).parts.first.voice, 'af_bella');
+  });
+
+  test('leading cues start at sentence boundaries and never inside a title or list', () {
+    for (final mode in ['fixed', 'suggest', 'auto']) {
+      final setup = ScenarioCast(mode: mode, roles: cast.roles);
+      for (final subject in ['Mara, Cap and Dr. Owen', 'Mara, Cap and Mr. Owen', 'Cap & J. Owen', 'Mara, Dr. Owen', 'Mara or Dr. Owen']) {
+        final text = '$subject said, “Wait.”';
+        final spoken = planScenarioSpeech(text, setup, available: voices);
+        expect(spoken.parts, [(text: text, voice: null)], reason: text);
+        expect(spoken.cast.roles, hasLength(2));
+        expect(spoken.suggestions, isEmpty);
+      }
+      for (final prior in ['The door opened.', 'The clock struck twelve.', 'Night fell!', 'Who was there?', '“Yes.”']) {
+        final text = '$prior Owen said, “Go.”';
+        final spoken = planScenarioSpeech(text, setup, available: voices);
+        expect(spoken.parts.last, (text: '“Go.”', voice: 'am_adam'), reason: text);
+        expect(spoken.dialogue.last.name, 'Owen');
+      }
+      const titled = ScenarioCast(roles: [VoiceRole('dr', 'Dr. Owen', '', 'af_bella')]);
+      for (final text in ['The door opened. Dr. Owen said, “Go.”', '“Go,” Dr. Owen said.', '“Go,” said Dr. Owen.']) {
+        final result = planScenarioSpeech(text, titled, available: voices);
+        expect(result.dialogue.single.name, 'Dr. Owen', reason: text);
+        expect(result.parts.any((part) => part.voice == 'af_bella'), isTrue);
+      }
+    }
   });
 
   test('authored PNG round trip holds references, roles and opening choices', () async {
@@ -731,7 +759,29 @@ void main() {
         await expectLater(creator.deleteVoice(id), throwsStateError);
       }
 
-      await turn().apply(turn().baseline, saved, {}, [id]);
+      final other = TtsService(h.storage, VoiceManager(h.storage), voiceSaveDatabase: () => h.db, castCards: () => h.repo.characters);
+      addTearDown(other.dispose);
+      Future<bool> duringSave() async {
+        await expectLater(creator.deleteVoice(id), throwsA(isA<StateError>().having((e) => e.message, 'reason', contains('being assigned'))));
+        return true;
+      }
+
+      final request = shelf.Request('POST', Uri.parse('http://localhost/api/characters/create'));
+      Future<bool> webSave({ScenarioCast? opened}) => saveWithVoiceCreation(
+        other.voiceCreation,
+        request,
+        {
+          'voiceCast': saved.toJson(),
+          if (opened != null) 'expectedFields': {'voiceCast': opened.toJson()},
+        },
+        opened == null ? 'create' : 'character:existing',
+        opened == null ? duringSave : () async => true,
+        saved: (ok) => ok,
+        replay: (_) => true,
+      );
+      expect(await webSave(), isTrue);
+      expect(await DesktopVoiceSelection.saveExisting(other, null, null, duringSave, recordings: saved.newRecordings()), isTrue);
+      await turn().apply(turn().baseline, saved, {}, [id], tts: other);
       await protected('Night Depot');
       await turn().apply(turn().baseline, null, {}, [id]);
       expect((await creator.library()).single.usage, isEmpty);
@@ -775,6 +825,11 @@ void main() {
       await h.db.customStatement('UPDATE sessions SET generation_settings = NULL WHERE id = ?', ['Harbor']);
       await creator.deleteVoice(id);
       expect(await creator.library(), isEmpty);
+      await expectLater(webSave(), throwsStateError);
+      expect(await webSave(opened: saved), isTrue);
+      final previous = turn().baseline;
+      await expectLater(turn().apply(previous, saved, {}, [id], tts: other), throwsStateError);
+      expect(turn().baseline, previous);
     });
 
     test('corrupt choices fall back to visible narration and a deleted message cancels queued audio', () async {

@@ -119,18 +119,27 @@ class ScenarioTurn {
         ? planScenarioSpeech(text, const ScenarioCast(), available: const [], breaks: message.activeMetadata?[castBreaksKey]).dialogue
         : preview.dialogue;
     final keys = lines.map((d) => d.key).toSet();
-    final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
-    // An explicit empty selection means Automatic, distinct from Reset.
-    if (value != null && (choices.isNotEmpty || metadata.containsKey(openingChoicesKey))) {
-      metadata[castChoicesKey] = {
-        for (final entry in choices.entries)
-          if (keys.contains(entry.key)) entry.key: entry.value,
-      };
+
+    Future<void> persist() async {
+      // Another editor or a swipe can supersede us while waiting for the lock.
+      if (!current || baseline != expected) throw StateError('This reply or cast has changed. Reopen Cast voices.');
+      final metadata = {...?message.activeMetadata}..remove(castChoicesKey);
+      // An explicit empty selection means Automatic, distinct from Reset.
+      if (value != null && (choices.isNotEmpty || metadata.containsKey(openingChoicesKey))) {
+        metadata[castChoicesKey] = {
+          for (final entry in choices.entries)
+            if (keys.contains(entry.key)) entry.key: entry.value,
+        };
+      }
+      message.activeMetadata = metadata;
+      _replace(value == null ? null : preview.cast);
+      await store.save();
+      store.notifyCastChanged();
     }
-    message.activeMetadata = metadata;
-    _replace(value == null ? null : preview.cast);
-    await store.save();
-    store.notifyCastChanged();
+
+    final recordings = value == null ? const <String>{} : preview.cast.newRecordings(cast);
+    if (tts == null || recordings.isEmpty) return persist();
+    return tts.voiceCreation.withAssignments(recordings, persist);
   }
 
   Future<void> play(TtsService tts, String id) async {

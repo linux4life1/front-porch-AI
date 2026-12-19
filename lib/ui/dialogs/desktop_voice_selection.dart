@@ -15,10 +15,11 @@ class DesktopVoiceSelection {
   final String? description;
   final TtsService tts;
 
-  static Future<T> saveExisting<T>(TtsService? tts, String? id, String? original, Future<T> Function() save) {
-    if (id == null || id == original || !id.startsWith('zonos-ref-')) return save();
+  static Future<T> saveExisting<T>(TtsService? tts, String? id, String? original, Future<T> Function() save, {Iterable<String> recordings = const []}) {
+    final selected = {...recordings, if (id != null && id != original && id.startsWith('zonos-ref-')) id};
+    if (selected.isEmpty) return save();
     if (tts == null) throw StateError('Could not check this voice. Choose another voice before saving.');
-    return tts.voiceCreation.withAssignment(id, original, save);
+    return tts.voiceCreation.withAssignments(selected, save);
   }
 
   final PendingVoice choice;

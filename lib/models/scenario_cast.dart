@@ -27,6 +27,16 @@ class ScenarioCast {
   bool get empty => mode == 'fixed' && roles.isEmpty && opening.isEmpty;
   Map<String, dynamic> toJson() => {'version': 1, 'mode': mode, 'roles': roles.map((r) => r.toJson()).toList(), 'opening': opening};
 
+  /// Unchanged local IDs can legitimately be missing on an imported card.
+  /// Reserve only newly selected recordings for the duration of the write.
+  Set<String> newRecordings([ScenarioCast previous = const ScenarioCast()]) {
+    final current = {
+      for (final role in roles)
+        if (role.voice.startsWith('zonos-ref-')) role.voice,
+    };
+    return current..removeAll(previous.roles.map((role) => role.voice));
+  }
+
   static ScenarioCast read(Object? input) {
     try {
       return parse(input);

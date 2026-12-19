@@ -13,6 +13,7 @@ import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart';
 
 import '../../../database/character_voice_receipts.dart';
+import '../../../models/scenario_cast.dart';
 import '../../character_store/character_editor_write.dart';
 import '../../tts/voice_creation/voice_creation.dart';
 import '../../tts/voice_creation/voice_creation_models.dart' show voiceModelStatusJson;
@@ -92,14 +93,17 @@ Future<T> saveWithVoiceCreation<T>(
   required FutureOr<T> Function(CharacterVoiceReceipt) replay,
 }) async {
   final choice = body.remove('voiceCreation');
+  final prior = body['expectedFields'];
+  final recordings = ScenarioCast.read(body['voiceCast']).newRecordings(ScenarioCast.read(prior is Map ? prior['voiceCast'] : null));
   if (choice == null) {
     // Editors supply the prior choice, including '' on manual creation.
     // Imported cards and unchanged references may legitimately be missing.
     final voice = body['ttsVoice'];
-    if (voice is String && creator != null && body.containsKey('expectedVoice')) {
-      return creator.withAssignment(voice, body['expectedVoice']?.toString(), write);
-    }
-    return write();
+    if (creator == null) return write();
+    return creator.withAssignments([
+      ...recordings,
+      if (voice is String && body.containsKey('expectedVoice') && voice != body['expectedVoice']) voice,
+    ], write);
   }
   if (!canManageVoiceDownloads(request)) throw StateError('Only the host owner can save a new voice.');
   if (creator == null || !voiceCreatorSameOrigin(request)) throw StateError('Voice creation is unavailable for this editor.');
@@ -109,25 +113,25 @@ Future<T> saveWithVoiceCreation<T>(
   final expected = target == 'create' ? null : (body['expectedVoice'] ?? '').toString();
   final intent = jsonEncode([name, _canonicalSaveIntent(body)]);
   try {
-    return await creator.save(
-      voiceCreatorOwner(request, target),
-      (draft: draft, take: _identifier(choice['take']), name: name),
-      (id) {
-        body['ttsVoice'] = id;
-        return write();
-      },
-      saved: saved,
-      replay: replay,
-      expectedVoice: expected,
-      target: _activationTarget(target),
-      createIntent: intent,
-    );
+    return await creator.withAssignments(recordings, () => creator.save(
+        voiceCreatorOwner(request, target),
+        (draft: draft, take: _identifier(choice['take']), name: name),
+        (id) {
+          body['ttsVoice'] = id;
+          return write();
+        },
+        saved: saved,
+        replay: replay,
+        expectedVoice: expected,
+        target: _activationTarget(target),
+        createIntent: intent,
+    ));
   } on ChangedVoiceSave catch (committed) {
     if (expected == null) rethrow;
     // The previous POST committed but its response may have been lost. Reuse
     // only the recording. The *new* patch still needs all normal edit guards.
     body['ttsVoice'] = committed.voice;
-    return creator.withAssignment(committed.voice, expected, write);
+    return creator.withAssignments([...recordings, if (committed.voice != expected) committed.voice], write);
   }
 }
 

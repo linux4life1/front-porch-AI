@@ -375,7 +375,7 @@ function CharacterEditor({ params, voiceTarget }: {
     try {
       const changingVoice = pendingVoice.pending !== null || ttsVoice !== (c.ttsVoice ?? '');
       const before = initialFields.current;
-      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined)
+      const fields = before && opened.current && (changingVoice || guardedEdit.current || accent !== undefined || c.cardType === 'scenario')
         ? changedCardFields(opened.current, before, { ...formFields, ...(gvMoved ? {groupValues: gv} : {}) })
         : formFields;
       await api.post(base, {

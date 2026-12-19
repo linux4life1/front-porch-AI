@@ -134,7 +134,7 @@ class GroupMemberEdit {
     final publishValues = await _db.transaction(() async {
       await saveGroupMemberCard(_db, c, preserveVoice: preserveVoice, expected: before);
       final publish = await _saveGroupValues(groupId, memberId, fields['groupValues']);
-      if (fields.containsKey('cardType')) await _refreshPortrait(groupId, memberId, c);
+      if (fields.containsKey('cardType') || fields.containsKey('voiceCast')) await _refreshPortrait(groupId, memberId, c);
       return publish;
     });
     publishValues?.call();
