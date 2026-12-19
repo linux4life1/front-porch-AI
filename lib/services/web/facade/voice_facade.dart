@@ -75,6 +75,10 @@ class VoiceFacade {
       'zonosInstalling': model.phase == ZonosModelPhase.downloading || model.phase == ZonosModelPhase.verifying,
       'zonosInstallProgress': model.progress ?? 0,
       'zonosError': model.error,
+      'expressionReady': _storage.ttsSettings.ttsEnabled && usesZonos && _tts.supportsDelivery,
+      'speechMode': _storage.ttsSettings.speechMode.name,
+      'expressionIntensity': _storage.ttsSettings.expressionIntensity,
+      'expressionEngine': _storage.ttsSettings.expressionEngine,
       'ttsEnabled': _storage.ttsSettings.ttsEnabled,
       'ttsEngine': _storage.ttsSettings.ttsEngine,
       'sttEnabled': _storage.sttSettings.sttEnabled,
@@ -87,6 +91,9 @@ class VoiceFacade {
   }
 
   Future<Map<String, dynamic>> apply(Map<String, dynamic> body) async {
+    if (body.containsKey('speechMode') || body.containsKey('expressionIntensity')) {
+      await _storage.ttsSettings.setExpression(mode: body['speechMode'], intensity: body['expressionIntensity']);
+    }
     final tts = body['ttsEnabled'];
     if (tts is bool) await _tts.setEnabled(tts);
     final useZonos = body['useZonos'];
@@ -143,11 +150,11 @@ class VoiceFacade {
     );
   }
 
-  Stream<Uint8List> zonosPreview(String? voice, ZonosAccent? accent, int rate) =>
-      _tts.streamZonos(zonosPreviewLine, voiceKey: voice, accent: accent, rate: rate);
+  Stream<Uint8List> zonosPreview(String? voice, ZonosAccent? accent, int rate, {bool expression = false}) =>
+      _tts.streamZonos(expression ? _storage.ttsSettings.expressionExample : zonosPreviewLine, voiceKey: voice, accent: accent, rate: rate);
 
-  Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent) async =>
-      _readAudio(await _tts.generateZonosAudioFile(zonosPreviewLine, voiceKey: voice, accent: accent));
+  Future<AudioPayload?> zonosWavPreview(String? voice, ZonosAccent? accent, {bool expression = false}) async =>
+      _readAudio(await _tts.generateZonosAudioFile(expression ? _storage.ttsSettings.expressionExample : zonosPreviewLine, voiceKey: voice, accent: accent));
 
   ({CharacterCard? speaker, bool Function() isCurrent}) _speechTurn(String text, String ref) {
     final chat = _chat;

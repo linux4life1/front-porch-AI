@@ -12,6 +12,7 @@ import 'package:ffi/ffi.dart';
 import '../../models/zonos_accent.dart';
 import '../storage_service.dart';
 import '../tts_engine.dart';
+import '../tts_playback/speech_direction.dart';
 import '../tts_voice_info.dart';
 import 'zonos_bindings.dart';
 import 'zonos_model_pack.dart';
@@ -80,6 +81,7 @@ class ZonosEngine extends TtsEngine {
   @override
   String get engineId => zonosEngineId;
   bool get supported => _native != null;
+  bool get supportsDelivery => _native?.directed != null && _pack.deliveryReady;
   bool get supportsDraftPreview => _native?.startEmbedding != null;
   bool get hasFiles => supported && _pack.hasFiles;
   bool? get steeringReady => _pack.steeringReady;
@@ -197,10 +199,18 @@ class ZonosEngine extends TtsEngine {
     return _job = _ZonosJob(native, pointer);
   }
 
-  Future<_ZonosJob?> _start(String text, String voice, ZonosAccent? accent, {required bool device, required int rate, required bool Function() owned}) async {
+  Future<_ZonosJob?> _start(
+    String text,
+    String voice,
+    ZonosAccent? accent, {
+    SpeechLine? delivery,
+    required bool device,
+    required int rate,
+    required bool Function() owned,
+  }) async {
     text = text.trim();
     if (text.isEmpty) return null;
-    if (utf8.encode(text).length > 8192 || text.contains('\u0000')) {
+    if (utf8.encode(text).length > zonosTextByteLimit || text.contains('\u0000')) {
       throw const FormatException('ZONOS3 needs speech text within 8 KB');
     }
     await _syncModelsPath();
@@ -209,15 +219,35 @@ class ZonosEngine extends TtsEngine {
     final knownVoice = availableVoices.any((v) => v.id == voice);
     final speaker = knownVoice ? voice : availableVoices.first.id;
     final pending = _native?.playEmbedding == null ? null : await _catalog.committedEmbedding(speaker);
-    final steering = accent != null && (knownVoice || voice.isEmpty) && await _pack.verifySteering() ? accent : null;
+    final direction = delivery?.nativeControl;
+    final ready = (accent != null || direction != null) && await _pack.verifySteering();
+    final steering = ready && (knownVoice || voice.isEmpty) ? accent : null;
     return _newJob(
       (native, runtime) => using((arena) {
         final line = text.toNativeUtf8(allocator: arena);
         final accentKey = (steering?.kind.nativeId ?? '').toNativeUtf8(allocator: arena);
         final dose = steering?.strength ?? 0;
+        Pointer<Float> embedding = nullptr;
         if (pending != null) {
-          final embedding = arena<Float>(192);
+          embedding = arena<Float>(192);
           embedding.cast<Uint8>().asTypedList(pending.length).setAll(0, pending);
+        }
+        final directed = native.directed;
+        if (directed != null && direction != null && ready) {
+          return directed(
+            runtime,
+            line,
+            speaker.toNativeUtf8(allocator: arena),
+            embedding,
+            accentKey,
+            dose,
+            rate,
+            device ? 1 : 0,
+            direction.id.toNativeUtf8(allocator: arena),
+            direction.dose,
+          );
+        }
+        if (pending != null) {
           return native.playEmbedding!(runtime, line, embedding, accentKey, dose, rate, device ? 1 : 0);
         }
         return native.start(runtime, line, speaker.toNativeUtf8(allocator: arena), accentKey, dose, rate, device ? 1 : 0);
@@ -336,9 +366,17 @@ class ZonosEngine extends TtsEngine {
     _job = null;
   }
 
-  Stream<Uint8List> pcm(String text, String voice, {ZonosAccent? accent, bool device = false, int rate = zonosSampleRate, bool Function()? owned}) async* {
+  Stream<Uint8List> pcm(
+    String text,
+    String voice, {
+    ZonosAccent? accent,
+    SpeechLine? delivery,
+    bool device = false,
+    int rate = zonosSampleRate,
+    bool Function()? owned,
+  }) async* {
     if (text.trim().isEmpty) return;
-    final job = await _start(text, voice, accent, device: device, rate: rate, owned: owned ?? () => true);
+    final job = await _start(text, voice, accent, delivery: delivery, device: device, rate: rate, owned: owned ?? () => true);
     if (job == null) throw const ZonosSpeechCancelled();
     yield* _readPcm(job, owned);
   }
@@ -364,8 +402,12 @@ class ZonosEngine extends TtsEngine {
   Future<File?> generateAudio(String text, String voice, double speed, {void Function(double)? onProgress}) => generateWav(text, voice, zonosOutputRate(speed));
 
   Future<File?> generateWav(String text, String voice, int rate, {ZonosAccent? accent, bool Function()? owned}) async {
+    return saveZonosWav(pcm(text, voice, accent: accent, owned: owned), rate);
+  }
+
+  static Future<File?> saveZonosWav(Stream<Uint8List> chunks, int rate) async {
     final audio = BytesBuilder(copy: false);
-    await for (final chunk in pcm(text, voice, accent: accent, owned: owned)) {
+    await for (final chunk in chunks) {
       audio.add(chunk);
     }
     if (audio.length == 0) return null;

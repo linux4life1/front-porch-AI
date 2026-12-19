@@ -10,6 +10,7 @@ Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 
 ## Unreleased
 
+- **Expressive speech** — In Voice & Media, choose Automatic to follow the mood of a reply or Directed to use delivery cues. Adjust the intensity and hear a local ZONOS3 example. The default is Off.
 
 
 

@@ -22,6 +22,7 @@ import 'dart:io';
 import 'package:front_porch_ai/services/kokoro_engine.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import 'speech_render.dart';
 import 'tts_context.dart';
 import 'tts_text.dart';
 
@@ -33,6 +34,8 @@ class TtsHeadlessGenerator {
   Future<File?> generateAudioFile(String text, {String? voiceKey}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) return null;
 
+    final epoch = _c.state.epoch;
+    bool current() => _c.state.epoch == epoch;
     // A hosted request carries its own warning in the audio response.
     var voice = _c.playbackVoice(voiceKey, notify: false);
     if (voice.isEmpty) return null;
@@ -43,7 +46,10 @@ class TtsHeadlessGenerator {
       if (voice.isEmpty) return null;
     }
 
-    final sanitized = _c.sanitize(text);
+    if (!current()) return null;
+    final plan = await _c.director().prepare(text, current: current);
+    if (!current()) return null;
+    final sanitized = plan.spoken;
     if (sanitized.trim().isEmpty) return null;
 
     if (_c.isPiperEngine && !await _c.ensurePiperVoice(voice)) return null;
@@ -58,7 +64,8 @@ class TtsHeadlessGenerator {
         }
       }
 
-      final sentences = splitTtsSentences(sanitized);
+      if (!current()) return null;
+      final sentences = plan.requests;
       final wavFiles = <File>[];
 
       if (_c.storage.ttsSettings.ttsEngine == 'elevenlabs') {
@@ -68,8 +75,8 @@ class TtsHeadlessGenerator {
         if (wav != null) wavFiles.add(wav);
       } else if (_c.isPiperEngine) {
         final speed = _c.storage.ttsSettings.ttsSpeechRate;
-        for (int i = 0; i < sentences.length; i++) {
-          final wav = await _c.piperGenerateWav(voice, sentences[i], i, speed);
+        for (int i = 0; current() && i < sentences.length; i++) {
+          final wav = await _c.piperGenerateWav(voice, sentences[i].text, i, speed);
           if (wav == null) break;
           wavFiles.add(wav);
         }
@@ -78,11 +85,11 @@ class TtsHeadlessGenerator {
         final speed = _c.storage.ttsSettings.ttsSpeechRate;
         final maxConcurrency = _c.storage.ttsSettings.ttsConcurrency;
 
-        for (int batchStart = 0; batchStart < sentences.length; batchStart += maxConcurrency) {
+        for (int batchStart = 0; current() && batchStart < sentences.length; batchStart += maxConcurrency) {
           final batchEnd = (batchStart + maxConcurrency).clamp(0, sentences.length);
           final futures = <Future<File?>>[];
           for (int i = batchStart; i < batchEnd; i++) {
-            futures.add(engine.generateAudio(sentences[i], voice, speed));
+            futures.add(renderLine(engine, sentences[i], voice, speed));
           }
           final results = await Future.wait(futures);
           bool failed = false;
@@ -97,12 +104,20 @@ class TtsHeadlessGenerator {
         }
       }
 
+      if (!current()) {
+        cleanupTtsFiles(wavFiles);
+        return null;
+      }
       if (wavFiles.isEmpty) return null;
 
       if (wavFiles.length == 1) return wavFiles.first;
 
       final combinedWav = await WavUtils.concatenateWavFiles(wavFiles);
       cleanupTtsFiles(wavFiles);
+      if (!current() && combinedWav != null) {
+        cleanupTtsFiles([combinedWav]);
+        return null;
+      }
       return combinedWav;
     } catch (e) {
       print('TTS generateAudioFile error: $e');

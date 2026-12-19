@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/elevenlabs_tts_engine.dart';
 import 'package:front_porch_ai/services/kokoro_engine.dart';
 
+import 'speech_render.dart';
 import 'tts_context.dart';
 import 'tts_text.dart';
 
@@ -34,12 +35,17 @@ class TtsStreamer {
   Future<void> speakStreaming(Stream<String> sentenceStream, {String? voiceKey}) async {
     if (!_c.storage.ttsSettings.ttsEnabled) return;
 
-    await _c.stop();
-
+    final stopping = _c.stop();
+    final epoch = _c.state.epoch;
+    await stopping;
+    if (epoch != _c.state.epoch) return;
+    bool current() => epoch == _c.state.epoch && _c.state.isSpeaking;
+    final director = _c.director();
     _c.state.isSpeaking = true;
     _c.state.isGenerating = true;
     _c.state.notify();
     void bail() {
+      if (!current()) return;
       _c.state.isSpeaking = false;
       _c.state.isGenerating = false;
       _c.state.notify();
@@ -87,6 +93,7 @@ class TtsStreamer {
       }
     }
 
+    if (!current()) return;
     _c.cache.clear(); // no caching for streaming
 
     final engine = _c.activeEngine;
@@ -110,55 +117,66 @@ class TtsStreamer {
       Completer<void>? futureReady; // signals when a new future completes
 
       final producerFuture = () async {
-        await for (final sentence in sentenceStream) {
-          if (!_c.state.isSpeaking) break;
-          if (sentence == '__DONE__') break;
+        try {
+          await for (final sentence in director.passages(sentenceStream)) {
+            if (!current()) break;
 
-          final sanitized = _c.sanitize(sentence);
-          if (sanitized.trim().isEmpty) continue;
+            final plan = await director.preparePassage(sentence, current: current);
+            if (!current()) break;
+            for (final line in plan.streamRequests) {
+              if (!current()) break;
+              final sanitized = line.text;
+              if (sanitized.trim().isEmpty) continue;
 
-          final idx = orderedFutures.length;
-          sentenceTexts.add(sanitized);
-          debugPrint('TTS streaming[$idx]: launching "$sanitized"');
+              final idx = orderedFutures.length;
+              sentenceTexts.add(sanitized);
+              debugPrint('TTS streaming[$idx]: launching "$sanitized"');
 
-          final future = () async {
-            File? wavFile;
-            try {
-              if (_c.isPiperEngine) {
-                wavFile = await _c.piperGenerateWav(voice, sanitized, idx, speed);
-              } else {
-                debugPrint('[TtsService] Streaming: generating audio for chunk (len=${sanitized.length})');
-                wavFile = await engine.generateAudio(sanitized, voice, speed);
+              final future = () async {
+                File? wavFile;
+                try {
+                  if (_c.isPiperEngine) {
+                    wavFile = await _c.piperGenerateWav(voice, sanitized, idx, speed);
+                  } else {
+                    debugPrint('[TtsService] Streaming: generating audio for chunk (len=${sanitized.length})');
+                    wavFile = await renderLine(engine, line, voice, speed);
+                  }
+                } on ElevenLabsApiException catch (e) {
+                  print('TTS ElevenLabs streaming error: $e');
+                  if (current()) _c.state.lastError = e.message;
+                  wavFile = null;
+                } catch (e) {
+                  print('TTS streaming generation error: $e');
+                  wavFile = null;
+                }
+                return wavFile;
+              }();
+
+              orderedFutures.add(future);
+
+              future.then((file) {
+                completedFiles[idx] = file;
+                if (file != null) tempFiles.add(file);
+                if (futureReady != null && !futureReady.isCompleted) {
+                  futureReady.complete();
+                }
+              });
+
+              if (orderedFutures.length >= maxConcurrency) {
+                await orderedFutures[orderedFutures.length - maxConcurrency];
               }
-            } on ElevenLabsApiException catch (e) {
-              print('TTS ElevenLabs streaming error: $e');
-              _c.state.lastError = e.message;
-              wavFile = null;
-            } catch (e) {
-              print('TTS streaming generation error: $e');
-              wavFile = null;
             }
-            return wavFile;
-          }();
-
-          orderedFutures.add(future);
-
-          future.then((file) {
-            completedFiles[idx] = file;
-            if (file != null) tempFiles.add(file);
-            if (futureReady != null && !futureReady.isCompleted) {
-              futureReady.complete();
-            }
-          });
-
-          final inFlight = orderedFutures.length - nextToQueue;
-          if (inFlight >= maxConcurrency) {
-            await orderedFutures[nextToQueue]; // wait for oldest to finish
           }
-        }
-        producerDone = true;
-        if (futureReady != null && !futureReady.isCompleted) {
-          futureReady.complete();
+        } catch (error) {
+          debugPrint('TTS input stopped (${error.runtimeType})');
+        } finally {
+          // A finished input stream may still have directed lines rendering.
+          // Drain them before declaring completion or deleting generated files.
+          await Future.wait(orderedFutures);
+          producerDone = true;
+          if (futureReady != null && !futureReady.isCompleted) {
+            futureReady.complete();
+          }
         }
       }();
 
@@ -172,16 +190,18 @@ class TtsStreamer {
         }
       }
 
-      while (!producerDone && audioQueue.length < bufferTarget && _c.state.isSpeaking) {
+      while (!producerDone && audioQueue.length < bufferTarget && current()) {
         futureReady = Completer<void>();
         await futureReady.future;
         collectReady();
       }
 
-      _c.state.isGenerating = false;
-      _c.state.notify();
+      if (current()) {
+        _c.state.isGenerating = false;
+        _c.state.notify();
+      }
 
-      while (_c.state.isSpeaking) {
+      while (current()) {
         collectReady(); // gather any newly completed results
         if (audioQueue.isNotEmpty) {
           final (toPlay, line) = audioQueue.removeAt(0);
@@ -204,13 +224,14 @@ class TtsStreamer {
     } catch (e) {
       print('TTS streaming error: $e');
     } finally {
-      _c.state.isSpeaking = false;
-      _c.state.isGenerating = false;
-      _c.state.generationProgress = 0.0;
-      _c.state.currentMessageId = null;
-      _c.state.nowSpeaking = null;
-      _c.state.notify();
-
+      if (epoch == _c.state.epoch) {
+        _c.state.isSpeaking = false;
+        _c.state.isGenerating = false;
+        _c.state.generationProgress = 0.0;
+        _c.state.currentMessageId = null;
+        _c.state.nowSpeaking = null;
+        _c.state.notify();
+      }
       cleanupTtsFiles(tempFiles);
     }
   }

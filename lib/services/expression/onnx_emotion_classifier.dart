@@ -22,6 +22,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/services.dart';
+
 import 'onnx_emotion_engine.dart';
 
 class OnnxEmotionClassifier implements ExpressionClassifier {
@@ -35,31 +36,6 @@ class OnnxEmotionClassifier implements ExpressionClassifier {
 
   String get _cacheDir => '${storage.rootPath}/models/emotion_classifier';
 
-  (String, String)? _resolveModelFiles() {
-    final nativeModel = File('$_cacheDir/native/model.onnx');
-    final nativeVocab = File('$_cacheDir/native/vocab.txt');
-    if (nativeModel.existsSync() && nativeVocab.existsSync()) {
-      return (nativeModel.path, nativeVocab.path);
-    }
-    final root = Directory(_cacheDir);
-    if (!root.existsSync()) return null;
-    try {
-      for (final e in root.listSync(recursive: true, followLinks: true)) {
-        if (e is! File || !e.path.endsWith('model.onnx') || e.path.contains('.no_exist')) {
-          continue;
-        }
-        final snapshot = e.parent.parent;
-        for (final name in ['vocab.txt', 'tokenizer.json']) {
-          final vocab = File('${snapshot.path}/$name');
-          if (vocab.existsSync()) return (e.path, vocab.path);
-        }
-      }
-    } catch (_) {
-      /* no-op */
-    }
-    return null;
-  }
-
   bool _downloadKicked = false;
 
   @override
@@ -67,7 +43,7 @@ class OnnxEmotionClassifier implements ExpressionClassifier {
     if (text.trim().isEmpty) {
       return const EmotionResult(emotion: 'neutral', confidence: 0.0);
     }
-    final files = _resolveModelFiles();
+    final files = await OnnxEmotionEngine.installedFiles(_cacheDir);
     if (files == null) {
       if (!_downloadKicked) {
         _downloadKicked = true;

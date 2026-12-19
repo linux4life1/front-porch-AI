@@ -147,9 +147,9 @@ class WebVoiceRoutes {
       if (voice != null && voice is! String) return JsonResponse.badRequest('Invalid voice');
       if (_wantsPcm(r)) {
         final rate = _facade.zonosRate;
-        return _pcmResponse(_facade.zonosPreview(voice as String?, accent, rate), rate);
+        return _pcmResponse(_facade.zonosPreview(voice as String?, accent, rate, expression: body['expression'] == true), rate);
       }
-      return _audioResponse(await _facade.zonosWavPreview(voice as String?, accent));
+      return _audioResponse(await _facade.zonosWavPreview(voice as String?, accent, expression: body['expression'] == true));
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);
     }
