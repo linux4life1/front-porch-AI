@@ -6,7 +6,7 @@ published Rawhide nightly. The follow-up action removes previously published
 bullets from this file and records the most recently published tag. Write one
 bullet per change, on one line, with a bold title.
 
-Last shipped nightly: `nightly-rawhide.20261219.749ea1284`
+Last shipped nightly: `nightly-rawhide.20261219.f81ec2125`
 
 ## Unreleased
 
