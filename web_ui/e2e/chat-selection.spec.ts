@@ -3,6 +3,10 @@
 
 import { expect, openRoute, SERIAL, test } from './support/fixtures';
 
+// WebKit bypasses page.route once the PWA worker controls the page.
+// Keep the real state request interceptable so this test can delay its reply.
+test.use({ serviceWorkers: 'block' });
+
 test('a remote selection retires the previous chat before the new state arrives', { tag: SERIAL }, async ({ page, request }) => {
   const cards = await (await request.get('/api/characters')).json() as { id: string; name: string }[];
   const solo = cards.find((c) => c.name === 'Porch Tester')!;
