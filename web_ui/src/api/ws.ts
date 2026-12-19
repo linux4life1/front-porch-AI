@@ -17,6 +17,7 @@ export type WsEvent = {
   error?: string;
   message?: string;
   characterId?: string;
+  selectedSessionId?: string | null;
   proposal?: unknown;
   index?: number;
   firstMessage?: string;

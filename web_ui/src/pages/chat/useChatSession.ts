@@ -116,6 +116,16 @@ export function useChatSession() {
       .catch((e: unknown) => console.warn('Could not read the voice settings', e));
   }, []);
 
+  const clearLiveTurnUi = useCallback((replyInFlight: boolean) => {
+    tokenGateRef.current.leaveChat(replyInFlight);
+    setStreaming('');
+    genLive.current = false;
+    setGenStatus(null);
+    setImageProg(null);
+    setChance(null);
+    tokenSessionRef.current = null;
+  }, []);
+
   const wasOpening = useRef(false);
   useEffect(() => {
     if (opening) {
@@ -234,6 +244,21 @@ export function useChatSession() {
               })
             : null,
         );
+      } else if (
+        e.event === 'chat_updated' && e.selectedSessionId !== undefined &&
+        (e.selectedSessionId === null || e.selectedSessionId !== sessionIdRef.current)
+      ) {
+        // A selection from another client changes the target of every action.
+        // Retire the old controls and fence off reads issued before the switch.
+        if (refreshTimer.current !== null) clearTimeout(refreshTimer.current);
+        refreshTimer.current = null;
+        refreshApplied.current = refreshIssued.current + 1;
+        sessionIdRef.current = null;
+        clearLiveTurnUi(genLive.current || tokenSessionRef.current !== null);
+        setShowSessions(false);
+        setLoadError('');
+        setState(null);
+        void refresh();
       } else if (CHAT_REFRESH_EVENTS.has(e.event)) {
         scheduleRefresh();
         if (e.event === 'settings_changed') {
@@ -253,7 +278,7 @@ export function useChatSession() {
       socket.close();
       if (refreshTimer.current !== null) clearTimeout(refreshTimer.current);
     };
-  }, [refresh, scheduleRefresh, loadVoice]);
+  }, [refresh, scheduleRefresh, loadVoice, clearLiveTurnUi]);
 
   useEffect(() => {
     loadVoice();
@@ -322,15 +347,6 @@ export function useChatSession() {
       setLoadingSessions(false);
     }
   };
-  const clearLiveTurnUi = () => {
-    tokenGateRef.current.leaveChat(!!state?.isGenerating || streaming !== '');
-    setStreaming('');
-    genLive.current = false;
-    setGenStatus(null);
-    setImageProg(null);
-    setChance(null);
-    tokenSessionRef.current = null;
-  };
   const onTranscriptScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el || loadingOlder.current) return;
@@ -348,7 +364,7 @@ export function useChatSession() {
   const [switching, setSwitching] = useState(false);
   const switchChat = async (body: Record<string, unknown>) => {
     setShowSessions(false);
-    clearLiveTurnUi();
+    clearLiveTurnUi(!!state?.isGenerating || streaming !== '');
     setSwitching(true);
     try {
       await api.post('/api/chat/session', body);
